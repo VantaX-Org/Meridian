@@ -15,18 +15,18 @@ import openpyxl
 from api.routes.cleaning import export_cleaning_data
 
 
-def _row(record_key: str, object_type: str, after: dict) -> SimpleNamespace:
+def _row(record_key: str, object_type: str, after: dict, before: dict | None = None) -> SimpleNamespace:
     return SimpleNamespace(_mapping={
         "record_key": record_key,
         "object_type": object_type,
-        "record_data_before": None,
+        "record_data_before": before,
         "record_data_after": after,
     })
 
 
 def test_export_cleaning_xlsx_builds_real_workbook_and_filters_by_batch():
     tenant = SimpleNamespace(id="00000000-0000-0000-0000-000000000001", name="Acme Corp")
-    rows = [_row("PARTNER=4711", "business_partner", {"NAME1": "Acme Trading"})]
+    rows = [_row("PARTNER=4711", "business_partner", {"NAME1": "Acme Trading"}, {"NAME1": "ACME TRADING"})]
 
     db = AsyncMock()
     captured_params = {}
@@ -63,3 +63,13 @@ def test_export_cleaning_xlsx_builds_real_workbook_and_filters_by_batch():
     headers = [c.value for c in ws[1]]
     assert "PARTNER" in headers
     assert "NAME_ORG1" in headers
+    assert "Country" not in headers  # the object sheet stays in SAP load format
+
+    # The review sheet names each changed record's country and employee status; a row
+    # without a stored run says country unknown and never defaults a country.
+    changes = wb["Changes"]
+    ch = [c.value for c in changes[1]]
+    assert ch[ch.index("Object") + 1:ch.index("Object") + 5] == [
+        "Country", "Country source", "Employee status code", "Employee status"]
+    assert changes.cell(row=2, column=ch.index("Country source") + 1).value == "country unknown"
+    assert changes.cell(row=2, column=ch.index("Country") + 1).value in (None, "")

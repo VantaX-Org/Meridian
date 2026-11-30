@@ -19,7 +19,6 @@ from api.services.run_lineage import lineage_sql
 from api.services.version_status import ENDED, finished_sql
 from api.services.branded_xlsx import (
     content_disposition,
-    ROW_CAP,
     ColumnSpec,
     SheetSpec,
     build_workbook,
@@ -653,13 +652,12 @@ async def export_finding_records(
     await db.execute(text("SELECT set_config('app.tenant_id', :tid, false)"), {"tid": str(tenant.id)})
     if await _scope_of(db, version_id) is None:
         raise HTTPException(status_code=404, detail="Version not found")
-    # Cap the source query at ROW_CAP + 1 so build_workbook's own truncation
-    # detection fires and adds the cover note; the +1 row itself is never rendered.
+    # Every row: build_workbook splits past ROW_CAP onto continuation sheets, it never truncates.
     rows = await db.execute(text("""
-        SELECT record_key, grain, module, field_values FROM finding_records
+        SELECT record_key, grain, module, field_values, context FROM finding_records
          WHERE version_id = :v AND check_id = :cid
-         ORDER BY record_key LIMIT :limit
-    """), {"v": version_id, "cid": check_id, "limit": ROW_CAP + 1})
+         ORDER BY record_key
+    """), {"v": version_id, "cid": check_id})
     raw_rows = rows.fetchall()
 
     field_keys: list[str] = []
@@ -670,16 +668,25 @@ async def export_finding_records(
                 seen.add(k)
                 field_keys.append(k)
 
-    columns = [*_FINDING_RECORDS_BASE_COLUMNS, *(ColumnSpec(k, k, kind="mono") for k in field_keys)]
+    from api.services import fix_sheet as fs
+
+    ctx = await fs.record_contexts(db, tenant.id, version_id, [r.record_key for r in raw_rows],
+                                   {r.record_key: r.context for r in raw_rows if isinstance(getattr(r, "context", None), dict)})
     dicts = [
         {
             "record_key": r.record_key,
             "grain": r.grain,
             "module": r.module,
+            "_version": str(version_id),
+            **fs.context_fields(ctx.get(r.record_key)),
             **(r.field_values or {}),
         }
         for r in raw_rows
     ]
+    # the fields the rule read, then every field of the record as extracted (the rule's fields again among them)
+    record_columns = await fs.full_records(db, tenant.id, dicts, "_version")
+    columns = [*_FINDING_RECORDS_BASE_COLUMNS, *fs.context_specs(),
+               *(ColumnSpec(k, fs.record_field_header(k), kind="mono") for k in field_keys), *record_columns]
     if format == "csv":
         return csv_response(dicts, columns, f"records-{check_id}", str(version_id))
     data = build_workbook(

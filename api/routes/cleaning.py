@@ -930,7 +930,7 @@ async def export_cleaning_data(
 
     result = await db.execute(
         text(f"""
-            SELECT record_key, object_type, record_data_before, record_data_after
+            SELECT record_key, object_type, record_data_before, record_data_after, version_id
             FROM cleaning_queue WHERE {where}
             ORDER BY detected_at DESC
         """),
@@ -964,7 +964,8 @@ async def export_cleaning_data(
         for k, v in record.items():
             if k in before and before.get(k) != v:
                 changes.append({"record_key": row.get("record_key"), "object_type": row_object_type,
-                                "field": k, "current_value": before.get(k), "suggested_value": v})
+                                "field": k, "current_value": before.get(k), "suggested_value": v,
+                                "_version": row.get("version_id")})
         # every format carries the SAP record key: none of them is a load file (see export_engine.REVIEW_ONLY)
         record = {"RECORD_KEY": row.get("record_key"), **record}
         records_by_type.setdefault(row_object_type, []).append(record)
@@ -975,6 +976,17 @@ async def export_cleaning_data(
             detail="Cleaning items matched but none carried a usable object_type or record payload.",
         )
 
+    from api.services import fix_sheet as fs
+
+    by_run: dict = {}
+    for c in changes:  # country and employee status of each changed record, from the run that found it
+        by_run.setdefault(c.get("_version"), []).append(c)
+    for vid, cs in by_run.items():
+        ctx = await fs.record_contexts(db, tenant.id, vid, [c["record_key"] for c in cs]) if vid else {}
+        for c in cs:
+            c.update(fs.context_fields(ctx.get(c["record_key"])))
+    change_columns = await fs.full_records(db, tenant.id, changes, "_version")  # every field of each changed record
+
     from api.services.export_engine import ExportEngine
     engine = ExportEngine()
 
@@ -983,7 +995,8 @@ async def export_cleaning_data(
     if export_format == "xlsx":
         from api.services.branded_xlsx import xlsx_filename, xlsx_response
 
-        content_bytes = engine.export_xlsx_multi(records_by_type, tenant_name=tenant.name, changes=changes)
+        content_bytes = engine.export_xlsx_multi(records_by_type, tenant_name=tenant.name, changes=changes,
+                                                  change_columns=change_columns)
         filename_suffix = object_type if object_type else "all"
         return xlsx_response(content_bytes, xlsx_filename(f"cleaning-{status}", filename_suffix))
 

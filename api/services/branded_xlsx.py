@@ -10,7 +10,7 @@ gets the same header styling, number formats and formula-injection guard.
 from __future__ import annotations
 
 import io
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Iterable, Literal, Mapping, Optional
@@ -561,15 +561,20 @@ def build_workbook(
     used_titles = {"Cover"}
     sheet_meta: list[tuple[str, int, Optional[str]]] = []
     for spec in sheets:
-        title_final = _unique_title(spec.title, used_titles)
-        ws = wb.create_sheet(title_final)
-        row_count, truncated = _write_data_sheet(ws, spec)
-        note = spec.note
-        if truncated:
-            truncated_note = "Truncated to 100 000 rows; narrow the filter to export the rest."
-            note = f"{note} {truncated_note}" if note else truncated_note
-        if not spec.hidden:
-            sheet_meta.append((title_final, row_count, note))
+        # Never drop rows: past ROW_CAP the rows go on to continuation sheets ("Title 2", "Title 3", ...).
+        rows = list(spec.rows)
+        chunks = [rows[i:i + ROW_CAP] for i in range(0, len(rows), ROW_CAP)] or [[]]
+        for part, chunk in enumerate(chunks, start=1):
+            title_final = _unique_title(spec.title, used_titles)
+            ws = wb.create_sheet(title_final)
+            row_count, _ = _write_data_sheet(ws, replace(spec, rows=chunk))
+            note = spec.note
+            if len(chunks) > 1:
+                part_note = (f"Part {part} of {len(chunks)}; {len(rows)} rows in all, "
+                             f"split across sheets of {ROW_CAP} rows.")
+                note = f"{note} {part_note}" if note else part_note
+            if not spec.hidden:
+                sheet_meta.append((title_final, row_count, note))
 
     _write_cover_sheet(
         cover_ws,

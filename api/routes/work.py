@@ -1742,7 +1742,7 @@ MAX_IMPORT_BYTES = 25 * 1024 * 1024
 
 # What a steward needs beside the value to clean a row correctly: the record's own context codes (country, company,
 # pay scale: checks/record_context.py), how to fix it, why it matters, and where the suggestion came from.
-_SHEET_DETAIL_SQL = """fr.context AS context,
+_SHEET_DETAIL_SQL = """fr.context AS context, fr.version_id AS context_version, fr.grain AS grain,
                f.rule_context->>'why_it_matters' AS why_it_matters, f.rule_context->>'sap_impact' AS sap_impact,
                f.rule_context->>'rule_authority' AS rule_authority, f.rule_context->>'fix_instruction' AS rule_fix,
                f.remediation_text AS remediation_text, a.conf AS confidence, a.fix_instruction AS record_fix,
@@ -1784,7 +1784,7 @@ async def export_sheet(
     """The filtered work list (one run, or ``scope=current``) as a fix sheet: one row per record and failing check, with its current and
     suggested value and blank New value / Decision / Reason columns to fill in and import back. Takes the filters and
     the ``sort`` of /work/records (batch_id and policy included), so the sheet holds the rows the screen shows."""
-    from api.services.branded_xlsx import ROW_CAP, SheetSpec, build_workbook, xlsx_filename, xlsx_response
+    from api.services.branded_xlsx import SheetSpec, build_workbook, xlsx_filename, xlsx_response
 
     await _rls(db, tenant)
     sel = await _rows(db, tenant, version_id, scope)
@@ -1818,9 +1818,8 @@ async def export_sheet(
           LEFT JOIN auto a ON a.version_id = fr.version_id AND a.check_id = fr.check_id AND a.record_key = fr.record_key
           {order_joins}
          WHERE {' AND '.join(where)} {check_filter}
-         ORDER BY {order_by}, w.module, w.record_key, fr.check_id
-         LIMIT :lim"""), {**p, "lim": ROW_CAP + 1})).mappings().all()
-    columns, items = _readable(rows)
+         ORDER BY {order_by}, w.module, w.record_key, fr.check_id"""), p)).mappings().all()
+    columns, items = _readable(await _with_context(db, tenant, rows))
     data = build_workbook(
         tenant_name=tenant.name, run_label=None, run_id=vid, title="Fix sheet",
         sheets=[SheetSpec(title=SHEET, rows=items, columns=columns, note=_FILL_NOTE)], instructions=_CLEAN_STEPS,
@@ -1829,7 +1828,7 @@ async def export_sheet(
 
 
 _EXCEPTIONS_SQL = """
-    SELECT w.module, w.record_key, w.name, ri.check_id, ri.resolution, e.note,
+    SELECT w.module, w.record_key, w.name, w.version_id AS context_version, ri.check_id, ri.resolution, e.note,
            COALESCE(NULLIF(u.name, ''), e.user_label) AS signed_by, ri.resolved_at
       FROM work_records w
       JOIN record_issues ri ON ri.tenant_id = w.tenant_id AND ri.scope = w.scope AND ri.record_key = w.record_key
@@ -1840,8 +1839,7 @@ _EXCEPTIONS_SQL = """
                             AND ev.to_value = 'accepted' ORDER BY ev.created_at DESC LIMIT 1) e ON true
       LEFT JOIN users u ON u.id = e.user_id AND u.tenant_id = ri.tenant_id
      WHERE {where}
-     ORDER BY w.module, w.record_key, ri.check_id
-     LIMIT :lim"""
+     ORDER BY w.module, w.record_key, ri.check_id"""
 
 _RESOLUTION = {"false_positive": "Not an issue", "accepted_risk": "Accepted risk"}
 
@@ -1870,7 +1868,7 @@ async def export_exceptions(
     off and when. The record count is on the cover and in ``X-Record-Count``, the row count in ``X-Row-Count``
     (``X-Row-Cap`` is set when the sheet was cut at the workbook's row cap). Audited."""
     from api.services import fix_sheet as fs
-    from api.services.branded_xlsx import ROW_CAP, ColumnSpec, SheetSpec, build_workbook, xlsx_filename
+    from api.services.branded_xlsx import ColumnSpec, SheetSpec, build_workbook, xlsx_filename
     from api.services.rbac import write_audit
 
     await _rls(db, tenant)
@@ -1883,34 +1881,29 @@ async def export_exceptions(
     records = int((await db.execute(text(f"SELECT count(*) FROM work_records w WHERE {' AND '.join(where)}"), p)).scalar()
                   or 0)
     rows = [dict(r) for r in (await db.execute(text(_EXCEPTIONS_SQL.format(where=" AND ".join(where))),
-                                               {**p, "lim": ROW_CAP + 1})).mappings().all()]
-    capped = len(rows) > ROW_CAP
-    rows = rows[:ROW_CAP]
+                                               p)).mappings().all()]
+    rows = await _with_context(db, tenant, rows)
     for r in rows:
         r.update(object_name=module_label(r["module"]), record_text=fs.readable_key(r["record_key"]),
-                 decision=_RESOLUTION.get(r["resolution"], r["resolution"]))
+                 decision=_RESOLUTION.get(r["resolution"], r["resolution"]), **fs.context_fields(r.get("context")))
     cols = [ColumnSpec(key="object_name", header="Object name"), ColumnSpec(key="record_text", header="Record"),
-            ColumnSpec(key="name", header="Name"), ColumnSpec(key="check_id", header="Rule", kind="mono"),
+            ColumnSpec(key="name", header="Name"), *fs.context_specs(),
+            ColumnSpec(key="check_id", header="Rule", kind="mono"),
             ColumnSpec(key="decision", header="Decision"), ColumnSpec(key="note", header="Reason"),
             ColumnSpec(key="signed_by", header="Signed off by"),
             ColumnSpec(key="resolved_at", header="Signed off at", kind="datetime"),
-            ColumnSpec(key="record_key", header="Record key", kind="mono", muted=True)]
+            ColumnSpec(key="record_key", header="Record key", kind="mono", muted=True), *fs.record_specs(rows)]
     note = (f"{records} {'record is' if records == 1 else 'records are'} signed off under this filter; this sheet "
             f"holds all of them, {len(rows)} {'row' if len(rows) == 1 else 'rows'} (one per record and rule).")
-    if capped:
-        note = (f"{records} records are signed off under this filter; the sheet stops at {ROW_CAP} rows. Narrow the "
-                "filter to export the rest.")
     vid = sel.vid or "current"
     data = build_workbook(tenant_name=tenant.name, run_label=None, run_id=vid, title="Signed-off records",
                           sheets=[SheetSpec(title="Signed off", rows=rows, columns=cols, note=note)])
     await write_audit(db, tenant.id, request, "export.exceptions", "work", vid, None,
-                      {"records": records, "rows": len(rows), "capped": capped})
+                      {"records": records, "rows": len(rows), "capped": False})
     await db.commit()
     headers = {"Content-Disposition": f'attachment; filename="{xlsx_filename("signed-off-records", vid)}"',
                "X-Record-Count": str(records), "X-Row-Count": str(len(rows)),
                "Access-Control-Expose-Headers": "X-Record-Count, X-Row-Count, X-Row-Cap"}
-    if capped:
-        headers["X-Row-Cap"] = str(ROW_CAP)
     from fastapi.responses import Response
     return Response(content=data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers=headers)
@@ -1937,23 +1930,16 @@ _CLEAN_STEPS = [
     "queued for approval and load; rows it refuses are listed with the reason.",
 ]
 
-_CONTEXT_COUNTRY_FIELDS = ("COUNTRY", "LAND1", "COUNTRY_OF_COMPANY")
-
-
 def _record_context(context: object) -> tuple[Optional[str], Optional[str]]:
-    """The record's context codes as "Field description: code" lines, and its country: a country field's code, else
-    the country prefix of a SuccessFactors pay scale code (BWA/01). Only values the record holds; nothing guessed."""
+    """The record's context codes as "Field description: code" lines, and its country (checks.record_context.resolve:
+    its country field, its employee's company country, else its pay scale prefix). Nothing guessed."""
     from api.services import fix_sheet as fs
 
     if not isinstance(context, dict) or not context:
         return None, None
-    lines = [f"{fs.field_label(k) or k}: {v}" for k, v in context.items() if v not in (None, "")]
-    country = next((str(v) for k, v in context.items()
-                    if v and k.rpartition(".")[2] in _CONTEXT_COUNTRY_FIELDS), None)
-    if not country:
-        country = next((str(v).split("/", 1)[0] for k, v in context.items()
-                        if v and "PAY_SCALE" in k and "/" in str(v) and len(str(v).split("/", 1)[0]) == 3), None)
-    return ("; ".join(lines) or None), country
+    lines = [f"{fs.field_label(k) or k}: {v}" for k, v in context.items()
+             if v not in (None, "") and not k.startswith("employee.")]
+    return ("; ".join(lines) or None), fs.context_fields(context)["country"]
 
 
 @lru_cache(maxsize=4096)
@@ -1969,7 +1955,7 @@ def _sheet_detail(r: dict) -> dict:
     on the finding comes from the rule's YAML: its fix for this value (fix_map), why it matters, SAP impact."""
     from checks.fix_generator import FixGenerator
 
-    ctx, country = _record_context(r.get("context"))
+    ctx = _record_context(r.get("context"))[0]
     rule = _rule_yaml(str(r.get("check_id") or "")) if r.get("check_id") else {}
     how = r.get("record_fix") or r.get("value_fix") or r.get("rule_fix") or r.get("remediation_text")
     if not how and rule.get("fix_map"):
@@ -1985,8 +1971,31 @@ def _sheet_detail(r: dict) -> dict:
         basis = SOURCE_LABELS.get(r["suggestion_source"], r["suggestion_source"])
         if r.get("confidence"):
             basis += f", {r['confidence']} confidence"
-    return {"record_context": ctx, "country": country, "how_to_fix": how, "why": why or None,
+    from api.services import fix_sheet as fs
+
+    return {"record_context": ctx, **fs.context_fields(r.get("context")), "how_to_fix": how, "why": why or None,
             "authority": r.get("rule_authority") or rule.get("rule_authority"), "suggestion_basis": basis}
+
+
+async def _with_context(db: AsyncSession, tenant: Tenant, rows, version_key: str = "context_version") -> list[dict]:
+    """Rows as dicts with each record's context filled (api.services.fix_sheet.record_contexts), so the sheet's
+    Country and Employee status columns hold values for runs stored before records carried them, and with the
+    record's full extracted row (api.services.fix_sheet.full_records)."""
+    from api.services import fix_sheet as fs
+
+    rows = [dict(r) for r in rows]
+    by_run: dict[str, list[dict]] = {}
+    for r in rows:
+        by_run.setdefault(str(r.get(version_key) or ""), []).append(r)
+    for vid, rs in by_run.items():
+        if not vid:
+            continue
+        known = {r["record_key"]: r["context"] for r in rs if isinstance(r.get("context"), dict)}
+        ctx = await fs.record_contexts(db, tenant.id, vid, [r["record_key"] for r in rs], known)
+        for r in rs:
+            r["context"] = ctx.get(r["record_key"]) or r.get("context")
+    await fs.full_records(db, tenant.id, rows, version_key)  # every field of the record, not only the failing one
+    return rows
 
 
 def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
@@ -2012,8 +2021,7 @@ def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
              else [ColumnSpec(key="record_text", header="Key")])
     cols += [
         ColumnSpec(key="name", header=fs.name_header(keys or first)),
-        ColumnSpec(key="country", header="Country", kind="mono",
-                   help="The record's country code, from its country field or its pay scale code."),
+        *fs.context_specs(),
         ColumnSpec(key="record_context", header="Record context",
                    help="The record's own codes (company, country, status, type) to pick the right value."),
         ColumnSpec(key="field_name", header="Field description"),
@@ -2038,7 +2046,9 @@ def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
     ]
     cols += [ColumnSpec(key=k, header=h, kind="mono", muted=True) for k, h in _SHEET_COLUMNS
              if k in ("module", "record_key", "check_id")]
-    return cols, rows
+    # then every field of the record as extracted, the failing one included (after the import columns, so a filled
+    # sheet imports as before)
+    return cols + fs.record_specs(rows), rows
 
 
 
@@ -2078,7 +2088,7 @@ async def export_per_object(
     attribution, not a saving: the same value is reported by every record the check fails on, so
     per-object totals are meaningful but must not be summed across objects for the same check.
     """
-    from api.services.branded_xlsx import ROW_CAP, ColumnSpec, SheetSpec, build_workbook, xlsx_filename, xlsx_response
+    from api.services.branded_xlsx import ColumnSpec, SheetSpec, build_workbook, xlsx_filename, xlsx_response
 
     await _rls(db, tenant)
     sel = await _rows(db, tenant, version_id, scope)
@@ -2115,12 +2125,11 @@ async def export_per_object(
           LEFT JOIN auto a ON a.version_id = fr.version_id AND a.check_id = fr.check_id AND a.record_key = fr.record_key
           {order_joins}
          WHERE {' AND '.join(where)} {check_filter}
-         ORDER BY w.module, {order_by}, w.record_key, fr.check_id
-         LIMIT :lim"""), {**p, "lim": ROW_CAP + 1})).mappings().all()
+         ORDER BY w.module, {order_by}, w.record_key, fr.check_id"""), p)).mappings().all()
 
     by_object: dict[str, list[dict]] = {}
-    for r in rows:
-        by_object.setdefault(r["module"], []).append(dict(r))
+    for r in await _with_context(db, tenant, rows):
+        by_object.setdefault(r["module"], []).append(r)
 
     sheets = [SheetSpec(
         title="Summary",

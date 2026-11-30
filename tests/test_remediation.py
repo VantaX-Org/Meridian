@@ -110,6 +110,7 @@ def test_export_batch_cockpit_xlsx_builds_real_workbook():
         MagicMock(),  # RLS set_config
         MagicMock(fetchone=lambda: batch_row),  # _batch select
         MagicMock(fetchall=lambda: [item_row]),  # _items select
+        MagicMock(all=lambda: []),  # record_issues: run and grain of each item
         MagicMock(),  # UPDATE remediation_batches ... status = 'awaiting_load'
         MagicMock(),  # export_packages audit insert
         MagicMock(),  # _event insert

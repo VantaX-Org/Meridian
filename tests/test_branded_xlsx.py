@@ -148,17 +148,17 @@ def test_sap_reimport_guard_leaves_negative_values_untouched():
     assert ws.cell(row=2, column=1).value == "-5"
 
 
-def test_row_cap_truncates_and_notes_on_cover():
+def test_row_cap_splits_onto_second_sheet_and_notes_on_cover():
     rows = [{"check_id": f"BP-{i}", "affected": i, "pass_rate": 1, "note": "x"} for i in range(100_001)]
     wb = _load(
         build_workbook(
             tenant_name="T", run_label="R", run_id="1", title="X", sheets=[_basic_sheet(rows=rows)]
         )
     )
-    ws = wb["Findings"]
-    assert ws.max_row == 100_001  # header + 100,000 data rows
+    assert wb["Findings"].max_row == 100_001  # header + 100,000 data rows
+    assert wb["Findings 2"].max_row == 2  # header + the one remaining row
     cover_text = " ".join(str(c.value) for row in wb["Cover"].iter_rows() for c in row if c.value)
-    assert "Truncated" in cover_text
+    assert "Part 2 of 2" in cover_text and "Truncated" not in cover_text
 
 
 def test_sheet_titles_truncated_to_31_chars_and_unique():
@@ -318,3 +318,21 @@ def test_a_workbook_with_its_own_guide_sheet_gets_no_second_one() -> None:
     wb = load_workbook(io.BytesIO(build_workbook(tenant_name="T", run_label=None, run_id=None,
                                                  title="x", sheets=sheets)))
     assert wb.sheetnames == ["Cover", "How to use", "Data"]
+
+
+def test_rows_past_cap_go_to_continuation_sheets_never_dropped(monkeypatch):
+    import io as _io
+
+    from openpyxl import load_workbook
+
+    from api.services import branded_xlsx as bx
+
+    monkeypatch.setattr(bx, "ROW_CAP", 3)
+    rows = [{"k": str(i)} for i in range(7)]
+    data = bx.build_workbook(tenant_name="T", run_label=None, run_id=None, title="X",
+                             sheets=[bx.SheetSpec(title="Records", columns=[bx.ColumnSpec("k", "Key")], rows=rows)])
+    wb = load_workbook(_io.BytesIO(data))
+    parts = [ws for ws in wb.worksheets if ws.title.startswith("Records")]
+    assert [ws.title for ws in parts] == ["Records", "Records 2", "Records 3"]
+    keys = [c.value for ws in parts for (c,) in ws.iter_rows(min_row=2, max_col=1)]
+    assert keys == [str(i) for i in range(7)]

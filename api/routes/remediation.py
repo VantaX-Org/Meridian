@@ -722,16 +722,34 @@ async def export_batch(
                 columns = [ColumnSpec(col, col, kind="raw") for col in df.columns]
                 sheet_specs.append(SheetSpec(title=table[:31], columns=columns, rows=df.to_dict("records")))
             # human review sheet first: what SAP holds now beside what the load writes, per changed field
+            from api.services import fix_sheet as fs
+
             changes = [ColumnSpec("record_key", "Record key", kind="mono", muted=True, help="The SAP record the change writes to."),
                        ColumnSpec("module", "Object", help="The data object."),
+                       *fs.context_specs(),
                        ColumnSpec("check_id", "Rule", kind="mono", help="The rule the current value fails."),
                        ColumnSpec("field", "Field", kind="mono", help="The SAP field the change writes."),
                        ColumnSpec("current_value", "Current value", kind="raw", help="The value SAP held when the batch was built."),
                        ColumnSpec("proposed_value", "Suggested value", kind="raw", help="The approved value the load writes."),
                        ColumnSpec("proposal_source", "Suggestion source", help="Where the suggested value came from."),
                        ColumnSpec("confidence", "Confidence", help="How sure the proposal is.")]
+            review = [dict(i) for i in items if not i["no_value"]]
+            issue_rows = (await db.execute(text(
+                "SELECT id, last_seen_version, grain FROM record_issues WHERE tenant_id = :t AND id = ANY(:ids)"),
+                {"t": str(tenant.id), "ids": [str(i["issue_id"]) for i in review if i.get("issue_id")]})).all()
+            runs = {str(r[0]): str(r[1]) for r in issue_rows if r[1]}
+            grains = {str(r[0]): r[2] for r in issue_rows if r[2]}
+            by_run: dict = {}
+            for i in review:  # country and employee status of each record, from the run that last flagged it
+                by_run.setdefault(runs.get(str(i.get("issue_id"))), []).append(i)
+            for vid, its in by_run.items():
+                ctx = await fs.record_contexts(db, tenant.id, vid, [i["record_key"] for i in its]) if vid else {}
+                for i in its:
+                    i.update(fs.context_fields(ctx.get(i["record_key"])))
+                    i["_version"], i["grain"] = vid, grains.get(str(i.get("issue_id")))
+            changes += await fs.full_records(db, tenant.id, review, "_version")  # every field of each changed record
             sheet_specs.insert(0, SheetSpec(title="Changes", columns=changes,
-                                            rows=[i for i in items if not i["no_value"]],
+                                            rows=review,
                                             note="Review sheet only; the table sheets after it are the load file."))
             data = build_workbook(
                 tenant_name=tenant.name,

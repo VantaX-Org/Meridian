@@ -23,7 +23,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from api.services.branded_xlsx import (
-    ROW_CAP, ColumnSpec, SheetSpec, build_workbook, guard_formula_cell, xlsx_filename,
+    ColumnSpec, SheetSpec, build_workbook, guard_formula_cell, xlsx_filename,
 )
 from api.services.version_status import finished_sql
 
@@ -118,7 +118,7 @@ def _where(p: dict, *, module: Optional[str] = None, severity: Optional[str] = N
 
 def _rows(session: Session, sql: str, tid: str, p: dict) -> list[dict]:
     bind = {"t": tid, "system": p.get("system"), "module": p.get("module"), "run": p.get("run"),
-            "severity": list(p.get("severity") or []), "cap": ROW_CAP + 1}
+            "severity": list(p.get("severity") or [])}
     return [dict(r) for r in session.execute(text(sql), bind).mappings().all()]
 
 
@@ -140,8 +140,7 @@ def _findings(session: Session, tid: str, p: dict) -> list[dict]:
           FROM findings f JOIN v ON v.id = f.version_id
          WHERE f.tenant_id = CAST(:t AS uuid) {_run_pick(p, 'f')} {_where(p, module='f.module', severity='f.severity')}
          ORDER BY v.run_at DESC, CASE f.severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3
-                  WHEN 'low' THEN 4 ELSE 5 END, f.pass_rate NULLS LAST, f.check_id
-         LIMIT :cap""", tid, p)
+                  WHEN 'low' THEN 4 ELSE 5 END, f.pass_rate NULLS LAST, f.check_id""", tid, p)
     for r in rows:
         r["object"] = object_label(r["module"])
         r["field_description"] = _field_desc(r["field"])
@@ -162,8 +161,7 @@ def _failing_records(session: Session, tid: str, p: dict) -> list[dict]:
                               AND f.module = fr.module AND f.check_id = fr.check_id
          WHERE fr.tenant_id = CAST(:t AS uuid) {_run_pick(p, 'fr')}
                {_where(p, module='fr.module', severity='f.severity')}
-         ORDER BY v.run_at DESC, fr.module, fr.check_id, fr.record_key
-         LIMIT :cap""", tid, p)
+         ORDER BY v.run_at DESC, fr.module, fr.check_id, fr.record_key""", tid, p)
     for r in rows:
         r["object"] = object_label(r["module"])
         r["field_description"] = _field_desc(r["field"])
@@ -189,8 +187,7 @@ def _cleansing(session: Session, tid: str, p: dict) -> list[dict]:
           LEFT JOIN v ON v.id = q.version_id
           LEFT JOIN users u ON u.tenant_id = q.tenant_id AND u.id = q.approved_by
          WHERE q.tenant_id = CAST(:t AS uuid) {sys} {pick} {_where(p, module='q.object_type')}
-         ORDER BY q.detected_at DESC, q.record_key
-         LIMIT :cap""", tid, p)
+         ORDER BY q.detected_at DESC, q.record_key""", tid, p)
     for r in rows:
         r["object"] = object_label(r["module"])
         r["field_description"] = _field_desc(r["field"])
@@ -208,8 +205,7 @@ def _changes(session: Session, tid: str, p: dict) -> list[dict]:
           LEFT JOIN cleaning_queue q ON q.tenant_id = a.tenant_id AND q.id = a.queue_id
          WHERE a.tenant_id = CAST(:t AS uuid) {_where(p, module='a.object_type')}
                {"AND q.version_id = CAST(:run AS uuid)" if (p.get("run") or "latest") not in ("latest", "all") else ""}
-         ORDER BY a.created_at DESC
-         LIMIT :cap""", tid, p)
+         ORDER BY a.created_at DESC""", tid, p)
     for r in rows:
         r["object"] = object_label(r["module"])
         r["field_description"] = _field_desc(r["field"])
@@ -230,8 +226,7 @@ def _score_history(session: Session, tid: str, p: dict) -> list[dict]:
           FROM dqs_history h
           LEFT JOIN sap_systems s ON s.tenant_id = h.tenant_id AND s.id = h.system_id
          WHERE h.tenant_id = CAST(:t AS uuid) {sys} {_where(p, module='h.module_id')}
-         ORDER BY h.recorded_at DESC, h.module_id
-         LIMIT :cap""", tid, p)
+         ORDER BY h.recorded_at DESC, h.module_id""", tid, p)
     for r in rows:
         r["object"] = object_label(r["module"])
     return rows
@@ -242,8 +237,7 @@ def _rule_catalogue(session: Session, tid: str, p: dict) -> list[dict]:
         SELECT name AS check_id, description, module, category, severity, enabled, source, source_yaml
           FROM rules
          WHERE tenant_id = CAST(:t AS uuid) {_where(p, module='module', severity='severity')}
-         ORDER BY module, name
-         LIMIT :cap""", tid, p)
+         ORDER BY module, name""", tid, p)
     for r in rows:
         r["object"] = object_label(r["module"])
         r["enabled"] = "Yes" if r["enabled"] else "No"
@@ -254,7 +248,7 @@ def _audit_log(session: Session, tid: str, p: dict) -> list[dict]:
     return _rows(session, """
         SELECT created_at, actor_email, action, entity_type, entity_id, method, path, status_code, ip
           FROM audit_log WHERE tenant_id = CAST(:t AS uuid)
-         ORDER BY created_at DESC LIMIT :cap""", tid, p)
+         ORDER BY created_at DESC""", tid, p)
 
 
 _DIMS = [ColumnSpec(k, k.capitalize(), kind="pct") for k in
@@ -370,19 +364,17 @@ def build(session: Session, tenant_id: str, dataset: str, params: dict,
     version = p.get("run") if p.get("run") not in (None, "latest", "all") else None
     if p["format"] == "json":
         body = {"dataset": dataset, "name": ds.name, "generated_at": stamp.isoformat(), "filters": p,
-                "truncated": len(rows) > ROW_CAP,
-                "rows": [{c.key: _json_cell(r.get(c.key)) for c in columns} for r in rows[:ROW_CAP]]}
+                "truncated": False,
+                "rows": [{c.key: _json_cell(r.get(c.key)) for c in columns} for r in rows]}
         data = json.dumps(body, default=str, indent=1).encode()
         return rh.Generated(data, xlsx_filename(slug, ds.name, stamp)[:-5] + ".json", MIME["json"], version)
     if p["format"] == "csv":
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow([c.header for c in columns])
-        for r in rows[:ROW_CAP]:
+        for r in rows:
             w.writerow([guard_formula_cell(r.get(c.key)) if c.kind in ("text", "mono") else _csv_cell(r.get(c.key))
                         for c in columns])
-        if len(rows) > ROW_CAP:  # same notice the xlsx carries: a cut file must say so, never look complete
-            w.writerow([f"Truncated to {ROW_CAP:,} rows; narrow the filter to export the rest.".replace(",", " ")])
         data = ("﻿" + buf.getvalue()).encode()  # BOM: Excel opens UTF-8 (umlauts, kana) correctly
         return rh.Generated(data, xlsx_filename(slug, ds.name, stamp)[:-5] + ".csv", MIME["csv"], version)
     sheets = [SheetSpec(title=title, columns=columns, rows=group) for title, group in _split(rows, p["split"], ds.name)]

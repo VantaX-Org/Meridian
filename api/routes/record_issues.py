@@ -12,7 +12,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
-from api.services.branded_xlsx import ROW_CAP, ColumnSpec, SheetSpec, build_workbook, csv_response, xlsx_filename, xlsx_response
+from api.services import fix_sheet as fs
+from api.services.branded_xlsx import ColumnSpec, SheetSpec, build_workbook, csv_response, xlsx_filename, xlsx_response
 from api.services.rbac import current_user_id, current_user_label, has_permission, require_any_permission, require_permission
 from api.services.version_status import finished_sql
 
@@ -204,7 +205,7 @@ _EXPORT_COLUMNS = [
     ("record_key", "Record key", "The SAP key of the failing record; keep unchanged."),
     ("field", "Field", "The field the rule checks."),
     ("current_value", "Current value", "The value the source system held at the last run that found the issue."),
-    ("country", "Country", "The record's country, read from its own codes; blank when no code names it."),
+    *fs.CONTEXT_COLUMNS,
     ("record_context", "Record context", "The record's own codes (country, company, plant, pay scale) to pick the right value."),
     ("how_to_fix", "How to fix", "The rule's instruction for this record or value."),
     ("why", "Why it matters", "What breaks in SAP while the record stays wrong."),
@@ -262,7 +263,7 @@ def _detail(d: dict, fix: Optional[tuple]) -> dict:
     out = _sheet_detail({"check_id": d.get("check_id"), "current_value": d.get("current_value"),
                          "context": d.pop("context", None), "rule_fix": rc.get("fix_instruction"),
                          "why_it_matters": rc.get("why_it_matters"), "sap_impact": rc.get("sap_impact")})
-    return {k: out[k] for k in ("country", "record_context", "how_to_fix", "why")}
+    return {k: out[k] for k in (*(c[0] for c in fs.CONTEXT_COLUMNS), "record_context", "how_to_fix", "why")}
 
 
 @router.get("/export")
@@ -284,24 +285,35 @@ async def export_issues(
     """The work list with SAP record keys — hand to the team correcting data in SAP."""
     await _rls(db, tenant)
     where, p = _where(status, module, check_id, severity, assigned_to, scope, search, request, version_id)
-    # Cap the source query at ROW_CAP + 1 so build_workbook's own truncation
-    # detection fires and adds the cover note; the +1 row itself is never rendered.
+    # Every row: build_workbook splits past ROW_CAP onto continuation sheets, it never truncates.
     select = _SELECT.replace(
         "FROM record_issues ri",
         ", fr.field_values, fr.context FROM record_issues ri").replace(
         "LEFT JOIN users u",
         "LEFT JOIN finding_records fr ON fr.version_id = ri.last_seen_version AND fr.check_id = ri.check_id "
         "AND fr.record_key = ri.record_key\n      LEFT JOIN users u")
-    rows = (await db.execute(text(f"{select} WHERE {where} {_ORDER} LIMIT :limit"), {**p, "limit": ROW_CAP + 1})).fetchall()
+    rows = (await db.execute(text(f"{select} WHERE {where} {_ORDER}"), p)).fetchall()
     dicts = [_row(r) for r in rows]
     fixes = await _fixes(db, {(d["last_seen_version"], d["check_id"]) for d in dicts if d.get("last_seen_version")})
+    by_run: dict = {}
+    for d in dicts:
+        by_run.setdefault(d.get("last_seen_version"), []).append(d)
+    for vid, ds in by_run.items():  # employee status and country for runs stored before records carried them
+        if not vid:
+            continue
+        known = {d["record_key"]: d["context"] for d in ds if isinstance(d.get("context"), dict)}
+        ctx = await fs.record_contexts(db, tenant.id, vid, [d["record_key"] for d in ds], known)
+        for d in ds:
+            d["context"] = ctx.get(d["record_key"]) or d.get("context")
     for d in dicts:
         fix = fixes.get((d.get("last_seen_version"), d["check_id"]))
         d.update(_values(d, fix))
         d.update(_detail(d, fix))
+    # every field of the record as extracted in the run that last saw it, after the issue's own columns
+    record_columns = await fs.full_records(db, tenant.id, dicts, "last_seen_version")
 
-    columns = [ColumnSpec(key=k, header=h, kind="mono" if k in _MONO else "text", muted=k in _MONO, help=hp)
-               for k, h, hp in _EXPORT_COLUMNS]
+    columns = [ColumnSpec(key=k, header=h, kind="mono" if k in _MONO or k in ("country", "status_code") else "text",
+                          muted=k in _MONO, help=hp) for k, h, hp in _EXPORT_COLUMNS] + record_columns
     if format == "csv":
         return csv_response(dicts, columns, "issues", None)
 

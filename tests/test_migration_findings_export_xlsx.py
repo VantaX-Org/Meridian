@@ -16,13 +16,26 @@ import api.routes.migration as migration_module
 from api.routes.migration import export_findings
 
 
+def _fake_full_records(seen: list):
+    """Stands in for the dataset read: each flagged record also has MARA.MTART, a field no rule here reads."""
+    from api.services import fix_sheet as fs
+
+    async def fake(db, tenant_id, rows, version_key, grain_key="grain"):
+        seen.append(version_key)
+        for r in rows:
+            if r.get(version_key):
+                r["rec:MARA.MTART"] = "HAWA"
+        return fs.record_specs(rows)
+    return fake
+
+
 def test_export_endpoint_still_supports_csv_and_xlsx() -> None:
     sig = inspect.signature(export_findings)
     assert "format" in sig.parameters
     assert sig.parameters["format"].default.default == "xlsx"
 
 
-def test_export_findings_builds_real_workbook() -> None:
+def test_export_findings_builds_real_workbook(monkeypatch) -> None:
     """I9: build a real workbook through export_findings and reload with
     openpyxl — sheet/column names, and the cover's formula-injection guard on
     tenant name. The route streams via _stream(), so capture its bytes argument
@@ -48,8 +61,12 @@ def test_export_findings_builds_real_workbook() -> None:
     db.execute = AsyncMock(side_effect=[
         MagicMock(),  # _set_rls
         MagicMock(fetchall=lambda: [row]),
+        MagicMock(scalar=lambda: uuid.uuid4()),  # the run's source analysis version
+        MagicMock(all=lambda: [("100-100", {"MARA.COUNTRY": "ZAF"})]),  # stored record contexts
     ])
     tenant = SimpleNamespace(id=uuid.uuid4(), name="=1+1")
+    seen: list = []
+    monkeypatch.setattr("api.services.fix_sheet.full_records", _fake_full_records(seen))
 
     captured = {}
 
@@ -69,9 +86,12 @@ def test_export_findings_builds_real_workbook() -> None:
     ws = wb["Gap findings"]
     headers = [c.value for c in ws[1]]
     assert headers == [
-        "module", "source_table", "record_key", "source_field", "source_value", "dest_table",
-        "target_field", "target_value", "gap_type", "severity", "detail", "provenance", "grounded",
+        "module", "source_table", "record_key", "Country", "Country source", "Employee status code",
+        "Employee status", "source_field", "source_value", "dest_table",
+        "target_field", "target_value", "gap_type", "severity", "detail", "provenance", "grounded", "MARA.MTART (Material type)",
     ]
+    assert ws.cell(row=2, column=headers.index("MARA.MTART (Material type)") + 1).value == "HAWA"
+    assert ws.cell(row=2, column=headers.index("Country") + 1).value == "ZAF"
     assert ws.cell(row=2, column=headers.index("record_key") + 1).value == "100-100"
 
     cover = wb["Cover"]

@@ -5,6 +5,7 @@ reads (api/routes/work.py import_sheet), so a filled-in sheet still imports.
 """
 from __future__ import annotations
 
+import os
 from typing import Iterable, Optional
 
 from sap.data_dictionary import DATA_DICTIONARY, get_field_description
@@ -99,3 +100,208 @@ def key_columns(rows: list[dict]) -> list[str]:
 def readable_key(record_key: str) -> str:
     """``MATNR=101|WERKS=3000`` as "Material number 101, Plant 3000"."""
     return ", ".join(f"{key_label(f)} {v}" if f else v for f, v in split_key(record_key))
+
+
+# Country and employee status beside every flagged record (checks.record_context.resolve), in rows and in the
+# Instructions sheet (a column's help is its line there).
+CONTEXT_COLUMNS: tuple[tuple[str, str, str], ...] = (
+    ("country", "Country", "The record's country code: its own country field, else its employee's company country "
+     "(EmpJob, FOCompany, or the location's legal entity), else its pay scale code. Blank when none of these is "
+     "in the extract; Country source then says country unknown. Never defaulted."),
+    ("country_source", "Country source", "Where the country was read from, or country unknown."),
+    ("status_code", "Employee status code", "The employee's status code (EmpJob emplStatus) on the latest job "
+     "record. SuccessFactors employee records only."),
+    ("status_text", "Employee status", "The employee status code's meaning (Active, Terminated, Paid leave). "
+     "Blank for a code without a known label."),
+)
+_STATUS_KEYS = ("employee.status", "EMPJOBHIST.STATUS")
+_COUNTRY_KEYS = ("employee.country", "EMPJOBHIST.COUNTRY_OF_COMPANY")
+
+
+def context_specs() -> list:
+    """The four context columns as branded_xlsx ColumnSpecs, help text included."""
+    from api.services.branded_xlsx import ColumnSpec
+
+    return [ColumnSpec(key=k, header=h, kind="mono" if k in ("country", "status_code") else "text", help=hp)
+            for k, h, hp in CONTEXT_COLUMNS]
+
+
+def context_fields(context: object) -> dict:
+    """{country, country_source, status_code, status_text} of one stored record context."""
+    from checks.record_context import resolve
+
+    return resolve(context)
+
+
+async def record_contexts(db, tenant_id, version_id, record_keys: Iterable[str],
+                          contexts: Optional[dict] = None) -> dict[str, dict]:
+    """record_key -> context. Reads the run's stored context for keys the caller has none for, then fills runs
+    stored before each record carried its employee's status and country (checks.record_context.enrich) from
+    another flagged record of the same employee in the same run: its EmpJob row, latest start date first.
+    Best effort and read only; a key with nothing found keeps the context it had."""
+    from sqlalchemy import text
+
+    from checks.record_context import user_of
+
+    keys = [k for k in dict.fromkeys(record_keys) if k]
+    out = dict(contexts or {})
+    missing = [k for k in keys if k not in out]
+    if missing and version_id:
+        res = await db.execute(text(
+            "SELECT DISTINCT ON (record_key) record_key, context FROM finding_records "
+            "WHERE tenant_id = :t AND version_id = :v AND record_key = ANY(:k) AND context IS NOT NULL "
+            "ORDER BY record_key, (context ? 'employee.status') DESC"),
+            {"t": str(tenant_id), "v": str(version_id), "k": missing})
+        out.update({r[0]: r[1] for r in res.all()})
+    need = {k: u for k in keys if (u := user_of(k))
+            and not any((out.get(k) or {}).get(s) for s in _STATUS_KEYS)}
+    if need and version_id:
+        prefixes = sorted({f"{f}={u}" for u in need.values() for f in ("USERID", "USER_ID")})
+        res = await db.execute(text(
+            "SELECT DISTINCT ON (split_part(record_key, '|', 1)) split_part(record_key, '|', 1), context "
+            "FROM finding_records WHERE tenant_id = :t AND version_id = :v "
+            "AND split_part(record_key, '|', 1) = ANY(:p) "
+            "AND (context ? 'employee.status' OR context ? 'EMPJOBHIST.STATUS' "
+            "OR context ? 'EMPJOBHIST.COUNTRY_OF_COMPANY') "
+            "ORDER BY split_part(record_key, '|', 1), (context ? 'employee.status') DESC, record_key DESC"),
+            {"t": str(tenant_id), "v": str(version_id), "p": prefixes})
+        by_user = {str(r[0]).split("=", 1)[1]: r[1] or {} for r in res.all()}
+        for k, u in need.items():
+            sib = by_user.get(u)
+            if not sib:
+                continue
+            fill = {"employee.status": next((sib[s] for s in _STATUS_KEYS if sib.get(s)), None)}
+            country = next(((sib[c], c) for c in _COUNTRY_KEYS if sib.get(c)), None)
+            if country:
+                fill["employee.country"] = country[0]
+                fill["employee.country_source"] = (sib.get("employee.country_source")
+                                                   if country[1] == "employee.country" else "Company country (EmpJob)")
+            out[k] = {**{a: b for a, b in fill.items() if b}, **(out.get(k) or {})}
+    return out
+
+
+# ── the record's own fields ─────────────────────────────────────────────────
+# Every record-level exception sheet carries the flagged record's full extracted row beside the failing field,
+# under ``rec:TABLE.FIELD`` row keys (they never collide with a sheet's own columns), in the extracted table's
+# column order. Values come from the run's dataset exactly as extracted, sensitive fields masked.
+REC = "rec:"
+
+
+def record_field_header(column: str) -> str:
+    """``MARA.MTART (Material type)``: the technical name with its data dictionary description, where it has one."""
+    label = field_label(column)
+    return f"{column} ({label})" if label and label != column else column
+
+
+def read_records(path: str, wanted: dict[str, set[str]]) -> tuple[dict[str, list[str]], dict[tuple[str, str], dict]]:
+    """For each grain table in ``wanted`` (table -> record keys): the table's extracted columns in file order, and
+    each found record's values as {"TABLE.FIELD": value}. A bundle path (ends in "/") holds one object per table;
+    a flat upload holds every table's ``TABLE.FIELD`` columns in one object. Only the key columns are decoded for
+    the whole table, then only the row groups holding a wanted record.
+
+    ponytail: one table's compressed object is read into memory, as workers/dataset.iter_parquet_chunks does."""
+    import io
+
+    import pyarrow.parquet as pq
+
+    from checks.base import failing_values, record_keys
+    from workers.dataset import _client, _read, parquet_name
+
+    client = _client()
+    bucket = os.getenv("MINIO_BUCKET_UPLOADS", "meridian-uploads")
+    flat: Optional[bytes] = None
+    columns: dict[str, list[str]] = {}
+    found: dict[tuple[str, str], dict] = {}
+    for table, keys in wanted.items():
+        if path.endswith("/"):
+            try:
+                data = _read(client, bucket, path + parquet_name(table))
+            except Exception:  # table not in this bundle: those records keep the sheet's own columns
+                continue
+        else:
+            flat = data = flat if flat is not None else _read(client, bucket, path)
+        pf = pq.ParquetFile(io.BytesIO(data))
+        index = set((pf.schema_arrow.pandas_metadata or {}).get("index_columns", []))
+        cols = [c for c in pf.schema_arrow.names if c.startswith(table + ".") and c not in index]
+        if not cols:
+            continue
+        columns[table] = cols
+        # keys name their fields (MATNR=..|WERKS=..); one read per distinct key shape
+        shapes: dict[tuple[str, ...], set[str]] = {}
+        for k in keys:
+            shapes.setdefault(tuple(f for f, _ in split_key(k)) if "=" in k else (), set()).add(k)
+        hits: dict[int, str] = {}
+        for shape, ks in shapes.items():
+            if not shape:  # row:{i} keys: the row's position in the table
+                hits.update({int(k[4:]): k for k in ks if k.startswith("row:") and k[4:].isdigit()})
+                continue
+            key_cols = [f"{table}.{f}" for f in shape]
+            if not all(c in cols for c in key_cols):
+                continue
+            rk = record_keys(pf.read(columns=key_cols).to_pandas(), key_cols)
+            hits.update({i: k for i, k in enumerate(rk) if k in ks})
+        start = 0
+        for g in range(pf.metadata.num_row_groups):
+            n = pf.metadata.row_group(g).num_rows
+            local = [i - start for i in hits if start <= i < start + n]
+            if local:
+                part = pf.read_row_group(g, columns=cols).take(local).to_pandas()
+                for at, values in zip(local, failing_values(part, cols)):
+                    found[(table, hits[at + start])] = values
+            start += n
+    return columns, found
+
+
+def record_specs(rows: list[dict]) -> list:
+    """ColumnSpecs of the ``rec:`` fields the rows carry, in the order they were read (extract column order)."""
+    from api.services.branded_xlsx import ColumnSpec
+
+    keys = dict.fromkeys(k for r in rows for k in r if str(k).startswith(REC))
+    return [ColumnSpec(key=k, header=record_field_header(k[len(REC):]), kind="raw") for k in keys]
+
+
+async def full_records(db, tenant_id, rows: list[dict], version_key: str, grain_key: str = "grain") -> list:
+    """Adds each row's full extracted record (``rec:TABLE.FIELD``) from the run in ``row[version_key]`` and returns
+    the ColumnSpecs for them, the grain tables' columns in extract order. The grain is ``row[grain_key]``, or the
+    grain the run flagged the record at (finding_records). Best effort and read only: a run without a dataset, or a
+    record no longer in it, keeps only the sheet's own columns."""
+    import asyncio
+    import logging
+
+    from sqlalchemy import text
+
+    by_version: dict[str, list[dict]] = {}
+    for r in rows:
+        if r.get(version_key) and r.get("record_key"):
+            by_version.setdefault(str(r[version_key]), []).append(r)
+    for vid, rs in by_version.items():
+        path = (await db.execute(text(
+            "SELECT COALESCE(metadata->>'dataset_path', metadata->>'parquet_path') FROM analysis_versions "
+            "WHERE id = :v AND tenant_id = :t"), {"v": vid, "t": str(tenant_id)})).scalar()
+        if not path:
+            continue
+        grains: dict[str, str] = {}
+        if any(not r.get(grain_key) for r in rs):
+            res = await db.execute(text(
+                "SELECT DISTINCT ON (record_key) record_key, grain FROM finding_records "
+                "WHERE tenant_id = :t AND version_id = :v AND record_key = ANY(:k) AND grain IS NOT NULL "
+                "ORDER BY record_key"),
+                {"t": str(tenant_id), "v": vid, "k": sorted({str(r["record_key"]) for r in rs})})
+            grains = {str(a): str(b) for a, b in res.all()}
+        grain_of = {id(r): str(r.get(grain_key) or grains.get(str(r["record_key"])) or "") for r in rs}
+        wanted: dict[str, set[str]] = {}
+        for r in rs:
+            if grain_of[id(r)]:
+                wanted.setdefault(grain_of[id(r)], set()).add(str(r["record_key"]))
+        if not wanted:
+            continue
+        try:
+            _, found = await asyncio.to_thread(read_records, str(path), wanted)
+        except Exception as exc:  # the sheet still exports with its own columns
+            logging.getLogger(__name__).warning("full record read failed for version %s: %s", vid, exc)
+            continue
+        for r in rs:
+            rec = found.get((grain_of[id(r)], str(r["record_key"])))
+            if rec:
+                r.update({REC + c: v for c, v in rec.items()})
+    return record_specs(rows)
