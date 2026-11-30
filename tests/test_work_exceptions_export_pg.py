@@ -48,9 +48,12 @@ async def test_the_exceptions_export_holds_the_whole_filter(owner, monkeypatch):
         x = await client.get("/api/v1/work/exceptions/export", headers=headers())
         assert x.status_code == 200, x.text
         assert x.headers["x-record-count"] == "2" and x.headers["x-row-count"] == "2" and "x-row-cap" not in x.headers
-        rows = [r for r in _cells(x.content, "Signed off") if r and r[-1] and "MATNR=" in str(r[-1])]
-        assert sorted(r[-1] for r in rows) == sorted([R2, R3])
-        decisions = {r[-1]: (r[4], r[5]) for r in rows}
+        cells = _cells(x.content, "Signed off")
+        hdr = next(r for r in cells if "Record key" in r)
+        key, dec, note = hdr.index("Record key"), hdr.index("Decision"), hdr.index("Reason")
+        rows = [r for r in cells if r[key] and "MATNR=" in str(r[key])]
+        assert sorted(r[key] for r in rows) == sorted([R2, R3])
+        decisions = {r[key]: (r[dec], r[note]) for r in rows}
         assert decisions[R3] == ("Accepted risk", "Legacy plant") and decisions[R2][0] == "Not an issue"
         # the filter of the list narrows the export too
         one = await client.get("/api/v1/work/exceptions/export?q=102", headers=headers())
