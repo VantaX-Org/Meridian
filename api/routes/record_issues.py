@@ -310,9 +310,11 @@ async def export_issues(
         fix = fixes.get((d.get("last_seen_version"), d["check_id"]))
         d.update(_values(d, fix))
         d.update(_detail(d, fix))
+    # every field of the record as extracted in the run that last saw it, after the issue's own columns
+    record_columns = await fs.full_records(db, tenant.id, dicts, "last_seen_version")
 
     columns = [ColumnSpec(key=k, header=h, kind="mono" if k in _MONO or k in ("country", "status_code") else "text",
-                          muted=k in _MONO, help=hp) for k, h, hp in _EXPORT_COLUMNS]
+                          muted=k in _MONO, help=hp) for k, h, hp in _EXPORT_COLUMNS] + record_columns
     if format == "csv":
         return csv_response(dicts, columns, "issues", None)
 

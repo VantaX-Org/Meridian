@@ -100,3 +100,13 @@ def test_employee_status_and_country_columns_with_help():
         assert by_key[k].help, k  # shown in the Instructions sheet
     assert (rows[0]["status_code"], rows[0]["status_text"], rows[0]["country"]) == ("T", "Terminated", "ZAF")
     assert rows[1]["country"] is None and rows[1]["country_source"] == "country unknown"
+
+
+def test_full_record_fields_follow_the_import_columns():
+    """Every extracted field of the record (rec:...) rides along, the ones no rule reads included; the import's
+    exact-header columns stay unchanged before them."""
+    cols, rows = _readable([_row("MATNR=1|WERKS=3000", **{"rec:MARA.MTART": "HAWA", "rec:MARA.MEINS": "ST"})])
+    headers = [c.header for c in cols]
+    assert headers[-5:] == ["Object", "Record", "Check", "MARA.MTART (Material type)",
+                            "MARA.MEINS (Base unit of measure)"]
+    assert rows[0]["rec:MARA.MTART"] == "HAWA"  # a field the failing MEINS rule does not read

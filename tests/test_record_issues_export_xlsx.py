@@ -19,13 +19,26 @@ import openpyxl
 from api.routes.record_issues import _EXPORT_COLUMNS, _SELECT, _SELECT_KEYS, export_issues
 
 
+def _fake_full_records(seen: list):
+    """Stands in for the dataset read: each flagged record also has MARA.MTART, a field no rule here reads."""
+    from api.services import fix_sheet as fs
+
+    async def fake(db, tenant_id, rows, version_key, grain_key="grain"):
+        seen.append(version_key)
+        for r in rows:
+            if r.get(version_key):
+                r["rec:MARA.MTART"] = "HAWA"
+        return fs.record_specs(rows)
+    return fake
+
+
 def test_export_endpoint_still_supports_csv_and_xlsx() -> None:
     sig = inspect.signature(export_issues)
     assert "format" in sig.parameters
     assert sig.parameters["format"].default.default == "xlsx"
 
 
-def test_export_issues_builds_real_workbook() -> None:
+def test_export_issues_builds_real_workbook(monkeypatch) -> None:
     """I9: build a real workbook through export_issues and reload with
     openpyxl — sheet/column names matching _SELECT_KEYS, and the cover's
     formula-injection guard on tenant name."""
@@ -54,6 +67,8 @@ def test_export_issues_builds_real_workbook() -> None:
         MagicMock(fetchone=lambda: SimpleNamespace(value_fix_map={"X1": {"suggested_value": "X2"}}, record_fixes=[])),
     ])
     tenant = SimpleNamespace(id=uuid.uuid4(), name="=1+1")
+    seen: list = []
+    monkeypatch.setattr("api.services.fix_sheet.full_records", _fake_full_records(seen))
 
     response = asyncio.run(export_issues(request=None, db=db, tenant=tenant))
 
@@ -61,10 +76,12 @@ def test_export_issues_builds_real_workbook() -> None:
     assert wb.sheetnames == ["Cover", "Instructions", "Record issues"]
     ws = wb["Record issues"]
     headers = [c.value for c in ws[1]]
-    assert headers == [h for _, h, _ in _EXPORT_COLUMNS]
+    assert headers == [h for _, h, _ in _EXPORT_COLUMNS] + ["MARA.MTART (Material type)"]
+    assert seen == ["last_seen_version"]
     vals = dict(zip(headers, [c.value for c in ws[2]]))
     assert vals["Record key"] == "REC-1"
     assert vals["Current value"] == "X1"
+    assert vals["MARA.MTART (Material type)"] == "HAWA"  # a field the failing rule does not read
     assert vals["Suggested value"] == "X2" and vals["Suggestion source"] == "Value suggestion"
     assert vals["Country"] == "ZA" and "3000" in vals["Record context"]
     assert vals["Country source"] == "Record field T001W.LAND1"

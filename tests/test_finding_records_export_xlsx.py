@@ -15,6 +15,19 @@ import openpyxl
 from api.routes.versions import export_finding_records
 
 
+def _fake_full_records(seen: list):
+    """Stands in for the dataset read: each flagged record also has MARA.MTART, a field no rule here reads."""
+    from api.services import fix_sheet as fs
+
+    async def fake(db, tenant_id, rows, version_key, grain_key="grain"):
+        seen.append(version_key)
+        for r in rows:
+            if r.get(version_key):
+                r["rec:MARA.MTART"] = "HAWA"
+        return fs.record_specs(rows)
+    return fake
+
+
 def test_export_finding_records_signature() -> None:
     sig = inspect.signature(export_finding_records)
     assert "format" in sig.parameters
@@ -23,7 +36,7 @@ def test_export_finding_records_signature() -> None:
     assert "check_id" in sig.parameters
 
 
-def test_export_finding_records_builds_real_workbook() -> None:
+def test_export_finding_records_builds_real_workbook(monkeypatch) -> None:
     """I9: build a real workbook through export_finding_records and reload with
     openpyxl — dynamic field-value columns, sheet name, and the cover's
     formula-injection guard on tenant name."""
@@ -48,6 +61,8 @@ def test_export_finding_records_builds_real_workbook() -> None:
         MagicMock(all=lambda: []),  # stored context of REC-1: none
     ])
     tenant = SimpleNamespace(id=uuid.uuid4(), name="=1+1")
+    seen: list = []
+    monkeypatch.setattr("api.services.fix_sheet.full_records", _fake_full_records(seen))
 
     response = asyncio.run(
         export_finding_records(version_id=version_id, check_id="MM-001", db=db, tenant=tenant)
@@ -58,7 +73,8 @@ def test_export_finding_records_builds_real_workbook() -> None:
     ws = wb["Records"]
     headers = [c.value for c in ws[1]]
     assert headers == ["Record key", "Grain", "Module", "Country", "Country source", "Employee status code",
-                       "Employee status", "MATNR", "WERKS"]
+                       "Employee status", "MATNR", "WERKS", "MARA.MTART (Material type)"]
+    assert ws.cell(row=2, column=headers.index("MARA.MTART (Material type)") + 1).value == "HAWA"  # not the rule's field
     assert ws.cell(row=2, column=headers.index("MATNR") + 1).value == "100-100"
     assert ws.cell(row=2, column=headers.index("Country source") + 1).value == "country unknown"
     assert ws.cell(row=2, column=headers.index("Country") + 1).value in (None, "")

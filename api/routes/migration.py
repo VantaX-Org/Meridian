@@ -1527,15 +1527,20 @@ async def export_findings(
     # Country and employee status come from the source analysis run's flagged records (same record keys).
     src = (await db.execute(text("SELECT source_version_id FROM migration_runs WHERE id = :rid AND tenant_id = :t"),
                             {"rid": run_id, "t": str(tenant.id)})).scalar()
-    ctx = await fs.record_contexts(db, tenant.id, src, [d.get("record_key") for d in dicts]) if src else {}
+    ctx = await fs.record_contexts(db, tenant.id, src, [str(d["record_key"]) for d in dicts if d.get("record_key")]) \
+        if src else {}
     for d in dicts:
-        d.update(fs.context_fields(ctx.get(d.get("record_key"))))
+        d.update(fs.context_fields(ctx.get(str(d.get("record_key") or ""))))
+        d["_source_version"] = src
+    # the source record's full extracted row, its table being the gap's source table
+    record_columns = await fs.full_records(db, tenant.id, dicts, "_source_version", grain_key="source_table")
     at = keys.index("record_key") + 1 if "record_key" in keys else len(keys)
     columns = [
         ColumnSpec(key=k, header=k, kind="mono" if k in ("record_key", "source_table", "dest_table") else "text")
         for k in keys
     ]
     columns[at:at] = fs.context_specs()
+    columns += record_columns
     if format == "csv":
         return csv_response(dicts, columns, "migration-gaps", str(run_id))
     data = build_workbook(

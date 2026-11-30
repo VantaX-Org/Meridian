@@ -734,9 +734,11 @@ async def export_batch(
                        ColumnSpec("proposal_source", "Suggestion source", help="Where the suggested value came from."),
                        ColumnSpec("confidence", "Confidence", help="How sure the proposal is.")]
             review = [dict(i) for i in items if not i["no_value"]]
-            runs = {str(r[0]): str(r[1]) for r in (await db.execute(text(
-                "SELECT id, last_seen_version FROM record_issues WHERE tenant_id = :t AND id = ANY(:ids)"),
-                {"t": str(tenant.id), "ids": [str(i["issue_id"]) for i in review if i.get("issue_id")]})).all() if r[1]}
+            issue_rows = (await db.execute(text(
+                "SELECT id, last_seen_version, grain FROM record_issues WHERE tenant_id = :t AND id = ANY(:ids)"),
+                {"t": str(tenant.id), "ids": [str(i["issue_id"]) for i in review if i.get("issue_id")]})).all()
+            runs = {str(r[0]): str(r[1]) for r in issue_rows if r[1]}
+            grains = {str(r[0]): r[2] for r in issue_rows if r[2]}
             by_run: dict = {}
             for i in review:  # country and employee status of each record, from the run that last flagged it
                 by_run.setdefault(runs.get(str(i.get("issue_id"))), []).append(i)
@@ -744,6 +746,8 @@ async def export_batch(
                 ctx = await fs.record_contexts(db, tenant.id, vid, [i["record_key"] for i in its]) if vid else {}
                 for i in its:
                     i.update(fs.context_fields(ctx.get(i["record_key"])))
+                    i["_version"], i["grain"] = vid, grains.get(str(i.get("issue_id")))
+            changes += await fs.full_records(db, tenant.id, review, "_version")  # every field of each changed record
             sheet_specs.insert(0, SheetSpec(title="Changes", columns=changes,
                                             rows=review,
                                             note="Review sheet only; the table sheets after it are the load file."))

@@ -1742,7 +1742,7 @@ MAX_IMPORT_BYTES = 25 * 1024 * 1024
 
 # What a steward needs beside the value to clean a row correctly: the record's own context codes (country, company,
 # pay scale: checks/record_context.py), how to fix it, why it matters, and where the suggestion came from.
-_SHEET_DETAIL_SQL = """fr.context AS context, fr.version_id AS context_version,
+_SHEET_DETAIL_SQL = """fr.context AS context, fr.version_id AS context_version, fr.grain AS grain,
                f.rule_context->>'why_it_matters' AS why_it_matters, f.rule_context->>'sap_impact' AS sap_impact,
                f.rule_context->>'rule_authority' AS rule_authority, f.rule_context->>'fix_instruction' AS rule_fix,
                f.remediation_text AS remediation_text, a.conf AS confidence, a.fix_instruction AS record_fix,
@@ -1895,7 +1895,7 @@ async def export_exceptions(
             ColumnSpec(key="decision", header="Decision"), ColumnSpec(key="note", header="Reason"),
             ColumnSpec(key="signed_by", header="Signed off by"),
             ColumnSpec(key="resolved_at", header="Signed off at", kind="datetime"),
-            ColumnSpec(key="record_key", header="Record key", kind="mono", muted=True)]
+            ColumnSpec(key="record_key", header="Record key", kind="mono", muted=True), *fs.record_specs(rows)]
     note = (f"{records} {'record is' if records == 1 else 'records are'} signed off under this filter; this sheet "
             f"holds all of them, {len(rows)} {'row' if len(rows) == 1 else 'rows'} (one per record and rule).")
     if capped:
@@ -1987,7 +1987,8 @@ def _sheet_detail(r: dict) -> dict:
 
 async def _with_context(db: AsyncSession, tenant: Tenant, rows, version_key: str = "context_version") -> list[dict]:
     """Rows as dicts with each record's context filled (api.services.fix_sheet.record_contexts), so the sheet's
-    Country and Employee status columns hold values for runs stored before records carried them."""
+    Country and Employee status columns hold values for runs stored before records carried them, and with the
+    record's full extracted row (api.services.fix_sheet.full_records)."""
     from api.services import fix_sheet as fs
 
     rows = [dict(r) for r in rows]
@@ -2001,6 +2002,7 @@ async def _with_context(db: AsyncSession, tenant: Tenant, rows, version_key: str
         ctx = await fs.record_contexts(db, tenant.id, vid, [r["record_key"] for r in rs], known)
         for r in rs:
             r["context"] = ctx.get(r["record_key"]) or r.get("context")
+    await fs.full_records(db, tenant.id, rows, version_key)  # every field of the record, not only the failing one
     return rows
 
 
@@ -2052,7 +2054,9 @@ def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
     ]
     cols += [ColumnSpec(key=k, header=h, kind="mono", muted=True) for k, h in _SHEET_COLUMNS
              if k in ("module", "record_key", "check_id")]
-    return cols, rows
+    # then every field of the record as extracted, the failing one included (after the import columns, so a filled
+    # sheet imports as before)
+    return cols + fs.record_specs(rows), rows
 
 
 

@@ -674,17 +674,21 @@ async def export_finding_records(
 
     ctx = await fs.record_contexts(db, tenant.id, version_id, [r.record_key for r in raw_rows],
                                    {r.record_key: r.context for r in raw_rows if isinstance(getattr(r, "context", None), dict)})
-    columns = [*_FINDING_RECORDS_BASE_COLUMNS, *fs.context_specs(), *(ColumnSpec(k, k, kind="mono") for k in field_keys)]
     dicts = [
         {
             "record_key": r.record_key,
             "grain": r.grain,
             "module": r.module,
+            "_version": str(version_id),
             **fs.context_fields(ctx.get(r.record_key)),
             **(r.field_values or {}),
         }
         for r in raw_rows
     ]
+    # the fields the rule read, then every field of the record as extracted (the rule's fields again among them)
+    record_columns = await fs.full_records(db, tenant.id, dicts, "_version")
+    columns = [*_FINDING_RECORDS_BASE_COLUMNS, *fs.context_specs(),
+               *(ColumnSpec(k, fs.record_field_header(k), kind="mono") for k in field_keys), *record_columns]
     if format == "csv":
         return csv_response(dicts, columns, f"records-{check_id}", str(version_id))
     data = build_workbook(

@@ -980,11 +980,12 @@ async def export_cleaning_data(
 
     by_run: dict = {}
     for c in changes:  # country and employee status of each changed record, from the run that found it
-        by_run.setdefault(c.pop("_version", None), []).append(c)
+        by_run.setdefault(c.get("_version"), []).append(c)
     for vid, cs in by_run.items():
         ctx = await fs.record_contexts(db, tenant.id, vid, [c["record_key"] for c in cs]) if vid else {}
         for c in cs:
             c.update(fs.context_fields(ctx.get(c["record_key"])))
+    change_columns = await fs.full_records(db, tenant.id, changes, "_version")  # every field of each changed record
 
     from api.services.export_engine import ExportEngine
     engine = ExportEngine()
@@ -994,7 +995,8 @@ async def export_cleaning_data(
     if export_format == "xlsx":
         from api.services.branded_xlsx import xlsx_filename, xlsx_response
 
-        content_bytes = engine.export_xlsx_multi(records_by_type, tenant_name=tenant.name, changes=changes)
+        content_bytes = engine.export_xlsx_multi(records_by_type, tenant_name=tenant.name, changes=changes,
+                                                  change_columns=change_columns)
         filename_suffix = object_type if object_type else "all"
         return xlsx_response(content_bytes, xlsx_filename(f"cleaning-{status}", filename_suffix))
 
