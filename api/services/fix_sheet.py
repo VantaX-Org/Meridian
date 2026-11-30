@@ -99,3 +99,81 @@ def key_columns(rows: list[dict]) -> list[str]:
 def readable_key(record_key: str) -> str:
     """``MATNR=101|WERKS=3000`` as "Material number 101, Plant 3000"."""
     return ", ".join(f"{key_label(f)} {v}" if f else v for f, v in split_key(record_key))
+
+
+# Country and employee status beside every flagged record (checks.record_context.resolve), in rows and in the
+# Instructions sheet (a column's help is its line there).
+CONTEXT_COLUMNS: tuple[tuple[str, str, str], ...] = (
+    ("country", "Country", "The record's country code: its own country field, else its employee's company country "
+     "(EmpJob, FOCompany, or the location's legal entity), else its pay scale code. Blank when none of these is "
+     "in the extract; Country source then says country unknown. Never defaulted."),
+    ("country_source", "Country source", "Where the country was read from, or country unknown."),
+    ("status_code", "Employee status code", "The employee's status code (EmpJob emplStatus) on the latest job "
+     "record. SuccessFactors employee records only."),
+    ("status_text", "Employee status", "The employee status code's meaning (Active, Terminated, Paid leave). "
+     "Blank for a code without a known label."),
+)
+_STATUS_KEYS = ("employee.status", "EMPJOBHIST.STATUS")
+_COUNTRY_KEYS = ("employee.country", "EMPJOBHIST.COUNTRY_OF_COMPANY")
+
+
+def context_specs() -> list:
+    """The four context columns as branded_xlsx ColumnSpecs, help text included."""
+    from api.services.branded_xlsx import ColumnSpec
+
+    return [ColumnSpec(key=k, header=h, kind="mono" if k in ("country", "status_code") else "text", help=hp)
+            for k, h, hp in CONTEXT_COLUMNS]
+
+
+def context_fields(context: object) -> dict:
+    """{country, country_source, status_code, status_text} of one stored record context."""
+    from checks.record_context import resolve
+
+    return resolve(context)
+
+
+async def record_contexts(db, tenant_id, version_id, record_keys: Iterable[str],
+                          contexts: Optional[dict] = None) -> dict[str, dict]:
+    """record_key -> context. Reads the run's stored context for keys the caller has none for, then fills runs
+    stored before each record carried its employee's status and country (checks.record_context.enrich) from
+    another flagged record of the same employee in the same run: its EmpJob row, latest start date first.
+    Best effort and read only; a key with nothing found keeps the context it had."""
+    from sqlalchemy import text
+
+    from checks.record_context import user_of
+
+    keys = [k for k in dict.fromkeys(record_keys) if k]
+    out = dict(contexts or {})
+    missing = [k for k in keys if k not in out]
+    if missing and version_id:
+        res = await db.execute(text(
+            "SELECT DISTINCT ON (record_key) record_key, context FROM finding_records "
+            "WHERE tenant_id = :t AND version_id = :v AND record_key = ANY(:k) AND context IS NOT NULL "
+            "ORDER BY record_key, (context ? 'employee.status') DESC"),
+            {"t": str(tenant_id), "v": str(version_id), "k": missing})
+        out.update({r[0]: r[1] for r in res.all()})
+    need = {k: u for k in keys if (u := user_of(k))
+            and not any((out.get(k) or {}).get(s) for s in _STATUS_KEYS)}
+    if need and version_id:
+        prefixes = sorted({f"{f}={u}" for u in need.values() for f in ("USERID", "USER_ID")})
+        res = await db.execute(text(
+            "SELECT DISTINCT ON (split_part(record_key, '|', 1)) split_part(record_key, '|', 1), context "
+            "FROM finding_records WHERE tenant_id = :t AND version_id = :v "
+            "AND split_part(record_key, '|', 1) = ANY(:p) "
+            "AND (context ? 'employee.status' OR context ? 'EMPJOBHIST.STATUS' "
+            "OR context ? 'EMPJOBHIST.COUNTRY_OF_COMPANY') "
+            "ORDER BY split_part(record_key, '|', 1), (context ? 'employee.status') DESC, record_key DESC"),
+            {"t": str(tenant_id), "v": str(version_id), "p": prefixes})
+        by_user = {str(r[0]).split("=", 1)[1]: r[1] or {} for r in res.all()}
+        for k, u in need.items():
+            sib = by_user.get(u)
+            if not sib:
+                continue
+            fill = {"employee.status": next((sib[s] for s in _STATUS_KEYS if sib.get(s)), None)}
+            country = next(((sib[c], c) for c in _COUNTRY_KEYS if sib.get(c)), None)
+            if country:
+                fill["employee.country"] = country[0]
+                fill["employee.country_source"] = (sib.get("employee.country_source")
+                                                   if country[1] == "employee.country" else "Company country (EmpJob)")
+            out[k] = {**{a: b for a, b in fill.items() if b}, **(out.get(k) or {})}
+    return out

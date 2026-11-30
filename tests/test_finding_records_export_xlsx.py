@@ -33,13 +33,19 @@ def test_export_finding_records_builds_real_workbook() -> None:
         grain="header",
         module="material_master",
         field_values={"MATNR": "100-100", "WERKS": "1000"},
+        context=None,
+    )
+    employee = SimpleNamespace(
+        record_key="USERID=u1|START_DATE=2024-01-01|SEQ_NUMBER=1", grain="row", module="employee_central",
+        field_values={}, context={"employee.status": "A", "employee.country": "BWA"},
     )
 
     db = AsyncMock()
     db.execute = AsyncMock(side_effect=[
         MagicMock(),  # SET config
         MagicMock(fetchone=lambda: ("S1",)),  # _scope_of
-        MagicMock(fetchall=lambda: [record]),  # main select
+        MagicMock(fetchall=lambda: [record, employee]),  # main select
+        MagicMock(all=lambda: []),  # stored context of REC-1: none
     ])
     tenant = SimpleNamespace(id=uuid.uuid4(), name="=1+1")
 
@@ -51,8 +57,13 @@ def test_export_finding_records_builds_real_workbook() -> None:
     assert wb.sheetnames == ["Cover", "Instructions", "Records"]
     ws = wb["Records"]
     headers = [c.value for c in ws[1]]
-    assert headers == ["Record key", "Grain", "Module", "MATNR", "WERKS"]
+    assert headers == ["Record key", "Grain", "Module", "Country", "Country source", "Employee status code",
+                       "Employee status", "MATNR", "WERKS"]
     assert ws.cell(row=2, column=headers.index("MATNR") + 1).value == "100-100"
+    assert ws.cell(row=2, column=headers.index("Country source") + 1).value == "country unknown"
+    assert ws.cell(row=2, column=headers.index("Country") + 1).value in (None, "")
+    assert ws.cell(row=3, column=headers.index("Employee status") + 1).value == "Active"
+    assert ws.cell(row=3, column=headers.index("Country") + 1).value == "BWA"
 
     cover = wb["Cover"]
     assert cover.cell(row=6, column=2).value.startswith("'=")

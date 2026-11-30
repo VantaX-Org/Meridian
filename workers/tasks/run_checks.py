@@ -21,6 +21,7 @@ from api.middleware.cache import invalidate_tenant_cache, mark_work_changed
 from api.services import app_links
 from api.services.run_events import publish_progress_write, publish_run_event
 from api.services.run_steps import record_step
+from checks import record_context
 from checks.base import reraise_soft_limit
 from api.services.task_progress import (
     STEP_FINALISE,
@@ -824,6 +825,7 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         reported: dict[str, set[str]] = {}
         rule_fields = {r["id"]: r["fields"] for r in fs_rules if r.get("id") and r.get("fields")}  # e.g. swaps
         lost: set[str] = set()  # checks whose failing records could not be stored
+        employees: dict[str, dict] = {}  # built once, on the first stored record (record_context.employee_index)
 
         def fold(check_id: str, field: str, keys: Iterable[str]) -> None:
             for col in rule_fields.get(check_id) or ([field] if field and "." in field else []):
@@ -834,6 +836,17 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             what the rest of the run reads, so a module's record values never pile up in memory.
             Best effort: a failure here voids the module's clean-record figure, never the run."""
             if r.failing_record_keys:
+                try:  # each SF record carries its employee's latest status and country (checks/record_context.py)
+                    if "idx" not in employees:
+                        has_job = "EMPJOBHIST" in (getattr(frames, "frames", None) or {})
+                        employees["idx"] = record_context.employee_index(frames) if has_job else {}
+                        employees["persons"] = record_context.person_users(frames) if has_job else {}
+                    record_context.enrich(r, employees["idx"], employees["persons"])
+                except Exception as e:
+                    reraise_soft_limit(e)
+                    employees.setdefault("idx", {})
+                    employees.setdefault("persons", {})
+                    logger.warning(f"employee context of {r.check_id} not added: {e}")
                 try:
                     with Session(engine) as session:
                         session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})

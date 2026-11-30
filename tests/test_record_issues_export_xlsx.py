@@ -66,7 +66,9 @@ def test_export_issues_builds_real_workbook() -> None:
     assert vals["Record key"] == "REC-1"
     assert vals["Current value"] == "X1"
     assert vals["Suggested value"] == "X2" and vals["Suggestion source"] == "Value suggestion"
-    assert vals["Country"] == "ZA" and "3000" in vals["Record context"]  # the steward sees where the record sits
+    assert vals["Country"] == "ZA" and "3000" in vals["Record context"]
+    assert vals["Country source"] == "Record field T001W.LAND1"
+    assert {"Employee status code", "Employee status"} <= set(headers)  # the steward sees where the record sits
 
     cover = wb["Cover"]
     assert cover.cell(row=6, column=2).value.startswith("'=")

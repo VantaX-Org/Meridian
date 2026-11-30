@@ -48,6 +48,8 @@ def test_export_findings_builds_real_workbook() -> None:
     db.execute = AsyncMock(side_effect=[
         MagicMock(),  # _set_rls
         MagicMock(fetchall=lambda: [row]),
+        MagicMock(scalar=lambda: uuid.uuid4()),  # the run's source analysis version
+        MagicMock(all=lambda: [("100-100", {"MARA.COUNTRY": "ZAF"})]),  # stored record contexts
     ])
     tenant = SimpleNamespace(id=uuid.uuid4(), name="=1+1")
 
@@ -69,9 +71,11 @@ def test_export_findings_builds_real_workbook() -> None:
     ws = wb["Gap findings"]
     headers = [c.value for c in ws[1]]
     assert headers == [
-        "module", "source_table", "record_key", "source_field", "source_value", "dest_table",
+        "module", "source_table", "record_key", "Country", "Country source", "Employee status code",
+        "Employee status", "source_field", "source_value", "dest_table",
         "target_field", "target_value", "gap_type", "severity", "detail", "provenance", "grounded",
     ]
+    assert ws.cell(row=2, column=headers.index("Country") + 1).value == "ZAF"
     assert ws.cell(row=2, column=headers.index("record_key") + 1).value == "100-100"
 
     cover = wb["Cover"]

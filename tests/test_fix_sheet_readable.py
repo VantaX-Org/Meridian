@@ -20,9 +20,9 @@ def _row(key: str, module: str = "material_master", **kw) -> dict:
 def test_one_object_gets_sap_named_key_columns_and_readable_values():
     cols, rows = _readable([_row("MATNR=000000000000000101|WERKS=3000")])
     headers = [c.header for c in cols]
-    assert headers[:7] == ["Material number (MATNR)", "Plant (WERKS)", "Material name", "Country", "Record context",
-                           "Field description", "SAP field"]
-    assert ["How to fix", "Why it matters", "Rule source"] == headers[9:12]
+    assert headers[:10] == ["Material number (MATNR)", "Plant (WERKS)", "Material name", "Country", "Country source",
+                            "Employee status code", "Employee status", "Record context", "Field description", "SAP field"]
+    assert ["How to fix", "Why it matters", "Rule source"] == headers[12:15]
     assert headers.index("Suggestion basis") == headers.index("Suggested value") + 1
     assert headers[-3:] == ["Object", "Record", "Check"]  # the import's headers, unchanged
     r = rows[0]
@@ -62,7 +62,7 @@ def test_record_context_gives_country_how_to_fix_and_suggestion_basis():
                                  why_it_matters="Payroll cannot post.", sap_impact="EC Payroll stops.",
                                  rule_authority="SAP note 1", suggestion_source="rule", confidence="high")])
     r = rows[0]
-    assert r["country"] == "BWA"
+    assert r["country"] == "BWA" and r["country_source"] == "Record field FO_LEGAL_ENTITY_LOCAL.COUNTRY"
     assert "BWA" in r["record_context"] and "KMT_BW" in r["record_context"]
     assert r["how_to_fix"] == "Set the legal entity currency."
     assert r["why"] == "Payroll cannot post. SAP impact: EC Payroll stops."
@@ -84,3 +84,19 @@ def test_rule_yaml_fills_how_to_fix_and_why_when_the_finding_has_none():
     assert d["why"] and "SAP impact:" in d["why"]
     assert d["authority"] == "best_practice"
     assert _sheet_detail({"check_id": "NO_SUCH_RULE"})["how_to_fix"] is None
+
+
+def test_employee_status_and_country_columns_with_help():
+    """Every SF exception row names the employee's latest status (code and text) and country; a record with
+    neither says country unknown and leaves the country blank, never a default."""
+    cols, rows = _readable([
+        _row("USERID=u1|START_DATE=2024-01-01|SEQ_NUMBER=1", module="employee_central",
+             context={"employee.status": "T", "employee.country": "ZAF",
+                      "employee.country_source": "EmpJob company country"}),
+        _row("USERID=u2|START_DATE=2024-01-01|SEQ_NUMBER=1", module="employee_central", context={}),
+    ])
+    by_key = {c.key: c for c in cols}
+    for k in ("country", "country_source", "status_code", "status_text"):
+        assert by_key[k].help, k  # shown in the Instructions sheet
+    assert (rows[0]["status_code"], rows[0]["status_text"], rows[0]["country"]) == ("T", "Terminated", "ZAF")
+    assert rows[1]["country"] is None and rows[1]["country_source"] == "country unknown"

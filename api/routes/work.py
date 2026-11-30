@@ -1742,7 +1742,7 @@ MAX_IMPORT_BYTES = 25 * 1024 * 1024
 
 # What a steward needs beside the value to clean a row correctly: the record's own context codes (country, company,
 # pay scale: checks/record_context.py), how to fix it, why it matters, and where the suggestion came from.
-_SHEET_DETAIL_SQL = """fr.context AS context,
+_SHEET_DETAIL_SQL = """fr.context AS context, fr.version_id AS context_version,
                f.rule_context->>'why_it_matters' AS why_it_matters, f.rule_context->>'sap_impact' AS sap_impact,
                f.rule_context->>'rule_authority' AS rule_authority, f.rule_context->>'fix_instruction' AS rule_fix,
                f.remediation_text AS remediation_text, a.conf AS confidence, a.fix_instruction AS record_fix,
@@ -1820,7 +1820,7 @@ async def export_sheet(
          WHERE {' AND '.join(where)} {check_filter}
          ORDER BY {order_by}, w.module, w.record_key, fr.check_id
          LIMIT :lim"""), {**p, "lim": ROW_CAP + 1})).mappings().all()
-    columns, items = _readable(rows)
+    columns, items = _readable(await _with_context(db, tenant, rows))
     data = build_workbook(
         tenant_name=tenant.name, run_label=None, run_id=vid, title="Fix sheet",
         sheets=[SheetSpec(title=SHEET, rows=items, columns=columns, note=_FILL_NOTE)], instructions=_CLEAN_STEPS,
@@ -1829,7 +1829,7 @@ async def export_sheet(
 
 
 _EXCEPTIONS_SQL = """
-    SELECT w.module, w.record_key, w.name, ri.check_id, ri.resolution, e.note,
+    SELECT w.module, w.record_key, w.name, w.version_id AS context_version, ri.check_id, ri.resolution, e.note,
            COALESCE(NULLIF(u.name, ''), e.user_label) AS signed_by, ri.resolved_at
       FROM work_records w
       JOIN record_issues ri ON ri.tenant_id = w.tenant_id AND ri.scope = w.scope AND ri.record_key = w.record_key
@@ -1885,12 +1885,13 @@ async def export_exceptions(
     rows = [dict(r) for r in (await db.execute(text(_EXCEPTIONS_SQL.format(where=" AND ".join(where))),
                                                {**p, "lim": ROW_CAP + 1})).mappings().all()]
     capped = len(rows) > ROW_CAP
-    rows = rows[:ROW_CAP]
+    rows = await _with_context(db, tenant, rows[:ROW_CAP])
     for r in rows:
         r.update(object_name=module_label(r["module"]), record_text=fs.readable_key(r["record_key"]),
-                 decision=_RESOLUTION.get(r["resolution"], r["resolution"]))
+                 decision=_RESOLUTION.get(r["resolution"], r["resolution"]), **fs.context_fields(r.get("context")))
     cols = [ColumnSpec(key="object_name", header="Object name"), ColumnSpec(key="record_text", header="Record"),
-            ColumnSpec(key="name", header="Name"), ColumnSpec(key="check_id", header="Rule", kind="mono"),
+            ColumnSpec(key="name", header="Name"), *fs.context_specs(),
+            ColumnSpec(key="check_id", header="Rule", kind="mono"),
             ColumnSpec(key="decision", header="Decision"), ColumnSpec(key="note", header="Reason"),
             ColumnSpec(key="signed_by", header="Signed off by"),
             ColumnSpec(key="resolved_at", header="Signed off at", kind="datetime"),
@@ -1937,23 +1938,16 @@ _CLEAN_STEPS = [
     "queued for approval and load; rows it refuses are listed with the reason.",
 ]
 
-_CONTEXT_COUNTRY_FIELDS = ("COUNTRY", "LAND1", "COUNTRY_OF_COMPANY")
-
-
 def _record_context(context: object) -> tuple[Optional[str], Optional[str]]:
-    """The record's context codes as "Field description: code" lines, and its country: a country field's code, else
-    the country prefix of a SuccessFactors pay scale code (BWA/01). Only values the record holds; nothing guessed."""
+    """The record's context codes as "Field description: code" lines, and its country (checks.record_context.resolve:
+    its country field, its employee's company country, else its pay scale prefix). Nothing guessed."""
     from api.services import fix_sheet as fs
 
     if not isinstance(context, dict) or not context:
         return None, None
-    lines = [f"{fs.field_label(k) or k}: {v}" for k, v in context.items() if v not in (None, "")]
-    country = next((str(v) for k, v in context.items()
-                    if v and k.rpartition(".")[2] in _CONTEXT_COUNTRY_FIELDS), None)
-    if not country:
-        country = next((str(v).split("/", 1)[0] for k, v in context.items()
-                        if v and "PAY_SCALE" in k and "/" in str(v) and len(str(v).split("/", 1)[0]) == 3), None)
-    return ("; ".join(lines) or None), country
+    lines = [f"{fs.field_label(k) or k}: {v}" for k, v in context.items()
+             if v not in (None, "") and not k.startswith("employee.")]
+    return ("; ".join(lines) or None), fs.context_fields(context)["country"]
 
 
 @lru_cache(maxsize=4096)
@@ -1969,7 +1963,7 @@ def _sheet_detail(r: dict) -> dict:
     on the finding comes from the rule's YAML: its fix for this value (fix_map), why it matters, SAP impact."""
     from checks.fix_generator import FixGenerator
 
-    ctx, country = _record_context(r.get("context"))
+    ctx = _record_context(r.get("context"))[0]
     rule = _rule_yaml(str(r.get("check_id") or "")) if r.get("check_id") else {}
     how = r.get("record_fix") or r.get("value_fix") or r.get("rule_fix") or r.get("remediation_text")
     if not how and rule.get("fix_map"):
@@ -1985,8 +1979,29 @@ def _sheet_detail(r: dict) -> dict:
         basis = SOURCE_LABELS.get(r["suggestion_source"], r["suggestion_source"])
         if r.get("confidence"):
             basis += f", {r['confidence']} confidence"
-    return {"record_context": ctx, "country": country, "how_to_fix": how, "why": why or None,
+    from api.services import fix_sheet as fs
+
+    return {"record_context": ctx, **fs.context_fields(r.get("context")), "how_to_fix": how, "why": why or None,
             "authority": r.get("rule_authority") or rule.get("rule_authority"), "suggestion_basis": basis}
+
+
+async def _with_context(db: AsyncSession, tenant: Tenant, rows, version_key: str = "context_version") -> list[dict]:
+    """Rows as dicts with each record's context filled (api.services.fix_sheet.record_contexts), so the sheet's
+    Country and Employee status columns hold values for runs stored before records carried them."""
+    from api.services import fix_sheet as fs
+
+    rows = [dict(r) for r in rows]
+    by_run: dict[str, list[dict]] = {}
+    for r in rows:
+        by_run.setdefault(str(r.get(version_key) or ""), []).append(r)
+    for vid, rs in by_run.items():
+        if not vid:
+            continue
+        known = {r["record_key"]: r["context"] for r in rs if isinstance(r.get("context"), dict)}
+        ctx = await fs.record_contexts(db, tenant.id, vid, [r["record_key"] for r in rs], known)
+        for r in rs:
+            r["context"] = ctx.get(r["record_key"]) or r.get("context")
+    return rows
 
 
 def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
@@ -2012,8 +2027,7 @@ def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
              else [ColumnSpec(key="record_text", header="Key")])
     cols += [
         ColumnSpec(key="name", header=fs.name_header(keys or first)),
-        ColumnSpec(key="country", header="Country", kind="mono",
-                   help="The record's country code, from its country field or its pay scale code."),
+        *fs.context_specs(),
         ColumnSpec(key="record_context", header="Record context",
                    help="The record's own codes (company, country, status, type) to pick the right value."),
         ColumnSpec(key="field_name", header="Field description"),
@@ -2119,8 +2133,8 @@ async def export_per_object(
          LIMIT :lim"""), {**p, "lim": ROW_CAP + 1})).mappings().all()
 
     by_object: dict[str, list[dict]] = {}
-    for r in rows:
-        by_object.setdefault(r["module"], []).append(dict(r))
+    for r in await _with_context(db, tenant, rows):
+        by_object.setdefault(r["module"], []).append(r)
 
     sheets = [SheetSpec(
         title="Summary",

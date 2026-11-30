@@ -95,3 +95,135 @@ def snapshot(failing_df: pd.DataFrame, rule: dict) -> list[dict]:
     for c in cols:
         vals[c] = vals[c].str.strip().str.slice(0, MAX_CHARS)
     return [{c: v for c, v in row.items() if v} for row in vals.to_dict("records")]
+
+
+# --- Country and employee status of a flagged record -------------------------------------------
+# Every exception workbook shows the record's country and, for a SuccessFactors employee, the
+# employee's current status. resolve() is the one place both are read from a stored context.
+#
+# The snapshot above only holds the codes of the rule's own joined frame, so a rule on, say,
+# PERPERSONAL never carries EmpJob's company country or status. enrich() adds the employee's
+# latest EmpJob row (EMPJOBHIST, by START_DATE then SEQ_NUMBER) under "employee." keys: derived
+# values, not SAP fields, and never read by self_tune (they are no rule's context column).
+
+# Labels of the SuccessFactors employee-status picklist (EmpJob.emplStatus, decoded to its
+# external code at extraction). A, U, P, S, T: SAP SuccessFactors standard picklist (the codes
+# api/services/migration/instance_move.py treats as active / terminated); I and R as the shipped
+# employee_central rules label them. Any other code shows as its code alone, with no label.
+EMPLOYEE_STATUS = {"A": "Active", "U": "Unpaid leave", "P": "Paid leave", "S": "Suspended", "T": "Terminated",
+                   "R": "Retired", "I": "Inactive (leave)"}
+
+# Context columns that hold the record's own country, most specific first.
+COUNTRY_FIELDS = ("COUNTRY", "LAND1", "COUNTRY_OF_COMPANY")
+# Key fields that name a SuccessFactors employee in a record key (checks.base.record_keys).
+_USER_KEYS = ("USERID", "USER_ID")
+_PERSON_KEYS = ("PERSON_ID", "PERSON_ID_EXTERNAL")
+
+
+def _col(frames, table: str, field: str):
+    """One column of an extracted table as stripped strings, or None when the run lacks it.
+    Reads only that column: a lazy frame decodes on access."""
+    df = (getattr(frames, "frames", frames) or {}).get(table)
+    col = f"{table}.{field}"
+    if df is None or col not in df.columns:
+        return None
+    return df[col].astype("string").fillna("").str.strip()
+
+
+def employee_index(frames) -> dict[str, dict[str, str]]:
+    """USERID -> {"employee.status", "employee.country", "employee.country_source"} from the
+    employee's latest EmpJob row. Country: EmpJob countryOfCompany, else the company's FOCompany
+    country, else the FOCompany country of the location's legal entity. Nothing is defaulted: a
+    code the extract does not hold is left out. Empty when the run has no EmpJob."""
+    users = _col(frames, "EMPJOBHIST", "USERID")
+    if users is None or not len(users):
+        return {}
+    d = pd.DataFrame({"u": users.to_numpy()})
+    for f in ("START_DATE", "SEQ_NUMBER", "STATUS", "COUNTRY_OF_COMPANY", "COMPANY", "LOCATION"):
+        s = _col(frames, "EMPJOBHIST", f)
+        d[f] = s.to_numpy() if s is not None else ""
+    d["_d"] = pd.to_datetime(d["START_DATE"].where(d["START_DATE"] != ""), errors="coerce", utc=True)
+    d["_s"] = pd.to_numeric(d["SEQ_NUMBER"].where(d["SEQ_NUMBER"] != ""), errors="coerce")
+    latest = d[d["u"] != ""].sort_values(["_d", "_s"], kind="stable", na_position="first").groupby("u").tail(1)
+
+    def lookup(table: str, key: str, value: str) -> dict[str, str]:
+        k, v = _col(frames, table, key), _col(frames, table, value)
+        if k is None or v is None:
+            return {}
+        return {a: b for a, b in zip(k, v) if a and b}
+
+    company_country = lookup("FOCOMPANY", "EXTERNAL_CODE", "COUNTRY")
+    location_entity = lookup("FOLOCATION", "EXTERNAL_CODE", "LEGAL_ENTITY")
+    out: dict[str, dict[str, str]] = {}
+    for r in latest.itertuples(index=False):
+        e: dict[str, str] = {}
+        if r.STATUS:
+            e["employee.status"] = r.STATUS[:MAX_CHARS]
+        for country, source in ((r.COUNTRY_OF_COMPANY, "Company country (EmpJob)"),
+                                (company_country.get(r.COMPANY, ""), "Company country (FOCompany)"),
+                                (company_country.get(location_entity.get(r.LOCATION, ""), ""),
+                                 "Location's legal entity (FOLocation)")):
+            if country:
+                e["employee.country"], e["employee.country_source"] = country[:MAX_CHARS], source
+                break
+        if e:
+            out[r.u] = e
+    return out
+
+
+def person_users(frames) -> dict[str, str]:
+    """PERSON_ID -> USERID from EmpEmployment, for records keyed by the person (key mapping only)."""
+    p, u = _col(frames, "EMPEMPLOYMENT", "PERSON_ID"), _col(frames, "EMPEMPLOYMENT", "USERID")
+    if p is None or u is None:
+        return {}
+    return {a: b for a, b in zip(p, u) if a and b}
+
+
+def user_of(record_key: str, persons: dict[str, str] | None = None) -> str | None:
+    """The employee a record key names: its USERID part, else its person mapped to a user."""
+    parts = dict(p.split("=", 1) for p in str(record_key or "").split("|") if "=" in p)
+    uid = next((parts[k] for k in _USER_KEYS if parts.get(k)), None)
+    if uid or not persons:
+        return uid
+    return next((persons[parts[k]] for k in _PERSON_KEYS if parts.get(k) in persons), None)
+
+
+def enrich(result, index: dict[str, dict[str, str]], persons: dict[str, str] | None = None) -> None:
+    """Add the employee's latest status and country to each failing record's context, in place.
+    The record's own codes stay as the snapshot took them."""
+    keys = getattr(result, "failing_record_keys", None)
+    if not index or not keys:
+        return
+    ctx = list(getattr(result, "failing_record_context", None) or [])
+    ctx += [{} for _ in range(len(keys) - len(ctx))]
+    for i, k in enumerate(keys):
+        e = index.get(user_of(k, persons) or "")
+        if e:
+            ctx[i] = {**e, **(ctx[i] or {})}
+    result.failing_record_context = ctx
+
+
+def resolve(context: object) -> dict[str, str | None]:
+    """Country and employee status of one record from its stored context.
+
+    country: the record's own country field, else its employee's company country, else the
+    country prefix of a SuccessFactors pay scale code (BWA/01). Never defaulted: unresolved
+    leaves it blank with country_source "country unknown". status: the employee's latest EmpJob
+    status, else the status on the record's own EmpJob row (runs stored before enrich()), with
+    its picklist label where known."""
+    c = context if isinstance(context, dict) else {}
+    country = source = None
+    for f in COUNTRY_FIELDS:
+        k = next((k for k, v in c.items() if v and not k.startswith("employee.") and k.rpartition(".")[2] == f), None)
+        if k:
+            country, source = str(c[k]), f"Record field {k}"
+            break
+    if not country and c.get("employee.country"):
+        country, source = str(c["employee.country"]), c.get("employee.country_source") or "Employee's company"
+    if not country:
+        country = next((str(v).split("/", 1)[0] for k, v in c.items()
+                        if v and "PAY_SCALE" in k and "/" in str(v) and len(str(v).split("/", 1)[0]) == 3), None)
+        source = "Pay scale code" if country else "country unknown"
+    status = c.get("employee.status") or c.get("EMPJOBHIST.STATUS") or None
+    return {"country": country, "country_source": source,
+            "status_code": status, "status_text": EMPLOYEE_STATUS.get(str(status)) if status else None}

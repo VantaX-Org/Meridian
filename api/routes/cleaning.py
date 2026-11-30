@@ -930,7 +930,7 @@ async def export_cleaning_data(
 
     result = await db.execute(
         text(f"""
-            SELECT record_key, object_type, record_data_before, record_data_after
+            SELECT record_key, object_type, record_data_before, record_data_after, version_id
             FROM cleaning_queue WHERE {where}
             ORDER BY detected_at DESC
         """),
@@ -964,7 +964,8 @@ async def export_cleaning_data(
         for k, v in record.items():
             if k in before and before.get(k) != v:
                 changes.append({"record_key": row.get("record_key"), "object_type": row_object_type,
-                                "field": k, "current_value": before.get(k), "suggested_value": v})
+                                "field": k, "current_value": before.get(k), "suggested_value": v,
+                                "_version": row.get("version_id")})
         # every format carries the SAP record key: none of them is a load file (see export_engine.REVIEW_ONLY)
         record = {"RECORD_KEY": row.get("record_key"), **record}
         records_by_type.setdefault(row_object_type, []).append(record)
@@ -974,6 +975,16 @@ async def export_cleaning_data(
             status_code=404,
             detail="Cleaning items matched but none carried a usable object_type or record payload.",
         )
+
+    from api.services import fix_sheet as fs
+
+    by_run: dict = {}
+    for c in changes:  # country and employee status of each changed record, from the run that found it
+        by_run.setdefault(c.pop("_version", None), []).append(c)
+    for vid, cs in by_run.items():
+        ctx = await fs.record_contexts(db, tenant.id, vid, [c["record_key"] for c in cs]) if vid else {}
+        for c in cs:
+            c.update(fs.context_fields(ctx.get(c["record_key"])))
 
     from api.services.export_engine import ExportEngine
     engine = ExportEngine()

@@ -656,7 +656,7 @@ async def export_finding_records(
     # Cap the source query at ROW_CAP + 1 so build_workbook's own truncation
     # detection fires and adds the cover note; the +1 row itself is never rendered.
     rows = await db.execute(text("""
-        SELECT record_key, grain, module, field_values FROM finding_records
+        SELECT record_key, grain, module, field_values, context FROM finding_records
          WHERE version_id = :v AND check_id = :cid
          ORDER BY record_key LIMIT :limit
     """), {"v": version_id, "cid": check_id, "limit": ROW_CAP + 1})
@@ -670,12 +670,17 @@ async def export_finding_records(
                 seen.add(k)
                 field_keys.append(k)
 
-    columns = [*_FINDING_RECORDS_BASE_COLUMNS, *(ColumnSpec(k, k, kind="mono") for k in field_keys)]
+    from api.services import fix_sheet as fs
+
+    ctx = await fs.record_contexts(db, tenant.id, version_id, [r.record_key for r in raw_rows],
+                                   {r.record_key: r.context for r in raw_rows if isinstance(getattr(r, "context", None), dict)})
+    columns = [*_FINDING_RECORDS_BASE_COLUMNS, *fs.context_specs(), *(ColumnSpec(k, k, kind="mono") for k in field_keys)]
     dicts = [
         {
             "record_key": r.record_key,
             "grain": r.grain,
             "module": r.module,
+            **fs.context_fields(ctx.get(r.record_key)),
             **(r.field_values or {}),
         }
         for r in raw_rows
