@@ -1784,7 +1784,7 @@ async def export_sheet(
     """The filtered work list (one run, or ``scope=current``) as a fix sheet: one row per record and failing check, with its current and
     suggested value and blank New value / Decision / Reason columns to fill in and import back. Takes the filters and
     the ``sort`` of /work/records (batch_id and policy included), so the sheet holds the rows the screen shows."""
-    from api.services.branded_xlsx import ROW_CAP, SheetSpec, build_workbook, xlsx_filename, xlsx_response
+    from api.services.branded_xlsx import SheetSpec, build_workbook, xlsx_filename, xlsx_response
 
     await _rls(db, tenant)
     sel = await _rows(db, tenant, version_id, scope)
@@ -1818,8 +1818,7 @@ async def export_sheet(
           LEFT JOIN auto a ON a.version_id = fr.version_id AND a.check_id = fr.check_id AND a.record_key = fr.record_key
           {order_joins}
          WHERE {' AND '.join(where)} {check_filter}
-         ORDER BY {order_by}, w.module, w.record_key, fr.check_id
-         LIMIT :lim"""), {**p, "lim": ROW_CAP + 1})).mappings().all()
+         ORDER BY {order_by}, w.module, w.record_key, fr.check_id"""), p)).mappings().all()
     columns, items = _readable(await _with_context(db, tenant, rows))
     data = build_workbook(
         tenant_name=tenant.name, run_label=None, run_id=vid, title="Fix sheet",
@@ -1840,8 +1839,7 @@ _EXCEPTIONS_SQL = """
                             AND ev.to_value = 'accepted' ORDER BY ev.created_at DESC LIMIT 1) e ON true
       LEFT JOIN users u ON u.id = e.user_id AND u.tenant_id = ri.tenant_id
      WHERE {where}
-     ORDER BY w.module, w.record_key, ri.check_id
-     LIMIT :lim"""
+     ORDER BY w.module, w.record_key, ri.check_id"""
 
 _RESOLUTION = {"false_positive": "Not an issue", "accepted_risk": "Accepted risk"}
 
@@ -1870,7 +1868,7 @@ async def export_exceptions(
     off and when. The record count is on the cover and in ``X-Record-Count``, the row count in ``X-Row-Count``
     (``X-Row-Cap`` is set when the sheet was cut at the workbook's row cap). Audited."""
     from api.services import fix_sheet as fs
-    from api.services.branded_xlsx import ROW_CAP, ColumnSpec, SheetSpec, build_workbook, xlsx_filename
+    from api.services.branded_xlsx import ColumnSpec, SheetSpec, build_workbook, xlsx_filename
     from api.services.rbac import write_audit
 
     await _rls(db, tenant)
@@ -1883,9 +1881,8 @@ async def export_exceptions(
     records = int((await db.execute(text(f"SELECT count(*) FROM work_records w WHERE {' AND '.join(where)}"), p)).scalar()
                   or 0)
     rows = [dict(r) for r in (await db.execute(text(_EXCEPTIONS_SQL.format(where=" AND ".join(where))),
-                                               {**p, "lim": ROW_CAP + 1})).mappings().all()]
-    capped = len(rows) > ROW_CAP
-    rows = await _with_context(db, tenant, rows[:ROW_CAP])
+                                               p)).mappings().all()]
+    rows = await _with_context(db, tenant, rows)
     for r in rows:
         r.update(object_name=module_label(r["module"]), record_text=fs.readable_key(r["record_key"]),
                  decision=_RESOLUTION.get(r["resolution"], r["resolution"]), **fs.context_fields(r.get("context")))
@@ -1898,20 +1895,15 @@ async def export_exceptions(
             ColumnSpec(key="record_key", header="Record key", kind="mono", muted=True), *fs.record_specs(rows)]
     note = (f"{records} {'record is' if records == 1 else 'records are'} signed off under this filter; this sheet "
             f"holds all of them, {len(rows)} {'row' if len(rows) == 1 else 'rows'} (one per record and rule).")
-    if capped:
-        note = (f"{records} records are signed off under this filter; the sheet stops at {ROW_CAP} rows. Narrow the "
-                "filter to export the rest.")
     vid = sel.vid or "current"
     data = build_workbook(tenant_name=tenant.name, run_label=None, run_id=vid, title="Signed-off records",
                           sheets=[SheetSpec(title="Signed off", rows=rows, columns=cols, note=note)])
     await write_audit(db, tenant.id, request, "export.exceptions", "work", vid, None,
-                      {"records": records, "rows": len(rows), "capped": capped})
+                      {"records": records, "rows": len(rows), "capped": False})
     await db.commit()
     headers = {"Content-Disposition": f'attachment; filename="{xlsx_filename("signed-off-records", vid)}"',
                "X-Record-Count": str(records), "X-Row-Count": str(len(rows)),
                "Access-Control-Expose-Headers": "X-Record-Count, X-Row-Count, X-Row-Cap"}
-    if capped:
-        headers["X-Row-Cap"] = str(ROW_CAP)
     from fastapi.responses import Response
     return Response(content=data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers=headers)
@@ -2096,7 +2088,7 @@ async def export_per_object(
     attribution, not a saving: the same value is reported by every record the check fails on, so
     per-object totals are meaningful but must not be summed across objects for the same check.
     """
-    from api.services.branded_xlsx import ROW_CAP, ColumnSpec, SheetSpec, build_workbook, xlsx_filename, xlsx_response
+    from api.services.branded_xlsx import ColumnSpec, SheetSpec, build_workbook, xlsx_filename, xlsx_response
 
     await _rls(db, tenant)
     sel = await _rows(db, tenant, version_id, scope)
@@ -2133,8 +2125,7 @@ async def export_per_object(
           LEFT JOIN auto a ON a.version_id = fr.version_id AND a.check_id = fr.check_id AND a.record_key = fr.record_key
           {order_joins}
          WHERE {' AND '.join(where)} {check_filter}
-         ORDER BY w.module, {order_by}, w.record_key, fr.check_id
-         LIMIT :lim"""), {**p, "lim": ROW_CAP + 1})).mappings().all()
+         ORDER BY w.module, {order_by}, w.record_key, fr.check_id"""), p)).mappings().all()
 
     by_object: dict[str, list[dict]] = {}
     for r in await _with_context(db, tenant, rows):

@@ -15,7 +15,6 @@ from api.services.version_status import finished_sql
 from api.deps import Tenant, get_db, get_tenant
 from api.models.config_score import ConfigAwareScore, RuleApplicability
 from api.services.branded_xlsx import (
-    ROW_CAP,
     ColumnSpec,
     SheetSpec,
     build_workbook,
@@ -638,10 +637,6 @@ _SUMMARY_COLUMNS = [
     ColumnSpec("affected_count", "Affected records", kind="int"),
 ]
 
-# Cap the source query at ROW_CAP + 1 so build_workbook's own truncation
-# detection (it flags truncated when a sheet hits ROW_CAP rows) fires and adds
-# the cover note; the +1 row itself is never rendered.
-_EXPORT_ROW_CAP = ROW_CAP + 1
 
 
 @router.get("/findings/export")
@@ -702,7 +697,7 @@ async def export_findings(
     order = [severity_order, Finding.pass_rate.asc()]
     if sort == "impact":
         order.insert(0, Finding.impact_score.desc().nulls_last())
-    stmt = base.order_by(*order).limit(_EXPORT_ROW_CAP)
+    stmt = base.order_by(*order)
     findings = (await db.execute(stmt)).scalars().all()
 
     from api.routes.work import _allowed_values

@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.services import fix_sheet as fs
-from api.services.branded_xlsx import ROW_CAP, ColumnSpec, SheetSpec, build_workbook, csv_response, xlsx_filename, xlsx_response
+from api.services.branded_xlsx import ColumnSpec, SheetSpec, build_workbook, csv_response, xlsx_filename, xlsx_response
 from api.services.rbac import current_user_id, current_user_label, has_permission, require_any_permission, require_permission
 from api.services.version_status import finished_sql
 
@@ -285,15 +285,14 @@ async def export_issues(
     """The work list with SAP record keys — hand to the team correcting data in SAP."""
     await _rls(db, tenant)
     where, p = _where(status, module, check_id, severity, assigned_to, scope, search, request, version_id)
-    # Cap the source query at ROW_CAP + 1 so build_workbook's own truncation
-    # detection fires and adds the cover note; the +1 row itself is never rendered.
+    # Every row: build_workbook splits past ROW_CAP onto continuation sheets, it never truncates.
     select = _SELECT.replace(
         "FROM record_issues ri",
         ", fr.field_values, fr.context FROM record_issues ri").replace(
         "LEFT JOIN users u",
         "LEFT JOIN finding_records fr ON fr.version_id = ri.last_seen_version AND fr.check_id = ri.check_id "
         "AND fr.record_key = ri.record_key\n      LEFT JOIN users u")
-    rows = (await db.execute(text(f"{select} WHERE {where} {_ORDER} LIMIT :limit"), {**p, "limit": ROW_CAP + 1})).fetchall()
+    rows = (await db.execute(text(f"{select} WHERE {where} {_ORDER}"), p)).fetchall()
     dicts = [_row(r) for r in rows]
     fixes = await _fixes(db, {(d["last_seen_version"], d["check_id"]) for d in dicts if d.get("last_seen_version")})
     by_run: dict = {}

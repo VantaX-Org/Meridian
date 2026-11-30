@@ -19,7 +19,6 @@ from api.services.run_lineage import lineage_sql
 from api.services.version_status import ENDED, finished_sql
 from api.services.branded_xlsx import (
     content_disposition,
-    ROW_CAP,
     ColumnSpec,
     SheetSpec,
     build_workbook,
@@ -653,13 +652,12 @@ async def export_finding_records(
     await db.execute(text("SELECT set_config('app.tenant_id', :tid, false)"), {"tid": str(tenant.id)})
     if await _scope_of(db, version_id) is None:
         raise HTTPException(status_code=404, detail="Version not found")
-    # Cap the source query at ROW_CAP + 1 so build_workbook's own truncation
-    # detection fires and adds the cover note; the +1 row itself is never rendered.
+    # Every row: build_workbook splits past ROW_CAP onto continuation sheets, it never truncates.
     rows = await db.execute(text("""
         SELECT record_key, grain, module, field_values, context FROM finding_records
          WHERE version_id = :v AND check_id = :cid
-         ORDER BY record_key LIMIT :limit
-    """), {"v": version_id, "cid": check_id, "limit": ROW_CAP + 1})
+         ORDER BY record_key
+    """), {"v": version_id, "cid": check_id})
     raw_rows = rows.fetchall()
 
     field_keys: list[str] = []
