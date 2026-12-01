@@ -39,8 +39,13 @@ MIME = {
 
 
 def object_label(module: Optional[str]) -> str:
-    """Same words as frontend/lib/format.ts formatModuleName."""
-    return " ".join(w.capitalize() for w in (module or "").split("_"))
+    """Same words as frontend/lib/format.ts formatModuleName: the MODULE_LABELS name, else sentence case."""
+    from api.routes.sync_trigger import MODULE_LABELS
+
+    if module in MODULE_LABELS:
+        return MODULE_LABELS[module]
+    s = " ".join((module or "").replace("_", " ").split())
+    return s[:1].upper() + s[1:]
 
 
 def _field_desc(f: Optional[str]) -> Optional[str]:

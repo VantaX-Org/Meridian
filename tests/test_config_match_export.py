@@ -119,9 +119,9 @@ def test_module_sheets_created_only_for_matched_modules():
     summary = _make_summary(matches)
     result = generate_config_match_excel(matches, summary, "test-version-id")
     wb = openpyxl.load_workbook(io.BytesIO(result))
-    assert "Business Partner" in wb.sheetnames
-    assert "Fi Gl" in wb.sheetnames
-    assert "Material Master" not in wb.sheetnames
+    assert "Business partner" in wb.sheetnames
+    assert "FI general ledger" in wb.sheetnames
+    assert "Material master" not in wb.sheetnames
 
 
 def test_export_config_matches_route_builds_real_workbook(ten_matches, monkeypatch):
