@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuroraPrefs } from "@/hooks/use-theme";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AuthGuard } from "@/ui/auth/Guard";
@@ -15,8 +16,9 @@ import { useRegisteredCommands } from "@/ui/kit/paletteContext";
 import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, SheetHost, ToastHost, useAletheia } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { Banners, FailedJobLine, HealthWord, usePaletteSearch, ViewAsSheet } from "@/ui/shell/parts";
-import { envOf, LocaleClock, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
+import { CHORD_MAP, envOf, LocaleClock, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
 import { useV2Session } from "@/lib/v2/hooks";
+import { useTenantSettings } from "@/lib/v2/admin-queries";
 
 // Lazy slot: the one chat instance, scoped by whichever screen is open.
 const AletheiaPanel = lazy(() => import("@/ui/kit/AletheiaPanel"));
@@ -47,6 +49,7 @@ function Shell({ children }: { children: ReactNode }) {
   const session = useV2Session();
   const [keys, setKeys] = useState(false);
   const { current: system } = useCurrentSystem();
+  const tenantName = useTenantSettings().data?.name ?? null;
   const env = envOf(system);
   const [hint, setHint] = useState("Ctrl K"); // i18n-ignore
   useEffect(() => { const id = window.setTimeout(() => setHint(searchHint()), 0); return () => window.clearTimeout(id); }, []);
@@ -61,7 +64,7 @@ function Shell({ children }: { children: ReactNode }) {
   ];
   useEffect(() => {
     // "g" then a letter jumps to a place, as in the old interface. The chord lapses after 1.2 seconds.
-    const CHORDS: Record<string, string> = { h: PATHS.home, l: PATHS.load, r: PATHS.runs, m: "/monitor", u: "/rules", c: PATHS.work, o: "/o", k: "/insights", a: PATHS.more };
+    const CHORDS = CHORD_MAP;
     let armed = 0;
     const k = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((p) => !p); return; }
@@ -117,7 +120,7 @@ function Shell({ children }: { children: ReactNode }) {
       locale={<LocaleClock />}
       menuExtra={<><div className="mx-phone-only"><SystemSwitcher /></div><div className="mx-narrow-only"><LocaleClock inMenu /></div></>}
       crumbs={<Breadcrumbs items={crumbs} label={t("Breadcrumb")} collapsedLabel={t("Hidden levels")} />}
-      user={{ name: user?.name ?? user?.email ?? t("Demo user"), email: user?.email, meta: [session.label] }}
+      user={{ name: user?.name ?? user?.email ?? t("Demo user"), email: user?.email, meta: [session.label, ...(tenantName ? [tenantName] : [])] }}
       userMenuLabel={t("Account menu")}
       menu={menu}
       more={{ label: t("More"), items: moreItems }}
@@ -170,11 +173,12 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-/** The shell root: tokens, and the interface language on the root and on <html> (WCAG 3.1.1). */
+/** The shell root: tokens, theme and density applied as soon as they change, and the interface language on the root and on <html> (WCAG 3.1.1). */
 function Root({ children }: { children: ReactNode }) {
   const { tag } = useInterfaceLang();
   useDocumentLang(tag);
-  return <div className="mx-root" lang={tag}>{children}</div>;
+  const { density } = useAuroraPrefs();
+  return <div className="mx-root" lang={tag} data-density={density}>{children}</div>;
 }
 
 /** Same sign-in and permissions chain as the current app; fixture mode skips sign-in. */

@@ -529,12 +529,12 @@ Scope: `tokens.css` per section 2; `kit.css` and `shell.css` consume `--mx-h-row
 
 ### Batch 2. Shell
 Scope: two-tier `AppShell`, `ContextSwitcher`, `EnvBadge`, `LocaleClock`, notifications popover, user menu, breadcrumbs in the section bar, banner strips, chord map, phone tab bar, command palette groups.
-- [ ] Tenant, system, environment and time zone are visible on every route at 1024px and wider.
-- [ ] The environment badge appears only when the system record states its environment.
-- [ ] Changing language, zone, theme or density applies at once and survives reload.
-- [ ] Every shell control is reachable by keyboard; skip links still work; focus is visible on every control.
-- [ ] At 390px: bottom tab bar, no horizontal scroll, switcher reachable from the user menu.
-- [ ] Chords and the shortcuts sheet match section 3.2.
+- [x] Tenant, system, environment and time zone are visible on every route at 1024px and wider.
+- [x] The environment badge appears only when the system record states its environment.
+- [x] Changing language, zone, theme or density applies at once and survives reload.
+- [x] Every shell control is reachable by keyboard; skip links still work; focus is visible on every control.
+- [x] At 390px: bottom tab bar, no horizontal scroll, switcher reachable from the user menu.
+- [x] Chords and the shortcuts sheet match section 3.2.
 Steppers: none.
 
 ### Batch 3. Page skeleton: header, breadcrumbs, KPI strip, status, states

@@ -4,10 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
-import { browserTimezone, formatDate, relativeTime, systemTypeLabel } from "@/lib/format";
+import { browserTimezone, formatDate, relativeTime, systemTypeLabel, zoneName } from "@/lib/format";
+import { useTenantSettings } from "@/lib/v2/admin-queries";
 import { usePreferences } from "@/hooks/use-preferences";
 import { useMarkRead, useNotifications, useUnread } from "@/lib/v2/approvals-queries";
 import { useSystemsExtended } from "@/lib/v2/runs-queries";
+import { PATHS } from "@/lib/next/nav-defaults";
 import { ANY_SYSTEM, int, systemSlug } from "@/lib/v2/score";
 import { t } from "@/lib/v2/i18n";
 import { ContextSwitcher, type ContextSystem } from "@/ui/kit/ContextSwitcher";
@@ -36,7 +38,7 @@ export function SystemSwitcher() {
   const qs = useSearchParams();
   const { systems, current } = useCurrentSystem();
   const rows: ContextSystem[] = systems.map((s) => ({ id: s.id, name: s.name, typeLabel: systemTypeLabel(s.system_type), environment: s.environment, lastRun: s.last_sync_at ? relativeTime(s.last_sync_at) : null }));
-  if (rows.length === 0) return null;
+  const tenant = useTenantSettings().data?.name ?? null;
   const select = (id: string | null) => {
     const sys = systems.find((s) => s.id === id);
     const slug = sys ? systemSlug(sys.name) : null;
@@ -52,7 +54,7 @@ export function SystemSwitcher() {
     const q = next.toString();
     router.push(withFixture(`${path}${q ? `?${q}` : ""}`, fx));
   };
-  return <ContextSwitcher systems={rows} current={current?.id ?? null} onSelect={select} label={t("Switch system")} allLabel={t("All systems")} searchLabel={t("Search systems")} envTitle={ENV_TITLE} />;
+  return <ContextSwitcher systems={rows} current={current?.id ?? null} onSelect={select} label={t("Switch system")} allLabel={t("All systems")} searchLabel={t("Search systems")} envTitle={ENV_TITLE} tenant={tenant} />;
 }
 
 /** Environment of the selected system, only when its record carries one. */
@@ -112,7 +114,9 @@ export function LocaleClock({ inMenu = false }: { inMenu?: boolean }) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => { const tick = () => setNow(new Date()); const first = window.setTimeout(tick, 0); const id = window.setInterval(tick, 30_000); return () => { window.clearTimeout(first); window.clearInterval(id); }; }, []);
   const zones = useMemo(() => Array.from(new Set([zone, ...ZONES])), [zone]);
-  const time = now ? formatDate(now, "time", zone) : "";
+  const time = now ? formatDate(now, "time", zone, false) : "";
+  const lang = (LANGS.find((x) => x.v === prefs.locale)?.v ?? "en").slice(0, 2).toUpperCase();
+  const zn = now ? zoneName(zone, now) : zone;
   const controls = (
     <div className="mx-loc">
       <label>{t("Language")}<select className="mx-select" value={LANGS.find((x) => x.v === prefs.locale)?.v ?? "en"} onChange={(e) => update({ locale: e.target.value })}>{LANGS.map((x) => <option key={x.v} value={x.v}>{x.l}</option>)}</select></label>
@@ -123,8 +127,11 @@ export function LocaleClock({ inMenu = false }: { inMenu?: boolean }) {
     </div>
   );
   if (inMenu) return controls;
-  return <Popover label={t("Language, time zone and display")} className="mx-locale" triggerClassName="mx-gbtn" panelClassName="mx-loc-panel" trigger={<span>{time}</span>}>{() => controls}</Popover>;
+  return <Popover label={t("Language, time zone and display")} className="mx-locale" triggerClassName="mx-gbtn" panelClassName="mx-loc-panel" trigger={<span className="mx-loc-trigger"><span>{lang}</span><span>{zn}</span>{time ? <time>{time}</time> : null}</span>}>{() => controls}</Popover>;
 }
+
+/** "g" then a letter jumps to a place (enterprise elevation 3.2). */
+export const CHORD_MAP: Readonly<Record<string, string>> = { h: PATHS.home, o: "/o", c: PATHS.work, l: PATHS.load, m: "/monitor", r: PATHS.runs, u: "/rules", k: "/insights", a: PATHS.more };
 
 /** Cmd K on macOS, Ctrl K elsewhere. */
 export function searchHint(): string {

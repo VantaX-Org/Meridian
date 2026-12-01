@@ -484,6 +484,9 @@
 .mx-root .mx-count { margin-inline-start: var(--mx-s1); padding: 0 var(--mx-s1); border-radius: var(--mx-r-pill); background: var(--mx-ink); color: var(--mx-on-solid); font-size: var(--mx-fs-small); }
 .mx-root .mx-loc { display: grid; gap: var(--mx-s2); min-inline-size: 16rem; font-size: var(--mx-fs-small); }
 .mx-root .mx-loc label { display: grid; gap: var(--mx-s1); color: var(--mx-ink-2); }
+.mx-root .mx-ctx-tenant { color: var(--mx-ink); font-weight: 600; }
+.mx-root .mx-ctx-sep::before { content: "/"; margin-inline: var(--mx-s1); color: var(--mx-ink-3); }
+.mx-root .mx-loc-trigger { display: inline-flex; gap: var(--mx-s2); font-variant-numeric: tabular-nums; }
 .mx-root .mx-ctx-panel { inline-size: 20rem; max-inline-size: calc(100vw - 2 * var(--mx-s3)); }
 .mx-root .mx-ctx-list { list-style: none; margin: 0; padding: 0; display: grid; max-block-size: 20rem; overflow-y: auto; }
 .mx-root .mx-ctx-row { display: flex; align-items: center; gap: var(--mx-s2); }
@@ -501,7 +504,7 @@
 .mx-root .mx-menu-extra { padding: var(--mx-s2); border-block-end: 1px solid var(--mx-border); }
 .mx-root .mx-palette-group { padding: var(--mx-s2) var(--mx-s3) 0; font-size: var(--mx-fs-small); color: var(--mx-ink-3); }
 .mx-root .mx-palette-foot { display: flex; gap: var(--mx-s3); padding: var(--mx-s2) var(--mx-s3); border-block-start: 1px solid var(--mx-border); font-size: var(--mx-fs-small); color: var(--mx-ink-3); }
-@media (max-width: 64rem) { .mx-root .mx-crumbs, .mx-root .mx-locale { display: none; } .mx-root .mx-page-crumbs { display: block; } .mx-root .mx-page-crumbs .mx-crumbs { display: block; } }
+@media (max-width: 63.99rem) { .mx-root .mx-crumbs, .mx-root .mx-locale { display: none; } .mx-root .mx-page-crumbs { display: block; } .mx-root .mx-page-crumbs .mx-crumbs { display: block; } }
 .mx-root .mx-keys { display: grid; gap: var(--mx-s2); margin: 0; }
 .mx-root .mx-keys div { display: flex; gap: var(--mx-s3); align-items: baseline; }
 .mx-root .mx-keys dt { min-inline-size: 6rem; }
@@ -509,7 +512,7 @@
 .mx-root .mx-keys kbd { font-family: var(--mx-font-mono); font-size: var(--mx-fs-small); }
 .mx-root .mx-phone-only, .mx-root .mx-narrow-only { display: none; }
 @media (max-width: 48rem) { .mx-root .mx-phone-only { display: block; } }
-@media (max-width: 64rem) { .mx-root .mx-narrow-only { display: block; } }
+@media (max-width: 63.99rem) { .mx-root .mx-narrow-only { display: block; } }
 .mx-root .mx-export { min-inline-size: 18rem; padding: var(--mx-s3); }
 .mx-root .mx-export-body, .mx-root .mx-export-fmt { display: grid; gap: var(--mx-s2); border: 0; margin: 0; padding: 0; }
 .mx-root .mx-export-opt { display: flex; align-items: flex-start; gap: var(--mx-s2); cursor: pointer; font-size: var(--mx-fs-body); }
