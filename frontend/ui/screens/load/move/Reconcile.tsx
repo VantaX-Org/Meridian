@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiDetail, startReconcile, useReconciliation, type ReconEntity, type Reconciliation } from "@/lib/api/next/move";
@@ -8,7 +9,7 @@ import { Button, Card, DataTable, DqsPair, EmptyState, FieldChip, type Column } 
 import { Gate } from "../common";
 import { CountsChart } from "./charts";
 
-const num = (n: number) => n.toLocaleString("en");
+const num = (n: number) => formatInt(n);
 
 const diffs = (r: ReconEntity) => Object.values(r.field_diffs ?? {}).reduce((a, n) => a + n, 0);
 

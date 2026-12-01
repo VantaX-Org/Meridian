@@ -61,7 +61,7 @@ def test_date_keyed_table_reads_full_history_only_for_its_date_entity():
     import inspect
     src = inspect.getsource(ConnectivityManager._extract_successfactors)
     assert 'date_keys = set(t.keys) & {"START_DATE", "EFFECTIVE_DATE", "EFFECTIVE_START_DATE"}' in src
-    assert "set(props[p]) & date_keys for p in sel" in src
+    assert "set(props.get(p, ())) & date_keys for p in sel" in src
 
 
 def test_history_rows_take_the_secondary_record_in_force_on_their_date():

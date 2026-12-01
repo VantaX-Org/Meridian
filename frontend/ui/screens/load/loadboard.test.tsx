@@ -23,7 +23,18 @@ describe("load board in fixture mode", () => {
   });
   it("keeps the load order and files below the board", async () => {
     renderWithQuery(<AletheiaProvider><Load /></AletheiaProvider>);
-    expect(await screen.findByText("Everything in Load", undefined, { timeout: 5000 })).toBeTruthy();
+    const board = await screen.findByTestId("load-board", undefined, { timeout: 5000 });
+    const dir = await screen.findByRole("group", { name: "Everything in Load" }, { timeout: 5000 });
+    expect(board.compareDocumentPosition(dir) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("reads the scores and the plan as two strips, with no stat tiles", async () => {
+    renderWithQuery(<AletheiaProvider><Load /></AletheiaProvider>);
+    const scores = await screen.findByLabelText("Load scores", undefined, { timeout: 5000 });
+    for (const label of ["Source", "Projected target", "Actual target", "Lost in the load", "Rules fixed", "Rules broken"]) expect(scores.textContent).toContain(label);
+    const plan = screen.getAllByLabelText("Load plan").find((el) => el.tagName === "DL") as HTMLElement;
+    expect(plan.querySelector("a[href^='/load/plan']")).toBeTruthy();
+    expect(plan.querySelector("a[href^='/load/runs']")).toBeTruthy();
+    expect(document.querySelector("dl.mx-tiles")).toBeNull();
   });
 });
 

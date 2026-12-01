@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { displayKey } from "@/lib/v2/work";
 import { useQuery } from "@tanstack/react-query";
@@ -10,11 +11,11 @@ import {
   type CleaningGroup, type ExportFormat,
 } from "@/lib/api/v2/cleaning";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, Input, Skeleton, StatTile, Tabs, ExportMenu } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, Skeleton, Tabs, ExportMenu } from "@/ui/kit";
 import { CleaningPlan } from "./CleaningPlan";
 import { Dedup } from "./Dedup";
 import { ObjChip } from "./ObjChip";
-import { day, useDo } from "./shared";
+import { day, fieldText, useDo } from "./shared";
 
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? t("n/a") : `${Math.round(n * 100)}%`);
 const q = (fx: boolean, k: string, ...rest: unknown[]) => ["v2", "cleaning", fx, k, ...rest];
@@ -103,17 +104,17 @@ export function CleaningQueue() {
       if (!s) return <Skeleton lines={3} label={t("Checking the values")} />;
       return (
         <>
-          <dl className="mx-tiles">
-            <StatTile label={t("Checked")} value={s.totals.checked} />
-            <StatTile label={t("Safe")} value={s.totals.safe} />
-            <StatTile label={t("SAP would refuse")} value={s.totals.reject} />
-            <StatTile label={t("Not checked")} value={s.totals.unknown} />
-          </dl>
+          <KpiStrip label={t("Value checks")} cells={[
+            { label: t("Checked"), value: formatInt(s.totals.checked) },
+            { label: t("Safe"), value: formatInt(s.totals.safe) },
+            { label: t("SAP would refuse"), value: formatInt(s.totals.reject) },
+            { label: t("Not checked"), value: formatInt(s.totals.unknown) },
+          ]} />
           {s.truncated ? <p className="mx-muted">{t("More fixes wait than were checked. Only the first are shown.")}</p> : null}
           {s.items.length ? (
-            <DataTable label={t("Value checks")} rows={s.items} rowKey={(x) => x.id}
+            <DataTable label={t("Value checks")} rows={s.items} rowKey={(x) => `${x.id}:${x.field ?? ""}`}
               columns={[
-                { key: "f", label: t("Field"), render: (x) => x.field ?? t("n/a") },
+                { key: "f", label: t("Field"), render: (x) => (x.field ? <FieldChip code={x.field} description={fieldText(x.field)} /> : t("n/a")) },
                 { key: "v", label: t("Value"), render: (x) => x.value ?? "" },
                 { key: "s", label: t("Verdict"), render: (x) => (x.verdict === "safe" ? t("Safe") : x.verdict === "reject" ? t("SAP would refuse") : t("Not checked")), sort: (x) => x.verdict },
                 { key: "w", label: t("Why"), render: (x) => x.reasons.join(" ") },

@@ -25,7 +25,7 @@ export function MasterList({ rows, selectedId, onSelect, label }: { rows: Master
               <span className="mx-row-n mx-num">{r.countLabel}</span>
             </span>
             <span className="mx-row-name">{r.code ? <><code className="mx-code">{r.code}</code> </> : null}{r.text}</span>
-            {r.field ? <span className="mx-row-field"><FieldChip code={r.field.code} description={r.field.description} /></span> : null}
+            {r.field ? <span className="mx-row-field"><FieldChip code={r.field.code} description={r.field.description} wrap /></span> : null}
             {r.ratio === undefined ? null : <span className="mx-bar" aria-hidden="true"><span data-sev={r.severity} style={{ inlineSize: `${Math.round(Math.max(0, Math.min(1, r.ratio)) * 100)}%` }} /></span>}
           </button>
         </li>

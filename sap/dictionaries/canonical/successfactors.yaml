@@ -719,10 +719,10 @@ tables:
     fields:
       IS_CURRENT: {source: derived.isCurrent, type: BOOLEAN, verify: true, description: "true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false"}
       CODE:             {source: Position.code, type: STRING, length: 128, description: Position code}
-      COMPANY:          {source: Position.company, type: STRING, length: 128, description: Legal entity of the position}
-      DEPARTMENT:       {source: Position.department, type: STRING, length: 128, description: Department of the position}
-      JOB_CODE:         {source: Position.jobCode, type: STRING, length: 128, description: Job classification of the position}
-      COST_CENTER:      {source: Position.costCenter, type: STRING, length: 128, verify: true, description: Cost centre of the position}
+      COMPANY:          {source: Position.company, type: STRING, length: 128, check_table: FOCompany, description: Legal entity of the position}
+      DEPARTMENT:       {source: Position.department, type: STRING, length: 128, check_table: FODepartment, description: Department of the position}
+      JOB_CODE:         {source: Position.jobCode, type: STRING, length: 128, check_table: FOJobCode, description: Job classification of the position}
+      COST_CENTER:      {source: Position.costCenter, type: STRING, length: 128, verify: true, check_table: FOCostCenter, description: Cost centre of the position}
       VACANT:           {source: Position.vacant, type: BOOLEAN, description: Position flagged as vacant (to be hired)}
       EFFECTIVE_STATUS: {source: Position.effectiveStatus, type: STRING, length: 2, description: A active / I inactive}
       CRITICALITY:      {source: Position.positionCriticality, type: STRING, length: 128, verify: true, description: Position criticality (key position indicator)}

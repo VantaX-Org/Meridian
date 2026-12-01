@@ -79,7 +79,7 @@ export function Record({ o, system, module, recordKey }: { o: ObjectRun; system:
           <Card title={t("Findings")} sub={t("What fails on this record and why it matters")}>
             {d?.issues.length ? (
               <DataTable label={t("Findings")} rows={d.issues} rowKey={(i) => i.check_id + i.field} height={Math.min(360, 60 + 44 * d.issues.length)} columns={[
-                { key: "rule", label: t("Rule"), render: (i) => <code className="mx-code">{i.check_id}</code> },
+                { key: "rule", label: t("Rule"), render: (i) => <FieldChip code={i.check_id} description={i.message ?? undefined} /> },
                 { key: "sev", label: t("Severity"), render: (i) => <SeverityPill sev={i.severity} label={sevLabel(i.severity)} /> },
                 { key: "field", label: t("Field"), render: (i) => i.field ? <FieldChip code={i.field} description={describeField(i.field, descr) ?? undefined} /> : null },
                 { key: "now", label: t("Current value"), render: (i) => i.current_value ?? t("empty") },
@@ -132,7 +132,7 @@ export function Record({ o, system, module, recordKey }: { o: ObjectRun; system:
               <DataTable label={t("Change log")} rows={events} rowKey={(e) => `${e.at}${e.action}${e.check_id}${e.to_value}`} height={Math.min(320, 60 + 40 * events.length)} columns={[
                 { key: "at", label: t("When"), render: (e) => (e.at ?? "").slice(0, 16).replace("T", " "), sort: (e) => e.at ?? "" },
                 { key: "act", label: t("Action"), render: (e) => e.action ?? e.kind },
-                { key: "rule", label: t("Rule"), render: (e) => e.check_id ? <code className="mx-code">{e.check_id}</code> : null },
+                { key: "rule", label: t("Rule"), render: (e) => e.check_id ? <FieldChip code={e.check_id} description={d?.issues.find((i) => i.check_id === e.check_id)?.message ?? undefined} /> : null },
                 { key: "from", label: t("From"), render: (e) => e.from_value ?? "" },
                 { key: "to", label: t("To"), render: (e) => e.to_value ?? "" },
                 { key: "by", label: t("By"), render: (e) => e.by ?? "" },

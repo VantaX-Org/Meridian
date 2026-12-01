@@ -4,7 +4,7 @@
 .mx-root .mx-fixgrid[data-open] { grid-template-columns: minmax(0, 1fr) 400px; }
 .mx-root .mx-fixgrid-main { min-width: 0; }
 .mx-root .mx-fix-rec { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mx-root .mx-fix-field { display: grid; }
+.mx-root .mx-fix-field { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mx-root .mx-fix-draft { color: var(--mx-violet-ink); background: var(--mx-violet-soft); border-radius: var(--mx-r-chip); padding-inline: var(--mx-s2); }
 .mx-root .mx-fix-reasons { display: grid; gap: var(--mx-s2); border: 0; padding: 0; }
 .mx-root .mx-fixpreview { display: grid; gap: var(--mx-s2); padding: var(--mx-s3); border-radius: var(--mx-r-control); background: var(--mx-well); }

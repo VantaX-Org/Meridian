@@ -94,7 +94,8 @@ def snapshot(failing_df: pd.DataFrame, rule: dict) -> list[dict]:
     vals = failing_df[cols].astype("string").fillna("")
     for c in cols:
         vals[c] = vals[c].str.strip().str.slice(0, MAX_CHARS)
-    return [{c: v for c, v in row.items() if v} for row in vals.to_dict("records")]
+    rows = zip(*(vals[c].tolist() for c in cols))  # per column, not to_dict("records"): see base.failing_values
+    return [{c: v for c, v in zip(cols, row) if v} for row in rows]
 
 
 # --- Country and employee status of a flagged record -------------------------------------------

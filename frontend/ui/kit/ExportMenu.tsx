@@ -10,11 +10,13 @@ export interface ExportFormat { id: string; label: string; hint?: string }
 
 /**
  * The one export control. It lists only the formats the endpoint offers, runs `onExport(format)` (which must download and
- * return the saved file name), toasts the name, and on failure shows the reason with Retry. `count` makes the button read "Export N rows".
+ * return the saved file name), toasts the name, and on failure shows the reason with Retry. `count` makes the button read "Export N rows"
+ * and, without a `summary`, states the scope as that count. `size` is shown only when the endpoint states it; while the file is
+ * prepared a progress bar shows.
  */
-export function ExportMenu({ formats, onExport, count, summary, personalData, disabled, label, triggerLabel }: {
+export function ExportMenu({ formats, onExport, count, summary, size, personalData, disabled, label, triggerLabel }: {
   formats: ExportFormat[]; onExport: (format: string) => Promise<unknown>;
-  count?: number; summary?: string; personalData?: boolean; disabled?: boolean; label?: string; triggerLabel?: string;
+  count?: number; summary?: string; size?: string; personalData?: boolean; disabled?: boolean; label?: string; triggerLabel?: string;
 }) {
   const toast = useToast();
   const name = useId();
@@ -46,7 +48,9 @@ export function ExportMenu({ formats, onExport, count, summary, personalData, di
               </label>
             ))}
           </fieldset>
-          {summary ? <p className="mx-muted">{summary}</p> : null}
+          {summary || count !== undefined ? <p className="mx-muted">{summary ?? t("{n, plural, one {# row} other {# rows}} in the current view.", { n: count ?? 0 })}</p> : null}
+          {size ? <p className="mx-muted">{t("About {size}.", { size })}</p> : null}
+          {busy ? <progress className="mx-export-progress" aria-label={t("Preparing the file")} /> : null}
           {personalData ? <p className="mx-muted">{t("This file holds personal data. The export is recorded in the audit log.")}</p> : null}
           {error ? <p className="mx-field-e" role="alert">{error}</p> : null}
           <button type="button" className="mx-btn" data-variant="primary" disabled={disabled || busy || !fmt} onClick={() => void go(close)}>

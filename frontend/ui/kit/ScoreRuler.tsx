@@ -13,6 +13,8 @@ export interface RulerMark {
   actual?: number | null;
   /** When set, the mark's row is a link to the object. */
   href?: string;
+  /** Why shown and measured differ ("Held at the 70 gate by 2 critical rules"). Drawn only when the mark is capped. */
+  caption?: string;
 }
 export interface RulerLabels {
   /** Gate names, already translated. */
@@ -64,10 +66,10 @@ export function ScoreRuler({ marks, labels, ariaLabel, from = 0, width, zones, f
     const capped = !!m && m.measured != null && m.measured > m.shown;
     return (
       <svg className="mx-ruler" data-slim="" viewBox={`-20 0 ${W + 40} 36`} role="img" aria-label={ariaLabel}>
-        <rect className="mx-ruler-z" data-tone="stop" x={x(from)} y={y} width={x(70) - x(from)} height={h} />
-        <rect className="mx-ruler-z" data-tone="watch" x={x(70)} y={y} width={x(85) - x(70)} height={h} />
-        <rect className="mx-ruler-z" data-tone="go" x={x(85)} y={y} width={x(100) - x(85)} height={h} />
-        {[70, 85].map((g) => <line key={g} className="mx-ruler-gate" x1={x(g)} x2={x(g)} y1={y - 4} y2={y + h + 4} />)}
+        <rect className="mx-ruler-z" data-tone="stop" x={x(from)} y={y} width={x(70) - x(from)} height={h} rx={4} />
+        <rect className="mx-ruler-z" data-tone="watch" x={x(70)} y={y} width={x(85) - x(70)} height={h} rx={4} />
+        <rect className="mx-ruler-z" data-tone="go" x={x(85)} y={y} width={x(100) - x(85)} height={h} rx={4} />
+        {[70, 85].map((g) => <line key={g} className="mx-ruler-gate" x1={x(g)} x2={x(g)} y1={y - 6} y2={y + h + 6} />)}
         <text className="mx-ruler-t" x={x(70)} y={34} textAnchor="middle" fontSize={11}>{labels.cap70}</text>
         <text className="mx-ruler-t" x={x(85)} y={34} textAnchor="middle" fontSize={11}>{labels.cap85}</text>
         {m ? (
@@ -96,10 +98,10 @@ export function ScoreRuler({ marks, labels, ariaLabel, from = 0, width, zones, f
   const fs = from === 50 ? 10 : 11;
   return (
     <svg className="mx-ruler" viewBox={`-20 0 ${W + 40} ${H}`} role={marks.some((m) => m.href) ? "group" : "img"} aria-label={ariaLabel} data-compact={from === 50 ? "" : undefined}>
-      <rect className="mx-ruler-z" data-tone="stop" x={x(from)} y={top} width={x(70) - x(from)} height={bandH} />
-      <rect className="mx-ruler-z" data-tone="watch" x={x(70)} y={top} width={x(85) - x(70)} height={bandH} />
-      <rect className="mx-ruler-z" data-tone="go" x={x(85)} y={top} width={x(100) - x(85)} height={bandH} />
-      {[70, 85].map((g) => <line key={g} className="mx-ruler-gate" x1={x(g)} x2={x(g)} y1={top - 8} y2={top + bandH + 8} />)}
+      <rect className="mx-ruler-z" data-tone="stop" x={x(from)} y={top} width={x(70) - x(from)} height={bandH} rx={4} />
+      <rect className="mx-ruler-z" data-tone="watch" x={x(70)} y={top} width={x(85) - x(70)} height={bandH} rx={4} />
+      <rect className="mx-ruler-z" data-tone="go" x={x(85)} y={top} width={x(100) - x(85)} height={bandH} rx={4} />
+      {[70, 85].map((g) => <line key={g} className="mx-ruler-gate" x1={x(g)} x2={x(g)} y1={top - 6} y2={top + bandH + 6} />)}
       <text className="mx-ruler-t" x={x(70)} y={top - 14} textAnchor="middle" fontSize={fs}>{labels.cap70}</text>
       <text className="mx-ruler-t" x={x(85)} y={top - 14} textAnchor="middle" fontSize={fs}>{labels.cap85}</text>
       {ticks.map((n) => <text key={n} className="mx-ruler-ax" x={x(n)} y={top + bandH + 20} textAnchor="middle" fontSize={fs}>{n}</text>)}
@@ -151,6 +153,7 @@ export function ScoreRuler({ marks, labels, ariaLabel, from = 0, width, zones, f
               </g>
             ) : null}
             {showName ? <text className="mx-ruler-name" x={x(from)} y={cy - 14} fontSize={fs}>{m.label}</text> : null}
+            {capped && m.caption ? <text className="mx-ruler-cap" data-testid="ruler-caption" x={x(100)} y={cy - 14} textAnchor="end" fontSize={fs}>{m.caption}</text> : null}
           </g>
         );
         return m.href ? <a key={m.id} href={m.href} className="mx-ruler-link" aria-label={m.label}>{row}</a> : row;

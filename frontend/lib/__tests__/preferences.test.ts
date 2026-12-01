@@ -60,9 +60,9 @@ describe("setPreferences", () => {
   });
 
   it("pushes locale and time zone into the date formatter", () => {
-    expect(formatDate("2026-10-02T23:30:00Z", "datetime")).toBe("2 Oct 2026, 23:30");
+    expect(formatDate("2026-10-02T23:30:00Z", "datetime")).toBe("2 Oct 2026, 23:30 UTC");
     setPreferences({ timezone: "Africa/Johannesburg" });
-    expect(formatDate("2026-10-02T23:30:00Z", "datetime")).toBe("3 Oct 2026, 01:30");
+    expect(formatDate("2026-10-02T23:30:00Z", "datetime")).toBe("3 Oct 2026, 01:30 GMT+2");
   });
 
   it("survives blocked storage", () => {

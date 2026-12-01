@@ -19,6 +19,7 @@ describe("ObjectExtras", () => {
     renderWithQuery(<MonitorStrip module="material_master" />);
     const strip = await screen.findByTestId("monitor-strip");
     for (const label of ["Last run", "Next run", "Newly failing", "Recovered"]) expect(within(strip).getByText(label)).toBeTruthy();
+    expect(strip.querySelectorAll(".mx-kpi").length).toBe(4);
   });
 
   it("related objects link to each object and say which upstream object to fix first", async () => {

@@ -18,7 +18,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useLandscape, useReceipt } from "@/lib/v2/queries";
 import { systemForModule } from "@/lib/v2/score";
 import { useWorkGroups } from "@/lib/v2/work-queries";
-import { Button, Card, Chip, Confirm, EmptyState, ErrorState, FieldChip, PageHeader, ScoreRuler, Skeleton, Stepper, useAletheia, useAletheiaScope, useToast, ExportMenu, ImportDialog, WeeklyChart, type Week } from "@/ui/kit";
+import { Button, Card, ChartFrame, Chip, Confirm, EmptyState, ErrorState, FieldChip, PageHeader, ScoreRuler, Skeleton, Stepper, useAletheia, useAletheiaScope, useToast, ExportMenu, ImportDialog, WeeklyChart, type Week } from "@/ui/kit";
 import { compactCount, score } from "../object/format";
 import { day, fieldText, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -144,7 +144,8 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         </>}
         stepper={<Stepper label={t("Clean cycle steps")} current={step} steps={[
           { id: "pull", label: t("Pull") }, { id: "excel", label: t("Clean in Excel") },
-          { id: "upload", label: t("Upload"), state: chk?.verdict === "fail" ? "error" : undefined }, { id: "dqs", label: t("New DQS") },
+          { id: "upload", label: t("Upload"), state: chk?.verdict === "fail" ? "error" : undefined,
+            hint: chk?.verdict === "fail" ? t("{n} checks failed. Fix the file in Excel and upload it again.", { n: chk.checks.filter((c) => c.status === "fail").length }) : undefined }, { id: "dqs", label: t("New DQS") },
         ]} />} />
 
       {switcher}
@@ -233,8 +234,10 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         <Card title={t("Findings and fixes by week")} sub={t("Applied is the solid line, verified the dashed line")}>
           {weeks.length < 2 ? <EmptyState heading={t("Not enough weeks yet")} body={t("The chart appears after two weeks of applied fixes.")} /> : (
             <>
-              <WeeklyChart weeks={weeks} />
-              <p className="mx-clean-sub">{t("Week of {date}: {a} applied, {v} verified, {r} rolled back.", { date: lastWeek.period, a: lastWeek.applied, v: lastWeek.verified, r: lastWeek.rolled })}</p>
+              <ChartFrame label={t("Findings and fixes by week")} reading={t("Week of {date}: {a} applied, {v} verified, {r} rolled back.", { date: lastWeek.period, a: lastWeek.applied, v: lastWeek.verified, r: lastWeek.rolled })} rows={weeks} rowKey={(w) => w.period}
+                columns={[{ key: "period", label: t("Week") }, { key: "applied", label: t("Applied"), align: "end" }, { key: "verified", label: t("Verified"), align: "end" }, { key: "rolled", label: t("Rolled back"), align: "end" }]}>
+                <WeeklyChart weeks={weeks} />
+              </ChartFrame>
             </>
           )}
         </Card>

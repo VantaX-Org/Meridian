@@ -36,7 +36,7 @@ Import everything from `@/ui/kit`. Builders use these instead of writing their o
 - `Stepper`: `{steps: {id,label}[], current, label}`.
 - `EmptyState` (alias `Empty`): `{heading, body?, action?}`. `ErrorState`: `{heading, body?, retryLabel?, onRetry?}`. `Skeleton`: `{lines?, label}`.
 
-- `Badge`: `{children, tone?: "good"|"bad"}`, a count beside a label; `Tabs` uses it.
+- `Badge`: `{children, tone?: "go"|"watch"|"stop"|"info"|"neutral"|"aletheia"}` (`good`/`bad` alias `go`/`stop`). Untoned it is a count beside a label (`Tabs` uses it); toned it is a status with its icon and word. `statusBadge(value)` in `lib/v2/status-vocab` gives the props for any backend status.
 - `CodeView` (alias `YamlView`): `{text, label}`. `DiffView`: `{diff, label}`.
 - `Timeline`: `{events: {id,at,title,note?}[], label}`, `at` already formatted.
 - `Hairline`: `{items: {id,label,meta,pct|null,action?}[], label}`, one thin progress line per job.

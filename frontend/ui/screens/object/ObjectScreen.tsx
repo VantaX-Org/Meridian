@@ -7,8 +7,9 @@ import { useConfigImpact } from "@/lib/v2/object-queries";
 import { DASH, VERDICT_LABEL, pct1 } from "@/lib/v2/score";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { statusBadge } from "@/lib/v2/status-vocab";
 import {
-  Badge, Button, Card, ChartSkeleton, DimensionBars, DqsPair, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, KpiStrip, PageHeader, RunLines, ScoreRuler,
+  Badge, Button, Card, ChartFrame, ExportMenu, ChartSkeleton, DimensionBars, DqsPair, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, KpiStrip, PageHeader, RunLines, ScoreRuler,
   SeverityStrip, Sheet, useAletheia, useAletheiaScope, useStacked, type KpiCell, type Severity,
 } from "@/ui/kit";
 import { usePaletteContext } from "@/ui/kit/paletteContext";
@@ -146,12 +147,12 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
         ]}
         actions={<>
           {runLabel ? <span className="mx-runlabel" data-testid="run-label">{runLabel}</span> : null}
-          <Button variant="secondary" onClick={d.download ?? undefined} disabled={!d.download || d.busy} title={d.download ? undefined : t("No run yet")}>{t("Download workbook")}</Button>
+          <ExportMenu label={t("Download workbook")} disabled={!d.download} summary={d.download ? t("The cleaning workbook for this object in this run, every failing record with its fix columns.") : t("No run yet")}
+            formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => (d.download ? d.download() : Promise.reject(new Error(t("No run yet"))))} />
           {onLatest ? <Button variant="primary" href={fixHref("proposed")}>{t("Fix records")}</Button> : <span title={t("This is not the current run, so actions are off. Open the current run to act.")} data-testid="old-run"><Button variant="primary" href={o.hrefWith(`/o/${system}/${module}`, { run: latest })}>{t("Open the current run to act")}</Button></span>}
           <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
-      {d.downloadError ? <p role="alert" data-testid="download-error">{d.downloadError}</p> : null}
       <ObjectTabNav o={o} system={system} module={module} active="overview" />
 
       <section className="mx-obj-hero" aria-label={t("Score")} data-testid="score-hero">
@@ -204,11 +205,11 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
         <Card title={t("Score by run")} action={<Button variant="ghost" href={href(`/o/${system}/${module}/trend`)}>{t("Trend")}</Button>}>
           {points.length > 1 ? (
             <>
-              <RunLines points={points} ariaLabel={t("Score by run")} labels={{ shown: t("Shown"), measured: t("Measured"), go: t("Go"), gate: t("Gate 70") }} onSelect={(p) => { const h = [...o.heads].reverse().find((x, i) => (x.run_number ?? i + 1) === p.n); if (h && h.id !== o.runId) window.location.assign(href(o.hrefWith(`/o/${system}/${module}`, { run: h.id }))); }} />
-              <p className="mx-muted">
-                {[change === null ? "" : change >= 0 ? t("Up {n} points in {m} runs.", { n: fmt(change), m: withScore.length }) : t("Down {n} points in {m} runs.", { n: fmt(-change), m: withScore.length }),
-                  hidden > 0 ? t("The cap has hidden the last {n}.", { n: fmt(hidden) }) : ""].filter(Boolean).join(" ")}
-              </p>
+              <ChartFrame label={t("Score by run")} reading={[change === null ? "" : change >= 0 ? t("Up {n} points in {m} runs.", { n: fmt(change), m: withScore.length }) : t("Down {n} points in {m} runs.", { n: fmt(-change), m: withScore.length }),
+                  hidden > 0 ? t("The cap has hidden the last {n}.", { n: fmt(hidden) }) : ""].filter(Boolean).join(" ") || t("Score by run")} rows={points} rowKey={(p) => String(p.n)}
+                columns={[{ key: "n", label: t("Run") }, { key: "axis", label: t("Date") }, { key: "shown", label: t("Shown"), align: "end", render: (p) => (p.shown === null ? "" : fmt(p.shown)) }, { key: "measured", label: t("Measured"), align: "end", render: (p) => (p.measured === null ? "" : fmt(p.measured)) }]}>
+                <RunLines points={points} ariaLabel={t("Score by run")} labels={{ shown: t("Shown"), measured: t("Measured"), go: t("Go"), gate: t("Gate 70") }} onSelect={(p) => { const h = [...o.heads].reverse().find((x, i) => (x.run_number ?? i + 1) === p.n); if (h && h.id !== o.runId) window.location.assign(href(o.hrefWith(`/o/${system}/${module}`, { run: h.id }))); }} />
+              </ChartFrame>
             </>
           ) : <p>{t("Not enough runs to draw a trend yet.")}</p>}
         </Card>
@@ -242,7 +243,7 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
           <ul className="mx-s4" data-testid="s4-readiness">
             {readiness.map((x) => (
               <li key={x.feature}>
-                <span className="mx-s4-f">{x.feature}</span> <Badge tone={x.status === "blocked" ? "bad" : undefined}>{x.status === "blocked" ? t("Blocked") : t("Degraded")}</Badge>
+                <span className="mx-s4-f">{x.feature}</span> <Badge {...statusBadge(x.status)} />
                 <span className="mx-s4-r">
                   {x.blocking_findings.map((b) => <span key={b.check_id}><code className="mx-code">{b.check_id}</code> {ruleName.get(b.check_id) ?? ""}</span>)}
                 </span>
@@ -269,10 +270,10 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
               </>
             ) : <p>{t("No target system is paired with this object yet.")}</p>}
           </Card>
-          <FindingsCard system={system} module={o.module} latest={onLatest} />
           <RelatedObjects system={system} module={o.module} />
         </div>
       </div>
+      <FindingsCard system={system} module={o.module} latest={onLatest} />
     </>
   );
 }

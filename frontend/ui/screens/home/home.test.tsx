@@ -67,6 +67,21 @@ describe("Home ruler", () => {
   });
 });
 
+describe("Home movers", () => {
+  it("caps the list at the eight objects that moved most, largest first, and expands on request", async () => {
+    wrap(<Home />);
+    const list = await screen.findByRole("list", { name: "Change per object" });
+    const total = (el: Element) => (el.querySelector(".mx-home-v")?.textContent ?? "").split("/").reduce((a, n) => a + Math.abs(Number(n)), 0);
+    const rows = Array.from(list.querySelectorAll("li"));
+    expect(rows.length).toBeLessThanOrEqual(8);
+    rows.slice(1).forEach((li, i) => expect(total(rows[i])).toBeGreaterThanOrEqual(total(li)));
+    const more = screen.queryByRole("button", { name: /^Show all \d+ objects$/ });
+    if (!more) return; // fixture holds eight or fewer objects that moved
+    fireEvent.click(more);
+    await waitFor(() => expect(screen.getByRole("list", { name: "Change per object" }).querySelectorAll("li").length).toBeGreaterThan(8));
+  });
+});
+
 describe("Objects", () => {
   it("lists objects and filters by search", async () => {
     window.history.replaceState(null, "", "/o?fixture=1");

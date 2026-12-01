@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSystemsExtended } from "@/lib/api/v2/runs";
@@ -12,7 +13,7 @@ import { displayKey } from "@/lib/v2/work";
 
 interface Row { key: string; wave: number; entity: string; sent: number; ok: number; failed: number; error_rate: number }
 
-const num = (n: number) => n.toLocaleString("en");
+const num = (n: number) => formatInt(n);
 
 const cols = (): Column<Row>[] => [
   { key: "wave", label: t("Wave"), sort: (r) => r.wave },

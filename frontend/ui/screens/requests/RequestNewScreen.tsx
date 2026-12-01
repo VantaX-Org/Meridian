@@ -26,7 +26,7 @@ export function PrecheckView({ p }: { p: Precheck }) {
     <Card title={t("Checks before submission")} sub={`${p.rules_run} ${t("rules run")}`}>
       {p.problems.length ? <p className="mx-muted">{p.problems.join(", ")}</p> : null}
       {p.failures.length ? (
-        <DataTable label={t("Failed checks")} rows={p.failures} rowKey={(f) => `${f.check_id}-${f.field ?? ""}`} height={200} rowHeight={36}
+        <DataTable label={t("Failed checks")} rows={p.failures} rowKey={(f) => `${f.check_id}-${f.field ?? ""}`} height={200}
           columns={[
             { key: "c", label: t("Check"), render: (f) => <Code code={f.check_id} description={f.message} /> },
             { key: "f", label: t("Field"), render: (f) => (f.field ? <Code code={f.field} /> : t("n/a")) },
@@ -34,7 +34,7 @@ export function PrecheckView({ p }: { p: Precheck }) {
           ]} />
       ) : <p className="mx-muted">{t("No failed checks")}</p>}
       {p.duplicates.length ? (
-        <DataTable label={t("Possible duplicates")} rows={p.duplicates} rowKey={(d) => d.master_record_id} height={160} rowHeight={36}
+        <DataTable label={t("Possible duplicates")} rows={p.duplicates} rowKey={(d) => d.master_record_id} height={160}
           columns={[
             { key: "k", label: t("Existing record"), render: (d) => <Code code={d.sap_object_key ?? d.master_record_id} description={d.domain} /> },
             { key: "s", label: t("Match score"), align: "end", sort: (d) => d.score, render: (d) => `${Math.round(d.score * 100)}%` },
@@ -87,7 +87,7 @@ function EntryRules() {
           <Field label={t("Value")}><Input value={b} onChange={(e) => setB(e.target.value)} /></Field>
           <Button variant="primary" disabled={!a || !b} onClick={() => void run(() => putDefault(o, a, b))}>{t("Save default")}</Button>
           <Async q={defs} lines={3}>{(d) => d.items.length ? (
-            <DataTable label={t("Defaults")} rows={d.items} rowKey={(x) => x.id} height={200} rowHeight={36} columns={[
+            <DataTable label={t("Defaults")} rows={d.items} rowKey={(x) => x.id} height={200} columns={[
               { key: "f", label: t("Field"), render: (x) => <Code code={x.field} description={objectText(x.object)} /> },
               { key: "v", label: t("Value"), render: (x) => x.value },
               { key: "d", label: "", render: (x) => del(() => deleteDefault(x.id)) },
@@ -101,7 +101,7 @@ function EntryRules() {
           <Field label={t("set this field")}><Input value={c} placeholder="MARA.MATKL" onChange={(e) => setC(e.target.value)} /></Field>
           <DerivationSave disabled={!a || !b || !c} onSave={(act) => void run(() => putDerivation(o, a, b.split(",").map((s) => s.trim()).filter(Boolean), c, act))} />
           <Async q={ders} lines={3}>{(d) => d.items.length ? (
-            <DataTable label={t("Derivations")} rows={d.items} rowKey={(x) => x.id} height={200} rowHeight={36} columns={[
+            <DataTable label={t("Derivations")} rows={d.items} rowKey={(x) => x.id} height={200} columns={[
               { key: "w", label: t("When"), render: (x) => <Code code={x.when_field} description={x.when_values.join(", ")} /> },
               { key: "t", label: t("Sets"), render: (x) => <Code code={x.target_field} description={x.value ?? x.source_field ?? undefined} /> },
               { key: "d", label: "", render: (x) => del(() => deleteDerivation(x.id)) },
@@ -113,7 +113,7 @@ function EntryRules() {
           <Field label={t("Field")} hint={t("A change to this field adds a critical field approval step.")}><Input value={a} placeholder="LFA1.BANKN" onChange={(e) => setA(e.target.value)} /></Field>
           <Button variant="primary" disabled={!a} onClick={() => void run(() => putCriticalField(o, a))}>{t("Mark critical")}</Button>
           <Async q={crit} lines={3}>{(d) => d.items.length ? (
-            <DataTable label={t("Critical fields")} rows={d.items} rowKey={(x) => x.id} height={200} rowHeight={36} columns={[
+            <DataTable label={t("Critical fields")} rows={d.items} rowKey={(x) => x.id} height={200} columns={[
               { key: "f", label: t("Field"), render: (x) => <Code code={x.field} description={objectText(x.object)} /> },
               { key: "d", label: "", render: (x) => del(() => deleteCriticalField(x.id)) },
             ]} />) : <Empty heading={t("No critical fields yet")} />}</Async>

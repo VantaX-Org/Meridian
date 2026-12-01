@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiDetail, startDelta, useRun } from "@/lib/api/next/move";
@@ -10,7 +11,7 @@ import { useHref } from "../common";
 import { Button, Card, Field, Input, StatTile } from "@/ui/kit";
 import { WaveProgress } from "./charts";
 
-const num = (n: number) => n.toLocaleString("en");
+const num = (n: number) => formatInt(n);
 
 /** Step 7: at cut-over, send only what changed in the source since a date. */
 export function Delta({ planId, onBack }: { planId: string; onBack: () => void }) {

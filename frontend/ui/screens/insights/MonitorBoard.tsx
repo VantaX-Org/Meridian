@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 /**
  * The top of the Monitor route: what the learned monitors found on the latest run, the score per run against its
  * usual band, new findings per run and the breaks held back under a raised minimum. Every figure is read from an
@@ -13,8 +14,9 @@ import { useHref } from "../load/common";
 import { acknowledgeBreak, getBreakEvidence, getLearnedMonitors, type BreakMetric, type LearnedBreak } from "@/lib/api/v2/learned-monitors";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText, moduleText } from "@/lib/v2/labels";
+import { statusBadge } from "@/lib/v2/status-vocab";
 import { describeField } from "@/lib/v2/sap-fields";
-import { BandChart, BarList, Badge, Button, Card, Chip, EmptyState, FieldChip, ScoreRuler, SeverityPill, Skeleton, StatTile, TrendArea, useToast } from "@/ui/kit";
+import { BandChart, BarList, Badge, Button, Card, Chip, DataTable, EmptyState, FieldChip, KpiStrip, ScoreRuler, SeverityPill, Skeleton, TrendArea, useToast } from "@/ui/kit";
 import { compactCount, score } from "../object/format";
 import { MdmSeriesCard, QueueCards } from "./MonitorSeries";
 import { day, sevLabel, sevOf, useQ } from "./shared";
@@ -45,11 +47,8 @@ function Band({ b }: { b: LearnedBreak }) {
   );
 }
 
-const statusText = (s: LearnedBreak["status"]): string => ({
-  open: t("Open"), acknowledged: t("Acknowledged"), expected: t("Expected"), snoozed: t("Snoozed"), below_minimum: t("Under the minimum"),
-})[s];
 /** The time of the last breach with the zone it is shown in, so two readers in two places read the same moment. */
-const breachTime = (iso: string): string => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+const breachTime = (iso: string): string => formatDate(iso, "datetime");
 
 /** The value of this monitor over the runs the break was judged against (GET /aletheia/monitors/{id}/evidence). */
 function RowSpark({ b }: { b: LearnedBreak }) {
@@ -57,40 +56,6 @@ function RowSpark({ b }: { b: LearnedBreak }) {
   const pts = (ev.data?.runs ?? []).map((r) => ({ axis: r.run_id, title: r.run_at ? day(r.run_at) : t("Run {n}", { n: String(r.run_number ?? "") }), value: r.value }));
   if (pts.length < 2) return null;
   return <TrendArea points={pts} height={32} label={t("Value over the baseline runs")} emptyLabel="" />;
-}
-
-function Monitor1({ b, onAck }: { b: LearnedBreak; onAck: (id: string) => void }) {
-  const href = useHref();
-  const code = b.subject_code;
-  const isField = code.includes(".");
-  const desc = b.subject_description ?? (isField ? describeField(code) ?? undefined : undefined);
-  const done = b.status === "acknowledged";
-  return (
-    <li className="mb-row" data-testid="monitor-break">
-      <div className="mb-line">
-        <SeverityPill sev={sevOf(b.severity)} label={sevLabel(b.severity)} />
-        <Badge tone={done ? "good" : undefined}>{statusText(b.status)}</Badge>
-        <span className="mb-kind">{kindText(b.kind)}</span>
-        {code && code !== b.module ? <FieldChip code={code} description={desc ?? moduleText(b.module)} /> : <span className="mb-obj">{moduleText(b.module)}</span>}
-      </div>
-      <p className="mb-note">{t("Last breach {when}", { when: breachTime(b.detected_at) })}</p>
-      {banded(b) ? (
-        <>
-          <Band b={b} />
-          <RowSpark b={b} />
-          <div className="mb-figs">
-            <span>{t("Usual {a} to {b}", { a: fmt(b, b.expected_low ?? 0), b: fmt(b, b.expected_high ?? 0) })}</span>
-            <span className="mb-obs">{fmt(b, b.observed)} {unitText(b.metric)}</span>
-            {b.median !== null ? <span>{t("median {n}", { n: fmt(b, b.median) })}</span> : null}
-          </div>
-        </>
-      ) : <p className="mb-note">{b.explanation?.sentences?.[0] ?? ""}</p>}
-      <div className="mb-actions">
-        {done ? <span className="mb-note">{t("Acknowledged")}{b.decided_by ? `, ${b.decided_by}` : ""}</span> : <Button variant="ghost" onClick={() => onAck(b.id)}>{t("Acknowledge")}</Button>}
-        <Button variant="ghost" href={href(`/work?module=${encodeURIComponent(b.module)}`)}>{t("Open")}</Button>
-      </div>
-    </li>
-  );
 }
 
 export function MonitorBoard() {
@@ -102,6 +67,7 @@ export function MonitorBoard() {
   const fore = useQ("aletheia-foresight", getForesight);
   const feed = useFeed({ limit: 200 });
   const [mod, setMod] = useState("");
+  const [sev, setSev] = useState("");
   if (mon.isLoading) return <Skeleton lines={5} label={t("Loading the monitor")} />;
 
   const d = mon.data;
@@ -115,6 +81,7 @@ export function MonitorBoard() {
     .then(() => { toast(t("Saved.")); void qc.invalidateQueries({ queryKey: ["b8", "learned"] }); })
     .catch(() => toast(t("That could not be saved."), "bad"));
   const lows = open.filter((b) => b.severity === "low");
+  const shown = sev ? all.filter((b) => b.severity === sev) : all;
 
   const f = fore.data;
   const runs = (f?.runs ?? []).filter((r) => r.composite != null);
@@ -135,23 +102,48 @@ export function MonitorBoard() {
         <EmptyState heading={t("Still learning")} body={t("A monitor needs several runs before it can tell a break from normal.")} />
       ) : (
         <>
-          <Card title={t("Monitors breaking")} sub={last ? t("Checked on every run, last {when}", { when: day(last) }) : t("Checked on every run")}
+          <KpiStrip label={t("Monitors breaking")} cells={[
+            { label: t("Monitors breaking"), value: String(open.length), note: last ? t("Checked on every run, last {when}", { when: day(last) }) : t("Checked on every run"), onSelect: () => setSev(""), selected: sev === "" },
+            ...SEV.map((x) => ({ label: sevLabel(x), value: String(count(x)), onSelect: () => setSev(sev === x ? "" : x), selected: sev === x })),
+            { label: t("Acknowledged"), value: t("{a} of {b}", { a: all.length - open.length, b: all.length }) },
+          ]} />
+
+          <Card title={t("Learned monitors")} sub={t("Usual range learned from the median of earlier runs. Band is usual, dot is this run")}
             action={<span className="mb-actions">
               <Button variant="secondary" disabled={lows.length === 0} onClick={() => void ack(lows.map((b) => b.id))}>{t("Acknowledge all low")}</Button>
               <Button variant="primary" href={href(mod ? `/work?module=${encodeURIComponent(mod)}` : "/work")}>{t("Clean what broke")}</Button>
             </span>}>
-            <dl className="mx-tiles">
-              <StatTile label={t("Monitors breaking")} value={String(open.length)} />
-              {SEV.map((s) => <StatTile key={s} label={sevLabel(s)} value={String(count(s))} />)}
-              <StatTile label={t("Acknowledged")} value={t("{a} of {b}", { a: all.length - open.length, b: all.length })} />
-            </dl>
-          </Card>
-
-          <Card title={t("Learned monitors")} sub={t("Usual range learned from the median of earlier runs. Band is usual, dot is this run")}>
-            {all.length === 0 ? <EmptyState heading={t("No breaks")} body={t("Every watched value sits inside its learned range.")} /> : (
-              <ul className="mb-list" aria-label={t("Learned monitors")}>
-                {all.map((b) => <Monitor1 key={b.id} b={b} onAck={(id) => void ack([id])} />)}
-              </ul>
+            {shown.length === 0 ? <EmptyState heading={t("No breaks")} body={t("Every watched value sits inside its learned range.")} /> : (
+              <DataTable<LearnedBreak>
+                id="monitor-learned"
+                label={t("Learned monitors")}
+                rows={shown}
+                rowKey={(b) => b.id}
+                height={Math.min(480, 44 + shown.length * 44)}
+                rowHeight={44}
+                columns={[
+                  { key: "sev", label: t("Severity"), width: 110, sort: (b) => SEV.indexOf(b.severity as (typeof SEV)[number]), render: (b) => <SeverityPill sev={sevOf(b.severity)} label={sevLabel(b.severity)} /> },
+                  { key: "status", label: t("Status"), width: 130, sort: (b) => b.status, render: (b) => <Badge {...statusBadge(b.status)} /> },
+                  { key: "kind", label: t("Break"), width: 140, sort: (b) => b.kind, render: (b) => <span className="mb-kind">{kindText(b.kind)}</span> },
+                  { key: "subject", label: t("Field"), width: 260, sort: (b) => b.subject_code || b.module, render: (b) => {
+                    const code = b.subject_code;
+                    const desc = b.subject_description ?? (code.includes(".") ? describeField(code) ?? undefined : undefined);
+                    return code && code !== b.module ? <FieldChip code={code} description={desc ?? moduleText(b.module)} /> : <span className="mb-obj">{moduleText(b.module)}</span>;
+                  } },
+                  { key: "usual", label: t("Usual range"), width: 220, render: (b) => banded(b)
+                    ? <span className="mb-cell"><Band b={b} /><span className="mb-note">{t("Usual {a} to {b}", { a: fmt(b, b.expected_low ?? 0), b: fmt(b, b.expected_high ?? 0) })}{b.median !== null ? `, ${t("median {n}", { n: fmt(b, b.median) })}` : ""}</span></span>
+                    : <span className="mb-note" title={b.explanation?.sentences?.[0] ?? ""}>{b.explanation?.sentences?.[0] ?? ""}</span> },
+                  { key: "observed", label: t("This run"), align: "end", width: 130, sort: (b) => b.observed, render: (b) => banded(b) ? <span className="mb-obs">{fmt(b, b.observed)} {unitText(b.metric)}</span> : null },
+                  { key: "trend", label: t("Baseline runs"), width: 140, render: (b) => banded(b) ? <RowSpark b={b} /> : null },
+                  { key: "when", label: t("Last breach"), width: 210, sort: (b) => b.detected_at, render: (b) => <span className="mx-num">{breachTime(b.detected_at)}</span> },
+                  { key: "act", label: t("Actions"), width: 220, hideable: false, render: (b) => (
+                    <span className="mb-actions">
+                      {b.status === "acknowledged" ? <span className="mb-note">{b.decided_by ?? t("Acknowledged")}</span> : <Button variant="ghost" onClick={() => void ack([b.id])}>{t("Acknowledge")}</Button>}
+                      <Button variant="ghost" href={href(`/work?module=${encodeURIComponent(b.module)}`)}>{t("Open")}</Button>
+                    </span>
+                  ) },
+                ]}
+              />
             )}
           </Card>
 

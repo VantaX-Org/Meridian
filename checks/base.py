@@ -131,7 +131,9 @@ def failing_values(failing_df: pd.DataFrame, columns: list[str]) -> list[dict]:
         table, _, field = c.rpartition(".")
         if is_sensitive(table, field):
             out[c] = out[c].where(out[c].str.strip() == "", MASKED)  # a blank reveals nothing
-    return out.to_dict("records")
+    # column lists zipped per row: to_dict("records") boxes every arrow cell one by one,
+    # which cost ~30s per MARC rule with 100k failing rows
+    return [dict(zip(cols, row)) for row in zip(*(out[c].tolist() for c in cols))]
 
 
 def _sensitive_field(column: str) -> bool:

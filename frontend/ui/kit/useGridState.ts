@@ -16,6 +16,8 @@ export interface GridApi extends GridState {
   setSort(s: GridSort | null): void;
   setFilter(column: string, values: string[]): void;
   clearFilters(): void;
+  /** Sort and every filter in one write, for a saved view: separate writes would each start from the same stale URL. */
+  applyView?(v: { sort: GridSort | null; filters: Record<string, string[]> }): void;
   setGroupBy(column: string | null): void;
   setOpen(rowKey: string | null): void;
 }
@@ -57,6 +59,11 @@ export function useGridState(key: string): GridApi {
     setSort: (s) => write((p) => (s ? p.set(`${q}sort`, `${s.key}:${s.dir}`) : p.delete(`${q}sort`))),
     setFilter: (c, v) => write((p) => (v.length ? p.set(`${q}f.${c}`, v.join(",")) : p.delete(`${q}f.${c}`))),
     clearFilters: () => write((p) => [...p.keys()].filter((k) => k.startsWith(`${q}f.`)).forEach((k) => p.delete(k))),
+    applyView: ({ sort, filters }) => write((p) => {
+      [...p.keys()].filter((k) => k.startsWith(`${q}f.`)).forEach((k) => p.delete(k));
+      Object.entries(filters).forEach(([c, v]) => { if (v.length) p.set(`${q}f.${c}`, v.join(",")); });
+      if (sort) p.set(`${q}sort`, `${sort.key}:${sort.dir}`); else p.delete(`${q}sort`);
+    }),
     setGroupBy: (c) => write((p) => (c ? p.set(`${q}group`, c) : p.delete(`${q}group`))),
     setOpen: (r) => write((p) => (r ? p.set(`${q}open`, r) : p.delete(`${q}open`))),
   };

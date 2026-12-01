@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { usePlan, type CleansingSummary, type ConfigListCounts, type MoveMethod, type MovePlan } from "@/lib/api/next/move";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, DataTable, DqsPair, EmptyState, FieldChip, StatTile, type Column } from "@/ui/kit";
@@ -19,7 +20,7 @@ interface Row { key: string; wave: number; label: string; module: string; entity
 export const flatten = (p: MovePlan): Row[] =>
   p.waves.flatMap((w) => w.steps.map((s) => ({ key: `${w.wave}:${s.entity}`, wave: w.wave, label: w.label, module: s.module, entity: s.entity, method: s.method, rows: s.rows, history_rows: s.history_rows, depends_on: s.depends_on })));
 
-const num = (n: number) => n.toLocaleString("en");
+const num = (n: number) => formatInt(n);
 
 const cols = (mods: Map<string, string>): Column<Row>[] => [
   { key: "wave", label: t("Wave"), render: (r) => `${r.wave} ${r.label}`, sort: (r) => r.wave },

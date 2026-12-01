@@ -284,7 +284,7 @@ rules:
     fix_map:
       __other__: 'Value ''{invalid_value}'' is not a valid Incoterms 2020 code. In ECC: correct via T-code VD02 > Sales Area
         Data > Shipping tab. Valid codes are configured in table TINC. In S/4HANA: use Fiori app F3893.'
-    record_fix_template: 'Customer {KNA1.KUNNR}: INCO1 is ''{actual_value}''. Set to a valid Incoterms 2020 code via VD02 /
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: INCO1 is ''{actual_value}''. Set to a valid Incoterms 2020 code via VD02 /
       Fiori app F3893.'
     auto_fix:
       steps:

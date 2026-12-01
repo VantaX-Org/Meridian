@@ -151,6 +151,7 @@ def _discover_successfactors(session, tenant_id, system_id, snapshot_id, conn) -
     from api.services.source_design import store_snapshot
     from sap.ddic import get_dictionary
     from sap.ddic_reader import parse_odata_metadata
+    from sap.successfactors import picklist_option
 
     d = get_dictionary("s4hana")
     canon = {n: t for n, t in d.tables.items() if t.provenance == "canonical:successfactors"}
@@ -184,15 +185,21 @@ def _discover_successfactors(session, tenant_id, system_id, snapshot_id, conn) -
     # fields (EmpJob.emplStatus, ...) return an optionId that can only be decoded against the full set
     rows, options = [], []
     try:
-        try:
-            df = conn.read_entity_set("PickListValueV2", select=["PickListV2_id", "externalCode", "status", "optionId"])
-        except Exception:
-            df = conn.read_entity_set("PickListValueV2", select=["PickListV2_id", "externalCode", "status"])
-        recs = df.to_dict(orient="records")
+        # every property first, so each option's label_* texts come along; narrower reads if the tenant refuses
+        df = None
+        for select in (None, ["PickListV2_id", "externalCode", "status", "optionId"],
+                       ["PickListV2_id", "externalCode", "status"]):
+            try:
+                df = conn.read_entity_set("PickListValueV2", select=select)
+                break
+            except Exception:
+                if select and "optionId" not in select:
+                    raise
+        recs = df.to_dict(orient="records") if df is not None else []
         rows = [{r["PickListV2_id"]: r["externalCode"]} for r in recs
                 if str(r.get("status", "A")).upper() in ("A", "ACTIVE")]
-        options = [{"picklist": r["PickListV2_id"], "optionId": str(r["optionId"]), "externalCode": r["externalCode"]}
-                   for r in recs if r.get("optionId") not in (None, "")]
+        # every option, with its label, so a code always shows its text; optionId "" on MDF picklists
+        options = [picklist_option(r) for r in recs]
         coverage.append({"table": "PICKLIST", "status": "live", "rows": len(recs),
                          "picklists": len({r["PickListV2_id"] for r in recs})})
     except Exception as e:
