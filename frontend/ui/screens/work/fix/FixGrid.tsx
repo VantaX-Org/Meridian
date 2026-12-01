@@ -105,7 +105,8 @@ export function FixGrid({ rows, state, module, drafts, fullRules, decide, hasMor
     },
     {
       key: "proposed", label: t("New value"), width: 340, value: (r) => r.new_value ?? machineValue(r) ?? "",
-      edit: { value: (r) => r.new_value ?? machineValue(r) ?? "", label: t("New value"), onCommit: (r, v) => decide({ action: "edit", rows: [r], value: v }) },
+      edit: { value: (r) => r.new_value ?? machineValue(r) ?? "", label: t("New value"), onCommit: (r, v) => decide({ action: "edit", rows: [r], value: v }),
+        options: (r) => suggestedFirst(r.suggested_value, r.possible_values) },
       render: (r) => {
         if (isDraft(r)) return <span className="mx-fix-draft" data-testid="draft-value"><span className="mx-num">{r.new_value ?? ""}</span></span>;
         const m = machineValue(r);
@@ -217,4 +218,15 @@ function ApplyAll({ rows, module, drafts, fullRules, state, onCancel, onConfirm 
       </span>
     </div>
   );
+}
+
+/** The field's permitted values for the cell picker, the suggested value first. */
+export function suggestedFirst(suggested: string | null | undefined, allowed: { value: string; label: string | null }[] | null | undefined): { value: string; label?: string }[] | null {
+  const opts = (allowed ?? []).map((a) => ({ value: a.value, label: a.label ?? undefined }));
+  if (suggested) {
+    const hit = opts.find((o) => o.value === suggested);
+    opts.splice(hit ? opts.indexOf(hit) : 0, hit ? 1 : 0);
+    opts.unshift(hit ?? { value: suggested, label: undefined });
+  }
+  return opts.length ? opts : null;
 }

@@ -246,6 +246,24 @@ def _cell_value_and_format(raw: object, kind: ColumnKind, scale: float) -> tuple
     return (guard_formula_cell(raw), None)
 
 
+def _list_formula(ws, vals: tuple[str, ...]) -> str:
+    """A list validation's source: inline when it fits Excel's 255-character, comma-free limit, else a column of a
+    hidden Lists sheet (one column per distinct list, shared across the workbook's sheets)."""
+    if len(",".join(vals)) <= 250 and not any("," in v or '"' in v for v in vals):
+        return '"' + ",".join(vals) + '"'
+    wb = ws.parent
+    cache = wb.__dict__.setdefault("_mx_lists", {})
+    if vals not in cache:
+        lists = wb["Lists"] if "Lists" in wb.sheetnames else wb.create_sheet("Lists")
+        lists.sheet_state = "hidden"
+        col = get_column_letter(len(cache) + 1)
+        for i, v in enumerate(vals, start=1):
+            lists[f"{col}{i}"].value = v
+            lists[f"{col}{i}"].number_format = "@"
+        cache[vals] = f"Lists!${col}$1:${col}${len(vals)}"
+    return cache[vals]
+
+
 def _display_text(value: object, number_format: Optional[str]) -> str:
     """The text Excel will show, so a thousands-separated number gets the width it needs."""
     try:
@@ -373,8 +391,7 @@ def _write_data_sheet(ws: Worksheet, spec: SheetSpec) -> tuple[int, bool]:
             if col.row_choices_key:
                 choices = row.get(col.row_choices_key)
                 vals = tuple(str(v) for v in choices) if isinstance(choices, (list, tuple)) else ()
-                # an Excel list formula holds 255 characters and no commas: longer lists stay a typed value
-                if vals and len(",".join(vals)) <= 250 and not any("," in v or '"' in v for v in vals):
+                if vals:
                     row_lists.setdefault((col_idx, vals), []).append(f"{get_column_letter(col_idx)}{row_idx}")
             if col.fill_by_value and raw in col.fill_by_value:
                 tint = col.fill_by_value[raw]
@@ -394,10 +411,11 @@ def _write_data_sheet(ws: Worksheet, spec: SheetSpec) -> tuple[int, bool]:
             dv.add(f"{letter}2:{letter}{last_row}")
             ws.add_data_validation(dv)
     for (_, vals), cells in row_lists.items():
-        dv = DataValidation(type="list", formula1='"' + ",".join(vals) + '"', allow_blank=True,
+        dv = DataValidation(type="list", formula1=_list_formula(ws, vals), allow_blank=True,
                             errorStyle="warning", showErrorMessage=True, errorTitle="Not an allowed value",
                             error="This value is not in the field's allowed values. Keep it only if you are sure.")
-        dv.add(" ".join(cells))
+        for c in cells:
+            dv.add(c)
         ws.add_data_validation(dv)
     ws.freeze_panes = "A2"
     if last_row >= 1:

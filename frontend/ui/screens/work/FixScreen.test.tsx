@@ -153,7 +153,7 @@ describe("the fix screen", () => {
     const row = await firstRow();
     fireEvent.click(row);
     fireEvent.keyDown(await screen.findByTestId("fix-grid"), { key: "e" });
-    const input = await screen.findByRole("textbox", { name: "New value" }, { timeout: 5000 });
+    const input = await screen.findByRole("combobox", { name: "New value" }, { timeout: 5000 });
     fireEvent.change(input, { target: { value: "ZZ99" } });
     fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(m.postDecide).toHaveBeenCalledTimes(1), { timeout: 5000 });

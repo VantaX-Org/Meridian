@@ -336,3 +336,31 @@ def test_rows_past_cap_go_to_continuation_sheets_never_dropped(monkeypatch):
     assert [ws.title for ws in parts] == ["Records", "Records 2", "Records 3"]
     keys = [c.value for ws in parts for (c,) in ws.iter_rows(min_row=2, max_col=1)]
     assert keys == [str(i) for i in range(7)]
+
+
+def test_long_row_lists_go_to_a_hidden_lists_sheet() -> None:
+    """A per-row drop-down longer than Excel's inline 255 characters (or holding commas) reads from a hidden
+    Lists sheet instead of being dropped; short lists stay inline."""
+    import io
+    from openpyxl import load_workbook
+    from api.services.branded_xlsx import ColumnSpec, SheetSpec, build_workbook
+
+    long_list = [f"CODE{i:04d}" for i in range(120)]
+    rows = [{"v": "", "opts": long_list}, {"v": "", "opts": ["A", "B"]}, {"v": "", "opts": long_list}]
+    spec = SheetSpec(title="Fix", columns=[ColumnSpec(key="v", header="New value", kind="raw",
+                                                      row_choices_key="opts")], rows=rows)
+    wb = load_workbook(io.BytesIO(build_workbook(tenant_name="T", run_label=None, run_id=None, title="t",
+                                                 sheets=[spec])))
+    assert wb["Lists"].sheet_state == "hidden"
+    assert [wb["Lists"].cell(i, 1).value for i in (1, 120)] == ["CODE0000", "CODE0119"]
+    formulas = sorted(dv.formula1 for dv in wb["Fix"].data_validations.dataValidation)
+    assert formulas == ['"A,B"', "Lists!$A$1:$A$120"]
+
+
+def test_fix_sheet_options_put_the_suggestion_first() -> None:
+    from api.services import fix_sheet as fs
+
+    allowed = [{"value": "01"}, {"value": "02"}, {"value": ""}]
+    assert fs.options("02", allowed) == ["02", "01"]
+    assert fs.options(None, None) is None
+    assert fs.options("X", None) == ["X"]

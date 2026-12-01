@@ -11,6 +11,7 @@ from typing import Iterable, Optional
 from sap.data_dictionary import DATA_DICTIONARY, get_field_description
 
 POSSIBLE_VALUES_SHOWN = 20
+OPTIONS_SHOWN = 500  # values a fix grid's picker or a sheet's dropdown offers
 
 # Key fields the data dictionary does not describe, and the heading of each key field's record name.
 _KEY_LABELS = {
@@ -88,6 +89,14 @@ def possible_values(allowed: Optional[list[dict]]) -> Optional[str]:
     shown = ", ".join(with_meaning(a["value"], allowed) or "(blank)" for a in allowed[:POSSIBLE_VALUES_SHOWN])
     more = len(allowed) - POSSIBLE_VALUES_SHOWN
     return f"{shown} and {more} more" if more > 0 else shown
+
+
+def options(suggested: Optional[str], allowed: Optional[list[dict]]) -> Optional[list[str]]:
+    """A New value drop-down's codes: the suggested value first, then every allowed value, up to OPTIONS_SHOWN."""
+    codes = [str(a["value"]) for a in allowed or [] if a["value"] not in (None, "")]
+    if suggested not in (None, ""):
+        codes = [str(suggested)] + [c for c in codes if c != str(suggested)]
+    return codes[:OPTIONS_SHOWN] or None
 
 
 def key_columns(rows: list[dict]) -> list[str]:

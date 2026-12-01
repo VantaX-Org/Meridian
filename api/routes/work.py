@@ -865,6 +865,33 @@ async def _suggestions(db: AsyncSession, tenant: Tenant, rows, extra: dict) -> d
     return out
 
 
+async def _sap_options(db: AsyncSession, tenant: Tenant, check, module: str, ctx: dict) -> Optional[list[dict]]:
+    """When the rule lists no values: the values SAP accepts for the failing field (its domain's fixed values, else its
+    check table from the system's live snapshot, else the SAP baseline), read once per scope. None when unknown."""
+    from api.routes.cleaning import resolve_field
+    from api.services import ddic_value_check as dvc
+    from sap.ddic import dictionary_for_system
+    q = resolve_field(check["field"], check["field"], check["check_id"], module)
+    if not q:
+        return None
+    scope = check["scope"]
+    if scope not in ctx:
+        try:
+            _s, st, live = await dvc.load_live(db, str(tenant.id), scope)
+            ctx[scope] = (dictionary_for_system(st), live, dvc.baseline_values(st))
+        except Exception:  # a missing system design only loses the pick list, never the grid or the export
+            logger.warning("no SAP value list for scope %s", scope, exc_info=True)
+            ctx[scope] = None
+    if ctx[scope] is None:
+        return None
+    d, live, base = ctx[scope]
+    try:
+        return dvc.field_options(d, q, live, base)
+    except Exception:
+        logger.warning("no SAP value list for %s", q, exc_info=True)
+        return None
+
+
 def _field_value(check) -> Optional[str]:
     """A failing check's field value in the record: stored under TABLE.FIELD or the bare field name."""
     if not check:
@@ -904,8 +931,8 @@ async def _row_fields(db: AsyncSession, tenant: Tenant, request: Request, rows,
     checks = (await db.execute(text("""
         WITH k AS (SELECT * FROM unnest(CAST(:kv AS uuid[]), CAST(:km AS text[]), CAST(:kk AS text[]))
                                  AS k(version_id, module, record_key))
-        SELECT w.version_id::text AS version_id, w.module, w.record_key, c.check_id, f.details->>'field_checked' AS field,
-               fr.field_values, f.module AS rule_module,
+        SELECT w.version_id::text AS version_id, w.module, w.record_key, w.scope, c.check_id,
+               f.details->>'field_checked' AS field, fr.field_values, f.module AS rule_module,
                COALESCE(NULLIF(f.rule_context->'valid_values_with_labels', 'null'::jsonb),
                         NULLIF(f.rule_context->'valid_values', 'null'::jsonb)) AS valid_values,
                f.affected_count, f.cost_at_risk
@@ -971,6 +998,7 @@ async def _row_fields(db: AsyncSession, tenant: Tenant, request: Request, rows,
          ORDER BY w.version_id, w.module, w.record_key, (i.proposed_value IS NOT NULL) DESC, i.updated_at DESC, b.id"""), keys)).mappings().all():
         batches[(d["version_id"], d["module"], d["record_key"])] = dict(d)
 
+    sap_ctx: dict = {}
     out: dict[tuple[str, str, str], dict] = {}
     for r in rows:
         key = (r.version_id, r.module, r.record_key)
@@ -980,13 +1008,15 @@ async def _row_fields(db: AsyncSession, tenant: Tenant, request: Request, rows,
                   if c["cost_at_risk"] is not None and (c["affected_count"] or 0) > 0]
         first = next((c for c in mine if c["field"]), None)  # the only failing field, else the first in check order
         allowed = _allowed_values(first["valid_values"], first["rule_module"], first["check_id"], limit=None) if first else None
+        if first and not allowed:
+            allowed = await _sap_options(db, tenant, first, r.module, sap_ctx)
         out[key] = {
             "value_at_risk": round(sum(priced), 2) if priced else None,
             "current_value": _field_value(first),
             "current_label": _meaning(_field_value(first), allowed),
             "suggested_label": _meaning(suggested.get(key), allowed),
             "field_description": fs.field_label(first["field"]) if first else None,
-            "possible_values": allowed[:fs.POSSIBLE_VALUES_SHOWN] if allowed else None,
+            "possible_values": allowed[:fs.OPTIONS_SHOWN] if allowed else None,
             "possible_values_total": len(allowed) if allowed else None,
             "new_value": drafts.get(key) if r.status == "proposed" else None,
             "resolution": sign["resolution"] if sign else None,
@@ -1804,7 +1834,7 @@ async def export_sheet(
               FROM findings f, jsonb_array_elements(CASE WHEN jsonb_typeof(f.record_fixes) = 'array'
                                                          THEN f.record_fixes ELSE '[]'::jsonb END) e
              WHERE {_auto_runs(sel)} AND e->>'proposed_value' IS NOT NULL)
-        SELECT w.module, w.record_key, w.name, fr.check_id, f.severity, f.details->>'message' AS message,
+        SELECT w.module, w.record_key, w.scope, w.name, fr.check_id, f.severity, f.details->>'message' AS message,
                f.details->>'field_checked' AS field, f.module AS rule_module,
                f.rule_context->'valid_values_with_labels' AS valid_values,
                fr.field_values ->> (f.details->>'field_checked') AS current_value,
@@ -1995,6 +2025,13 @@ async def _with_context(db: AsyncSession, tenant: Tenant, rows, version_key: str
         for r in rs:
             r["context"] = ctx.get(r["record_key"]) or r.get("context")
     await fs.full_records(db, tenant.id, rows, version_key)  # every field of the record, not only the failing one
+    # the values a sheet's New value drop-down offers: the rule's, else what SAP accepts for the field
+    sap_ctx: dict = {}
+    for r in rows:
+        allowed = _allowed_values(r.get("valid_values"), r.get("rule_module"), r["check_id"], limit=None)
+        if not allowed and r.get("field") and r.get("scope"):
+            allowed = await _sap_options(db, tenant, r, r["module"], sap_ctx)
+        r["allowed"] = allowed
     return rows
 
 
@@ -2008,13 +2045,13 @@ def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
     rows = [dict(r) for r in rows]
     keys = fs.key_columns(rows)
     for r in rows:
-        allowed = _allowed_values(r.get("valid_values"), r.get("rule_module"), r["check_id"])
+        allowed = r["allowed"] if "allowed" in r else _allowed_values(r.get("valid_values"), r.get("rule_module"), r["check_id"])
         parts = dict(fs.split_key(r["record_key"]))
         r.update({f"key:{k}": parts.get(k) for k in keys})
         r.update(object_name=module_label(r["module"]), record_text=fs.readable_key(r["record_key"]),
                  field_name=fs.field_label(r["field"]), sap_field=fs.sap_field(r["field"]), current_text=fs.with_meaning(r["current_value"], allowed),
                  suggested_text=fs.with_meaning(r["suggested_value"], allowed), possible=fs.possible_values(allowed),
-                 **_sheet_detail(r))
+                 options=fs.options(r.get("suggested_value"), allowed), **_sheet_detail(r))
     first = [f for f, _ in fs.split_key(rows[0]["record_key"])] if rows else []
     cols = [ColumnSpec(key="object_name", header="Object name")] if len({r["module"] for r in rows}) > 1 else []
     cols += ([ColumnSpec(key=f"key:{k}", header=fs.key_header(k), kind="mono") for k in keys] if keys
@@ -2040,7 +2077,8 @@ def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
     if value_at_risk:
         cols.append(ColumnSpec(key="value_at_risk", header="Value at risk", kind="money"))
     cols += [
-        ColumnSpec(key="new_value", header="New value", kind="raw"),
+        ColumnSpec(key="new_value", header="New value", kind="raw", row_choices_key="options",
+                   help="Pick from the drop-down (suggested value first) or type the code."),
         ColumnSpec(key="decision", header="Decision", choices=tuple(DECISIONS)),
         ColumnSpec(key="reason", header="Reason"),
     ]
@@ -2108,7 +2146,7 @@ async def export_per_object(
               FROM findings f, jsonb_array_elements(CASE WHEN jsonb_typeof(f.record_fixes) = 'array'
                                                          THEN f.record_fixes ELSE '[]'::jsonb END) e
              WHERE {_auto_runs(sel)} AND e->>'proposed_value' IS NOT NULL)
-        SELECT w.module, w.record_key, w.name, fr.check_id, f.severity, f.details->>'message' AS message,
+        SELECT w.module, w.record_key, w.scope, w.name, fr.check_id, f.severity, f.details->>'message' AS message,
                f.details->>'field_checked' AS field, f.module AS rule_module,
                f.rule_context->'valid_values_with_labels' AS valid_values,
                fr.field_values ->> (f.details->>'field_checked') AS current_value,
