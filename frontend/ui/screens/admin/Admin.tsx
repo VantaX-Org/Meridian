@@ -24,19 +24,28 @@ export function Admin() {
       <PageHeader crumbs={crumbs("admin")} title={t("Administration")} context={t("People, tenant settings and integrations.")} />
       {open.length === 0 ? (
         <EmptyState heading={t("You have no administration access")} body={t("Ask a tenant administrator for access to the sections you need.")} />
-      ) : groups.map((g) => (
-        <Card key={g} title={g}>
-          <ul className="mx-linkgrid">
-            {open.filter((s) => s.group() === g).map((s) => (
-              <li key={s.slug}>
-                <a href={withFixture(`/admin/${s.slug}`, fx)}><strong>{s.label()}</strong></a>
-                <p className="mx-muted">{s.lead()}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ))}
-      <AdminBoard />
+      ) : (
+        <>
+          <AdminBoard />
+          <Card title={t("Everything in Administration")} sub={t("{n} of {total} sections open to you", { n: open.length, total: Object.keys(SECTIONS).length })}>
+            <div className="ab-dir">
+              {groups.map((g) => (
+                <section key={g} aria-label={g}>
+                  <h3>{g}</h3>
+                  <ul className="mx-linkgrid">
+                    {open.filter((s) => s.group() === g).map((s) => (
+                      <li key={s.slug}>
+                        <a href={withFixture(`/admin/${s.slug}`, fx)}><strong>{s.label()}</strong></a>
+                        <p className="mx-muted">{s.lead()}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

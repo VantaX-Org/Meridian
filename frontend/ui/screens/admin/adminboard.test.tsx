@@ -25,6 +25,15 @@ describe("admin board in fixture mode", () => {
   });
   it("keeps the section links below the board", async () => {
     renderWithQuery(<AletheiaProvider><Admin /></AletheiaProvider>);
-    expect(await screen.findByRole("link", { name: /Users/ })).toBeTruthy();
+    const users = await screen.findByRole("link", { name: /^Users/ });
+    const board = await screen.findByTestId("admin-board");
+    expect(board.compareDocumentPosition(users) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("leads with one strip of real figures and lists systems in one table, with no stat tiles", async () => {
+    const { container } = renderWithQuery(<AletheiaProvider><Admin /></AletheiaProvider>);
+    const strip = await screen.findByLabelText("Administration at a glance");
+    expect(strip.querySelectorAll(".mx-kpi").length).toBe(6);
+    expect(await screen.findByRole("group", { name: "Systems" }, { timeout: 5000 })).toBeTruthy();
+    expect(container.querySelector(".ab-tiles, .mx-tiles")).toBeNull();
   });
 });

@@ -16156,4 +16156,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Last breach": "Letzter Verstoß",
   "Rules broken": "Regeln gebrochen",
   "Load scores": "Lade-Scores",
+  "Administration at a glance": "Administration auf einen Blick",
+  "{n} healthy": "{n} in Ordnung",
+  "{n, plural, one {# role in use} other {# roles in use}}": "{n, plural, one {# Rolle in Gebrauch} other {# Rollen in Gebrauch}}",
+  "{n, plural, one {# active schedule} other {# active schedules}}": "{n, plural, one {# aktiver Zeitplan} other {# aktive Zeitpläne}}",
+  "Everything in Administration": "Alles in der Administration",
+  "{n} of {total} sections open to you": "{n} von {total} Bereichen für Sie geöffnet",
 };

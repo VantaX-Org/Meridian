@@ -16156,4 +16156,10 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Last breach": "直近の逸脱",
   "Rules broken": "壊れたルール",
   "Load scores": "ロードのスコア",
+  "Administration at a glance": "管理の概要",
+  "{n} healthy": "{n} 件正常",
+  "{n, plural, one {# role in use} other {# roles in use}}": "{n, plural, other {使用中のロール # 件}}",
+  "{n, plural, one {# active schedule} other {# active schedules}}": "{n, plural, other {有効なスケジュール # 件}}",
+  "Everything in Administration": "管理のすべて",
+  "{n} of {total} sections open to you": "{total} セクション中 {n} 件を開けます",
 };

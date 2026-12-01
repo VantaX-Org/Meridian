@@ -16155,6 +16155,12 @@ export const en = {
   "Last breach": "Last breach",
   "Rules broken": "Rules broken",
   "Load scores": "Load scores",
+  "Administration at a glance": "Administration at a glance",
+  "{n} healthy": "{n} healthy",
+  "{n, plural, one {# role in use} other {# roles in use}}": "{n, plural, one {# role in use} other {# roles in use}}",
+  "{n, plural, one {# active schedule} other {# active schedules}}": "{n, plural, one {# active schedule} other {# active schedules}}",
+  "Everything in Administration": "Everything in Administration",
+  "{n} of {total} sections open to you": "{n} of {total} sections open to you",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
