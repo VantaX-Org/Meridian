@@ -64,6 +64,14 @@ DISCOVERY_MODULE = "process_discovery"
 DISCOVERY_DATA = {"VBAK": {"AUART", "ERDAT"}, "VBRK": {"FKART", "FKDAT"}, "LIKP": {"LFART", "ERDAT"},
                   "MKPF": {"BLART", "VGART", "BUDAT"}, "RBKP": {"BLART", "BUDAT"},
                   "EKKO": {"BSART", "BEDAT"}, "EBAN": {"BSART", "BADAT"}}
+# org key -> the customizing table that maps it up to its company code, and the columns read
+ORG_CONTEXT: dict[str, tuple[str, tuple[str, ...]]] = {
+    "WERKS": ("T001W", ("WERKS", "NAME1", "BWKEY", "LAND1", "VKORG")),
+    "BWKEY": ("T001K", ("BWKEY", "BUKRS")),
+    "VKORG": ("TVKO", ("VKORG", "BUKRS", "WAERS")),
+    "EKORG": ("T024E", ("EKORG", "BUKRS")),
+    "BUKRS": ("T001", ("BUKRS", "BUTXT", "LAND1", "WAERS", "KTOPL")),
+}
 DISCOVERY_CONFIG = {"TVAK": {"AUART"}, "T156": {"BWART"}, "TVLK": {"LFART"}, "TVFK": {"FKART"}}
 _DISCOVERY_TRIGGER = {"sd_sales_orders", "mm_purchasing", "accounts_payable", "accounts_receivable", "fi_gl"}
 
@@ -655,6 +663,19 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
         p.where = " AND ".join(filters) or None
         p.wide_where = " AND ".join(wide + scoped + deleted) if wide else None
         p.via = w.get("via") if w.get("via") in plans else None
+
+    # the org hierarchy behind every org key read: a plant, valuation area, sales org or
+    # purchasing org only names its company code through these small customizing tables,
+    # so without them no record can be sliced or reported by company code
+    for _ in range(2):  # T001K's BUKRS then pulls in T001
+        for t, p in list(plans.items()):
+            for key, (ot, cols) in ORG_CONTEXT.items():
+                if key in p.fields and ot != t and dictionary.table(ot) is not None:
+                    have = {c for c in cols if dictionary.field(ot, c) is not None}
+                    q = plans.setdefault(ot, TablePlan(table=ot, keys=list(dictionary.keys(ot)), purpose="config",
+                                                       modules=set(p.modules)))
+                    q.fields |= have
+                    q.modules |= p.modules
 
     # the check table of every field read: the DDIC conformance check value-checks each one
     # against the live configuration, which exists only once some extraction has read it
