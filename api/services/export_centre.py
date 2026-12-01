@@ -403,13 +403,13 @@ def _split(rows: list[dict], split: str, name: str) -> list[tuple[str, list[dict
 def _filters_label(p: dict) -> str:
     parts = [object_label(p["module"])] if p.get("module") else []
     if p.get("severity"):
-        parts.append(", ".join(p["severity"]))
+        parts.append(", ".join(x.capitalize() for x in p["severity"]))
     return " ".join(parts) or "All"
 
 
 def _csv_cell(v: Any) -> Any:
     if isinstance(v, datetime):
-        return v.isoformat()
+        return v.isoformat(timespec="seconds")
     return guard_formula_cell(v) if isinstance(v, str) else v
 
 
