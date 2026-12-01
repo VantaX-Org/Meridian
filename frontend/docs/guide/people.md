@@ -36,6 +36,10 @@ Open a person for their facts (role, objects, open work, approvals waiting, over
 
 "Your approvals, SLA breaches, mentions and assigned work are copied to them between these days. Four eyes still holds: nobody approves their own batch." Choose who covers, the first and last day and an optional reason, then **Set out of office**. **You cover for** lists whom you deputise for, with **End it**.
 
+### Team roles
+
+"Stewards add enhancers and capturers, enhancers add capturers, only on the objects they look after." **Team roles** shows on People when you hold a steward or enhancer role on at least one object. It lists the people on each of your objects with their role and any end date. Choose a person, an object and a role, then **Add to team**; the role list only offers what you may hand out on that object. **Remove** takes the role away again. Capturers do not see the button.
+
 ### Triage and SLA
 
 SLA days to resolve by severity (by default critical 1 day, high 3, medium 7, low 14), when to escalate, and the **Escalation chain**: "After a breach the assignee and the team lead hear first. Each level below notifies once more when an item stays past due that long." Changing SLA days and the chain needs the manage triage permission; anyone can choose their own digest here.
@@ -57,6 +61,7 @@ Comments with an `@` mention of you count as unread mentions until you open them
 ## What you can do, by role
 
 - **Everyone**: read the inbox, set out of office, choose a digest, read People and contracts, see their own activity.
+- **Steward and enhancer**: add and remove enhancers and capturers (stewards) or capturers (enhancers) on their own objects under **Team roles**.
 - **Programme lead and steward with assign**: balance work, reassign a person's work.
 - **Data owner**: approve contracts, receive escalations, set a deputy for approvals.
 - **Administrator and triage managers**: SLA days and the escalation chain.
