@@ -72,6 +72,15 @@ ORG_CONTEXT: dict[str, tuple[str, tuple[str, ...]]] = {
     "EKORG": ("T024E", ("EKORG", "BUKRS")),
     "BUKRS": ("T001", ("BUKRS", "BUTXT", "LAND1", "WAERS", "KTOPL")),
 }
+# a licensed object's own master tables, read with every column: a field populated in the source
+# but read by no enabled rule (the DDIC-derived rules ship disabled) must still reach the cleaning
+# sheet and the load file, and a field the S/4 load format carries must be extractable
+OBJECT_TABLES: dict[str, tuple[str, ...]] = {
+    "material_master": ("MARA", "MAKT", "MARM", "MEAN", "MARC", "MARD", "MBEW", "MVKE", "MLAN", "MLGN",
+                        "MLGT", "MDMA", "QMAT", "MCH1", "MCHA"),
+    "sd_customer_master": ("KNA1", "KNB1", "KNVV", "KNVP", "KNVI", "KNVK", "KNBK", "KNB5", "KNBW", "KNVA",
+                           "KNVD", "KNAS", "KNKA", "KNKK", "ADRC", "ADR2", "ADR3", "ADR6"),
+}
 DISCOVERY_CONFIG = {"TVAK": {"AUART"}, "T156": {"BWART"}, "TVLK": {"LFART"}, "TVFK": {"FKART"}}
 _DISCOVERY_TRIGGER = {"sd_sales_orders", "mm_purchasing", "accounts_payable", "accounts_receivable", "fi_gl"}
 
@@ -636,6 +645,11 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
         if wb := {f.name for f in tt.fields.values() if f.provenance == "workbook"}:
             for m in modules:
                 add(t, wb, m)
+
+    for m in modules:
+        for t in OBJECT_TABLES.get(m, ()):
+            if dictionary.table(t) is not None:
+                add(t, set(dictionary.table(t).fields), m)
 
     # keys, join fields, filters
     for t, p in plans.items():
