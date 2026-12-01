@@ -49,7 +49,7 @@ const write = (k: string, v: unknown) => { try { window.localStorage.setItem(k, 
  * A table that renders only the rows in view (fixed `rowHeight`, scroll box `height`), with a sticky header, sortable
  * columns, one selected row and arrow-key navigation (Up, Down, Home, End; Enter or Space selects).
  */
-export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selected: selectedProp, onSelect, height = 360, rowHeight = 36, expand, id, selection, selectedKeys, onSelectedKeys, bulkActions, matching, onSelectAllMatching, paging, footer, toolbar, grid: gridApi, filters, lead, viewMenu, groupSum, stickyFirst, bulkBar, density, rowHref }: {
+export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selected: selectedProp, onSelect, height = 360, rowHeight = 32, expand, id, selection, selectedKeys, onSelectedKeys, bulkActions, matching, onSelectAllMatching, paging, footer, toolbar, grid: gridApi, filters, lead, viewMenu, groupSum, stickyFirst, bulkBar, density, rowHref }: {
   columns: Column<T>[]; rows: T[]; rowKey: (row: T) => string; label: string;
   selected?: string | null; onSelect?: (row: T) => void; height?: number; rowHeight?: number;
   /** v2: a stable table id turns on the toolbar (views, columns, density) and keeps the user's choices per table. */

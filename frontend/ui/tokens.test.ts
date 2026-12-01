@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -24,5 +24,26 @@ describe("enterprise tokens", () => {
       const [, a, b] = decl(`--mx-chart-${n}`);
       expect(a).toBe(b);
     }
+  });
+  it("keeps both dark blocks identical in full", () => {
+    const block = (start: string): string[] => {
+      const from = css.indexOf(start);
+      const body = css.slice(css.indexOf("{", from) + 1, css.indexOf("}", from));
+      return body.split(";").map((x) => x.trim()).filter(Boolean).sort();
+    };
+    const forced = block('html[data-theme="dark"] .mx-root');
+    expect(forced.length).toBeGreaterThan(20);
+    expect(block('html:not([data-theme="light"]) .mx-root')).toEqual(forced);
+  });
+  it("restores 40px rows and 36px controls for comfortable density and coarse pointers", () => {
+    expect(css).toMatch(/\.mx-root\[data-density="comfortable"\]\s*\{\s*--mx-h-row:\s*40px;\s*--mx-h-control:\s*36px;/);
+    expect(css).toMatch(/@media \(pointer: coarse\)\s*\{\s*\.mx-root\s*\{\s*--mx-h-row:\s*40px;/);
+  });
+  it("leaves sizes to the tokens: no component hard-codes 36px, 40px, 56px or 80rem", () => {
+    const files: string[] = [];
+    const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(tsx|css)$/.test(f) && !/\.test\./.test(f) && !p.endsWith("tokens.css")) files.push(p); } };
+    walk(join(process.cwd(), "ui"));
+    const bad = files.filter((f) => /(?<![\w-])(36px|40px|56px|80rem)\b|rowHeight=\{(36|40)\}/.test(readFileSync(f, "utf8").replace(/@media[^{]*\{/g, "")));
+    expect(bad).toEqual([]);
   });
 });

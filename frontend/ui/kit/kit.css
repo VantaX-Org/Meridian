@@ -254,6 +254,7 @@
 .mx-root .mx-fieldchip[data-wrap] { flex-wrap: wrap; }
 .mx-root .mx-fieldchip[data-wrap] > code { white-space: normal; flex: 0 1 auto; min-inline-size: 0; overflow-wrap: anywhere; }
 .mx-root .mx-fieldchip > span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-root .mx-fieldchip[data-wrap] > span { white-space: normal; overflow: visible; }
 
 /* Textarea */
 .mx-root .mx-textarea { display: block; inline-size: 100%; block-size: auto; min-block-size: calc(var(--mx-s6) * 4); padding: var(--mx-s3); border-radius: var(--mx-r-card); resize: vertical; }

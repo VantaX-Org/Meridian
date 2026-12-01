@@ -23,7 +23,7 @@ function Overview({ d }: { d: RequestDetail }) {
   return (
     <>
       <Card title={r.title ?? r.id} sub={r.object_key ?? undefined}>
-        <DataTable label={t("Request facts")} rows={rows} rowKey={(x) => x[0]} height={340} rowHeight={36}
+        <DataTable label={t("Request facts")} rows={rows} rowKey={(x) => x[0]} height={340}
           columns={[{ key: "k", label: t("Property"), render: (x) => x[0] }, { key: "v", label: t("Value"), render: (x) => x[1] ?? t("n/a") }]} />
       </Card>
       {r.critical_fields.length ? (
@@ -31,7 +31,7 @@ function Overview({ d }: { d: RequestDetail }) {
       ) : null}
       {Object.keys(r.payload).length ? (
         <Card title={t("Proposed values")}>
-          <DataTable label={t("Proposed values")} rows={Object.entries(r.payload)} rowKey={(x) => x[0]} height={240} rowHeight={36}
+          <DataTable label={t("Proposed values")} rows={Object.entries(r.payload)} rowKey={(x) => x[0]} height={240}
             columns={[{ key: "f", label: t("Field"), render: (x) => <Code code={x[0]} /> }, { key: "v", label: t("Value"), render: (x) => x[1] }]} />
         </Card>
       ) : null}
@@ -58,7 +58,7 @@ function Approval({ d, id, onDone }: { d: RequestDetail; id: string; onDone: () 
     <>
       <Card title={d.workflow.definition_key} sub={`${t("Version")} ${d.workflow.definition_version}`}>
         <Field label={t("Comment for your decision")}><Input value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
-        <DataTable label={t("Approval steps")} rows={tasks} rowKey={(x) => x.id} height={280} rowHeight={40}
+        <DataTable label={t("Approval steps")} rows={tasks} rowKey={(x) => x.id} height={280}
           columns={[
             { key: "n", label: t("Step"), render: (x) => `${x.step_index + 1} ${x.step_name}` },
             { key: "s", label: t("Status"), render: (x) => x.status },
@@ -73,7 +73,7 @@ function Approval({ d, id, onDone }: { d: RequestDetail; id: string; onDone: () 
       </Card>
       <Card title={t("History")}>
         {d.history.length ? (
-          <DataTable label={t("Approval history")} rows={d.history} rowKey={(x) => x.id} height={240} rowHeight={36}
+          <DataTable label={t("Approval history")} rows={d.history} rowKey={(x) => x.id} height={240}
             columns={[
               { key: "t", label: t("When"), render: (x) => when(x.created_at) },
               { key: "a", label: t("Action"), render: (x) => x.action },
@@ -109,7 +109,7 @@ function Attachments({ d, id, onDone }: { d: RequestDetail; id: string; onDone: 
     <Card title={t("Attachments")}>
       <Field label={t("Attach a file")}><Input type="file" onChange={(e) => void add(e.target.files?.[0])} /></Field>
       {d.attachments.length ? (
-        <DataTable label={t("Attachments")} rows={d.attachments} rowKey={(x) => x.id} height={240} rowHeight={36}
+        <DataTable label={t("Attachments")} rows={d.attachments} rowKey={(x) => x.id} height={240}
           columns={[
             { key: "f", label: t("File"), render: (x) => x.filename },
             { key: "t", label: t("Type"), render: (x) => x.content_type ?? t("n/a") },
@@ -126,7 +126,7 @@ function FieldHistory({ id }: { id: string }) {
   return (
     <Card title={t("Field history")}>
       <Async q={q}>{(d) => d.items.length ? (
-        <DataTable label={t("Field history")} rows={d.items} rowKey={(x) => x.id} height={360} rowHeight={36}
+        <DataTable label={t("Field history")} rows={d.items} rowKey={(x) => x.id} height={360}
           columns={[
             { key: "f", label: t("Field"), render: (x) => <Code code={x.field} description={x.record_key ?? undefined} /> },
             { key: "a", label: t("Action"), render: (x) => x.action },
@@ -147,7 +147,7 @@ function Preview({ id }: { id: string }) {
         <>
           <p className="mx-muted">{`${num(d.counts.records)} ${t("records")}, ${num(d.counts.found)} ${t("found")}, ${num(d.counts.missing)} ${t("missing")}, ${num(d.counts.changing)} ${t("changing")}`}</p>
           {d.rows.length ? (
-            <DataTable label={t("Mass change preview")} rows={d.rows} rowKey={(x) => `${x.record_key}-${x.field}`} height={360} rowHeight={36}
+            <DataTable label={t("Mass change preview")} rows={d.rows} rowKey={(x) => `${x.record_key}-${x.field}`} height={360}
               columns={[
                 { key: "r", label: t("Record"), render: (x) => <Code code={x.record_key} description={x.text ?? undefined} /> },
                 { key: "f", label: t("Field"), render: (x) => <Code code={x.field} /> },

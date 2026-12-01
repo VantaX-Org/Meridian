@@ -521,11 +521,11 @@ Each batch is one branch and one pull request. Every batch ends with the common 
 
 ### Batch 1. Tokens and density
 Scope: `tokens.css` per section 2; `kit.css` and `shell.css` consume `--mx-h-row`, `--mx-h-bar`, `--mx-page-max`, `--mx-page-gutter`; density attribute; Japanese overrides; chart token migration; contrast script covers the new pairs (and G14).
-- [ ] Every value in section 2 is in `tokens.css`; both dark blocks are identical.
-- [ ] No component hard-codes 36px, 40px, 56px or 80rem.
-- [ ] Every former use of `--mx-chart-2` and `--mx-chart-3` is reviewed and uses the token it meant.
-- [ ] `data-density="comfortable"` restores 40px rows and 36px controls; coarse pointers get it automatically.
-- [ ] `/kit` renders with no clipped text in de and ja.
+- [x] Every value in section 2 is in `tokens.css`; both dark blocks are identical.
+- [x] No component hard-codes 36px, 40px, 56px or 80rem.
+- [x] Every former use of `--mx-chart-2` and `--mx-chart-3` is reviewed and uses the token it meant.
+- [x] `data-density="comfortable"` restores 40px rows and 36px controls; coarse pointers get it automatically.
+- [x] `/kit` renders with no clipped text in de and ja.
 
 ### Batch 2. Shell
 Scope: two-tier `AppShell`, `ContextSwitcher`, `EnvBadge`, `LocaleClock`, notifications popover, user menu, breadcrumbs in the section bar, banner strips, chord map, phone tab bar, command palette groups.

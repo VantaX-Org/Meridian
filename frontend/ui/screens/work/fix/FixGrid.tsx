@@ -139,7 +139,7 @@ export function FixGrid({ rows, state, module, drafts, fullRules, decide, hasMor
       <div ref={wrap} onKeyDown={onKeyDown} className="mx-fixgrid-main" data-testid="fix-grid">
         {head}
         <DataTable
-          id="fix" label={t("Fixes")} columns={columns} rows={rows} rowKey={rowId} rowHeight={36} height={520} lead={lead} viewMenu
+          id="fix" label={t("Fixes")} columns={columns} rows={rows} rowKey={rowId} height={520} lead={lead} viewMenu
           grid={grid} selection="multi" selectedKeys={selected} onSelectedKeys={setSelected}
           selected={grid.open} onSelect={(r) => grid.setOpen(rowId(r))}
           bulkActions={[
