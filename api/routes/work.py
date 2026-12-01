@@ -1814,7 +1814,7 @@ async def export_sheet(
     """The filtered work list (one run, or ``scope=current``) as a fix sheet: one row per record and failing check, with its current and
     suggested value and blank New value / Decision / Reason columns to fill in and import back. Takes the filters and
     the ``sort`` of /work/records (batch_id and policy included), so the sheet holds the rows the screen shows."""
-    from api.services.branded_xlsx import SheetSpec, build_workbook, xlsx_filename, xlsx_response
+    from api.services.branded_xlsx import build_workbook, xlsx_filename, xlsx_response
 
     await _rls(db, tenant)
     sel = await _rows(db, tenant, version_id, scope)
@@ -1849,10 +1849,12 @@ async def export_sheet(
           {order_joins}
          WHERE {' AND '.join(where)} {check_filter}
          ORDER BY {order_by}, w.module, w.record_key, fr.check_id"""), p)).mappings().all()
-    columns, items = _readable(await _with_context(db, tenant, rows))
+    key = await _sheet_key(db, tenant)
+    columns, items = _readable(await _with_context(db, tenant, rows), key=key)
     data = build_workbook(
         tenant_name=tenant.name, run_label=None, run_id=vid, title="Fix sheet",
-        sheets=[SheetSpec(title=SHEET, rows=items, columns=columns, note=_FILL_NOTE)], instructions=_CLEAN_STEPS,
+        sheets=[_fix_sheet_spec(SHEET, columns, items), _rule_summary(items), _stamp_sheet(key, items, columns, vid)],
+        instructions=_CLEAN_STEPS,
     )
     return xlsx_response(data, xlsx_filename("fix-sheet", vid))
 
@@ -2035,10 +2037,73 @@ async def _with_context(db: AsyncSession, tenant: Tenant, rows, version_key: str
     return rows
 
 
-def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
+async def _sheet_key(db: AsyncSession, tenant: Tenant) -> bytes:
+    """The key that signs a fix sheet's stamp and row checks: the tenant's own secret, so a sheet from another
+    tenant never matches. A rotated secret makes older sheets stale (export a fresh one)."""
+    secret = (await db.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": str(tenant.id)})).scalar()
+    # ponytail: a tenant without a jwt_secret signs with its id, which catches edits by mistake but not a forger who
+    # knows the id; give every tenant a secret (local auth already does) to close it.
+    return str(secret or tenant.id).encode()
+
+
+def _rule_text(check_id: object) -> Optional[str]:
+    """``MM001: Base unit of measure is missing``: the rule id and its own words from the rule's YAML."""
+    y = _rule_yaml(str(check_id or "")) if check_id else {}
+    words = y.get("name") or y.get("description") or y.get("message")
+    return f"{check_id}: {words}" if words else (str(check_id) if check_id else None)
+
+
+def _fix_sheet_spec(title: str, columns: list, rows: list[dict]):
+    """A fix sheet: only New value, Decision and Reason open for typing, a changed New value highlighted, and a short
+    drop-down refusing a value off its list (the import checks every value either way)."""
+    from api.services import fix_sheet as fs
+    from api.services.branded_xlsx import ConditionalRule, SheetSpec
+
+    return SheetSpec(title=title, rows=rows, columns=columns, note=_FILL_NOTE, protect=True,
+                     strict_below=fs.OPTIONS_SHOWN,
+                     rules=[ConditionalRule(column_key="new_value", kind="changed", against="current_code")])
+
+
+def _rule_summary(rows: list[dict]):
+    """The By rule sheet: rows to fix per rule and severity, most first."""
+    from api.services.branded_xlsx import ColumnSpec, SheetSpec
+
+    counts: dict[tuple, int] = {}
+    for r in rows:
+        k = (r["check_id"], r.get("rule_text"), r.get("severity"))
+        counts[k] = counts.get(k, 0) + 1
+    order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+    return SheetSpec(
+        title="By rule", note="Rows to fix per rule, by severity. Fix critical and high first.",
+        columns=[ColumnSpec(key="check_id", header="Rule", kind="mono"), ColumnSpec(key="rule_text", header="Rule text"),
+                 ColumnSpec(key="severity", header="Severity"), ColumnSpec(key="rows", header="Rows", kind="int")],
+        rows=[{"check_id": c, "rule_text": t, "severity": sev, "rows": n}
+              for (c, t, sev), n in sorted(counts.items(), key=lambda kv: (order.get(kv[0][2], 9), -kv[1], kv[0][0]))])
+
+
+def _stamp_sheet(key: bytes, rows: list[dict], columns: list, export_id: str):
+    """The hidden stamp sheet (api.services.fix_sheet.stamp): the run each object was exported from, the systems,
+    the export time and the import columns' hash, signed, so the import can refuse a sheet from another run."""
+    from datetime import datetime, timezone
+
+    from api.services import fix_sheet as fs
+    from api.services.branded_xlsx import ColumnSpec, SheetSpec
+
+    meta = {"format": fs.META_FORMAT, "export": export_id,
+            "runs": {r["module"]: str(r.get("context_version") or "") for r in rows},
+            "systems": sorted({str(r.get("scope")) for r in rows if r.get("scope")}),
+            "exported_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "schema": fs.schema_hash(c.header for c in columns)}
+    return SheetSpec(title=fs.META_SHEET, hidden=True, protect=True, rows=fs.stamp(key, meta),
+                     columns=[ColumnSpec(key="key", header="Key", kind="raw"),
+                              ColumnSpec(key="value", header="Value", kind="raw")])
+
+
+def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list, list[dict]]:
     """Fix-sheet rows in business words (api/services/fix_sheet.py): the key split into SAP-named columns, the
     record's name under its object's heading, the field's description and the rule's possible values. The ids the
-    import reads stay at the end in grey under their old headers (_SHEET_COLUMNS), so old and new sheets import."""
+    import reads stay at the end in grey under their old headers (_SHEET_COLUMNS), so old and new sheets import,
+    with a hidden Row check signed with ``key`` (fix_sheet.row_check) that catches an edited id."""
     from api.services import fix_sheet as fs
     from api.services.branded_xlsx import ColumnSpec
 
@@ -2051,7 +2116,10 @@ def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
         r.update(object_name=module_label(r["module"]), record_text=fs.readable_key(r["record_key"]),
                  field_name=fs.field_label(r["field"]), sap_field=fs.sap_field(r["field"]), current_text=fs.with_meaning(r["current_value"], allowed),
                  suggested_text=fs.with_meaning(r["suggested_value"], allowed), possible=fs.possible_values(allowed),
-                 options=fs.options(r.get("suggested_value"), allowed), **_sheet_detail(r))
+                 options=fs.options(r.get("suggested_value"), allowed), rule_text=_rule_text(r["check_id"]),
+                 current_code=r["current_value"],
+                 row_check=fs.row_check(key, r.get("context_version"), r["module"], r["record_key"], r["check_id"]),
+                 **_sheet_detail(r))
     first = [f for f, _ in fs.split_key(rows[0]["record_key"])] if rows else []
     cols = [ColumnSpec(key="object_name", header="Object name")] if len({r["module"] for r in rows}) > 1 else []
     cols += ([ColumnSpec(key=f"key:{k}", header=fs.key_header(k), kind="mono") for k in keys] if keys
@@ -2063,7 +2131,8 @@ def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
                    help="The record's own codes (company, country, status, type) to pick the right value."),
         ColumnSpec(key="field_name", header="Field description"),
         ColumnSpec(key="sap_field", header="SAP field", kind="mono"),
-        ColumnSpec(key="message", header="Problem"),
+        ColumnSpec(key="rule_text", header="Rule", help="The rule's id and its own words."),
+        ColumnSpec(key="message", header="Problem", help="Why this record fails the rule."),
         ColumnSpec(key="severity", header="Severity"),
         ColumnSpec(key="how_to_fix", header="How to fix", help="The rule's instruction for this record or value."),
         ColumnSpec(key="why", header="Why it matters", help="What breaks in SAP while the value stays wrong."),
@@ -2077,13 +2146,16 @@ def _readable(rows, value_at_risk: bool = False) -> tuple[list, list[dict]]:
     if value_at_risk:
         cols.append(ColumnSpec(key="value_at_risk", header="Value at risk", kind="money"))
     cols += [
-        ColumnSpec(key="new_value", header="New value", kind="raw", row_choices_key="options",
-                   help="Pick from the drop-down (suggested value first) or type the code."),
-        ColumnSpec(key="decision", header="Decision", choices=tuple(DECISIONS)),
-        ColumnSpec(key="reason", header="Reason"),
+        ColumnSpec(key="new_value", header="New value", kind="raw", row_choices_key="options", editable=True,
+                   help="Pick from the drop-down (suggested value first) or type the code. A changed value turns amber."),
+        ColumnSpec(key="decision", header="Decision", choices=tuple(DECISIONS), editable=True,
+                   help="fix takes the suggested value; not an issue and accept risk need a Reason."),
+        ColumnSpec(key="reason", header="Reason", editable=True),
     ]
     cols += [ColumnSpec(key=k, header=h, kind="mono", muted=True) for k, h in _SHEET_COLUMNS
              if k in ("module", "record_key", "check_id")]
+    cols += [ColumnSpec(key="row_check", header=fs.ROW_CHECK, kind="raw", muted=True, hidden=True),
+             ColumnSpec(key="current_code", header="Current code", kind="raw", muted=True, hidden=True)]
     # then every field of the record as extracted, the failing one included (after the import columns, so a filled
     # sheet imports as before)
     return cols + fs.record_specs(rows), rows
@@ -2185,9 +2257,14 @@ async def export_per_object(
                "value_at_risk": round(sum(float(x["value_at_risk"] or 0) for x in v), 2)}
               for m, v in sorted(by_object.items(), key=lambda kv: -sum(float(x["value_at_risk"] or 0) for x in kv[1]))],
     )]
+    key = await _sheet_key(db, tenant)
+    every, columns = [], []
     for mod, items in sorted(by_object.items()):
-        columns, readable = _readable(items, value_at_risk=True)
-        sheets.append(SheetSpec(title=module_label(mod), rows=readable, columns=columns, note=_FILL_NOTE))
+        columns, readable = _readable(items, value_at_risk=True, key=key)
+        sheets.append(_fix_sheet_spec(module_label(mod), columns, readable))
+        every += readable
+    if every:
+        sheets += [_rule_summary(every), _stamp_sheet(key, every, columns, vid)]
     data = build_workbook(tenant_name=tenant.name, run_label=None, run_id=vid,
                           title="Records to fix by object", sheets=sheets, instructions=_CLEAN_STEPS)
     return xlsx_response(data, xlsx_filename("records-to-fix-by-object", vid))
@@ -2204,10 +2281,16 @@ async def import_sheet(
 ):
     """Read a filled-in fix sheet (from /work/export) back as decisions: a New value is an edit, a Decision of
     fix accepts the suggested value, not an issue / accept risk sign the issue off with the Reason. With
-    ``scope=current`` each row goes to the run its object is read from in the current state."""
+    ``scope=current`` each row goes to the run its object is read from in the current state.
+
+    A sheet carrying Meridian's stamp (api.services.fix_sheet.stamp) must come from this tenant, from the run each
+    object is read from now, with its import columns in place and every row's grey ids unchanged; a typed New value
+    must be one the rule or SAP lists. ``counts`` gives applied, skipped and rejected rows, each with its reason."""
     import io
 
     from openpyxl import load_workbook
+
+    from api.services import fix_sheet as fs
 
     form = await request.form()
     upload = form.get("file")
@@ -2222,6 +2305,11 @@ async def import_sheet(
         wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     except Exception:
         raise HTTPException(status_code=422, detail="The workbook could not be read.")
+    await _rls(db, tenant)
+    key = await _sheet_key(db, tenant)
+    meta, bad_stamp = fs.read_stamp(key, wb)
+    if bad_stamp:
+        raise HTTPException(status_code=422, detail=bad_stamp + " Export a fresh sheet.")
     # Any sheet with the required columns is importable: the per-object workbook has one sheet per
     # object, and a steward fills those in directly rather than a single combined sheet.
     required = {"module", "record_key", "check_id", "new_value", "decision"}
@@ -2231,13 +2319,18 @@ async def import_sheet(
         header = [str(h or "").strip() for h in next(it, ())]
         col = {key: header.index(h) for key, h in _SHEET_COLUMNS if h in header}
         if required <= set(col):
+            if meta and fs.schema_hash(header) != meta.get("schema"):
+                raise HTTPException(status_code=422, detail=f"Sheet '{name}': the import columns were moved, renamed "
+                                                            "or deleted. Export a fresh sheet.")
+            col["row_check"] = header.index(fs.ROW_CHECK) if fs.ROW_CHECK in header else len(header) + 1
             sheets.append((name, it, col))
     if not sheets:
         raise HTTPException(
             status_code=422,
             detail=f"No sheet has the fix-sheet columns: export one from Meridian first "
                    f"(expected headers incl. {', '.join(sorted(required))}).")
-    items, skipped = [], []
+    items, skipped, rejected, label = [], [], [], {}
+    runs = (meta or {}).get("runs") or {}
     for sheet_name, it, col in sheets:
         for n, row in enumerate(it, start=2):
             cell = lambda k: (None if k not in col or col[k] >= len(row) or row[col[k]] is None
@@ -2252,14 +2345,30 @@ async def import_sheet(
             if action in ("not_an_issue", "accept_risk") and not reason:
                 skipped.append(f"{sheet_name} row {n}: a sign-off needs a reason")
                 continue
-            items.append(Decision(module=cell("module") or "", record_key=cell("record_key") or "",
-                                  check_id=cell("check_id"), action=action, value=new, note=reason))
+            module, record_key, check = cell("module") or "", cell("record_key") or "", cell("check_id")
+            if meta and (module not in runs or cell("row_check") != fs.row_check(key, runs[module], module, record_key, check)):
+                rejected.append(f"{sheet_name} row {n}: the grey key columns (Object, Record, Check) were changed; "
+                                "export a fresh sheet")
+                continue
+            items.append(Decision(module=module, record_key=record_key, check_id=check, action=action, value=new,
+                                  note=reason))
+            label[id(items[-1])] = f"{sheet_name} row {n}"
+
+    def result(updated: int = 0, rows_n: int = 0, draft: Optional[str] = None) -> dict:
+        return {"updated": updated, "draft_batch_id": draft, "rows": rows_n, "skipped": skipped[:50],
+                "rejected": rejected[:50],
+                "counts": {"applied": rows_n, "skipped": len(skipped), "rejected": len(rejected)}}
+
     if not items:
-        return {"updated": 0, "rows": 0, "skipped": skipped[:50]}
+        return result()
     if len(items) > MAX_IMPORT:
         raise HTTPException(status_code=400, detail=f"More than {MAX_IMPORT} decisions in one file; split it.")
-    await _rls(db, tenant)
     sel = await _rows(db, tenant, version_id, scope)
+    moved = sorted({i.module for i in items if meta and str(runs.get(i.module)) != str(sel.version_of(i.module))})
+    if moved:
+        raise HTTPException(status_code=409, detail=f"The sheet was exported from another run of "
+                                                    f"{', '.join(module_label(m) for m in moved)} than the one shown "
+                                                    "now. Export a fresh sheet and copy your entries over.")
     by_run: dict[str, list[Decision]] = {}
     for i in items:
         run = sel.version_of(i.module)
@@ -2267,19 +2376,45 @@ async def import_sheet(
             skipped.append(f"{i.record_key} {i.check_id}: {i.module} is not in the current state")
             continue
         by_run.setdefault(run, []).append(i)
-    updated, rows_n, draft = 0, 0, None
+    updated, rows_n, draft, sap_ctx = 0, 0, None, {}
     # One transaction for every run: a group that fails (409, 403, ...) leaves no earlier run's decisions behind.
     try:
         for run, group in by_run.items():
-            failing = set((await db.execute(text("""
-                SELECT fr.module, fr.record_key, fr.check_id FROM finding_records fr
+            failing = {(r["module"], r["record_key"], r["check_id"]): r for r in (await db.execute(text("""
+                WITH auto AS (
+                    SELECT f.check_id, e->>'record_key' AS record_key, e->>'proposed_value' AS value
+                      FROM findings f, jsonb_array_elements(CASE WHEN jsonb_typeof(f.record_fixes) = 'array'
+                                                                 THEN f.record_fixes ELSE '[]'::jsonb END) e
+                     WHERE f.version_id = CAST(:v AS uuid) AND e->>'proposed_value' IS NOT NULL)
+                SELECT fr.module, fr.record_key, fr.check_id, f.module AS rule_module, w.scope,
+                       f.details->>'field_checked' AS field, f.rule_context->'valid_values_with_labels' AS valid_values,
+                       COALESCE(a.value, CASE WHEN jsonb_typeof(f.value_fix_map) = 'object' THEN
+                                f.value_fix_map -> (fr.field_values ->> (f.details->>'field_checked')) ->> 'suggested_value' END)
+                         AS suggested_value
+                  FROM finding_records fr
                   JOIN unnest(CAST(:m AS text[]), CAST(:k AS text[]), CAST(:c AS text[])) AS x(module, record_key, check_id)
                     ON fr.module = x.module AND fr.record_key = x.record_key AND fr.check_id = x.check_id
+                  JOIN findings f ON f.version_id = fr.version_id AND f.check_id = fr.check_id
+                  LEFT JOIN work_records w ON w.version_id = fr.version_id AND w.module = fr.module AND w.record_key = fr.record_key
+                  LEFT JOIN auto a ON a.check_id = fr.check_id AND a.record_key = fr.record_key
                  WHERE fr.version_id = CAST(:v AS uuid)"""),
                 {"v": run, "m": [i.module for i in group], "k": [i.record_key for i in group],
-                 "c": [i.check_id or "" for i in group]})).fetchall())
-            kept = [i for i in group if (i.module, i.record_key, i.check_id) in failing]
-            skipped += [f"{i.record_key} {i.check_id}: does not fail this check in the run" for i in group if i not in kept]
+                 "c": [i.check_id or "" for i in group]})).mappings().all()}
+            kept = []
+            for i in group:
+                found = failing.get((i.module, i.record_key, i.check_id))
+                if found is None:
+                    skipped.append(f"{label[id(i)]}: {i.record_key} {i.check_id} does not fail this check in the run")
+                    continue
+                if i.action == "edit":
+                    allowed = _allowed_values(found["valid_values"], found["rule_module"], found["check_id"], limit=None)
+                    if not allowed and found["field"] and found["scope"]:
+                        allowed = await _sap_options(db, tenant, dict(found), i.module, sap_ctx)
+                    if not fs.value_allowed(str(i.value), allowed, found["suggested_value"]):
+                        rejected.append(f"{label[id(i)]}: '{i.value}' is not an allowed value for "
+                                        f"{fs.field_label(found['field']) or found['field']}")
+                        continue
+                kept.append(i)
             if not kept:
                 continue
             out = await _apply_decisions(DecideBody(version_id=uuid.UUID(run), items=kept), request, db, tenant, role)
@@ -2293,4 +2428,4 @@ async def import_sheet(
         raise
     _dispatch(mails)
     work_analytics.forget(tenant.id)
-    return {"updated": updated, "draft_batch_id": draft, "rows": rows_n, "skipped": skipped[:50]}
+    return result(updated, rows_n, draft)
