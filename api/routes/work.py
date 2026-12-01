@@ -15,6 +15,7 @@ Every decision is the existing machinery: a value goes into the user's draft fix
 """
 import base64
 import json
+import logging
 import re
 import uuid
 from functools import lru_cache
@@ -42,6 +43,7 @@ from api.services.record_issues import scope_of
 from api.services.run_context import latest_run
 from api.middleware.licence import licensed_module
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/work", tags=["work"], dependencies=[Depends(licensed_module())])
 
 Status = Literal["to_fix", "proposed", "approved", "awaiting_load", "sent", "not_an_issue", "fixed"]
@@ -876,7 +878,8 @@ async def _sap_options(db: AsyncSession, tenant: Tenant, check, module: str, ctx
         from api.routes.cleaning import resolve_field
         from api.services import ddic_value_check as dvc
         d, live, base = ctx[check["scope"]]
-        return values, dvc.options_source(d, resolve_field(check["field"], check["field"], check["check_id"], module), live, base)
+        q = resolve_field(check["field"], check["field"], check["check_id"], module)
+        return values, (dvc.options_source(d, q, live, base) if q else None)
     from api.routes.cleaning import resolve_field
     from api.services import ddic_value_check as dvc
     from sap.ddic import dictionary_for_system
@@ -2273,7 +2276,8 @@ async def export_per_object(
               for m, v in sorted(by_object.items(), key=lambda kv: -sum(float(x["value_at_risk"] or 0) for x in kv[1]))],
     )]
     key = await _sheet_key(db, tenant)
-    every, columns = [], []
+    every: list = []
+    columns: list = []
     for mod, items in sorted(by_object.items()):
         columns, readable = _readable(items, value_at_risk=True, key=key)
         sheets.append(_fix_sheet_spec(module_label(mod), columns, readable))
@@ -2345,7 +2349,11 @@ async def import_sheet(
             status_code=422,
             detail=f"No sheet has the fix-sheet columns: export one from Meridian first "
                    f"(expected headers incl. {', '.join(sorted(required))}).")
-    items, skipped, rejected, warnings, label = [], [], [], [], {}
+    items: list = []
+    skipped: list = []
+    rejected: list = []
+    warnings: list = []
+    label: dict = {}
     runs = (meta or {}).get("runs") or {}
     for sheet_name, it, col in sheets:
         for n, row in enumerate(it, start=2):
@@ -2392,7 +2400,8 @@ async def import_sheet(
             skipped.append(f"{i.record_key} {i.check_id}: {i.module} is not in the current state")
             continue
         by_run.setdefault(run, []).append(i)
-    updated, rows_n, draft, sap_ctx = 0, 0, None, {}
+    updated, rows_n, draft = 0, 0, None
+    sap_ctx: dict = {}
     # One transaction for every run: a group that fails (409, 403, ...) leaves no earlier run's decisions behind.
     try:
         for run, group in by_run.items():
