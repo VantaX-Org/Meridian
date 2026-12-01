@@ -4085,6 +4085,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "gate open": "ゲートは開",
   "gate closed": "ゲートは閉",
   "Score moves": "スコアの変動",
+  "Read {when}": "{when} に読み取り",
   "Built {when}": "{when} に作成",
   "Nothing has been sent yet. Send it now, or wait for its next slot.": "まだ何も送信されていません。今すぐ送信するか、次の予定を待ってください。",
   "Deliveries of {name}": "{name} の配信",

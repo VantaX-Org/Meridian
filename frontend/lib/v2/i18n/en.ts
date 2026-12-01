@@ -4084,6 +4084,7 @@ export const en = {
   "gate open": "gate open",
   "gate closed": "gate closed",
   "Score moves": "Score moves",
+  "Read {when}": "Read {when}",
   "Built {when}": "Built {when}",
   "Nothing has been sent yet. Send it now, or wait for its next slot.": "Nothing has been sent yet. Send it now, or wait for its next slot.",
   "Deliveries of {name}": "Deliveries of {name}",

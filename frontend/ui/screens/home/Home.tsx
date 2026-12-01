@@ -11,6 +11,7 @@ import { startObjects, usePortfolio, type PortfolioRow } from "@/lib/api/next/po
 import { useLandscape } from "@/lib/v2/queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { DASH, int } from "@/lib/v2/score";
+import { relTime } from "@/lib/v2/format";
 import {
   Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, MasterList, PageHeader, ScoreRuler, Skeleton, useAletheia, useAletheiaScope, useStacked, useToast,
   type RulerMark, type Severity,
@@ -183,7 +184,7 @@ export function Home() {
             <ul className="mx-home-sys" aria-label={t("Connected systems")}>
               {systems.map((x) => (
                 <li key={x.id}>
-                  <span>{x.name}<span className="mx-home-sub">{[x.version, x.client].filter(Boolean).join(" ")}</span></span>
+                  <span>{x.name}<span className="mx-home-sub">{[x.system_type, x.version, x.client && t("client {c}", { c: x.client })].filter(Boolean).join(", ")}</span><span className="mx-home-sub">{x.last_extracted_at ? t("Read {when}", { when: relTime(x.last_extracted_at) }) : t("Never extracted")}{x.is_active === false ? `, ${t("Retired")}` : ""}</span></span>
                   <span className="mx-home-v">{x.records == null ? DASH : int(x.records)}</span>
                   <span className="mx-home-pill" data-tone={x.state === "analysed" ? "go" : x.state === "extracted" ? "watch" : "none"}>{x.state === "analysed" ? t("Analysed") : x.state === "extracted" ? t("Extracted") : t("Not extracted")}</span>
                 </li>

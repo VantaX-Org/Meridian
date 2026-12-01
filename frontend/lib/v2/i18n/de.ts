@@ -4085,6 +4085,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "gate open": "Gate offen",
   "gate closed": "Gate geschlossen",
   "Score moves": "Score-Bewegungen",
+  "Read {when}": "Gelesen {when}",
   "Built {when}": "Erstellt {when}",
   "Nothing has been sent yet. Send it now, or wait for its next slot.": "Es wurde noch nichts gesendet. Senden Sie ihn jetzt oder warten Sie auf den nächsten Termin.",
   "Deliveries of {name}": "Zustellungen von {name}",

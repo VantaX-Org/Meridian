@@ -269,10 +269,10 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
               </>
             ) : <p>{t("No target system is paired with this object yet.")}</p>}
           </Card>
-          <FindingsCard system={system} module={o.module} latest={onLatest} />
           <RelatedObjects system={system} module={o.module} />
         </div>
       </div>
+      <FindingsCard system={system} module={o.module} latest={onLatest} />
     </>
   );
 }

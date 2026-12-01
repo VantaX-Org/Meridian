@@ -379,7 +379,7 @@
 .mx-root .mx-home-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--mx-s2); margin: 0; }
 .mx-root .mx-home-stats dt { font-size: var(--mx-fs-micro); color: var(--mx-ink-3); }
 .mx-root .mx-home-stats dd { margin: 0; font-family: var(--mx-font-mono); font-variant-numeric: tabular-nums; }
-.mx-root .mx-home-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mx-s4); align-items: start; }
+.mx-root .mx-home-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mx-s4); align-items: start; }
 .mx-root .mx-home-div li { display: grid; grid-template-columns: minmax(0, 8rem) 1fr 5rem; gap: var(--mx-s2); align-items: center; font-size: var(--mx-fs-small); }
 .mx-root .mx-home-div li .mx-home-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mx-root .mx-home-divbar { display: flex; block-size: 8px; background: var(--mx-well); border-radius: var(--mx-r-pill); overflow: hidden; }
