@@ -732,3 +732,19 @@ def binary_properties(edmx: str) -> dict[str, set[str]]:
              for el in root.iter() if local(el) == "EntityType"}
     return {el.get("Name", ""): types.get(el.get("EntityType", "").rsplit(".", 1)[-1], set())
             for el in root.iter() if local(el) == "EntitySet"}
+
+
+def org_context_tables(dictionary, wanted: set[str]) -> set[str]:
+    """``wanted`` plus every SF canonical table a wanted field's check_table names, followed transitively
+    (EMPEMPLOYMENT.COMPANY to FOCOMPANY, FOLOCATION.LEGAL_ENTITY to FOCOMPANY, ...), so an org code always
+    arrives with its FO object: name, description, country, currency and parent links. The SF form of
+    sap/extraction_plan.ORG_CONTEXT. Check tables are entity names; the table is their upper case."""
+    out, todo = set(wanted), list(wanted)
+    while todo:
+        t = dictionary.table(todo.pop())
+        for f in (t.fields.values() if t else ()):
+            ct = dictionary.table(f.check_table) if f.check_table else None
+            if ct is not None and ct.name not in out and ct.provenance.startswith("canonical:successfactors"):
+                out.add(ct.name)
+                todo.append(ct.name)
+    return out

@@ -1023,6 +1023,10 @@ class ConnectivityManager:
             wanted |= {t.name for t in dictionary.tables.values()
                        if t.provenance.startswith("canonical:successfactors")}
             self._sf_family(connector, "")  # the service $metadata: every entity's key properties
+        # an org code (company, division, department, location, cost centre, pay group, ...) comes with its FO
+        # object, so its name, description and parent links are extracted with it (SAP: ORG_CONTEXT)
+        from sap.successfactors import org_context_tables
+        wanted = org_context_tables(dictionary, wanted)
         snap = latest_snapshot_id(self.session, system_id)
         live = load_overlay(self.session, snap)[0] if snap else {}
         frames, coverage = {}, []
@@ -1045,7 +1049,8 @@ class ConnectivityManager:
             unavailable: set[str] = set()
             by_entity: dict[str, dict[str, list[str]]] = {}
             from api.services.source_overrides import resolve_source
-            from sap.successfactors import FULL_HISTORY, entity_keys, entity_model, history_props, resolve_property
+            from sap.successfactors import (FULL_HISTORY, binary_properties, entity_keys, entity_model, history_props,
+                                            resolve_property)
             for f in t.fields.values():
                 # A tenant's API surface differs from the canonical map: entity sets can be
                 # suffixed per tenant and spellings vary. The override for this system wins,
@@ -1112,7 +1117,13 @@ class ConnectivityManager:
                         missing |= set(names)
                 if not sel:
                     return None, missing, None
-                base = any(set(props[p]) & date_keys for p in sel)
+                # every other property the tenant's entity holds comes along under its own name, so all source
+                # data reaches cleansing and the target load, not only what the dictionary maps.
+                # Files (Edm.Binary) are not fields.
+                binary = binary_properties(self._sf_edmx).get(ent, set()) if self._sf_edmx else set()
+                taken = set(sel.values())
+                sel |= {f"+{p}": p for p in sorted(model[0]) if p not in taken | binary and "password" not in p.lower()} if model is not None else {}
+                base = any(set(props.get(p, ())) & date_keys for p in sel)
                 # a secondary entity of a history table is read with its own history too, so each history row
                 # takes the values in force on its date (as-of join below)
                 asof = bool(date_keys) and not base and model is not None and "startDate" in model[0]
@@ -1149,7 +1160,7 @@ class ConnectivityManager:
                             if not drop or len(sel) == len(drop):
                                 raise
                             for p in drop:
-                                missing |= set(props[p])
+                                missing |= set(props.get(p, ()))
                                 del sel[p]
                 except Exception as e:
                     if _not_found(e):
@@ -1165,11 +1176,16 @@ class ConnectivityManager:
                 for j in ("userId", "personIdExternal", "relatedPersonIdExternal"):
                     if j in df.columns:
                         out[f"__{j}"] = df[j]
-                dated = next((f"{table}.{n}" for p in sel for n in props[p] if n in date_keys), None) if base else None
+                for p, path in sel.items():  # the extra properties, skipping files and deferred links
+                    if p.startswith("+") and path in df.columns and f"{table}.{path}" not in out.columns \
+                            and not df[path].map(lambda v: isinstance(v, (dict, bytes, bytearray))).any():
+                        out[f"{table}.{path}"] = df[path]
+                dated = next((f"{table}.{n}" for p in sel for n in props.get(p, ()) if n in date_keys),
+                             None) if base else None
                 # history keys: the dictionary column the date key maps to, else the SF property under its own name
                 hcols = []
                 for hp in hprops:
-                    named = [f"{table}.{n}" for p in sel if sel[p] == hp for n in props[p]]
+                    named = [f"{table}.{n}" for p in sel if sel[p] == hp for n in props.get(p, ())]
                     if not named:
                         named = [f"{table}.{hp}"]
                         out[named[0]] = df.get(hp)
@@ -1224,6 +1240,8 @@ class ConnectivityManager:
                 else:
                     on = [c for c in ("__userId", "__personIdExternal", "__relatedPersonIdExternal")
                           if c in merged.columns and c in out.columns]
+                    # an extra property both entities hold (lastModifiedDateTime) keeps the first entity's value
+                    out = out.drop(columns=[c for c in out.columns if c in merged.columns and not c.startswith("__")])
                     if on and "__asof" in merged.columns and "__asof" in out.columns:
                         merged = _asof_join(merged, out, on)
                     else:
