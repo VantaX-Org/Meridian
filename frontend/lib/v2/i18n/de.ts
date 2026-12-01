@@ -16151,4 +16151,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Country not known from the record": "Land aus dem Datensatz nicht bekannt",
   "How to fix": "So beheben",
   "SAP impact": "Auswirkung in SAP",
+  "All {n} objects, most movement first.": "Alle {n} Objekte, größte Bewegung zuerst.",
+  "The {k} objects that moved most, of {n}.": "Die {k} Objekte mit der größten Bewegung, von {n}.",
 };

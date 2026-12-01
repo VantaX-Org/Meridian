@@ -16150,6 +16150,8 @@ export const en = {
   "Country not known from the record": "Country not known from the record",
   "How to fix": "How to fix",
   "SAP impact": "SAP impact",
+  "All {n} objects, most movement first.": "All {n} objects, most movement first.",
+  "The {k} objects that moved most, of {n}.": "The {k} objects that moved most, of {n}.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

@@ -22,6 +22,7 @@ const toneOf = (n: number | null): "go" | "watch" | "stop" => (n === null ? "sto
 const greeting = (): string => { const h = new Date().getHours(); return h < 12 ? t("Good morning") : h < 18 ? t("Good afternoon") : t("Good evening"); };
 
 const RULER_ROWS = 12;
+const MOVED_ROWS = 8;
 
 /** The first screen: where every object stands against the gates, what moved, and what needs a person. */
 export function Home() {
@@ -39,6 +40,7 @@ export function Home() {
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [allMarks, setAllMarks] = useState(false);
+  const [allMoved, setAllMoved] = useState(false);
   const href = (p: string) => withFixture(p, fx);
 
   const rows = pf.data?.objects ?? [];
@@ -88,7 +90,8 @@ export function Home() {
   }));
   const labels = { atRisk: t("At risk"), go: t("Go"), cap70: t("Cap at 70"), cap85: t("Cap at 85"), measured: (n: number) => t("Measured {n}", { n }) };
 
-  const moved = rows.filter((r) => r.resolved + r.new_issues + r.regressed > 0);
+  const movedAll = rows.filter((r) => r.resolved + r.new_issues + r.regressed > 0).sort((a, b) => b.resolved + b.new_issues + b.regressed - (a.resolved + a.new_issues + a.regressed));
+  const moved = allMoved ? movedAll : movedAll.slice(0, MOVED_ROWS);
   const maxMove = Math.max(1, ...moved.map((r) => Math.max(r.resolved, r.new_issues + r.regressed)));
 
   const items = att.data?.items ?? [];
@@ -159,11 +162,12 @@ export function Home() {
 
       <div className="mx-home-panels">
         <Card title={t("What moved since the last run")} sub={t("Resolved issues against new and regressed ones, per object.")}>
+          {movedAll.length > MOVED_ROWS ? <p className="mx-muted">{allMoved ? t("All {n} objects, most movement first.", { n: movedAll.length }) : t("The {k} objects that moved most, of {n}.", { k: MOVED_ROWS, n: movedAll.length })} <Button variant="ghost" onClick={() => setAllMoved((v) => !v)}>{allMoved ? t("Show fewer") : t("Show all {n} objects", { n: movedAll.length })}</Button></p> : null}
           {moved.length ? (
             <ul className="mx-home-div" aria-label={t("Change per object")}>
               {moved.map((r) => (
                 <li key={r.module + r.system_id}>
-                  <span>{r.label}</span>
+                  <span>{r.label}{r.system_id && sysName.get(r.system_id) ? <span className="mx-home-sub">{sysName.get(r.system_id)}</span> : null}</span>
                   <span className="mx-home-divbar" role="img" aria-label={t("{a} resolved, {b} new or regressed", { a: r.resolved, b: r.new_issues + r.regressed })}>
                     <i data-side="new" style={{ inlineSize: `${((r.new_issues + r.regressed) * 50) / maxMove}%` }} />
                     <i data-side="fixed" style={{ inlineSize: `${(r.resolved * 50) / maxMove}%` }} />

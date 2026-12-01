@@ -16151,4 +16151,6 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Country not known from the record": "レコードから国を特定できません",
   "How to fix": "修正方法",
   "SAP impact": "SAP への影響",
+  "All {n} objects, most movement first.": "全 {n} オブジェクト、変動の大きい順。",
+  "The {k} objects that moved most, of {n}.": "{n} 件中、変動の大きい {k} オブジェクト。",
 };

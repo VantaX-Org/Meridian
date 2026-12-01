@@ -381,6 +381,7 @@
 .mx-root .mx-home-stats dd { margin: 0; font-family: var(--mx-font-mono); font-variant-numeric: tabular-nums; }
 .mx-root .mx-home-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mx-s4); align-items: start; }
 .mx-root .mx-home-div li { display: grid; grid-template-columns: minmax(0, 8rem) 1fr 5rem; gap: var(--mx-s2); align-items: center; font-size: var(--mx-fs-small); }
+.mx-root .mx-home-div li .mx-home-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mx-root .mx-home-divbar { display: flex; block-size: 8px; background: var(--mx-well); border-radius: var(--mx-r-pill); overflow: hidden; }
 .mx-root .mx-home-divbar i { display: block; block-size: 100%; }
 .mx-root .mx-home-divbar i[data-side="new"] { background: var(--mx-stop); margin-inline-start: auto; order: 0; }
