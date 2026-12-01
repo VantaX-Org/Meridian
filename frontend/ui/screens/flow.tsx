@@ -19,7 +19,7 @@ const PLACE: Record<Place, { label: () => string; href: string }> = {
   people: { label: () => t("People"), href: "/people" },
   requests: { label: () => t("Requests"), href: "/requests" },
   reports: { label: () => t("Reports"), href: "/reports" },
-  systems: { label: () => t("Systems"), href: "/systems" },
+  systems: { label: () => t("Systems"), href: "/s" },
 };
 
 /** Breadcrumbs for a screen: Home, its place, then the page. `page` is the current screen and has no link. */
