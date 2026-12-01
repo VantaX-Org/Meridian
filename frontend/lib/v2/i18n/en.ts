@@ -16152,6 +16152,7 @@ export const en = {
   "SAP impact": "SAP impact",
   "All {n} objects, most movement first.": "All {n} objects, most movement first.",
   "The {k} objects that moved most, of {n}.": "The {k} objects that moved most, of {n}.",
+  "Last breach": "Last breach",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
