@@ -41,13 +41,13 @@ export function TeamAccessSheet() {
   const [who, setWho] = useState("");
   const [obj, setObj] = useState("");
   const [role, setRole] = useState<TeamRole | "">("");
-  const module = obj || [...choices.keys()][0] || "";
-  const roles = choices.get(module) ?? [];
+  const mod = obj || [...choices.keys()][0] || "";
+  const roles = choices.get(mod) ?? [];
   const pick = role && roles.includes(role) ? role : roles[0];
   const person = who || people[0]?.id || "";
   const fail = (e: unknown) => toast((e as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? t("That did not work. Try again."), "bad");
   const add = useMutation({
-    mutationFn: () => addTeamGrant({ user_id: person, role_key: pick as TeamRole, module }),
+    mutationFn: () => addTeamGrant({ user_id: person, role_key: pick as TeamRole, module: mod }),
     onSuccess: () => { toast(t("Added to your team"), "good"); void refreshV2(qc); },
     onError: fail,
   });
@@ -67,12 +67,12 @@ export function TeamAccessSheet() {
               <Select value={person} onChange={(e) => setWho(e.target.value)} options={people.map((p) => ({ value: p.id, label: p.name ? `${p.name}, ${p.email}` : p.email }))} />
             </Field>
             <Field label={t("Object")}>
-              <Select value={module} onChange={(e) => setObj(e.target.value)} options={[...choices.keys()].map((m) => ({ value: m, label: `${m}, ${formatModuleName(m)}` }))} />
+              <Select value={mod} onChange={(e) => setObj(e.target.value)} options={[...choices.keys()].map((m) => ({ value: m, label: `${m}, ${formatModuleName(m)}` }))} />
             </Field>
             <Field label={t("Role")}>
               <Select value={pick ?? ""} onChange={(e) => setRole(e.target.value as TeamRole)} options={roles.map((r) => ({ value: r, label: roleWord(r) }))} />
             </Field>
-            <Button variant="primary" disabled={add.isPending || !person || !module || !pick} onClick={() => add.mutate()}>{t("Add to team")}</Button>
+            <Button variant="primary" disabled={add.isPending || !person || !mod || !pick} onClick={() => add.mutate()}>{t("Add to team")}</Button>
           </>
         )}
       </Gate>

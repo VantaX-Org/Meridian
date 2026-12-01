@@ -348,15 +348,15 @@ export function rolesFixtureWrite(method: string, path: string, body: unknown, p
     return rolesFixtureResponse("/me/subscriptions", {});
   }
   if (method === "POST" && path === "/team/grants") {
-    const module = str(b.module);
+    const mod = str(b.module);
     const role = str(b.role_key) as TeamMember["role_key"];
-    if (!TEAM_SCOPES.some((t) => t.module === module && t.roles.includes(role))) throw new Refused(403, "You can only add people below you on objects you look after");
+    if (!TEAM_SCOPES.some((t) => t.module === mod && t.roles.includes(role))) throw new Refused(403, "You can only add people below you on objects you look after");
     const uid = str(b.user_id);
-    if (s.team.some((m) => m.user_id === uid && m.module === module && m.role_key === role)) throw new Refused(409, "That person already holds this role on this object.");
+    if (s.team.some((m) => m.user_id === uid && m.module === mod && m.role_key === role)) throw new Refused(409, "That person already holds this role on this object.");
     const id = nextId("tg");
-    s.team.push({ grant_id: id, user_id: uid, email: null, name: PEOPLE[uid] ?? null, role_key: role, system_id: null, module, granted_by: ME, expires_at: null });
+    s.team.push({ grant_id: id, user_id: uid, email: null, name: PEOPLE[uid] ?? null, role_key: role, system_id: null, module: mod, granted_by: ME, expires_at: null });
     audit("grant.delegate");
-    return { id, role_key: role, system_id: null, module, user_id: uid, granted_by: ME, created_at: NOW, expires_at: null };
+    return { id, role_key: role, system_id: null, module: mod, user_id: uid, granted_by: ME, created_at: NOW, expires_at: null };
   }
   const tg = /^\/team\/grants\/([^/]+)$/.exec(path);
   if (method === "DELETE" && tg) {
