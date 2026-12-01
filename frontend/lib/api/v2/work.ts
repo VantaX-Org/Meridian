@@ -214,6 +214,9 @@ export interface ImportResult {
   updated: number;
   rows: number;
   skipped: string[];
+  /** Rows refused with their reason: a changed grey id, or a New value the rule or SAP does not list. */
+  rejected?: string[];
+  counts?: { applied: number; skipped: number; rejected: number };
   draft_batch_id?: string | null;
   action_id?: string | null;
 }
