@@ -16183,4 +16183,10 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Rename view {name}": "ビュー {name} の名前を変更",
   "Held at the 70 gate by 2 or more critical rules": "2 件以上の重大ルールにより 70 のゲートで止まっています",
   "Held at the 85 gate by 1 critical rule": "1 件の重大ルールにより 85 のゲートで止まっています",
+  "Most at stake": "最も影響が大きい",
+  "Most issues": "問題が多い順",
+  "Most came back": "再発が多い順",
+  "Most failing": "失敗が多い順",
+  "Emptiest first": "空欄が多い順",
+  "Most distinct values": "異なる値が多い順",
 };

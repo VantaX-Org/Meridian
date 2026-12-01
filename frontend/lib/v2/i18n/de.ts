@@ -16183,4 +16183,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Rename view {name}": "Ansicht {name} umbenennen",
   "Held at the 70 gate by 2 or more critical rules": "Durch 2 oder mehr kritische Regeln am Tor 70 gehalten",
   "Held at the 85 gate by 1 critical rule": "Durch 1 kritische Regel am Tor 85 gehalten",
+  "Most at stake": "Höchstes Risiko",
+  "Most issues": "Meiste Probleme",
+  "Most came back": "Am häufigsten zurückgekehrt",
+  "Most failing": "Meiste Fehler",
+  "Emptiest first": "Leerste zuerst",
+  "Most distinct values": "Meiste unterschiedliche Werte",
 };

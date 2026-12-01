@@ -39,6 +39,7 @@ export function PostClean({ rule }: { rule?: string }) {
       />
       {rules.length ? (
         <DataTable id="object-records-rules"
+          presets={[{ name: t("Most came back"), sort: { key: "back", dir: -1 } }]}
           label={t("Rules whose fixed records came back")}
           rows={rules.slice(0, 8)}
           rowKey={(r) => r.check_id}
@@ -98,6 +99,7 @@ export function Records({ o, system, module }: { o: ObjectRun; system: string; m
           </div>
           {rowsQ.isLoading ? <Skeleton lines={6} label={t("Loading records")} /> : rowsQ.isError ? <ErrorState heading={t("The records could not be loaded")} retryLabel={t("Try again")} onRetry={() => void rowsQ.refetch()} /> : rows.length === 0 ? <EmptyState heading={t("No records match this filter.")} body={t("Clear the filter or choose another one to see records.")} /> : (
             <DataTable id="object-records"
+              presets={[{ name: t("Most at stake"), sort: { key: "risk", dir: -1 } }, { name: t("Most issues"), sort: { key: "issues", dir: -1 } }]}
               label={t("Records with findings")}
               rows={rows}
               rowKey={(r) => r.record_key}

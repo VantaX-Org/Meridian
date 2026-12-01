@@ -10,7 +10,7 @@ export { CommandPalette, type Command } from "./CommandPalette";
 export { ActionMenu, type ActionMenuItem } from "./ActionMenu";
 export { Confirm } from "./Confirm";
 export { ChartFrame } from "./ChartFrame";
-export { DataTable, PAGE_SIZES, type BulkAction, type Column, type TablePaging } from "./DataTable";
+export { DataTable, PAGE_SIZES, type BulkAction, type Column, type TablePaging, type TablePreset } from "./DataTable";
 export { Field, Input, Select, Textarea, Toggle } from "./Field";
 export { Search } from "./Search";
 export { SeverityPill } from "./SeverityPill";

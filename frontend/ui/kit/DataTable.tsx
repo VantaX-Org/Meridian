@@ -42,6 +42,8 @@ type Density = "compact" | "comfortable";
 interface Prefs { hidden: string[]; order: string[]; widths: Record<string, number>; density: Density; sort: { key: string; dir: 1 | -1 } | null }
 /** A named view: columns, widths, density and sort (`prefs`) plus the filter chips that were on. */
 interface SavedView { name: string; prefs: Prefs; filters?: Record<string, string[]> }
+/** A built-in view: a name, a sort and optional filters, shown ahead of the user's saved views. */
+export interface TablePreset { name: string; sort?: { key: string; dir: 1 | -1 } | null; filters?: Record<string, string[]> }
 
 const read = <V,>(k: string, d: V): V => { try { const v = window.localStorage.getItem(k); return v ? (JSON.parse(v) as V) : d; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { window.localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage may be blocked; the table still works */ } };
@@ -50,7 +52,7 @@ const write = (k: string, v: unknown) => { try { window.localStorage.setItem(k, 
  * A table that renders only the rows in view (fixed `rowHeight`, scroll box `height`), with a sticky header, sortable
  * columns, one selected row and arrow-key navigation (Up, Down, Home, End; Enter or Space selects).
  */
-export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selected: selectedProp, onSelect, height = 360, rowHeight = 32, expand, id, selection, selectedKeys, onSelectedKeys, bulkActions, matching, onSelectAllMatching, paging, footer, toolbar, grid: gridApi, filters, lead, viewMenu, groupSum, stickyFirst, bulkBar, density, rowHref }: {
+export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selected: selectedProp, onSelect, height = 360, rowHeight = 32, expand, id, selection, selectedKeys, onSelectedKeys, bulkActions, matching, onSelectAllMatching, paging, footer, toolbar, grid: gridApi, filters, lead, viewMenu, groupSum, stickyFirst, bulkBar, density, rowHref, presets }: {
   columns: Column<T>[]; rows: T[]; rowKey: (row: T) => string; label: string;
   selected?: string | null; onSelect?: (row: T) => void; height?: number; rowHeight?: number;
   /** v2: a stable table id turns on the toolbar (views, columns, density) and keeps the user's choices per table. */
@@ -84,6 +86,8 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
   rowHref?: (row: T) => string;
   /** Opens one row in place: the row with key `id` gets a full-width panel of fixed `height` under it. */
   expand?: { id: string | null; height: number; render: (row: T) => ReactNode };
+  /** Built-in views listed before the user's own. They cannot be renamed or deleted; `?view=` opens them too. */
+  presets?: TablePreset[];
 }) {
   const [localSort, setLocalSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
   const [localFilters, setLocalFilters] = useState<Record<string, string[]>>({});
@@ -101,7 +105,10 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
   const selected = selectedProp !== undefined ? selectedProp : open;
   const base = useMemo<Prefs>(() => ({ hidden: allColumns.filter((c) => c.defaultHidden).map((c) => c.key), order: allColumns.map((c) => c.key), widths: {}, density: "compact", sort: null }), [allColumns]);
   const [prefs, setPrefs] = useState<Prefs>(base);
-  const [views, setViews] = useState<SavedView[]>([]);
+  const [own, setViews] = useState<SavedView[]>([]);
+  const builtIn = useMemo<SavedView[]>(() => (presets ?? []).map((p) => ({ name: p.name, prefs: { ...base, sort: p.sort ?? null }, filters: p.filters })), [presets, base]);
+  const fixed = new Set(builtIn.map((v) => v.name));
+  const views = [...builtIn.filter((p) => !own.some((v) => v.name === p.name)), ...own];
   const [view, setView] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [ask, setAsk] = useState<BulkAction | null>(null);
@@ -109,8 +116,9 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
   /* Hydrate saved prefs after mount: localStorage is not readable during SSR. */
   useEffect(() => {
     if (!id) return;
-    const vs = read<SavedView[]>(`mx.table.${id}.views`, []);
-    setViews(vs);
+    const mine = read<SavedView[]>(`mx.table.${id}.views`, []);
+    setViews(mine);
+    const vs = [...mine, ...builtIn];
     const named = new URLSearchParams(window.location.search).get("view");
     const hit = named ? vs.find((v) => v.name === named) : undefined;
     const p = hit ? hit.prefs : read<Prefs>(`mx.table.${id}`, base);
@@ -121,7 +129,7 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
     else if (next ? next.key !== sort?.key || next.dir !== sort?.dir : sort && !gridApi) setSort(next);
     setView(hit ? hit.name : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, base]);
+  }, [id, base, builtIn]);
   const patch = (next: Partial<Prefs>) => setPrefs((p) => { const n = { ...p, ...next }; if (id) write(`mx.table.${id}`, n); return n; });
   const columns = useMemo(() => {
     const by = new Map(allColumns.map((c) => [c.key, c]));
@@ -258,7 +266,7 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
   };
   const saveView = (name: string) => {
     const n = name.trim(); if (!n || !id) return;
-    const next = [...views.filter((v) => v.name !== n), { name: n, prefs: { ...prefs, sort }, filters: liveFilters(active) }];
+    const next = [...own.filter((v) => v.name !== n), { name: n, prefs: { ...prefs, sort }, filters: liveFilters(active) }];
     setViews(next); write(`mx.table.${id}.views`, next); setView(n);
     const u = new URL(window.location.href); u.searchParams.set("view", n); window.history.replaceState(null, "", u);
   };
@@ -270,19 +278,23 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
     window.history.replaceState(null, "", u);
   };
   const dropView = (name: string) => {
-    const next = views.filter((v) => v.name !== name); setViews(next); if (id) write(`mx.table.${id}.views`, next);
+    const next = own.filter((v) => v.name !== name); setViews(next); if (id) write(`mx.table.${id}.views`, next);
     if (view === name) pickView(null);
   };
   const renameView = (from: string, to: string) => {
     const n = to.trim(); if (!n || !id || n === from) return;
-    const next = views.filter((v) => v.name !== n).map((v) => (v.name === from ? { ...v, name: n } : v));
+    const next = own.filter((v) => v.name !== n).map((v) => (v.name === from ? { ...v, name: n } : v));
     setViews(next); write(`mx.table.${id}.views`, next);
     if (view === from) { setView(n); const u = new URL(window.location.href); u.searchParams.set("view", n); window.history.replaceState(null, "", u); }
   };
   const viewItems = (close: () => void) => (
     <>
       <button type="button" className="mx-btn" data-variant="ghost" aria-pressed={view === null} onClick={() => { pickView(null); close(); }}>{t("Default")}</button>
-      {views.map((v) => renaming === v.name ? (
+      {views.map((v) => fixed.has(v.name) && !own.some((o) => o.name === v.name) ? (
+        <div key={v.name} className="mx-dt-view">
+          <button type="button" className="mx-btn" data-variant="ghost" aria-pressed={view === v.name} onClick={() => { pickView(v); close(); }}>{v.name}</button>
+        </div>
+      ) : renaming === v.name ? (
         <form key={v.name} className="mx-dt-view" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget).get("rename"); if (typeof f === "string") renameView(v.name, f); setRenaming(null); }}>
           <input name="rename" className="mx-input" aria-label={t("New name for {name}", { name: v.name })} defaultValue={v.name} autoFocus onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setRenaming(null); } }} />
           <button type="submit" className="mx-btn">{t("Rename")}</button>

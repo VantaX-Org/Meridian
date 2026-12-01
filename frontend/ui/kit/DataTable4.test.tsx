@@ -72,4 +72,15 @@ describe("DataTable at scale", () => {
     expect(screen.getAllByRole("row").length).toBeLessThan(100);
     expect(performance.now() - t0).toBeLessThan(5000);
   });
+
+  it("built-in views list first, open from the URL and cannot be deleted", () => {
+    window.history.replaceState({}, "", "/?view=Biggest");
+    render(<DataTable id="p" columns={cols} rows={rows} rowKey={(r) => r.id} label="L" presets={[{ name: "Biggest", sort: { key: "n", dir: -1 } }]} />);
+    expect(body()[0]).toContain("Row 000005");
+    fireEvent.click(screen.getByRole("button", { name: /^View/ }));
+    expect(screen.getByRole("button", { name: "Biggest" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: "Delete view Biggest" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Default" }));
+    expect(body()[0]).toContain("Row 000000");
+  });
 });

@@ -16182,6 +16182,12 @@ export const en = {
   "Rename view {name}": "Rename view {name}",
   "Held at the 70 gate by 2 or more critical rules": "Held at the 70 gate by 2 or more critical rules",
   "Held at the 85 gate by 1 critical rule": "Held at the 85 gate by 1 critical rule",
+  "Most at stake": "Most at stake",
+  "Most issues": "Most issues",
+  "Most came back": "Most came back",
+  "Most failing": "Most failing",
+  "Emptiest first": "Emptiest first",
+  "Most distinct values": "Most distinct values",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

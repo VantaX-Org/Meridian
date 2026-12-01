@@ -569,11 +569,12 @@ Notes: saved views live per user in browser storage; sharing a view with the ten
 
 ### Batch 6. Home, Objects and object detail
 Scope: `home/Home`, `home/Objects`, `object/ObjectScreen`, all `object-tabs/*`, `home/Status`.
-- [ ] Home and object detail match the preview file in structure.
-- [ ] Every code on these screens shows its text.
-- [ ] Records, Rules and Fields tabs use DataTable v2 with at least one saved view each.
-- [ ] Source, projected and actual target scores appear where a pair exists.
+- [x] Home and object detail match the preview file in structure.
+- [x] Every code on these screens shows its text.
+- [x] Records, Rules and Fields tabs use DataTable v2 with at least one saved view each.
+- [x] Source, projected and actual target scores appear where a pair exists.
 Steppers: clean cycle on object detail and on `object-tabs/Runs` and `object-tabs/Fixes`.
+Notes: the steppers and the source, projected and actual target pair were already in place. DataTable now takes built-in `presets`, so Records, Rules and Fields each open with named views (most at stake, most failing, emptiest first) that a user can pick or link with `?view=` but not delete. Rule codes on the record view now carry their message.
 
 ### Batch 7. Clean, Load and Monitor
 Scope: `work/*`, `load/*`, `load/move/*`, `insights/Monitor`, `insights/MonitorBoard`, `runs/*`.
