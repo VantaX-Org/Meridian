@@ -1383,7 +1383,7 @@ class DecideBody(BaseModel):
     items: list[Decision] = Field(min_length=1, max_length=5000)
 
 
-_NEEDS = {"accept": "apply", "edit": "apply", "undo": "apply", "not_an_issue": "approve", "accept_risk": "approve",
+_NEEDS = {"accept": "propose", "edit": "propose", "undo": "propose", "not_an_issue": "approve", "accept_risk": "approve",
           "assign": "assign", "comment": "analyse"}
 
 
@@ -1612,7 +1612,7 @@ async def accept_all(
     version_id: Optional[uuid.UUID] = None,
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
-    _perm: str = Depends(require_permission("apply")),
+    _perm: str = Depends(require_permission("propose")),
 ):
     """Every machine-proposed value of one group (still to fix) into the user's draft batch, set-based."""
     await _rls(db, tenant)
@@ -1705,7 +1705,7 @@ async def set_value(
     version_id: Optional[uuid.UUID] = None,
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
-    _perm: str = Depends(require_permission("apply")),
+    _perm: str = Depends(require_permission("propose")),
 ):
     """One value for every open record of a group (mass edit), into the user's draft batch, set-based."""
     await _rls(db, tenant)
@@ -2200,7 +2200,7 @@ async def import_sheet(
     scope: WorkScope = _SCOPE,
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
-    role: str = Depends(require_permission("apply")),
+    role: str = Depends(require_permission("propose")),
 ):
     """Read a filled-in fix sheet (from /work/export) back as decisions: a New value is an edit, a Decision of
     fix accepts the suggested value, not an issue / accept risk sign the issue off with the Reason. With

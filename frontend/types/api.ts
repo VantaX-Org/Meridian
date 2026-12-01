@@ -585,6 +585,8 @@ export type UserRole =
   | "sap_basis"
   | "programme_lead"
   | "data_steward"
+  | "data_enhancer"
+  | "data_capturer"
   | "data_owner"
   | "platform_admin";
 

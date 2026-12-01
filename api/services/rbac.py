@@ -46,7 +46,7 @@ _READ = {"view", "mdm.read", "view_ai_confidence"}
 
 PERMISSIONS: dict[str, set[str]] = {
     "admin": _READ | {
-        "upload", "analyse", "approve", "apply", "export", "assign", "handoff_rule",
+        "upload", "analyse", "approve", "apply", "propose", "export", "assign", "handoff_rule",
         "manage_users", "manage_rules", "manage_field_mappings", "manage_llm",
         "manage_system", "manage_systems", "manage_settings", "view_audit",
         "ai_feedback", "review_ai_rules", "trigger_ai", "trigger_sync",
@@ -55,12 +55,12 @@ PERMISSIONS: dict[str, set[str]] = {
         "manage_workflows",
     },
     "manager": _READ | {
-        "upload", "analyse", "approve", "apply", "export", "assign", "handoff_rule",
+        "upload", "analyse", "approve", "apply", "propose", "export", "assign", "handoff_rule",
         "manage_systems", "view_audit",
         "ai_feedback", "trigger_ai", "trigger_sync", "mdm.write", "export_process",
     },
     "steward": _READ | {
-        "upload", "analyse", "approve", "apply", "export", "assign", "handoff_rule",
+        "upload", "analyse", "approve", "apply", "propose", "export", "assign", "handoff_rule",
         "manage_rules", "ai_feedback", "review_ai_rules", "trigger_ai",
         "trigger_sync", "mdm.write",
     },
@@ -102,6 +102,13 @@ PERSONA_ROLES: dict[str, set[str]] = {
     # Process discovery (process-discovery spec 6.1): read everything, run discovery, export as-is models,
     # and hand a blocking rule to a steward (handoff_rule) without general `assign` over the inbox.
     "process_analyst": _READ | {"run_process_discovery", "export_process", "handoff_rule"},
+    # Steward hierarchy (owner request 2026-12-01). Scope each grant to a module (for example employee_central)
+    # so the person sees and edits only those objects.
+    #   data_enhancer  proposes value fixes into a draft batch (propose) and imports the fix workbook; the
+    #                  steward approves and applies. No approve or apply.
+    #   data_capturer  raises change requests (mdm.write) and uploads; the request routes for approval.
+    "data_enhancer": _READ | {"propose", "export", "upload", "analyse", "ai_feedback"},
+    "data_capturer": _READ | {"upload", "mdm.write"},
 }
 
 # The admin sees every feature (owner requirement): platform_admin and the legacy admin hold the union of every
@@ -121,6 +128,7 @@ PERSONA_ALIAS: dict[str, str] = {
 PERSONA_HOME: dict[str, str] = {
     "programme_lead": "/", "data_steward": "/", "data_owner": "/", "analyst": "/", "sap_basis": "/",
     "platform_admin": "/", "auditor": "/", "viewer": "/", "process_analyst": "/",
+    "data_enhancer": "/", "data_capturer": "/",
 }
 
 
@@ -169,8 +177,8 @@ LEGACY_ROLES: frozenset[str] = frozenset(set(PERMISSIONS) - set(PERSONA_ROLES) -
 # users.role is derived, never set by hand: the strongest unscoped built-in grant, strongest first.
 # Grants are the only source of a user's role (recompute_users_role); custom keys never become users.role.
 ROLE_RANK: tuple[str, ...] = (
-    "platform_admin", "admin", "programme_lead", "manager", "data_steward", "steward", "sap_basis",
-    "data_owner", "approver", "process_analyst", "analyst", "ai_reviewer", "auditor", "viewer",
+    "platform_admin", "admin", "programme_lead", "manager", "data_steward", "steward", "data_enhancer", "sap_basis",
+    "data_owner", "approver", "process_analyst", "analyst", "data_capturer", "ai_reviewer", "auditor", "viewer",
 )
 
 
@@ -348,6 +356,8 @@ LEGACY_ACTION_MAP: dict[str, set[tuple[str, str]]] = {
     "approve": {("fixes", "approve"), ("mdm", "approve"), ("stewardship", "approve"),
                 ("analysis", "approve")},
     "apply": {("fixes", "run")},
+    # Stage a value fix in one's own draft batch for someone else to approve and apply (data_enhancer).
+    "propose": {("fixes", "edit")},
     "assign": {("stewardship", "edit")},
     # Create one stewardship task for a blocking rule (POST /stewardship/handoff); every `assign` holder has it too.
     "handoff_rule": {("stewardship", "create")},
@@ -398,7 +408,10 @@ def _required_pairs(action: str) -> set[tuple[str, str]]:
 
 def legacy_actions_for_pairs(pairs: set[tuple[str, str]]) -> set[str]:
     """Legacy action strings a set of (resource, action) pairs satisfies."""
-    return {a for a in LEGACY_ACTION_MAP if _required_pairs(a) <= pairs}
+    out = {a for a in LEGACY_ACTION_MAP if _required_pairs(a) <= pairs}
+    if "apply" in out:  # whoever may apply a fix may stage one (custom roles made before `propose` existed)
+        out.add("propose")
+    return out
 
 
 def resource_matrix(actions: set[str]) -> dict[str, dict[str, bool]]:

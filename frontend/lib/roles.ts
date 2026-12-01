@@ -5,7 +5,7 @@ import { formatModuleName } from "@/lib/format";
 /** Every role a user can hold, in the order the admin pickers list them. */
 export const ROLES: UserRole[] = [
   "admin", "manager", "steward", "ai_reviewer", "approver", "analyst", "viewer", "auditor", "process_analyst",
-  "programme_lead", "data_steward", "data_owner", "sap_basis", "platform_admin",
+  "programme_lead", "data_steward", "data_enhancer", "data_capturer", "data_owner", "sap_basis", "platform_admin",
 ];
 
 /** The plain name and one-line description of each role: the one place a role key becomes words. */
@@ -22,6 +22,8 @@ export const ROLE_META: Record<UserRole, { label: string; desc: string }> = {
   // Persona keys (rbac.py PERSONA_ROLES): each carries the actions of the legacy role it replaces.
   programme_lead: { label: "Programme lead / CIO", desc: "Same access as Manager. Lands on the lead home." },
   data_steward: { label: "Data steward", desc: "Same access as Steward. Lands on the steward home." },
+  data_enhancer: { label: "Data enhancer", desc: "Works under a data steward. Proposes fixes, uploads and exports for the steward to approve; cannot apply or approve." },
+  data_capturer: { label: "Data capturer", desc: "Works under a data enhancer. Captures and uploads records; cannot propose fixes, approve or export." },
   data_owner: { label: "Data owner / approver", desc: "Same access as Approver. Lands on the steward home." },
   sap_basis: { label: "SAP Basis / integration admin", desc: "Analyst access plus connecting systems, sync and field mapping. Lands on the basis home." },
   platform_admin: { label: "Platform admin", desc: "Same access as Admin, including platform updates." },

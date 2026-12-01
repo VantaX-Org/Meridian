@@ -2084,6 +2084,8 @@ export const en = {
   "Meridian {version}": "Meridian {version}",
   "Programme lead": "Programme lead",
   "Data steward": "Data steward",
+  "Data enhancer": "Data enhancer",
+  "Data capturer": "Data capturer",
   "SAP Basis": "SAP Basis",
   "Data owner": "Data owner",
   "Process analyst": "Process analyst",

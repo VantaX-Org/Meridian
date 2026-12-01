@@ -2085,6 +2085,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Meridian {version}": "Meridian {version}",
   "Programme lead": "Programmleitung",
   "Data steward": "Data Steward",
+  "Data enhancer": "Data Enhancer",
+  "Data capturer": "Datenerfasser",
   "SAP Basis": "SAP Basis",
   "Data owner": "Dateneigentümer",
   "Process analyst": "Prozessanalyst",
