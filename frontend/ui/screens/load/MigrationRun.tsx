@@ -55,7 +55,10 @@ export function MigrationRun({ id }: { id: string }) {
   const crumbs = useCrumbs();
   return (
     <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the run")}>
-      <PageHeader crumbs={crumbs("load", t("Run {run}", { run: id }), { label: t("Migration runs"), href: href("/load/runs") })} stepper={<Flow label={t("Migration run")} at={run?.readiness_verdict ? 3 : 2} steps={[t("Analyse"), t("Extract the target"), t("Review the gaps"), t("Decide")]} />} back={back}
+      <PageHeader crumbs={crumbs("load", t("Run {run}", { run: id }), { label: t("Migration runs"), href: href("/load/runs") })} stepper={<Flow label={t("Migration run")} at={run?.readiness_verdict ? 3 : 2} steps={[t("Analyse"), t("Extract the target"), t("Review the gaps"), t("Decide")]}
+        states={run?.status === "failed" ? { 1: "error" } : run?.readiness_verdict === "no-go" ? { 3: "blocked" } : undefined}
+        hints={run?.status === "failed" ? { 1: run.error_detail ? t("Failed: {why}. Extract the target again.", { why: run.error_detail }) : t("The extract failed. Extract the target again.") }
+          : run?.readiness_verdict === "no-go" ? { 3: t("{n} records blocked. Draft a fix batch, then run again.", { n: formatInt(run.records_blocked ?? 0) }) } : undefined} />} back={back}
         title={t("Run {run}", { run: id })}
         context={run ? `${modeLabel(run.mode)}, ${run.modules.map(humanize).join(", ")}` : ""}
         actions={<>

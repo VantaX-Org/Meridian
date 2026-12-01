@@ -16189,4 +16189,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Most failing": "失敗が多い順",
   "Emptiest first": "空欄が多い順",
   "Most distinct values": "異なる値が多い順",
+  "Failed: {why}. Extract the target again.": "失敗: {why}。ターゲットを再度抽出してください。",
+  "The extract failed. Extract the target again.": "抽出に失敗しました。ターゲットを再度抽出してください。",
+  "{n} records blocked. Draft a fix batch, then run again.": "{n} 件のレコードがブロックされています。修正バッチを作成して再実行してください。",
+  "{n} checks failed. Fix the file in Excel and upload it again.": "{n} 件のチェックが失敗しました。Excel でファイルを修正して再度アップロードしてください。",
 };

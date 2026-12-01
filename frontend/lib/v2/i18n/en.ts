@@ -16188,6 +16188,10 @@ export const en = {
   "Most failing": "Most failing",
   "Emptiest first": "Emptiest first",
   "Most distinct values": "Most distinct values",
+  "Failed: {why}. Extract the target again.": "Failed: {why}. Extract the target again.",
+  "The extract failed. Extract the target again.": "The extract failed. Extract the target again.",
+  "{n} records blocked. Draft a fix batch, then run again.": "{n} records blocked. Draft a fix batch, then run again.",
+  "{n} checks failed. Fix the file in Excel and upload it again.": "{n} checks failed. Fix the file in Excel and upload it again.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

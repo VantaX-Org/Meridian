@@ -46,6 +46,8 @@ describe("Clean board in fixture mode", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Continue to review" }, { timeout: 5000 }));
     expect(await screen.findByRole("button", { name: "Apply to PROD" }, { timeout: 5000 })).toBeTruthy();
     expect(await screen.findByText("This will write to PROD.", {}, { timeout: 5000 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Apply to PROD" }));
+    expect(await screen.findByText(/rows applied\. Rescoring\./, {}, { timeout: 5000 })).toBeTruthy();
   });
 
 });

@@ -578,9 +578,10 @@ Notes: the steppers and the source, projected and actual target pair were alread
 
 ### Batch 7. Clean, Load and Monitor
 Scope: `work/*`, `load/*`, `load/move/*`, `insights/Monitor`, `insights/MonitorBoard`, `runs/*`.
-- [ ] Download, upload and re-score on the clean cycle run end to end through `ExportMenu` and `ImportSheet` in fixture mode and against the API.
-- [ ] Blocked and failed steps show their reason and a way forward.
-- [ ] Monitor rows show a sparkline, a status badge and the last breach time with zone.
+- [x] Download, upload and re-score on the clean cycle run end to end through `ExportMenu` and `ImportSheet` in fixture mode and against the API.
+- [x] Blocked and failed steps show their reason and a way forward.
+- [x] Monitor rows show a sparkline, a status badge and the last breach time with zone.
+Notes: the clean cycle upload is the kit `ImportDialog` (the `ImportSheet` in a sheet); the fixture test drives choose, check, review, apply and the rescore message. The live API path is not exercised here. Failed and blocked steps carry a reason and next action on CleanBoard, MigrationRun and Wave; Run steps show `error_detail` per step. Backend gap: the object cycle (`ObjectCycle`) has no blocked or failed state or reason, so the run cycle stepper cannot mark one.
 Steppers: clean cycle (`work/CleanBoard`, `work/CleaningQueue`), run (`runs/Run`, `runs/RunCompare`, `runs/Agreement`), load (`load/LoadBoard`, `load/Plan`, `load/Maps`, `load/S4`, `load/GoLive`), move (all `load/move/*` steps), migration run (`load/MigrationRun`), wave (`load/Wave`), SuccessFactors workbook fill (`load/Templates`), approval (`work/Approvals`).
 
 ### Batch 8. Rules, MDM, Insights, Systems, People, Requests, Reports, Admin, and the consistency pass

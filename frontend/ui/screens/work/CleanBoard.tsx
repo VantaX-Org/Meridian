@@ -144,7 +144,8 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         </>}
         stepper={<Stepper label={t("Clean cycle steps")} current={step} steps={[
           { id: "pull", label: t("Pull") }, { id: "excel", label: t("Clean in Excel") },
-          { id: "upload", label: t("Upload"), state: chk?.verdict === "fail" ? "error" : undefined }, { id: "dqs", label: t("New DQS") },
+          { id: "upload", label: t("Upload"), state: chk?.verdict === "fail" ? "error" : undefined,
+            hint: chk?.verdict === "fail" ? t("{n} checks failed. Fix the file in Excel and upload it again.", { n: chk.checks.filter((c) => c.status === "fail").length }) : undefined }, { id: "dqs", label: t("New DQS") },
         ]} />} />
 
       {switcher}

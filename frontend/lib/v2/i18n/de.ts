@@ -16189,4 +16189,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Most failing": "Meiste Fehler",
   "Emptiest first": "Leerste zuerst",
   "Most distinct values": "Meiste unterschiedliche Werte",
+  "Failed: {why}. Extract the target again.": "Fehlgeschlagen: {why}. Ziel erneut extrahieren.",
+  "The extract failed. Extract the target again.": "Die Extraktion ist fehlgeschlagen. Ziel erneut extrahieren.",
+  "{n} records blocked. Draft a fix batch, then run again.": "{n} Datensätze blockiert. Korrekturpaket entwerfen und erneut ausführen.",
+  "{n} checks failed. Fix the file in Excel and upload it again.": "{n} Prüfungen fehlgeschlagen. Datei in Excel korrigieren und erneut hochladen.",
 };
