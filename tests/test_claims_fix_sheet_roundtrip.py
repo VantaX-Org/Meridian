@@ -222,7 +222,7 @@ def test_smart_round_trip_counts_applied_skipped_rejected(applied):
         "MARA_002": {"New value": "999"},   # not one of the listed material groups
         "MARA_003": {"Decision": "fix"},    # no longer fails in the run
     }))
-    assert out["counts"] == {"applied": 1, "skipped": 1, "rejected": 1}
+    assert out["counts"] == {"applied": 1, "skipped": 1, "rejected": 1, "warned": 0}
     assert [i.check_id for i in applied] == ["MARA_001"]
     assert out["rejected"][0].startswith("Fix list row 3: '999' is not an allowed value")
     assert "does not fail" in out["skipped"][0]
@@ -230,9 +230,55 @@ def test_smart_round_trip_counts_applied_skipped_rejected(applied):
 
 def test_listed_and_suggested_values_are_accepted(applied):
     out = _run(_fill(_smart(), {"MARA_002": {"New value": "200"}, "MARA_001": {"Decision": "fix"}}))
-    assert out["counts"] == {"applied": 2, "skipped": 0, "rejected": 0}
+    assert out["counts"] == {"applied": 2, "skipped": 0, "rejected": 0, "warned": 0}
     out = _run(_fill(_smart(), {"MARA_002": {"New value": "100"}}))  # the suggestion itself
     assert out["counts"]["applied"] == 1
+
+
+class _ScopedRes(_Res):
+    def all(self) -> list[dict]:  # MARA_001 now reads its value list from the system's SAP options
+        return [{**r, "scope": "sys-1" if r["check_id"] == "MARA_001" else None} for r in super().all()]
+
+
+class _ScopedDB(_DB):
+    async def execute(self, *a: Any, **k: Any) -> _Res:
+        return _ScopedRes()
+
+
+TYPES = [{"value": "FERT", "label": "Finished"}, {"value": "ROH", "label": "Raw"}]
+
+
+@pytest.mark.parametrize("source", ["domain", "live"])
+def test_value_outside_an_authoritative_sap_list_is_rejected(applied, monkeypatch, source):
+    async def opts(*_a: Any, with_source: bool = False, **_k: Any):
+        return (TYPES, source) if with_source else TYPES
+
+    monkeypatch.setattr(work, "_sap_options", opts)
+    out = _run(_fill(_smart(), {"MARA_001": {"New value": "ZFRT"}}), _ScopedDB())
+    assert out["counts"] == {"applied": 0, "skipped": 0, "rejected": 1, "warned": 0}
+    assert out["warnings"] == [] and "is not an allowed value" in out["rejected"][0]
+
+
+def test_value_outside_only_the_sap_baseline_is_applied_with_a_warning(applied, monkeypatch):
+    async def opts(*_a: Any, with_source: bool = False, **_k: Any):
+        return (TYPES, "baseline") if with_source else TYPES
+
+    monkeypatch.setattr(work, "_sap_options", opts)
+    out = _run(_fill(_smart(), {"MARA_001": {"New value": "ZFRT"}, "MARA_002": {"New value": "999"}}), _ScopedDB())
+    # the baseline is SAP standard, not the target system: a customer type like ZFRT may exist there
+    assert out["counts"] == {"applied": 1, "skipped": 0, "rejected": 1, "warned": 1}
+    assert [i.check_id for i in applied] == ["MARA_001"] and applied[0].value == "ZFRT"
+    field = fix_sheet.field_label("MARA.MTART") or "MARA.MTART"
+    assert out["warnings"][0].endswith(f"Not in the standard SAP list for {field}; check it exists in the target system")
+    assert "999" in out["rejected"][0]  # the rule's own list still refuses
+
+
+def test_value_check_verdicts():
+    assert fix_sheet.value_check("X", None, None) == "ok"  # no list known
+    assert fix_sheet.value_check("FERT", TYPES, None, authoritative=False) == "ok"
+    assert fix_sheet.value_check("ZFRT", TYPES, "ZFRT") == "ok"  # the suggestion
+    assert fix_sheet.value_check("ZFRT", TYPES, None) == "reject"
+    assert fix_sheet.value_check("ZFRT", TYPES, None, authoritative=False) == "warn"
 
 
 def test_edited_key_is_rejected_by_its_row_check(applied):
@@ -241,7 +287,7 @@ def test_edited_key_is_rejected_by_its_row_check(applied):
         ws.cell(2, _header(ws)["Record"]).value = "MATNR=000000000000000009"
         ws.cell(2, _header(ws)["New value"]).value = "FERT"
     out = _run(_edit(_smart(), tamper))
-    assert out["counts"] == {"applied": 0, "skipped": 0, "rejected": 1} and not applied
+    assert out["counts"] == {"applied": 0, "skipped": 0, "rejected": 1, "warned": 0} and not applied
     assert "grey key columns" in out["rejected"][0]
 
 

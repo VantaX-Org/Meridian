@@ -30,7 +30,7 @@ from api.services.branded_xlsx import (
 )
 from api.routes import sync_trigger
 from api.routes.sync_trigger import module_label
-from api.services.rbac import require_permission, scope_from_path
+from api.services.rbac import Scope, export_scopes, require_permission, scope_from_path, scopes_cover
 from api.services.scoring import (DEFAULT_THRESHOLDS, critical_over_tolerance, effective_weights,
                                   scoring_config, tier)
 from api.services.version_status import FINISHED
@@ -549,13 +549,20 @@ _OBJECTS_EXPORT_COLUMNS = [
 ]
 
 
-@router.get("/export", dependencies=[Depends(require_permission("export", scope=scope_from_path))])
+@router.get("/export")
 async def export_objects(run: str = Query(..., alias="run"),
                          format: str = Query("xlsx", pattern="^(csv|xlsx)$"),
-                         db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
-    """Every object (module) summary for one run, as CSV or XLSX — same rows as GET /objects."""
+                         db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
+                         scopes: list[Scope] = Depends(export_scopes)):
+    """Every object (module) summary for one run, as CSV or XLSX — same rows as GET /objects.
+    A caller who may export only some objects gets only their rows (none covered: an empty export)."""
     body = await list_objects(run=run, sort="module", db=db, tenant=tenant)
     rows = body["objects"]
+    if Scope() not in scopes and rows:
+        sys_id = (await db.execute(text(
+            "SELECT metadata->>'system_id' FROM analysis_versions WHERE id = CAST(:v AS uuid) AND tenant_id = :t"),
+            {"v": body["run_id"], "t": str(tenant.id)})).scalar()
+        rows = [r for r in rows if scopes_cover(scopes, sys_id, r.get("module"))]
     if format == "csv":
         return csv_response(rows, _OBJECTS_EXPORT_COLUMNS, "objects", body["run_id"])
     data = build_workbook(

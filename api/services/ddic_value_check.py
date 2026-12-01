@@ -197,6 +197,20 @@ def field_options(dictionary: Dictionary, qualified: str, live: Values, baseline
     return [{"value": k, "label": v} for k, v in sorted(values.items())] if values else None
 
 
+def options_source(dictionary: Dictionary, qualified: str, live: Values, baseline: Values) -> Optional[str]:
+    """Where field_options reads its list: 'domain' (fixed values), 'live' (the system's check table), 'baseline'
+    (the SAP-standard fallback, not proof the target system has the value) or None when there is no list."""
+    f = dictionary.resolve(qualified) if qualified else None
+    if f is None:
+        return None
+    if f.fixed_values:
+        return "domain"
+    ref = f.check_ref
+    if ref and live.get(ref):
+        return "live"
+    return "baseline" if ref and baseline.get(ref) else None
+
+
 if __name__ == "__main__":
     from sap.ddic import get_dictionary
     d, base = get_dictionary("ecc6"), baseline_values("ecc")
@@ -214,4 +228,7 @@ if __name__ == "__main__":
     assert field_options(d, "MARA.MTART", {"T134.MTART": {"ZFRT": "Own"}}, base) == [{"value": "ZFRT", "label": "Own"}]
     assert {o["value"] for o in field_options(d, "MARA.XCHPF", {}, {})} >= {"X"}
     assert field_options(d, "MARA.NOPE", {}, base) is None
+    assert options_source(d, "MARA.MTART", {}, base) == "baseline"
+    assert options_source(d, "MARA.MTART", {"T134.MTART": {"ZFRT": "Own"}}, base) == "live"
+    assert options_source(d, "MARA.XCHPF", {}, {}) == "domain"
     print("ok")

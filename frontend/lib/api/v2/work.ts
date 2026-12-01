@@ -216,7 +216,9 @@ export interface ImportResult {
   skipped: string[];
   /** Rows refused with their reason: a changed grey id, or a New value the rule or SAP does not list. */
   rejected?: string[];
-  counts?: { applied: number; skipped: number; rejected: number };
+  /** Rows applied whose New value is outside only the SAP-standard list: check it exists in the target system. */
+  warnings?: string[];
+  counts?: { applied: number; skipped: number; rejected: number; warned?: number };
   draft_batch_id?: string | null;
   action_id?: string | null;
 }

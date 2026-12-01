@@ -14,6 +14,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import openpyxl
 
+from api.services.rbac import Scope
+
 import api.routes.runs as runs_module
 from api.routes.runs import export_run_steps, export_runs, router
 
@@ -47,7 +49,7 @@ def test_export_runs_builds_real_workbook() -> None:
     original = runs_module.list_versions
     runs_module.list_versions = fake_list_versions
     try:
-        response = asyncio.run(export_runs(limit=100, db=db, tenant=tenant))
+        response = asyncio.run(export_runs(limit=100, db=db, tenant=tenant, scopes=[Scope()]))
     finally:
         runs_module.list_versions = original
 
@@ -97,7 +99,7 @@ def test_export_runs_passes_status_and_notes_the_filtered_total() -> None:
     original = runs_module.list_versions
     runs_module.list_versions = fake_list_versions
     try:
-        response = asyncio.run(export_runs(limit=1, status="failed", format="csv", db=db, tenant=tenant))
+        response = asyncio.run(export_runs(limit=1, status="failed", format="csv", db=db, tenant=tenant, scopes=[Scope()]))
     finally:
         runs_module.list_versions = original
     assert seen["status"] == "failed" and seen["limit"] == 1

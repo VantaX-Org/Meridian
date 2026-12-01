@@ -374,8 +374,10 @@ def read_stamp(key: bytes, wb) -> tuple[Optional[dict], Optional[str]]:
         return None, "The sheet's Meridian stamp could not be read."
 
 
-def value_allowed(value: str, allowed: Optional[list[dict]], suggested: Optional[str]) -> bool:
-    """A typed New value is one the rule or SAP lists, or the suggestion; any value when no list is known."""
-    if not allowed or (suggested not in (None, "") and value == str(suggested)):
-        return True
-    return value in {str(a["value"]) for a in allowed}
+def value_check(value: str, allowed: Optional[list[dict]], suggested: Optional[str], authoritative: bool = True) -> str:
+    """'ok', 'warn' or 'reject' for a typed New value. The suggestion, and any value when no list is known, is ok.
+    Outside the list: 'reject' when the list is authoritative (the rule's own list, the field's domain, or the live
+    system's check table), 'warn' when it is only the SAP-standard baseline, which the target system may extend."""
+    if not allowed or (suggested not in (None, "") and value == str(suggested)) or value in {str(a["value"]) for a in allowed}:
+        return "ok"
+    return "reject" if authoritative else "warn"

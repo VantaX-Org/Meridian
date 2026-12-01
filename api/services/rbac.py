@@ -581,6 +581,55 @@ async def require_scope(request: Request, db: AsyncSession, tenant: Tenant, acti
                                                      "request_access": True})
 
 
+async def export_scopes(
+    request: Request,
+    tenant: Tenant = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+) -> list[Scope]:
+    """Dependency for cross-object exports: the scopes at which the caller holds `export`.
+
+    [Scope()] means tenant-wide (users.role or an unscoped grant), so the export is unchanged. A caller whose
+    export grants are all scoped gets those scopes, and the route filters its rows to them. A caller who holds
+    export nowhere keeps the 403. Dev header, view-as and auth-off resolve tenant-wide, as require_scope does."""
+    request.state.tenant_id = tenant.id
+    role = await _get_user_role(tenant, db, request)
+    uid = getattr(request.state, "local_user_id", None)
+    if dev_role_override(request) is not None or viewing_as(request) or not uid:
+        scopes = [Scope()] if has_permission(role, "export") else []
+    else:
+        scopes = [s for r, s in await user_grants(db, tenant.id, uid, role)
+                  if "export" in await actions_for(r, tenant.id, db)]
+    if not scopes:
+        raise HTTPException(status_code=403, detail={"detail": "forbidden", "resource": None, "action": "export",
+                                                     "request_access": True})
+    return [Scope()] if Scope() in scopes else scopes
+
+
+def scopes_cover(scopes: list[Scope], system_id: object, module: object) -> bool:
+    """True when any scope covers this (system, module). Compares as text, so a uuid or a str system id both work."""
+    sys_s = str(system_id) if system_id else None
+    mod_s = str(module) if module else None
+    return any((s.system_id is None or str(s.system_id) == sys_s) and (s.module is None or s.module == mod_s)
+               for s in scopes)
+
+
+def scopes_where(scopes: list[Scope], system_col: str, module_col: str, params: dict) -> str | None:
+    """SQL predicate limiting rows to `scopes` (None when tenant-wide). Binds land in `params`; no scope -> FALSE."""
+    if Scope() in scopes:
+        return None
+    ors = []
+    for i, s in enumerate(scopes):
+        conds = []
+        if s.system_id is not None:
+            params[f"xs_sys_{i}"] = str(s.system_id)
+            conds.append(f"{system_col} = :xs_sys_{i}")
+        if s.module is not None:
+            params[f"xs_mod_{i}"] = s.module
+            conds.append(f"{module_col} = :xs_mod_{i}")
+        ors.append("(" + " AND ".join(conds) + ")")
+    return "(" + " OR ".join(ors) + ")" if ors else "FALSE"
+
+
 def require_permission(
     action: str,
     *,

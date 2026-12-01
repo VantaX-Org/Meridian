@@ -36,8 +36,8 @@ from api.services.worklist import CLEANING_VALUE_MATCH
 from api.services.current_state import current_pairs, pairs_clause, run_ids
 from api.services import cost_model_meta
 from api.services.rbac import (Scope, _grants_allow, actions_for, current_user_id, current_user_label,
-                               dev_role_override, grants_for, has_permission, require_permission,
-                               scope_from_path)
+                               dev_role_override, export_scopes, grants_for, has_permission,
+                               require_permission, scope_from_path, scopes_where)
 from api.services.record_issues import scope_of
 from api.services.run_context import latest_run
 from api.middleware.licence import licensed_module
@@ -865,9 +865,18 @@ async def _suggestions(db: AsyncSession, tenant: Tenant, rows, extra: dict) -> d
     return out
 
 
-async def _sap_options(db: AsyncSession, tenant: Tenant, check, module: str, ctx: dict) -> Optional[list[dict]]:
+async def _sap_options(db: AsyncSession, tenant: Tenant, check, module: str, ctx: dict, with_source: bool = False):
     """When the rule lists no values: the values SAP accepts for the failing field (its domain's fixed values, else its
-    check table from the system's live snapshot, else the SAP baseline), read once per scope. None when unknown."""
+    check table from the system's live snapshot, else the SAP baseline), read once per scope. None when unknown.
+    ``with_source`` returns (values, source) with source as ddic_value_check.options_source gives it."""
+    if with_source:
+        values = await _sap_options(db, tenant, check, module, ctx)
+        if values is None:
+            return None, None
+        from api.routes.cleaning import resolve_field
+        from api.services import ddic_value_check as dvc
+        d, live, base = ctx[check["scope"]]
+        return values, dvc.options_source(d, resolve_field(check["field"], check["field"], check["check_id"], module), live, base)
     from api.routes.cleaning import resolve_field
     from api.services import ddic_value_check as dvc
     from sap.ddic import dictionary_for_system
@@ -1809,7 +1818,7 @@ async def export_sheet(
     scope: WorkScope = _SCOPE,
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
-    _perm: str = Depends(require_permission("export")),
+    export_to: list[Scope] = Depends(export_scopes),
 ):
     """The filtered work list (one run, or ``scope=current``) as a fix sheet: one row per record and failing check, with its current and
     suggested value and blank New value / Decision / Reason columns to fill in and import back. Takes the filters and
@@ -1825,6 +1834,8 @@ async def export_sheet(
     wclauses, wp, _wave = await _wave_filter(db, tenant, wave, verdict)
     where += wclauses
     p.update(wp)
+    if xw := scopes_where(export_to, "w.scope", "w.module", p):  # a scoped caller exports only its objects
+        where.append(xw)
     await _since(db, tenant, sel, since, module, where, p)
     check_filter = "AND fr.check_id = :c" if check_id else ""
     rows = (await db.execute(text(f"""
@@ -1893,7 +1904,7 @@ async def export_exceptions(
     scope: WorkScope = _SCOPE,
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
-    _perm: str = Depends(require_permission("export")),
+    export_to: list[Scope] = Depends(export_scopes),
 ):
     """Every record signed off as not an issue or an accepted risk under the filter of /work/records (status
     not_an_issue), not the page on screen: one row per record and rule with the decision, the reason, who signed it
@@ -1910,6 +1921,8 @@ async def export_exceptions(
     wclauses, wp, _wave = await _wave_filter(db, tenant, wave, verdict)
     where += wclauses
     p.update(wp)
+    if xw := scopes_where(export_to, "w.scope", "w.module", p):  # a scoped caller exports only its objects
+        where.append(xw)
     records = int((await db.execute(text(f"SELECT count(*) FROM work_records w WHERE {' AND '.join(where)}"), p)).scalar()
                   or 0)
     rows = [dict(r) for r in (await db.execute(text(_EXCEPTIONS_SQL.format(where=" AND ".join(where))),
@@ -2186,7 +2199,7 @@ async def export_per_object(
     scope: WorkScope = _SCOPE,
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
-    _perm: str = Depends(require_permission("export")),
+    export_to: list[Scope] = Depends(export_scopes),
 ):
     """One workbook, a sheet per object: the records to fix and what each is worth.
 
@@ -2209,6 +2222,8 @@ async def export_per_object(
     wclauses, wp, _wave = await _wave_filter(db, tenant, wave, verdict)
     where += wclauses
     p.update(wp)
+    if xw := scopes_where(export_to, "w.scope", "w.module", p):  # a scoped caller exports only its objects
+        where.append(xw)
     await _since(db, tenant, sel, since, None, where, p)
     check_filter = "AND fr.check_id = :c" if check_id else ""
     rows = (await db.execute(text(f"""
@@ -2285,7 +2300,8 @@ async def import_sheet(
 
     A sheet carrying Meridian's stamp (api.services.fix_sheet.stamp) must come from this tenant, from the run each
     object is read from now, with its import columns in place and every row's grey ids unchanged; a typed New value
-    must be one the rule or SAP lists. ``counts`` gives applied, skipped and rejected rows, each with its reason."""
+    must be one the rule, the field's domain or the live system lists. A value outside only the SAP-standard baseline
+    list is applied with a warning. ``counts`` gives applied, skipped, rejected and warned rows, each with its reason."""
     import io
 
     from openpyxl import load_workbook
@@ -2329,7 +2345,7 @@ async def import_sheet(
             status_code=422,
             detail=f"No sheet has the fix-sheet columns: export one from Meridian first "
                    f"(expected headers incl. {', '.join(sorted(required))}).")
-    items, skipped, rejected, label = [], [], [], {}
+    items, skipped, rejected, warnings, label = [], [], [], [], {}
     runs = (meta or {}).get("runs") or {}
     for sheet_name, it, col in sheets:
         for n, row in enumerate(it, start=2):
@@ -2356,8 +2372,8 @@ async def import_sheet(
 
     def result(updated: int = 0, rows_n: int = 0, draft: Optional[str] = None) -> dict:
         return {"updated": updated, "draft_batch_id": draft, "rows": rows_n, "skipped": skipped[:50],
-                "rejected": rejected[:50],
-                "counts": {"applied": rows_n, "skipped": len(skipped), "rejected": len(rejected)}}
+                "rejected": rejected[:50], "warnings": warnings[:50],
+                "counts": {"applied": rows_n, "skipped": len(skipped), "rejected": len(rejected), "warned": len(warnings)}}
 
     if not items:
         return result()
@@ -2408,12 +2424,17 @@ async def import_sheet(
                     continue
                 if i.action == "edit":
                     allowed = _allowed_values(found["valid_values"], found["rule_module"], found["check_id"], limit=None)
+                    source = "rule"
                     if not allowed and found["field"] and found["scope"]:
-                        allowed = await _sap_options(db, tenant, dict(found), i.module, sap_ctx)
-                    if not fs.value_allowed(str(i.value), allowed, found["suggested_value"]):
-                        rejected.append(f"{label[id(i)]}: '{i.value}' is not an allowed value for "
-                                        f"{fs.field_label(found['field']) or found['field']}")
+                        allowed, source = await _sap_options(db, tenant, dict(found), i.module, sap_ctx, with_source=True)
+                    field = fs.field_label(found["field"]) or found["field"]
+                    verdict = fs.value_check(str(i.value), allowed, found["suggested_value"], source != "baseline")
+                    if verdict == "reject":
+                        rejected.append(f"{label[id(i)]}: '{i.value}' is not an allowed value for {field}")
                         continue
+                    if verdict == "warn":
+                        warnings.append(f"{label[id(i)]}: '{i.value}'. Not in the standard SAP list for {field}; "
+                                        "check it exists in the target system")
                 kept.append(i)
             if not kept:
                 continue
