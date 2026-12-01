@@ -14038,6 +14038,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "{n} rules have records waiting. Start with {rule}.": "Bei {n} Regeln warten Datensätze. Beginnen Sie mit {rule}.",
   "Saved {file}.": "{file} gespeichert.",
   "{n} rows updated, {s} skipped.": "{n} Zeilen aktualisiert, {s} übersprungen.",
+  "{r} rows rejected: {why}": "{r} Zeilen abgelehnt: {why}",
+  "{w} values are not in the standard SAP list; check they exist in the target system: {which}": "{w} Werte stehen nicht in der SAP-Standardliste; prüfen Sie, ob sie im Zielsystem existieren: {which}",
   "Name this view": "Ansicht benennen",
   "View saved.": "Ansicht gespeichert.",
   "Export workbook": "Arbeitsmappe exportieren",

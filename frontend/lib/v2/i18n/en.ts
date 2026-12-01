@@ -14037,6 +14037,8 @@ export const en = {
   "{n} rules have records waiting. Start with {rule}.": "{n} rules have records waiting. Start with {rule}.",
   "Saved {file}.": "Saved {file}.",
   "{n} rows updated, {s} skipped.": "{n} rows updated, {s} skipped.",
+  "{r} rows rejected: {why}": "{r} rows rejected: {why}",
+  "{w} values are not in the standard SAP list; check they exist in the target system: {which}": "{w} values are not in the standard SAP list; check they exist in the target system: {which}",
   "Name this view": "Name this view",
   "View saved.": "View saved.",
   "Export workbook": "Export workbook",

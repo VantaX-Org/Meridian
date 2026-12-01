@@ -14038,6 +14038,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "{n} rules have records waiting. Start with {rule}.": "{n} 件のルールでレコードが待機しています。{rule} から始めてください。",
   "Saved {file}.": "{file} を保存しました。",
   "{n} rows updated, {s} skipped.": "{n} 行を更新、{s} 行をスキップしました。",
+  "{r} rows rejected: {why}": "{r} 行を却下しました: {why}",
+  "{w} values are not in the standard SAP list; check they exist in the target system: {which}": "{w} 件の値が SAP 標準リストにありません。対象システムに存在するか確認してください: {which}",
   "Name this view": "このビューに名前を付ける",
   "View saved.": "ビューを保存しました。",
   "Export workbook": "ワークブックをエクスポート",
