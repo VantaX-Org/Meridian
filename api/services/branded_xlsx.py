@@ -309,7 +309,7 @@ def _apply_rules(ws: Worksheet, spec: SheetSpec, last_row: int) -> None:
                 ws.conditional_formatting.add(rng, CellIsRule(
                     operator="equal", formula=[f'"{word}"'], font=Font(color=ink),
                     fill=PatternFill(fill_type="solid", start_color=fill, end_color=fill)))
-        elif rule.kind == "changed":
+        elif rule.kind == "changed" and rule.against:
             ref = get_column_letter(index[rule.against])
             ws.conditional_formatting.add(rng, FormulaRule(
                 formula=[f'AND({letter}2<>"",{letter}2<>${ref}2)'], font=Font(bold=True, color=_INK),

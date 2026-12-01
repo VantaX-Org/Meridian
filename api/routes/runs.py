@@ -29,7 +29,8 @@ def run_covered(scopes: list[Scope], metadata: Optional[dict], dqs_summary: Opti
     if Scope() in scopes:
         return True
     md = metadata or {}
-    mods = md.get("modules") if isinstance(md.get("modules"), list) else []
+    raw = md.get("modules")
+    mods: list = raw if isinstance(raw, list) else []
     if not mods and isinstance(dqs_summary, dict):
         mods = list(dqs_summary)
     return any(scopes_cover(scopes, md.get("system_id"), m) for m in mods)

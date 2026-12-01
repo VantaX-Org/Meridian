@@ -223,7 +223,7 @@ async def test_fix_sheet_round_trip_mass_edit_and_approval(run, client_for, monk
         header = [c.value for c in ws[1]]
         rows = {(r[header.index("Record")].value, r[header.index("Check")].value): r for r in ws.iter_rows(min_row=2)}
         assert set(rows) == {("MATNR=1", "MM001"), ("MATNR=2", "MM001"), ("MATNR=2", "MM002")}
-        assert rows[("MATNR=1", "MM001")][header.index("Suggested value")].value == "EA"
+        assert rows[("MATNR=1", "MM001")][header.index("Suggested value")].value.split(" (", 1)[0] == "EA"  # the export shows the meaning beside the code
         assert rows[("MATNR=2", "MM002")][header.index("Suggested value")].value == "FERT"
         rows[("MATNR=2", "MM001")][header.index("New value")].value = "KG"
         rows[("MATNR=1", "MM001")][header.index("Decision")].value = "Not an issue"  # no reason: skipped

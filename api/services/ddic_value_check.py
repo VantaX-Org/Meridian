@@ -224,9 +224,9 @@ if __name__ == "__main__":
     assert check_value(d, "MARA.BRGEW", "1.2345", {}, {})["verdict"] == "reject"
     assert check_value(d, "LFA1.LIFNR", "1234", {}, {})["stored"] == "0000001234"
     assert check_value(d, "MARA.NOPE", "1", {}, {})["verdict"] == "unknown"
-    assert any(o["value"] == "FERT" for o in field_options(d, "MARA.MTART", {}, base))
+    assert any(o["value"] == "FERT" for o in field_options(d, "MARA.MTART", {}, base) or [])
     assert field_options(d, "MARA.MTART", {"T134.MTART": {"ZFRT": "Own"}}, base) == [{"value": "ZFRT", "label": "Own"}]
-    assert {o["value"] for o in field_options(d, "MARA.XCHPF", {}, {})} >= {"X"}
+    assert {o["value"] for o in field_options(d, "MARA.XCHPF", {}, {}) or []} >= {"X"}
     assert field_options(d, "MARA.NOPE", {}, base) is None
     assert options_source(d, "MARA.MTART", {}, base) == "baseline"
     assert options_source(d, "MARA.MTART", {"T134.MTART": {"ZFRT": "Own"}}, base) == "live"
