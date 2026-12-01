@@ -276,6 +276,8 @@ async def cancel_job(job_id: str, request: Request, tenant: Tenant = Depends(get
     saved = jobs.mark_cancelled(str(tenant.id), job_id, by=current_user_id(request), by_label=current_user_label())
     if saved is None:
         raise HTTPException(503, "The job registry is not reachable")
+    if saved.get("status") != jobs.CANCELLED:
+        raise HTTPException(409, "This job has already finished")
     await db.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant.id)})
     version_id = job.get("version_id")
     if job.get("kind") in ("analysis", "upload", "extraction") and _as_uuid(version_id):
