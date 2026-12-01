@@ -1,6 +1,7 @@
 import type { SheetDef } from "./kit/SheetHost";
 import { t } from "@/lib/v2/i18n";
 import { renderBalance, renderDelegations, renderInvite, renderPerson } from "./screens/people/sheets";
+import { renderTeamAccess } from "./screens/people/TeamAccess";
 import { createElement } from "react";
 import { GoldenSheet } from "./screens/mdm/GoldenSheet";
 import { TermSheet } from "./screens/mdm/catalogue/TermSheet";
@@ -16,6 +17,7 @@ export const SHEETS: Record<string, SheetDef> = {
   invite: { get label() { return t("Invite a person"); }, render: renderInvite },
   balance: { get label() { return t("Balance the work"); }, render: renderBalance },
   delegations: { get label() { return t("Delegations"); }, render: renderDelegations },
+  "team-roles": { get label() { return t("Team roles"); }, render: renderTeamAccess },
   // batch 7a
   golden: { label: t("Golden record"), render: (id) => createElement(GoldenSheet, { id: String(id) }) },
   // batch 7b

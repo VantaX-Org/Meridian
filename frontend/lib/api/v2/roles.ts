@@ -93,6 +93,34 @@ export const createDelegation = (body: { to_user_id: string; starts_on: string; 
   v2Send<Delegation>("POST", "/delegations", body);
 export const revokeDelegation = (id: string) => v2Send<void>("DELETE", `/delegations/${encodeURIComponent(id)}`);
 
+// ── my team: steward > enhancer > capturer, per object ───────────────────────
+
+export type TeamRole = "data_enhancer" | "data_capturer";
+/** One enhancer or capturer grant on an object the caller may delegate on (GET /team). */
+export interface TeamMember {
+  grant_id: string;
+  user_id: string;
+  email: string | null;
+  name: string | null;
+  role_key: TeamRole;
+  system_id: string | null;
+  module: string;
+  granted_by: string | null;
+  expires_at: string | null;
+}
+/** Where the caller may delegate: module null means every object. Empty scopes means no My team. */
+export interface TeamOptions {
+  scopes: { system_id: string | null; module: string | null; roles: TeamRole[] }[];
+  people: { id: string; name: string | null; email: string }[];
+}
+export interface TeamGrant { id: string; role_key: string; system_id: string | null; module: string | null; user_id: string; granted_by: string | null; created_at: string; expires_at: string | null }
+export const getTeam = () => v2Get<TeamMember[]>("/team");
+export const getTeamOptions = () => v2Get<TeamOptions>("/team/options");
+export const addTeamGrant = (body: { user_id: string; role_key: TeamRole; module: string; system_id?: string | null; expires_at?: string | null }) =>
+  v2Send<TeamGrant>("POST", "/team/grants", body);
+export const removeTeamGrant = (grantId: string) =>
+  v2Send<{ id: string; status: string }>("DELETE", `/team/grants/${encodeURIComponent(grantId)}`);
+
 // ── escalation chain ─────────────────────────────────────────────────────────
 
 export interface EscalationStep {

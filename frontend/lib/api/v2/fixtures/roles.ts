@@ -1,6 +1,6 @@
 import type {
   ActivityEntry, ApplyPlan, ApplyRow, AssignmentTemplate, BalanceMove, BalancePlan, BulkResult, BundleDiff, Comment, Contract, ContractDetail, Delegation, DryRun, EscalationStep, Gap, RelatedOut,
-  ShareLink, SliceKind, Subscription, TemplateOut, WatchEvent, WatchState, WaveGate,
+  ShareLink, SliceKind, Subscription, TeamMember, TeamOptions, TemplateOut, WatchEvent, WatchState, WaveGate,
 } from "../roles";
 import landscapeJson from "./landscape.json";
 import stewardJson from "./stewardship.json";
@@ -54,6 +54,7 @@ interface State {
   subs: Record<string, boolean>;
   mentions: number;
   delegations: Delegation[];
+  team: TeamMember[];
   chain: EscalationStep[];
   contracts: Contract[];
   versions: Record<string, ContractDetail["versions"]>;
@@ -80,6 +81,11 @@ function build(): State {
     subs: {},
     mentions: 2,
     delegations: [{ id: "dl-1", from_user_id: "u-tm", to_user_id: ME, from_name: "T. Mokoena", to_name: "Demo user", starts_on: "2026-10-19", ends_on: "2026-10-30", reason: "Annual leave", state: "active" }],
+    team: [
+      { grant_id: "tg-1", user_id: "u-an", email: "a.naidoo@demo.example", name: "A. Naidoo", role_key: "data_enhancer", system_id: null, module: "material_master", granted_by: ME, expires_at: null },
+      { grant_id: "tg-2", user_id: "u-pk", email: "p.khumalo@demo.example", name: "P. Khumalo", role_key: "data_capturer", system_id: null, module: "material_master", granted_by: "u-an", expires_at: null },
+      { grant_id: "tg-3", user_id: "u-sd", email: "s.dlamini@demo.example", name: "S. Dlamini", role_key: "data_capturer", system_id: null, module: "business_partner", granted_by: ME, expires_at: "2026-12-31T00:00:00Z" },
+    ],
     chain: [{ level: 1, after_minutes: 240, target: "team_lead", user_id: null, user_name: null }],
     contracts: [
       { id: "ct-1", tenant_id: "00000000-0000-4000-8000-0000000000a1", created_at: "2026-08-20T08:00:00Z", name: "Material master to S/4HANA", description: "What the migration load needs from Material master.", producer: "material_master", consumer: "S/4HANA migration", status: "active", version: 2, quality_contract: { module: "material_master", min_score: 85 }, freshness_contract: { max_age_days: 7 }, created_by: "u-rg", latest_compliant: false, last_checked: "2026-10-16T05:20:00Z" },
@@ -103,6 +109,12 @@ function build(): State {
     audit: [],
   };
 }
+
+/** The demo user stewards Material master and enhances Business partner, so the form offers both roles on one and capturer on the other. */
+const TEAM_SCOPES: TeamOptions["scopes"] = [
+  { system_id: null, module: "business_partner", roles: ["data_capturer"] },
+  { system_id: null, module: "material_master", roles: ["data_capturer", "data_enhancer"] },
+];
 
 let S: State | null = null;
 const st = (): State => (S ??= build());
@@ -263,6 +275,8 @@ export function rolesFixtureResponse(path: string, params: Params): unknown {
   }
   if (path === "/delegations/mine") return { away: s.delegations.filter((d) => d.from_user_id === ME && d.state !== "revoked"), covering: s.delegations.filter((d) => d.to_user_id === ME && d.state !== "revoked") };
   if (path === "/delegations") return { delegations: s.delegations };
+  if (path === "/team") return s.team;
+  if (path === "/team/options") return { scopes: TEAM_SCOPES, people: Object.entries(PEOPLE).filter(([id]) => id !== ME).map(([id, name]) => ({ id, name, email: `${Object.entries(HANDLES).find(([, u]) => u === id)?.[0]}@demo.example` })) } satisfies TeamOptions;
   if (path === "/triage/escalation-chain") return { steps: s.chain };
   if (path === "/contracts") return { contracts: s.contracts, total: s.contracts.length };
   const cd = /^\/contracts\/([^/]+)\/detail$/.exec(path);
@@ -332,6 +346,25 @@ export function rolesFixtureWrite(method: string, path: string, body: unknown, p
   if (method === "PUT" && path === "/me/subscriptions") {
     Object.assign(s.subs, b);
     return rolesFixtureResponse("/me/subscriptions", {});
+  }
+  if (method === "POST" && path === "/team/grants") {
+    const module = str(b.module);
+    const role = str(b.role_key) as TeamMember["role_key"];
+    if (!TEAM_SCOPES.some((t) => t.module === module && t.roles.includes(role))) throw new Refused(403, "You can only add people below you on objects you look after");
+    const uid = str(b.user_id);
+    if (s.team.some((m) => m.user_id === uid && m.module === module && m.role_key === role)) throw new Refused(409, "That person already holds this role on this object.");
+    const id = nextId("tg");
+    s.team.push({ grant_id: id, user_id: uid, email: null, name: PEOPLE[uid] ?? null, role_key: role, system_id: null, module, granted_by: ME, expires_at: null });
+    audit("grant.delegate");
+    return { id, role_key: role, system_id: null, module, user_id: uid, granted_by: ME, created_at: NOW, expires_at: null };
+  }
+  const tg = /^\/team\/grants\/([^/]+)$/.exec(path);
+  if (method === "DELETE" && tg) {
+    const id = decodeURIComponent(tg[1]);
+    if (!s.team.some((m) => m.grant_id === id)) throw new Refused(404, "Grant not found");
+    s.team = s.team.filter((m) => m.grant_id !== id);
+    audit("grant.undelegate");
+    return { id, status: "deleted" };
   }
   if (method === "POST" && path === "/delegations") {
     const to = str(b.to_user_id);

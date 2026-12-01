@@ -16194,6 +16194,17 @@ export const en = {
   "The extract failed. Extract the target again.": "The extract failed. Extract the target again.",
   "{n} records blocked. Draft a fix batch, then run again.": "{n} records blocked. Draft a fix batch, then run again.",
   "{n} checks failed. Fix the file in Excel and upload it again.": "{n} checks failed. Fix the file in Excel and upload it again.",
+  "Team roles": "Team roles",
+  "Added to your team": "Added to your team",
+  "Removed from your team": "Removed from your team",
+  "Stewards add enhancers and capturers, enhancers add capturers, only on the objects they look after.": "Stewards add enhancers and capturers, enhancers add capturers, only on the objects they look after.",
+  "Loading your team": "Loading your team",
+  "No objects to staff": "No objects to staff",
+  "You need a steward or enhancer role on an object to add people to it.": "You need a steward or enhancer role on an object to add people to it.",
+  "Add to team": "Add to team",
+  "Nobody on your team yet": "Nobody on your team yet",
+  "Add a person above to give them a role on one object.": "Add a person above to give them a role on one object.",
+  "until {d}": "until {d}",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

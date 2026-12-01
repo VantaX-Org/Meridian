@@ -22,6 +22,7 @@ from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
+from api.services.api_keys import NOT_SERVICE_USER_SQL
 from api.services.notifications import create_notification
 from api.services.rbac import (
     _as_uuid,
@@ -574,6 +575,33 @@ async def list_team(request: Request, db: AsyncSession = Depends(get_db),
                        system_id=str(r[5]) if r[5] else None, module=r[6],
                        granted_by=str(r[7]) if r[7] else None, expires_at=r[8].isoformat() if r[8] else None)
             for r in rows if r[4] in delegable(mine, Scope(r[5], r[6]))]
+
+
+def team_scopes(grants: list[tuple[str, Scope]]) -> list[dict]:
+    """Where the caller may delegate and which roles: one entry per delegating grant, merged by scope.
+    module None means every object (an unscoped steward); the picker then lists all objects."""
+    out: dict[tuple, set[str]] = {}
+    for role, s in grants:
+        if role in DELEGATES:
+            out.setdefault((s.system_id, s.module), set()).update(DELEGATES[role])
+    return [{"system_id": str(sid) if sid else None, "module": mod, "roles": sorted(roles)}
+            for (sid, mod), roles in sorted(out.items(), key=lambda kv: (kv[0][1] or "", str(kv[0][0] or "")))]
+
+
+@router.get("/team/options", dependencies=[Depends(require_permission("view"))])
+async def team_options(request: Request, db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant)) -> dict:
+    """What the My team form offers: the caller's delegable scopes and the people they may add.
+    People are listed only to a caller who can delegate somewhere, so a capturer learns nothing new."""
+    await _rls(db, tenant)
+    scopes = team_scopes(await _caller_grants(db, tenant, request))
+    people: list[dict] = []
+    if scopes:
+        rows = await db.execute(text(
+            f"SELECT id, name, email FROM users WHERE tenant_id = :t AND is_active "
+            f"AND {NOT_SERVICE_USER_SQL.format(col='email')} ORDER BY name, email"), {"t": str(tenant.id)})
+        people = [{"id": str(r[0]), "name": r[1], "email": r[2]} for r in rows.fetchall()]
+    return {"scopes": scopes, "people": people}
 
 
 @router.post("/team/grants", status_code=201, dependencies=[Depends(require_permission("view"))])
