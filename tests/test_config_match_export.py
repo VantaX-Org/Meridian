@@ -73,9 +73,9 @@ def test_excel_has_required_sheets(ten_matches):
     result = generate_config_match_excel(ten_matches, summary, "test-version-id")
     wb = openpyxl.load_workbook(io.BytesIO(result))
     assert "Summary" in wb.sheetnames
-    assert "Data Errors" in wb.sheetnames
-    assert "Config Deviations" in wb.sheetnames
-    assert "Ambiguous — Review" in wb.sheetnames
+    assert "Data errors" in wb.sheetnames
+    assert "Configuration deviations" in wb.sheetnames
+    assert "Needs review" in wb.sheetnames
 
 
 def test_data_errors_sheet_row_count():
@@ -87,7 +87,7 @@ def test_data_errors_sheet_row_count():
     summary = _make_summary(matches)
     result = generate_config_match_excel(matches, summary, "test-version-id")
     wb = openpyxl.load_workbook(io.BytesIO(result))
-    ws = wb["Data Errors"]
+    ws = wb["Data errors"]
     # 1 header row + 5 data rows = 6
     assert ws.max_row == 6
 
@@ -119,9 +119,9 @@ def test_module_sheets_created_only_for_matched_modules():
     summary = _make_summary(matches)
     result = generate_config_match_excel(matches, summary, "test-version-id")
     wb = openpyxl.load_workbook(io.BytesIO(result))
-    assert "business_partner" in wb.sheetnames
-    assert "fi_gl" in wb.sheetnames
-    assert "material_master" not in wb.sheetnames
+    assert "Business Partner" in wb.sheetnames
+    assert "Fi Gl" in wb.sheetnames
+    assert "Material Master" not in wb.sheetnames
 
 
 def test_export_config_matches_route_builds_real_workbook(ten_matches, monkeypatch):

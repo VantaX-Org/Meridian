@@ -124,6 +124,7 @@ function Members({ team, folk }: { team: TeamRow; folk: Folk }) {
 
 function TeamWork({ team, folk }: { team: TeamRow; folk: Folk }) {
   const run = useDo();
+  const fx = useFixture();
   const q = useQ(["team-queue", team.id], () => getTriageQueue(`team:${team.id}`, false));
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [gone, setGone] = useState<Set<string>>(new Set());
