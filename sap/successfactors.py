@@ -748,3 +748,13 @@ def org_context_tables(dictionary, wanted: set[str]) -> set[str]:
                 out.add(ct.name)
                 todo.append(ct.name)
     return out
+
+
+def picklist_option(rec: dict) -> dict:
+    """A PickListValueV2 record as stored in PICKLIST_OPTION: its optionId ("" on MDF picklists; pandas may
+    have made it a float) and its label text, en_US first, else the first non-blank label_* property."""
+    oid = rec.get("optionId")
+    oid = "" if oid is None or oid != oid or oid == "" else str(int(oid)) if isinstance(oid, float) else str(oid)
+    label = next((str(rec[k]).strip() for k in ("label_en_US", *rec) if k.startswith("label_")
+                  and isinstance(rec.get(k), str) and rec[k].strip()), None)
+    return {"picklist": rec["PickListV2_id"], "optionId": oid, "externalCode": rec["externalCode"], "label": label}

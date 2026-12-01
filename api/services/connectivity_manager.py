@@ -1032,13 +1032,20 @@ class ConnectivityManager:
         frames, coverage = {}, []
         models: dict[str, tuple[set[str], dict[str, set[str] | None]] | str | None] = {}  # per entity, this extraction
         options: dict[str, dict[str, str]] = {}
+        labels: dict[str, dict[str, str]] = {}  # picklist: {external code: label text}
         if self.session is not None and system_id:
             from sqlalchemy import text as _text
             row = self.session.execute(_text("SELECT config_data FROM config_snapshots WHERE system_id = :s "
                                              "AND config_table = 'PICKLIST_OPTION'"), {"s": str(system_id)}).first()
             for o in (row[0] if row else None) or []:
-                options.setdefault(o["picklist"], {})[str(o["optionId"])] = o["externalCode"]
+                if str(o.get("optionId") or ""):
+                    options.setdefault(o["picklist"], {})[str(o["optionId"])] = o["externalCode"]
+                if o.get("label"):
+                    labels.setdefault(o["picklist"], {})[str(o["externalCode"])] = o["label"]
         options[""] = unique_option_codes(options)
+        # ponytail: a code two picklists label differently drops out of the fallback; per-field picklist
+        # resolution from the tenant's $metadata (sap:picklist) would label those too
+        labels[""] = unique_option_codes(labels)
         for table in sorted(wanted):
             t = dictionary.table(table)
             if t is None or not t.provenance.startswith("canonical:successfactors"):
@@ -1290,6 +1297,11 @@ class ConnectivityManager:
                 opts = (options.get(f.picklist) or options.get("")) if f.picklist else None
                 if opts and col in merged.columns:
                     merged[col] = merged[col].map(lambda v: opts.get(str(v).strip(), v) if v is not None else v)
+                # the code's label text beside it, so a picklist code always shows its description
+                lab = (labels.get(f.picklist) or labels.get("")) if f.picklist else None
+                if lab and col in merged.columns:
+                    merged[f"{col}_LABEL"] = merged[col].map(
+                        lambda v: lab.get(str(v).strip()) if v is not None and v == v else None)
             merged = _mark_current(merged, table, key_cols, hist_keys)
             frames[table] = merged
             coverage.append({"table": table, "status": "live", "rows": len(merged),
