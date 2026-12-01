@@ -39,14 +39,26 @@
   },
   {
    "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
    "label": "Wave",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (2)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Verdict",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2)",
    "ok": true
   },
   {

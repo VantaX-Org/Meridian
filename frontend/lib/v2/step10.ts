@@ -5,7 +5,7 @@
 import type { LandscapeCell } from "@/lib/api/v2/types";
 import type { Confidence, Digest, DigestChannel, HistoryEvent, NlMatch, PolicyPack, RunPrediction } from "@/lib/api/v2/step10";
 import { t } from "./i18n";
-import { whole } from "./format";
+import { fixed, whole } from "./format";
 
 // ── policy ───────────────────────────────────────────────────────────────────
 
@@ -27,7 +27,7 @@ export function policyLabel(ref: string, packs: readonly PolicyPack[] | undefine
 
 /** A pass rate as "99.5%", or null when the rule was not measured. */
 export function passRateText(rate: number | null | undefined): string | null {
-  return rate == null ? null : `${(Math.round(rate * 10) / 10).toFixed(1)}%`;
+  return rate == null ? null : `${fixed(Math.round(rate * 10) / 10, 1)}%`;
 }
 
 // ── prediction ───────────────────────────────────────────────────────────────

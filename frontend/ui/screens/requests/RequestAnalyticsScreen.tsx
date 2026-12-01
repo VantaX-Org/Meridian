@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { fixed } from "@/lib/v2/format";
 import { getApprovalForecast, getProcessAnalytics, type ForecastRow, type ObjectRow, type RequestObject, type StepRow } from "@/lib/api/v2/process-analytics";
 import { t } from "@/lib/v2/i18n";
 import { BarList, Card, Code, DataTable, Field, Select, StatTile } from "@/ui/kit";
 import { Async, Empty, Head, num, useRead, useScreenScope, when } from "../mdm/catalogue/shared";
 import { objectText } from "./RequestsScreen";
 
-const hrs = (n: number | null | undefined) => (n === null || n === undefined ? t("n/a") : n >= 48 ? `${(n / 24).toFixed(1)} ${t("days")}` : `${n.toFixed(1)} ${t("hours")}`);
+const hrs = (n: number | null | undefined) => (n === null || n === undefined ? t("n/a") : n >= 48 ? `${fixed(n / 24, 1)} ${t("days")}` : `${fixed(n, 1)} ${t("hours")}`);
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? t("n/a") : `${Math.round(n * 100)}%`);
 
 export function RequestAnalyticsScreen() {

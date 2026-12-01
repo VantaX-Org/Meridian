@@ -28,7 +28,9 @@ export interface Column<T> {
   /** Text for a group heading from the group value; defaults to the value. */
   groupLabel?: (value: string) => string;
   /** Makes the cell editable: F2 (or Enter, when the table has no `onSelect` or `rowHref`) edits it, Enter commits, Escape cancels. */
-  edit?: { value: (row: T) => string; onCommit: (row: T, value: string) => void; label: string };
+  edit?: { value: (row: T) => string; onCommit: (row: T, value: string) => void; label: string;
+    /** Values to pick from (suggested first); free text stays allowed. */
+    options?: (row: T) => { value: string; label?: string }[] | null };
 }
 
 /** One filter chip group: each option is a chip; chosen values narrow the rows by `column`'s value. */
@@ -358,13 +360,15 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
                   const ed = editing && editing.row === id && editing.col === c.key && c.edit ? editing : null;
                   return (
                     <td key={c.key} data-align={c.align} onMouseEnter={tip} data-sticky={stickyFirst && ci === 0 ? "" : undefined} onDoubleClick={c.edit ? () => startEdit(r) : undefined}>
-                      {ed && c.edit ? (
+                      {ed && c.edit ? (<>
+                        {(() => { const opts = c.edit.options?.(r); return opts?.length ? <datalist id={`mx-dt-opts-${id}-${c.key}`}>{opts.map((o) => <option key={o.value} value={o.value}>{o.label ?? ""}</option>)}</datalist> : null; })()}
                         <input className="mx-input mx-dt-edit" autoFocus aria-label={c.edit.label} value={ed.text}
+                          list={c.edit.options?.(r)?.length ? `mx-dt-opts-${id}-${c.key}` : undefined}
                           onChange={(e) => setEditing({ ...ed, text: e.target.value })}
                           onBlur={commit}
                           onClick={(e) => e.stopPropagation()}
                           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); commit(); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setEditing(null); } }} />
-                      ) : (
+                      </>) : (
                         <>
                           {rowHref && ci === 0 ? <a className="mx-dt-link" href={rowHref(r)} onClick={(e) => e.stopPropagation()} aria-label={c.sort ? String(c.sort(r)) : undefined} /> : null}
                           {c.render ? c.render(r) : String((r as Record<string, unknown>)[c.key] ?? "")}

@@ -157,7 +157,7 @@
   {
    "kind": "button",
    "label": "Asset accounting",
-   "effect": "DOM changes (14)",
+   "effect": "DOM changes (15)",
    "ok": true
   },
   {
@@ -265,13 +265,13 @@
   {
    "kind": "button",
    "label": "A",
-   "effect": "DOM changes (6)",
+   "effect": "DOM changes (6); requests: GET /run/f0000000-0000-4000-8000-000000000497/vs/f0000000-0000-4000-8000-000000000500",
    "ok": true
   },
   {
    "kind": "button",
    "label": "B",
-   "effect": "DOM changes (6)",
+   "effect": "DOM changes (6); requests: GET /run/f0000000-0000-4000-8000-000000000497/vs/f0000000-0000-4000-8000-000000000499",
    "ok": true
   },
   {
@@ -379,43 +379,49 @@
   {
    "kind": "button",
    "label": "Complete",
-   "effect": "navigates; DOM changes (32); requests: GET /runs, GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
+   "effect": "navigates; DOM changes (64); requests: GET /runs, GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Failed",
-   "effect": "navigates; DOM changes (38); requests: GET /runs, GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
+   "effect": "navigates; DOM changes (69); requests: GET /runs, GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Running",
-   "effect": "navigates; DOM changes (31); requests: GET /runs, GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
+   "effect": "navigates; DOM changes (62); requests: GET /runs, GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2); requests: GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Run",
-   "effect": "DOM changes (38); requests: GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
+   "effect": "DOM changes (153); requests: GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Score",
-   "effect": "DOM changes (42); requests: GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
+   "effect": "DOM changes (136); requests: GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Status",
-   "effect": "DOM changes (23); requests: GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
+   "effect": "DOM changes (59); requests: GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Started",
-   "effect": "DOM changes (38); requests: GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
+   "effect": "DOM changes (153); requests: GET /run/f0000000-0000-4000-8000-000000000499/vs/f0000000-0000-4000-8000-000000000500",
    "ok": true
   },
   {
@@ -427,7 +433,7 @@
   {
    "kind": "button",
    "label": "Older",
-   "effect": "DOM changes (38)",
+   "effect": "DOM changes (102)",
    "ok": true
   },
   {

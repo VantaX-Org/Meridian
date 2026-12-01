@@ -39,8 +39,13 @@ MIME = {
 
 
 def object_label(module: Optional[str]) -> str:
-    """Same words as frontend/lib/format.ts formatModuleName."""
-    return " ".join(w.capitalize() for w in (module or "").split("_"))
+    """Same words as frontend/lib/format.ts formatModuleName: the MODULE_LABELS name, else sentence case."""
+    from api.routes.sync_trigger import MODULE_LABELS
+
+    if module in MODULE_LABELS:
+        return MODULE_LABELS[module]
+    s = " ".join((module or "").replace("_", " ").split())
+    return s[:1].upper() + s[1:]
 
 
 def _field_desc(f: Optional[str]) -> Optional[str]:
@@ -403,13 +408,13 @@ def _split(rows: list[dict], split: str, name: str) -> list[tuple[str, list[dict
 def _filters_label(p: dict) -> str:
     parts = [object_label(p["module"])] if p.get("module") else []
     if p.get("severity"):
-        parts.append(", ".join(p["severity"]))
+        parts.append(", ".join(x.capitalize() for x in p["severity"]))
     return " ".join(parts) or "All"
 
 
 def _csv_cell(v: Any) -> Any:
     if isinstance(v, datetime):
-        return v.isoformat()
+        return v.isoformat(timespec="seconds")
     return guard_formula_cell(v) if isinstance(v, str) else v
 
 

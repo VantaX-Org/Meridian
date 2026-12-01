@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { suggestedFirst } from "@/ui/screens/work/fix/FixGrid";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataTable, type Column } from "./DataTable";
@@ -93,6 +94,18 @@ describe("DataTable grid state", () => {
     fireEvent.keyDown(screen.getByLabelText("Edit name"), { key: "Escape" });
     expect(onCommit).toHaveBeenCalledTimes(1);
     expect(screen.queryByLabelText("Edit name")).toBeNull();
+  });
+
+  it("offers the column's pick list while editing, suggested value first", () => {
+    const ec: Column<R>[] = [{ ...cols[0], edit: { value: (r) => r.name, onCommit: vi.fn(), label: "Edit name",
+      options: () => suggestedFirst("B", [{ value: "A", label: "Alpha" }, { value: "B", label: "Beta" }]) } }, cols[1]];
+    render(<DataTable columns={ec} rows={rows} rowKey={(r) => r.id} label="L" />);
+    fireEvent.keyDown(screen.getByRole("group"), { key: "F2" });
+    const input = screen.getByLabelText("Edit name") as HTMLInputElement;
+    const list = document.getElementById(input.getAttribute("list") ?? "");
+    expect([...(list?.querySelectorAll("option") ?? [])].map((o) => o.getAttribute("value"))).toEqual(["B", "A"]);
+    expect(suggestedFirst("Z", null)).toEqual([{ value: "Z", label: undefined }]);
+    expect(suggestedFirst(null, [])).toBeNull();
   });
 
   it("renders a real link per row and follows it on Enter", () => {

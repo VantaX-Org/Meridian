@@ -26,25 +26,25 @@
   {
    "kind": "button",
    "label": "Newly failing10",
-   "effect": "DOM changes (15)",
+   "effect": "DOM changes (82)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Fixed28",
-   "effect": "DOM changes (38)",
+   "effect": "DOM changes (94)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Got worse1",
-   "effect": "DOM changes (27)",
+   "effect": "DOM changes (94)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Still failing47",
-   "effect": "DOM changes (44)",
+   "effect": "DOM changes (94)",
    "ok": true
   },
   {

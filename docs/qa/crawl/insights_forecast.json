@@ -60,13 +60,13 @@
   {
    "kind": "button",
    "label": "Show as table",
-   "effect": "DOM changes (9)",
+   "effect": "DOM changes (8)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Show as table",
-   "effect": "DOM changes (10)",
+   "effect": "DOM changes (9)",
    "ok": true
   },
   {
@@ -90,7 +90,7 @@
   {
    "kind": "button",
    "label": "Show as table",
-   "effect": "DOM changes (9)",
+   "effect": "DOM changes (8)",
    "ok": true
   }
  ]

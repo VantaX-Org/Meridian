@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { labelText } from "@/lib/v2/labels";
 import { useAcrossSystems, useGoldenRecords } from "@/lib/v2/mdm-queries";
 import { t } from "@/lib/v2/i18n";
 import type { MasterRecordSummary } from "@/types/api";
@@ -24,7 +25,7 @@ export function Golden({ o, system, module }: { o: ObjectRun; system: string; mo
   if (g.isError || !g.data) return <ErrorState heading={t("Golden records could not be loaded.")} retryLabel={t("Try again")} onRetry={() => void g.refetch()} />;
   const cols: Column<MasterRecordSummary>[] = [
     { key: "k", label: t("Record"), render: (r) => <FieldChip code={r.sap_object_key} /> },
-    { key: "s", label: t("Status"), render: (r) => r.status },
+    { key: "s", label: t("Status"), render: (r) => labelText(r.status) },
     { key: "c", label: t("Confidence"), align: "end", sort: (r) => r.overall_confidence, render: (r) => <span className="mx-num">{Math.round(r.overall_confidence * (r.overall_confidence <= 1 ? 100 : 1))}%</span> },
     { key: "n", label: t("Sources"), align: "end", render: (r) => <span className="mx-num">{r.source_count}</span> },
     { key: "p", label: t("Pending issues"), align: "end", sort: (r) => r.pending_issues, render: (r) => <span className="mx-num">{r.pending_issues}</span> },

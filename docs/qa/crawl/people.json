@@ -33,6 +33,13 @@
   },
   {
    "kind": "link",
+   "label": "My team",
+   "target": "/people/team?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
    "label": "Unit of measure and material type",
    "target": "/?open=batch:B-241&fixture=1",
    "effect": "GET 200",
@@ -72,50 +79,62 @@
   },
   {
    "kind": "button",
+   "label": "Team roles",
+   "effect": "opens dialog or menu; DOM changes (6)",
+   "ok": true
+  },
+  {
+   "kind": "button",
    "label": "Ask Aletheia",
    "effect": "opens dialog or menu; DOM changes (5)",
    "ok": true
   },
   {
    "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
    "label": "Person",
-   "effect": "DOM changes (16)",
+   "effect": "DOM changes (17)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Open",
-   "effect": "DOM changes (18)",
+   "effect": "DOM changes (19)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Approvals",
-   "effect": "DOM changes (18)",
+   "effect": "DOM changes (19)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Overdue",
-   "effect": "DOM changes (14)",
+   "effect": "DOM changes (15)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "SLA met",
-   "effect": "DOM changes (18)",
+   "effect": "DOM changes (19)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Breaches",
-   "effect": "DOM changes (14)",
+   "effect": "DOM changes (15)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Last action",
-   "effect": "DOM changes (18)",
+   "effect": "DOM changes (19)",
    "ok": true
   },
   {

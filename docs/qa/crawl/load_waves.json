@@ -34,37 +34,43 @@
   {
    "kind": "button",
    "label": "New wave",
-   "effect": "opens dialog or menu; DOM changes (5)",
+   "effect": "opens dialog or menu; DOM changes (9)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Ask Aletheia",
-   "effect": "opens dialog or menu; DOM changes (7)",
+   "effect": "opens dialog or menu; DOM changes (11)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Wave",
-   "effect": "DOM changes (5)",
+   "effect": "DOM changes (6)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Stage",
-   "effect": "DOM changes (14)",
+   "effect": "DOM changes (15)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Target date",
-   "effect": "DOM changes (15)",
+   "effect": "DOM changes (16)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Score",
-   "effect": "DOM changes (15)",
+   "effect": "DOM changes (16)",
    "ok": true
   }
  ]

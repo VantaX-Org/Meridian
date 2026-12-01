@@ -59,25 +59,25 @@
   {
    "kind": "button",
    "label": "Comfortable rows",
-   "effect": "DOM changes (21)",
+   "effect": "DOM changes (33)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Run",
-   "effect": "DOM changes (35)",
+   "effect": "DOM changes (89)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Date",
-   "effect": "DOM changes (35)",
+   "effect": "DOM changes (89)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Score",
-   "effect": "DOM changes (34)",
+   "effect": "DOM changes (86)",
    "ok": true
   }
  ]

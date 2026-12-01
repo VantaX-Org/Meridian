@@ -21,7 +21,7 @@ from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.comments import Comment
 from openpyxl.drawing.image import Image as XLImage
-from openpyxl.formatting.rule import CellIsRule, ColorScaleRule, DataBarRule
+from openpyxl.formatting.rule import CellIsRule, ColorScaleRule, DataBarRule, FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Protection, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -69,7 +69,7 @@ _COVER_BAND_ROWS = 40
 _BODY_FONT = Font(name=BODY_FONT, size=BODY_SIZE, color=_INK)
 
 ColumnKind = Literal["text", "int", "pct", "money", "date", "datetime", "mono", "raw"]
-RuleKind = Literal["status", "databar", "colorscale"]
+RuleKind = Literal["status", "databar", "colorscale", "changed"]
 
 # Cell word -> STATUS_TINTS key, for the "status" conditional rule. A word not listed stays unfilled.
 STATUS_WORDS = {"pass": "ok", "go": "ok", "warn": "warn", "warning": "warn", "conditional": "warn",
@@ -159,14 +159,17 @@ class ColumnSpec:
     editable: bool = False  # a column the reader fills in: green header and tinted cells
     help: str = ""  # a note shown on the header cell
     row_choices_key: Optional[str] = None  # row key holding this row's own drop-down values (a list)
+    hidden: bool = False  # written (the import reads it) but not shown
 
 
 @dataclass(frozen=True)
 class ConditionalRule:
     """A conditional format over one column's data cells. ``status`` tints known status words,
-    ``databar`` draws an accent bar, ``colorscale`` is a diverging red-to-green scale around zero."""
+    ``databar`` draws an accent bar, ``colorscale`` is a diverging red-to-green scale around zero, ``changed``
+    highlights a filled cell that differs from the same row's ``against`` column."""
     column_key: str
     kind: RuleKind
+    against: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -179,6 +182,7 @@ class SheetSpec:
     totals: Optional[list[str]] = None  # column keys that get a SUBTOTAL row (counts only, never scores)
     rules: list[ConditionalRule] = field(default_factory=list)
     protect: bool = False  # lock every cell except the editable columns (no password; filter and sort stay on)
+    strict_below: int = 0  # per-row drop-downs shorter than this refuse a value outside the list (a longer one may be cut short, so it warns)
 
 
 def _to_sast(dt: datetime) -> datetime:
@@ -246,6 +250,24 @@ def _cell_value_and_format(raw: object, kind: ColumnKind, scale: float) -> tuple
     return (guard_formula_cell(raw), None)
 
 
+def _list_formula(ws, vals: tuple[str, ...]) -> str:
+    """A list validation's source: inline when it fits Excel's 255-character, comma-free limit, else a column of a
+    hidden Lists sheet (one column per distinct list, shared across the workbook's sheets)."""
+    if len(",".join(vals)) <= 250 and not any("," in v or '"' in v for v in vals):
+        return '"' + ",".join(vals) + '"'
+    wb = ws.parent
+    cache = wb.__dict__.setdefault("_mx_lists", {})
+    if vals not in cache:
+        lists = wb["Lists"] if "Lists" in wb.sheetnames else wb.create_sheet("Lists")
+        lists.sheet_state = "hidden"
+        col = get_column_letter(len(cache) + 1)
+        for i, v in enumerate(vals, start=1):
+            lists[f"{col}{i}"].value = v
+            lists[f"{col}{i}"].number_format = "@"
+        cache[vals] = f"Lists!${col}$1:${col}${len(vals)}"
+    return cache[vals]
+
+
 def _display_text(value: object, number_format: Optional[str]) -> str:
     """The text Excel will show, so a thousands-separated number gets the width it needs."""
     try:
@@ -287,6 +309,11 @@ def _apply_rules(ws: Worksheet, spec: SheetSpec, last_row: int) -> None:
                 ws.conditional_formatting.add(rng, CellIsRule(
                     operator="equal", formula=[f'"{word}"'], font=Font(color=ink),
                     fill=PatternFill(fill_type="solid", start_color=fill, end_color=fill)))
+        elif rule.kind == "changed" and rule.against:
+            ref = get_column_letter(index[rule.against])
+            ws.conditional_formatting.add(rng, FormulaRule(
+                formula=[f'AND({letter}2<>"",{letter}2<>${ref}2)'], font=Font(bold=True, color=_INK),
+                fill=PatternFill(fill_type="solid", start_color=STATUS_TINTS["warn"][0], end_color=STATUS_TINTS["warn"][0])))
         elif rule.kind == "databar":
             top = (1, "num") if col.kind == "pct" else (None, "max")
             ws.conditional_formatting.add(rng, DataBarRule(
@@ -373,8 +400,7 @@ def _write_data_sheet(ws: Worksheet, spec: SheetSpec) -> tuple[int, bool]:
             if col.row_choices_key:
                 choices = row.get(col.row_choices_key)
                 vals = tuple(str(v) for v in choices) if isinstance(choices, (list, tuple)) else ()
-                # an Excel list formula holds 255 characters and no commas: longer lists stay a typed value
-                if vals and len(",".join(vals)) <= 250 and not any("," in v or '"' in v for v in vals):
+                if vals:
                     row_lists.setdefault((col_idx, vals), []).append(f"{get_column_letter(col_idx)}{row_idx}")
             if col.fill_by_value and raw in col.fill_by_value:
                 tint = col.fill_by_value[raw]
@@ -394,10 +420,15 @@ def _write_data_sheet(ws: Worksheet, spec: SheetSpec) -> tuple[int, bool]:
             dv.add(f"{letter}2:{letter}{last_row}")
             ws.add_data_validation(dv)
     for (_, vals), cells in row_lists.items():
-        dv = DataValidation(type="list", formula1='"' + ",".join(vals) + '"', allow_blank=True,
-                            errorStyle="warning", showErrorMessage=True, errorTitle="Not an allowed value",
-                            error="This value is not in the field's allowed values. Keep it only if you are sure.")
-        dv.add(" ".join(cells))
+        strict = len(vals) < spec.strict_below
+        dv = DataValidation(type="list", formula1=_list_formula(ws, vals), allow_blank=True,
+                            errorStyle="stop" if strict else "warning", showErrorMessage=True,
+                            errorTitle="Not an allowed value",
+                            error="This value is not in the field's allowed values. Pick one from the list."
+                            if strict else
+                            "This value is not in the field's allowed values. Keep it only if you are sure.")
+        for c in cells:
+            dv.add(c)
         ws.add_data_validation(dv)
     ws.freeze_panes = "A2"
     if last_row >= 1:
@@ -414,6 +445,8 @@ def _write_data_sheet(ws: Worksheet, spec: SheetSpec) -> tuple[int, bool]:
     for col_idx, col in enumerate(spec.columns, start=1):
         width = col.width or _column_width(col.header, sample_values[col_idx])
         ws.column_dimensions[get_column_letter(col_idx)].width = width
+        if col.hidden:
+            ws.column_dimensions[get_column_letter(col_idx)].hidden = True
 
     return row_count, truncated
 

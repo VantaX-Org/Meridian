@@ -200,6 +200,524 @@
    "ok": true
   },
   {
+   "kind": "link",
+   "label": "Bill of materials",
+   "target": "/o/successfactors/bill-of-materials?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Business partner",
+   "target": "/o/ecc-production/business-partner?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Business partner",
+   "target": "/o/s-4hana-sandbox/business-partner?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Business partner",
+   "target": "/o/successfactors/business-partner?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Characteristic",
+   "target": "/o/ecc-production/characteristic?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Characteristic",
+   "target": "/o/s-4hana-sandbox/characteristic?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Characteristic",
+   "target": "/o/successfactors/characteristic?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Class",
+   "target": "/o/ecc-production/class?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Class",
+   "target": "/o/successfactors/class?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Cost center",
+   "target": "/o/ecc-production/cost-center?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Cost center",
+   "target": "/o/s-4hana-sandbox/cost-center?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Cost center",
+   "target": "/o/successfactors/cost-center?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Cost element",
+   "target": "/o/s-4hana-sandbox/cost-element?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Cost element",
+   "target": "/o/successfactors/cost-element?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Customer material info",
+   "target": "/o/ecc-production/customer-material-info?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Customer material info",
+   "target": "/o/s-4hana-sandbox/customer-material-info?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Customer material info",
+   "target": "/o/successfactors/customer-material-info?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Employee central",
+   "target": "/o/ecc-production/employee-central?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Employee central",
+   "target": "/o/s-4hana-sandbox/employee-central?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Employee central",
+   "target": "/o/successfactors/employee-central?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Equipment",
+   "target": "/o/ecc-production/equipment?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Equipment",
+   "target": "/o/s-4hana-sandbox/equipment?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Equipment",
+   "target": "/o/successfactors/equipment?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Fi gl",
+   "target": "/o/s-4hana-sandbox/fi-gl?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Fi gl",
+   "target": "/o/successfactors/fi-gl?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Functional location",
+   "target": "/o/ecc-production/functional-location?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Functional location",
+   "target": "/o/s-4hana-sandbox/functional-location?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Functional location",
+   "target": "/o/successfactors/functional-location?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Inspection plan",
+   "target": "/o/ecc-production/inspection-plan?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Internal order",
+   "target": "/o/ecc-production/internal-order?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Internal order",
+   "target": "/o/s-4hana-sandbox/internal-order?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Internal order",
+   "target": "/o/successfactors/internal-order?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Maintenance plan",
+   "target": "/o/ecc-production/maintenance-plan?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Maintenance plan",
+   "target": "/o/s-4hana-sandbox/maintenance-plan?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Maintenance plan",
+   "target": "/o/successfactors/maintenance-plan?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Material master",
+   "target": "/o/s-4hana-sandbox/material-master?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Material master",
+   "target": "/o/successfactors/material-master?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Org unit",
+   "target": "/o/ecc-production/org-unit?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Org unit",
+   "target": "/o/s-4hana-sandbox/org-unit?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Org unit",
+   "target": "/o/successfactors/org-unit?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Position",
+   "target": "/o/s-4hana-sandbox/position?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Position",
+   "target": "/o/successfactors/position?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Pricing condition",
+   "target": "/o/ecc-production/pricing-condition?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Pricing condition",
+   "target": "/o/s-4hana-sandbox/pricing-condition?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Pricing condition",
+   "target": "/o/successfactors/pricing-condition?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Profit center",
+   "target": "/o/ecc-production/profit-center?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Profit center",
+   "target": "/o/s-4hana-sandbox/profit-center?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Profit center",
+   "target": "/o/successfactors/profit-center?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Purchase info record",
+   "target": "/o/ecc-production/purchase-info-record?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Purchase info record",
+   "target": "/o/s-4hana-sandbox/purchase-info-record?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Purchase info record",
+   "target": "/o/successfactors/purchase-info-record?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Purchase order",
+   "target": "/o/ecc-production/purchase-order?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Purchase order",
+   "target": "/o/s-4hana-sandbox/purchase-order?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Purchase order",
+   "target": "/o/successfactors/purchase-order?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Routing",
+   "target": "/o/ecc-production/routing?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Routing",
+   "target": "/o/s-4hana-sandbox/routing?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Routing",
+   "target": "/o/successfactors/routing?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Sales order",
+   "target": "/o/ecc-production/sales-order?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Sales order",
+   "target": "/o/s-4hana-sandbox/sales-order?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Source list",
+   "target": "/o/ecc-production/source-list?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Source list",
+   "target": "/o/s-4hana-sandbox/source-list?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Storage bin",
+   "target": "/o/ecc-production/storage-bin?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Storage bin",
+   "target": "/o/s-4hana-sandbox/storage-bin?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Storage bin",
+   "target": "/o/successfactors/storage-bin?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Task list",
+   "target": "/o/ecc-production/task-list?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Task list",
+   "target": "/o/successfactors/task-list?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Warehouse product",
+   "target": "/o/ecc-production/warehouse-product?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Warehouse product",
+   "target": "/o/s-4hana-sandbox/warehouse-product?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Warehouse product",
+   "target": "/o/successfactors/warehouse-product?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Wbs element",
+   "target": "/o/ecc-production/wbs-element?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Wbs element",
+   "target": "/o/s-4hana-sandbox/wbs-element?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Wbs element",
+   "target": "/o/successfactors/wbs-element?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Work center",
+   "target": "/o/ecc-production/work-center?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Work center",
+   "target": "/o/successfactors/work-center?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
    "kind": "button",
    "label": "Pull every object",
    "effect": "opens dialog or menu; DOM changes (1)",
@@ -208,7 +726,7 @@
   {
    "kind": "button",
    "label": "CriticalReview approvals14 fixes wait for your approval. The oldest has waited 3",
-   "effect": "navigates; DOM changes (87); requests: GET /work, GET /approvals",
+   "effect": "navigates; opens dialog or menu; DOM changes (136); requests: GET /work",
    "ok": true
   },
   {
@@ -220,13 +738,13 @@
   {
    "kind": "button",
    "label": "CriticalReview records412 material records fail again. They passed at the previo",
-   "effect": "navigates; DOM changes (88); requests: GET /work, GET /approvals",
+   "effect": "navigates; opens dialog or menu; DOM changes (336); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
    "label": "HighOpen processProcure to pay fitness fell 6 points. Purchase orders now skip t",
-   "effect": "DOM changes (2); requests: GET /process, GET /",
+   "effect": "navigates; DOM changes (28); requests: GET /mdm/processes",
    "ok": true
   },
   {
@@ -244,7 +762,7 @@
   {
    "kind": "button",
    "label": "HighOpen overdue items6 stewardship items are overdue. They passed their due dat",
-   "effect": "navigates; DOM changes (87); requests: GET /work, GET /approvals",
+   "effect": "navigates; opens dialog or menu; DOM changes (81); requests: GET /work",
    "ok": true
   },
   {
@@ -274,7 +792,7 @@
   {
    "kind": "button",
    "label": "Comfortable rows",
-   "effect": "DOM changes (21); requests: GET /o/ecc-production/accounts-payable, GET /o/s-4hana-sandbox/accounts-payable, GET /o/successfactors/accounts-payable",
+   "effect": "DOM changes (104); requests: GET /o/ecc-production/accounts-payable, GET /o/s-4hana-sandbox/accounts-payable, GET /o/successfactors/accounts-payable",
    "ok": true
   },
   {
@@ -286,31 +804,37 @@
   {
    "kind": "button",
    "label": "System",
-   "effect": "DOM changes (27); requests: GET /o/ecc-production/accounts-payable, GET /o/ecc-production/accounts-receivable, GET /o/ecc-production/asset-accounting",
+   "effect": "DOM changes (227); requests: GET /o/ecc-production/accounts-payable, GET /o/ecc-production/accounts-receivable, GET /o/ecc-production/asset-accounting",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Score",
-   "effect": "DOM changes (34); requests: GET /o/ecc-production/accounts-payable, GET /o/successfactors/batch, GET /o/successfactors/source-list",
+   "effect": "DOM changes (296); requests: GET /o/ecc-production/accounts-payable, GET /o/successfactors/batch, GET /o/s-4hana-sandbox/bill-of-materials",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Cycle step",
-   "effect": "DOM changes (29); requests: GET /o/ecc-production/accounts-payable, GET /o/successfactors/accounts-receivable, GET /o/s-4hana-sandbox/asset-accounting",
+   "effect": "DOM changes (256); requests: GET /o/ecc-production/accounts-payable, GET /o/successfactors/accounts-receivable, GET /o/s-4hana-sandbox/asset-accounting",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Open work",
-   "effect": "DOM changes (2); requests: GET /o/ecc-production/accounts-payable, GET /o/s-4hana-sandbox/accounts-payable, GET /o/successfactors/accounts-payable",
+   "effect": "DOM changes (49); requests: GET /o/ecc-production/accounts-payable, GET /o/s-4hana-sandbox/accounts-payable, GET /o/successfactors/accounts-payable",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Show all 99 objects",
+   "effect": "DOM changes (93); requests: GET /o/ecc-production/accounts-payable, GET /o/s-4hana-sandbox/accounts-payable, GET /o/successfactors/accounts-payable",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Ask Aletheia",
-   "effect": "opens dialog or menu; DOM changes (3)",
+   "effect": "opens dialog or menu; DOM changes (3); requests: GET /o/s-4hana-sandbox/accounts-payable, GET /o/successfactors/accounts-payable, GET /o/ecc-production/accounts-receivable",
    "ok": true
   }
  ]

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { labelText, moduleText } from "@/lib/v2/labels";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGlossary, getObjectOwners, populateGlossary } from "@/lib/api/v2/mdm";
 import { t } from "@/lib/v2/i18n";
@@ -37,7 +38,7 @@ export function GlossaryScreen() {
       <Split leftLabel={t("Terms")} rightLabel={t("Term detail")}
         left={
           <>
-            <Field label={t("Object")}><Select value={domain} onChange={(e) => setDomain(e.target.value)} options={DOMAINS.map((d) => ({ value: d, label: d }))} /></Field>
+            <Field label={t("Object")}><Select value={domain} onChange={(e) => setDomain(e.target.value)} options={DOMAINS.map((d) => ({ value: d, label: moduleText(d) }))} /></Field>
             <Search value={search} onChange={setSearch} label={t("Search terms")} clearLabel={t("Clear search")} placeholder={t("Name or field")} />
             <div className="mx-links">
               {["", "draft", "approved"].map((s) => <Chip key={s} selected={status === s} onClick={() => setStatus(s)}>{s === "" ? t("All") : s === "draft" ? t("Draft") : t("Approved")}</Chip>)}
@@ -47,7 +48,7 @@ export function GlossaryScreen() {
                 <DataTable<Term> label={t("Terms")} rows={terms} rowKey={(x) => x.id} selected={cur} onSelect={(x) => setSel(x.id)} height={420}
                   columns={[
                     { key: "f", label: t("Field"), sort: (x) => x.technical_name, render: (x) => <Code code={x.technical_name} description={x.business_name} /> },
-                    { key: "st", label: t("Status"), render: (x) => x.status },
+                    { key: "st", label: t("Status"), render: (x) => labelText(x.status) },
                     { key: "rv", label: t("Reviewed"), render: (x) => when(x.last_reviewed_at) },
                     { key: "ru", label: t("Rules"), align: "end", sort: (x) => x.linked_rules_count, render: (x) => num(x.linked_rules_count) },
                   ]} />

@@ -5,15 +5,71 @@
  "rows": [
   {
    "kind": "link",
-   "label": "Users",
+   "label": "Days left",
+   "target": "/admin/licence?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Next run",
+   "target": "/admin/schedules?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Version",
+   "target": "/admin/system?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "People",
    "target": "/admin/users?fixture=1",
    "effect": "GET 200",
    "ok": true
   },
   {
    "kind": "link",
-   "label": "Roles and permissions",
+   "label": "Add a system",
+   "target": "/s/new?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Edit",
+   "target": "/s/a1b2c3d4-0001-4000-8000-000000000001?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Edit",
+   "target": "/s/a1b2c3d4-0002-4000-8000-000000000002?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Edit",
+   "target": "/s/a1b2c3d4-0003-4000-8000-000000000003?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Edit roles",
    "target": "/admin/roles?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Open the audit trail",
+   "target": "/admin/audit?fixture=1",
    "effect": "GET 200",
    "ok": true
   },
@@ -42,13 +98,6 @@
    "kind": "link",
    "label": "Scoring",
    "target": "/admin/scoring?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "Licence",
-   "target": "/admin/licence?fixture=1",
    "effect": "GET 200",
    "ok": true
   },
@@ -89,13 +138,6 @@
   },
   {
    "kind": "link",
-   "label": "Extraction schedules",
-   "target": "/admin/schedules?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
    "label": "External databases",
    "target": "/admin/external-db?fixture=1",
    "effect": "GET 200",
@@ -117,13 +159,6 @@
   },
   {
    "kind": "link",
-   "label": "System",
-   "target": "/admin/system?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
    "label": "Billing",
    "target": "/admin/billing?fixture=1",
    "effect": "GET 200",
@@ -133,13 +168,6 @@
    "kind": "link",
    "label": "Access requests",
    "target": "/admin/access?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "Audit log",
-   "target": "/admin/audit?fixture=1",
    "effect": "GET 200",
    "ok": true
   },
@@ -165,61 +193,63 @@
    "ok": true
   },
   {
-   "kind": "link",
-   "label": "Add a system",
-   "target": "/s/new?fixture=1",
-   "effect": "GET 200",
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2)",
    "ok": true
   },
   {
-   "kind": "link",
-   "label": "Edit",
-   "target": "/s/a1b2c3d4-0001-4000-8000-000000000001?fixture=1",
-   "effect": "GET 200",
+   "kind": "button",
+   "label": "Columns",
+   "effect": "opens dialog or menu; DOM changes (2)",
    "ok": true
   },
   {
-   "kind": "link",
-   "label": "Edit",
-   "target": "/s/a1b2c3d4-0002-4000-8000-000000000002?fixture=1",
-   "effect": "GET 200",
+   "kind": "button",
+   "label": "Comfortable rows",
+   "effect": "DOM changes (4)",
    "ok": true
   },
   {
-   "kind": "link",
-   "label": "Edit",
-   "target": "/s/a1b2c3d4-0003-4000-8000-000000000003?fixture=1",
-   "effect": "GET 200",
+   "kind": "button",
+   "label": "System",
+   "effect": "DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Health",
+   "effect": "DOM changes (12)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Test connection",
-   "effect": "DOM changes (5); requests: GET /s/new, GET /admin/schedules, GET /admin/users",
+   "effect": "DOM changes (6)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Test connection",
-   "effect": "DOM changes (5); requests: GET /s/new, GET /admin/schedules, GET /admin/users",
+   "effect": "DOM changes (9)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Test connection",
-   "effect": "DOM changes (5); requests: GET /s/new, GET /admin/schedules, GET /admin/users",
+   "effect": "DOM changes (9)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Upload licence file",
-   "effect": "opens dialog or menu; DOM changes (1); requests: GET /s/new, GET /admin/schedules, GET /admin/users",
+   "effect": "opens dialog or menu; DOM changes (1); requests: GET /admin/roles, GET /admin/audit",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Update now",
-   "effect": "opens dialog or menu; DOM changes (1); requests: GET /s/new, GET /admin/schedules, GET /admin/users",
+   "effect": "opens dialog or menu; DOM changes (1); requests: GET /admin/roles, GET /admin/audit",
    "ok": true
   }
  ]

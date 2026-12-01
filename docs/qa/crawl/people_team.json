@@ -1,0 +1,93 @@
+{
+ "route": "/people/team",
+ "url": "/people/team",
+ "errors": [],
+ "rows": [
+  {
+   "kind": "link",
+   "label": "People",
+   "target": "/people?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Triage",
+   "target": "/work/triage?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Make the team",
+   "effect": "disabled in fixture state (not clicked)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Person",
+   "effect": "DOM changes (1)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Open",
+   "effect": "DOM changes (11)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Overdue",
+   "effect": "DOM changes (5)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Done in 7 days",
+   "effect": "DOM changes (1)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Remove Demo user",
+   "effect": "DOM changes (36)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Remove P. Khumalo",
+   "effect": "DOM changes (34)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Add to the team",
+   "effect": "disabled in fixture state (not clicked)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Severity",
+   "effect": "DOM changes (24)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Held by",
+   "effect": "DOM changes (29)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Due",
+   "effect": "DOM changes (23)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Hand over 0 items",
+   "effect": "disabled in fixture state (not clicked)",
+   "ok": true
+  }
+ ]
+}

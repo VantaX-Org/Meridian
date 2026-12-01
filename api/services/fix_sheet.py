@@ -11,6 +11,7 @@ from typing import Iterable, Optional
 from sap.data_dictionary import DATA_DICTIONARY, get_field_description
 
 POSSIBLE_VALUES_SHOWN = 20
+OPTIONS_SHOWN = 500  # values a fix grid's picker or a sheet's dropdown offers
 
 # Key fields the data dictionary does not describe, and the heading of each key field's record name.
 _KEY_LABELS = {
@@ -88,6 +89,14 @@ def possible_values(allowed: Optional[list[dict]]) -> Optional[str]:
     shown = ", ".join(with_meaning(a["value"], allowed) or "(blank)" for a in allowed[:POSSIBLE_VALUES_SHOWN])
     more = len(allowed) - POSSIBLE_VALUES_SHOWN
     return f"{shown} and {more} more" if more > 0 else shown
+
+
+def options(suggested: Optional[str], allowed: Optional[list[dict]]) -> Optional[list[str]]:
+    """A New value drop-down's codes: the suggested value first, then every allowed value, up to OPTIONS_SHOWN."""
+    codes = [str(a["value"]) for a in allowed or [] if a["value"] not in (None, "")]
+    if suggested not in (None, ""):
+        codes = [str(suggested)] + [c for c in codes if c != str(suggested)]
+    return codes[:OPTIONS_SHOWN] or None
 
 
 def key_columns(rows: list[dict]) -> list[str]:
@@ -305,3 +314,70 @@ async def full_records(db, tenant_id, rows: list[dict], version_key: str, grain_
             if rec:
                 r.update({REC + c: v for c, v in rec.items()})
     return record_specs(rows)
+
+
+# The sheet's stamp: a hidden sheet of key/value rows that ties a fix sheet to the runs it was exported from, and a
+# per-row check over each row's ids, both signed with a tenant secret. The import (api/routes/work.py import_sheet)
+# refuses a stamp that was changed, a sheet from another run and a row whose ids were edited.
+META_SHEET = "_meridian"
+META_FORMAT = 1
+ROW_CHECK = "Row check"
+# The columns the import reads; the schema hash covers them in sheet order, so a removed or renamed one is caught.
+IMPORT_HEADERS = ("New value", "Decision", "Reason", "Object", "Record", "Check", ROW_CHECK)
+
+
+def _mac(key: bytes, text: str) -> str:
+    import hashlib
+    import hmac
+
+    return hmac.new(key, text.encode(), hashlib.sha256).hexdigest()
+
+
+def row_check(key: bytes, run: object, module: object, record_key: object, check_id: object) -> str:
+    """A row's signature over its run and ids: a changed Object, Record or Check no longer matches."""
+    return _mac(key, f"row|{run}|{module}|{record_key}|{check_id}")[:20]
+
+
+def schema_hash(headers: Iterable[object]) -> str:
+    """A hash of the import's columns in sheet order."""
+    import hashlib
+
+    seen = [str(h or "").strip() for h in headers if str(h or "").strip() in IMPORT_HEADERS]
+    return hashlib.sha256("|".join(seen).encode()).hexdigest()[:20]
+
+
+def stamp(key: bytes, meta: dict) -> list[dict]:
+    """The stamp's rows (key, value as JSON), the last one signing all the others."""
+    import json
+
+    rows = [{"key": k, "value": json.dumps(v, sort_keys=True, default=str)} for k, v in sorted(meta.items())]
+    return rows + [{"key": "sig", "value": _mac(key, "|".join(f"{r['key']}={r['value']}" for r in rows))}]
+
+
+def read_stamp(key: bytes, wb) -> tuple[Optional[dict], Optional[str]]:
+    """(meta, None) for a good stamp, (None, None) when the workbook has none (an older sheet), (None, why) when the
+    stamp was changed."""
+    import hmac
+    import json
+
+    if META_SHEET not in wb.sheetnames:
+        return None, None
+    rows = [(str(r[0]), "" if len(r) < 2 or r[1] is None else str(r[1]))
+            for r in wb[META_SHEET].iter_rows(min_row=2, values_only=True) if r and r[0] is not None]
+    sig = dict(rows).get("sig", "")
+    body = [r for r in rows if r[0] != "sig"]
+    if not hmac.compare_digest(sig, _mac(key, "|".join(f"{k}={v}" for k, v in body))):
+        return None, "The sheet's Meridian stamp does not match: it was edited, or the sheet is from another tenant."
+    try:
+        return {k: json.loads(v) for k, v in body}, None
+    except ValueError:
+        return None, "The sheet's Meridian stamp could not be read."
+
+
+def value_check(value: str, allowed: Optional[list[dict]], suggested: Optional[str], authoritative: bool = True) -> str:
+    """'ok', 'warn' or 'reject' for a typed New value. The suggestion, and any value when no list is known, is ok.
+    Outside the list: 'reject' when the list is authoritative (the rule's own list, the field's domain, or the live
+    system's check table), 'warn' when it is only the SAP-standard baseline, which the target system may extend."""
+    if not allowed or (suggested not in (None, "") and value == str(suggested)) or value in {str(a["value"]) for a in allowed}:
+        return "ok"
+    return "reject" if authoritative else "warn"

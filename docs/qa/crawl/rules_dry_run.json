@@ -26,7 +26,7 @@
   {
    "kind": "button",
    "label": "Check the impact",
-   "effect": "DOM changes (7)",
+   "effect": "disabled in fixture state (not clicked)",
    "ok": true
   },
   {

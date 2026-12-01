@@ -1,6 +1,7 @@
 "use client";
 
 import { formatDate } from "@/lib/format";
+import { systemTypeText } from "@/lib/v2/labels";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -187,7 +188,7 @@ export function Home() {
             <ul className="mx-home-sys" aria-label={t("Connected systems")}>
               {systems.map((x) => (
                 <li key={x.id}>
-                  <span>{x.name}<span className="mx-home-sub">{[x.system_type, x.version, x.client && t("client {c}", { c: x.client })].filter(Boolean).join(", ")}</span><span className="mx-home-sub">{x.last_extracted_at ? t("Read {when}", { when: relTime(x.last_extracted_at) }) : t("Never extracted")}{x.is_active === false ? `, ${t("Retired")}` : ""}</span></span>
+                  <span>{x.name}<span className="mx-home-sub">{[systemTypeText(x.system_type), x.version, x.client && t("client {c}", { c: x.client })].filter(Boolean).join(", ")}</span><span className="mx-home-sub">{x.last_extracted_at ? t("Read {when}", { when: relTime(x.last_extracted_at) }) : t("Never extracted")}{x.is_active === false ? `, ${t("Retired")}` : ""}</span></span>
                   <span className="mx-home-v">{x.records == null ? DASH : int(x.records)}</span>
                   <span className="mx-home-pill" data-tone={x.state === "analysed" ? "go" : x.state === "extracted" ? "watch" : "none"}>{x.state === "analysed" ? t("Analysed") : x.state === "extracted" ? t("Extracted") : t("Not extracted")}</span>
                 </li>

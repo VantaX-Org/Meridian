@@ -1,6 +1,7 @@
 "use client";
 
 import "./rules.css";
+import { labelText } from "@/lib/v2/labels";
 import { t } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
 import { BarList, Button, Card, DataTable, EmptyState, ErrorState, FieldChip, Skeleton, StatTile, YamlView } from "@/ui/kit";
@@ -24,7 +25,7 @@ export function OverviewTab({ id, scope }: { id: string; scope: RuleScope }) {
         <StatTile label={t("Field")} value={fieldCode(d.field)} />
       </dl>
       <p>{d.message}</p>
-      {a.rule_authority ? <p className="mx-muted">{t("Authority: {a}", { a: a.rule_authority })}</p> : null}
+      {a.rule_authority ? <p className="mx-muted">{t("Authority: {a}", { a: labelText(a.rule_authority) })}</p> : null}
       <YamlView label={t("Rule definition")} text={d.expression || JSON.stringify(d.params, null, 2)} />
       {scope.objects.length ? (
         <BarList label={t("Where the rule fails")} items={scope.objects.map((o) => ({ id: `${o.system_id}/${o.module}`, label: `${o.label}${o.system_name ? `, ${o.system_name}` : ""}`, value: o.failing, display: compactCount(o.failing) }))} />

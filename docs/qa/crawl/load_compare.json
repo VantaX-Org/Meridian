@@ -31,38 +31,50 @@
   },
   {
    "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
    "label": "Object",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (2)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Source system",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (2)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Target system",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (2)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Source DQS",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (2)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Projected target DQS",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (2)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Actual target DQS",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Last compared",
+   "effect": "DOM changes (2)",
    "ok": true
   },
   {

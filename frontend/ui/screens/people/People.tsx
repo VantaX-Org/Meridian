@@ -12,6 +12,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { objectsLine, roleWord, slaMet, slaWord, sortPeople } from "@/lib/v2/people";
 import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, useToast, PageHeader } from "@/ui/kit";
 import { Gate, day, refreshV2, useQ } from "./common";
+import { useTeamOptions } from "./TeamAccess";
 
 const SECTIONS = [
   { href: "/people/stewardship", label: () => t("Stewardship") },
@@ -67,6 +68,7 @@ export function People() {
   const chat = useAletheia();
   const people = usePeople();
   const next = useNextSteps();
+  const team = useTeamOptions();
   const remind = useMutation({
     mutationFn: (id: string) => remindPerson(id),
     onSuccess: () => { toast(t("Reminder sent"), "good"); void refreshV2(qc); },
@@ -103,6 +105,7 @@ export function People() {
           <Button variant="primary" onClick={() => open("invite")}>{t("Invite a person")}</Button>
           <Button variant="secondary" onClick={() => open("balance")}>{t("Balance the work")}</Button>
           <Button variant="secondary" onClick={() => open("delegations")}>{t("Delegations")}</Button>
+          {team.data?.scopes.length ? <Button variant="secondary" onClick={() => open("team-roles")}>{t("Team roles")}</Button> : null}
           <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />

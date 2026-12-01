@@ -12,6 +12,41 @@
   },
   {
    "kind": "link",
+   "label": "Open value mapping",
+   "target": "/load/maps?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Open missing records",
+   "target": "/load/compare/pair-0001?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Migration runs",
+   "target": "/load/runs?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "mig-0002",
+   "target": "/load/runs/mig-0002?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Wave 1",
+   "target": "/load/waves/wave-1?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
    "label": "Move to new instance",
    "target": "/load/move?fixture=1",
    "effect": "GET 200",
@@ -40,22 +75,8 @@
   },
   {
    "kind": "link",
-   "label": "Migration runs",
-   "target": "/load/runs?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
    "label": "Load templates",
    "target": "/load/templates?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "Field and value maps",
-   "target": "/load/maps?fixture=1",
    "effect": "GET 200",
    "ok": true
   },
@@ -67,27 +88,6 @@
    "ok": true
   },
   {
-   "kind": "link",
-   "label": "Open missing records",
-   "target": "/load/compare/pair-0001?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "mig-0002",
-   "target": "/load/runs/mig-0002?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "Wave 1",
-   "target": "/load/waves/wave-1?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
    "kind": "button",
    "label": "Ask Aletheia",
    "effect": "opens dialog or menu; DOM changes (3)",
@@ -95,56 +95,98 @@
   },
   {
    "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2); requests: GET /load/maps, GET /load/compare/pair-0001",
+   "ok": true
+  },
+  {
+   "kind": "button",
    "label": "Source pass rate",
-   "effect": "DOM changes (11); requests: GET /load/compare/pair-0001",
+   "effect": "DOM changes (12); requests: GET /load/maps, GET /load/compare/pair-0001",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Target pass rate",
-   "effect": "DOM changes (9); requests: GET /load/compare/pair-0001",
+   "effect": "DOM changes (10); requests: GET /load/maps, GET /load/compare/pair-0001",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Change",
-   "effect": "DOM changes (8); requests: GET /load/compare/pair-0001",
+   "effect": "DOM changes (9); requests: GET /load/maps, GET /load/compare/pair-0001",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2); requests: GET /load/maps, GET /load/compare/pair-0001",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Export reconciliation",
-   "effect": "opens dialog or menu; DOM changes (2); requests: GET /load/compare/pair-0001",
+   "effect": "opens dialog or menu; DOM changes (2); requests: GET /load/maps, GET /load/compare/pair-0001",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2); requests: GET /load/maps, GET /load/compare/pair-0001",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Missing",
-   "effect": "DOM changes (10); requests: GET /load/compare/pair-0001",
+   "effect": "DOM changes (11); requests: GET /load/maps, GET /load/compare/pair-0001",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2); requests: GET /load/maps, GET /load/compare/pair-0001",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Compared",
-   "effect": "DOM changes (1); requests: GET /load/compare/pair-0001",
+   "effect": "DOM changes (2); requests: GET /load/compare/pair-0001",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Differ",
-   "effect": "DOM changes (12); requests: GET /load/compare/pair-0001",
+   "effect": "DOM changes (13); requests: GET /load/compare/pair-0001",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2); requests: GET /load/runs",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2); requests: GET /load/move, GET /load/s4, GET /load/go-live",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Records",
-   "effect": "DOM changes (1); requests: GET /load/runs/mig-0002, GET /load/waves/wave-1",
+   "effect": "DOM changes (2); requests: GET /load/runs, GET /load/move, GET /load/s4",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Date",
-   "effect": "DOM changes (1); requests: GET /load/runs/mig-0002, GET /load/waves/wave-1",
+   "effect": "DOM changes (2); requests: GET /load/runs, GET /load/move, GET /load/s4",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2); requests: GET /load/move, GET /load/s4, GET /load/go-live",
    "ok": true
   }
  ]

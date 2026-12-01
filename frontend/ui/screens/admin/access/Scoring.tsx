@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fixed } from "@/lib/v2/format";
 import { Button, Card, Code, DataTable, EmptyState, Field, Input, Select, type Column } from "@/ui/kit";
 import { Frame, Num, useAct, useCan, useSectionChat, useSync } from "../common";
 import { useQualityThresholds, useScoring } from "@/lib/v2/admin-queries";
@@ -36,7 +37,7 @@ export function Scoring() {
 
   useSectionChat("scoring", t("Scoring"), cfg ? [
     t("Scores are held to a target of {target}, a warning at {warning} and critical at {critical}.", { ...cfg.thresholds }),
-    t("The dimension weights add up to {n}.", { n: sum(cfg.dimension_weights).toFixed(2) }),
+    t("The dimension weights add up to {n}.", { n: fixed(sum(cfg.dimension_weights), 2) }),
     t("{n} quality bands are set.", { n: rows.length }),
   ] : [], [t("What score counts as on target?"), t("Which dimension weighs most?")]);
 
@@ -63,7 +64,7 @@ export function Scoring() {
     <Frame slug="scoring" title={t("Scoring")} lead={t("How dimension scores combine, where the bands sit, and per-module overrides.")} loading={sc.isLoading || qt.isLoading} error={sc.isError || qt.isError}>
       {!cfg ? <EmptyState heading={t("No scoring configuration is available")} body={t("Reload the page. If this stays empty, ask an administrator to check the tenant.")} /> : (
         <>
-          <Card title={t("Dimension weights")} sub={t("Weights add up to {n}. The score divides by the sum.", { n: sum(cfg.dimension_weights).toFixed(2) })}>
+          <Card title={t("Dimension weights")} sub={t("Weights add up to {n}. The score divides by the sum.", { n: fixed(sum(cfg.dimension_weights), 2) })}>
             <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void run(() => putScoring(cfg), t("Scoring saved."), ["settings"]); }}>
               {Object.keys(cfg.dimension_weights).map((d) => (
                 <Num key={d} label={labelText(d)} value={cfg.dimension_weights[d as keyof typeof cfg.dimension_weights]} step={0.05} max={1} onChange={(v) => setW("dimension_weights", d, v)} />

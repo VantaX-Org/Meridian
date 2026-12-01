@@ -4,202 +4,9 @@
  "errors": [],
  "rows": [
   {
-   "kind": "link",
-   "label": "Approvals",
-   "target": "/approvals?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
    "kind": "button",
-   "label": "Download workbook",
-   "effect": "opens dialog or menu; DOM changes (2)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Ask Aletheia",
-   "effect": "opens dialog or menu; DOM changes (3)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Material master",
-   "effect": "already the selected tab, chip or page link (a click re-selects it, nothing to show)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Business partner",
-   "effect": "DOM changes (62)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Accounts payable",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Accounts receivable",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "FI general ledger",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Asset accounting",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Controlling",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "MM purchasing",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "SD sales orders",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Plant maintenance",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Production planning",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Project system",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Quality management",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "HCM personnel administration",
-   "effect": "DOM changes (54)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "SD customer master",
-   "effect": "DOM changes (62)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Choose file",
-   "effect": "opens dialog or menu; DOM changes (1)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Review",
-   "effect": "DOM changes (15)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Review",
-   "effect": "DOM changes (15)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Review",
-   "effect": "DOM changes (15)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Review",
-   "effect": "DOM changes (15)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Review",
-   "effect": "DOM changes (15)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Approve all 3,418",
-   "effect": "opens dialog or menu; DOM changes (1)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Download workbook again",
-   "effect": "opens dialog or menu; DOM changes (2)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "To fix25712",
-   "effect": "already the selected tab, chip or page link (a click re-selects it, nothing to show)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Fix proposed3418",
-   "effect": "DOM changes (14)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Waiting for approval612",
-   "effect": "DOM changes (11)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Approved180",
-   "effect": "DOM changes (11)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Sent to SAP96",
-   "effect": "DOM changes (11)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Fixed0",
-   "effect": "DOM changes (10)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Exceptions48",
-   "effect": "DOM changes (11)",
+   "label": "Show the clean board",
+   "effect": "opens dialog or menu; DOM changes (1877); requests: GET /approvals",
    "ok": true
   },
   {
@@ -211,85 +18,109 @@
   {
    "kind": "button",
    "label": "Import workbook",
+   "effect": "opens dialog or menu; DOM changes (607)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "More tools",
+   "effect": "opens dialog or menu; DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Shortcuts ?",
    "effect": "opens dialog or menu; DOM changes (1)",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "What if",
-   "effect": "opens dialog or menu; DOM changes (1)",
+   "label": "Create load file, 15 records",
+   "effect": "opens dialog or menu; DOM changes (644)",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Simulate fixing",
-   "effect": "opens dialog or menu; DOM changes (3)",
+   "label": "MM003Material type is mandatory - determines procurement and storage behaviour29",
+   "effect": "opens dialog or menu; DOM changes (99)",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Save this view",
-   "effect": "opens dialog or menu; DOM changes (1)",
+   "label": "MM035Valuation class is mandatory for FI account determination1420MBEW.BKLAS, 52",
+   "effect": "opens dialog or menu; DOM changes (99)",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Records",
+   "label": "MM142Base unit of measure MEINS must reference a valid entry in T0063640MARA.MEI",
+   "effect": "opens dialog or menu; DOM changes (111)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM023MRP type (plant level) must exist in T438A1894MARC.DISMM, 700 proposed, 3 d",
+   "effect": "opens dialog or menu; DOM changes (93)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM028Procurement type must be E (in-house), F (external), or X (both)1260MARC.BE",
+   "effect": "opens dialog or menu; DOM changes (93)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM007Material group is required for reporting and procurement3118MARA.MATKL, 640",
+   "effect": "opens dialog or menu; DOM changes (96)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM302Externally procured, MRP-planned material has no purchasing group2712MARC.E",
+   "effect": "opens dialog or menu; DOM changes (96)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM015Gross weight is recommended for shipping and transportation planning2266MAR",
+   "effect": "opens dialog or menu; DOM changes (99)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "All",
    "effect": "already the selected tab, chip or page link (a click re-selects it, nothing to show)",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Cleaning queue",
-   "effect": "DOM changes (9)",
+   "label": "With a proposal",
+   "effect": "opens dialog or menu; DOM changes (444)",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "High3640 recordsMM142 Base unit of measure MEINS must reference a valid entry in",
-   "effect": "DOM changes (15)",
+   "label": "Needs a person",
+   "effect": "opens dialog or menu; DOM changes (380)",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Critical2904 recordsMM003 Material type is mandatory - determines procurement an",
-   "effect": "DOM changes (15)",
+   "label": "Decided",
+   "effect": "opens dialog or menu; DOM changes (206)",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Medium3118 recordsMM007 Material group is required for reporting and procurement",
-   "effect": "DOM changes (15)",
+   "label": "Apply all 34 proposals Shift A",
+   "effect": "opens dialog or menu; DOM changes (608)",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Medium2266 recordsMM015 Gross weight is recommended for shipping and transportat",
-   "effect": "DOM changes (15)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Medium2712 recordsMM302 Externally procured, MRP-planned material has no purchas",
-   "effect": "DOM changes (15)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "High1894 recordsMM023 MRP type (plant level) must exist in T438AMARC.DISMMMRP ty",
-   "effect": "DOM changes (15)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Critical1420 recordsMM035 Valuation class is mandatory for FI account determinat",
-   "effect": "DOM changes (15)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "High1260 recordsMM028 Procurement type must be E (in-house), F (external), or X ",
-   "effect": "DOM changes (15)",
+   "label": "Set one value for selected",
+   "effect": "disabled in fixture state (not clicked)",
    "ok": true
   },
   {
@@ -300,38 +131,626 @@
   },
   {
    "kind": "button",
-   "label": "Columns",
-   "effect": "opens dialog or menu; DOM changes (2)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Comfortable rows",
-   "effect": "DOM changes (21)",
-   "ok": true
-  },
-  {
-   "kind": "button",
    "label": "Record",
-   "effect": "DOM changes (31)",
+   "effect": "navigates; opens dialog or menu; DOM changes (1179); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Severity",
-   "effect": "DOM changes (2)",
+   "label": "Accept 892",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Issues",
-   "effect": "DOM changes (2)",
+   "label": "Reject 892",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 892",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 978",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 978",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 978",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1030",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1030",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1030",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1174 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1174 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1174 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1470 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1470 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1470 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2062 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2062 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2062 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2358 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2358 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2358 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2950 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2950 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2950 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3246 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3246 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3246 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3838 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3838 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3838 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 100",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 100",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 100",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 101",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 101",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 101",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 238",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 238",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 238",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 360",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 360",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 360",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 430",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 430",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 430",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 588",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 588",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 588",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1285 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1285 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1285 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1359 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1359 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1359 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1396",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1396",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1396",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1581 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1581 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1581 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1692",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1692",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1692",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1951 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1951 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1951 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2173 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2173 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2173 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2247 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2247 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2247 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2284",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2284",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2284",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2469 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2469 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2469 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2580",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2580",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2580",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2839 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2839 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2839 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3061 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3061 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3061 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3135 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3135 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3135 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3172",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3172",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3172",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3357 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3357 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3357 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3468",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3468",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3468",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3727 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2148); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3727 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1227); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3727 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1235); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Load more",
-   "effect": "DOM changes (3)",
+   "effect": "opens dialog or menu; DOM changes (850)",
    "ok": true
   }
  ]

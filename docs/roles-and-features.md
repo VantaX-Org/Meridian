@@ -110,6 +110,37 @@ What is still partial or missing after this step, and why:
 | Import rules in bulk from the Rules canvas | Admin › Rules import (no link on the Rules canvas yet) | `POST /rules/bulk/import` | manage_rules | missing | partial | Soda contracts as code |
 | See my own activity | Person inspector › Activity | `GET /people/{id}/activity` | view (self) | missing | present | Collibra activity |
 
+## The steward hierarchy: steward, enhancer, capturer
+
+Below the data owner, the people who clean an object sit in a three-step chain, added at the owner's request on
+2026-12-01. A data steward (`data_steward`) owns the cleaning of an object: they work the ledger, approve and apply
+fixes, assign work and author rules, as in the table above. A data enhancer (`data_enhancer`) improves the data but
+never changes SAP on their own: they propose value fixes into a draft batch, import the fix workbook, export the
+object's data and run analyses, and a steward or owner approves and applies what they propose. A data capturer
+(`data_capturer`) is the front line: they raise change requests and upload files, and every request routes to an
+approver. Neither the enhancer nor the capturer can approve, apply, assign or manage rules.
+
+Each of these roles is normally granted on one object (a module, optionally one system), not tenant-wide. Write
+actions are checked against the object in the request path, so an enhancer on Material master who tries to propose
+a fix on Employee Central gets a 403. Reading is different on purpose: every signed-in user holds the viewer role
+tenant-wide (users.role falls back to `viewer` when a person has no tenant-wide grant), so everyone can read every
+licensed object, and the licence still hides modules the customer has not bought. Export is the one read that leaves
+the platform, so it follows the object: an enhancer can export the object they hold, while exports that span every
+object (the Objects list export, the work ledger and run exports) need a tenant-wide export grant.
+
+Stewards and enhancers staff their own objects without an administrator. People › Team roles
+lists the people on each object the caller looks after, with their role and any end date, and lets the caller add or
+remove them. A steward can hand out the enhancer and capturer roles, an enhancer can hand out only the capturer role,
+and only on the objects where the caller holds the delegating grant; a capturer delegates nothing and does not see the
+sheet. Every grant and removal is audited and recomputes the person's tenant-wide role.
+
+| Job | v2 verb | Endpoint | Permission | Before | After | Benchmark |
+|---|---|---|---|---|---|---|
+| See who works on my objects | People › Team roles | `GET /team` | view, plus a delegating grant | missing | present | SAP MDG processor determination; Collibra responsibilities |
+| Know where I can add people and who | People › Team roles (form) | `GET /team/options` | view, plus a delegating grant | missing | present | Collibra resource roles |
+| Add an enhancer or capturer to my object | People › Team roles › Add to team | `POST /team/grants` | view, plus a delegating grant on that object | missing | present | Informatica MDM data steward groups (inferred) |
+| Remove someone from my object | People › Team roles › Remove | `DELETE /team/grants/{grant_id}` | view, plus a delegating grant on that object | missing | present | Collibra responsibilities |
+
 ## Data owner / approver (`data_owner`, legacy `approver`)
 
 | Job | v2 verb | Endpoint | Permission | Before | After | Benchmark |

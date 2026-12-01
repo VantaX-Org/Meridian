@@ -6,7 +6,7 @@
   {
    "kind": "button",
    "label": "Show as table",
-   "effect": "DOM changes (9)",
+   "effect": "DOM changes (8)",
    "ok": true
   },
   {
@@ -42,13 +42,13 @@
   {
    "kind": "button",
    "label": "Errors",
-   "effect": "DOM changes (15)",
+   "effect": "DOM changes (9)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Last seen",
-   "effect": "DOM changes (15)",
+   "effect": "DOM changes (9)",
    "ok": true
   }
  ]

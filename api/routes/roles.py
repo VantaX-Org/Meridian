@@ -22,11 +22,12 @@ from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
+from api.services.api_keys import NOT_SERVICE_USER_SQL
 from api.services.notifications import create_notification
 from api.services.rbac import (
     _as_uuid,
     ACTIONS, BUILTIN_NAMES, LEGACY_ROLES, PERSONA_ALIAS, RESOURCES, VALID_ROLES,
-    EffectivePermissions, Scope, _get_user_role, actions_for, current_user_id, dev_role_override,
+    EffectivePermissions, Scope, _get_user_role, _scope_matches, actions_for, current_user_id, dev_role_override,
     effective_actions, effective_permissions, grant_diff, legacy_actions_for_pairs, permissions_for,
     recompute_users_role, require_permission,
     resource_matrix, user_grants, write_audit,
@@ -250,7 +251,7 @@ async def forbid_last_admin_grant(db: AsyncSession, tenant_id: uuid.UUID, user_i
 
 async def insert_grant(db: AsyncSession, tenant: Tenant, request: Request, user_id: str, role_key: str,
                        system_id: Optional[uuid.UUID], module: Optional[str],
-                       expires_at: Optional[datetime] = None) -> GrantOut:
+                       expires_at: Optional[datetime] = None, *, delegated: bool = False) -> GrantOut:
     """Validate, guard and insert one grant (idempotent; a repeat sets the latest expiry), then re-derive
     users.role; caller commits."""
     if expires_at is not None:
@@ -270,7 +271,8 @@ async def insert_grant(db: AsyncSession, tenant: Tenant, request: Request, user_
         raise HTTPException(status_code=404, detail="System not found")
     caller = await resolve_caller(db, tenant, request, Scope(system_id, module))
     forbid_self(caller, user_id)
-    await enforce_ceiling(db, tenant.id, caller, role_key)
+    if not delegated:  # team route checked DELEGATES at this scope instead
+        await enforce_ceiling(db, tenant.id, caller, role_key)
     params = {"t": str(tenant.id), "u": user_id, "k": role_key,
               "s": str(system_id) if system_id else None, "m": module, "x": expires_at}
     existing = await db.execute(
@@ -512,6 +514,133 @@ async def delete_grant(user_id: uuid.UUID, grant_id: uuid.UUID, request: Request
     await write_audit(db, tenant.id, request, "grant.delete", "user", str(user_id),
                       {"role_key": key, "system_id": str(system_id) if system_id else None, "module": module},
                       None)
+    await db.commit()
+    return GrantDeleted(id=str(grant_id), status="deleted")
+
+
+# ── Team delegation: steward > enhancer > capturer ──────────────────────────
+# A data steward hands out enhancer/capturer, an enhancer hands out capturer, only on objects (module scope)
+# the delegator holds; no manage_users needed. Fixed map, not the action ceiling: a capturer holds mdm.write,
+# which an enhancer does not, yet the owner wants enhancers to staff their own capturers (2026-12-01).
+DELEGATES: dict[str, frozenset[str]] = {
+    "data_steward": frozenset({"data_enhancer", "data_capturer"}),
+    "steward": frozenset({"data_enhancer", "data_capturer"}),
+    "data_enhancer": frozenset({"data_capturer"}),
+}
+
+
+def delegable(grants: list[tuple[str, Scope]], scope: Scope) -> set[str]:
+    """Role keys a holder of `grants` may hand out at `scope` (a grant covers the scope or not at all)."""
+    return {k for role, s in grants if _scope_matches(s, scope) for k in DELEGATES.get(role, ())}
+
+
+async def _caller_grants(db: AsyncSession, tenant: Tenant, request: Request) -> list[tuple[str, Scope]]:
+    role = await _get_user_role(tenant, db, request)
+    uid = None if dev_role_override(request) else current_user_id(request)
+    return await user_grants(db, tenant.id, uid, role)
+
+
+class TeamGrantBody(BaseModel):
+    user_id: uuid.UUID
+    role_key: str
+    module: str = Field(min_length=1)
+    system_id: Optional[uuid.UUID] = None
+    expires_at: Optional[datetime] = None
+
+
+class TeamMember(BaseModel):
+    grant_id: str
+    user_id: str
+    email: Optional[str]
+    name: Optional[str]
+    role_key: str
+    system_id: Optional[str]
+    module: str
+    granted_by: Optional[str]
+    expires_at: Optional[str]
+
+
+@router.get("/team", dependencies=[Depends(require_permission("view"))])
+async def list_team(request: Request, db: AsyncSession = Depends(get_db),
+                    tenant: Tenant = Depends(get_tenant)) -> list[TeamMember]:
+    """Enhancer and capturer grants on objects the caller may delegate on."""
+    await _rls(db, tenant)
+    mine = await _caller_grants(db, tenant, request)
+    rows = (await db.execute(text(
+        "SELECT g.id, g.user_id, u.email, u.name, g.role_key, g.system_id, g.module, g.granted_by, g.expires_at "
+        "FROM user_role_scopes g JOIN users u ON u.id = g.user_id AND u.tenant_id = g.tenant_id "
+        "WHERE g.tenant_id = :t AND g.module IS NOT NULL AND g.role_key = ANY(:keys) ORDER BY g.module, u.email"),
+        {"t": str(tenant.id), "keys": ["data_enhancer", "data_capturer"]})).fetchall()
+    return [TeamMember(grant_id=str(r[0]), user_id=str(r[1]), email=r[2], name=r[3], role_key=r[4],
+                       system_id=str(r[5]) if r[5] else None, module=r[6],
+                       granted_by=str(r[7]) if r[7] else None, expires_at=r[8].isoformat() if r[8] else None)
+            for r in rows if r[4] in delegable(mine, Scope(r[5], r[6]))]
+
+
+def team_scopes(grants: list[tuple[str, Scope]]) -> list[dict]:
+    """Where the caller may delegate and which roles: one entry per delegating grant, merged by scope.
+    module None means every object (an unscoped steward); the picker then lists all objects."""
+    out: dict[tuple, set[str]] = {}
+    for role, s in grants:
+        if role in DELEGATES:
+            out.setdefault((s.system_id, s.module), set()).update(DELEGATES[role])
+    return [{"system_id": str(sid) if sid else None, "module": mod, "roles": sorted(roles)}
+            for (sid, mod), roles in sorted(out.items(), key=lambda kv: (kv[0][1] or "", str(kv[0][0] or "")))]
+
+
+@router.get("/team/options", dependencies=[Depends(require_permission("view"))])
+async def team_options(request: Request, db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant)) -> dict:
+    """What the My team form offers: the caller's delegable scopes and the people they may add.
+    People are listed only to a caller who can delegate somewhere, so a capturer learns nothing new."""
+    await _rls(db, tenant)
+    scopes = team_scopes(await _caller_grants(db, tenant, request))
+    people: list[dict] = []
+    if scopes:
+        rows = await db.execute(text(
+            f"SELECT id, name, email FROM users WHERE tenant_id = :t AND is_active "
+            f"AND {NOT_SERVICE_USER_SQL.format(col='email')} ORDER BY name, email"), {"t": str(tenant.id)})
+        people = [{"id": str(r[0]), "name": r[1], "email": r[2]} for r in rows.fetchall()]
+    return {"scopes": scopes, "people": people}
+
+
+@router.post("/team/grants", status_code=201, dependencies=[Depends(require_permission("view"))])
+async def add_team_grant(body: TeamGrantBody, request: Request, db: AsyncSession = Depends(get_db),
+                         tenant: Tenant = Depends(get_tenant)) -> GrantOut:
+    await _rls(db, tenant)
+    if body.role_key not in delegable(await _caller_grants(db, tenant, request), Scope(body.system_id, body.module)):
+        raise HTTPException(status_code=403, detail="You can only add people below you on objects you look after")
+    uid = str(body.user_id)
+    before = await held_role_names(db, tenant.id, uid)
+    out = await insert_grant(db, tenant, request, uid, body.role_key, body.system_id, body.module,
+                             body.expires_at, delegated=True)
+    await notify_roles_changed(db, tenant.id, uid, before)
+    await write_audit(db, tenant.id, request, "grant.delegate", "user", uid, None, out.model_dump())
+    await db.commit()
+    return out
+
+
+@router.delete("/team/grants/{grant_id}", dependencies=[Depends(require_permission("view"))])
+async def delete_team_grant(grant_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db),
+                            tenant: Tenant = Depends(get_tenant)) -> GrantDeleted:
+    await _rls(db, tenant)
+    found = (await db.execute(text(
+        "SELECT user_id, role_key, system_id, module FROM user_role_scopes WHERE id = :g AND tenant_id = :t"),
+        {"g": str(grant_id), "t": str(tenant.id)})).fetchone()
+    if not found:
+        raise HTTPException(status_code=404, detail="Grant not found")
+    user_id, key, system_id, module = found
+    if module is None or key not in delegable(await _caller_grants(db, tenant, request), Scope(system_id, module)):
+        raise HTTPException(status_code=403, detail="You can only remove people below you on objects you look after")
+    caller = await resolve_caller(db, tenant, request, Scope(system_id, module))
+    forbid_self(caller, str(user_id))
+    before = await held_role_names(db, tenant.id, str(user_id))
+    await db.execute(text("DELETE FROM user_role_scopes WHERE id = :g AND tenant_id = :t"),
+                     {"g": str(grant_id), "t": str(tenant.id)})
+    await recompute_users_role(db, tenant.id, user_id)
+    await notify_roles_changed(db, tenant.id, str(user_id), before)
+    await write_audit(db, tenant.id, request, "grant.undelegate", "user", str(user_id),
+                      {"role_key": key, "system_id": str(system_id) if system_id else None, "module": module}, None)
     await db.commit()
     return GrantDeleted(id=str(grant_id), status="deleted")
 

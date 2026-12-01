@@ -31,7 +31,7 @@
   {
    "kind": "tab",
    "label": "Value map2",
-   "effect": "DOM changes (9)",
+   "effect": "DOM changes (10)",
    "ok": true
   },
   {
@@ -49,25 +49,25 @@
   {
    "kind": "button",
    "label": "Delete mapping MARA.MTART",
-   "effect": "DOM changes (24)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Delete mapping MAKT.MAKTX",
-   "effect": "DOM changes (38)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Delete mapping MARA.ZZOLD",
    "effect": "DOM changes (37)",
    "ok": true
   },
   {
    "kind": "button",
+   "label": "Delete mapping MAKT.MAKTX",
+   "effect": "DOM changes (39)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Delete mapping MARA.ZZOLD",
+   "effect": "DOM changes (38)",
+   "ok": true
+  },
+  {
+   "kind": "button",
    "label": "Delete mapping MARC.PLIFZ",
-   "effect": "DOM changes (36)",
+   "effect": "DOM changes (37)",
    "ok": true
   },
   {

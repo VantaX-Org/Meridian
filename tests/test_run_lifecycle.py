@@ -102,6 +102,14 @@ def test_a_cancelled_job_stops_the_read_at_its_next_progress_report(redis):  # n
         rx._raise_if_cancelled("t1", "dl-v1")
 
 
+def test_cancel_never_overwrites_a_job_that_already_finished(redis):  # noqa: F811
+    jobs.start_job("t1", "dl-v2", "extraction", "Download", system_id="s1", version_id="v2")
+    jobs.finish_job("t1", "dl-v2")
+    saved = jobs.mark_cancelled("t1", "dl-v2", by=None, by_label=None)
+    assert saved["status"] == "completed"
+    assert jobs.get_job("t1", "dl-v2")["status"] == "completed"
+
+
 def test_a_config_retry_leaves_no_version_lock_behind(locks, redis, monkeypatch):  # noqa: F811
     """A Retry raised from the config wait used to keep the version lock, so the retried copy exited duplicate."""
     jobs.start_job("t1", "dl-v1", "extraction", "Download", system_id="s1", version_id="v1")

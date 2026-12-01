@@ -28,6 +28,8 @@ const PERSONA_BY_ROLE: Record<Role, Persona> = {
   programme_lead: "lead",
   data_steward: "steward",
   data_owner: "steward",
+  data_enhancer: "steward",
+  data_capturer: "steward",
   platform_admin: "lead",
 };
 

@@ -54,7 +54,7 @@
   {
    "kind": "button",
    "label": "Show as table",
-   "effect": "DOM changes (9)",
+   "effect": "DOM changes (8)",
    "ok": true
   },
   {
@@ -102,13 +102,13 @@
   {
    "kind": "button",
    "label": "Comfortable rows",
-   "effect": "DOM changes (23)",
+   "effect": "DOM changes (104)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Material number",
-   "effect": "DOM changes (35)",
+   "effect": "DOM changes (253)",
    "ok": true
   },
   {
@@ -132,13 +132,13 @@
   {
    "kind": "button",
    "label": "Value at risk",
-   "effect": "DOM changes (39)",
+   "effect": "DOM changes (298)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Load more records",
-   "effect": "DOM changes (9)",
+   "effect": "DOM changes (28)",
    "ok": true
   }
  ]

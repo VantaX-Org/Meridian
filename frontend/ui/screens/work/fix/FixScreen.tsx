@@ -150,7 +150,10 @@ export function FixScreen({ scope }: { scope?: string }) {
         apply={async (f) => {
           const r = await importFixSheet(f);
           await qc.invalidateQueries({ queryKey: ["v2"] });
-          return t("{n} rows updated, {s} skipped.", { n: r.updated, s: r.skipped.length });
+          const parts = [t("{n} rows updated, {s} skipped.", { n: r.updated, s: r.skipped.length })];
+          if (r.rejected?.length) parts.push(t("{r} rows rejected: {why}", { r: r.rejected.length, why: r.rejected.slice(0, 3).join("; ") }));
+          if (r.warnings?.length) parts.push(t("{w} values are not in the standard SAP list; check they exist in the target system: {which}", { w: r.warnings.length, which: r.warnings.slice(0, 3).join("; ") }));
+          return parts.join(" ");
         }} />
       <ActionMenu label={t("More tools")} items={[
         { id: "whatif", label: t("What if"), onClick: () => sheets.open("whatif", { module: state.module }) },

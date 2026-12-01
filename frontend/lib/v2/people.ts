@@ -13,6 +13,8 @@ export const ROLE_WORD: Record<string, string> = {
   get programme_lead() { return t("Programme lead"); },
   get steward() { return t("Data steward"); },
   get data_steward() { return t("Data steward"); },
+  get data_enhancer() { return t("Data enhancer"); },
+  get data_capturer() { return t("Data capturer"); },
   get approver() { return t("Data owner"); },
   get data_owner() { return t("Data owner"); },
   get analyst() { return t("Analyst"); },
