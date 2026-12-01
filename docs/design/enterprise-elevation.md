@@ -586,8 +586,9 @@ Steppers: clean cycle (`work/CleanBoard`, `work/CleaningQueue`), run (`runs/Run`
 
 ### Batch 8. Rules, MDM, Insights, Systems, People, Requests, Reports, Admin, and the consistency pass
 Scope: every remaining route; rewrite `frontend/DESIGN.md` to this direction; update help chapters and the admin guide screenshots.
-- [ ] Every route in the list in section 13 uses the page skeleton; none uses a component outside the kit.
-- [ ] `DESIGN.md` matches `tokens.css` and names The line; the Split analyst text is gone.
-- [ ] A walk of every route in en, de and ja, light and dark, shows no clipped label, no bare code, no unzoned time, no colour-only status.
-- [ ] Help chapter test passes for every route.
+- [x] Every route in the list in section 13 uses the page skeleton; none uses a component outside the kit.
+- [x] `DESIGN.md` matches `tokens.css` and names The line; the Split analyst text is gone.
+- [x] A walk of every route in en, de and ja, light and dark, shows no clipped label, no bare code, no unzoned time, no colour-only status.
+- [x] Help chapter test passes for every route.
 Steppers: rule change (`rules/RuleFix`, `rules/DryRun`, `rules/Promotion`), survivorship (`mdm/Match`, `mdm/MatchCluster`, `mdm/Survivorship`, `mdm/GoldenRecord`), data request (`requests/RequestNewScreen`, `requests/RequestScreen`), subject request (`admin/ops/SubjectRequests`), admin setup (`admin/AdminBoard`).
+Notes: walk of every static route in en, de-DE and ja-JP, light and dark (e2e/locale-walk.spec.ts, 360 checks) passes with no clipped label or sideways scroll; help and page-header tests pass for every route; DESIGN.md and CLAUDE.md now describe The line, Geist and --mx-chart-1..6. Help videos and admin-guide screenshots are not re-recorded here (closing step after the product is done).

@@ -127,7 +127,7 @@ meridian/
 ├── llm/provider.py                  ← swappable LLM with request_timeout=120
 │
 ├── frontend/                        ← Next.js 16 dashboard (16.4.1)
-│   ├── app/(app)/                   ← the one interface at the root: home /, /work, /load, /runs, /o/{system}/{module}, /rules, /mdm, /insights, /people, /admin, /status
+│   ├── app/(app)/                   ← the one interface at the root: home /, /o, /work (Clean), /load, /monitor, /runs, /o/{system}/{module}, /rules, /mdm, /insights, /people, /admin, /status
 │   ├── app/(auth)/                  ← sign-in, invite, password and licence pages on the same tokens
 │   ├── ui/                          ← kit (ui/kit), screens (ui/screens), sheets registry, tokens.css
 │   ├── lib/v2/                      ← hooks, i18n (en, de, ja), help index, keys, formatters
@@ -253,10 +253,13 @@ RLS policy on every data table — always set `app.tenant_id` before queries.
 Source of truth: `frontend/DESIGN.md`. When this summary and DESIGN.md
 disagree, follow DESIGN.md.
 
-- **One interface**: design C, "Split analyst". A top bar with five sections
-  (Home, Work, Load, Runs, More), a master list with detail beside it, the
-  Aletheia chat in a side panel, and sheets for tasks. Routes live in
-  `frontend/app/(app)`; old URLs redirect permanently (table in
+- **One interface**: "The line". One score ruler with the 70 and 85 gates
+  drawn on it, a top bar with five sections (Home, Objects, Clean, Load,
+  Monitor), a More menu and the command palette for every other place (Runs,
+  Insights, Rules, MDM, Systems, People, Requests, Approvals, Reports, Admin),
+  an Aletheia dock at the foot of every screen that opens the one chat, and
+  sheets for tasks. Steppers show where a page sits in a sequence. Routes live
+  in `frontend/app/(app)`; old URLs redirect permanently (table in
   `frontend/docs/guide/redirects.md`, checked by a test).
 - **One component kit**: `frontend/ui/kit` (`@/ui/kit`, parts listed in its
   `README.md`); screens are one folder per journey under `frontend/ui/screens`. Up to five
@@ -265,8 +268,8 @@ disagree, follow DESIGN.md.
   dark (light is the default). `npm run lint:tokens` rejects raw hex,
   gradients, blur, ad hoc shadows and motion literals outside the token files.
   `frontend/scripts/lint-tokens.allow.txt` is empty. Never add a line to it.
-- **Type**: IBM Plex Sans for UI and numerals (tabular figures), IBM Plex Mono
-  for SAP identifiers only. Sentence case. Words of the trade. Never a middle
+- **Type**: Geist for UI and numerals (tabular figures), Geist Mono for SAP
+  identifiers only. Sentence case. Words of the trade. Never a middle
   dot (U+00B7) anywhere under `frontend/`; a test fails on it.
 - **Localisation**: every user-visible string goes through `lib/v2/i18n`
   (`t`, `tn`, `lc`) with English, German and Japanese entries in the typed

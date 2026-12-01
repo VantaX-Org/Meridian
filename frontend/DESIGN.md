@@ -71,7 +71,7 @@ that uses roles is correct in both themes.
 | Accent | `--mx-accent`, `--mx-accent-soft`, `--mx-focus` | the one primary action, links and the selected item; its soft fill behind a selected row; the focus ring |
 | Status | `--mx-good`, `--mx-warn`, `--mx-bad` and their `-ink` pairs | the outcome of something: a run that passed, a check that needs attention, a failure. Use the `-ink` pair for text on a soft fill |
 | Severity | `--mx-sev-critical`, `--mx-sev-high`, `--mx-sev-medium`, `--mx-sev-low` | rule severity only, always beside its word (Critical, High, Medium, Low), never colour alone |
-| Data | `--mx-data`, `--mx-chart-1` to `--mx-chart-3` | a single measure in a chart; the series of a chart with two or three series, in that order |
+| Data | `--mx-data`, `--mx-chart-1` to `--mx-chart-6` | a single measure in a chart; the series of a chart, in that order. Charts use no other colour |
 | Aletheia | `--mx-aletheia`, `-ink`, `-on`, `-soft`, `-edge` | the Aletheia chat, its launcher and its evidence chips. Nothing else is violet |
 | Overlay | `--mx-scrim`, `--mx-glass` | the dimmed page behind a sheet or dialog; the translucent top bar. Glass is for floating chrome only, content sits on solid surfaces |
 
@@ -172,5 +172,6 @@ adds the system scope and "Data as of" to that row (`ui/screens/pageHeader-route
 
 ## Keyboard
 
-`Cmd` or `Ctrl` plus `K` opens the command palette. `g` then a letter jumps: `h` Home, `w` Work, `l` Load, `r` Runs,
-`m` More, `u` Rules, `c` MDM, `k` Insights.
+`Cmd` or `Ctrl` plus `K` opens the command palette and `?` lists every shortcut. `g` then a letter jumps (the chord
+lapses after 1.2 seconds): `h` Home, `o` Objects, `c` Clean, `l` Load, `m` Monitor, `r` Runs, `u` Rules, `k` Insights,
+`a` Admin. The map is `CHORD_MAP` in `ui/shell/global`.
