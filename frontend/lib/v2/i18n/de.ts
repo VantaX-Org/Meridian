@@ -16154,4 +16154,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "All {n} objects, most movement first.": "Alle {n} Objekte, größte Bewegung zuerst.",
   "The {k} objects that moved most, of {n}.": "Die {k} Objekte mit der größten Bewegung, von {n}.",
   "Last breach": "Letzter Verstoß",
+  "Rules broken": "Regeln gebrochen",
+  "Load scores": "Lade-Scores",
 };

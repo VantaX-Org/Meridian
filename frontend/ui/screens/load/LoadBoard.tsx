@@ -11,7 +11,7 @@ import type { LoadObject } from "@/lib/api/v2/load-plan";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
 import { describeTable } from "@/lib/v2/sap-fields";
-import { Button, Card, Chip, DataTable, EmptyState, ErrorState, FieldChip, ScoreRuler, Skeleton, StatTile, Stepper, useAletheiaScope, ExportMenu } from "@/ui/kit";
+import { Button, Card, Chip, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, ScoreRuler, Skeleton, Stepper, useAletheiaScope, ExportMenu } from "@/ui/kit";
 import { compactCount, score, signed } from "../object/format";
 import { Verdict, humanize, useHref, when } from "./common";
 import { useLoadPlan, usePairLatest, usePairs, useRecords } from "./hooks";
@@ -106,16 +106,18 @@ export function LoadBoard() {
       {latest.isError && <ErrorState heading={t("The comparison for this pair could not be loaded")} retryLabel={t("Try again")} onRetry={() => void latest.refetch()} />}
       {!pair ? <EmptyState heading={t("No pair to load yet")} body={t("Pair a source system with its target to compare them.")} action={<Button variant="secondary" href={href("/load/compare")}>{t("Paired systems")}</Button>} /> : (
         <>
+          {sc && (
+            <KpiStrip label={t("Load scores")} cells={[
+              { label: t("Source"), value: sc.source !== null ? score(sc.source) : null },
+              { label: t("Projected target"), value: sc.projected !== null ? score(sc.projected) : null },
+              { label: t("Actual target"), value: sc.actual !== null ? score(sc.actual) : null },
+              { label: t("Lost in the load"), value: lost !== null ? score(lost) : null },
+              { label: t("Rules fixed"), value: reasons.length ? String(fixed) : null },
+              { label: t("Rules broken"), value: reasons.length ? String(broke) : null },
+            ]} />
+          )}
           <Card title={t("Three scores on one ruler")} sub={`${labelText(pair.module)}, ${pair.source.name} ${t("to")} ${pair.target.name}${cmp ? `, ${t("compared {when}", { when: when(cmp.completed_at ?? cmp.created_at) })}` : ""}`}>
             {marks.length ? <ScoreRuler marks={marks} labels={labels()} ariaLabel={t("Source, projected target and actual target against the gates")} zones={{ noGo: t("No-go"), atRisk: t("At risk"), go: t("Go") }} /> : <EmptyState heading={t("Not compared yet")} body={t("Run a comparison to see the differences.")} />}
-            {sc && (
-              <dl className="mx-tiles">
-                <StatTile label={t("Source")} value={sc.source !== null ? score(sc.source) : t("n/a")} />
-                <StatTile label={t("Projected target")} value={sc.projected !== null ? score(sc.projected) : t("n/a")} />
-                <StatTile label={t("Actual target")} value={sc.actual !== null ? score(sc.actual) : t("n/a")} />
-                {lost !== null && <StatTile label={t("Lost in the load")} value={score(lost)} />}
-              </dl>
-            )}
           </Card>
           {reasons.length > 0 && (
             <Card title={t("Why they differ")} sub={t("Pass rate per rule, source against target")}>

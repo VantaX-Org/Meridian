@@ -16154,4 +16154,6 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "All {n} objects, most movement first.": "全 {n} オブジェクト、変動の大きい順。",
   "The {k} objects that moved most, of {n}.": "{n} 件中、変動の大きい {k} オブジェクト。",
   "Last breach": "直近の逸脱",
+  "Rules broken": "壊れたルール",
+  "Load scores": "ロードのスコア",
 };

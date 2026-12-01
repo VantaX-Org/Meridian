@@ -16153,6 +16153,8 @@ export const en = {
   "All {n} objects, most movement first.": "All {n} objects, most movement first.",
   "The {k} objects that moved most, of {n}.": "The {k} objects that moved most, of {n}.",
   "Last breach": "Last breach",
+  "Rules broken": "Rules broken",
+  "Load scores": "Load scores",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
