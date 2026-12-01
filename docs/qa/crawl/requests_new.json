@@ -54,7 +54,7 @@
   {
    "kind": "button",
    "label": "Remove",
-   "effect": "DOM changes (6)",
+   "effect": "DOM changes (7)",
    "ok": true
   }
  ]

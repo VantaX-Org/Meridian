@@ -1,5 +1,6 @@
 "use client";
 import "./insights.css";
+import { fixed } from "@/lib/v2/format";
 
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -15,7 +16,7 @@ export function useQ<T>(key: string, fn: () => Promise<T>, extra: unknown[] = []
 }
 
 export const n0 = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : new Intl.NumberFormat("en").format(Math.round(n)));
-export const n1 = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : (Math.round(n * 10) / 10).toFixed(1));
+export const n1 = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : fixed(Math.round(n * 10) / 10, 1));
 export const pc = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : `${Math.round(n)}%`);
 export const money = (n: number | null | undefined, cur?: string | null): string => {
   if (n === null || n === undefined) return t("n/a");

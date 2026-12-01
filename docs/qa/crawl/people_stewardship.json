@@ -60,7 +60,7 @@
   {
    "kind": "button",
    "label": "Approve 3 confident items",
-   "effect": "DOM changes (30)",
+   "effect": "DOM changes (32)",
    "ok": true
   },
   {

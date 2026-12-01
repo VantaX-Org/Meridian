@@ -1,6 +1,7 @@
 "use client";
 
 import { useCrumbs, Flow, RULE_STEPS } from "@/ui/screens/flow";
+import { labelText } from "@/lib/v2/labels";
 import "./rules.css";
 import { useState } from "react";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
@@ -52,7 +53,7 @@ export function Promotion() {
     { key: "bucket", label: t("Verdict"), render: (r) => bucketLabel(r.bucket) },
     { key: "failing", label: t("Failing"), align: "end", render: (r) => `${compactCount(r.failing)} / ${compactCount(r.total)}` },
     { key: "rate", label: t("Failure rate"), align: "end", render: (r) => pct(r.rate) },
-    { key: "reason", label: t("Why"), render: (r) => r.reason },
+    { key: "reason", label: t("Why"), render: (r) => labelText(r.reason) },
   ];
 
   const review = (p?.rules ?? []).filter((r) => r.bucket === "review" && !r.promoted).map((r) => r.id);

@@ -52,6 +52,12 @@
    "ok": true
   },
   {
+   "kind": "button",
+   "label": "Ask Aletheia",
+   "effect": "opens dialog or menu; DOM changes (13)",
+   "ok": true
+  },
+  {
    "kind": "tab",
    "label": "Impact",
    "effect": "already the selected tab, chip or page link (a click re-selects it, nothing to show)",
@@ -84,13 +90,13 @@
   {
    "kind": "button",
    "label": "Yes",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (3)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "No",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (3)",
    "ok": true
   }
  ]

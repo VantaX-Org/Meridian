@@ -16207,6 +16207,20 @@ export const en = {
   "Nobody on your team yet": "Nobody on your team yet",
   "Add a person above to give them a role on one object.": "Add a person above to give them a role on one object.",
   "until {d}": "until {d}",
+  "records affected": "records affected",
+  "Duplicate payment": "Duplicate payment",
+  "Inventory write-off": "Inventory write-off",
+  "Compliance penalty": "Compliance penalty",
+  "Blocked invoice": "Blocked invoice",
+  "Warranty miss": "Warranty miss",
+  "Within threshold": "Within threshold",
+  "Failure rate high": "Failure rate high",
+  "No value set": "No value set",
+  "Below threshold": "Below threshold",
+  "Projected below threshold": "Projected below threshold",
+  "Red": "Red",
+  "Amber": "Amber",
+  "Material plant": "Material plant",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

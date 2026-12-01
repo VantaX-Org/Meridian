@@ -47,64 +47,15 @@
   },
   {
    "kind": "link",
-   "label": "MM142",
-   "target": "/r/MM142?fixture=1",
+   "label": "Fix the rules that cap the score",
+   "target": "/work?module=material_master&seg=proposed&rule=MM003%2CMM035&fixture=1",
    "effect": "GET 200",
    "ok": true
   },
   {
    "kind": "link",
-   "label": "MM007",
-   "target": "/r/MM007?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "MM003",
-   "target": "/r/MM003?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "MM302",
-   "target": "/r/MM302?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "MM015",
-   "target": "/r/MM015?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "MM023",
-   "target": "/r/MM023?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "MM035",
-   "target": "/r/MM035?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "MM028",
-   "target": "/r/MM028?fixture=1",
-   "effect": "GET 200",
-   "ok": true
-  },
-  {
-   "kind": "link",
-   "label": "Review duplicates",
-   "target": "/o/ecc-production/material-master/golden?fixture=1",
+   "label": "Open the rule library",
+   "target": "/rules?fixture=1",
    "effect": "GET 200",
    "ok": true
   },
@@ -172,9 +123,30 @@
    "ok": true
   },
   {
+   "kind": "link",
+   "label": "Open rule",
+   "target": "/r/MM035?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Open rule",
+   "target": "/r/MM142?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "Review duplicates",
+   "target": "/o/ecc-production/material-master/golden?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
    "kind": "button",
    "label": "Download workbook",
-   "effect": "DOM changes (2)",
+   "effect": "opens dialog or menu; DOM changes (2)",
    "ok": true
   },
   {
@@ -185,146 +157,284 @@
   },
   {
    "kind": "button",
-   "label": "Critical2",
-   "effect": "DOM changes (13)",
+   "label": "MM003",
+   "effect": "navigates; DOM changes (21); requests: GET /o/ecc-production/material-master, GET /rules, GET /o/ecc-production/material-master/records",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "High3",
-   "effect": "DOM changes (10)",
+   "label": "MM035",
+   "effect": "navigates; DOM changes (21); requests: GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records, GET /o/ecc-production/material-master/rules",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Medium3",
-   "effect": "DOM changes (13)",
+   "label": "Show these rules",
+   "effect": "navigates; DOM changes (34); requests: GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records, GET /o/ecc-production/material-master/rules",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Low0",
-   "effect": "DOM changes (12)",
+   "label": "Records checked",
+   "effect": "already the selected tab, chip or page link (a click re-selects it, nothing to show)",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Records affected of 61,816",
-   "effect": "DOM changes (26)",
+   "label": "Failing records",
+   "effect": "navigates; DOM changes (28); requests: GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records, GET /o/ecc-production/material-master/rules",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Pass",
-   "effect": "DOM changes (1)",
+   "label": "Critical rules over tolerance",
+   "effect": "navigates; DOM changes (28); requests: GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records, GET /o/ecc-production/material-master/rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Rules with a proposal",
+   "effect": "navigates; DOM changes (38); requests: GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records, GET /o/ecc-production/material-master/rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Records back after clean",
+   "effect": "navigates; DOM changes (35); requests: GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records, GET /o/ecc-production/material-master/rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Show as table",
+   "effect": "DOM changes (4); requests: GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Completeness",
+   "effect": "navigates; DOM changes (36); requests: GET /o/ecc-production/material-master, GET /rules, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accuracy",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Consistency",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Timeliness",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Uniqueness",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Validity",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Critical",
+   "effect": "navigates; DOM changes (36); requests: GET /o/ecc-production/material-master, GET /rules, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "High",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Medium",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Low",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2); requests: GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Columns",
+   "effect": "opens dialog or menu; DOM changes (2); requests: GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Comfortable rows",
+   "effect": "DOM changes (12); requests: GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Critical",
+   "effect": "navigates; DOM changes (36); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "High",
+   "effect": "navigates; DOM changes (40); requests: GET /rules, GET /o/ecc-production/material-master",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Medium",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Low",
+   "effect": "navigates; DOM changes (40); requests: GET /rules, GET /o/ecc-production/material-master",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Info",
+   "effect": "navigates; DOM changes (38); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Completeness",
+   "effect": "navigates; DOM changes (36); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accuracy",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Consistency",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Timeliness",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Uniqueness",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Validity",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "No dimension",
+   "effect": "navigates; DOM changes (38); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Failing",
+   "effect": "navigates; DOM changes (28); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Passing",
+   "effect": "navigates; DOM changes (38); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Yes",
+   "effect": "navigates; DOM changes (34); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "No",
+   "effect": "navigates; DOM changes (38); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Rule",
+   "effect": "navigates; DOM changes (40); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Severity",
+   "effect": "navigates; DOM changes (20); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Failing records",
+   "effect": "navigates; DOM changes (42); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Pass rate",
+   "effect": "navigates; DOM changes (39); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "With proposal",
+   "effect": "navigates; DOM changes (36); requests: GET /o/ecc-production/material-master, GET /rules",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Back after clean",
+   "effect": "navigates; DOM changes (39); requests: GET /o/ecc-production/material-master, GET /rules",
    "ok": true
   },
   {
    "kind": "button",
    "label": "ZAR at risk",
-   "effect": "DOM changes (24)",
-   "ok": true
-  },
-  {
-   "kind": "tab",
-   "label": "All8",
-   "effect": "already the selected tab, chip or page link (a click re-selects it, nothing to show)",
-   "ok": true
-  },
-  {
-   "kind": "tab",
-   "label": "Failing8",
-   "effect": "DOM changes (6)",
-   "ok": true
-  },
-  {
-   "kind": "tab",
-   "label": "Passing0",
-   "effect": "DOM changes (16)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Pass",
-   "effect": "DOM changes (20)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Critical2,904 recordsMM003 Material type is mandatory - determines procurement a",
-   "effect": "already the selected tab, chip or page link (a click re-selects it, nothing to show)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Critical1,420 recordsMM035 Valuation class is mandatory for FI account determina",
-   "effect": "DOM changes (11)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "High3,640 recordsMM142 Base unit of measure MEINS must reference a valid entry i",
-   "effect": "DOM changes (13)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "High1,894 recordsMM023 MRP type (plant level) must exist in T438AMARC.DISMMMRP t",
-   "effect": "DOM changes (13)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "High1,260 recordsMM028 Procurement type must be E (in-house), F (external), or X",
-   "effect": "DOM changes (13)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Medium3,118 recordsMM007 Material group is required for reporting and procuremen",
-   "effect": "DOM changes (12)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Medium2,712 recordsMM302 Externally procured, MRP-planned material has no purcha",
-   "effect": "DOM changes (13)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Medium2,266 recordsMM015 Gross weight is recommended for shipping and transporta",
-   "effect": "DOM changes (13)",
-   "ok": true
-  },
-  {
-   "kind": "tab",
-   "label": "Overview",
-   "effect": "already the selected tab, chip or page link (a click re-selects it, nothing to show)",
-   "ok": true
-  },
-  {
-   "kind": "tab",
-   "label": "Fix2,904",
-   "effect": "DOM changes (9); requests: GET /work",
-   "ok": true
-  },
-  {
-   "kind": "tab",
-   "label": "Why",
-   "effect": "DOM changes (9); requests: GET /r/MM003",
+   "effect": "navigates; DOM changes (39); requests: GET /o/ecc-production/material-master, GET /rules",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Draft cleansing batch",
-   "effect": "DOM changes (2); requests: GET /r/MM035, GET /r/MM142, GET /o/ecc-production/material-master/golden",
+   "effect": "DOM changes (4); requests: GET /r/MM035, GET /r/MM142, GET /o/ecc-production/material-master/golden",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Draft tuned version",
-   "effect": "DOM changes (6); requests: GET /r/MM035, GET /r/MM142, GET /o/ecc-production/material-master/golden",
+   "effect": "DOM changes (7); requests: GET /r/MM035, GET /r/MM142, GET /o/ecc-production/material-master/golden",
    "ok": true
   }
  ]

@@ -6,6 +6,7 @@ import { DIMENSIONS, type LandscapeCell, type WorkRow } from "@/lib/api/v2/types
 import type { ContractBreach, DriftAlert, SimSentence, SimState, WaveGateState, WebhookEvent } from "@/lib/api/v2/step9";
 import { t } from "./i18n";
 import { f1 } from "./score";
+import { fixed } from "./format";
 
 /** What the Ruler needs to draw one side of a simulation. A dimension the run did not measure stays null. */
 export function rulerOfState(s: SimState): { dims: (number | null)[]; measured: number | null; score: number | null; capped: boolean; capLevel: number | null; breaches: string[] } {
@@ -31,7 +32,7 @@ export function capWords(s: SimState): string {
 export function signed1(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return "—";
   const r = Math.round(n * 10) / 10;
-  return `${r > 0 ? "+" : r < 0 ? "-" : ""}${Math.abs(r).toFixed(1)}`;
+  return `${r > 0 ? "+" : r < 0 ? "-" : ""}${fixed(Math.abs(r), 1)}`;
 }
 
 /** A signed whole change: "+2", "-1", "0". */

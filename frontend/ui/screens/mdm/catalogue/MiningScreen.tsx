@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fixed } from "@/lib/v2/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { approveAnomalyRule, proposeAnomalyRule, type AnomalyRuleProposal } from "@/lib/api/v2/anomaly-rules";
 import { getAnomalies, getDuplicates, getMiningOverview, getPatterns, getRelationships, runMining, LIMITS, type AnomalyItem, type DuplicatePair, type MiningPattern, type RelationshipItem } from "@/lib/api/v2/mining";
@@ -151,7 +152,7 @@ export function MiningScreen() {
             { key: "a", label: t("Field A"), render: (x) => <Code code={x.field_a} description={x.field_a_description ?? undefined} /> },
             { key: "b", label: t("Field B"), render: (x) => <Code code={x.field_b} description={x.field_b_description ?? undefined} /> },
             { key: "t", label: t("Type"), render: (x) => x.relationship_type },
-            { key: "s", label: t("Strength"), align: "end", sort: (x) => x.strength_score, render: (x) => x.strength_score.toFixed(2) },
+            { key: "s", label: t("Strength"), align: "end", sort: (x) => x.strength_score, render: (x) => fixed(x.strength_score, 2) },
           ]} />
       ) : <Empty heading={t("No relationships found")} />}</Async> : null}
       {tab === "patterns" ? <Async q={pat}>{() => p.length ? (

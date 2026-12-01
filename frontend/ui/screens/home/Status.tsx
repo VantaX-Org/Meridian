@@ -1,13 +1,14 @@
 "use client";
 
 import { useCrumbs } from "@/ui/screens/flow";
+import { fixed } from "@/lib/v2/format";
 import { useStatusPage } from "@/lib/v2/enterprise-queries";
 import { formatDate } from "@/lib/format";
 import { currentMaintenance, dayCells, overallVerdict, overallWord, statusWord } from "@/lib/v2/status";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { Card, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, Skeleton, StatTile, TrendArea, type Severity, SeverityPill } from "@/ui/kit";
 
-const pct = (n: number | null | undefined) => (n == null ? t("n/a") : `${n.toFixed(2)}%`);
+const pct = (n: number | null | undefined) => (n == null ? t("n/a") : `${fixed(n, 2)}%`);
 const SEV: Record<string, Severity> = { go: "low", "at-risk": "medium", "no-go": "critical" };
 
 /** Whether Meridian is running: overall state, the last 30 days, each component, server errors and planned maintenance. Reads only. */

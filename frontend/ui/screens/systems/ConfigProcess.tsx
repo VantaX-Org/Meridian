@@ -7,7 +7,7 @@ import { getConfigProcess, getConfigProcesses, rediscoverConfig } from "@/lib/ap
 import type { ProcessStep } from "@/lib/api/v2/config";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t } from "@/lib/v2/i18n";
-import { whole } from "@/lib/v2/format";
+import { fixed, whole } from "@/lib/v2/format";
 import { BarList, Button, Card, DataTable, EmptyState, FieldChip, Select, StatTile, Stepper, useToast } from "@/ui/kit";
 import { errMsg, Gate } from "./shared";
 
@@ -25,8 +25,8 @@ function ProcessDetail({ id }: { id: string }) {
             <StatTile label={t("Status")} value={(STATUS[p.status] ?? (() => p.status))()} />
             <StatTile label={t("Completeness")} value={`${Math.round(p.completeness_score * 100)}%`} />
             <StatTile label={t("Volume")} value={whole(p.total_volume)} />
-            <StatTile label={t("Exception rate")} value={`${(p.exception_rate * 100).toFixed(1)}%`} />
-            <StatTile label={t("Cycle days")} value={p.avg_cycle_days == null ? "-" : p.avg_cycle_days.toFixed(1)} />
+            <StatTile label={t("Exception rate")} value={`${fixed(p.exception_rate * 100, 1)}%`} />
+            <StatTile label={t("Cycle days")} value={p.avg_cycle_days == null ? "-" : fixed(p.avg_cycle_days, 1)} />
             <StatTile label={t("Bottleneck")} value={p.bottleneck_step ?? "-"} />
           </dl>
           {p.steps.length === 0 ? <EmptyState heading={t("No steps")} body={t("This process has no steps in the latest read.")} /> : (
@@ -38,7 +38,7 @@ function ProcessDetail({ id }: { id: string }) {
                 { key: "table", label: t("SAP table"), render: (s) => <FieldChip code={s.sap_table} description={s.detected ? t("Found in the data") : t("Not found in the data")} /> },
                 { key: "vol", label: t("Volume"), align: "end" as const, render: (s) => whole(s.volume) },
                 { key: "exc", label: t("Exceptions"), align: "end" as const, render: (s) => whole(s.exception_count) },
-                { key: "days", label: t("Days to next step"), align: "end" as const, render: (s) => (s.avg_days_to_next_step == null ? "-" : s.avg_days_to_next_step.toFixed(1)) },
+                { key: "days", label: t("Days to next step"), align: "end" as const, render: (s) => (s.avg_days_to_next_step == null ? "-" : fixed(s.avg_days_to_next_step, 1)) },
               ]} />
             </>
           )}

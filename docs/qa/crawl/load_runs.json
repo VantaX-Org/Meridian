@@ -45,38 +45,44 @@
   },
   {
    "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
    "label": "Run",
-   "effect": "DOM changes (8)",
+   "effect": "DOM changes (9)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Mode",
-   "effect": "DOM changes (8)",
+   "effect": "DOM changes (9)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Score",
-   "effect": "DOM changes (5)",
+   "effect": "DOM changes (6)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Records",
-   "effect": "DOM changes (10)",
+   "effect": "DOM changes (11)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Records blocked",
-   "effect": "DOM changes (10)",
+   "effect": "DOM changes (11)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Started",
-   "effect": "DOM changes (10)",
+   "effect": "DOM changes (11)",
    "ok": true
   }
  ]

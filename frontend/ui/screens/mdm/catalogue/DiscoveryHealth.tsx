@@ -6,7 +6,7 @@ import {
   addSchedule, deleteSchedule, getCatalogue, getDiscoveryHealth, getRunModel, getSchedules, patchSchedule,
   type Freshness, type L1Health, type Schedule,
 } from "@/lib/api/v2/discovery";
-import { whole } from "@/lib/v2/format";
+import { fixed, whole } from "@/lib/v2/format";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t } from "@/lib/v2/i18n";
 import type { DiscoveryStats, L4 } from "@/types/process-model";
@@ -18,8 +18,8 @@ const FRESH: Record<Freshness, () => string> = {
   fresh: () => t("Fresh"), due: () => t("Due"), stale: () => t("Stale"), failed: () => t("Failed"), paused: () => t("Paused"), manual: () => t("Manual"),
 };
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? t("n/a") : `${Math.round(n * 100)}%`);
-const drift = (n: number | null) => (n === null ? t("n/a") : `${n > 0 ? "+" : ""}${(n * 100).toFixed(1)} ${t("points")}`);
-const days = (s: number | null | undefined) => (s === null || s === undefined ? t("n/a") : s >= 86400 ? `${(s / 86400).toFixed(1)} ${t("days")}` : s >= 3600 ? `${(s / 3600).toFixed(1)} ${t("hours")}` : `${Math.round(s / 60)} ${t("minutes")}`);
+const drift = (n: number | null) => (n === null ? t("n/a") : `${n > 0 ? "+" : ""}${fixed(n * 100, 1)} ${t("points")}`);
+const days = (s: number | null | undefined) => (s === null || s === undefined ? t("n/a") : s >= 86400 ? `${fixed(s / 86400, 1)} ${t("days")}` : s >= 3600 ? `${fixed(s / 3600, 1)} ${t("hours")}` : `${Math.round(s / 60)} ${t("minutes")}`);
 
 /** Add or change one schedule in three steps: choose, review, saved. */
 function ScheduleSheet({ systemId, free, edit, names, onClose }: { systemId: string; free: string[]; edit: Schedule | null; names: Record<string, string>; onClose: () => void }) {

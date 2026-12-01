@@ -65,12 +65,6 @@
    "label": "Status",
    "effect": "DOM changes (8)",
    "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Due",
-   "effect": "DOM changes (1)",
-   "ok": true
   }
  ]
 }

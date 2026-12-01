@@ -84,13 +84,13 @@
   {
    "kind": "button",
    "label": "Approve",
-   "effect": "DOM changes (10)",
+   "effect": "DOM changes (11)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Reject",
-   "effect": "DOM changes (10)",
+   "effect": "DOM changes (11)",
    "ok": true
   }
  ]

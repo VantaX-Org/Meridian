@@ -47,13 +47,13 @@
   {
    "kind": "button",
    "label": "Open Group process model",
-   "effect": "DOM changes (7)",
+   "effect": "DOM changes (8)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Delete Group process model",
-   "effect": "opens dialog or menu; DOM changes (3)",
+   "effect": "opens dialog or menu; DOM changes (4)",
    "ok": true
   },
   {

@@ -64,37 +64,37 @@
   {
    "kind": "button",
    "label": "Test connection",
-   "effect": "DOM changes (11)",
+   "effect": "DOM changes (12)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Delete",
-   "effect": "opens dialog or menu; DOM changes (4)",
+   "effect": "opens dialog or menu; DOM changes (5)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Test connection",
-   "effect": "DOM changes (14)",
+   "effect": "DOM changes (15)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Delete",
-   "effect": "opens dialog or menu; DOM changes (7)",
+   "effect": "opens dialog or menu; DOM changes (8)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Test connection",
-   "effect": "DOM changes (14)",
+   "effect": "DOM changes (15)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Delete",
-   "effect": "opens dialog or menu; DOM changes (7)",
+   "effect": "opens dialog or menu; DOM changes (8)",
    "ok": true
   }
  ]

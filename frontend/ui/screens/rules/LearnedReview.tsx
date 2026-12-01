@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { fixed } from "@/lib/v2/format";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { getLearnedReview, type DdicAnchor, type OutOfDictionary } from "@/lib/api/v2/object";
 import { t } from "@/lib/v2/i18n";
@@ -42,7 +43,7 @@ function Body({ target }: { target: { id: string; module: string } }) {
       <p><FieldChip code={p.field_anchor.column} description={anchorText(p.field_anchor)} /></p>
       <dl className="mx-rules-row">
         <StatTile label={t("Confidence")} value={p.confidence == null ? t("n/a") : pct(p.confidence)} />
-        <StatTile label={t("Lift over chance")} value={p.lift.lift == null ? t("n/a") : `${p.lift.lift.toFixed(1)}x`} />
+        <StatTile label={t("Lift over chance")} value={p.lift.lift == null ? t("n/a") : `${fixed(p.lift.lift, 1)}x`} />
         <StatTile label={t("Rows backing it")} value={compactCount(p.support_rows ?? 0)} />
         <StatTile label={t("Rows breaking it")} value={compactCount(p.violations ?? 0)} />
       </dl>

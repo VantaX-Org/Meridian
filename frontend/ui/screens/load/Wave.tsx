@@ -87,7 +87,7 @@ export function Wave({ id }: { id: string }) {
                     { key: "p", label: t("Projected target DQS"), align: "end", sort: (o) => o.dest_dqs_projected ?? -1, render: (o) => dqs(o.dest_dqs_projected) },
                     { key: "a", label: t("Actual target DQS"), align: "end", sort: (o) => o.dest_dqs_actual ?? -1, render: (o) => dqs(o.dest_dqs_actual) },
                     { key: "r", label: t("Records blocked"), align: "end", sort: (o) => o.records_blocked, render: (o) => `${formatInt(o.records_blocked)} / ${formatInt(o.records)}` },
-                    { key: "w", label: t("Why they differ"), render: (o) => (o.dest_contributors.length ? o.dest_contributors.map((x) => <span key={x.check_id}><FieldChip code={x.check_id} description={x.description ?? undefined} /></span>) : t("No difference")) },
+                    { key: "w", label: t("Why they differ"), render: (o) => (o.dest_contributors.length ? o.dest_contributors.map((x) => <span key={x.check_id}><FieldChip code={x.kind === "gap" && x.field ? x.field : x.check_id} description={x.kind === "gap" ? [humanize(gapText(x.check_id.split(":")[0])), x.description].filter(Boolean).join(": ") : x.description ?? undefined} /></span>) : t("No difference")) },
                   ]}
                 />
               ) : <EmptyState heading={t("This wave has not been analysed yet")} body={t("Run the analysis for this wave to see its blockers.")} />}

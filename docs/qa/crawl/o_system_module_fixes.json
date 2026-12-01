@@ -39,16 +39,129 @@
    "ok": true
   },
   {
-   "kind": "link",
-   "label": "Open in the work queue",
-   "target": "/work?module=material_master&fixture=1",
-   "effect": "GET 200",
+   "kind": "button",
+   "label": "Ask Aletheia",
+   "effect": "opens dialog or menu; DOM changes (609)",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Ask Aletheia",
-   "effect": "opens dialog or menu; DOM changes (3)",
+   "label": "Show the clean board",
+   "effect": "opens dialog or menu; DOM changes (927); requests: GET /approvals",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Export workbook",
+   "effect": "opens dialog or menu; DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Import workbook",
+   "effect": "opens dialog or menu; DOM changes (607)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "More tools",
+   "effect": "opens dialog or menu; DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Shortcuts ?",
+   "effect": "opens dialog or menu; DOM changes (1)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Create load file, 15 records",
+   "effect": "opens dialog or menu; DOM changes (644)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM003Material type is mandatory - determines procurement and storage behaviour29",
+   "effect": "opens dialog or menu; DOM changes (97)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM035Valuation class is mandatory for FI account determination1420MBEW.BKLAS, 52",
+   "effect": "opens dialog or menu; DOM changes (97)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM142Base unit of measure MEINS must reference a valid entry in T0063640MARA.MEI",
+   "effect": "opens dialog or menu; DOM changes (109)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM023MRP type (plant level) must exist in T438A1894MARC.DISMM, 700 proposed, 3 d",
+   "effect": "opens dialog or menu; DOM changes (91)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM028Procurement type must be E (in-house), F (external), or X (both)1260MARC.BE",
+   "effect": "opens dialog or menu; DOM changes (91)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM007Material group is required for reporting and procurement3118MARA.MATKL, 640",
+   "effect": "opens dialog or menu; DOM changes (94)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM302Externally procured, MRP-planned material has no purchasing group2712MARC.E",
+   "effect": "opens dialog or menu; DOM changes (94)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "MM015Gross weight is recommended for shipping and transportation planning2266MAR",
+   "effect": "opens dialog or menu; DOM changes (97)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "All",
+   "effect": "already the selected tab, chip or page link (a click re-selects it, nothing to show)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "With a proposal",
+   "effect": "opens dialog or menu; DOM changes (444)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Needs a person",
+   "effect": "opens dialog or menu; DOM changes (380)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Decided",
+   "effect": "opens dialog or menu; DOM changes (206)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Apply all 34 proposals Shift A",
+   "effect": "opens dialog or menu; DOM changes (608)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Set one value for selected",
+   "effect": "disabled in fixture state (not clicked)",
    "ok": true
   },
   {
@@ -59,32 +172,626 @@
   },
   {
    "kind": "button",
-   "label": "Columns",
-   "effect": "opens dialog or menu; DOM changes (2)",
+   "label": "Record",
+   "effect": "navigates; opens dialog or menu; DOM changes (1192); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Comfortable rows",
-   "effect": "DOM changes (12)",
+   "label": "Accept 892",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Records",
-   "effect": "DOM changes (25)",
+   "label": "Reject 892",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "With a proposed value",
-   "effect": "DOM changes (21)",
+   "label": "Edit 892",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Open",
-   "effect": "DOM changes (25)",
+   "label": "Accept 978",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 978",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 978",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1030",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1030",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1030",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1174 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1174 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1174 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1470 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1470 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1470 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2062 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2062 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2062 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2358 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2358 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2358 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2950 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2950 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2950 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3246 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3246 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3246 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3838 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3838 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3838 / 3000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 100",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 100",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 100",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 101",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 101",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 101",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 238",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 238",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 238",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 360",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 360",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 360",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 430",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 430",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 430",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 588",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 588",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 588",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1285 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1285 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1285 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1359 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1359 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1359 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1396",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1396",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1396",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1581 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1581 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1581 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1692",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1692",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1692",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 1951 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 1951 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 1951 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2173 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2173 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2173 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2247 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2247 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2247 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2284",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2284",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2284",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2469 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2469 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2469 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2580",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2580",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2580",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 2839 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 2839 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 2839 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3061 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2162); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3061 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3061 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes, GET /o/ecc-production/material-master, GET /o/ecc-production/material-master/records",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3135 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3135 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3135 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3172",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3172",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3172",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3357 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3357 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3357 / 2000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3468",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3468",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3468",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Accept 3727 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (2161); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Reject 3727 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1240); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Edit 3727 / 4000",
+   "effect": "navigates; opens dialog or menu; DOM changes (1248); requests: GET /o/ecc-production/material-master/fixes",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Load more",
+   "effect": "opens dialog or menu; DOM changes (850)",
    "ok": true
   }
  ]

@@ -7,6 +7,7 @@ import {
 } from "@/lib/api/v2/insights";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
+import { labelText } from "@/lib/v2/labels";
 import { BarList, Button, Card, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, TrendArea, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
 import { InsightsBoard } from "./InsightsBoard";
@@ -144,12 +145,12 @@ function Impact() {
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No business impact mapped")} emptyBody={t("Impact shows which features a failing rule blocks.")}>
       <Tbl label={t("Feature impact")} rows={rows} rowKey={(r) => `${r.l1}/${r.feature}`} cols={[
         { key: "f", label: t("Feature"), render: (r) => r.feature },
-        { key: "l1", label: t("Area"), render: (r) => r.l1 },
-        { key: "s", label: t("Status"), render: (r) => r.status },
+        { key: "l1", label: t("Area"), render: (r) => labelText(r.l1) },
+        { key: "s", label: t("Status"), render: (r) => labelText(r.status) },
         { key: "rec", label: t("Records"), end: true, render: (r) => n0(r.record_count) },
         { key: "v", label: t("Value per record"), end: true, render: (r) => money(r.value_per_record) },
         { key: "risk", label: t("Value at risk"), end: true, render: (r) => money(r.value_at_risk) },
-        { key: "rules", label: t("Causing rules"), render: (r) => (r.causing_rules ?? []).map(String).map((c) => <FieldChip key={c} code={c} description={t("Rule")} />) },
+        { key: "rules", label: t("Causing rules"), render: (r) => (r.causing_rules ?? []).map((c) => (typeof c === "string" ? c : String((c as { check_id?: unknown })?.check_id ?? ""))).filter(Boolean).map((c) => <FieldChip key={c} code={c} description={t("Rule")} />) },
       ]} />
     </Gate>
   );

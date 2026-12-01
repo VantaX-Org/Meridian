@@ -193,8 +193,8 @@ export function Forecast() {
         <Gate q={pred} empty={warnings.length === 0} emptyHeading={t("No early warnings")} emptyBody={pred.data?.reason ?? t("No object is heading toward its threshold.")}>
           <Tbl label={t("Early warnings")} rows={warnings} rowKey={(r) => `${r.module_id}/${r.signal}`} cols={[
             { key: "m", label: t("Object"), render: (r) => <Mod code={r.module_id} /> },
-            { key: "s", label: t("Signal"), render: (r) => r.signal },
-            { key: "r", label: t("Reason"), render: (r) => r.reason },
+            { key: "s", label: t("Signal"), render: (r) => labelText(r.signal) },
+            { key: "r", label: t("Reason"), render: (r) => labelText(r.reason) },
             { key: "t", label: t("Threshold"), end: true, render: (r) => n1(r.threshold) },
           ]} />
         </Gate>

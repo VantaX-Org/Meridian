@@ -1,6 +1,7 @@
 "use client";
 
 import { useCrumbs, Flow, MDM_STEPS } from "@/ui/screens/flow";
+import { labelText } from "@/lib/v2/labels";
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { promoteGolden, createWritebackRequest, decideWriteback, submitWritebackRequest } from "@/lib/api/v2/golden-writeback";
@@ -125,7 +126,7 @@ export function GoldenRecord({ id }: { id: string }) {
                 columns={[
                   { key: "f", label: t("Field"), render: (x) => <FieldChip code={x.f} description={describeField(x.f) ?? undefined} /> },
                   { key: "v", label: t("Value"), render: (x) => show(x.v) },
-                  { key: "rule", label: t("Rule"), render: (x) => x.rule || t("n/a") },
+                  { key: "rule", label: t("Rule"), render: (x) => (x.rule ? labelText(x.rule) : t("n/a")) },
                   { key: "w", label: t("Won from"), render: (x) => x.winner ? `${x.winner}${x.system ? ` (${x.system})` : ""}` : t("n/a") },
                   { key: "l", label: t("Losing values"), align: "end", render: (x) => x.losers },
                   { key: "o", label: t("Steward override"), render: (x) => x.overridden ?? "" },

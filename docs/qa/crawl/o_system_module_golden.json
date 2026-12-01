@@ -71,19 +71,19 @@
   {
    "kind": "button",
    "label": "Comfortable rows",
-   "effect": "DOM changes (21)",
+   "effect": "DOM changes (29)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Confidence",
-   "effect": "DOM changes (40)",
+   "effect": "DOM changes (75)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Pending issues",
-   "effect": "DOM changes (22)",
+   "effect": "DOM changes (36)",
    "ok": true
   }
  ]

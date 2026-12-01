@@ -376,6 +376,10 @@ const LABEL_OVERRIDES: Record<string, string> = {
   not_yet_checked: "Not yet checked",
   pending_approval: "Pending approval",
   auth_failed: "Sign-in refused",
+  bp_is_customer: "Business partner is a customer",
+  bp_is_vendor: "Business partner is a vendor",
+  gl_in_company_code: "G/L account in a company code",
+  inventory_write_off: "Inventory write-off",
 };
 
 /** "pending_approval" -> "Pending approval": a status or other machine value as a sentence-case label. */

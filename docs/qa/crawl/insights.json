@@ -74,8 +74,14 @@
   },
   {
    "kind": "button",
+   "label": "Ask Aletheia",
+   "effect": "opens dialog or menu; DOM changes (19)",
+   "ok": true
+  },
+  {
+   "kind": "button",
    "label": "Show as table",
-   "effect": "DOM changes (10)",
+   "effect": "DOM changes (9)",
    "ok": true
   },
   {
@@ -93,7 +99,7 @@
   {
    "kind": "tab",
    "label": "Root causes",
-   "effect": "DOM changes (27)",
+   "effect": "DOM changes (28)",
    "ok": true
   },
   {
@@ -105,19 +111,19 @@
   {
    "kind": "tab",
    "label": "Trends",
-   "effect": "DOM changes (53)",
+   "effect": "DOM changes (52)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Yes",
-   "effect": "DOM changes (1); requests: GET /mdm/match, GET /o/_/material-master, GET /o/_/sd-customer-master",
+   "effect": "DOM changes (3); requests: GET /mdm/match, GET /o/_/material-master, GET /o/_/sd-customer-master",
    "ok": true
   },
   {
    "kind": "button",
    "label": "No",
-   "effect": "DOM changes (1); requests: GET /mdm/match, GET /o/_/material-master, GET /o/_/sd-customer-master",
+   "effect": "DOM changes (3); requests: GET /mdm/match, GET /o/_/material-master, GET /o/_/sd-customer-master",
    "ok": true
   }
  ]
