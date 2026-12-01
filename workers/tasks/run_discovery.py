@@ -195,7 +195,7 @@ def _discover_successfactors(session, tenant_id, system_id, snapshot_id, conn) -
             except Exception:
                 if select and "optionId" not in select:
                     raise
-        recs = df.to_dict(orient="records")
+        recs = df.to_dict(orient="records") if df is not None else []
         rows = [{r["PickListV2_id"]: r["externalCode"]} for r in recs
                 if str(r.get("status", "A")).upper() in ("A", "ACTIVE")]
         # every option, with its label, so a code always shows its text; optionId "" on MDF picklists

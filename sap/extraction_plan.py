@@ -648,8 +648,8 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
 
     for m in modules:
         for t in OBJECT_TABLES.get(m, ()):
-            if dictionary.table(t) is not None:
-                add(t, set(dictionary.table(t).fields), m)
+            if (tbl := dictionary.table(t)) is not None:
+                add(t, set(tbl.fields), m)
 
     # keys, join fields, filters
     for t, p in plans.items():
@@ -683,9 +683,9 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     # so without them no record can be sliced or reported by company code
     for _ in range(2):  # T001K's BUKRS then pulls in T001
         for t, p in list(plans.items()):
-            for key, (ot, cols) in ORG_CONTEXT.items():
+            for key, (ot, org_cols) in ORG_CONTEXT.items():
                 if key in p.fields and ot != t and dictionary.table(ot) is not None:
-                    have = {c for c in cols if dictionary.field(ot, c) is not None}
+                    have = {c for c in org_cols if dictionary.field(ot, c) is not None}
                     q = plans.setdefault(ot, TablePlan(table=ot, keys=list(dictionary.keys(ot)), purpose="config",
                                                        modules=set(p.modules)))
                     q.fields |= have
