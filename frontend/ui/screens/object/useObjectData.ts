@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 /** The facts the object screen shows. Every number comes from an existing lib hook; nothing is invented here. */
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -16,7 +17,7 @@ import type { ObjectRun } from "./useObjectRun";
 export const SEV_ORDER = ["critical", "high", "medium", "low", "info"] as const;
 const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const day = (iso: string) => formatDate(iso, "day");
 
 export function useObjectData(o: ObjectRun) {
   const fx = useFixture();

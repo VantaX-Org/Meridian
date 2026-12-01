@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { displayKey } from "@/lib/v2/work";
 import { useQuery } from "@tanstack/react-query";
@@ -104,10 +105,10 @@ export function CleaningQueue() {
       return (
         <>
           <KpiStrip label={t("Value checks")} cells={[
-            { label: t("Checked"), value: s.totals.checked.toLocaleString() },
-            { label: t("Safe"), value: s.totals.safe.toLocaleString() },
-            { label: t("SAP would refuse"), value: s.totals.reject.toLocaleString() },
-            { label: t("Not checked"), value: s.totals.unknown.toLocaleString() },
+            { label: t("Checked"), value: formatInt(s.totals.checked) },
+            { label: t("Safe"), value: formatInt(s.totals.safe) },
+            { label: t("SAP would refuse"), value: formatInt(s.totals.reject) },
+            { label: t("Not checked"), value: formatInt(s.totals.unknown) },
           ]} />
           {s.truncated ? <p className="mx-muted">{t("More fixes wait than were checked. Only the first are shown.")}</p> : null}
           {s.items.length ? (

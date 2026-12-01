@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
@@ -11,7 +12,7 @@ import { useCan } from "@/ui/screens/orphans/useCan";
 import { ObjChip } from "./ObjChip";
 import { sevLabel, useDo } from "./shared";
 
-const n0 = (n: number) => n.toLocaleString();
+const n0 = (n: number) => formatInt(n);
 /** A rule that already carries an automatic fix cannot be drafted again; the backend answers 409. */
 const hasFix = (i: CleaningItem) => i.suggestion?.source === "rule_auto_fix";
 const kindText = (k: string) => k === "auto" ? t("Fix ready") : k === "fill" ? t("Fill in") : k === "pick" ? t("Pick a value") : t("Review");

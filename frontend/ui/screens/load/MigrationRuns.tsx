@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -67,8 +68,8 @@ export function MigrationRuns() {
                 { key: "dst", label: t("Target system"), render: (r) => sysName(r.dest_system_id) },
                 { key: "v", label: t("Verdict"), render: (r) => <Verdict v={r.readiness_verdict} /> },
                 { key: "sc", label: t("Score"), align: "end", sort: (r) => r.readiness_score ?? -1, render: (r) => pct(r.readiness_score) },
-                { key: "rt", label: t("Records"), align: "end", sort: (r) => r.records_total ?? -1, render: (r) => (r.records_total ?? 0).toLocaleString() },
-                { key: "rb", label: t("Records blocked"), align: "end", sort: (r) => r.records_blocked ?? -1, render: (r) => (r.records_blocked ?? 0).toLocaleString() },
+                { key: "rt", label: t("Records"), align: "end", sort: (r) => r.records_total ?? -1, render: (r) => formatInt(r.records_total ?? 0) },
+                { key: "rb", label: t("Records blocked"), align: "end", sort: (r) => r.records_blocked ?? -1, render: (r) => formatInt(r.records_blocked ?? 0) },
                 { key: "at", label: t("Started"), sort: (r) => r.created_at ?? "", render: (r) => when(r.created_at) },
               ]}
             />

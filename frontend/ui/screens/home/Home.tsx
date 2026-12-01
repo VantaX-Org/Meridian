@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -110,7 +111,7 @@ export function Home() {
         title={me?.name ? t("{greeting}, {name}", { greeting: greeting(), name: me.name.split(" ")[0] }) : greeting()}
         crumbs={[{ label: t("Home") }]}
         meta={[
-          strip?.run_at ? t("Last run {when}", { when: new Date(strip.run_at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }) }) : null,
+          strip?.run_at ? t("Last run {when}", { when: formatDate(strip.run_at, "datetime") }) : null,
           strip?.records_checked != null ? t("{n} records checked", { n: int(strip.records_checked) }) : null,
           strip?.rules_measured != null ? t("{n} rules measured", { n: int(strip.rules_measured) }) : null,
           strip?.licence_valid_to ? t("Licence valid to {d}", { d: strip.licence_valid_to.slice(0, 10) }) : null,

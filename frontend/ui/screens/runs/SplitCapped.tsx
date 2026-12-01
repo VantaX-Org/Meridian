@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
@@ -10,7 +11,7 @@ import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Sh
 import { useCan } from "@/ui/screens/orphans/useCan";
 
 type Capped = { table: string; rows: number | null; source_rows: number | null };
-const n0 = (n: number | null) => (n === null ? "-" : n.toLocaleString());
+const n0 = (n: number | null) => (n === null ? "-" : formatInt(n));
 const scopeText = (s: SplitScope["scopes"][number]) =>
   Object.entries(s).filter(([, v]) => Array.isArray(v)).map(([k, v]) => `${k}: ${(v as string[]).join(", ")}`).join("; ");
 

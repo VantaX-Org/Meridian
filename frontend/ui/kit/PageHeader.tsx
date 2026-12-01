@@ -1,7 +1,12 @@
+"use client";
+
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { t } from "@/lib/v2/i18n";
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
+
+/** Facts the shell adds to every meta row (scope and data moment), after the screen's own. */
+export const PageMetaDefaults = createContext<ReactNode[]>([]);
 
 /**
  * Page header. Top to bottom: trail (under 64rem only, the section bar carries it above that), title with status and actions,
@@ -11,7 +16,8 @@ export function PageHeader({ title, context, actions, back, crumbs, status, meta
   title: string; context?: ReactNode; actions?: ReactNode; back?: { href: string; label: string };
   crumbs?: Crumb[]; status?: ReactNode; meta?: ReactNode[]; stepper?: ReactNode; tabs?: ReactNode;
 }) {
-  const facts = (meta ?? []).filter((m) => m !== null && m !== undefined && m !== false && m !== "").slice(0, 5);
+  const shell = useContext(PageMetaDefaults);
+  const facts = [...(meta ?? []), ...shell].filter((m) => m !== null && m !== undefined && m !== false && m !== "").slice(0, 5);
   return (
     <header className="mx-head">
       {crumbs?.length ? <div className="mx-page-crumbs"><Breadcrumbs items={crumbs} label={t("Breadcrumb")} collapsedLabel={t("Hidden levels")} /></div> : null}

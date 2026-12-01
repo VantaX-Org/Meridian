@@ -8,7 +8,7 @@ import { useLandscape } from "@/lib/v2/queries";
 import { useRunParam } from "@/lib/v2/hooks";
 import type { LandscapeCell } from "@/lib/api/v2/types";
 import { Lead } from "@/ui/screens/object-tabs/Lead";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatInt } from "@/lib/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { int } from "@/lib/v2/score";
 import { Button, Card, Chip, Confirm, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, PageHeader, Search, Skeleton, useAletheia, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
@@ -111,7 +111,7 @@ export function Objects() {
                 { key: "label", label: t("Object"), sort: (c) => nameOf(c.module), render: (c) => <><a href={href(`${objectPath(c, systems)}?run=${encodeURIComponent(c.run_id)}`)}>{nameOf(c.module)}</a> <FieldChip code={c.module} description={nameOf(c.module)} /></> },
                 { key: "system", label: t("System"), sort: (c) => sysOf(c.system_id), render: (c) => sysOf(c.system_id) },
                 { key: "score", label: t("Score"), align: "end", sort: (c) => c.score ?? -1, render: (c) => <span className="mx-num">{c.score === null ? t("n/a") : Math.round(c.score)}</span> },
-                { key: "records", label: t("Records checked"), align: "end", sort: (c) => c.records_checked ?? -1, render: (c) => <span className="mx-num">{c.records_checked === null ? t("n/a") : c.records_checked.toLocaleString()}</span> },
+                { key: "records", label: t("Records checked"), align: "end", sort: (c) => c.records_checked ?? -1, render: (c) => <span className="mx-num">{c.records_checked === null ? t("n/a") : formatInt(c.records_checked)}</span> },
               ]}
             />
           )

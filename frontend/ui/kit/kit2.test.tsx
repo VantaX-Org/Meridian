@@ -5,7 +5,7 @@ import { Badge, CodeView, CommentsPanel, CycleStepper, DataTable, DiffView, File
 describe("kit follow-up components", () => {
   it("Badge carries tone", () => {
     render(<Badge tone="bad">3</Badge>);
-    expect(screen.getByText("3").getAttribute("data-tone")).toBe("bad");
+    expect(screen.getByText("3").getAttribute("data-tone")).toBe("stop");
   });
   it("Textarea types", () => {
     render(<Textarea aria-label="n" mono />);

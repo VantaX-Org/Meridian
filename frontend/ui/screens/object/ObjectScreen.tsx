@@ -7,6 +7,7 @@ import { useConfigImpact } from "@/lib/v2/object-queries";
 import { DASH, VERDICT_LABEL, pct1 } from "@/lib/v2/score";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { statusBadge } from "@/lib/v2/status-vocab";
 import {
   Badge, Button, Card, ChartSkeleton, DimensionBars, DqsPair, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, KpiStrip, PageHeader, RunLines, ScoreRuler,
   SeverityStrip, Sheet, useAletheia, useAletheiaScope, useStacked, type KpiCell, type Severity,
@@ -242,7 +243,7 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
           <ul className="mx-s4" data-testid="s4-readiness">
             {readiness.map((x) => (
               <li key={x.feature}>
-                <span className="mx-s4-f">{x.feature}</span> <Badge tone={x.status === "blocked" ? "bad" : undefined}>{x.status === "blocked" ? t("Blocked") : t("Degraded")}</Badge>
+                <span className="mx-s4-f">{x.feature}</span> <Badge {...statusBadge(x.status)} />
                 <span className="mx-s4-r">
                   {x.blocking_findings.map((b) => <span key={b.check_id}><code className="mx-code">{b.check_id}</code> {ruleName.get(b.check_id) ?? ""}</span>)}
                 </span>

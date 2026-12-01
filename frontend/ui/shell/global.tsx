@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
@@ -137,4 +138,18 @@ export const CHORD_MAP: Readonly<Record<string, string>> = { h: PATHS.home, o: "
 export function searchHint(): string {
   const nav = typeof navigator === "undefined" ? "" : `${navigator.platform} ${navigator.userAgent}`;
   return /Mac|iPhone|iPad/i.test(nav) ? "⌘ K" : "Ctrl K"; // i18n-ignore
+}
+
+/** When the data on screen was last fetched: the newest answer in the query cache. Nothing until the first answer. */
+export function DataAsOf() {
+  const client = useQueryClient();
+  useIsFetching();
+  const at = Math.max(0, ...client.getQueryCache().getAll().map((q) => q.state.dataUpdatedAt));
+  return at ? <span>{t("Data as of {when}", { when: formatDate(new Date(at), "datetime") })}</span> : null;
+}
+
+/** The shell's half of every page meta row: which systems the page covers, and when its data was read. */
+export function useShellMeta(): ReactNode[] {
+  const { current } = useCurrentSystem();
+  return [<span key="scope">{current ? t("System {name}", { name: current.name }) : t("All systems")}</span>, <DataAsOf key="asof" />];
 }

@@ -11,12 +11,12 @@ import { PermissionsProvider } from "@/lib/permissions";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { PATHS } from "@/lib/next/nav-defaults";
-import { Breadcrumbs, DemoBar, EnvBadge, Sheet, Standalone, useDocumentLang, type Crumb } from "@/ui/kit";
+import { Breadcrumbs, DemoBar, PageMetaDefaults, EnvBadge, Sheet, Standalone, useDocumentLang, type Crumb } from "@/ui/kit";
 import { useRegisteredCommands } from "@/ui/kit/paletteContext";
 import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, SheetHost, ToastHost, useAletheia } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { Banners, FailedJobLine, HealthWord, usePaletteSearch, ViewAsSheet } from "@/ui/shell/parts";
-import { CHORD_MAP, envOf, LocaleClock, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
+import { CHORD_MAP, envOf, useShellMeta, LocaleClock, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
 import { useV2Session } from "@/lib/v2/hooks";
 import { useTenantSettings } from "@/lib/v2/admin-queries";
 
@@ -51,6 +51,7 @@ function Shell({ children }: { children: ReactNode }) {
   const { current: system } = useCurrentSystem();
   const tenantName = useTenantSettings().data?.name ?? null;
   const env = envOf(system);
+  const pageMeta = useShellMeta();
   const [hint, setHint] = useState("Ctrl K"); // i18n-ignore
   useEffect(() => { const id = window.setTimeout(() => setHint(searchHint()), 0); return () => window.clearTimeout(id); }, []);
   const menu = [
@@ -146,7 +147,7 @@ function Shell({ children }: { children: ReactNode }) {
         </Suspense>
       ) : null}
     >
-      {children}
+      <PageMetaDefaults.Provider value={pageMeta}>{children}</PageMetaDefaults.Provider>
     </AppShell>
     <CommandPalette
       open={palette}

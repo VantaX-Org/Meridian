@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
@@ -51,7 +52,7 @@ export function Wave({ id }: { id: string }) {
     <>
       <PageHeader crumbs={crumbs("load", t("Wave"), { label: t("Migration waves"), href: href("/load/waves") })} stepper={<Flow label={t("Wave")} at={c?.wave.signed_off_at ? 3 : c?.verdict === "go" ? 2 : 1} steps={[t("Scope the objects"), t("Pass the gate"), t("Sign off"), t("Certify")]}
         states={c && c.verdict !== "go" && !c.wave.signed_off_at ? { 1: "blocked" } : undefined}
-        hints={c && c.verdict !== "go" && !c.wave.signed_off_at ? { 1: t("{n} records blocked", { n: c.records_blocked.toLocaleString() }) } : undefined} />} back={back}
+        hints={c && c.verdict !== "go" && !c.wave.signed_off_at ? { 1: t("{n} records blocked", { n: formatInt(c.records_blocked) }) } : undefined} />} back={back}
         title={c?.wave.name ?? t("Wave")}
         context={t("Readiness of every object in the wave against the target system.")}
         actions={<>
@@ -70,7 +71,7 @@ export function Wave({ id }: { id: string }) {
             <dl className="mx-tiles">
               <StatTile label={t("Verdict")} value={<Verdict v={c.verdict} />} />
               <StatTile label={t("Readiness score")} value={pct(c.score)} note={`${t("Threshold")}: ${pct(c.threshold)}`} />
-              <StatTile label={t("Records")} value={c.records_total.toLocaleString()} note={`${t("Blocked")}: ${c.records_blocked.toLocaleString()}`} />
+              <StatTile label={t("Records")} value={formatInt(c.records_total)} note={`${t("Blocked")}: ${formatInt(c.records_blocked)}`} />
               <StatTile label={t("Signed off")} value={c.wave.signed_off_at ? when(c.wave.signed_off_at) : t("No")} note={c.wave.signed_off_at || c.verdict === "go" ? undefined : t("Sign-off opens when the verdict is Go")} />
             </dl>
             <Card title={t("Objects")} sub={t("Source DQS, projected and actual target DQS side by side")}>
@@ -85,7 +86,7 @@ export function Wave({ id }: { id: string }) {
                     { key: "s", label: t("Source DQS"), align: "end", sort: (o) => o.dqs ?? -1, render: (o) => pct(o.dqs) },
                     { key: "p", label: t("Projected target DQS"), align: "end", sort: (o) => o.dest_dqs_projected ?? -1, render: (o) => dqs(o.dest_dqs_projected) },
                     { key: "a", label: t("Actual target DQS"), align: "end", sort: (o) => o.dest_dqs_actual ?? -1, render: (o) => dqs(o.dest_dqs_actual) },
-                    { key: "r", label: t("Records blocked"), align: "end", sort: (o) => o.records_blocked, render: (o) => `${o.records_blocked.toLocaleString()} / ${o.records.toLocaleString()}` },
+                    { key: "r", label: t("Records blocked"), align: "end", sort: (o) => o.records_blocked, render: (o) => `${formatInt(o.records_blocked)} / ${formatInt(o.records)}` },
                     { key: "w", label: t("Why they differ"), render: (o) => (o.dest_contributors.length ? o.dest_contributors.map((x) => <span key={x.check_id}><FieldChip code={x.check_id} description={x.description ?? undefined} /></span>) : t("No difference")) },
                   ]}
                 />
@@ -105,7 +106,7 @@ export function Wave({ id }: { id: string }) {
                     { key: "m", label: t("Object"), render: (b) => <FieldChip code={b.module} description={b.label ? humanize(b.label) : humanize(b.module)} /> },
                     { key: "f", label: t("Field"), render: (b) => <FieldChip code={b.field ?? "-"} description={humanize(gapText(b.gap_type))} /> },
                     { key: "sv", label: t("Severity"), render: (b) => humanize(b.severity) },
-                    { key: "r", label: t("Records"), align: "end", sort: (b) => b.records, render: (b) => b.records.toLocaleString() },
+                    { key: "r", label: t("Records"), align: "end", sort: (b) => b.records, render: (b) => formatInt(b.records) },
                     { key: "x", label: t("Fix"), render: (b) => <Button variant="ghost" disabled={fix.isPending} onClick={() => fix.mutate(b)}>{t("Draft fix batch")}</Button> },
                   ]}
                 />

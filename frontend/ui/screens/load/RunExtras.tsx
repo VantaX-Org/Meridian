@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t } from "@/lib/v2/i18n";
@@ -51,7 +52,7 @@ export function ValueMapping({ id, modules }: { id: string; modules: string[] })
                 rowKey={(v) => v.source_value}
                 columns={[
                   { key: "s", label: t("Source value"), sort: (v) => v.source_value, render: (v) => <code className="mx-code">{v.source_value}</code> },
-                  { key: "r", label: t("Records"), align: "end", sort: (v) => v.records, render: (v) => v.records.toLocaleString() },
+                  { key: "r", label: t("Records"), align: "end", sort: (v) => v.records, render: (v) => formatInt(v.records) },
                   { key: "t", label: t("Target value"), render: (v) => <Input aria-label={t("Target value for {v}", { v: v.source_value })} value={draft[v.source_value] ?? ""} onChange={(e) => setDraft({ ...draft, [v.source_value]: e.target.value })} /> },
                 ]}
               />
@@ -113,7 +114,7 @@ export function ReconRecords({ id, tables }: { id: string; tables: ReconTable[] 
             />
             <div className="mx-actions">
               <Button onClick={() => setOffset(Math.max(0, offset - PAGE))} disabled={offset === 0}>{t("Previous")}</Button>
-              <span className="mx-muted">{t("{from} to {to} of {total}", { from: offset + 1, to: Math.min(offset + PAGE, total), total: total.toLocaleString() })}</span>
+              <span className="mx-muted">{t("{from} to {to} of {total}", { from: offset + 1, to: Math.min(offset + PAGE, total), total: formatInt(total) })}</span>
               <Button onClick={() => setOffset(offset + PAGE)} disabled={offset + PAGE >= total}>{t("Next")}</Button>
             </div>
           </>
@@ -151,8 +152,8 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
       {report ? (
         <>
           <dl className="mx-tiles">
-            <StatTile label={t("Rows")} value={report.summary.rows.toLocaleString()} note={`${t("Ready")}: ${report.summary.ready.toLocaleString()}`} />
-            <StatTile label={t("Held")} value={report.summary.held.toLocaleString()} note={`${t("Columns matched")}: ${report.summary.matched_columns} / ${report.summary.columns}`} />
+            <StatTile label={t("Rows")} value={formatInt(report.summary.rows)} note={`${t("Ready")}: ${formatInt(report.summary.ready)}`} />
+            <StatTile label={t("Held")} value={formatInt(report.summary.held)} note={`${t("Columns matched")}: ${report.summary.matched_columns} / ${report.summary.columns}`} />
             <StatTile label={t("Mandatory columns unmapped")} value={String(report.summary.mandatory_unmapped)} note={`${t("Sheets filled")}: ${report.summary.filled_sheets} / ${report.summary.sheets}`} />
           </dl>
           <DataTable
@@ -162,9 +163,9 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
             columns={[
               { key: "n", label: t("Sheet"), sort: (s) => s.name, render: (s) => (s.table ? <FieldChip code={s.table} description={s.name} /> : s.name) },
               { key: "c", label: t("Columns matched"), align: "end", render: (s) => `${s.matched} / ${s.columns}` },
-              { key: "r", label: t("Rows"), align: "end", sort: (s) => s.rows, render: (s) => s.rows.toLocaleString() },
-              { key: "y", label: t("Ready"), align: "end", sort: (s) => s.ready, render: (s) => s.ready.toLocaleString() },
-              { key: "h", label: t("Held"), align: "end", sort: (s) => s.held, render: (s) => s.held.toLocaleString() },
+              { key: "r", label: t("Rows"), align: "end", sort: (s) => s.rows, render: (s) => formatInt(s.rows) },
+              { key: "y", label: t("Ready"), align: "end", sort: (s) => s.ready, render: (s) => formatInt(s.ready) },
+              { key: "h", label: t("Held"), align: "end", sort: (s) => s.held, render: (s) => formatInt(s.held) },
             ]}
           />
           {report.held.length ? (
@@ -180,7 +181,7 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
               ]}
             />
           ) : <EmptyState heading={t("No rows are held")} body={t("Every row of the workbook can be filled.")} />}
-          {report.held_total > report.held.length ? <p className="mx-muted">{t("The first {n} held rows are shown of {total}.", { n: report.held.length, total: report.held_total.toLocaleString() })}</p> : null}
+          {report.held_total > report.held.length ? <p className="mx-muted">{t("The first {n} held rows are shown of {total}.", { n: report.held.length, total: formatInt(report.held_total) })}</p> : null}
         </>
       ) : null}
     </>

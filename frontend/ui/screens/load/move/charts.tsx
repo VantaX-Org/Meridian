@@ -1,10 +1,11 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { t } from "@/lib/v2/i18n";
 import type { MoveWaveRun, ReconEntity } from "@/lib/api/next/move";
 import { FieldChip } from "@/ui/kit";
 
-const n = (x: number) => x.toLocaleString("en");
+const n = (x: number) => formatInt(x);
 
 /** One stacked bar per wave: rows loaded, rows failed, rows still to go. `planned` maps an entity to the rows the plan holds. */
 export function WaveProgress({ waves, planned, label }: { waves: MoveWaveRun[]; planned: Record<string, number>; label: string }) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
@@ -7,7 +8,6 @@ import { usePermissionsContext } from "@/lib/permissions";
 import { apiErrorMessage } from "@/lib/error";
 import { useCrumbs } from "@/ui/screens/flow";
 import { t, tx, useInterfaceLang } from "@/lib/v2/i18n";
-import { v2Locale } from "@/lib/v2/format";
 import { refreshAdmin } from "@/lib/v2/admin-queries";
 import { refreshStep9 } from "@/lib/v2/step9-queries";
 import { getLlmConfig, getLlmProviders } from "@/lib/api/v2/llm";
@@ -27,7 +27,7 @@ export const canAny = (can: (a: string) => boolean, needs: readonly string[]): b
 export function day(iso: string | null | undefined): string {
   if (!iso) return t("Never");
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? t("Never") : d.toLocaleDateString(v2Locale(), { year: "numeric", month: "short", day: "numeric" });
+  return Number.isNaN(d.getTime()) ? t("Never") : formatDate(d, "date");
 }
 
 /** The last active administrator may not be removed or suspended, and nobody removes themselves. */

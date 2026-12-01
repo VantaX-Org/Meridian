@@ -16162,6 +16162,17 @@ export const en = {
   "{n, plural, one {# active schedule} other {# active schedules}}": "{n, plural, one {# active schedule} other {# active schedules}}",
   "Everything in Administration": "Everything in Administration",
   "{n} of {total} sections open to you": "{n} of {total} sections open to you",
+  "Computed": "Computed",
+  "Conditional": "Conditional",
+  "Awaiting load": "Awaiting load",
+  "Not enough data": "Not enough data",
+  "Not joinable": "Not joinable",
+  "Load failed": "Load failed",
+  "Processing": "Processing",
+  "Creating": "Creating",
+  "Not computed": "Not computed",
+  "Suggested by Aletheia": "Suggested by Aletheia",
+  "Data as of {when}": "Data as of {when}",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

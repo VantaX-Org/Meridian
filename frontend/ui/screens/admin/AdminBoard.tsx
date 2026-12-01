@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 /**
  * The top of Administration: systems, licence, schedule, people and the audit trail on one board. Every figure is read
  * from an existing hook; what no endpoint supplies is left out (see the change report).
@@ -23,7 +24,7 @@ import "./adminboard.css";
 function Extract({ id, what }: { id: string; what: "when" | "records" }) {
   const last = useSystemExtractions(id).data?.versions?.[0];
   if (what === "when") return <>{last ? when(last.run_at) : t("Never")}</>;
-  return <>{last ? Object.values(last.records).reduce((a, b) => a + b, 0).toLocaleString() : t("None")}</>;
+  return <>{last ? formatInt(Object.values(last.records).reduce((a, b) => a + b, 0)) : t("None")}</>;
 }
 
 function SystemActions({ s }: { s: SAPSystemExtended }) {

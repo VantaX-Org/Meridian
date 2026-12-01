@@ -7,7 +7,7 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
 import { useUrlParam } from "@/lib/v2/hooks";
-import { formatDuration } from "@/lib/format";
+import { formatDuration, formatInt } from "@/lib/format";
 import { analyseRun, archiveRuns, cappedReads, getRuleTrend, pinBaseline, restoreRuns } from "@/lib/api/v2/runs";
 import { downloadReconciliation, getRunSteps, renameRun, rerunAgents, streamRunEvents, type RunEvent } from "@/lib/api/v2/run-ops";
 import { purgeVersion } from "@/lib/api/v2/admin";
@@ -93,7 +93,7 @@ function Predict({ systemId, modules }: { systemId: string; modules: string[] })
         <>
           <dl className="mx-tiles">
             <StatTile label={t("Expected time")} value={secs(p.total.seconds)} note={t("Between {low} and {high}", { low: secs(p.total.seconds_low), high: secs(p.total.seconds_high) })} />
-            <StatTile label={t("Records")} value={p.total.records == null ? t("n/a") : p.total.records.toLocaleString()} />
+            <StatTile label={t("Records")} value={p.total.records == null ? t("n/a") : formatInt(p.total.records)} />
             <StatTile label={t("Jobs ahead")} value={String(p.queue.waiting)} />
           </dl>
           <div className="mx-links">{p.objects.map((o) => <span key={o.module}><FieldChip code={o.module} description={moduleText(o.module)} /> <span className="rn-num">{secs(o.seconds)}</span></span>)}</div>
@@ -132,8 +132,8 @@ function ProfileTab({ id, systemId, modules }: { id: string; systemId: string; m
   const tables = profile.data?.tables ?? [];
   const tcols: Column<(typeof tables)[number]>[] = [
     { key: "table", label: t("Table"), render: (x) => <FieldChip code={x.table} description={moduleText(obj)} /> },
-    { key: "rows", label: t("Rows profiled"), align: "end", render: (x) => <span className="rn-num">{x.rows.toLocaleString()}</span> },
-    { key: "all", label: t("Rows in table"), align: "end", render: (x) => <span className="rn-num">{x.table_rows.toLocaleString()}</span> },
+    { key: "rows", label: t("Rows profiled"), align: "end", render: (x) => <span className="rn-num">{formatInt(x.rows)}</span> },
+    { key: "all", label: t("Rows in table"), align: "end", render: (x) => <span className="rn-num">{formatInt(x.table_rows)}</span> },
     { key: "fields", label: t("Fields"), align: "end", render: (x) => <span className="rn-num">{x.fields.length}</span> },
   ];
   const opts = [{ value: "none", label: t("No type") }, ...SEM.map((s) => ({ value: s, label: s }))];

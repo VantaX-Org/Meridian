@@ -151,6 +151,25 @@ Every screen that loads data handles four states with the kit parts, never with 
 Focus is always visible (`--mx-focus`), every control is reachable by keyboard, and every chart has a text label
 so a screen reader can read the same numbers.
 
+## Status vocabulary
+
+A status is always an icon, a word and a tone together, never colour alone. `Badge` draws the icon; `statusBadge()`
+in `lib/v2/status-vocab.ts` maps every status the API returns to its tone and word (`STATUS` holds
+the full list). A value the API adds later shows as its plain label in the neutral tone until it is mapped.
+
+| Tone | Icon | Ink on fill | Backend values |
+|------|------|-------------|----------------|
+| go | check | `--mx-good-ink` on `--mx-go-soft` | go, green, ok, healthy, passing, passed, approved, active, computed, completed, loaded, load_ready, ready, resolved, acknowledged, operational, up, fresh, improved, fixed |
+| watch | triangle | `--mx-warn-ink` on `--mx-watch-soft` | amber, warn, conditional, degraded, partial, pending, pending_approval, submitted, open, stale, expected, snoozed, below_minimum, expired, retrying, in_approval, projected, not_converging, awaiting_load, insufficient, not_joinable |
+| stop | octagon | `--mx-bad-ink` on `--mx-stop-soft` | red, no_go, fail, failed, rejected, declined, blocked, load_fail, newly_failing, regressed, worse, down |
+| info | dot | `--mx-cobalt` on `--mx-cobalt-soft` | running, queued, scheduled, processing, creating, issued, newly_evaluated |
+| neutral | dash | `--mx-ink-2` on `--mx-well` | draft, not_started, archived, inactive, idle, cancelled, unknown, not_checked, not_computed, not_applicable, unchanged, no_trend, not_configured, not_extracted, unavailable |
+| aletheia | spark | `--mx-violet-ink` on `--mx-violet-soft` | suggested (Aletheia only) |
+
+Every absolute time goes through `formatDate` in `lib/format`, which appends the zone it is shown in. Screens never
+call `toLocaleString` (`ui/screens/no-tolocale.test.ts`). Every page header carries a trail and a meta row; the shell
+adds the system scope and "Data as of" to that row (`ui/screens/pageHeader-routes.test.ts` walks the routes).
+
 ## Keyboard
 
 `Cmd` or `Ctrl` plus `K` opens the command palette. `g` then a letter jumps: `h` Home, `w` Work, `l` Load, `r` Runs,

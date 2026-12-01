@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 /**
  * The top of the Monitor route: what the learned monitors found on the latest run, the score per run against its
  * usual band, new findings per run and the breaks held back under a raised minimum. Every figure is read from an
@@ -13,6 +14,7 @@ import { useHref } from "../load/common";
 import { acknowledgeBreak, getBreakEvidence, getLearnedMonitors, type BreakMetric, type LearnedBreak } from "@/lib/api/v2/learned-monitors";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText, moduleText } from "@/lib/v2/labels";
+import { statusBadge } from "@/lib/v2/status-vocab";
 import { describeField } from "@/lib/v2/sap-fields";
 import { BandChart, BarList, Badge, Button, Card, Chip, DataTable, EmptyState, FieldChip, KpiStrip, ScoreRuler, SeverityPill, Skeleton, TrendArea, useToast } from "@/ui/kit";
 import { compactCount, score } from "../object/format";
@@ -45,11 +47,8 @@ function Band({ b }: { b: LearnedBreak }) {
   );
 }
 
-const statusText = (s: LearnedBreak["status"]): string => ({
-  open: t("Open"), acknowledged: t("Acknowledged"), expected: t("Expected"), snoozed: t("Snoozed"), below_minimum: t("Under the minimum"),
-})[s];
 /** The time of the last breach with the zone it is shown in, so two readers in two places read the same moment. */
-const breachTime = (iso: string): string => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+const breachTime = (iso: string): string => formatDate(iso, "datetime");
 
 /** The value of this monitor over the runs the break was judged against (GET /aletheia/monitors/{id}/evidence). */
 function RowSpark({ b }: { b: LearnedBreak }) {
@@ -124,7 +123,7 @@ export function MonitorBoard() {
                 rowHeight={44}
                 columns={[
                   { key: "sev", label: t("Severity"), width: 110, sort: (b) => SEV.indexOf(b.severity as (typeof SEV)[number]), render: (b) => <SeverityPill sev={sevOf(b.severity)} label={sevLabel(b.severity)} /> },
-                  { key: "status", label: t("Status"), width: 130, sort: (b) => b.status, render: (b) => <Badge tone={b.status === "acknowledged" ? "good" : undefined}>{statusText(b.status)}</Badge> },
+                  { key: "status", label: t("Status"), width: 130, sort: (b) => b.status, render: (b) => <Badge {...statusBadge(b.status)} /> },
                   { key: "kind", label: t("Break"), width: 140, sort: (b) => b.kind, render: (b) => <span className="mb-kind">{kindText(b.kind)}</span> },
                   { key: "subject", label: t("Field"), width: 260, sort: (b) => b.subject_code || b.module, render: (b) => {
                     const code = b.subject_code;

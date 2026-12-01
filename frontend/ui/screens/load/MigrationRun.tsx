@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -68,7 +69,7 @@ export function MigrationRun({ id }: { id: string }) {
         <dl className="mx-tiles">
           <StatTile label={t("Verdict")} value={<Verdict v={run.readiness_verdict} />} note={labelText(run.status)} />
           <StatTile label={t("Score")} value={pct(run.readiness_score)} bar={run.readiness_score ?? undefined} />
-          <StatTile label={t("Records")} value={(run.records_total ?? 0).toLocaleString()} note={`${t("Records blocked")}: ${(run.records_blocked ?? 0).toLocaleString()}`} />
+          <StatTile label={t("Records")} value={formatInt(run.records_total ?? 0)} note={`${t("Records blocked")}: ${formatInt(run.records_blocked ?? 0)}`} />
           <StatTile label={t("Critical findings")} value={String(run.critical_count ?? 0)} note={t("{n} structural", { n: q.data?.structural_critical ?? 0 })} />
         </dl>
       ) : null}
@@ -115,7 +116,7 @@ function Gaps({ gaps }: { gaps: GapGroup[] }) {
         { key: "g", label: t("Gap"), sort: (g) => g.gap_type, render: (g) => humanize(gapText(g.gap_type)) },
         { key: "s", label: t("Severity"), sort: (g) => g.severity, render: (g) => <Sev s={g.severity} /> },
         { key: "gr", label: t("Basis"), render: (g) => (g.grounded ? t("Measured on the target") : t("Provisional")) },
-        { key: "r", label: t("Records"), align: "end", sort: (g) => g.records, render: (g) => g.records.toLocaleString() },
+        { key: "r", label: t("Records"), align: "end", sort: (g) => g.records, render: (g) => formatInt(g.records) },
         { key: "f", label: t("Fields"), align: "end", sort: (g) => g.fields, render: (g) => g.fields },
       ]}
     />
@@ -168,9 +169,9 @@ function Simulation({ id }: { id: string }) {
       {s ? (
         <>
           <dl className="mx-tiles">
-            <StatTile label={t("Would load")} value={s.totals.would_load.toLocaleString()} note={`${t("Release")}: ${s.release}`} />
-            <StatTile label={t("Would fail")} value={s.totals.would_fail.toLocaleString()} note={t("{n} provisional", { n: s.totals.provisional })} />
-            <StatTile label={t("Records")} value={s.totals.records.toLocaleString()} note={s.target_connected ? t("Target connected") : t("Target not connected")} />
+            <StatTile label={t("Would load")} value={formatInt(s.totals.would_load)} note={`${t("Release")}: ${s.release}`} />
+            <StatTile label={t("Would fail")} value={formatInt(s.totals.would_fail)} note={t("{n} provisional", { n: s.totals.provisional })} />
+            <StatTile label={t("Records")} value={formatInt(s.totals.records)} note={s.target_connected ? t("Target connected") : t("Target not connected")} />
           </dl>
           <DataTable
             label={t("Load objects")}
@@ -179,9 +180,9 @@ function Simulation({ id }: { id: string }) {
             columns={[
               { key: "m", label: t("Object"), sort: (o) => o.module, render: (o) => <FieldChip code={o.module} description={o.label} /> },
               { key: "t", label: t("Target tables"), render: (o) => o.tables.map((x) => <FieldChip key={x} code={x} />) },
-              { key: "r", label: t("Records"), align: "end", sort: (o) => o.records, render: (o) => o.records.toLocaleString() },
-              { key: "l", label: t("Would load"), align: "end", sort: (o) => o.would_load, render: (o) => o.would_load.toLocaleString() },
-              { key: "f", label: t("Would fail"), align: "end", sort: (o) => o.would_fail, render: (o) => o.would_fail.toLocaleString() },
+              { key: "r", label: t("Records"), align: "end", sort: (o) => o.records, render: (o) => formatInt(o.records) },
+              { key: "l", label: t("Would load"), align: "end", sort: (o) => o.would_load, render: (o) => formatInt(o.would_load) },
+              { key: "f", label: t("Would fail"), align: "end", sort: (o) => o.would_fail, render: (o) => formatInt(o.would_fail) },
               { key: "st", label: t("Structural"), align: "end", sort: (o) => o.structural, render: (o) => o.structural },
             ]}
           />
@@ -194,7 +195,7 @@ function Simulation({ id }: { id: string }) {
               { key: "f", label: t("Field"), render: (g) => <FieldChip code={g.field} description={g.field_text ?? undefined} /> },
               { key: "m", label: t("Message"), render: (g) => g.message },
               { key: "sv", label: t("Severity"), sort: (g) => g.severity, render: (g) => <Sev s={g.severity} /> },
-              { key: "r", label: t("Records"), align: "end", sort: (g) => g.records, render: (g) => g.records.toLocaleString() },
+              { key: "r", label: t("Records"), align: "end", sort: (g) => g.records, render: (g) => formatInt(g.records) },
               { key: "ct", label: t("Check table"), render: (g) => (g.check_table ? <FieldChip code={g.check_table} /> : "") },
               { key: "v", label: t("Top values"), render: (g) => g.values.slice(0, 3).map((v) => `${v.value ?? t("Empty")} (${v.records})`).join(", ") },
             ]}
@@ -208,7 +209,7 @@ function Simulation({ id }: { id: string }) {
                 { key: "ct", label: t("Check table"), render: (x) => <FieldChip code={x.check_table} description={x.check_table_text ?? undefined} /> },
                 { key: "f", label: t("Field"), render: (x) => <FieldChip code={x.field} description={x.field_text ?? undefined} /> },
                 { key: "v", label: t("Missing values"), render: (x) => x.values.map((v) => `${v.value ?? t("Empty")} (${v.records})`).join(", ") },
-                { key: "r", label: t("Records"), align: "end", sort: (x) => x.records, render: (x) => x.records.toLocaleString() },
+                { key: "r", label: t("Records"), align: "end", sort: (x) => x.records, render: (x) => formatInt(x.records) },
               ]}
             />
           ) : null}
@@ -236,9 +237,9 @@ function Recon({ id, q }: { id: string; q: ReturnType<typeof useRecon> }) {
         {r && r.status === "done" ? (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Expected")} value={(r.summary.expected ?? 0).toLocaleString()} note={`${t("Found")}: ${(r.summary.found ?? 0).toLocaleString()}`} />
-              <StatTile label={t("Missing")} value={(r.summary.missing ?? 0).toLocaleString()} note={`${t("Unexpected")}: ${(r.summary.unexpected ?? 0).toLocaleString()}`} />
-              <StatTile label={t("Real differences")} value={(r.summary.real_differences ?? 0).toLocaleString()} note={`${t("Expected differences")}: ${(r.summary.expected_differences ?? 0).toLocaleString()}`} />
+              <StatTile label={t("Expected")} value={formatInt(r.summary.expected ?? 0)} note={`${t("Found")}: ${formatInt(r.summary.found ?? 0)}`} />
+              <StatTile label={t("Missing")} value={formatInt(r.summary.missing ?? 0)} note={`${t("Unexpected")}: ${formatInt(r.summary.unexpected ?? 0)}`} />
+              <StatTile label={t("Real differences")} value={formatInt(r.summary.real_differences ?? 0)} note={`${t("Expected differences")}: ${formatInt(r.summary.expected_differences ?? 0)}`} />
             </dl>
             <DataTable
               label={t("Reconciled tables")}
@@ -246,8 +247,8 @@ function Recon({ id, q }: { id: string; q: ReturnType<typeof useRecon> }) {
               rowKey={(x) => x.table}
               columns={[
                 { key: "t", label: t("Table"), render: (x) => <FieldChip code={x.table} description={x.description} /> },
-                { key: "e", label: t("Expected"), align: "end", sort: (x) => x.expected, render: (x) => x.expected.toLocaleString() },
-                { key: "f", label: t("Found"), align: "end", sort: (x) => x.found, render: (x) => x.found.toLocaleString() },
+                { key: "e", label: t("Expected"), align: "end", sort: (x) => x.expected, render: (x) => formatInt(x.expected) },
+                { key: "f", label: t("Found"), align: "end", sort: (x) => x.found, render: (x) => formatInt(x.found) },
                 { key: "m", label: t("Missing"), align: "end", sort: (x) => x.records_total.missing, render: (x) => x.records_total.missing },
                 { key: "d", label: t("Differs"), align: "end", sort: (x) => x.records_total.differing, render: (x) => x.records_total.differing },
                 { key: "u", label: t("Unexpected"), align: "end", sort: (x) => x.records_total.unexpected, render: (x) => x.records_total.unexpected },
@@ -346,7 +347,7 @@ function Files({ id, dry }: { id: string; dry: boolean }) {
             columns={[
               { key: "f", label: t("File"), render: (e) => e.filename },
               { key: "fmt", label: t("Format"), render: (e) => humanize(e.export_format) },
-              { key: "n", label: t("Records"), align: "end", sort: (e) => e.record_count, render: (e) => e.record_count.toLocaleString() },
+              { key: "n", label: t("Records"), align: "end", sort: (e) => e.record_count, render: (e) => formatInt(e.record_count) },
               { key: "m", label: t("Objects"), render: (e) => e.modules.map((m) => <FieldChip key={m} code={m} description={humanize(m)} />) },
               { key: "w", label: t("Wave"), render: (e) => e.wave_name ?? "" },
               { key: "by", label: t("Handed over by"), render: (e) => e.exported_by_label ?? "" },

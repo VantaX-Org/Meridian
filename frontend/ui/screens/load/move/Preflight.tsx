@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { moveKeys, runPreflight, usePlan, type MoveIssue, type Severity } from "@/lib/api/next/move";
@@ -45,7 +46,7 @@ export function Preflight({ planId, onBack, onNext }: { planId: string; onBack: 
                     <li key={k}>
                       <SeverityPill sev={i.severity === "error" ? "critical" : "medium"} label={label(i.severity)} />{" "}
                       {i.field ? <FieldChip code={i.field} /> : null} {i.reason}{" "}
-                      {i.records.length ? <span className="mx-muted mx-num">{t("{n} records, for example {ids}", { n: i.records.length.toLocaleString("en"), ids: i.records.slice(0, 3).join(", ") })}</span> : null}
+                      {i.records.length ? <span className="mx-muted mx-num">{t("{n} records, for example {ids}", { n: formatInt(i.records.length), ids: i.records.slice(0, 3).join(", ") })}</span> : null}
                     </li>
                   ))}
                 </ul>

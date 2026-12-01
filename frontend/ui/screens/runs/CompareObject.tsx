@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMultiCompare, useRuns, type MultiRun, type RuleChange } from "@/lib/api/next/runs";
 import { DIMENSIONS } from "@/lib/api/v2/types";
@@ -25,7 +26,7 @@ const CHANGE: Record<RuleChange, { tone?: "good" | "bad"; word: () => string }> 
 const KINDS = Object.keys(CHANGE) as RuleChange[];
 const runName = (r: MultiRun) => runLabel(r.system_name, r.run_number);
 const fmt = (n: number | null | undefined) => (n == null ? t("Not scored") : n.toFixed(1));
-const num = (n: number | null | undefined) => (n == null ? t("Not run") : n.toLocaleString());
+const num = (n: number | null | undefined) => (n == null ? t("Not run") : formatInt(n));
 
 /**
  * One object across two to six runs, side by side: score, dimensions, records checked, a trend of the score and

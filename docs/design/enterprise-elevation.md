@@ -539,11 +539,11 @@ Steppers: none.
 
 ### Batch 3. Page skeleton: header, breadcrumbs, KPI strip, status, states
 Scope: `PageHeader` v2, `Breadcrumbs`, `KpiStrip`, `Badge` tones with icons, `Skeleton`, `EmptyState` and `ErrorState` variants, audit line component, time conventions wired through `formatDate`.
-- [ ] Every route in `app/(app)` passes `crumbs` and a meta row; a test walks the route list and fails on a page without them.
-- [ ] No status is shown by colour alone.
-- [ ] Every absolute time shows a zone or sits under a header that does.
-- [ ] No `toLocaleString`, `toLocaleDateString` or hand-built date in `ui/screens`.
-- [ ] The status vocabulary table is in `DESIGN.md` and every backend status maps to it.
+- [x] Every route in `app/(app)` passes `crumbs` and a meta row; a test walks the route list and fails on a page without them.
+- [x] No status is shown by colour alone.
+- [x] Every absolute time shows a zone or sits under a header that does.
+- [x] No `toLocaleString`, `toLocaleDateString` or hand-built date in `ui/screens`.
+- [x] The status vocabulary table is in `DESIGN.md` and every backend status maps to it.
 Steppers: the `stepper` slot exists in `PageHeader`; the component lands in batch 4.
 
 ### Batch 4. Stepper, export and import

@@ -117,6 +117,8 @@ const mxPairs = [
   ["cobalt", "sheet"], ["bad-ink", "stop-soft"], ["violet-ink", "violet-soft"], ["on-solid", "cobalt"],
   // toasts and the danger button
   ["bg", "ink"], ["good-ink", "go-soft"], ["on-solid", "stop"],
+  // status badges (DESIGN.md, "Status vocabulary")
+  ["warn-ink", "watch-soft"], ["cobalt", "cobalt-soft"], ["ink-2", "well"],
 ];
 const mxSeriesOnWell = [1, 2, 3, 4, 5, 6].map((n) => [`chart-${n}`, "well"]);
 for (const [theme, vars] of Object.entries(mxThemes)) {
