@@ -97,7 +97,7 @@ export function FixGrid({ rows, state, module, drafts, fullRules, decide, hasMor
     },
     {
       key: "field", label: t("Field"), width: 200, groupable: true, value: (r) => r.top_field ?? "",
-      render: (r) => <span className="mx-fix-field" title={fieldText(r.top_field, r.field_description) || undefined}><span className="mx-code">{r.top_field ?? ""}</span></span>,
+      render: (r) => <span className="mx-fix-field" title={fieldText(r.top_field, r.field_description) || undefined}><span className="mx-code">{r.top_field ?? ""}</span> <span className="mx-muted">{fieldText(r.top_field, r.field_description)}</span></span>,
     },
     {
       key: "current", label: t("Current value"), width: 160, value: currentText,

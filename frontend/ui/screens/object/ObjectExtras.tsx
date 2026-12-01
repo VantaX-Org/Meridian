@@ -20,7 +20,7 @@ import { moneyCompactText } from "@/lib/v2/labels";
 import { notFound, useRelated } from "@/lib/v2/roles-queries";
 import { describeField } from "@/lib/v2/sap-fields";
 import { DASH, f1, int, pct1 } from "@/lib/v2/score";
-import { Badge, Button, Card, DataTable, FieldChip, Select, StatTile, useToast } from "@/ui/kit";
+import { Badge, Button, Card, DataTable, FieldChip, KpiStrip, Select, useToast } from "@/ui/kit";
 import { objectPath } from "../object-tabs/TabFrame";
 
 /** "How {score} is made": the receipt behind the score, folded under the ring. */
@@ -31,12 +31,12 @@ export function ScoreReceipt({ receipt }: { receipt: Receipt | undefined }) {
     <details className="mx-receipt" data-testid="score-receipt">
       <summary>{t("How {score} is made", { score: f1(receipt.score) })}</summary>
       <p className="mx-muted">{receipt.formula}</p>
-      <dl className="mx-tiles">
-        <StatTile label={t("Records checked")} value={int(receipt.records_checked)} />
-        <StatTile label={t("Rules measured")} value={int(receipt.rules_measured)} />
-        <StatTile label={t("Coverage")} value={pct1(receipt.coverage)} note={receipt.low_confidence ? t("Low confidence") : undefined} />
-        <StatTile label={t("Weighted score")} value={f1(receipt.weighted)} note={receipt.capped ? t("Held at {cap}", { cap: receipt.cap_level ?? DASH }) : undefined} />
-      </dl>
+      <KpiStrip label={t("Score receipt")} cells={[
+        { label: t("Records checked"), value: int(receipt.records_checked) },
+        { label: t("Rules measured"), value: int(receipt.rules_measured) },
+        { label: t("Coverage"), value: pct1(receipt.coverage), note: receipt.low_confidence ? t("Low confidence") : undefined },
+        { label: t("Weighted score"), value: f1(receipt.weighted), note: receipt.capped ? t("Held at {cap}", { cap: receipt.cap_level ?? DASH }) : undefined },
+      ]} />
       <DataTable
         label={t("Score by dimension")}
         rowKey={(d) => d.key}
@@ -98,12 +98,14 @@ export function MonitorStrip({ module }: { module: string }) {
   const f = FRESH[m.freshness];
   return (
     <Card title={t("Monitor")} action={<Badge tone={f.tone}>{f.label()}</Badge>}>
-      <dl className="mx-kv" data-testid="monitor-strip">
-        <div><dt>{t("Last run")}</dt><dd>{m.last_run_at ? formatDate(m.last_run_at, "datetime") : DASH}<small>{m.requested_by_label ?? m.trigger ?? ""}</small></dd></div>
-        <div><dt>{t("Next run")}</dt><dd>{m.next_run_at ? formatDate(m.next_run_at, "datetime") : DASH}<small>{m.cadence.cron ? describeCron(m.cadence.cron) : t("No schedule")}</small></dd></div>
-        <div><dt>{t("Newly failing")}</dt><dd>{int(m.drift.new_failing)}<small>{t("{n} rules", { n: m.drift.newly_failing_rule_count })}</small></dd></div>
-        <div><dt>{t("Recovered")}</dt><dd>{int(m.drift.recovered)}<small>{t("{n} rules", { n: m.drift.recovered_rule_count })}</small></dd></div>
-      </dl>
+      <div data-testid="monitor-strip">
+        <KpiStrip label={t("Monitor")} cells={[
+          { label: t("Last run"), value: m.last_run_at ? formatDate(m.last_run_at, "datetime") : null, note: m.requested_by_label ?? m.trigger ?? undefined },
+          { label: t("Next run"), value: m.next_run_at ? formatDate(m.next_run_at, "datetime") : null, note: m.cadence.cron ? describeCron(m.cadence.cron) : t("No schedule") },
+          { label: t("Newly failing"), value: int(m.drift.new_failing), note: t("{n} rules", { n: m.drift.newly_failing_rule_count }) },
+          { label: t("Recovered"), value: int(m.drift.recovered), note: t("{n} rules", { n: m.drift.recovered_rule_count }) },
+        ]} />
+      </div>
     </Card>
   );
 }

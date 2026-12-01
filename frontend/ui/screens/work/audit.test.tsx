@@ -80,6 +80,16 @@ describe("Cleaning queue reject", () => {
   });
 });
 
+describe("Cleaning queue safety", () => {
+  it("shows the value-check totals as one strip, with no stat tiles", async () => {
+    const { container } = mount("/work/cleaning?fixture=1", <CleaningQueue />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Safety" }, { timeout: 5000 }));
+    const strip = await screen.findByLabelText("Value checks", { selector: "dl" }, { timeout: 5000 });
+    expect(within(strip).getByText("SAP would refuse")).toBeTruthy();
+    expect(container.querySelector("dl.mx-tiles")).toBeNull();
+  });
+});
+
 describe("Work saved view and bulk guard", () => {
   it("names a view in a dialog with a text field and refuses an empty name", async () => {
     const prompt = vi.spyOn(window, "prompt");
