@@ -16179,4 +16179,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Preparing the file": "ファイルを準備しています",
   "The cleaning workbook for this object in this run, every failing record with its fix columns.": "この実行におけるこのオブジェクトのクレンジングワークブック。不合格の各レコードと修正列を含みます。",
   "{ok} people imported, {bad} skipped.": "{ok} 人をインポートし、{bad} 人をスキップしました。",
+  "New name for {name}": "{name} の新しい名前",
+  "Rename view {name}": "ビュー {name} の名前を変更",
+  "Held at the 70 gate by 2 or more critical rules": "2 件以上の重大ルールにより 70 のゲートで止まっています",
+  "Held at the 85 gate by 1 critical rule": "1 件の重大ルールにより 85 のゲートで止まっています",
 };

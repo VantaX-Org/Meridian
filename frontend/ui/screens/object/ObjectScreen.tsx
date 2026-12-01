@@ -9,7 +9,7 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { statusBadge } from "@/lib/v2/status-vocab";
 import {
-  Badge, Button, Card, ExportMenu, ChartSkeleton, DimensionBars, DqsPair, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, KpiStrip, PageHeader, RunLines, ScoreRuler,
+  Badge, Button, Card, ChartFrame, ExportMenu, ChartSkeleton, DimensionBars, DqsPair, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, KpiStrip, PageHeader, RunLines, ScoreRuler,
   SeverityStrip, Sheet, useAletheia, useAletheiaScope, useStacked, type KpiCell, type Severity,
 } from "@/ui/kit";
 import { usePaletteContext } from "@/ui/kit/paletteContext";
@@ -205,11 +205,11 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
         <Card title={t("Score by run")} action={<Button variant="ghost" href={href(`/o/${system}/${module}/trend`)}>{t("Trend")}</Button>}>
           {points.length > 1 ? (
             <>
-              <RunLines points={points} ariaLabel={t("Score by run")} labels={{ shown: t("Shown"), measured: t("Measured"), go: t("Go"), gate: t("Gate 70") }} onSelect={(p) => { const h = [...o.heads].reverse().find((x, i) => (x.run_number ?? i + 1) === p.n); if (h && h.id !== o.runId) window.location.assign(href(o.hrefWith(`/o/${system}/${module}`, { run: h.id }))); }} />
-              <p className="mx-muted">
-                {[change === null ? "" : change >= 0 ? t("Up {n} points in {m} runs.", { n: fmt(change), m: withScore.length }) : t("Down {n} points in {m} runs.", { n: fmt(-change), m: withScore.length }),
-                  hidden > 0 ? t("The cap has hidden the last {n}.", { n: fmt(hidden) }) : ""].filter(Boolean).join(" ")}
-              </p>
+              <ChartFrame label={t("Score by run")} reading={[change === null ? "" : change >= 0 ? t("Up {n} points in {m} runs.", { n: fmt(change), m: withScore.length }) : t("Down {n} points in {m} runs.", { n: fmt(-change), m: withScore.length }),
+                  hidden > 0 ? t("The cap has hidden the last {n}.", { n: fmt(hidden) }) : ""].filter(Boolean).join(" ") || t("Score by run")} rows={points} rowKey={(p) => String(p.n)}
+                columns={[{ key: "n", label: t("Run") }, { key: "axis", label: t("Date") }, { key: "shown", label: t("Shown"), align: "end", render: (p) => (p.shown === null ? "" : fmt(p.shown)) }, { key: "measured", label: t("Measured"), align: "end", render: (p) => (p.measured === null ? "" : fmt(p.measured)) }]}>
+                <RunLines points={points} ariaLabel={t("Score by run")} labels={{ shown: t("Shown"), measured: t("Measured"), go: t("Go"), gate: t("Gate 70") }} onSelect={(p) => { const h = [...o.heads].reverse().find((x, i) => (x.run_number ?? i + 1) === p.n); if (h && h.id !== o.runId) window.location.assign(href(o.hrefWith(`/o/${system}/${module}`, { run: h.id }))); }} />
+              </ChartFrame>
             </>
           ) : <p>{t("Not enough runs to draw a trend yet.")}</p>}
         </Card>

@@ -16179,4 +16179,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Preparing the file": "Datei wird vorbereitet",
   "The cleaning workbook for this object in this run, every failing record with its fix columns.": "Die Bereinigungsmappe für dieses Objekt in diesem Lauf, jeder fehlerhafte Datensatz mit seinen Korrekturspalten.",
   "{ok} people imported, {bad} skipped.": "{ok} Personen importiert, {bad} übersprungen.",
+  "New name for {name}": "Neuer Name für {name}",
+  "Rename view {name}": "Ansicht {name} umbenennen",
+  "Held at the 70 gate by 2 or more critical rules": "Durch 2 oder mehr kritische Regeln am Tor 70 gehalten",
+  "Held at the 85 gate by 1 critical rule": "Durch 1 kritische Regel am Tor 85 gehalten",
 };

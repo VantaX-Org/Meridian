@@ -88,6 +88,8 @@ export function Home() {
     label: r.system_id && sysName.get(r.system_id) ? t("{object} in {system}", { object: r.label, system: sysName.get(r.system_id) as string }) : r.label,
     shown: r.composite_score ?? 0,
     measured: r.capped ? r.measured_score : null, tone: toneOf(r.composite_score),
+    // DQS caps: one critical failure holds the score at 85, two or more at 70.
+    caption: r.capped && r.composite_score != null ? (r.composite_score <= 70 ? t("Held at the 70 gate by 2 or more critical rules") : t("Held at the 85 gate by 1 critical rule")) : undefined,
     href: href(objectPath(r, systems)),
   }));
   const labels = { atRisk: t("At risk"), go: t("Go"), cap70: t("Cap at 70"), cap85: t("Cap at 85"), measured: (n: number) => t("Measured {n}", { n }) };

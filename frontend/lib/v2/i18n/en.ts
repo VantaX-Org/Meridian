@@ -16178,6 +16178,10 @@ export const en = {
   "Preparing the file": "Preparing the file",
   "The cleaning workbook for this object in this run, every failing record with its fix columns.": "The cleaning workbook for this object in this run, every failing record with its fix columns.",
   "{ok} people imported, {bad} skipped.": "{ok} people imported, {bad} skipped.",
+  "New name for {name}": "New name for {name}",
+  "Rename view {name}": "Rename view {name}",
+  "Held at the 70 gate by 2 or more critical rules": "Held at the 70 gate by 2 or more critical rules",
+  "Held at the 85 gate by 1 critical rule": "Held at the 85 gate by 1 critical rule",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

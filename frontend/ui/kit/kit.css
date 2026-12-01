@@ -316,19 +316,18 @@
 .mx-root .mx-ruler-z[data-tone="stop"] { fill: var(--mx-stop-soft); }
 .mx-root .mx-ruler-z[data-tone="watch"] { fill: var(--mx-watch-soft); }
 .mx-root .mx-ruler-z[data-tone="go"] { fill: var(--mx-go-soft); }
-.mx-root .mx-ruler-gate { stroke: var(--mx-ink); stroke-width: 1.5; }
-.mx-root .mx-ruler-t, .mx-root .mx-ruler-name { fill: var(--mx-ink-2); font-family: var(--mx-font-sans); }
+.mx-root .mx-ruler-gate { stroke: var(--mx-ink-2); stroke-width: 1; }
+.mx-root .mx-ruler-t, .mx-root .mx-ruler-name, .mx-root .mx-ruler-cap { fill: var(--mx-ink-2); font-family: var(--mx-font-sans); }
 .mx-root .mx-ruler-name { fill: var(--mx-ink); font-weight: 600; }
 .mx-root .mx-ruler-ax { fill: var(--mx-ink-3); font-family: var(--mx-font-mono); }
 .mx-root .mx-ruler-tether { stroke: var(--mx-ink); stroke-width: 1.5; stroke-dasharray: 3 2; }
-.mx-root .mx-ruler-hollow { fill: var(--mx-sheet); stroke: var(--mx-ink); stroke-width: 1.5; }
+.mx-root .mx-ruler-hollow { fill: var(--mx-sheet); stroke: var(--mx-ink-2); stroke-width: 1.5; }
 .mx-root .mx-ruler-solid { fill: var(--mx-ink); }
 .mx-root .mx-ruler-solid-t { fill: var(--mx-on-solid); font-weight: 600; font-family: var(--mx-font-mono); }
 .mx-root .mx-ruler-proj { fill: var(--mx-sheet); stroke: var(--mx-accent); stroke-width: 2; }
 .mx-root .mx-ruler-act { fill: var(--mx-accent); stroke: var(--mx-sheet); stroke-width: 1.5; }
-.mx-root .mx-ruler-dot[data-tone="go"] { fill: var(--mx-go); }
-.mx-root .mx-ruler-dot[data-tone="watch"] { fill: var(--mx-watch); }
-.mx-root .mx-ruler-dot[data-tone="stop"] { fill: var(--mx-stop); }
+/* The shown marker is ink on every zone: status colour lives in the zones and the words, not the mark. */
+.mx-root .mx-ruler-dot { fill: var(--mx-ink); }
 
 /* Shell: jump button, more menu, Aletheia dock, phone tab bar */
 .mx-root .mx-more > .mx-section { border: 0; background: none; font-family: inherit; cursor: pointer; }

@@ -121,14 +121,16 @@ const mxPairs = [
   ["warn-ink", "watch-soft"], ["cobalt", "cobalt-soft"], ["ink-2", "well"],
 ];
 const mxSeriesOnWell = [1, 2, 3, 4, 5, 6].map((n) => [`chart-${n}`, "well"]);
+// score ruler: gate ticks (ink-2) and the shown marker (ink) on each zone fill, a 3:1 non-text floor
+const mxRuler = ["ink", "ink-2"].flatMap((i) => ["stop-soft", "watch-soft", "go-soft"].map((z) => [i, z, 3]));
 for (const [theme, vars] of Object.entries(mxThemes)) {
-  for (const [fg, bg] of [...mxPairs, ...mxSeriesOnWell]) {
-    const floor = fg.startsWith("chart-") && bg === "well" ? 3.9 : 4.5;
+  for (const [fg, bg, min] of [...mxPairs, ...mxSeriesOnWell, ...mxRuler]) {
+    const floor = min ?? (fg.startsWith("chart-") && bg === "well" ? 3.9 : 4.5);
     const r = ratio(rx(vars, `--mx-${fg}`), rx(vars, `--mx-${bg}`));
     const ok = r >= floor;
     if (!ok) fail++;
     console.log(`${ok ? "ok  " : "FAIL"} mx ${theme.padEnd(5)} ${fg} on ${bg}: ${r.toFixed(2)}`);
   }
 }
-console.log(fail ? `check-contrast: ${fail} failure(s)` : `check-contrast: ${pairs.length * Object.keys(themes).length + (mxPairs.length + mxSeriesOnWell.length) * 2} pairs ok`);
+console.log(fail ? `check-contrast: ${fail} failure(s)` : `check-contrast: ${pairs.length * Object.keys(themes).length + (mxPairs.length + mxSeriesOnWell.length + mxRuler.length) * 2} pairs ok`);
 process.exit(fail ? 1 : 0);

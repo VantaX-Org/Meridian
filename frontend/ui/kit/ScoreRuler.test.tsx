@@ -11,6 +11,14 @@ describe("ScoreRuler", () => {
     expect(screen.getByTestId("ruler-tether")).toBeTruthy();
     expect(screen.getByText("Measured 92")).toBeTruthy();
   });
+  it("a capped mark carries its caption; zones are rounded and gates are thin ticks 6 past the track", () => {
+    const { container } = render(<ScoreRuler ariaLabel="Scores" labels={labels} marks={[{ id: "a", label: "Material", shown: 70, measured: 92, caption: "Held at the 70 gate by 2 or more critical rules" }, { id: "b", label: "Customer", shown: 88, caption: "never shown" }]} />);
+    expect(screen.getByTestId("ruler-caption").textContent).toBe("Held at the 70 gate by 2 or more critical rules");
+    expect(screen.queryByText("never shown")).toBeNull();
+    container.querySelectorAll(".mx-ruler-z").forEach((z) => expect(z.getAttribute("rx")).toBe("4"));
+    const g = container.querySelector(".mx-ruler-gate") as SVGLineElement;
+    expect(Number(g.getAttribute("y2")) - Number(g.getAttribute("y1"))).toBe(8 + 12);
+  });
   it("uncapped mark has no hollow mark", () => {
     render(<ScoreRuler ariaLabel="Scores" labels={labels} marks={[{ id: "a", label: "Customer", shown: 88 }]} />);
     expect(screen.queryByTestId("ruler-hollow")).toBeNull();

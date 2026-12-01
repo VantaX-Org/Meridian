@@ -558,13 +558,14 @@ Steppers land on the six screens that already have one, restyled and moved into 
 
 ### Batch 5. DataTable v2 and charts
 Scope: section 6 and section 7; "Show as table"; saved views store.
-- [ ] Column show, hide, reorder and resize work by mouse and keyboard and persist.
-- [ ] A saved view restores filters, sort, columns and density, and loads from its URL.
-- [ ] Multi-select, "select all that match" and the bulk bar work; destructive actions confirm with the count.
-- [ ] 100,000 rows scroll smoothly in a virtual table; paged tables show correct counts.
-- [ ] Every chart has a reading sentence, uses only `--mx-chart-*` for series, and offers its table.
-- [ ] The ruler matches section 7 and its markers and gates pass 3:1 against the zones.
+- [x] Column show, hide, reorder and resize work by mouse and keyboard and persist.
+- [x] A saved view restores filters, sort, columns and density, and loads from its URL.
+- [x] Multi-select, "select all that match" and the bulk bar work; destructive actions confirm with the count.
+- [x] 100,000 rows scroll smoothly in a virtual table; paged tables show correct counts.
+- [x] Every chart has a reading sentence, uses only `--mx-chart-*` for series, and offers its table.
+- [x] The ruler matches section 7 and its markers and gates pass 3:1 against the zones.
 Steppers: none.
+Notes: saved views live per user in browser storage; sharing a view with the tenant needs a server store (backend gap G4). BarList and DimensionBars print every label and value as text, so they are their own table; RunLines and WeeklyChart now sit in ChartFrame with a reading sentence and "Show as table".
 
 ### Batch 6. Home, Objects and object detail
 Scope: `home/Home`, `home/Objects`, `object/ObjectScreen`, all `object-tabs/*`, `home/Status`.

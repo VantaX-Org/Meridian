@@ -40,7 +40,8 @@ export const PAGE_SIZES = [25, 50, 100, 250];
 
 type Density = "compact" | "comfortable";
 interface Prefs { hidden: string[]; order: string[]; widths: Record<string, number>; density: Density; sort: { key: string; dir: 1 | -1 } | null }
-interface SavedView { name: string; prefs: Prefs }
+/** A named view: columns, widths, density and sort (`prefs`) plus the filter chips that were on. */
+interface SavedView { name: string; prefs: Prefs; filters?: Record<string, string[]> }
 
 const read = <V,>(k: string, d: V): V => { try { const v = window.localStorage.getItem(k); return v ? (JSON.parse(v) as V) : d; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { window.localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage may be blocked; the table still works */ } };
@@ -102,6 +103,7 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
   const [prefs, setPrefs] = useState<Prefs>(base);
   const [views, setViews] = useState<SavedView[]>([]);
   const [view, setView] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const [ask, setAsk] = useState<BulkAction | null>(null);
   const chrome = !!(id || selection || toolbar || paging || footer || filters?.length || allColumns.some((c) => c.groupable));
   /* Hydrate saved prefs after mount: localStorage is not readable during SSR. */
@@ -115,7 +117,8 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
     setPrefs({ ...base, ...p });
     // Only a saved sort that differs is written: a URL-backed grid would otherwise replace the route on every new column list and loop.
     const next = p.sort ?? null;
-    if (next ? next.key !== sort?.key || next.dir !== sort?.dir : sort && !gridApi) setSort(next);
+    if (hit?.filters && Object.keys(hit.filters).length) applyView(next, hit.filters);
+    else if (next ? next.key !== sort?.key || next.dir !== sort?.dir : sort && !gridApi) setSort(next);
     setView(hit ? hit.name : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, base]);
@@ -243,18 +246,25 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
     [o[i], o[j]] = [o[j], o[i]]; patch({ order: o });
   };
   const resize = (k: string, w: number) => patch({ widths: { ...prefs.widths, [k]: Math.max(64, w) } });
-  const current = JSON.stringify({ ...prefs, sort });
+  const liveFilters = (f: Record<string, string[]> | undefined) => Object.fromEntries(Object.entries(f ?? {}).filter(([, v]) => v.length).sort(([a], [b]) => a.localeCompare(b)));
+  const current = JSON.stringify({ ...prefs, sort, filters: liveFilters(active) });
   const saved = views.find((v) => v.name === view);
-  const modified = id ? current !== JSON.stringify(saved ? saved.prefs : { ...base, sort: null }) : false;
+  const modified = id ? current !== JSON.stringify(saved ? { ...base, ...saved.prefs, sort: saved.prefs.sort ?? null, filters: liveFilters(saved.filters) } : { ...base, sort: null, filters: {} }) : false;
+  /* Filters and sort land together: a URL-backed grid writes the query string once, so separate writes would drop all but the last. */
+  const applyView = (srt: Prefs["sort"], f: Record<string, string[]>) => {
+    if (gridApi?.applyView) gridApi.applyView({ sort: srt ? { key: srt.key, dir: srt.dir === -1 ? "desc" : "asc" } : null, filters: f });
+    else if (gridApi) setSort(srt);
+    else { setLocalSort(srt); setLocalFilters(f); }
+  };
   const saveView = (name: string) => {
     const n = name.trim(); if (!n || !id) return;
-    const next = [...views.filter((v) => v.name !== n), { name: n, prefs: { ...prefs, sort } }];
+    const next = [...views.filter((v) => v.name !== n), { name: n, prefs: { ...prefs, sort }, filters: liveFilters(active) }];
     setViews(next); write(`mx.table.${id}.views`, next); setView(n);
     const u = new URL(window.location.href); u.searchParams.set("view", n); window.history.replaceState(null, "", u);
   };
   const pickView = (v: SavedView | null) => {
     const p = v ? v.prefs : base;
-    setPrefs({ ...base, ...p }); setSort(p.sort ?? null); setView(v?.name ?? null);
+    setPrefs({ ...base, ...p }); applyView(p.sort ?? null, liveFilters(v?.filters)); setView(v?.name ?? null);
     if (id) write(`mx.table.${id}`, p);
     const u = new URL(window.location.href); if (v) u.searchParams.set("view", v.name); else u.searchParams.delete("view");
     window.history.replaceState(null, "", u);
@@ -263,6 +273,33 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
     const next = views.filter((v) => v.name !== name); setViews(next); if (id) write(`mx.table.${id}.views`, next);
     if (view === name) pickView(null);
   };
+  const renameView = (from: string, to: string) => {
+    const n = to.trim(); if (!n || !id || n === from) return;
+    const next = views.filter((v) => v.name !== n).map((v) => (v.name === from ? { ...v, name: n } : v));
+    setViews(next); write(`mx.table.${id}.views`, next);
+    if (view === from) { setView(n); const u = new URL(window.location.href); u.searchParams.set("view", n); window.history.replaceState(null, "", u); }
+  };
+  const viewItems = (close: () => void) => (
+    <>
+      <button type="button" className="mx-btn" data-variant="ghost" aria-pressed={view === null} onClick={() => { pickView(null); close(); }}>{t("Default")}</button>
+      {views.map((v) => renaming === v.name ? (
+        <form key={v.name} className="mx-dt-view" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget).get("rename"); if (typeof f === "string") renameView(v.name, f); setRenaming(null); }}>
+          <input name="rename" className="mx-input" aria-label={t("New name for {name}", { name: v.name })} defaultValue={v.name} autoFocus onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setRenaming(null); } }} />
+          <button type="submit" className="mx-btn">{t("Rename")}</button>
+        </form>
+      ) : (
+        <div key={v.name} className="mx-dt-view">
+          <button type="button" className="mx-btn" data-variant="ghost" aria-pressed={view === v.name} onClick={() => { pickView(v); close(); }}>{v.name}</button>
+          <button type="button" className="mx-btn" data-variant="ghost" aria-label={t("Rename view {name}", { name: v.name })} onClick={() => setRenaming(v.name)}>{t("Rename")}</button>
+          <button type="button" className="mx-btn" data-variant="ghost" aria-label={t("Delete view {name}", { name: v.name })} onClick={() => dropView(v.name)}>{t("Delete")}</button>
+        </div>
+      ))}
+      <form className="mx-dt-view" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget).get("name"); if (typeof f === "string") { saveView(f); close(); } }}>
+        <input name="name" className="mx-input" aria-label={t("View name")} placeholder={t("View name")} defaultValue={view ?? ""} />
+        <button type="submit" className="mx-btn">{t("Save view")}</button>
+      </form>
+    </>
+  );
   const run = (a: BulkAction) => { if (a.danger) setAsk(a); else a.run(picked); };
 
   const grid = (
@@ -355,17 +392,7 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
             <Popover label={t("View")} align="start" trigger={<>{t("View")}: {view ?? t("Default")}{modified ? <span className="mx-dt-mod"> {t("Modified")}</span> : null}</>}>
               {(close) => (
                 <>
-                  <button type="button" className="mx-btn" data-variant="ghost" aria-pressed={view === null} onClick={() => { pickView(null); close(); }}>{t("Default")}</button>
-                  {views.map((v) => (
-                    <div key={v.name} className="mx-dt-view">
-                      <button type="button" className="mx-btn" data-variant="ghost" aria-pressed={view === v.name} onClick={() => { pickView(v); close(); }}>{v.name}</button>
-                      <button type="button" className="mx-btn" data-variant="ghost" aria-label={t("Delete view {name}", { name: v.name })} onClick={() => dropView(v.name)}>{t("Delete")}</button>
-                    </div>
-                  ))}
-                  <form className="mx-dt-view" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget).get("name"); if (typeof f === "string") { saveView(f); close(); } }}>
-                    <input name="name" className="mx-input" aria-label={t("View name")} placeholder={t("View name")} defaultValue={view ?? ""} />
-                    <button type="submit" className="mx-btn">{t("Save view")}</button>
-                  </form>
+                  {viewItems(close)}
                 </>
               )}
             </Popover>
@@ -416,17 +443,7 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
                 <>
                   <h3 className="mx-dt-mh">{t("View")}: {view ?? t("Default")}</h3>
                 <>
-                  <button type="button" className="mx-btn" data-variant="ghost" aria-pressed={view === null} onClick={() => { pickView(null); close(); }}>{t("Default")}</button>
-                  {views.map((v) => (
-                    <div key={v.name} className="mx-dt-view">
-                      <button type="button" className="mx-btn" data-variant="ghost" aria-pressed={view === v.name} onClick={() => { pickView(v); close(); }}>{v.name}</button>
-                      <button type="button" className="mx-btn" data-variant="ghost" aria-label={t("Delete view {name}", { name: v.name })} onClick={() => dropView(v.name)}>{t("Delete")}</button>
-                    </div>
-                  ))}
-                  <form className="mx-dt-view" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget).get("name"); if (typeof f === "string") { saveView(f); close(); } }}>
-                    <input name="name" className="mx-input" aria-label={t("View name")} placeholder={t("View name")} defaultValue={view ?? ""} />
-                    <button type="submit" className="mx-btn">{t("Save view")}</button>
-                  </form>
+                  {viewItems(close)}
                 </>
                   <h3 className="mx-dt-mh">{t("Columns")}</h3>
                 <>
