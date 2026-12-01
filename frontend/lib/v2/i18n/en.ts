@@ -16173,6 +16173,11 @@ export const en = {
   "Not computed": "Not computed",
   "Suggested by Aletheia": "Suggested by Aletheia",
   "Data as of {when}": "Data as of {when}",
+  "{n, plural, one {# row} other {# rows}} in the current view.": "{n, plural, one {# row} other {# rows}} in the current view.",
+  "About {size}.": "About {size}.",
+  "Preparing the file": "Preparing the file",
+  "The cleaning workbook for this object in this run, every failing record with its fix columns.": "The cleaning workbook for this object in this run, every failing record with its fix columns.",
+  "{ok} people imported, {bad} skipped.": "{ok} people imported, {bad} skipped.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

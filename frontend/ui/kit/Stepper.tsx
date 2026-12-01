@@ -14,7 +14,12 @@ export interface Step {
 const WORD: Record<StepState, () => string> = {
   done: () => t("Completed"), current: () => t("Current step"), todo: () => t("Not started"), blocked: () => t("Blocked"), error: () => t("Failed"),
 };
-const MARK: Partial<Record<StepState, string>> = { done: "✓", blocked: "\u{1F512}︎", error: "!" };
+/** One shape per state that is not a plain number: check, padlock, exclamation. */
+const MARK: Partial<Record<StepState, ReactNode>> = {
+  done: <path d="M3 8.5l3 3 7-7" />,
+  blocked: <path d="M4.5 7.5h7v6h-7zM6 7.5V5.5a2 2 0 0 1 4 0v2" />,
+  error: <path d="M8 3v6M8 12v1" />,
+};
 
 /** The state of step `i`: its own, else derived from `current`. */
 const stateOf = (s: Step, i: number, current: number): StepState => s.state ?? (i < current ? "done" : i === current ? "current" : "todo");
@@ -38,7 +43,7 @@ export function Stepper({ steps, current, label, size = "header", onStep, mobile
     const text = <>{s.label}{s.optional ? <span className="mx-step-opt">{t("Optional")}</span> : null}</>;
     return (
       <li key={s.id} data-state={st} aria-current={st === "current" ? "step" : undefined}>
-        <span className="mx-step-n" aria-hidden="true">{MARK[st] ?? i + 1}</span>
+        <span className="mx-step-n" aria-hidden="true">{MARK[st] ? <svg viewBox="0 0 16 16" width="12" height="12" focusable="false">{MARK[st]}</svg> : i + 1}</span>
         <span className="mx-step-body">
           <span className="mx-step-label">
             {live ? (s.href ? <a href={s.href} onClick={onStep ? (e) => { e.preventDefault(); onStep(s.id); } : undefined}>{text}</a> : <button type="button" onClick={() => onStep?.(s.id)}>{text}</button>) : text}

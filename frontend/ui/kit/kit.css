@@ -203,6 +203,7 @@
 .mx-root .mx-stepper li[data-state="error"] { color: var(--mx-bad-ink); }
 .mx-root .mx-stepper li[data-state="blocked"] { color: var(--mx-warn-ink); }
 .mx-root .mx-step-n { flex: none; display: inline-grid; place-items: center; inline-size: var(--mx-s5); block-size: var(--mx-s5); border-radius: var(--mx-r-pill); border: 1px solid var(--mx-line-strong); background: var(--mx-bg); font-size: var(--mx-fs-micro); }
+.mx-root .mx-step-n svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mx-root .mx-stepper li[data-state="current"] .mx-step-n { background: var(--mx-cobalt); border-color: var(--mx-cobalt); color: var(--mx-on-solid); }
 .mx-root .mx-stepper li[data-state="done"] .mx-step-n { background: var(--mx-ink); border-color: var(--mx-ink); color: var(--mx-on-solid); }
 .mx-root .mx-stepper li[data-state="blocked"] .mx-step-n { background: var(--mx-watch-soft); border-color: var(--mx-warn-ink); color: var(--mx-warn-ink); }
@@ -523,6 +524,7 @@
 .mx-root .mx-export { min-inline-size: 18rem; padding: var(--mx-s3); }
 .mx-root .mx-export-body, .mx-root .mx-export-fmt { display: grid; gap: var(--mx-s2); border: 0; margin: 0; padding: 0; }
 .mx-root .mx-export-opt { display: flex; align-items: flex-start; gap: var(--mx-s2); cursor: pointer; font-size: var(--mx-fs-body); }
+.mx-root .mx-export-progress { inline-size: 100%; accent-color: var(--mx-cobalt); }
 
 /* Import sheet */
 .mx-root .mx-import { display: grid; gap: var(--mx-s4); padding: var(--mx-s4); }

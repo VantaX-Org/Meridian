@@ -16174,4 +16174,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Not computed": "Nicht berechnet",
   "Suggested by Aletheia": "Von Aletheia vorgeschlagen",
   "Data as of {when}": "Datenstand {when}",
+  "{n, plural, one {# row} other {# rows}} in the current view.": "{n, plural, one {# Zeile} other {# Zeilen}} in der aktuellen Ansicht.",
+  "About {size}.": "Etwa {size}.",
+  "Preparing the file": "Datei wird vorbereitet",
+  "The cleaning workbook for this object in this run, every failing record with its fix columns.": "Die Bereinigungsmappe für dieses Objekt in diesem Lauf, jeder fehlerhafte Datensatz mit seinen Korrekturspalten.",
+  "{ok} people imported, {bad} skipped.": "{ok} Personen importiert, {bad} übersprungen.",
 };

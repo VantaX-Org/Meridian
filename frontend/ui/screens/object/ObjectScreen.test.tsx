@@ -37,9 +37,10 @@ describe("ObjectScreen", () => {
     dl.fn.mockRejectedValue(new Error("That run has not finished."));
     renderWithQuery(screenWithChat());
     await ready();
-    await waitFor(() => expect((screen.getByRole("button", { name: "Download workbook" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Download workbook" }));
-    expect((await screen.findByTestId("download-error")).textContent).toBe("That run has not finished.");
+    await waitFor(() => expect((screen.getAllByRole("button", { name: "Export" }).pop() as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getAllByRole("button", { name: "Export" }).pop()!);
+    expect((await screen.findByRole("alert")).textContent).toBe("That run has not finished.");
   });
 
   it("turns an old as_of link into run", async () => {

@@ -9,7 +9,7 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { statusBadge } from "@/lib/v2/status-vocab";
 import {
-  Badge, Button, Card, ChartSkeleton, DimensionBars, DqsPair, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, KpiStrip, PageHeader, RunLines, ScoreRuler,
+  Badge, Button, Card, ExportMenu, ChartSkeleton, DimensionBars, DqsPair, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, KpiStrip, PageHeader, RunLines, ScoreRuler,
   SeverityStrip, Sheet, useAletheia, useAletheiaScope, useStacked, type KpiCell, type Severity,
 } from "@/ui/kit";
 import { usePaletteContext } from "@/ui/kit/paletteContext";
@@ -147,12 +147,12 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
         ]}
         actions={<>
           {runLabel ? <span className="mx-runlabel" data-testid="run-label">{runLabel}</span> : null}
-          <Button variant="secondary" onClick={d.download ?? undefined} disabled={!d.download || d.busy} title={d.download ? undefined : t("No run yet")}>{t("Download workbook")}</Button>
+          <ExportMenu label={t("Download workbook")} disabled={!d.download} summary={d.download ? t("The cleaning workbook for this object in this run, every failing record with its fix columns.") : t("No run yet")}
+            formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => (d.download ? d.download() : Promise.reject(new Error(t("No run yet"))))} />
           {onLatest ? <Button variant="primary" href={fixHref("proposed")}>{t("Fix records")}</Button> : <span title={t("This is not the current run, so actions are off. Open the current run to act.")} data-testid="old-run"><Button variant="primary" href={o.hrefWith(`/o/${system}/${module}`, { run: latest })}>{t("Open the current run to act")}</Button></span>}
           <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
-      {d.downloadError ? <p role="alert" data-testid="download-error">{d.downloadError}</p> : null}
       <ObjectTabNav o={o} system={system} module={module} active="overview" />
 
       <section className="mx-obj-hero" aria-label={t("Score")} data-testid="score-hero">

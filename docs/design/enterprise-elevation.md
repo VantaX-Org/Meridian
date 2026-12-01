@@ -548,12 +548,12 @@ Steppers: the `stepper` slot exists in `PageHeader`; the component lands in batc
 
 ### Batch 4. Stepper, export and import
 Scope: `Stepper` extended per 8.1 to 8.4; `CycleStepper` pass-through props; `ExportMenu`; `ImportSheet`; the inventory of 9.3; job rows in Notifications.
-- [ ] `Stepper` renders done, current, todo, blocked and error with icon, word and hint; existing callers are unchanged.
-- [ ] Under 48rem it collapses to "Step n of m" inside `<details>`.
-- [ ] The inventory lists every export and import affordance with endpoint, formats and result; each is migrated, removed or raised as a gap.
-- [ ] Every export states format, scope with counts and size before the click, and shows progress after.
-- [ ] Every import validates before writing, shows the review step, never drops a row silently and records the result.
-- [ ] One test per migrated export asserts a file with the expected name, sheet "About this export" and row count; one test per import covers a clean file, a file with rejected rows and a wrong file.
+- [x] `Stepper` renders done, current, todo, blocked and error with icon, word and hint; existing callers are unchanged.
+- [x] Under 48rem it collapses to "Step n of m" inside `<details>`.
+- [x] The inventory lists every export and import affordance with endpoint, formats and result; each is migrated, removed or raised as a gap.
+- [ ] Every export states format, scope with counts and size before the click, and shows progress after. Frontend done; open on a backend gap listed in `export-import-inventory.md`.
+- [ ] Every import validates before writing, shows the review step, never drops a row silently and records the result. Frontend done; open on a backend gap listed in `export-import-inventory.md`.
+- [ ] One test per migrated export asserts a file with the expected name, sheet "About this export" and row count; one test per import covers a clean file, a file with rejected rows and a wrong file. Frontend done; open on a backend gap listed in `export-import-inventory.md`.
 Steppers land on the six screens that already have one, restyled and moved into the header: `work/CleanBoard`, `object-tabs/Runs`, `runs/Run`, `load/LoadBoard`, `load/move/Move`, `systems/SystemNew`; plus the import sheet.
 
 ### Batch 5. DataTable v2 and charts

@@ -35,4 +35,16 @@ describe("ExportMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(onExport).toHaveBeenCalledTimes(2));
   });
+  it("states scope and size before the click and shows progress while busy", async () => {
+    let done: (v: string) => void = () => {};
+    const onExport = vi.fn(() => new Promise<string>((r) => { done = r; }));
+    render(<ToastHost><ExportMenu formats={formats} onExport={onExport} count={3} size="12 KB" /></ToastHost>);
+    open();
+    expect(screen.getByText("3 rows in the current view.")).toBeTruthy();
+    expect(screen.getByText("About 12 KB.")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Export/ }).pop()!);
+    expect(await screen.findByLabelText("Preparing the file")).toBeTruthy();
+    done("c.xlsx");
+    expect(await screen.findByText("Saved c.xlsx.")).toBeTruthy();
+  });
 });

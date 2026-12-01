@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, SeverityPill, Sheet, StatTile, Textarea, type Column } from "@/ui/kit";
+import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, ImportDialog, Input, Select, SeverityPill, Sheet, StatTile, type Column, type ImportProblem, type ImportValidation } from "@/ui/kit";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Facts, Frame, day, removeBlock, useAct, useCan, useSectionChat } from "../common";
-import { useAccessRequests, useEffective, useGrantPreview, useGrants, useLicence, useRoles, useUsers } from "@/lib/v2/admin-queries";
+import { refreshAdmin, useAccessRequests, useEffective, useGrantPreview, useGrants, useLicence, useRoles, useUsers } from "@/lib/v2/admin-queries";
 import {
   addGrant, bulkUsers, createInviteLink, decideAccessRequest, importUsers, inviteUser, previewUserImport, removeGrant, removeUser,
   resendInvite, resetUserPassword, setUserActive, setUserManager, setUserPassword, type BulkAction, type User, type UserStatus,
 } from "@/lib/api/v2/admin";
-import type { ImportPreview } from "@/lib/api/users";
 import { STATUS_LABEL, USER_STATUSES, inviteAttention, seatsFull, seatsNearlyFull, userStatus } from "@/lib/users";
 import { inviteAttentionText, labelText, moduleText, roleText, seatsText, userStatusText } from "@/lib/v2/labels";
 import { t, tx } from "@/lib/v2/i18n";
@@ -191,37 +191,24 @@ function Invite({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
+/** The kit import flow over the CSV preview and import endpoints: nothing is written before Apply, rejected lines are listed. */
 function ImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { run, busy } = useAct();
-  const [csv, setCsv] = useState("");
-  const [prev, setPrev] = useState<ImportPreview | null>(null);
-  const check = async () => { const r = await run(() => previewUserImport(csv), t("File checked."), []); if (r) setPrev(r); };
-  const go = async () => { const r = await run(() => importUsers(csv), t("Users imported."), ["users"]); if (r) { setCsv(""); setPrev(null); onClose(); } };
-  const cols: Column<ImportPreview["rows"][number]>[] = [
-    { key: "line", label: t("Line"), render: (r) => r.line },
-    { key: "email", label: t("Email"), render: (r) => r.email },
-    { key: "role", label: t("Role"), render: (r) => <Code code={r.role} description={roleText(r.role)} /> },
-    { key: "ok", label: t("Result"), render: (r) => (r.ok ? t("Accepted") : r.error ? tx(r.error) : t("Rejected")) },
-  ];
+  const qc = useQueryClient();
+  const validate = async (f: File): Promise<ImportValidation> => {
+    const p = await previewUserImport(await f.text());
+    const problems: ImportProblem[] = p.rows.filter((r) => !r.ok).map((r) => ({ row: String(r.line), column: t("Email"), value: r.email, problem: r.error ? tx(r.error) : t("Rejected") }));
+    if (!p.seats.ok) problems.unshift({ column: t("Seats"), problem: t("Not enough seats for this file.") });
+    return { ready: p.seats.ok ? p.accepted : 0, warnings: 0, rejected: p.rejected, problems };
+  };
+  const apply = async (f: File) => {
+    const r = await importUsers(await f.text());
+    void refreshAdmin(qc as QueryClient, "users");
+    return t("{ok} people imported, {bad} skipped.", { ok: r.created.length, bad: r.skipped.length });
+  };
   return (
-    <Sheet open={open} onClose={onClose} label={t("Import users")} closeLabel={t("Close")}>
-      <div className="mx-col">
-        <Field label={t("CSV with email, name and role")} hint={t("One person per line, with a header row.")}>
-          <Textarea rows={6} value={csv} onChange={(e) => { setCsv(e.target.value); setPrev(null); }} />
-        </Field>
-        <div className="mx-links">
-          <Button variant="secondary" type="button" disabled={busy || !csv.trim()} onClick={() => void check()}>{t("Check file")}</Button>
-          <Button variant="primary" type="button" disabled={busy || !prev || prev.accepted === 0 || !prev.seats.ok} onClick={() => void go()}>{t("Import")}</Button>
-        </div>
-        {prev && (
-          <>
-            <p>{t("{ok} accepted, {bad} rejected.", { ok: prev.accepted, bad: prev.rejected })}</p>
-            {!prev.seats.ok && <p role="alert">{t("Not enough seats for this file.")}</p>}
-            <DataTable columns={cols} rows={prev.rows} rowKey={(r) => String(r.line)} label={t("Import preview")} height={240} />
-          </>
-        )}
-      </div>
-    </Sheet>
+    <ImportDialog open={open} onClose={onClose} label={t("Import users")} closeLabel={t("Close")} accept=".csv,text/csv"
+      fileLabel={t("CSV with email, name and role")} hint={t("One person per line, with a header row.")} target={t("Users")}
+      validate={validate} apply={apply} />
   );
 }
 

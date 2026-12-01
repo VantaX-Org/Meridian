@@ -16174,4 +16174,9 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Not computed": "未算出",
   "Suggested by Aletheia": "Aletheia の提案",
   "Data as of {when}": "{when} 時点のデータ",
+  "{n, plural, one {# row} other {# rows}} in the current view.": "現在の表示に {n} 行。",
+  "About {size}.": "約 {size}。",
+  "Preparing the file": "ファイルを準備しています",
+  "The cleaning workbook for this object in this run, every failing record with its fix columns.": "この実行におけるこのオブジェクトのクレンジングワークブック。不合格の各レコードと修正列を含みます。",
+  "{ok} people imported, {bad} skipped.": "{ok} 人をインポートし、{bad} 人をスキップしました。",
 };
