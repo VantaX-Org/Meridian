@@ -384,7 +384,10 @@ def proposals(rule: dict, df: pd.DataFrame, rows: pd.Series, refs: dict | None =
     sub = df.iloc[pos]
     guard = _guard_mask(spec["when"], sub).to_numpy() if spec.get("when") else np.ones(len(sub), bool)
     out = {}
-    for p, ok, rec in zip(pos, guard, sub.to_dict("records")):
+    # only the columns _steps reads: a record of every scoped column cost seconds per rule
+    read = {field} | {c for st in spec["steps"] for c in
+                      [st.get("from"), st.get("country_field"), *(st.get("match") or {}).values()]}
+    for p, ok, rec in zip(pos, guard, sub[[c for c in sub.columns if c in read]].to_dict("records")):
         hit = _steps(spec, field, rec, refs or {}) if ok else None
         if hit:
             out[int(p)] = hit

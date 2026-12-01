@@ -677,7 +677,7 @@ def _auto_fixes(rule: dict, check: BaseCheck, scoped: pd.DataFrame, result: Chec
     fixes = FixGenerator().build_record_fixes(
         recs, result.details.get("id_field_used") or "record_key", field, rule.get("fix_map") or {},
         rule.get("record_fix_template"), table or None, props)
-    return [asdict(f) for f in fixes]
+    return [dict(vars(f)) for f in fixes]  # flat dataclasses: asdict's deepcopy is the cost
 
 
 def _rule_columns(rule: dict, frames: TableFrames,
