@@ -9,6 +9,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
 import { labelText } from "@/lib/v2/labels";
 import { statusBadge } from "@/lib/v2/status-vocab";
+import { useRuleText } from "@/lib/v2/sys-queries";
 import { Badge, BarList, Button, Card, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
 import { InsightsBoard } from "./InsightsBoard";
@@ -111,6 +112,7 @@ function Trends() {
 
 function Cleansing() {
   const q = useQ("cleansing", getCleansing);
+  const ruleText = useRuleText();
   const c = q.data;
   return (
     <Gate q={q} empty={!c || c.steps.length === 0} emptyHeading={t("No cleansing pipeline yet")} emptyBody={t("It fills once failing records have proposed fixes.")}>
@@ -127,7 +129,7 @@ function Cleansing() {
           </Card>
           <Card title={t("By rule")}>
             <Tbl label={t("Cleansing by rule")} rows={c.by_rule} rowKey={(r) => r.check_id} cols={[
-              { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={t("Rule")} /> },
+              { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={ruleText(r.check_id)} /> },
               { key: "p", label: t("Proposed"), end: true, render: (r) => n0(r.proposed) },
               { key: "h", label: t("High confidence"), end: true, render: (r) => n0(r.high) },
               { key: "a", label: t("Applied"), end: true, render: (r) => n0(r.auto) },
@@ -141,6 +143,7 @@ function Cleansing() {
 
 function Impact() {
   const q = useQ("impact", getImpact);
+  const ruleText = useRuleText();
   // The impact rows carry no currency; the overview reports the tenant's cost-model currency.
   const cur = useQ("overview", getOverview).data?.value_at_risk?.currency ?? null;
   const rows = q.data?.rows ?? [];
@@ -158,7 +161,7 @@ function Impact() {
         { key: "rec", label: t("Records"), end: true, render: (r) => n0(r.record_count) },
         { key: "v", label: t("Value per record"), end: true, render: (r) => money(r.value_per_record, cur) },
         { key: "risk", label: t("Value at risk"), end: true, render: (r) => money(r.value_at_risk, cur) },
-        { key: "rules", label: t("Causing rules"), render: (r) => (r.causing_rules ?? []).map((c) => (typeof c === "string" ? c : String((c as { check_id?: unknown })?.check_id ?? ""))).filter(Boolean).map((c) => <FieldChip key={c} code={c} description={t("Rule")} />) },
+        { key: "rules", label: t("Causing rules"), render: (r) => (r.causing_rules ?? []).map((c) => (typeof c === "string" ? c : String((c as { check_id?: unknown })?.check_id ?? ""))).filter(Boolean).map((c) => <FieldChip key={c} code={c} description={ruleText(c)} />) },
       ]} />
     </Gate>
   );
@@ -166,6 +169,7 @@ function Impact() {
 
 function Cost() {
   const q = useQ("cost", getProvenCost);
+  const ruleText = useRuleText();
   const p = q.data;
   return (
     <Gate q={q} empty={!p || p.rows.length === 0} emptyHeading={t("No proven cost yet")} emptyBody={t("Proven cost counts only documents that cost money because of bad data.")}>
@@ -179,7 +183,7 @@ function Cost() {
               { key: "l1", label: t("Area"), render: (r) => r.l1 ?? t("n/a") },
               { key: "d", label: t("Documents"), end: true, render: (r) => n0(r.documents) },
               { key: "a", label: t("Amount"), end: true, render: (r) => money(r.amount, r.currency) },
-              { key: "c", label: t("Rules"), render: (r) => r.check_ids.map((c) => <FieldChip key={c} code={c} description={t("Rule")} />) },
+              { key: "c", label: t("Rules"), render: (r) => r.check_ids.map((c) => <FieldChip key={c} code={c} description={ruleText(c)} />) },
             ]} />
           </Card>
         </div>

@@ -6,6 +6,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { bulkTriage, getAssignable, getTriageMetrics, getTriageQueue, type BulkAction, type QueueItem } from "@/lib/api/v2/triage";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useWorkGroups } from "@/lib/v2/work-queries";
+import { useRuleText } from "@/lib/v2/sys-queries";
 import { Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheiaScope } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { day, personLabel, sevLabel, useDo } from "./shared";
@@ -46,6 +47,7 @@ export function Triage() {
   const folk = people.data ?? [];
   const nameOf = (id: string): string => { const p = folk.find((x) => x.id === id); return p ? personLabel(p, folk) : id; };
   const groups = useWorkGroups({});
+  const libText = useRuleText();
   const ruleText = new Map((groups.data?.groups ?? []).map((g) => [g.check_id, g.message ?? undefined]));
   const m = met.data;
 
@@ -121,7 +123,7 @@ export function Triage() {
             columns={[
               { key: "p", label: t("Pick"), render: (i) => <input type="checkbox" aria-label={t("Pick {id}", { id: i.id })} checked={picked.has(i.id)} onChange={() => flip(i.id)} /> },
               { key: "o", label: t("Object"), render: (i) => (i.module ? <ObjChip code={i.module} /> : "") },
-              { key: "r", label: t("Rule"), render: (i) => (i.check_id ? <FieldChip code={i.check_id} description={ruleText.get(i.check_id) ?? undefined} /> : "") },
+              { key: "r", label: t("Rule"), render: (i) => (i.check_id ? <FieldChip code={i.check_id} description={ruleText.get(i.check_id) ?? libText(i.check_id)} /> : "") },
               { key: "s", label: t("Severity"), render: (i) => (i.severity ? sevLabel(i.severity) : ""), sort: (i) => i.severity ?? "" },
               { key: "d", label: t("Due"), render: (i) => day(i.due_at ?? ""), sort: (i) => i.due_at ?? "" },
               { key: "k", label: t("Rank"), render: (i) => Math.round(i.rank_score), sort: (i) => i.rank_score, align: "end" },

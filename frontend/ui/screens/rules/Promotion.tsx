@@ -50,7 +50,7 @@ export function Promotion() {
 
   const rows = (p?.rules ?? []).filter((r) => bucket === "all" || r.bucket === bucket);
   const cols: Column<PromotionRule>[] = [
-    { key: "id", label: t("Rule"), render: (r) => <code className="mx-code">{r.id}</code> },
+    { key: "id", label: t("Rule"), render: (r) => <FieldChip code={r.id} description={r.message} /> },
     { key: "field", label: t("Field"), render: (r) => <FieldChip code={r.field} description={r.field_text || describeField(r.field) || ""} /> },
     { key: "severity", label: t("Severity"), render: (r) => sevLabel(r.severity) },
     { key: "bucket", label: t("Verdict"), render: (r) => <Badge tone={BUCKET_TONE[r.bucket]}>{bucketLabel(r.bucket)}</Badge> },

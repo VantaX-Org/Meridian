@@ -107,6 +107,16 @@ describe("impact money", () => {
   });
 });
 
+describe("rule codes carry their text", () => {
+  it("names each causing rule from the rules library", async () => {
+    renderWithQuery(wrap(<InsightsScreen set="money" />));
+    const table = await screen.findByRole("table", { name: "Feature impact" }, { timeout: 5000 });
+    await vi.waitFor(() => expect(table.textContent).toContain("Valuation class is mandatory for FI account determination"), { timeout: 5000 });
+    expect(table.textContent).toContain("Material type is mandatory");
+    expect(table.textContent).not.toMatch(/MM035Rule/);
+  });
+});
+
 describe("insight feedback", () => {
   it("saves a vote once and thanks the user", async () => {
     renderWithQuery(<AletheiaProvider><ToastHost><InsightsScreen /></ToastHost></AletheiaProvider>);

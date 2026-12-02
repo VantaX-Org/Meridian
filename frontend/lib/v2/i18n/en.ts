@@ -16246,6 +16246,7 @@ export const en = {
   "No step waiting": "No step waiting",
   "Total value at risk": "Total value at risk",
   "{n} features affected, {m} blocked": "{n} features affected, {m} blocked",
+  "Generated rule {id}, its text is not in the rules library": "Generated rule {id}, its text is not in the rules library",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
