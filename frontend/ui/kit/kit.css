@@ -338,8 +338,11 @@
 .mx-root .mx-dock-in { flex: 1; min-inline-size: 0; border: 0; background: none; color: var(--mx-ink); font: inherit; padding: var(--mx-s2); }
 .mx-root .mx-dock-in:focus-visible { outline: none; }
 .mx-root .mx-dock-go { border: 0; border-radius: var(--mx-r-pill); background: var(--mx-violet); color: var(--mx-on-solid); font: inherit; font-size: var(--mx-fs-small); padding: var(--mx-s2) var(--mx-s4); cursor: pointer; }
-.mx-root { --mx-dock-h: 3.5rem; --mx-nav-h: 3.5rem; }
-.mx-root .mx-main { padding-block-end: calc(var(--mx-dock-h) + var(--mx-s4) * 2); }
+.mx-root { --mx-dock-h: 3.5rem; --mx-nav-h: 3.5rem; --mx-dock-clear: calc(var(--mx-dock-h) + var(--mx-s4) * 2); }
+/* Everything that reaches the viewport bottom stops at --mx-dock-clear, so the floating dock never covers content. */
+.mx-root .mx-main { padding-block-end: var(--mx-dock-clear); }
+/* Focus and anchor jumps stop above the dock. html sits outside .mx-root, so the rem values mirror --mx-dock-clear. */
+html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 @media (max-width: 48rem) {
   .mx-root .mx-jump { display: none; }
   .mx-root .mx-subbar { display: contents; }
@@ -350,7 +353,8 @@
   .mx-root .mx-dock { inset-block-end: calc(var(--mx-nav-h) + var(--mx-s2)); }
   .mx-root .mx-toasts { inset-block-end: calc(var(--mx-nav-h) + var(--mx-s2) + var(--mx-dock-h) + var(--mx-s2)); max-inline-size: calc(100% - 2 * var(--mx-gutter)); }
   .mx-root .mx-dock-scope { display: none; }
-  .mx-root .mx-main { padding-block-end: calc(var(--mx-nav-h) + var(--mx-dock-h) + var(--mx-s6)); }
+  .mx-root { --mx-dock-clear: calc(var(--mx-nav-h) + var(--mx-dock-h) + var(--mx-s6)); }
+  html:has(.mx-dock) { scroll-padding-block-end: 9rem; }
 }
 
 /* Home ("The line"). Tokens only. */
@@ -588,7 +592,7 @@
 .mx-tonebars li[data-dim] .mx-hit { color: var(--mx-ink-3); }
 
 /* Side panel, proposal chip, evidence popover, shortcuts, shaped skeletons. Tokens only. */
-.mx-root .mx-detail[data-side] { position: sticky; inset-block-start: var(--mx-s4); inline-size: min(100%, 28rem); max-block-size: calc(100vh - var(--mx-s7)); overflow-y: auto; border-inline-start: 1px solid var(--mx-border-strong); }
+.mx-root .mx-detail[data-side] { position: sticky; inset-block-start: var(--mx-s4); inline-size: min(100%, 28rem); max-block-size: calc(100dvh - var(--mx-s7) - var(--mx-dock-clear)); overflow-y: auto; border-inline-start: 1px solid var(--mx-border-strong); }
 .mx-root .mx-detail[data-side]:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: -2px; }
 .mx-root .mx-proposal { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--mx-s2); padding: var(--mx-s1) var(--mx-s2); border: 1px solid var(--mx-aletheia-edge); border-radius: var(--mx-r-control); background: var(--mx-aletheia-soft); }
 .mx-root .mx-proposal:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 1px; }

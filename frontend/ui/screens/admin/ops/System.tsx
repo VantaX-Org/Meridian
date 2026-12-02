@@ -3,11 +3,11 @@
 import { downloadDiagnostics } from "@/lib/api/v2/enterprise";
 import { useDoctor, useHealth, useUpdateStatus } from "@/lib/v2/admin-queries";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Code, DataTable, SeverityPill, StatTile, useSheet, ExportMenu } from "@/ui/kit";
+import { Button, Card, Code, DataTable, Badge, StatTile, useSheet, ExportMenu } from "@/ui/kit";
+import { statusOf } from "@/lib/v2/status-vocab";
 import { Sec, when } from "./shared";
 
 
-const SEV = { ok: "low", warn: "medium", fail: "critical" } as const;
 
 /** System health. The update block is display only: Meridian never starts an update from this screen. */
 export function System() {
@@ -31,7 +31,7 @@ export function System() {
         <DataTable label={t("Health checks")} rows={items} rowKey={(r) => r.id} height={320}
           columns={[
             { key: "id", label: t("Check"), render: (r) => <Code code={r.id} description={r.label} /> },
-            { key: "status", label: t("Status"), render: (r) => <SeverityPill sev={SEV[r.status]} label={r.status} /> },
+            { key: "status", label: t("Status"), render: (r) => <Badge tone={statusOf(r.status).tone}>{statusOf(r.status).word}</Badge> },
             { key: "detail", label: t("Detail"), render: (r) => r.detail ?? "" },
           ]} />
       </Card>

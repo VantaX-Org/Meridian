@@ -9,6 +9,7 @@ import type { RuleScope } from "@/lib/api/v2/object";
 import { useRuleFailuresBy, useRuleHistory } from "@/lib/v2/object-queries";
 import { compactCount, pct, sevLabel } from "./format";
 import { useRuleReads } from "./queries";
+import { formatDate } from "@/lib/format";
 
 const fieldCode = (f: string | null | undefined) => (f ? <FieldChip code={f} description={describeField(f) ?? ""} /> : <span className="mx-muted">{t("n/a")}</span>);
 
@@ -76,7 +77,7 @@ export function HistoryTab({ id }: { id: string }) {
         rows={runs}
         height={320}
         columns={[
-          { key: "run_at", label: t("Run"), render: (r) => r.run_at.slice(0, 16).replace("T", " ") },
+          { key: "run_at", label: t("Run"), render: (r) => formatDate(r.run_at, "datetime") },
           { key: "affected_count", label: t("Records failing"), align: "end", render: (r) => compactCount(r.affected_count) },
           { key: "total_count", label: t("Checked"), align: "end", render: (r) => compactCount(r.total_count) },
           { key: "pass_rate", label: t("Pass rate"), align: "end", render: (r) => pct(r.pass_rate) },

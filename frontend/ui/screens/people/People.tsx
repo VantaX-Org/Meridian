@@ -100,7 +100,7 @@ export function People() {
     <>
       <PageHeader crumbs={crumbs("people")}
         title={t("People")}
-        context={t("{n} people, {late} items overdue, {w} approvals waiting", { n: list.length, late, w: waiting })}
+        context={t("{n} people with work, {late} items overdue, {w} approvals waiting", { n: list.length, late, w: waiting })}
         actions={<>
           <Button variant="primary" onClick={() => open("invite")}>{t("Invite a person")}</Button>
           <Button variant="secondary" onClick={() => open("balance")}>{t("Balance the work")}</Button>

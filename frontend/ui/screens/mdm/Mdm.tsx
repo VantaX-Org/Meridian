@@ -8,6 +8,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, StatTile, TrendArea, useAletheia, useAletheiaScope } from "@/ui/kit";
 import { day, pct, useHref } from "./shared";
+import { formatDate } from "@/lib/format";
 
 const LINKS: { path: string; title: () => string; body: () => string; own: boolean }[] = [
   { path: "/mdm/golden", own: true, title: () => t("Golden records"), body: () => t("The surviving record for each real-world thing, with its sources, history and write-back.") },
@@ -34,7 +35,7 @@ export function Mdm() {
   const q = useQuery({ queryKey: ["v2", "mdm", "health", fx], queryFn: getMdmHealth, staleTime: 30_000, retry: false });
   const snap = q.data?.latest ?? null;
   const trend = (q.data?.trend ?? []).filter((s) => typeof s.mdm_health_score === "number");
-  const points = trend.map((s) => ({ axis: s.snapshot_date.slice(5, 10), title: s.snapshot_date.slice(0, 10), value: s.mdm_health_score }));
+  const points = trend.map((s) => ({ axis: s.snapshot_date.slice(5, 10), title: formatDate(s.snapshot_date, "date"), value: s.mdm_health_score }));
 
   useAletheiaScope({
     key: "mdm",

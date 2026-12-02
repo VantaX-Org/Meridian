@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Chip, Code, Confirm, DataTable, EmptyState, Field, Input, SeverityPill, Toggle, type Column } from "@/ui/kit";
+import { Button, Card, Chip, Code, Confirm, DataTable, EmptyState, Field, Input, Badge, Toggle, type Column } from "@/ui/kit";
+import { statusOf } from "@/lib/v2/status-vocab";
 import { Frame, day, useAct, useSectionChat } from "../common";
 import { useDeliveries, useWebhookEvents, useWebhooks } from "@/lib/v2/step9-queries";
 import { createWebhook, deleteWebhook, testWebhook, updateWebhook, type Webhook, type WebhookDelivery, type WebhookEvent } from "@/lib/api/v2/step9";
 import { t, tx } from "@/lib/v2/i18n";
 
-const DSEV = { delivered: "info", pending: "low", retrying: "medium", failed: "critical" } as const;
 const FILTERS: (WebhookDelivery["status"] | null)[] = [null, "delivered", "retrying", "failed"];
 
 export function Webhooks() {
@@ -52,7 +52,7 @@ export function Webhooks() {
   ];
   const dcols: Column<WebhookDelivery>[] = [
     { key: "event", label: t("Event"), render: (d) => <Code code={d.event} description={d.event_id ?? ""} /> },
-    { key: "status", label: t("Status"), render: (d) => <SeverityPill sev={DSEV[d.status]} label={tx(d.status)} /> },
+    { key: "status", label: t("Status"), render: (d) => <Badge tone={statusOf(d.status).tone}>{tx(d.status)}</Badge> },
     { key: "attempts", label: t("Attempts"), align: "end", sort: (d) => d.attempts, render: (d) => String(d.attempts) },
     { key: "code", label: t("Response"), render: (d) => (d.response_code ? String(d.response_code) : d.error ? tx(d.error) : t("None")) },
     { key: "at", label: t("Sent"), sort: (d) => d.created_at, render: (d) => day(d.created_at) },

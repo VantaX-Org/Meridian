@@ -19,11 +19,12 @@ import { compactCount, dqsOf, score, signed } from "../object/format";
 import { answer } from "./answers";
 import { runPath } from "./util";
 import "./runsboard.css";
+import { formatDate } from "@/lib/format";
 
-const LO = 55, HI = 80;
+const LO = 50, HI = 100;
 const pos = (n: number) => `${Math.min(100, Math.max(0, ((n - LO) / (HI - LO)) * 100))}%`;
 
-/** One run's place on the 55 to 80 stretch of the ruler: the 70 gate, the measured tick and the shown dot. */
+/** One run's place on the 50 to 100 stretch of the ruler: the 70 gate, the measured tick and the shown dot. */
 export function MiniRuler({ shown, measured, name }: { shown: number; measured: number; name: string }) {
   return (
     <span className="rn-mini" role="img" aria-label={name}>
@@ -94,16 +95,16 @@ export function RunsBoard() {
       <div className="mx-chips" role="group" aria-label={t("Object")}>
         {objects.map((o) => <Chip key={o.module} selected={o.module === mod} onClick={() => { setChosen(o.module); setPickA(null); setPickB(null); }}>{moduleText(o.module)}</Chip>)}
       </div>
-      <Card title={t("All runs")} sub={t("{n, plural, one {# run} other {# runs}}", { n: heads.length })}
+      <Card title={t("All runs")} sub={t("Newest {shown} of {total} runs of {object}", { shown: rows.length, total: runs.data?.pages[0]?.total ?? heads.length, object: moduleText(mod ?? "") })}
         action={<span className="rn-row-actions"><Button onClick={() => sheet.open("cycle")}>{t("Run now")}</Button>{head && <ExportMenu label={t("Export run {n}", { n: head.run_number ?? "" })} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportRuns("xlsx", { system_id: system?.id })} />}</span>}>
         {runs.isLoading ? <Skeleton lines={4} label={t("Loading the runs")} /> : runs.isError ? <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => void runs.refetch()} /> : rows.length === 0 ? <EmptyState heading={t("No runs yet")} body={t("Start a run to see this object on the ruler.")} /> : (
           <table className="rn-board-table">
-            <thead><tr><th scope="col">{t("Run")}</th><th scope="col">{t("Finished")}</th><th scope="col">{t("On the ruler, 55 to 80")}</th><th scope="col" className="rn-num">{t("Shown")}</th><th scope="col" className="rn-num">{t("Measured")}</th><th scope="col" className="rn-num">{t("Change")}</th><th scope="col">{t("Compare")}</th></tr></thead>
+            <thead><tr><th scope="col">{t("Run")}</th><th scope="col">{t("Finished")}</th><th scope="col">{t("On the ruler, 50 to 100")}</th><th scope="col" className="rn-num">{t("Shown")}</th><th scope="col" className="rn-num">{t("Measured")}</th><th scope="col" className="rn-num">{t("Change")}</th><th scope="col">{t("Compare")}</th></tr></thead>
             <tbody>
               {rows.map(({ h, shown, measured, change }) => (
                 <tr key={h.id} data-testid="runs-board-row">
                   <th scope="row"><a href={withFixture(runPath(h.id), fx)}>{num(h)}</a></th>
-                  <td>{(h.run_at ?? "").slice(0, 10)}</td>
+                  <td>{formatDate(h.run_at, "date")}</td>
                   <td>{shown !== null && measured !== null ? <MiniRuler shown={shown} measured={measured} name={t("{run}: shown {shown}, measured {measured}", { run: num(h), shown: score(shown), measured: score(measured) })} /> : <span className="mx-muted">{t("Extracted, not scored")}</span>}</td>
                   <td className="rn-num">{shown !== null ? score(shown) : ""}</td>
                   <td className="rn-num">{measured !== null ? score(measured) : ""}</td>

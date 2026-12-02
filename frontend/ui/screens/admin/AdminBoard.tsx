@@ -77,7 +77,7 @@ export function AdminBoard() {
         { label: t("Seats used"), value: lic ? String(lic.seats_used ?? 0) : null, note: lic?.seats ? t("of {n}", { n: lic.seats }) : undefined, href: href("/admin/licence") },
         { label: t("Next run"), value: next ? day(next) : null, href: href("/admin/schedules") },
         { label: t("Version"), value: update.data?.current_version ?? null, note: update.data?.update_available ? t("{v} is available", { v: update.data.latest_version }) : undefined, href: href("/admin/system") },
-        { label: t("People"), value: users.isLoading ? null : String(people.length), note: t("{n, plural, one {# role in use} other {# roles in use}}", { n: byRole.length }), href: href("/admin/users") },
+        { label: t("Sign-in accounts"), value: users.isLoading ? null : String(people.length), note: t("{n, plural, one {# role in use} other {# roles in use}}", { n: byRole.length }), href: href("/admin/users") },
       ]} />
       <Card title={t("Systems")} sub={t("{n, plural, one {# system} other {# systems}}", { n: list.length })}
         action={<Button variant="primary" href={href("/s/new")}>{t("Add a system")}</Button>}>

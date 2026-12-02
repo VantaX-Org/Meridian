@@ -1,10 +1,11 @@
 import { t } from "@/lib/v2/i18n";
 import { int } from "@/lib/v2/score";
+import { v2Locale } from "@/lib/v2/format";
 
-const SHORT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+const short = () => new Intl.NumberFormat(v2Locale(), { notation: "compact", maximumFractionDigits: 1 });
 
 /** 1234567 reads "1.2M"; below 10 000 it stays whole. */
-export const compactCount = (n: number): string => (Math.abs(n) < 10_000 ? int(n) : SHORT.format(n));
+export const compactCount = (n: number): string => (Math.abs(n) < 10_000 ? int(n) : short().format(n));
 
 export const sevLabel = (s: string | null | undefined): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : t("Info"));
 

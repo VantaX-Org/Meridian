@@ -15,7 +15,7 @@ import { installViewAsHeader, ROLE_NAMES, setShareMode, setViewAs, VIEW_AS_ROLES
 import { formatDate } from "@/lib/format";
 import { useV2Session } from "@/lib/v2/hooks";
 import { useSystemsExtended, useV2Jobs } from "@/lib/v2/runs-queries";
-import { firstSentence, JOB_KIND_LABEL, jobObject, openFailures } from "@/lib/v2/jobs";
+import { JOB_KIND_LABEL, jobObject, plainFailure, stripFailure } from "@/lib/v2/jobs";
 import { useStatusPage } from "@/lib/v2/enterprise-queries";
 import { overallWord } from "@/lib/v2/status";
 import { useUnread } from "@/lib/v2/approvals-queries";
@@ -105,9 +105,9 @@ export function FailedJobLine() {
   const jobs = useV2Jobs().jobs;
   const systems = useSystemsExtended().data;
   const [gone, setGone] = useState<string[]>(readDismissed);
-  const failed = openFailures(jobs).find((j) => !gone.includes(j.id));
+  const failed = stripFailure(jobs, gone);
   if (!failed) return null;
-  const why = firstSentence(failed.error);
+  const why = plainFailure(failed.error);
   const system = systems?.find((s) => s.id === failed.system_id)?.name;
   const when = failed.finished_at ? formatDate(failed.finished_at * 1000, "datetime") : "";
   const where = [system, when].filter(Boolean).join(", ");

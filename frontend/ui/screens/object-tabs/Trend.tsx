@@ -8,8 +8,9 @@ import { dqsOf, score, signed } from "@/ui/screens/object/format";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { sevLabel } from "./Records";
 import { useTabChat } from "./TabFrame";
+import { formatDate } from "@/lib/format";
 
-const day = (s: string | null) => (s ? s.slice(0, 10) : "");
+const day = (s: string | null) => (s ? formatDate(s, "date") : "");
 
 /** Data quality score over the object's runs, and what changed against the run before. */
 export function Trend({ o, system, module }: { o: ObjectRun; system: string; module: string }) {

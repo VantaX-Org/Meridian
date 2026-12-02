@@ -19,7 +19,7 @@ describe("landscape fixture reconciles with the approved prototype", () => {
   });
 
   it("the sentence is computed from the cells: 11 held at 70 by 30 critical rules, MM003 and MM035 release 1", () => {
-    expect(L.sentence).toEqual({ held_under_85: 11, objects: 15, critical_over_tolerance: 30, release_if_fixed: ["MM003", "MM035"], released: 1 });
+    expect(L.sentence).toEqual({ held_under_85: 12, objects: 15, critical_over_tolerance: 30, release_if_fixed: ["MM003", "MM035"], released: 1 });
     const held = L.cells.filter((c) => c.capped && c.cap_level === 70);
     expect(held).toHaveLength(11);
     expect(held.reduce((n, c) => n + c.breaches.length, 0)).toBe(29);

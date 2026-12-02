@@ -255,6 +255,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Next would otherwise write AGENTS.md/CLAUDE.md into frontend/ on every dev start.
   agentRules: false,
+  // The dev-only "N Insight" pill sat over page content in every review capture.
+  devIndicators: false,
 
   async redirects() {
     return REDIRECTS;

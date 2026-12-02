@@ -2,13 +2,13 @@
 
 import { useCompliance, useScimToken, useStatusPage, useThemeSettings } from "@/lib/v2/enterprise-queries";
 import { t } from "@/lib/v2/i18n";
-import { Card, Code, DataTable, SeverityPill, StatTile, EmptyState } from "@/ui/kit";
+import { Card, Code, DataTable, Badge, StatTile, EmptyState } from "@/ui/kit";
+import { statusOf } from "@/lib/v2/status-vocab";
 import { ComplianceEditor } from "./ComplianceEditor";
 import { MaintenanceEditor } from "./MaintenanceEditor";
 import { day, Sec } from "./shared";
 import { ThemeEditor } from "./ThemeEditor";
 
-const SEV = { up: "low", degraded: "medium", down: "critical", not_configured: "info" } as const;
 
 export function Enterprise() {
   const status = useStatusPage();
@@ -29,7 +29,7 @@ export function Enterprise() {
         <DataTable label={t("Components")} rows={s?.components ?? []} rowKey={(r) => r.id} height={280}
           columns={[
             { key: "id", label: t("Component"), render: (r) => <Code code={r.id} description={r.label} /> },
-            { key: "status", label: t("Status"), render: (r) => <SeverityPill sev={SEV[r.status]} label={r.status} /> },
+            { key: "status", label: t("Status"), render: (r) => <Badge tone={statusOf(r.status).tone}>{statusOf(r.status).word}</Badge> },
             { key: "lat", label: t("Latency"), align: "end", render: (r) => (r.latency_ms == null ? "" : t("{n} ms", { n: r.latency_ms })) },
           ]} />
       </Card>

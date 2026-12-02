@@ -6,10 +6,10 @@ import { useStatusPage } from "@/lib/v2/enterprise-queries";
 import { formatDate } from "@/lib/format";
 import { currentMaintenance, dayCells, overallVerdict, overallWord, statusWord } from "@/lib/v2/status";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Card, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, Skeleton, StatTile, TrendArea, type Severity, SeverityPill } from "@/ui/kit";
+import { Card, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, Skeleton, StatTile, TrendArea, Badge } from "@/ui/kit";
+import { statusOf } from "@/lib/v2/status-vocab";
 
 const pct = (n: number | null | undefined) => (n == null ? t("n/a") : `${fixed(n, 2)}%`);
-const SEV: Record<string, Severity> = { go: "low", "at-risk": "medium", "no-go": "critical" };
 
 /** Whether Meridian is running: overall state, the last 30 days, each component, server errors and planned maintenance. Reads only. */
 export function Status() {
@@ -27,7 +27,7 @@ export function Status() {
     <>
       <PageHeader crumbs={crumbs("status")} title={t("Status")} context={t("Checked {updated}. This page reads again every minute.", { updated: formatDate(page.generated_at, "datetime") })} />
       <dl className="mx-tiles">
-        <StatTile label={t("Overall")} value={<SeverityPill sev={SEV[verdict]} label={overallWord(page.status)} />} note={page.status === "operational" ? t("Every part of the platform is working.") : page.status === "degraded" ? t("Part of the platform is slower or less available than usual.") : t("A core part of the platform is down.")} />
+        <StatTile label={t("Overall")} value={<Badge tone={statusOf(verdict).tone}>{overallWord(page.status)}</Badge>} note={page.status === "operational" ? t("Every part of the platform is working.") : page.status === "degraded" ? t("Part of the platform is slower or less available than usual.") : t("A core part of the platform is down.")} />
         <StatTile label={t("Uptime, last 30 days")} value={pct(page.uptime.overall_pct)} bar={page.uptime.overall_pct ?? 0} barTone="pass" />
         <StatTile label={t("Server errors, last 24 hours")} value={page.incidents.reduce((n, i) => n + i.count, 0)} />
       </dl>
@@ -47,7 +47,7 @@ export function Status() {
           height={280}
           columns={[
             { key: "label", label: t("Component"), sort: (c) => c.label, render: (c) => <>{c.label} <FieldChip code={c.id} description={c.label} /></> },
-            { key: "status", label: t("State"), sort: (c) => c.status, render: (c) => <SeverityPill sev={c.status === "up" ? "low" : c.status === "degraded" ? "medium" : c.status === "down" ? "critical" : "info"} label={statusWord(c.status)} /> },
+            { key: "status", label: t("State"), sort: (c) => c.status, render: (c) => <Badge tone={statusOf(c.status).tone}>{statusWord(c.status)}</Badge> },
             { key: "lat", label: t("Latency"), align: "end", sort: (c) => c.latency_ms ?? -1, render: (c) => <span className="mx-num">{c.latency_ms == null ? t("n/a") : t("{n} ms", { n: Math.round(c.latency_ms) })}</span> },
             { key: "up", label: t("Uptime, 30 days"), align: "end", sort: (c) => upBy.get(c.id) ?? -1, render: (c) => <span className="mx-num">{pct(upBy.get(c.id))}</span> },
             { key: "detail", label: t("Detail"), render: (c) => c.detail ?? "" },
