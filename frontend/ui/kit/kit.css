@@ -77,8 +77,8 @@
 .mx-root .mx-bar { display: block; block-size: var(--mx-s2); border-radius: var(--mx-r-pill); background: var(--mx-surface-2); overflow: hidden; }
 .mx-root .mx-bar > span { display: block; block-size: 100%; border-radius: var(--mx-r-pill); background: var(--mx-data); }
 .mx-root .mx-bar > span[data-k="pass"] { background: var(--mx-good); }
-.mx-root .mx-bar > span[data-k="actual"] { background: var(--mx-chart-2); }
-.mx-root .mx-bar > span[data-k="projected"] { background: var(--mx-chart-3); }
+.mx-root .mx-bar > span[data-k="actual"] { background: var(--mx-data); }
+.mx-root .mx-bar > span[data-k="projected"] { background: var(--mx-chart-5); }
 .mx-root [data-sev="critical"] { --sev: var(--mx-sev-critical); }
 .mx-root [data-sev="high"] { --sev: var(--mx-sev-high); }
 .mx-root [data-sev="medium"] { --sev: var(--mx-sev-medium); }
@@ -474,7 +474,6 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-ruler-link:hover .mx-ruler-name, .mx-root .mx-ruler-link:focus-visible .mx-ruler-name { text-decoration: underline; }
 
 /* Two-tier shell: global bar, section bar, banners, popovers. */
-.mx-root .mx-topbar[data-prod] { border-block-start: 2px solid var(--mx-stop); }
 .mx-root .mx-grow { flex: 1; }
 .mx-root .mx-subbar { position: sticky; inset-block-start: var(--mx-h-bar); z-index: 19; display: flex; align-items: center; gap: var(--mx-s2); padding: 0 var(--mx-page-gutter); min-block-size: var(--mx-h-subbar); background: var(--mx-sheet); border-block-end: 1px solid var(--mx-border); }
 .mx-root .mx-more > .mx-section { block-size: var(--mx-h-subbar); }
@@ -505,10 +504,11 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-ctx-list { list-style: none; margin: 0; padding: 0; display: grid; max-block-size: 20rem; overflow-y: auto; }
 .mx-root .mx-ctx-row { display: flex; align-items: center; gap: var(--mx-s2); }
 .mx-root .mx-ctx-row[aria-selected="true"] { background: var(--mx-surface-2); }
-.mx-root .mx-env { padding: 0 var(--mx-s1); border-radius: var(--mx-r-control); border: 1px solid currentColor; font-size: var(--mx-fs-small); font-weight: var(--mx-w-heading); letter-spacing: .04em; }
-.mx-root .mx-env[data-env="prod"] { color: var(--mx-env-prod); background: var(--mx-env-prod-soft); }
-.mx-root .mx-env[data-env="qa"] { color: var(--mx-env-qa); background: var(--mx-env-qa-soft); }
-.mx-root .mx-env[data-env="dev"] { color: var(--mx-env-dev); background: var(--mx-env-dev-soft); }
+/* Environment badge: neutral, with a small tone dot so production reads at a glance without a red block. */
+.mx-root .mx-env { display: inline-flex; align-items: center; gap: var(--mx-s1); padding: 0 var(--mx-s1); border-radius: var(--mx-r-control); border: 1px solid var(--mx-border); color: var(--mx-ink-2); background: var(--mx-surface); font-size: var(--mx-fs-small); font-weight: var(--mx-w-heading); letter-spacing: .04em; }
+.mx-root .mx-env::before { content: ""; inline-size: var(--mx-s2); block-size: var(--mx-s2); border-radius: var(--mx-r-pill); background: var(--mx-env-dev); }
+.mx-root .mx-env[data-env="prod"]::before { background: var(--mx-bad); }
+.mx-root .mx-env[data-env="qa"]::before { background: var(--mx-warn); }
 .mx-root .mx-crumbs { margin-inline-start: auto; min-inline-size: 0; }
 .mx-root .mx-crumbs ol { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; font-size: var(--mx-fs-small); color: var(--mx-ink-2); }
 .mx-root .mx-crumbs li + li::before { content: "/"; margin-inline: var(--mx-s2); color: var(--mx-ink-3); }

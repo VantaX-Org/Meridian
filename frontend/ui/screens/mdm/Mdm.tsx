@@ -64,13 +64,13 @@ export function Mdm() {
       <div className="mx-col">
         {snap ? (
           <dl className="mx-tiles">
-            <StatTile label={t("Health score")} value={Math.round(snap.mdm_health_score)} bar={snap.mdm_health_score} />
+            <StatTile label={t("Health score")} value={Math.round(snap.mdm_health_score)} />
             <StatTile label={t("Golden records")} value={formatInt(snap.golden_record_count)} />
-            <StatTile label={t("Coverage")} value={pct(snap.golden_record_coverage_pct)} bar={snap.golden_record_coverage_pct * 100} />
-            <StatTile label={t("Average match confidence")} value={pct(snap.avg_match_confidence)} bar={snap.avg_match_confidence * 100} />
-            <StatTile label={t("Steward SLA met")} value={pct(snap.steward_sla_compliance_pct)} bar={snap.steward_sla_compliance_pct * 100} />
-            <StatTile label={t("Source consistency")} value={pct(snap.source_consistency_pct)} bar={snap.source_consistency_pct * 100} />
-            <StatTile label={t("Sync coverage")} value={pct(snap.sync_coverage_pct)} bar={snap.sync_coverage_pct * 100} />
+            <StatTile label={t("Coverage")} value={pct(snap.golden_record_coverage_pct)} />
+            <StatTile label={t("Average match confidence")} value={pct(snap.avg_match_confidence)} />
+            <StatTile label={t("Steward SLA met")} value={pct(snap.steward_sla_compliance_pct)} />
+            <StatTile label={t("Source consistency")} value={pct(snap.source_consistency_pct)} />
+            <StatTile label={t("Sync coverage")} value={pct(snap.sync_coverage_pct)} />
             <StatTile label={t("Steward backlog")} value={formatInt(snap.backlog_count)} />
           </dl>
         ) : (
