@@ -124,9 +124,9 @@ rules:
   - '1'
   - '2'
   valid_values_with_labels:
-    "0": "Fixed value 0 of domain ANLTP"
-    "1": "Fixed value 1 of domain ANLTP"
-    "2": "Fixed value 2 of domain ANLTP"
+    '0': Fixed value 0 of domain ANLTP
+    '1': Fixed value 1 of domain ANLTP
+    '2': Fixed value 2 of domain ANLTP
   fix_map:
     __other__: 'ANLA.ANLTP ''{invalid_value}'' is not in domain ANLTP. Set it to one of: 0, 1, 2.'
   record_fix_template: 'ANLA.ANLTP is {actual_value}; expected one of: 0, 1, 2.'

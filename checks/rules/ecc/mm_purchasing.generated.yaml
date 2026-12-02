@@ -26,12 +26,12 @@ rules:
   - N
   - S
   valid_values_with_labels:
-    "A": "Fixed value A of domain BANST"
-    "B": "Fixed value B of domain BANST"
-    "K": "Fixed value K of domain BANST"
-    "L": "Fixed value L of domain BANST"
-    "N": "Fixed value N of domain BANST"
-    "S": "Fixed value S of domain BANST"
+    A: Fixed value A of domain BANST
+    B: Fixed value B of domain BANST
+    K: Fixed value K of domain BANST
+    L: Fixed value L of domain BANST
+    N: Fixed value N of domain BANST
+    S: Fixed value S of domain BANST
   fix_map:
     __other__: 'EBAN.STATU ''{invalid_value}'' is not in domain BANST. Set it to one of: A, B, K, L, N, S.'
   record_fix_template: 'EBAN.STATU is {actual_value}; expected one of: A, B, K, L, N, S.'
@@ -730,8 +730,8 @@ rules:
   - H
   - S
   valid_values_with_labels:
-    "H": "Credit"
-    "S": "Debit"
+    H: Credit
+    S: Debit
   fix_map:
     __other__: 'EKBE.SHKZG ''{invalid_value}'' is not in domain SHKZG. Set it to one of: H, S.'
   record_fix_template: 'EKBE.SHKZG is {actual_value}; expected one of: H, S.'
@@ -1005,8 +1005,8 @@ rules:
   - S
   - X
   valid_values_with_labels:
-    "S": "Fixed value S of domain INSMK"
-    "X": "Stock Type must be a value of domain INSMK: set"
+    S: Fixed value S of domain INSMK
+    X: 'Stock Type must be a value of domain INSMK: set'
   fix_map:
     __other__: 'EKPO.INSMK ''{invalid_value}'' is not in domain INSMK. Set it to one of: S, X.'
   record_fix_template: 'EKPO.INSMK is {actual_value}; expected one of: S, X.'
@@ -1026,8 +1026,8 @@ rules:
   - '1'
   - '2'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain VRTKZ"
-    "2": "Fixed value 2 of domain VRTKZ"
+    '1': Fixed value 1 of domain VRTKZ
+    '2': Fixed value 2 of domain VRTKZ
   fix_map:
     __other__: 'EKPO.VRTKZ ''{invalid_value}'' is not in domain VRTKZ. Set it to one of: 1, 2.'
   record_fix_template: 'EKPO.VRTKZ is {actual_value}; expected one of: 1, 2.'
@@ -1087,14 +1087,14 @@ rules:
   - Q
   - W
   valid_values_with_labels:
-    "A": "Fixed value A of domain BSTYP"
-    "B": "Fixed value B of domain BSTYP"
-    "F": "Fixed value F of domain BSTYP"
-    "I": "Fixed value I of domain BSTYP"
-    "K": "Fixed value K of domain BSTYP"
-    "L": "Fixed value L of domain BSTYP"
-    "Q": "Fixed value Q of domain BSTYP"
-    "W": "Fixed value W of domain BSTYP"
+    A: Fixed value A of domain BSTYP
+    B: Fixed value B of domain BSTYP
+    F: Fixed value F of domain BSTYP
+    I: Fixed value I of domain BSTYP
+    K: Fixed value K of domain BSTYP
+    L: Fixed value L of domain BSTYP
+    Q: Fixed value Q of domain BSTYP
+    W: Fixed value W of domain BSTYP
   fix_map:
     __other__: 'EKPO.BSTYP ''{invalid_value}'' is not in domain BSTYP. Set it to one of: A, B, F, I, K, L, Q, W.'
   record_fix_template: 'EKPO.BSTYP is {actual_value}; expected one of: A, B, F, I, K, L, Q, W.'
@@ -1249,8 +1249,8 @@ rules:
   - '1'
   - '2'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain AUTET"
-    "2": "Fixed value 2 of domain AUTET"
+    '1': Fixed value 1 of domain AUTET
+    '2': Fixed value 2 of domain AUTET
   fix_map:
     __other__: 'EORD.AUTET ''{invalid_value}'' is not in domain AUTET. Set it to one of: 1, 2.'
   record_fix_template: 'EORD.AUTET is {actual_value}; expected one of: 1, 2.'
@@ -1286,8 +1286,8 @@ rules:
   - E
   - F
   valid_values_with_labels:
-    "E": "Fixed value E of domain QBESK"
-    "F": "Fixed value F of domain QBESK"
+    E: Fixed value E of domain QBESK
+    F: Fixed value F of domain QBESK
   fix_map:
     __other__: 'EQUP.BESKZ ''{invalid_value}'' is not in domain QBESK. Set it to one of: E, F.'
   record_fix_template: 'EQUP.BESKZ is {actual_value}; expected one of: E, F.'
@@ -1312,13 +1312,13 @@ rules:
   - E
   - P
   valid_values_with_labels:
-    "0": "Fixed value 0 of domain SOBES"
-    "2": "Fixed value 2 of domain SOBES"
-    "3": "Fixed value 3 of domain SOBES"
-    "7": "Fixed value 7 of domain SOBES"
-    "9": "Fixed value 9 of domain SOBES"
-    "E": "Fixed value E of domain SOBES"
-    "P": "Fixed value P of domain SOBES"
+    '0': Fixed value 0 of domain SOBES
+    '2': Fixed value 2 of domain SOBES
+    '3': Fixed value 3 of domain SOBES
+    '7': Fixed value 7 of domain SOBES
+    '9': Fixed value 9 of domain SOBES
+    E: Fixed value E of domain SOBES
+    P: Fixed value P of domain SOBES
   fix_map:
     __other__: 'EQUP.SOBES ''{invalid_value}'' is not in domain SOBES. Set it to one of: 0, 2, 3, 7, 9, E, P.'
   record_fix_template: 'EQUP.SOBES is {actual_value}; expected one of: 0, 2, 3, 7, 9, E, P.'
@@ -1457,8 +1457,8 @@ rules:
   - .
   - X
   valid_values_with_labels:
-    ".": "Fixed value . of domain XRADI"
-    "X": "Indicator: post invoice must be a value of domain XRADI: set"
+    .: Fixed value . of domain XRADI
+    X: 'Indicator: post invoice must be a value of domain XRADI: set'
   fix_map:
     __other__: 'RBKP.XRECH ''{invalid_value}'' is not in domain XRADI. Set it to one of: ., X.'
   record_fix_template: 'RBKP.XRECH is {actual_value}; expected one of: ., X.'
@@ -1481,11 +1481,11 @@ rules:
   - '4'
   - '5'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain RBSTAT"
-    "2": "Fixed value 2 of domain RBSTAT"
-    "3": "Fixed value 3 of domain RBSTAT"
-    "4": "Fixed value 4 of domain RBSTAT"
-    "5": "Fixed value 5 of domain RBSTAT"
+    '1': Fixed value 1 of domain RBSTAT
+    '2': Fixed value 2 of domain RBSTAT
+    '3': Fixed value 3 of domain RBSTAT
+    '4': Fixed value 4 of domain RBSTAT
+    '5': Fixed value 5 of domain RBSTAT
   fix_map:
     __other__: 'RBKP.RBSTAT ''{invalid_value}'' is not in domain RBSTAT. Set it to one of: 1, 2, 3, 4, 5.'
   record_fix_template: 'RBKP.RBSTAT is {actual_value}; expected one of: 1, 2, 3, 4, 5.'

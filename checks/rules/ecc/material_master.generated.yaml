@@ -124,8 +124,8 @@ rules:
   - '*'
   - X
   valid_values_with_labels:
-    "*": "Fixed value * of domain ATXFE"
-    "X": "Indicator: Tolerance Shown as a Percentage must be a value of domain ATXFE: set"
+    '*': Fixed value * of domain ATXFE
+    X: 'Indicator: Tolerance Shown as a Percentage must be a value of domain ATXFE: set'
   fix_map:
     __other__: 'CAWN.ATPRZ ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
   record_fix_template: 'CAWN.ATPRZ is {actual_value}; expected one of: *, X.'
@@ -710,12 +710,12 @@ rules:
   - E
   - F
   valid_values_with_labels:
-    "A": "Fixed value A of domain PREFE"
-    "B": "Fixed value B of domain PREFE"
-    "C": "Fixed value C of domain PREFE"
-    "D": "Fixed value D of domain PREFE"
-    "E": "Fixed value E of domain PREFE"
-    "F": "Fixed value F of domain PREFE"
+    A: Fixed value A of domain PREFE
+    B: Fixed value B of domain PREFE
+    C: Fixed value C of domain PREFE
+    D: Fixed value D of domain PREFE
+    E: Fixed value E of domain PREFE
+    F: Fixed value F of domain PREFE
   fix_map:
     __other__: 'MARC.PREFE ''{invalid_value}'' is not in domain PREFE. Set it to one of: A, B, C, D, E, F.'
   record_fix_template: 'MARC.PREFE is {actual_value}; expected one of: A, B, C, D, E, F.'
@@ -1195,9 +1195,9 @@ rules:
   - '2'
   - '3'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain PRFG"
-    "2": "Fixed value 2 of domain PRFG"
-    "3": "Fixed value 3 of domain PRFG"
+    '1': Fixed value 1 of domain PRFG
+    '2': Fixed value 2 of domain PRFG
+    '3': Fixed value 3 of domain PRFG
   fix_map:
     __other__: 'MKAL.PRFG_F ''{invalid_value}'' is not in domain PRFG. Set it to one of: 1, 2, 3.'
   record_fix_template: 'MKAL.PRFG_F is {actual_value}; expected one of: 1, 2, 3.'
@@ -1218,9 +1218,9 @@ rules:
   - '2'
   - '3'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain PRFG"
-    "2": "Fixed value 2 of domain PRFG"
-    "3": "Fixed value 3 of domain PRFG"
+    '1': Fixed value 1 of domain PRFG
+    '2': Fixed value 2 of domain PRFG
+    '3': Fixed value 3 of domain PRFG
   fix_map:
     __other__: 'MKAL.PRFG_R ''{invalid_value}'' is not in domain PRFG. Set it to one of: 1, 2, 3.'
   record_fix_template: 'MKAL.PRFG_R is {actual_value}; expected one of: 1, 2, 3.'
@@ -1241,9 +1241,9 @@ rules:
   - '2'
   - '3'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain PRFG"
-    "2": "Fixed value 2 of domain PRFG"
-    "3": "Fixed value 3 of domain PRFG"
+    '1': Fixed value 1 of domain PRFG
+    '2': Fixed value 2 of domain PRFG
+    '3': Fixed value 3 of domain PRFG
   fix_map:
     __other__: 'MKAL.PRFG_G ''{invalid_value}'' is not in domain PRFG. Set it to one of: 1, 2, 3.'
   record_fix_template: 'MKAL.PRFG_G is {actual_value}; expected one of: 1, 2, 3.'
@@ -1264,9 +1264,9 @@ rules:
   - '2'
   - '3'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain PRFG"
-    "2": "Fixed value 2 of domain PRFG"
-    "3": "Fixed value 3 of domain PRFG"
+    '1': Fixed value 1 of domain PRFG
+    '2': Fixed value 2 of domain PRFG
+    '3': Fixed value 3 of domain PRFG
   fix_map:
     __other__: 'MKAL.PRFG_S ''{invalid_value}'' is not in domain PRFG. Set it to one of: 1, 2, 3.'
   record_fix_template: 'MKAL.PRFG_S is {actual_value}; expected one of: 1, 2, 3.'
@@ -1761,10 +1761,10 @@ rules:
   - FH
   - H
   valid_values_with_labels:
-    "A": "Fixed value A of domain CR_OBJTY"
-    "AA": "Fixed value AA of domain CR_OBJTY"
-    "FH": "Fixed value FH of domain CR_OBJTY"
-    "H": "Fixed value H of domain CR_OBJTY"
+    A: Fixed value A of domain CR_OBJTY
+    AA: Fixed value AA of domain CR_OBJTY
+    FH: Fixed value FH of domain CR_OBJTY
+    H: Fixed value H of domain CR_OBJTY
   fix_map:
     __other__: 'PLKOD.ARBTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
   record_fix_template: 'PLKOD.ARBTY is {actual_value}; expected one of: A, AA, FH, H.'
@@ -1784,9 +1784,9 @@ rules:
   - '1'
   - '2'
   valid_values_with_labels:
-    "0": "Fixed value 0 of domain C2_PRTYP"
-    "1": "Fixed value 1 of domain C2_PRTYP"
-    "2": "Fixed value 2 of domain C2_PRTYP"
+    '0': Fixed value 0 of domain C2_PRTYP
+    '1': Fixed value 1 of domain C2_PRTYP
+    '2': Fixed value 2 of domain C2_PRTYP
   fix_map:
     __other__: 'PLKOD.PRTYP ''{invalid_value}'' is not in domain C2_PRTYP. Set it to one of: 0, 1, 2.'
   record_fix_template: 'PLKOD.PRTYP is {actual_value}; expected one of: 0, 1, 2.'
@@ -1842,10 +1842,10 @@ rules:
   - '3'
   - '9'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain FLG_CAPO"
-    "2": "Fixed value 2 of domain FLG_CAPO"
-    "3": "Fixed value 3 of domain FLG_CAPO"
-    "9": "Fixed value 9 of domain FLG_CAPO"
+    '1': Fixed value 1 of domain FLG_CAPO
+    '2': Fixed value 2 of domain FLG_CAPO
+    '3': Fixed value 3 of domain FLG_CAPO
+    '9': Fixed value 9 of domain FLG_CAPO
   fix_map:
     __other__: 'PLKOD.FLG_CAPO ''{invalid_value}'' is not in domain FLG_CAPO. Set it to one of: 1, 2, 3, 9.'
   record_fix_template: 'PLKOD.FLG_CAPO is {actual_value}; expected one of: 1, 2, 3, 9.'
@@ -1869,13 +1869,13 @@ rules:
   - S
   - T
   valid_values_with_labels:
-    "D": "Fixed value D of domain STLTY"
-    "E": "Fixed value E of domain STLTY"
-    "K": "Fixed value K of domain STLTY"
-    "M": "Fixed value M of domain STLTY"
-    "P": "Fixed value P of domain STLTY"
-    "S": "Fixed value S of domain STLTY"
-    "T": "Fixed value T of domain STLTY"
+    D: Fixed value D of domain STLTY
+    E: Fixed value E of domain STLTY
+    K: Fixed value K of domain STLTY
+    M: Fixed value M of domain STLTY
+    P: Fixed value P of domain STLTY
+    S: Fixed value S of domain STLTY
+    T: Fixed value T of domain STLTY
   fix_map:
     __other__: 'PLKOD.STLTY ''{invalid_value}'' is not in domain STLTY. Set it to one of: D, E, K, M, P, S, T.'
   record_fix_template: 'PLKOD.STLTY is {actual_value}; expected one of: D, E, K, M, P, S, T.'
@@ -1916,11 +1916,11 @@ rules:
   - '3'
   - '4'
   valid_values_with_labels:
-    "0": "Fixed value 0 of domain QPPKZTLZU"
-    "1": "Fixed value 1 of domain QPPKZTLZU"
-    "2": "Fixed value 2 of domain QPPKZTLZU"
-    "3": "Fixed value 3 of domain QPPKZTLZU"
-    "4": "Fixed value 4 of domain QPPKZTLZU"
+    '0': Fixed value 0 of domain QPPKZTLZU
+    '1': Fixed value 1 of domain QPPKZTLZU
+    '2': Fixed value 2 of domain QPPKZTLZU
+    '3': Fixed value 3 of domain QPPKZTLZU
+    '4': Fixed value 4 of domain QPPKZTLZU
   fix_map:
     __other__: 'PLKOD.PPKZTLZU ''{invalid_value}'' is not in domain QPPKZTLZU. Set it to one of: 0, 1, 2, 3, 4.'
   record_fix_template: 'PLKOD.PPKZTLZU is {actual_value}; expected one of: 0, 1, 2, 3, 4.'
@@ -1940,9 +1940,9 @@ rules:
   - '2'
   - '3'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain R_CHRULE"
-    "2": "Fixed value 2 of domain R_CHRULE"
-    "3": "Fixed value 3 of domain R_CHRULE"
+    '1': Fixed value 1 of domain R_CHRULE
+    '2': Fixed value 2 of domain R_CHRULE
+    '3': Fixed value 3 of domain R_CHRULE
   fix_map:
     __other__: 'PLKOD.CHRULE ''{invalid_value}'' is not in domain R_CHRULE. Set it to one of: 1, 2, 3.'
   record_fix_template: 'PLKOD.CHRULE is {actual_value}; expected one of: 1, 2, 3.'

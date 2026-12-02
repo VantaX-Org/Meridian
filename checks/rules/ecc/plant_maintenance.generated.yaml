@@ -95,13 +95,13 @@ rules:
   - '5'
   - '6'
   valid_values_with_labels:
-    "0": "Fixed value 0 of domain PM_PHASE"
-    "1": "Fixed value 1 of domain PM_PHASE"
-    "2": "Fixed value 2 of domain PM_PHASE"
-    "3": "Fixed value 3 of domain PM_PHASE"
-    "4": "Fixed value 4 of domain PM_PHASE"
-    "5": "Fixed value 5 of domain PM_PHASE"
-    "6": "Fixed value 6 of domain PM_PHASE"
+    '0': Fixed value 0 of domain PM_PHASE
+    '1': Fixed value 1 of domain PM_PHASE
+    '2': Fixed value 2 of domain PM_PHASE
+    '3': Fixed value 3 of domain PM_PHASE
+    '4': Fixed value 4 of domain PM_PHASE
+    '5': Fixed value 5 of domain PM_PHASE
+    '6': Fixed value 6 of domain PM_PHASE
   fix_map:
     __other__: 'AFIH.IPHAS ''{invalid_value}'' is not in domain PM_PHASE. Set it to one of: 0, 1, 2, 3, 4, 5, 6.'
   record_fix_template: 'AFIH.IPHAS is {actual_value}; expected one of: 0, 1, 2, 3, 4, 5, 6.'
@@ -663,8 +663,8 @@ rules:
   - '1'
   - '2'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain IMRC_DEL2"
-    "2": "Fixed value 2 of domain IMRC_DEL2"
+    '1': Fixed value 1 of domain IMRC_DEL2
+    '2': Fixed value 2 of domain IMRC_DEL2
   fix_map:
     __other__: 'IMPTT.LVORM ''{invalid_value}'' is not in domain IMRC_DEL2. Set it to one of: 1, 2.'
   record_fix_template: 'IMPTT.LVORM is {actual_value}; expected one of: 1, 2.'
@@ -1079,13 +1079,13 @@ rules:
   - S
   - T
   valid_values_with_labels:
-    "D": "Fixed value D of domain STLTY"
-    "E": "Fixed value E of domain STLTY"
-    "K": "Fixed value K of domain STLTY"
-    "M": "Fixed value M of domain STLTY"
-    "P": "Fixed value P of domain STLTY"
-    "S": "Fixed value S of domain STLTY"
-    "T": "Fixed value T of domain STLTY"
+    D: Fixed value D of domain STLTY
+    E: Fixed value E of domain STLTY
+    K: Fixed value K of domain STLTY
+    M: Fixed value M of domain STLTY
+    P: Fixed value P of domain STLTY
+    S: Fixed value S of domain STLTY
+    T: Fixed value T of domain STLTY
   fix_map:
     __other__: 'PLMZ.STLTY ''{invalid_value}'' is not in domain STLTY. Set it to one of: D, E, K, M, P, S, T.'
   record_fix_template: 'PLMZ.STLTY is {actual_value}; expected one of: D, E, K, M, P, S, T.'

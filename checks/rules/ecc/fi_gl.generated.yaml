@@ -44,14 +44,14 @@ rules:
   - W
   - Z
   valid_values_with_labels:
-    "A": "Clearing document"
-    "B": "Reset clearing document"
-    "D": "Recurring entry document"
-    "M": "Sample document"
-    "S": "Noted item"
-    "V": "Parked document"
-    "W": "Parked document with change of document ID"
-    "Z": "Parked document deleted"
+    A: Clearing document
+    B: Reset clearing document
+    D: Recurring entry document
+    M: Sample document
+    S: Noted item
+    V: Parked document
+    W: Parked document with change of document ID
+    Z: Parked document deleted
   fix_map:
     __other__: 'BKPF.BSTAT ''{invalid_value}'' is not in domain BSTAT. Set it to one of: A, B, D, M, S, V, W, Z.'
   record_fix_template: 'BKPF.BSTAT is {actual_value}; expected one of: A, B, D, M, S, V, W, Z.'
@@ -124,11 +124,11 @@ rules:
   - M
   - S
   valid_values_with_labels:
-    "A": "Assets"
-    "D": "Customers"
-    "K": "Vendors"
-    "M": "Material"
-    "S": "G/L accounts"
+    A: Assets
+    D: Customers
+    K: Vendors
+    M: Material
+    S: G/L accounts
   fix_map:
     __other__: 'BSEG.KOART ''{invalid_value}'' is not in domain KOART. Set it to one of: A, D, K, M, S.'
   record_fix_template: 'BSEG.KOART is {actual_value}; expected one of: A, D, K, M, S.'
@@ -148,8 +148,8 @@ rules:
   - H
   - S
   valid_values_with_labels:
-    "H": "Credit"
-    "S": "Debit"
+    H: Credit
+    S: Debit
   fix_map:
     __other__: 'BSEG.SHKZG ''{invalid_value}'' is not in domain SHKZG. Set it to one of: H, S.'
   record_fix_template: 'BSEG.SHKZG is {actual_value}; expected one of: H, S.'

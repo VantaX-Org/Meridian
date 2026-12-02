@@ -117,19 +117,19 @@ rules:
   - '60'
   - '70'
   valid_values_with_labels:
-    "01": "Fixed value 01 of domain AUFTYP"
-    "02": "Fixed value 02 of domain AUFTYP"
-    "03": "Fixed value 03 of domain AUFTYP"
-    "04": "Fixed value 04 of domain AUFTYP"
-    "05": "Fixed value 05 of domain AUFTYP"
-    "06": "Fixed value 06 of domain AUFTYP"
-    "10": "Fixed value 10 of domain AUFTYP"
-    "20": "Fixed value 20 of domain AUFTYP"
-    "30": "Fixed value 30 of domain AUFTYP"
-    "40": "Fixed value 40 of domain AUFTYP"
-    "50": "Fixed value 50 of domain AUFTYP"
-    "60": "Fixed value 60 of domain AUFTYP"
-    "70": "Fixed value 70 of domain AUFTYP"
+    '01': Fixed value 01 of domain AUFTYP
+    '02': Fixed value 02 of domain AUFTYP
+    '03': Fixed value 03 of domain AUFTYP
+    '04': Fixed value 04 of domain AUFTYP
+    '05': Fixed value 05 of domain AUFTYP
+    '06': Fixed value 06 of domain AUFTYP
+    '10': Fixed value 10 of domain AUFTYP
+    '20': Fixed value 20 of domain AUFTYP
+    '30': Fixed value 30 of domain AUFTYP
+    '40': Fixed value 40 of domain AUFTYP
+    '50': Fixed value 50 of domain AUFTYP
+    '60': Fixed value 60 of domain AUFTYP
+    '70': Fixed value 70 of domain AUFTYP
   fix_map:
     __other__: 'AUFK.AUTYP ''{invalid_value}'' is not in domain AUFTYP. Set it to one of: 01, 02, 03, 04, 05, 06, 10, 20,
       30, 40, 50, 60 ....'
@@ -255,12 +255,12 @@ rules:
   - PER
   - VOR
   valid_values_with_labels:
-    "AUT": "Fixed value AUT of domain PERBZ_LD"
-    "EPA": "Fixed value EPA of domain PERBZ_LD"
-    "GES": "Fixed value GES of domain PERBZ_LD"
-    "JHR": "Fixed value JHR of domain PERBZ_LD"
-    "PER": "Fixed value PER of domain PERBZ_LD"
-    "VOR": "Fixed value VOR of domain PERBZ_LD"
+    AUT: Fixed value AUT of domain PERBZ_LD
+    EPA: Fixed value EPA of domain PERBZ_LD
+    GES: Fixed value GES of domain PERBZ_LD
+    JHR: Fixed value JHR of domain PERBZ_LD
+    PER: Fixed value PER of domain PERBZ_LD
+    VOR: Fixed value VOR of domain PERBZ_LD
   fix_map:
     __other__: 'COBRB.PERBZ ''{invalid_value}'' is not in domain PERBZ_LD. Set it to one of: AUT, EPA, GES, JHR, PER, VOR.'
   record_fix_template: 'COBRB.PERBZ is {actual_value}; expected one of: AUT, EPA, GES, JHR, PER, VOR.'

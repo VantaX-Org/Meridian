@@ -1214,10 +1214,10 @@ rules:
   - C
   - D
   valid_values_with_labels:
-    "A": "Fixed value A of domain BOSTA"
-    "B": "Fixed value B of domain BOSTA"
-    "C": "Fixed value C of domain BOSTA"
-    "D": "Fixed value D of domain BOSTA"
+    A: Fixed value A of domain BOSTA
+    B: Fixed value B of domain BOSTA
+    C: Fixed value C of domain BOSTA
+    D: Fixed value D of domain BOSTA
   fix_map:
     __other__: 'KONA.BOSTA ''{invalid_value}'' is not in domain BOSTA. Set it to one of: A, B, C, D.'
   record_fix_template: 'KONA.BOSTA is {actual_value}; expected one of: A, B, C, D.'
@@ -1293,12 +1293,12 @@ rules:
   - F
   - G
   valid_values_with_labels:
-    "A": "Fixed value A of domain ABEIN"
-    "B": "Fixed value B of domain ABEIN"
-    "D": "Fixed value D of domain ABEIN"
-    "E": "Fixed value E of domain ABEIN"
-    "F": "Fixed value F of domain ABEIN"
-    "G": "Fixed value G of domain ABEIN"
+    A: Fixed value A of domain ABEIN
+    B: Fixed value B of domain ABEIN
+    D: Fixed value D of domain ABEIN
+    E: Fixed value E of domain ABEIN
+    F: Fixed value F of domain ABEIN
+    G: Fixed value G of domain ABEIN
   fix_map:
     __other__: 'KONA.ABEIN ''{invalid_value}'' is not in domain ABEIN. Set it to one of: A, B, D, E, F, G.'
   record_fix_template: 'KONA.ABEIN is {actual_value}; expected one of: A, B, D, E, F, G.'
@@ -1586,21 +1586,21 @@ rules:
   - T
   - X
   valid_values_with_labels:
-    "B": "Fixed value B of domain KZBZG"
-    "C": "Fixed value C of domain KZBZG"
-    "D": "Fixed value D of domain KZBZG"
-    "E": "Fixed value E of domain KZBZG"
-    "F": "Fixed value F of domain KZBZG"
-    "G": "Fixed value G of domain KZBZG"
-    "L": "Fixed value L of domain KZBZG"
-    "M": "Fixed value M of domain KZBZG"
-    "N": "Fixed value N of domain KZBZG"
-    "O": "Fixed value O of domain KZBZG"
-    "P": "Fixed value P of domain KZBZG"
-    "R": "Fixed value R of domain KZBZG"
-    "S": "Fixed value S of domain KZBZG"
-    "T": "Fixed value T of domain KZBZG"
-    "X": "Fixed value X of domain KZBZG"
+    B: Fixed value B of domain KZBZG
+    C: Fixed value C of domain KZBZG
+    D: Fixed value D of domain KZBZG
+    E: Fixed value E of domain KZBZG
+    F: Fixed value F of domain KZBZG
+    G: Fixed value G of domain KZBZG
+    L: Fixed value L of domain KZBZG
+    M: Fixed value M of domain KZBZG
+    N: Fixed value N of domain KZBZG
+    O: Fixed value O of domain KZBZG
+    P: Fixed value P of domain KZBZG
+    R: Fixed value R of domain KZBZG
+    S: Fixed value S of domain KZBZG
+    T: Fixed value T of domain KZBZG
+    X: Fixed value X of domain KZBZG
   fix_map:
     __other__: 'KONP.KZBZG ''{invalid_value}'' is not in domain KZBZG. Set it to one of: B, C, D, E, F, G, L, M, N, O, P,
       R ....'
@@ -1748,16 +1748,16 @@ rules:
   - A
   - T
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain NA_NACHA"
-    "2": "Fixed value 2 of domain NA_NACHA"
-    "4": "Fixed value 4 of domain NA_NACHA"
-    "5": "Fixed value 5 of domain NA_NACHA"
-    "6": "Fixed value 6 of domain NA_NACHA"
-    "7": "Fixed value 7 of domain NA_NACHA"
-    "8": "Fixed value 8 of domain NA_NACHA"
-    "9": "Fixed value 9 of domain NA_NACHA"
-    "A": "Fixed value A of domain NA_NACHA"
-    "T": "Fixed value T of domain NA_NACHA"
+    '1': Fixed value 1 of domain NA_NACHA
+    '2': Fixed value 2 of domain NA_NACHA
+    '4': Fixed value 4 of domain NA_NACHA
+    '5': Fixed value 5 of domain NA_NACHA
+    '6': Fixed value 6 of domain NA_NACHA
+    '7': Fixed value 7 of domain NA_NACHA
+    '8': Fixed value 8 of domain NA_NACHA
+    '9': Fixed value 9 of domain NA_NACHA
+    A: Fixed value A of domain NA_NACHA
+    T: Fixed value T of domain NA_NACHA
   fix_map:
     __other__: 'NAST.NACHA ''{invalid_value}'' is not in domain NA_NACHA. Set it to one of: 1, 2, 4, 5, 6, 7, 8, 9, A, T.'
   record_fix_template: 'NAST.NACHA is {actual_value}; expected one of: 1, 2, 4, 5, 6, 7, 8, 9, A, T.'
@@ -1778,9 +1778,9 @@ rules:
   - '1'
   - '2'
   valid_values_with_labels:
-    "0": "Fixed value 0 of domain NA_VSTAT"
-    "1": "Fixed value 1 of domain NA_VSTAT"
-    "2": "Fixed value 2 of domain NA_VSTAT"
+    '0': Fixed value 0 of domain NA_VSTAT
+    '1': Fixed value 1 of domain NA_VSTAT
+    '2': Fixed value 2 of domain NA_VSTAT
   fix_map:
     __other__: 'NAST.VSTAT ''{invalid_value}'' is not in domain NA_VSTAT. Set it to one of: 0, 1, 2.'
   record_fix_template: 'NAST.VSTAT is {actual_value}; expected one of: 0, 1, 2.'
@@ -1950,74 +1950,74 @@ rules:
   - '~'
   - §
   valid_values_with_labels:
-    "#": "Fixed value # of domain VBTYP"
-    "$": "Fixed value $ of domain VBTYP"
-    "&": "Fixed value & of domain VBTYP"
-    "*": "Fixed value * of domain VBTYP"
-    "+": "Fixed value + of domain VBTYP"
-    ",": "Fixed value , of domain VBTYP"
-    "-": "Fixed value - of domain VBTYP"
-    ".": "Fixed value . of domain VBTYP"
-    "0": "Fixed value 0 of domain VBTYP"
-    "1": "Fixed value 1 of domain VBTYP"
-    "2": "Fixed value 2 of domain VBTYP"
-    "3": "Fixed value 3 of domain VBTYP"
-    "4": "Fixed value 4 of domain VBTYP"
-    "5": "Fixed value 5 of domain VBTYP"
-    "6": "Fixed value 6 of domain VBTYP"
-    "7": "Fixed value 7 of domain VBTYP"
-    "8": "Fixed value 8 of domain VBTYP"
-    ":": "Fixed value : of domain VBTYP"
-    "A": "Fixed value A of domain VBTYP"
-    "B": "Fixed value B of domain VBTYP"
-    "C": "Fixed value C of domain VBTYP"
-    "D": "Fixed value D of domain VBTYP"
-    "E": "Fixed value E of domain VBTYP"
-    "F": "Fixed value F of domain VBTYP"
-    "G": "Fixed value G of domain VBTYP"
-    "H": "Fixed value H of domain VBTYP"
-    "I": "Fixed value I of domain VBTYP"
-    "J": "Fixed value J of domain VBTYP"
-    "K": "Fixed value K of domain VBTYP"
-    "L": "Fixed value L of domain VBTYP"
-    "M": "Fixed value M of domain VBTYP"
-    "N": "Fixed value N of domain VBTYP"
-    "O": "Fixed value O of domain VBTYP"
-    "P": "Fixed value P of domain VBTYP"
-    "Q": "Fixed value Q of domain VBTYP"
-    "R": "Fixed value R of domain VBTYP"
-    "S": "Fixed value S of domain VBTYP"
-    "T": "Fixed value T of domain VBTYP"
-    "U": "Fixed value U of domain VBTYP"
-    "V": "Fixed value V of domain VBTYP"
-    "W": "Fixed value W of domain VBTYP"
-    "X": "Fixed value X of domain VBTYP"
-    "^": "Fixed value ^ of domain VBTYP"
-    "a": "Fixed value a of domain VBTYP"
-    "b": "Fixed value b of domain VBTYP"
-    "c": "Fixed value c of domain VBTYP"
-    "d": "Fixed value d of domain VBTYP"
-    "e": "Fixed value e of domain VBTYP"
-    "f": "Fixed value f of domain VBTYP"
-    "g": "Fixed value g of domain VBTYP"
-    "h": "Fixed value h of domain VBTYP"
-    "i": "Fixed value i of domain VBTYP"
-    "j": "Fixed value j of domain VBTYP"
-    "k": "Fixed value k of domain VBTYP"
-    "n": "Fixed value n of domain VBTYP"
-    "o": "Fixed value o of domain VBTYP"
-    "p": "Fixed value p of domain VBTYP"
-    "q": "Fixed value q of domain VBTYP"
-    "r": "Fixed value r of domain VBTYP"
-    "s": "Fixed value s of domain VBTYP"
-    "t": "Fixed value t of domain VBTYP"
-    "u": "Fixed value u of domain VBTYP"
-    "v": "Fixed value v of domain VBTYP"
-    "w": "Fixed value w of domain VBTYP"
-    "x": "Fixed value x of domain VBTYP"
-    "|": "Fixed value | of domain VBTYP"
-    "~": "Fixed value ~ of domain VBTYP"
-    "\u00a7": "Fixed value \u00a7 of domain VBTYP"
+    '#': 'Fixed value # of domain VBTYP'
+    $: Fixed value $ of domain VBTYP
+    '&': Fixed value & of domain VBTYP
+    '*': Fixed value * of domain VBTYP
+    +: Fixed value + of domain VBTYP
+    ',': Fixed value , of domain VBTYP
+    '-': Fixed value - of domain VBTYP
+    .: Fixed value . of domain VBTYP
+    '0': Fixed value 0 of domain VBTYP
+    '1': Fixed value 1 of domain VBTYP
+    '2': Fixed value 2 of domain VBTYP
+    '3': Fixed value 3 of domain VBTYP
+    '4': Fixed value 4 of domain VBTYP
+    '5': Fixed value 5 of domain VBTYP
+    '6': Fixed value 6 of domain VBTYP
+    '7': Fixed value 7 of domain VBTYP
+    '8': Fixed value 8 of domain VBTYP
+    ':': 'Fixed value : of domain VBTYP'
+    A: Fixed value A of domain VBTYP
+    B: Fixed value B of domain VBTYP
+    C: Fixed value C of domain VBTYP
+    D: Fixed value D of domain VBTYP
+    E: Fixed value E of domain VBTYP
+    F: Fixed value F of domain VBTYP
+    G: Fixed value G of domain VBTYP
+    H: Fixed value H of domain VBTYP
+    I: Fixed value I of domain VBTYP
+    J: Fixed value J of domain VBTYP
+    K: Fixed value K of domain VBTYP
+    L: Fixed value L of domain VBTYP
+    M: Fixed value M of domain VBTYP
+    N: Fixed value N of domain VBTYP
+    O: Fixed value O of domain VBTYP
+    P: Fixed value P of domain VBTYP
+    Q: Fixed value Q of domain VBTYP
+    R: Fixed value R of domain VBTYP
+    S: Fixed value S of domain VBTYP
+    T: Fixed value T of domain VBTYP
+    U: Fixed value U of domain VBTYP
+    V: Fixed value V of domain VBTYP
+    W: Fixed value W of domain VBTYP
+    X: Fixed value X of domain VBTYP
+    ^: Fixed value ^ of domain VBTYP
+    a: Fixed value a of domain VBTYP
+    b: Fixed value b of domain VBTYP
+    c: Fixed value c of domain VBTYP
+    d: Fixed value d of domain VBTYP
+    e: Fixed value e of domain VBTYP
+    f: Fixed value f of domain VBTYP
+    g: Fixed value g of domain VBTYP
+    h: Fixed value h of domain VBTYP
+    i: Fixed value i of domain VBTYP
+    j: Fixed value j of domain VBTYP
+    k: Fixed value k of domain VBTYP
+    n: Fixed value n of domain VBTYP
+    o: Fixed value o of domain VBTYP
+    p: Fixed value p of domain VBTYP
+    q: Fixed value q of domain VBTYP
+    r: Fixed value r of domain VBTYP
+    s: Fixed value s of domain VBTYP
+    t: Fixed value t of domain VBTYP
+    u: Fixed value u of domain VBTYP
+    v: Fixed value v of domain VBTYP
+    w: Fixed value w of domain VBTYP
+    x: Fixed value x of domain VBTYP
+    '|': Fixed value | of domain VBTYP
+    '~': Fixed value ~ of domain VBTYP
+    §: Fixed value § of domain VBTYP
   fix_map:
     __other__: 'VBAK.VBTYP ''{invalid_value}'' is not in domain VBTYP. Set it to one of: #, $, &, *, +, ,, -, ., 0, 1, 2,
       3 ....'
@@ -2532,9 +2532,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.GBSTK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.GBSTK is {actual_value}; expected one of: A, B, C.'
@@ -2555,9 +2555,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.ABSTK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.ABSTK is {actual_value}; expected one of: A, B, C.'
@@ -2577,9 +2577,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.LFSTK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.LFSTK is {actual_value}; expected one of: A, B, C.'
@@ -2600,9 +2600,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.LFGSK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.LFGSK is {actual_value}; expected one of: A, B, C.'
@@ -2622,9 +2622,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.FKSTK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.FKSTK is {actual_value}; expected one of: A, B, C.'
@@ -2645,9 +2645,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.FKSAK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.FKSAK is {actual_value}; expected one of: A, B, C.'
@@ -2669,10 +2669,10 @@ rules:
   - C
   - D
   valid_values_with_labels:
-    "A": "Fixed value A of domain CMGST"
-    "B": "Fixed value B of domain CMGST"
-    "C": "Fixed value C of domain CMGST"
-    "D": "Fixed value D of domain CMGST"
+    A: Fixed value A of domain CMGST
+    B: Fixed value B of domain CMGST
+    C: Fixed value C of domain CMGST
+    D: Fixed value D of domain CMGST
   fix_map:
     __other__: 'VBAK.CMGST ''{invalid_value}'' is not in domain CMGST. Set it to one of: A, B, C, D.'
   record_fix_template: 'VBAK.CMGST is {actual_value}; expected one of: A, B, C, D.'
@@ -2693,9 +2693,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.UVALL ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.UVALL is {actual_value}; expected one of: A, B, C.'
@@ -3701,9 +3701,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.GBSTA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.GBSTA is {actual_value}; expected one of: A, B, C.'
@@ -3724,9 +3724,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.ABSTA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.ABSTA is {actual_value}; expected one of: A, B, C.'
@@ -3746,9 +3746,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.LFSTA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.LFSTA is {actual_value}; expected one of: A, B, C.'
@@ -3769,9 +3769,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.LFGSA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.LFGSA is {actual_value}; expected one of: A, B, C.'
@@ -3792,9 +3792,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.FKSTA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.FKSTA is {actual_value}; expected one of: A, B, C.'
@@ -3815,9 +3815,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.FKSAA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.FKSAA is {actual_value}; expected one of: A, B, C.'
@@ -3838,9 +3838,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain STATV"
-    "B": "Fixed value B of domain STATV"
-    "C": "Fixed value C of domain STATV"
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.UVALL ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.UVALL is {actual_value}; expected one of: A, B, C.'
@@ -4404,8 +4404,8 @@ rules:
   - A
   - B
   valid_values_with_labels:
-    "A": "Fixed value A of domain RR_RELTYP"
-    "B": "Fixed value B of domain RR_RELTYP"
+    A: Fixed value A of domain RR_RELTYP
+    B: Fixed value B of domain RR_RELTYP
   fix_map:
     __other__: 'VBKD.RRREL ''{invalid_value}'' is not in domain RR_RELTYP. Set it to one of: A, B.'
   record_fix_template: 'VBKD.RRREL is {actual_value}; expected one of: A, B.'
@@ -4511,9 +4511,9 @@ rules:
   - B
   - C
   valid_values_with_labels:
-    "A": "Fixed value A of domain RR_REVSP"
-    "B": "Fixed value B of domain RR_REVSP"
-    "C": "Fixed value C of domain RR_REVSP"
+    A: Fixed value A of domain RR_REVSP
+    B: Fixed value B of domain RR_REVSP
+    C: Fixed value C of domain RR_REVSP
   fix_map:
     __other__: 'VBKD.REVSP ''{invalid_value}'' is not in domain RR_REVSP. Set it to one of: A, B, C.'
   record_fix_template: 'VBKD.REVSP is {actual_value}; expected one of: A, B, C.'

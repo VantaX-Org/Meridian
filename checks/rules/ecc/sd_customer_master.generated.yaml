@@ -244,9 +244,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.SUBMTI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.SUBMTI is {actual_value}; expected one of: D, H, R.'
@@ -267,9 +267,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.IEQUII ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.IEQUII is {actual_value}; expected one of: D, H, R.'
@@ -290,9 +290,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.EINZLI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.EINZLI is {actual_value}; expected one of: D, H, R.'
@@ -330,9 +330,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.IWERKI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.IWERKI is {actual_value}; expected one of: D, H, R.'
@@ -370,9 +370,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.INGRPI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.INGRPI is {actual_value}; expected one of: D, H, R.'
@@ -394,10 +394,10 @@ rules:
   - FH
   - H
   valid_values_with_labels:
-    "A": "Fixed value A of domain CR_OBJTY"
-    "AA": "Fixed value AA of domain CR_OBJTY"
-    "FH": "Fixed value FH of domain CR_OBJTY"
-    "H": "Fixed value H of domain CR_OBJTY"
+    A: Fixed value A of domain CR_OBJTY
+    AA: Fixed value AA of domain CR_OBJTY
+    FH: Fixed value FH of domain CR_OBJTY
+    H: Fixed value H of domain CR_OBJTY
   fix_map:
     __other__: 'IFLO.PM_OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
   record_fix_template: 'IFLO.PM_OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
@@ -435,9 +435,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.LGWIDI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.LGWIDI is {actual_value}; expected one of: D, H, R.'
@@ -475,9 +475,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.RBNR_I ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.RBNR_I is {actual_value}; expected one of: D, H, R.'
@@ -514,8 +514,8 @@ rules:
   - C
   - D
   valid_values_with_labels:
-    "C": "Fixed value C of domain ILOM_ISTYP"
-    "D": "Fixed value D of domain ILOM_ISTYP"
+    C: Fixed value C of domain ILOM_ISTYP
+    D: Fixed value D of domain ILOM_ISTYP
   fix_map:
     __other__: 'IFLO.ISTYP ''{invalid_value}'' is not in domain ILOM_ISTYP. Set it to one of: C, D.'
   record_fix_template: 'IFLO.ISTYP is {actual_value}; expected one of: C, D.'
@@ -602,8 +602,8 @@ rules:
   - .
   - X
   valid_values_with_labels:
-    ".": "Fixed value . of domain XFLAG"
-    "X": "Logbook Duty must be a value of domain XFLAG: set"
+    .: Fixed value . of domain XFLAG
+    X: 'Logbook Duty must be a value of domain XFLAG: set'
   fix_map:
     __other__: 'IFLO.FLLB_DUTY ''{invalid_value}'' is not in domain XFLAG. Set it to one of: ., X.'
   record_fix_template: 'IFLO.FLLB_DUTY is {actual_value}; expected one of: ., X.'
@@ -623,8 +623,8 @@ rules:
   - .
   - X
   valid_values_with_labels:
-    ".": "Fixed value . of domain XFLAG"
-    "X": "Hide Logbook Display must be a value of domain XFLAG: set"
+    .: Fixed value . of domain XFLAG
+    X: 'Hide Logbook Display must be a value of domain XFLAG: set'
   fix_map:
     __other__: 'IFLO.FLLB_HIDE ''{invalid_value}'' is not in domain XFLAG. Set it to one of: ., X.'
   record_fix_template: 'IFLO.FLLB_HIDE is {actual_value}; expected one of: ., X.'
@@ -662,9 +662,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.ABCKZI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.ABCKZI is {actual_value}; expected one of: D, H, R.'
@@ -685,9 +685,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.EQFNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.EQFNRI is {actual_value}; expected one of: D, H, R.'
@@ -725,9 +725,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.SWERKI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.SWERKI is {actual_value}; expected one of: D, H, R.'
@@ -765,9 +765,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.STORTI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.STORTI is {actual_value}; expected one of: D, H, R.'
@@ -788,9 +788,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.MSGRPI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.MSGRPI is {actual_value}; expected one of: D, H, R.'
@@ -828,9 +828,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.BEBERI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.BEBERI is {actual_value}; expected one of: D, H, R.'
@@ -852,10 +852,10 @@ rules:
   - FH
   - H
   valid_values_with_labels:
-    "A": "Fixed value A of domain CR_OBJTY"
-    "AA": "Fixed value AA of domain CR_OBJTY"
-    "FH": "Fixed value FH of domain CR_OBJTY"
-    "H": "Fixed value H of domain CR_OBJTY"
+    A: Fixed value A of domain CR_OBJTY
+    AA: Fixed value AA of domain CR_OBJTY
+    FH: Fixed value FH of domain CR_OBJTY
+    H: Fixed value H of domain CR_OBJTY
   fix_map:
     __other__: 'IFLO.CR_OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
   record_fix_template: 'IFLO.CR_OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
@@ -893,9 +893,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.PPSIDI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.PPSIDI is {actual_value}; expected one of: D, H, R.'
@@ -933,9 +933,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.GSBERI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.GSBERI is {actual_value}; expected one of: D, H, R.'
@@ -973,9 +973,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.KOKRSI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.KOKRSI is {actual_value}; expected one of: D, H, R.'
@@ -1013,9 +1013,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.KOSTLI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.KOSTLI is {actual_value}; expected one of: D, H, R.'
@@ -1053,9 +1053,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.PROIDI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.PROIDI is {actual_value}; expected one of: D, H, R.'
@@ -1093,9 +1093,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.BUKRSI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.BUKRSI is {actual_value}; expected one of: D, H, R.'
@@ -1133,9 +1133,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.ANLNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.ANLNRI is {actual_value}; expected one of: D, H, R.'
@@ -1173,9 +1173,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.ANLUNI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.ANLUNI is {actual_value}; expected one of: D, H, R.'
@@ -1213,9 +1213,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.DAUFNI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.DAUFNI is {actual_value}; expected one of: D, H, R.'
@@ -1253,9 +1253,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.AUFNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.AUFNRI is {actual_value}; expected one of: D, H, R.'
@@ -1293,9 +1293,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.VKORGI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.VKORGI is {actual_value}; expected one of: D, H, R.'
@@ -1333,9 +1333,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.VTWEGI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.VTWEGI is {actual_value}; expected one of: D, H, R.'
@@ -1372,9 +1372,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.SPARTI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.SPARTI is {actual_value}; expected one of: D, H, R.'
@@ -1411,9 +1411,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.ADRNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.ADRNRI is {actual_value}; expected one of: D, H, R.'
@@ -1438,13 +1438,13 @@ rules:
   - '6'
   - '7'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain ILOM_OWNER"
-    "2": "Fixed value 2 of domain ILOM_OWNER"
-    "3": "Fixed value 3 of domain ILOM_OWNER"
-    "4": "Fixed value 4 of domain ILOM_OWNER"
-    "5": "Fixed value 5 of domain ILOM_OWNER"
-    "6": "Fixed value 6 of domain ILOM_OWNER"
-    "7": "Fixed value 7 of domain ILOM_OWNER"
+    '1': Fixed value 1 of domain ILOM_OWNER
+    '2': Fixed value 2 of domain ILOM_OWNER
+    '3': Fixed value 3 of domain ILOM_OWNER
+    '4': Fixed value 4 of domain ILOM_OWNER
+    '5': Fixed value 5 of domain ILOM_OWNER
+    '6': Fixed value 6 of domain ILOM_OWNER
+    '7': Fixed value 7 of domain ILOM_OWNER
   fix_map:
     __other__: 'IFLO.OWNER ''{invalid_value}'' is not in domain ILOM_OWNER. Set it to one of: 1, 2, 3, 4, 5, 6, 7.'
   record_fix_template: 'IFLO.OWNER is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7.'
@@ -1618,9 +1618,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.IEQUII ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.IEQUII is {actual_value}; expected one of: D, H, R.'
@@ -1641,9 +1641,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.EINZLI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.EINZLI is {actual_value}; expected one of: D, H, R.'
@@ -1681,9 +1681,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.IWERKI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.IWERKI is {actual_value}; expected one of: D, H, R.'
@@ -1721,9 +1721,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.INGRPI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.INGRPI is {actual_value}; expected one of: D, H, R.'
@@ -1745,10 +1745,10 @@ rules:
   - FH
   - H
   valid_values_with_labels:
-    "A": "Fixed value A of domain CR_OBJTY"
-    "AA": "Fixed value AA of domain CR_OBJTY"
-    "FH": "Fixed value FH of domain CR_OBJTY"
-    "H": "Fixed value H of domain CR_OBJTY"
+    A: Fixed value A of domain CR_OBJTY
+    AA: Fixed value AA of domain CR_OBJTY
+    FH: Fixed value FH of domain CR_OBJTY
+    H: Fixed value H of domain CR_OBJTY
   fix_map:
     __other__: 'IRLOT.PM_OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
   record_fix_template: 'IRLOT.PM_OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
@@ -1786,9 +1786,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.LGWIDI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.LGWIDI is {actual_value}; expected one of: D, H, R.'
@@ -1826,9 +1826,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.RBNR_I ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.RBNR_I is {actual_value}; expected one of: D, H, R.'
@@ -1866,9 +1866,9 @@ rules:
   - H
   - R
   valid_values_with_labels:
-    "D": "Fixed value D of domain INHER"
-    "H": "Fixed value H of domain INHER"
-    "R": "Fixed value R of domain INHER"
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.ABCKZI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.ABCKZI is {actual_value}; expected one of: D, H, R.'
@@ -2052,18 +2052,18 @@ rules:
   - '11'
   - '12'
   valid_values_with_labels:
-    "01": "Fixed value 01 of domain ZINRT"
-    "02": "Fixed value 02 of domain ZINRT"
-    "03": "Fixed value 03 of domain ZINRT"
-    "04": "Fixed value 04 of domain ZINRT"
-    "05": "Fixed value 05 of domain ZINRT"
-    "06": "Fixed value 06 of domain ZINRT"
-    "07": "Fixed value 07 of domain ZINRT"
-    "08": "Fixed value 08 of domain ZINRT"
-    "09": "Fixed value 09 of domain ZINRT"
-    "10": "Fixed value 10 of domain ZINRT"
-    "11": "Fixed value 11 of domain ZINRT"
-    "12": "Fixed value 12 of domain ZINRT"
+    '01': Fixed value 01 of domain ZINRT
+    '02': Fixed value 02 of domain ZINRT
+    '03': Fixed value 03 of domain ZINRT
+    '04': Fixed value 04 of domain ZINRT
+    '05': Fixed value 05 of domain ZINRT
+    '06': Fixed value 06 of domain ZINRT
+    '07': Fixed value 07 of domain ZINRT
+    08: Fixed value 08 of domain ZINRT
+    09: Fixed value 09 of domain ZINRT
+    '10': Fixed value 10 of domain ZINRT
+    '11': Fixed value 11 of domain ZINRT
+    '12': Fixed value 12 of domain ZINRT
   fix_map:
     __other__: 'KNB1.ZINRT ''{invalid_value}'' is not in domain ZINRT. Set it to one of: 01, 02, 03, 04, 05, 06, 07, 08, 09,
       10, 11, 12.'
@@ -2186,8 +2186,8 @@ rules:
   - A
   - R
   valid_values_with_labels:
-    "A": "Fixed value A of domain QBEWERTUNG"
-    "R": "Fixed value R of domain QBEWERTUNG"
+    A: Fixed value A of domain QBEWERTUNG
+    R: Fixed value R of domain QBEWERTUNG
   fix_map:
     __other__: 'QDQL.BWLOS ''{invalid_value}'' is not in domain QBEWERTUNG. Set it to one of: A, R.'
   record_fix_template: 'QDQL.BWLOS is {actual_value}; expected one of: A, R.'
@@ -2207,8 +2207,8 @@ rules:
   - A
   - R
   valid_values_with_labels:
-    "A": "Fixed value A of domain QBEWERTUNG"
-    "R": "Fixed value R of domain QBEWERTUNG"
+    A: Fixed value A of domain QBEWERTUNG
+    R: Fixed value R of domain QBEWERTUNG
   fix_map:
     __other__: 'QDQL.BWLOSDYN ''{invalid_value}'' is not in domain QBEWERTUNG. Set it to one of: A, R.'
   record_fix_template: 'QDQL.BWLOSDYN is {actual_value}; expected one of: A, R.'
@@ -2280,9 +2280,9 @@ rules:
   - F
   - R
   valid_values_with_labels:
-    "A": "Fixed value A of domain QEEBEWERTG"
-    "F": "Fixed value F of domain QEEBEWERTG"
-    "R": "Fixed value R of domain QEEBEWERTG"
+    A: Fixed value A of domain QEEBEWERTG
+    F: Fixed value F of domain QEEBEWERTG
+    R: Fixed value R of domain QEEBEWERTG
   fix_map:
     __other__: 'QDQL.DBEWERTG ''{invalid_value}'' is not in domain QEEBEWERTG. Set it to one of: A, F, R.'
   record_fix_template: 'QDQL.DBEWERTG is {actual_value}; expected one of: A, F, R.'
@@ -2303,9 +2303,9 @@ rules:
   - F
   - R
   valid_values_with_labels:
-    "A": "Fixed value A of domain QEEBEWERTG"
-    "F": "Fixed value F of domain QEEBEWERTG"
-    "R": "Fixed value R of domain QEEBEWERTG"
+    A: Fixed value A of domain QEEBEWERTG
+    F: Fixed value F of domain QEEBEWERTG
+    R: Fixed value R of domain QEEBEWERTG
   fix_map:
     __other__: 'QDQL.MBEWERTG ''{invalid_value}'' is not in domain QEEBEWERTG. Set it to one of: A, F, R.'
   record_fix_template: 'QDQL.MBEWERTG is {actual_value}; expected one of: A, F, R.'

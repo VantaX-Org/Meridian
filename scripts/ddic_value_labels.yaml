@@ -1,0 +1,630 @@
+# Curated SAP fixed-value texts for DDIC domain rules, keyed TABLE.FIELD.
+# Read by scripts/generate_ddic_rules.py; edit here, then regenerate the sidecars.
+AFIH.IPHAS:
+  '0': Fixed value 0 of domain PM_PHASE
+  '1': Fixed value 1 of domain PM_PHASE
+  '2': Fixed value 2 of domain PM_PHASE
+  '3': Fixed value 3 of domain PM_PHASE
+  '4': Fixed value 4 of domain PM_PHASE
+  '5': Fixed value 5 of domain PM_PHASE
+  '6': Fixed value 6 of domain PM_PHASE
+AFKO.STLTY:
+  D: Fixed value D of domain STLTY
+  E: Fixed value E of domain STLTY
+  K: Fixed value K of domain STLTY
+  M: Fixed value M of domain STLTY
+  P: Fixed value P of domain STLTY
+  S: Fixed value S of domain STLTY
+  T: Fixed value T of domain STLTY
+ANLA.ANLTP:
+  '0': Fixed value 0 of domain ANLTP
+  '1': Fixed value 1 of domain ANLTP
+  '2': Fixed value 2 of domain ANLTP
+AUFK.AUTYP:
+  '01': Fixed value 01 of domain AUFTYP
+  '02': Fixed value 02 of domain AUFTYP
+  '03': Fixed value 03 of domain AUFTYP
+  '04': Fixed value 04 of domain AUFTYP
+  '05': Fixed value 05 of domain AUFTYP
+  '06': Fixed value 06 of domain AUFTYP
+  '10': Fixed value 10 of domain AUFTYP
+  '20': Fixed value 20 of domain AUFTYP
+  '30': Fixed value 30 of domain AUFTYP
+  '40': Fixed value 40 of domain AUFTYP
+  '50': Fixed value 50 of domain AUFTYP
+  '60': Fixed value 60 of domain AUFTYP
+  '70': Fixed value 70 of domain AUFTYP
+BKPF.BSTAT:
+  A: Clearing document
+  B: Reset clearing document
+  D: Recurring entry document
+  M: Sample document
+  S: Noted item
+  V: Parked document
+  W: Parked document with change of document ID
+  Z: Parked document deleted
+BSEG.KOART:
+  A: Assets
+  D: Customers
+  K: Vendors
+  M: Material
+  S: G/L accounts
+BSEG.SHKZG:
+  H: Credit
+  S: Debit
+CAWN.ATPRZ:
+  '*': Fixed value * of domain ATXFE
+  X: 'Indicator: Tolerance Shown as a Percentage must be a value of domain ATXFE: set'
+COBRB.PERBZ:
+  AUT: Fixed value AUT of domain PERBZ_LD
+  EPA: Fixed value EPA of domain PERBZ_LD
+  GES: Fixed value GES of domain PERBZ_LD
+  JHR: Fixed value JHR of domain PERBZ_LD
+  PER: Fixed value PER of domain PERBZ_LD
+  VOR: Fixed value VOR of domain PERBZ_LD
+EBAN.STATU:
+  A: Fixed value A of domain BANST
+  B: Fixed value B of domain BANST
+  K: Fixed value K of domain BANST
+  L: Fixed value L of domain BANST
+  N: Fixed value N of domain BANST
+  S: Fixed value S of domain BANST
+EKBE.SHKZG:
+  H: Credit
+  S: Debit
+EKPO.BSTYP:
+  A: Fixed value A of domain BSTYP
+  B: Fixed value B of domain BSTYP
+  F: Fixed value F of domain BSTYP
+  I: Fixed value I of domain BSTYP
+  K: Fixed value K of domain BSTYP
+  L: Fixed value L of domain BSTYP
+  Q: Fixed value Q of domain BSTYP
+  W: Fixed value W of domain BSTYP
+EKPO.INSMK:
+  S: Fixed value S of domain INSMK
+  X: 'Stock Type must be a value of domain INSMK: set'
+EKPO.VRTKZ:
+  '1': Fixed value 1 of domain VRTKZ
+  '2': Fixed value 2 of domain VRTKZ
+EORD.AUTET:
+  '1': Fixed value 1 of domain AUTET
+  '2': Fixed value 2 of domain AUTET
+EQUP.BESKZ:
+  E: Fixed value E of domain QBESK
+  F: Fixed value F of domain QBESK
+EQUP.SOBES:
+  '0': Fixed value 0 of domain SOBES
+  '2': Fixed value 2 of domain SOBES
+  '3': Fixed value 3 of domain SOBES
+  '7': Fixed value 7 of domain SOBES
+  '9': Fixed value 9 of domain SOBES
+  E: Fixed value E of domain SOBES
+  P: Fixed value P of domain SOBES
+IFLO.ABCKZI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.ADRNRI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.ANLNRI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.ANLUNI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.AUFNRI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.BEBERI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.BUKRSI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.CR_OBJTY:
+  A: Fixed value A of domain CR_OBJTY
+  AA: Fixed value AA of domain CR_OBJTY
+  FH: Fixed value FH of domain CR_OBJTY
+  H: Fixed value H of domain CR_OBJTY
+IFLO.DAUFNI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.EINZLI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.EQFNRI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.FLLB_DUTY:
+  .: Fixed value . of domain XFLAG
+  X: 'Logbook Duty must be a value of domain XFLAG: set'
+IFLO.FLLB_HIDE:
+  .: Fixed value . of domain XFLAG
+  X: 'Hide Logbook Display must be a value of domain XFLAG: set'
+IFLO.GSBERI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.IEQUII:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.INGRPI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.ISTYP:
+  C: Fixed value C of domain ILOM_ISTYP
+  D: Fixed value D of domain ILOM_ISTYP
+IFLO.IWERKI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.KOKRSI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.KOSTLI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.LGWIDI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.MSGRPI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.OWNER:
+  '1': Fixed value 1 of domain ILOM_OWNER
+  '2': Fixed value 2 of domain ILOM_OWNER
+  '3': Fixed value 3 of domain ILOM_OWNER
+  '4': Fixed value 4 of domain ILOM_OWNER
+  '5': Fixed value 5 of domain ILOM_OWNER
+  '6': Fixed value 6 of domain ILOM_OWNER
+  '7': Fixed value 7 of domain ILOM_OWNER
+IFLO.PM_OBJTY:
+  A: Fixed value A of domain CR_OBJTY
+  AA: Fixed value AA of domain CR_OBJTY
+  FH: Fixed value FH of domain CR_OBJTY
+  H: Fixed value H of domain CR_OBJTY
+IFLO.PPSIDI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.PROIDI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.RBNR_I:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.SPARTI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.STORTI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.SUBMTI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.SWERKI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.VKORGI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IFLO.VTWEGI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IMPTT.LVORM:
+  '1': Fixed value 1 of domain IMRC_DEL2
+  '2': Fixed value 2 of domain IMRC_DEL2
+IRLOT.ABCKZI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IRLOT.EINZLI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IRLOT.IEQUII:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IRLOT.INGRPI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IRLOT.IWERKI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IRLOT.LGWIDI:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+IRLOT.PM_OBJTY:
+  A: Fixed value A of domain CR_OBJTY
+  AA: Fixed value AA of domain CR_OBJTY
+  FH: Fixed value FH of domain CR_OBJTY
+  H: Fixed value H of domain CR_OBJTY
+IRLOT.RBNR_I:
+  D: Fixed value D of domain INHER
+  H: Fixed value H of domain INHER
+  R: Fixed value R of domain INHER
+KNB1.ZINRT:
+  '01': Fixed value 01 of domain ZINRT
+  '02': Fixed value 02 of domain ZINRT
+  '03': Fixed value 03 of domain ZINRT
+  '04': Fixed value 04 of domain ZINRT
+  '05': Fixed value 05 of domain ZINRT
+  '06': Fixed value 06 of domain ZINRT
+  '07': Fixed value 07 of domain ZINRT
+  08: Fixed value 08 of domain ZINRT
+  09: Fixed value 09 of domain ZINRT
+  '10': Fixed value 10 of domain ZINRT
+  '11': Fixed value 11 of domain ZINRT
+  '12': Fixed value 12 of domain ZINRT
+KONA.ABEIN:
+  A: Fixed value A of domain ABEIN
+  B: Fixed value B of domain ABEIN
+  D: Fixed value D of domain ABEIN
+  E: Fixed value E of domain ABEIN
+  F: Fixed value F of domain ABEIN
+  G: Fixed value G of domain ABEIN
+KONA.BOSTA:
+  A: Fixed value A of domain BOSTA
+  B: Fixed value B of domain BOSTA
+  C: Fixed value C of domain BOSTA
+  D: Fixed value D of domain BOSTA
+KONP.KZBZG:
+  B: Fixed value B of domain KZBZG
+  C: Fixed value C of domain KZBZG
+  D: Fixed value D of domain KZBZG
+  E: Fixed value E of domain KZBZG
+  F: Fixed value F of domain KZBZG
+  G: Fixed value G of domain KZBZG
+  L: Fixed value L of domain KZBZG
+  M: Fixed value M of domain KZBZG
+  N: Fixed value N of domain KZBZG
+  O: Fixed value O of domain KZBZG
+  P: Fixed value P of domain KZBZG
+  R: Fixed value R of domain KZBZG
+  S: Fixed value S of domain KZBZG
+  T: Fixed value T of domain KZBZG
+  X: Fixed value X of domain KZBZG
+MARC.PREFE:
+  A: Fixed value A of domain PREFE
+  B: Fixed value B of domain PREFE
+  C: Fixed value C of domain PREFE
+  D: Fixed value D of domain PREFE
+  E: Fixed value E of domain PREFE
+  F: Fixed value F of domain PREFE
+MKAL.PRFG_F:
+  '1': Fixed value 1 of domain PRFG
+  '2': Fixed value 2 of domain PRFG
+  '3': Fixed value 3 of domain PRFG
+MKAL.PRFG_G:
+  '1': Fixed value 1 of domain PRFG
+  '2': Fixed value 2 of domain PRFG
+  '3': Fixed value 3 of domain PRFG
+MKAL.PRFG_R:
+  '1': Fixed value 1 of domain PRFG
+  '2': Fixed value 2 of domain PRFG
+  '3': Fixed value 3 of domain PRFG
+MKAL.PRFG_S:
+  '1': Fixed value 1 of domain PRFG
+  '2': Fixed value 2 of domain PRFG
+  '3': Fixed value 3 of domain PRFG
+NAST.NACHA:
+  '1': Fixed value 1 of domain NA_NACHA
+  '2': Fixed value 2 of domain NA_NACHA
+  '4': Fixed value 4 of domain NA_NACHA
+  '5': Fixed value 5 of domain NA_NACHA
+  '6': Fixed value 6 of domain NA_NACHA
+  '7': Fixed value 7 of domain NA_NACHA
+  '8': Fixed value 8 of domain NA_NACHA
+  '9': Fixed value 9 of domain NA_NACHA
+  A: Fixed value A of domain NA_NACHA
+  T: Fixed value T of domain NA_NACHA
+NAST.VSTAT:
+  '0': Fixed value 0 of domain NA_VSTAT
+  '1': Fixed value 1 of domain NA_VSTAT
+  '2': Fixed value 2 of domain NA_VSTAT
+PA0002.GESCH:
+  '1': Male
+  '2': Female
+PLKO.STLTY:
+  D: Fixed value D of domain STLTY
+  E: Fixed value E of domain STLTY
+  K: Fixed value K of domain STLTY
+  M: Fixed value M of domain STLTY
+  P: Fixed value P of domain STLTY
+  S: Fixed value S of domain STLTY
+  T: Fixed value T of domain STLTY
+PLKOD.ARBTY:
+  A: Fixed value A of domain CR_OBJTY
+  AA: Fixed value AA of domain CR_OBJTY
+  FH: Fixed value FH of domain CR_OBJTY
+  H: Fixed value H of domain CR_OBJTY
+PLKOD.CHRULE:
+  '1': Fixed value 1 of domain R_CHRULE
+  '2': Fixed value 2 of domain R_CHRULE
+  '3': Fixed value 3 of domain R_CHRULE
+PLKOD.FLG_CAPO:
+  '1': Fixed value 1 of domain FLG_CAPO
+  '2': Fixed value 2 of domain FLG_CAPO
+  '3': Fixed value 3 of domain FLG_CAPO
+  '9': Fixed value 9 of domain FLG_CAPO
+PLKOD.PPKZTLZU:
+  '0': Fixed value 0 of domain QPPKZTLZU
+  '1': Fixed value 1 of domain QPPKZTLZU
+  '2': Fixed value 2 of domain QPPKZTLZU
+  '3': Fixed value 3 of domain QPPKZTLZU
+  '4': Fixed value 4 of domain QPPKZTLZU
+PLKOD.PRTYP:
+  '0': Fixed value 0 of domain C2_PRTYP
+  '1': Fixed value 1 of domain C2_PRTYP
+  '2': Fixed value 2 of domain C2_PRTYP
+PLKOD.STLTY:
+  D: Fixed value D of domain STLTY
+  E: Fixed value E of domain STLTY
+  K: Fixed value K of domain STLTY
+  M: Fixed value M of domain STLTY
+  P: Fixed value P of domain STLTY
+  S: Fixed value S of domain STLTY
+  T: Fixed value T of domain STLTY
+PLMZ.STLTY:
+  D: Fixed value D of domain STLTY
+  E: Fixed value E of domain STLTY
+  K: Fixed value K of domain STLTY
+  M: Fixed value M of domain STLTY
+  P: Fixed value P of domain STLTY
+  S: Fixed value S of domain STLTY
+  T: Fixed value T of domain STLTY
+QDQL.BWLOS:
+  A: Fixed value A of domain QBEWERTUNG
+  R: Fixed value R of domain QBEWERTUNG
+QDQL.BWLOSDYN:
+  A: Fixed value A of domain QBEWERTUNG
+  R: Fixed value R of domain QBEWERTUNG
+QDQL.DBEWERTG:
+  A: Fixed value A of domain QEEBEWERTG
+  F: Fixed value F of domain QEEBEWERTG
+  R: Fixed value R of domain QEEBEWERTG
+QDQL.MBEWERTG:
+  A: Fixed value A of domain QEEBEWERTG
+  F: Fixed value F of domain QEEBEWERTG
+  R: Fixed value R of domain QEEBEWERTG
+RBKP.RBSTAT:
+  '1': Fixed value 1 of domain RBSTAT
+  '2': Fixed value 2 of domain RBSTAT
+  '3': Fixed value 3 of domain RBSTAT
+  '4': Fixed value 4 of domain RBSTAT
+  '5': Fixed value 5 of domain RBSTAT
+RBKP.XRECH:
+  .: Fixed value . of domain XRADI
+  X: 'Indicator: post invoice must be a value of domain XRADI: set'
+STPO.ALPST:
+  '1': Fixed value 1 of domain CS_ALPST
+  '2': Fixed value 2 of domain CS_ALPST
+USR02.CODV1:
+  A: Fixed value A of domain XUCODEVERS
+  B: Fixed value B of domain XUCODEVERS
+  C: Fixed value C of domain XUCODEVERS
+  D: Fixed value D of domain XUCODEVERS
+  E: Fixed value E of domain XUCODEVERS
+  X: Fixed value X of domain XUCODEVERS
+USR02.CODV2:
+  A: Fixed value A of domain XUCODEVERS
+  B: Fixed value B of domain XUCODEVERS
+  C: Fixed value C of domain XUCODEVERS
+  D: Fixed value D of domain XUCODEVERS
+  E: Fixed value E of domain XUCODEVERS
+  X: Fixed value X of domain XUCODEVERS
+USR02.CODV3:
+  A: Fixed value A of domain XUCODEVERS
+  B: Fixed value B of domain XUCODEVERS
+  C: Fixed value C of domain XUCODEVERS
+  D: Fixed value D of domain XUCODEVERS
+  E: Fixed value E of domain XUCODEVERS
+  X: Fixed value X of domain XUCODEVERS
+USR02.CODV4:
+  A: Fixed value A of domain XUCODEVERS
+  B: Fixed value B of domain XUCODEVERS
+  C: Fixed value C of domain XUCODEVERS
+  D: Fixed value D of domain XUCODEVERS
+  E: Fixed value E of domain XUCODEVERS
+  X: Fixed value X of domain XUCODEVERS
+USR02.CODV5:
+  A: Fixed value A of domain XUCODEVERS
+  B: Fixed value B of domain XUCODEVERS
+  C: Fixed value C of domain XUCODEVERS
+  D: Fixed value D of domain XUCODEVERS
+  E: Fixed value E of domain XUCODEVERS
+  X: Fixed value X of domain XUCODEVERS
+USR02.CODVN:
+  A: Fixed value A of domain XUCODEVER2
+  B: Fixed value B of domain XUCODEVER2
+  C: Fixed value C of domain XUCODEVER2
+  D: Fixed value D of domain XUCODEVER2
+  E: Fixed value E of domain XUCODEVER2
+  F: Fixed value F of domain XUCODEVER2
+  G: Fixed value G of domain XUCODEVER2
+  H: Fixed value H of domain XUCODEVER2
+  I: Fixed value I of domain XUCODEVER2
+  X: Fixed value X of domain XUCODEVER2
+USR02.PWDHISTORY:
+  '0': Fixed value 0 of domain IBOOLEAN
+  '1': Fixed value 1 of domain IBOOLEAN
+USR02.RESERVED:
+  '0': Fixed value 0 of domain XUCUACNTL
+  '11': Fixed value 11 of domain XUCUACNTL
+USR02.UFLAG:
+  '0': Fixed value 0 of domain XUUFLAG
+  '128': Fixed value 128 of domain XUUFLAG
+  '32': Fixed value 32 of domain XUUFLAG
+  '64': Fixed value 64 of domain XUUFLAG
+USR02.USTYP:
+  A: Fixed value A of domain XUUSTYP
+  B: Fixed value B of domain XUUSTYP
+  C: Fixed value C of domain XUUSTYP
+  L: Fixed value L of domain XUUSTYP
+  S: Fixed value S of domain XUUSTYP
+VBAK.ABSTK:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAK.CMGST:
+  A: Fixed value A of domain CMGST
+  B: Fixed value B of domain CMGST
+  C: Fixed value C of domain CMGST
+  D: Fixed value D of domain CMGST
+VBAK.FKSAK:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAK.FKSTK:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAK.GBSTK:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAK.LFGSK:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAK.LFSTK:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAK.UVALL:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAK.VBTYP:
+  '#': 'Fixed value # of domain VBTYP'
+  $: Fixed value $ of domain VBTYP
+  '&': Fixed value & of domain VBTYP
+  '*': Fixed value * of domain VBTYP
+  +: Fixed value + of domain VBTYP
+  ',': Fixed value , of domain VBTYP
+  '-': Fixed value - of domain VBTYP
+  .: Fixed value . of domain VBTYP
+  '0': Fixed value 0 of domain VBTYP
+  '1': Fixed value 1 of domain VBTYP
+  '2': Fixed value 2 of domain VBTYP
+  '3': Fixed value 3 of domain VBTYP
+  '4': Fixed value 4 of domain VBTYP
+  '5': Fixed value 5 of domain VBTYP
+  '6': Fixed value 6 of domain VBTYP
+  '7': Fixed value 7 of domain VBTYP
+  '8': Fixed value 8 of domain VBTYP
+  ':': 'Fixed value : of domain VBTYP'
+  A: Fixed value A of domain VBTYP
+  B: Fixed value B of domain VBTYP
+  C: Fixed value C of domain VBTYP
+  D: Fixed value D of domain VBTYP
+  E: Fixed value E of domain VBTYP
+  F: Fixed value F of domain VBTYP
+  G: Fixed value G of domain VBTYP
+  H: Fixed value H of domain VBTYP
+  I: Fixed value I of domain VBTYP
+  J: Fixed value J of domain VBTYP
+  K: Fixed value K of domain VBTYP
+  L: Fixed value L of domain VBTYP
+  M: Fixed value M of domain VBTYP
+  N: Fixed value N of domain VBTYP
+  O: Fixed value O of domain VBTYP
+  P: Fixed value P of domain VBTYP
+  Q: Fixed value Q of domain VBTYP
+  R: Fixed value R of domain VBTYP
+  S: Fixed value S of domain VBTYP
+  T: Fixed value T of domain VBTYP
+  U: Fixed value U of domain VBTYP
+  V: Fixed value V of domain VBTYP
+  W: Fixed value W of domain VBTYP
+  X: Fixed value X of domain VBTYP
+  ^: Fixed value ^ of domain VBTYP
+  a: Fixed value a of domain VBTYP
+  b: Fixed value b of domain VBTYP
+  c: Fixed value c of domain VBTYP
+  d: Fixed value d of domain VBTYP
+  e: Fixed value e of domain VBTYP
+  f: Fixed value f of domain VBTYP
+  g: Fixed value g of domain VBTYP
+  h: Fixed value h of domain VBTYP
+  i: Fixed value i of domain VBTYP
+  j: Fixed value j of domain VBTYP
+  k: Fixed value k of domain VBTYP
+  n: Fixed value n of domain VBTYP
+  o: Fixed value o of domain VBTYP
+  p: Fixed value p of domain VBTYP
+  q: Fixed value q of domain VBTYP
+  r: Fixed value r of domain VBTYP
+  s: Fixed value s of domain VBTYP
+  t: Fixed value t of domain VBTYP
+  u: Fixed value u of domain VBTYP
+  v: Fixed value v of domain VBTYP
+  w: Fixed value w of domain VBTYP
+  x: Fixed value x of domain VBTYP
+  '|': Fixed value | of domain VBTYP
+  '~': Fixed value ~ of domain VBTYP
+  §: Fixed value § of domain VBTYP
+VBAP.ABSTA:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAP.FKSAA:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAP.FKSTA:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAP.GBSTA:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAP.LFGSA:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAP.LFSTA:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBAP.UVALL:
+  A: Fixed value A of domain STATV
+  B: Fixed value B of domain STATV
+  C: Fixed value C of domain STATV
+VBKD.REVSP:
+  A: Fixed value A of domain RR_REVSP
+  B: Fixed value B of domain RR_REVSP
+  C: Fixed value C of domain RR_REVSP
+VBKD.RRREL:
+  A: Fixed value A of domain RR_RELTYP
+  B: Fixed value B of domain RR_RELTYP

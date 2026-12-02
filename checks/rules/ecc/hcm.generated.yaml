@@ -376,8 +376,8 @@ rules:
   - '1'
   - '2'
   valid_values_with_labels:
-    "1": "Male"
-    "2": "Female"
+    '1': Male
+    '2': Female
   fix_map:
     __other__: 'PA0002.GESCH ''{invalid_value}'' is not in domain GESCH. Set it to one of: 1, 2.'
   record_fix_template: 'PA0002.GESCH is {actual_value}; expected one of: 1, 2.'
@@ -1504,11 +1504,11 @@ rules:
   - L
   - S
   valid_values_with_labels:
-    "A": "Fixed value A of domain XUUSTYP"
-    "B": "Fixed value B of domain XUUSTYP"
-    "C": "Fixed value C of domain XUUSTYP"
-    "L": "Fixed value L of domain XUUSTYP"
-    "S": "Fixed value S of domain XUUSTYP"
+    A: Fixed value A of domain XUUSTYP
+    B: Fixed value B of domain XUUSTYP
+    C: Fixed value C of domain XUUSTYP
+    L: Fixed value L of domain XUUSTYP
+    S: Fixed value S of domain XUUSTYP
   fix_map:
     __other__: 'USR02.USTYP ''{invalid_value}'' is not in domain XUUSTYP. Set it to one of: A, B, C, L, S.'
   record_fix_template: 'USR02.USTYP is {actual_value}; expected one of: A, B, C, L, S.'
@@ -1546,10 +1546,10 @@ rules:
   - '32'
   - '64'
   valid_values_with_labels:
-    "0": "Fixed value 0 of domain XUUFLAG"
-    "128": "Fixed value 128 of domain XUUFLAG"
-    "32": "Fixed value 32 of domain XUUFLAG"
-    "64": "Fixed value 64 of domain XUUFLAG"
+    '0': Fixed value 0 of domain XUUFLAG
+    '128': Fixed value 128 of domain XUUFLAG
+    '32': Fixed value 32 of domain XUUFLAG
+    '64': Fixed value 64 of domain XUUFLAG
   fix_map:
     __other__: 'USR02.UFLAG ''{invalid_value}'' is not in domain XUUFLAG. Set it to one of: 0, 128, 32, 64.'
   record_fix_template: 'USR02.UFLAG is {actual_value}; expected one of: 0, 128, 32, 64.'
@@ -1574,12 +1574,12 @@ rules:
   - E
   - X
   valid_values_with_labels:
-    "A": "Fixed value A of domain XUCODEVERS"
-    "B": "Fixed value B of domain XUCODEVERS"
-    "C": "Fixed value C of domain XUCODEVERS"
-    "D": "Fixed value D of domain XUCODEVERS"
-    "E": "Fixed value E of domain XUCODEVERS"
-    "X": "Fixed value X of domain XUCODEVERS"
+    A: Fixed value A of domain XUCODEVERS
+    B: Fixed value B of domain XUCODEVERS
+    C: Fixed value C of domain XUCODEVERS
+    D: Fixed value D of domain XUCODEVERS
+    E: Fixed value E of domain XUCODEVERS
+    X: Fixed value X of domain XUCODEVERS
   fix_map:
     __other__: 'USR02.CODV1 ''{invalid_value}'' is not in domain XUCODEVERS. Set it to one of: A, B, C, D, E, X.'
   record_fix_template: 'USR02.CODV1 is {actual_value}; expected one of: A, B, C, D, E, X.'
@@ -1604,12 +1604,12 @@ rules:
   - E
   - X
   valid_values_with_labels:
-    "A": "Fixed value A of domain XUCODEVERS"
-    "B": "Fixed value B of domain XUCODEVERS"
-    "C": "Fixed value C of domain XUCODEVERS"
-    "D": "Fixed value D of domain XUCODEVERS"
-    "E": "Fixed value E of domain XUCODEVERS"
-    "X": "Fixed value X of domain XUCODEVERS"
+    A: Fixed value A of domain XUCODEVERS
+    B: Fixed value B of domain XUCODEVERS
+    C: Fixed value C of domain XUCODEVERS
+    D: Fixed value D of domain XUCODEVERS
+    E: Fixed value E of domain XUCODEVERS
+    X: Fixed value X of domain XUCODEVERS
   fix_map:
     __other__: 'USR02.CODV2 ''{invalid_value}'' is not in domain XUCODEVERS. Set it to one of: A, B, C, D, E, X.'
   record_fix_template: 'USR02.CODV2 is {actual_value}; expected one of: A, B, C, D, E, X.'
@@ -1634,12 +1634,12 @@ rules:
   - E
   - X
   valid_values_with_labels:
-    "A": "Fixed value A of domain XUCODEVERS"
-    "B": "Fixed value B of domain XUCODEVERS"
-    "C": "Fixed value C of domain XUCODEVERS"
-    "D": "Fixed value D of domain XUCODEVERS"
-    "E": "Fixed value E of domain XUCODEVERS"
-    "X": "Fixed value X of domain XUCODEVERS"
+    A: Fixed value A of domain XUCODEVERS
+    B: Fixed value B of domain XUCODEVERS
+    C: Fixed value C of domain XUCODEVERS
+    D: Fixed value D of domain XUCODEVERS
+    E: Fixed value E of domain XUCODEVERS
+    X: Fixed value X of domain XUCODEVERS
   fix_map:
     __other__: 'USR02.CODV3 ''{invalid_value}'' is not in domain XUCODEVERS. Set it to one of: A, B, C, D, E, X.'
   record_fix_template: 'USR02.CODV3 is {actual_value}; expected one of: A, B, C, D, E, X.'
@@ -1664,12 +1664,12 @@ rules:
   - E
   - X
   valid_values_with_labels:
-    "A": "Fixed value A of domain XUCODEVERS"
-    "B": "Fixed value B of domain XUCODEVERS"
-    "C": "Fixed value C of domain XUCODEVERS"
-    "D": "Fixed value D of domain XUCODEVERS"
-    "E": "Fixed value E of domain XUCODEVERS"
-    "X": "Fixed value X of domain XUCODEVERS"
+    A: Fixed value A of domain XUCODEVERS
+    B: Fixed value B of domain XUCODEVERS
+    C: Fixed value C of domain XUCODEVERS
+    D: Fixed value D of domain XUCODEVERS
+    E: Fixed value E of domain XUCODEVERS
+    X: Fixed value X of domain XUCODEVERS
   fix_map:
     __other__: 'USR02.CODV4 ''{invalid_value}'' is not in domain XUCODEVERS. Set it to one of: A, B, C, D, E, X.'
   record_fix_template: 'USR02.CODV4 is {actual_value}; expected one of: A, B, C, D, E, X.'
@@ -1694,12 +1694,12 @@ rules:
   - E
   - X
   valid_values_with_labels:
-    "A": "Fixed value A of domain XUCODEVERS"
-    "B": "Fixed value B of domain XUCODEVERS"
-    "C": "Fixed value C of domain XUCODEVERS"
-    "D": "Fixed value D of domain XUCODEVERS"
-    "E": "Fixed value E of domain XUCODEVERS"
-    "X": "Fixed value X of domain XUCODEVERS"
+    A: Fixed value A of domain XUCODEVERS
+    B: Fixed value B of domain XUCODEVERS
+    C: Fixed value C of domain XUCODEVERS
+    D: Fixed value D of domain XUCODEVERS
+    E: Fixed value E of domain XUCODEVERS
+    X: Fixed value X of domain XUCODEVERS
   fix_map:
     __other__: 'USR02.CODV5 ''{invalid_value}'' is not in domain XUCODEVERS. Set it to one of: A, B, C, D, E, X.'
   record_fix_template: 'USR02.CODV5 is {actual_value}; expected one of: A, B, C, D, E, X.'
@@ -1728,16 +1728,16 @@ rules:
   - I
   - X
   valid_values_with_labels:
-    "A": "Fixed value A of domain XUCODEVER2"
-    "B": "Fixed value B of domain XUCODEVER2"
-    "C": "Fixed value C of domain XUCODEVER2"
-    "D": "Fixed value D of domain XUCODEVER2"
-    "E": "Fixed value E of domain XUCODEVER2"
-    "F": "Fixed value F of domain XUCODEVER2"
-    "G": "Fixed value G of domain XUCODEVER2"
-    "H": "Fixed value H of domain XUCODEVER2"
-    "I": "Fixed value I of domain XUCODEVER2"
-    "X": "Fixed value X of domain XUCODEVER2"
+    A: Fixed value A of domain XUCODEVER2
+    B: Fixed value B of domain XUCODEVER2
+    C: Fixed value C of domain XUCODEVER2
+    D: Fixed value D of domain XUCODEVER2
+    E: Fixed value E of domain XUCODEVER2
+    F: Fixed value F of domain XUCODEVER2
+    G: Fixed value G of domain XUCODEVER2
+    H: Fixed value H of domain XUCODEVER2
+    I: Fixed value I of domain XUCODEVER2
+    X: Fixed value X of domain XUCODEVER2
   fix_map:
     __other__: 'USR02.CODVN ''{invalid_value}'' is not in domain XUCODEVER2. Set it to one of: A, B, C, D, E, F, G, H, I,
       X.'
@@ -1775,8 +1775,8 @@ rules:
   - '0'
   - '11'
   valid_values_with_labels:
-    "0": "Fixed value 0 of domain XUCUACNTL"
-    "11": "Fixed value 11 of domain XUCUACNTL"
+    '0': Fixed value 0 of domain XUCUACNTL
+    '11': Fixed value 11 of domain XUCUACNTL
   fix_map:
     __other__: 'USR02.RESERVED ''{invalid_value}'' is not in domain XUCUACNTL. Set it to one of: 0, 11.'
   record_fix_template: 'USR02.RESERVED is {actual_value}; expected one of: 0, 11.'
@@ -1796,8 +1796,8 @@ rules:
   - '0'
   - '1'
   valid_values_with_labels:
-    "0": "Fixed value 0 of domain IBOOLEAN"
-    "1": "Fixed value 1 of domain IBOOLEAN"
+    '0': Fixed value 0 of domain IBOOLEAN
+    '1': Fixed value 1 of domain IBOOLEAN
   fix_map:
     __other__: 'USR02.PWDHISTORY ''{invalid_value}'' is not in domain IBOOLEAN. Set it to one of: 0, 1.'
   record_fix_template: 'USR02.PWDHISTORY is {actual_value}; expected one of: 0, 1.'

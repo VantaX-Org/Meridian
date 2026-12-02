@@ -263,13 +263,13 @@ rules:
   - S
   - T
   valid_values_with_labels:
-    "D": "Fixed value D of domain STLTY"
-    "E": "Fixed value E of domain STLTY"
-    "K": "Fixed value K of domain STLTY"
-    "M": "Fixed value M of domain STLTY"
-    "P": "Fixed value P of domain STLTY"
-    "S": "Fixed value S of domain STLTY"
-    "T": "Fixed value T of domain STLTY"
+    D: Fixed value D of domain STLTY
+    E: Fixed value E of domain STLTY
+    K: Fixed value K of domain STLTY
+    M: Fixed value M of domain STLTY
+    P: Fixed value P of domain STLTY
+    S: Fixed value S of domain STLTY
+    T: Fixed value T of domain STLTY
   fix_map:
     __other__: 'PLKO.STLTY ''{invalid_value}'' is not in domain STLTY. Set it to one of: D, E, K, M, P, S, T.'
   record_fix_template: 'PLKO.STLTY is {actual_value}; expected one of: D, E, K, M, P, S, T.'
@@ -458,8 +458,8 @@ rules:
   - '1'
   - '2'
   valid_values_with_labels:
-    "1": "Fixed value 1 of domain CS_ALPST"
-    "2": "Fixed value 2 of domain CS_ALPST"
+    '1': Fixed value 1 of domain CS_ALPST
+    '2': Fixed value 2 of domain CS_ALPST
   fix_map:
     __other__: 'STPO.ALPST ''{invalid_value}'' is not in domain CS_ALPST. Set it to one of: 1, 2.'
   record_fix_template: 'STPO.ALPST is {actual_value}; expected one of: 1, 2.'
