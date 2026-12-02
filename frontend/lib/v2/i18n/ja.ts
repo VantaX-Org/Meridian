@@ -16229,4 +16229,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "On the ruler, 50 to 100": "スケール上、50から100",
   "{n} people with work, {late} items overdue, {w} approvals waiting": "担当のある {n} 人、期限超過 {late} 件、承認待ち {w} 件",
   "Sign-in accounts": "サインインアカウント",
+  "The drafted fixes leave the {cap} gate in place, so the shown score stays at {n}.": "作成済みの修正では {cap} のゲートが残るため、表示スコアは {n} のままです。",
+  "The measured score moves from {a} to {b}, but the shown score stays at {n}.": "測定スコアは {a} から {b} に変わりますが、表示スコアは {n} のままです。",
+  "The drafted fixes do not change the shown score of {n}.": "作成済みの修正では表示スコア {n} は変わりません。",
+  "No fixes drafted": "下書きの修正はありません",
 };

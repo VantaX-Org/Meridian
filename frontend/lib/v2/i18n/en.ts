@@ -16228,6 +16228,10 @@ export const en = {
   "On the ruler, 50 to 100": "On the ruler, 50 to 100",
   "{n} people with work, {late} items overdue, {w} approvals waiting": "{n} people with work, {late} items overdue, {w} approvals waiting",
   "Sign-in accounts": "Sign-in accounts",
+  "The drafted fixes leave the {cap} gate in place, so the shown score stays at {n}.": "The drafted fixes leave the {cap} gate in place, so the shown score stays at {n}.",
+  "The measured score moves from {a} to {b}, but the shown score stays at {n}.": "The measured score moves from {a} to {b}, but the shown score stays at {n}.",
+  "The drafted fixes do not change the shown score of {n}.": "The drafted fixes do not change the shown score of {n}.",
+  "No fixes drafted": "No fixes drafted",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

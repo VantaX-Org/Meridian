@@ -27,6 +27,7 @@
 .mx-root .mx-fixstrip-k { color: var(--mx-ink-2); font-size: var(--mx-fs-micro); }
 .mx-root .mx-fixstrip-nums b { font-size: 2.25rem; font-weight: var(--mx-w-label); line-height: 1.05; }
 .mx-root .mx-fixstrip-proj { color: var(--mx-violet-ink); }
+.mx-root .mx-fixstrip-none { font-size: var(--mx-fs-small); line-height: 2.4rem; }
 .mx-root .mx-fixstrip-ruler { display: grid; gap: var(--mx-s1); min-width: 0; }
 .mx-root .mx-fixstrip-legend { display: flex; gap: var(--mx-s4); margin: 0; padding: 0; list-style: none; font-size: var(--mx-fs-micro); color: var(--mx-ink-2); }
 .mx-root .mx-fixstrip-legend li { display: inline-flex; align-items: center; gap: var(--mx-s1); }

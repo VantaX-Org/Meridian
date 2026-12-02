@@ -16229,4 +16229,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "On the ruler, 50 to 100": "Auf der Skala, 50 bis 100",
   "{n} people with work, {late} items overdue, {w} approvals waiting": "{n} Personen mit Aufgaben, {late} überfällige Positionen, {w} offene Freigaben",
   "Sign-in accounts": "Anmeldekonten",
+  "The drafted fixes leave the {cap} gate in place, so the shown score stays at {n}.": "Die entworfenen Korrekturen lassen die {cap}-Schwelle bestehen, daher bleibt der angezeigte Score bei {n}.",
+  "The measured score moves from {a} to {b}, but the shown score stays at {n}.": "Der gemessene Score steigt von {a} auf {b}, der angezeigte Score bleibt aber bei {n}.",
+  "The drafted fixes do not change the shown score of {n}.": "Die entworfenen Korrekturen ändern den angezeigten Score von {n} nicht.",
+  "No fixes drafted": "Keine Korrekturen entworfen",
 };
