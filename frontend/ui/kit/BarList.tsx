@@ -21,12 +21,11 @@ export function BarList({ items, label, max, onSelect, selected }: { items: BarI
 /** A waterfall on the bar list: each step's bar starts where the previous one ended, so the steps add up to the total row. */
 export function Waterfall({ items, label, total }: { items: BarItem[]; label: string; total?: { label: string; display: string } }) {
   const sum = items.reduce((a, i) => a + Math.abs(i.value), 0) || 1;
-  let run = 0;
+  const starts = items.map((_, n) => items.slice(0, n).reduce((a, i) => a + Math.abs(i.value), 0));
   return (
     <ul className="mx-barlist" data-kind="waterfall" aria-label={label}>
-      {items.map((i) => {
-        const from = run;
-        run += Math.abs(i.value);
+      {items.map((i, n) => {
+        const from = starts[n];
         return (
           <li key={i.id} title={i.title ?? `${i.label}: ${i.display ?? i.value}`}>
             <span className="mx-barlist-l">{i.label}</span>
