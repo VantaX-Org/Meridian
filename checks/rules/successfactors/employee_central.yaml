@@ -19976,3 +19976,44 @@ rules:
       and shorten the value to 256 characters.
   record_fix_template: 'Job classification {FOJOBCODE.EXTERNAL_CODE}: fulltime employee contains control characters or exceeds
     256 characters.'
+- id: EC1281
+  field: EMPJOBHIST.STATUS
+  check_class: cross_field_check
+  fail_when: '(`EMPJOBHIST.START_DATE` == `EMPEMPLOYMENT.START_DATE`) & `EMPJOBHIST.STATUS`.notna() & ~`EMPJOBHIST.STATUS`.isin([''A'',
+    ''U'', ''P'', ''S''])'
+  severity: critical
+  dimension: consistency
+  message: Job record on the hire date does not carry an active employee status
+  why_it_matters: The job record that starts on the employment start date is the hire. A hire record with an inactive,
+    terminated or retired status means the history was loaded out of order or the hire row was overwritten by a later
+    event, so every record after it inherits the wrong status.
+  rule_authority: sap_hard_constraint
+  sap_impact: The employee is treated as inactive from the first day; payroll and time do not run, and headcount and
+    turnover reports count a termination instead of a hire.
+  fix_map:
+    __other__: Correct the employee status on the hire record in the job history, or re-date the hire if the record
+      belongs to a later event.
+  record_fix_template: 'Employee {EMPJOBHIST.USERID}: job record on the hire date {EMPJOBHIST.START_DATE} has status
+    {EMPJOBHIST.STATUS}.'
+- id: EC1282
+  field: EMPEMPLOYMENT.USERID
+  check_class: exists_check
+  target_table: EMPJOBHIST
+  target_fields:
+  - USERID
+  applies_when:
+    EMPEMPLOYMENT.STATUS:
+    - T
+    - R
+  severity: high
+  dimension: completeness
+  message: Terminated or retired employment has no job history row
+  why_it_matters: A termination or retirement is itself a job information record. An ended employment with no job
+    history was loaded without its records or had them deleted, so the termination cannot be traced.
+  rule_authority: sap_hard_constraint
+  sap_impact: Turnover reporting, final payroll and rehire checks cannot find the termination; replication to SAP HCM
+    or S/4 has no record to carry the leaving date.
+  fix_map:
+    __other__: Reload the job history for the employee, including the termination record, or correct the employment
+      status.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: status {EMPEMPLOYMENT.STATUS} but no job history row exists.'
