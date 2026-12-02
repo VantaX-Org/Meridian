@@ -75,10 +75,10 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
       <h3 className="mx-card-t">{t("Feedback")}</h3>
       {feedback ? (
         <dl className="mx-tiles">
-          <StatTile label={t("Flagged by people")} value={feedback.flagged} />
-          <StatTile label={t("Called false positive")} value={feedback.false_positive} />
-          <StatTile label={t("Confirmed real")} value={feedback.real} />
-          <StatTile label={t("False positive rate")} value={pct(feedback.false_positive_rate)} />
+          <StatTile label={t("Flagged by people")} value={feedback.flagged} note={t("Failures people have reviewed")} />
+          <StatTile label={t("Called false positive")} value={feedback.false_positive} note={t("of {n} flagged", { n: String(feedback.flagged) })} />
+          <StatTile label={t("Confirmed real")} value={feedback.real} note={t("of {n} flagged", { n: String(feedback.flagged) })} />
+          <StatTile label={t("False positive rate")} value={pct(feedback.false_positive_rate)} note={t("Flags that were false positives")} />
         </dl>
       ) : <p className="mx-muted">{t("Nobody has given feedback on this rule yet.")}</p>}
 

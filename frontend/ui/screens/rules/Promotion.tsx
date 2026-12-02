@@ -91,8 +91,8 @@ export function Promotion() {
           {prev.isLoading ? <Skeleton lines={6} label={t("Loading the evidence")} /> : p ? (
             <Card title={t("Evidence for {module}", { module: p.module })} sub={p.narrative}>
               <dl className="mx-tiles">
-                {BUCKETS.map((b) => <StatTile key={b} label={bucketLabel(b)} value={compactCount(p.counts[b] ?? 0)} />)}
-                <StatTile label={t("Already on")} value={compactCount(p.promoted)} />
+                {BUCKETS.map((b) => <StatTile key={b} label={bucketLabel(b)} value={compactCount(p.counts[b] ?? 0)} note={t("Rules with this verdict")} />)}
+                <StatTile label={t("Already on")} value={compactCount(p.promoted)} note={t("Rules already switched on")} />
               </dl>
               <div className="mx-rules-row">
                 <Select aria-label={t("Show")} value={bucket} onChange={(e) => setBucket(e.target.value as PromotionBucket | "all")} options={[{ value: "all", label: t("All verdicts") }, ...BUCKETS.map((b) => ({ value: b, label: bucketLabel(b) }))]} />

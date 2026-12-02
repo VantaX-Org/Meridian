@@ -117,7 +117,7 @@ export function Templates() {
           <dl className="mx-tiles">
             <StatTile label={t("Rows")} value={formatInt(report.summary.rows)} note={`${t("Ready")}: ${formatInt(report.summary.ready)}`} />
             <StatTile label={t("Held")} value={formatInt(report.summary.held)} note={`${t("Columns matched")}: ${report.summary.matched_columns} / ${report.summary.columns}`} />
-            <StatTile label={t("Mandatory columns unmapped")} value={report.summary.mandatory_unmapped} />
+            <StatTile label={t("Mandatory columns unmapped")} value={report.summary.mandatory_unmapped} note={t("Required columns with no source field")} />
           </dl>
           <DataTable
             label={t("Held rows")}

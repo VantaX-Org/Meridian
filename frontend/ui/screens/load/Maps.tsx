@@ -65,10 +65,10 @@ export function Maps() {
       </div>
       {maps.length || values.length ? (
         <dl className="mx-tiles">
-          <StatTile label={t("Fields mapped")} value={maps.length} />
-          <StatTile label={t("Fields confirmed")} value={maps.filter((m) => m.is_confirmed).length} bar={maps.length ? (100 * maps.filter((m) => m.is_confirmed).length) / maps.length : 0} barTone="pass" />
-          <StatTile label={t("Values mapped")} value={values.length} />
-          <StatTile label={t("Values waiting for approval")} value={values.filter((v) => v.status === "proposed").length} />
+          <StatTile label={t("Fields mapped")} value={maps.length} note={t("Source fields with a target field")} />
+          <StatTile label={t("Fields confirmed")} value={maps.filter((m) => m.is_confirmed).length} bar={maps.length ? (100 * maps.filter((m) => m.is_confirmed).length) / maps.length : 0} barTone="pass" note={t("of {n} fields", { n: String(maps.length) })} />
+          <StatTile label={t("Values mapped")} value={values.length} note={t("Source values with a target value")} />
+          <StatTile label={t("Values waiting for approval")} value={values.filter((v) => v.status === "proposed").length} note={t("of {n} values", { n: String(values.length) })} />
         </dl>
       ) : null}
       <Card title={t("Maps")}>

@@ -24,8 +24,8 @@ export function System() {
       actions={<ExportMenu formats={[{ id: "bundle", label: t("Diagnostics bundle"), hint: t("Health, versions and recent errors") }]} onExport={() => downloadDiagnostics()} />}>
       <dl className="mx-tiles">
         <StatTile label={t("Version")} value={u?.current_version ?? health.data?.version ?? ""} note={u?.update_available ? t("Update {v} is available", { v: u.latest_version }) : t("Up to date")} />
-        <StatTile label={t("Checks needing attention")} value={bad} />
-        <StatTile label={t("Last checked")} value={doc.data ? when(doc.data.last_checked) : ""} />
+        <StatTile label={t("Checks needing attention")} value={bad} note={t("of {n} checks", { n: items.length })} />
+        <StatTile label={t("Last checked")} value={doc.data ? when(doc.data.last_checked) : ""} note={t("Latest health check run")} />
       </dl>
       <Card title={t("Health checks")} action={<Button variant="ghost" onClick={() => sheet.open("update")}>{t("Version details")}</Button>}>
         <DataTable label={t("Health checks")} rows={items} rowKey={(r) => r.id} height={320}

@@ -54,10 +54,10 @@ export function WorkAnalytics() {
         {b ? (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Open now")} value={whole(b.open_now)} />
-              <StatTile label={t("Fixed in 7 days")} value={whole(b.fixed_7d)} />
-              <StatTile label={t("Per day")} value={fixed(b.pace_per_day, 1)} />
-              <StatTile label={t("Projected finish")} value={b.projected_finish ? day(b.projected_finish) : "-"} />
+              <StatTile label={t("Open now")} value={whole(b.open_now)} note={t("Issues still to fix")} />
+              <StatTile label={t("Fixed in 7 days")} value={whole(b.fixed_7d)} note={t("Issues closed in the last week")} />
+              <StatTile label={t("Per day")} value={fixed(b.pace_per_day, 1)} note={t("Average issues fixed each day")} />
+              <StatTile label={t("Projected finish")} value={b.projected_finish ? day(b.projected_finish) : "-"} note={t("When open issues reach zero at this pace")} />
             </dl>
             <Card title={t("Open issues over time")}>
               <TrendArea label={t("Open issues per day")} emptyLabel={t("No history yet")} points={b.days.map((d) => ({ axis: day(d.day), title: day(d.day), value: d.open }))} />
@@ -70,9 +70,9 @@ export function WorkAnalytics() {
           {o ? (
             <div className="mx-col" data-testid="cleaning-pace">
               <dl className="mx-tiles">
-                <StatTile label={t("Cleaned per day")} value={fixed(o.throughput, 1)} />
+                <StatTile label={t("Cleaned per day")} value={fixed(o.throughput, 1)} note={t("Average records the engine cleans each day")} />
                 <StatTile label={t("Cleaned")} value={whole(o.total_processed)} note={t("of {n} found", { n: whole(o.total_detected) })} />
-                <StatTile label={t("In flight")} value={whole(o.items_in_flight)} />
+                <StatTile label={t("In flight")} value={whole(o.items_in_flight)} note={t("Fixes started but not finished")} />
                 <StatTile label={t("Hours to repair")} value={fixed(o.mttr_hours, 1)} note={t("Mean")} />
               </dl>
               <BarList label={t("Cleaning outcome rates")} max={100} items={[

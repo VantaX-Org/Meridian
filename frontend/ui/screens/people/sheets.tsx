@@ -23,11 +23,11 @@ export function PersonSheet({ person: p }: { person: Person }) {
     <div className="mx-col">
       <p className="mx-muted">{roleWord(p.role)}{p.email ? `, ${p.email}` : ""}</p>
       <dl className="mx-tiles">
-        <StatTile label={t("Open work")} value={p.open_work} />
-        <StatTile label={t("Approvals waiting")} value={p.approvals_waiting} />
-        <StatTile label={t("Overdue")} value={p.overdue} />
-        <StatTile label={t("SLA met")} value={sla === null ? t("n/a") : `${sla}%`} />
-        <StatTile label={t("Breaches this month")} value={p.breaches_this_month} />
+        <StatTile label={t("Open work")} value={p.open_work} note={t("Items assigned to this person")} />
+        <StatTile label={t("Approvals waiting")} value={p.approvals_waiting} note={t("Changes waiting for this person to approve")} />
+        <StatTile label={t("Overdue")} value={p.overdue} note={t("Their items past the due date")} />
+        <StatTile label={t("SLA met")} value={sla === null ? t("n/a") : `${sla}%`} note={t("Share of their items closed inside the SLA")} />
+        <StatTile label={t("Breaches this month")} value={p.breaches_this_month} note={t("Their items that missed the SLA")} />
       </dl>
       {p.overdue > 0 && !p.is_me ? <Button variant="primary" disabled={remind.isPending} onClick={() => remind.mutate()}>{t("Remind {n}", { n: p.overdue })}</Button> : null}
       <h3 className="mx-card-t">{t("Objects")}</h3>

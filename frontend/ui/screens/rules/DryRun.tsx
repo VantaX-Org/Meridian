@@ -91,7 +91,7 @@ export function DryRun() {
                 <div className="mx-col">
                   <dl className="mx-tiles">
                     <StatTile label={t("Records failing")} value={compactCount(r.records_failing ?? 0)} note={t("of {n} checked", { n: compactCount(r.records_evaluated ?? 0) })} />
-                    <StatTile label={t("Failure rate")} value={pct(r.failure_rate)} />
+                    <StatTile label={t("Failure rate")} value={pct(r.failure_rate)} note={t("Share of checked records that fail")} />
                     {r.dqs && r.dqs.before != null && r.dqs.after != null ? <StatTile label={t("Quality score")} value={`${Math.round(r.dqs.before)} / ${Math.round(r.dqs.after)}`} note={t("before and after")} /> : null}
                     {r.delta ? <StatTile label={t("Newly failing")} value={compactCount(r.delta.newly_failing)} note={t("{n} newly passing", { n: compactCount(r.delta.newly_passing) })} /> : null}
                   </dl>
@@ -121,7 +121,7 @@ export function DryRun() {
               d.evaluated ? (
                 <dl className="mx-tiles">
                   <StatTile label={t("Records failing")} value={compactCount(d.hits)} note={t("of {n} checked", { n: compactCount(d.population) })} />
-                  <StatTile label={t("Pass rate")} value={pct(d.pass_rate)} />
+                  <StatTile label={t("Pass rate")} value={pct(d.pass_rate)} note={t("of {n} checked", { n: compactCount(d.population) })} />
                 </dl>
               ) : <p className="mx-muted">{d.reason}</p>
             ) : null}

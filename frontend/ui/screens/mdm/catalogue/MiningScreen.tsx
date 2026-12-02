@@ -107,8 +107,8 @@ export function MiningScreen() {
         {(s) => (
           <dl className="mx-tiles">
             <StatTile label={t("Patterns")} value={num(s.total_patterns)} note={`${s.window_days} ${t("days")}`} />
-            <StatTile label={t("New anomalies")} value={num(s.new_anomalies)} />
-            <StatTile label={t("Stable patterns")} value={num(s.stable_patterns)} />
+            <StatTile label={t("New anomalies")} value={num(s.new_anomalies)} note={t("of {n} patterns", { n: num(s.total_patterns) })} />
+            <StatTile label={t("Stable patterns")} value={num(s.stable_patterns)} note={t("of {n} patterns", { n: num(s.total_patterns) })} />
             <StatTile label={t("Objects mined")} value={`${s.coverage_pct}%`} note={`${num(s.runs_total)} ${t("runs")}`} />
           </dl>
         )}

@@ -119,10 +119,10 @@ export function Rules() {
         : (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Rules")} value={compactCount(rules.length)} />
-              <StatTile label={t("Switched on")} value={compactCount(enabled)} bar={rules.length ? enabled / rules.length : 0} />
-              <StatTile label={t("Objects covered")} value={compactCount(modules.length)} />
-              <StatTile label={t("Records failing")} value={compactCount(failing)} />
+              <StatTile label={t("Rules")} value={compactCount(rules.length)} note={t("In the rule library")} />
+              <StatTile label={t("Switched on")} value={compactCount(enabled)} bar={rules.length ? enabled / rules.length : 0} note={t("of {n} rules", { n: compactCount(rules.length) })} />
+              <StatTile label={t("Objects covered")} value={compactCount(modules.length)} note={t("Objects with at least one rule")} />
+              <StatTile label={t("Records failing")} value={compactCount(failing)} note={t("Summed over rules, latest run")} />
             </dl>
             <div className="mx-rules-row">
               <Search value={q} onChange={setQ} label={t("Search rules")} clearLabel={t("Clear search")} placeholder={t("Search by rule, field or text")} />

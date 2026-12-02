@@ -203,10 +203,10 @@ export function CoverageView({ modules }: { modules: string[] }) {
         <Load q={sc}>
           {scenarioInfo ? (
             <dl className="mx-tiles">
-              <StatTile label={t("Required")} value={scenarioInfo.counts.required} />
-              <StatTile label={t("Recommended")} value={scenarioInfo.counts.recommended} />
-              <StatTile label={t("Not applicable")} value={scenarioInfo.counts.not_applicable} />
-              <StatTile label={t("Blocking")} value={scenarioInfo.blocking} />
+              <StatTile label={t("Required")} value={scenarioInfo.counts.required} note={t("Rules this path must pass")} />
+              <StatTile label={t("Recommended")} value={scenarioInfo.counts.recommended} note={t("Rules worth passing for this path")} />
+              <StatTile label={t("Not applicable")} value={scenarioInfo.counts.not_applicable} note={t("Rules this path skips")} />
+              <StatTile label={t("Blocking")} value={scenarioInfo.blocking} note={t("Rules that stop this path")} />
             </dl>
           ) : null}
           {scRules.length ? (
@@ -251,10 +251,10 @@ export function PacksView() {
             >
               <p className="mx-muted">{p.description}</p>
               <dl className="mx-tiles">
-                <StatTile label={t("Fields classified")} value={compactCount(p.coverage.fields_classified)} />
-                <StatTile label={t("Rules measured")} value={`${compactCount(p.coverage.rules_measured)} / ${compactCount(p.coverage.rules_evidencing)}`} />
-                <StatTile label={t("Failing records")} value={compactCount(p.coverage.failing_records)} />
-                <StatTile label={t("Classes breached")} value={compactCount(p.coverage.classes_breached)} />
+                <StatTile label={t("Fields classified")} value={compactCount(p.coverage.fields_classified)} note={t("Fields the pack classifies")} />
+                <StatTile label={t("Rules measured")} value={`${compactCount(p.coverage.rules_measured)} / ${compactCount(p.coverage.rules_evidencing)}`} note={t("Measured of the rules that give evidence")} />
+                <StatTile label={t("Failing records")} value={compactCount(p.coverage.failing_records)} note={t("Records failing the pack rules")} />
+                <StatTile label={t("Classes breached")} value={compactCount(p.coverage.classes_breached)} note={t("Classes with a failing rule")} />
               </dl>
             </Card>
           ))}

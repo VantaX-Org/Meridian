@@ -28,8 +28,8 @@ export function Status() {
       <PageHeader title={t("Status")} context={t("Checked {updated}. Refreshes every minute.", { updated: formatDate(page.generated_at, "datetime") })} />
       <dl className="mx-tiles">
         <StatTile label={t("Overall")} value={<Badge tone={statusOf(verdict).tone}>{overallWord(page.status)}</Badge>} note={page.status === "operational" ? t("Every part of the platform is working.") : page.status === "degraded" ? t("Part of the platform is slower or less available than usual.") : t("A core part of the platform is down.")} />
-        <StatTile label={t("Uptime, last 30 days")} value={pct(page.uptime.overall_pct)} bar={page.uptime.overall_pct ?? 0} barTone="pass" />
-        <StatTile label={t("Server errors, last 24 hours")} value={page.incidents.reduce((n, i) => n + i.count, 0)} />
+        <StatTile label={t("Uptime, last 30 days")} value={pct(page.uptime.overall_pct)} bar={page.uptime.overall_pct ?? 0} barTone="pass" note={t("Share of time the service answered")} />
+        <StatTile label={t("Server errors, last 24 hours")} value={page.incidents.reduce((n, i) => n + i.count, 0)} note={t("Requests that failed on the server")} />
       </dl>
       {maint ? (
         <Card title={maint.in_progress ? t("Maintenance in progress") : t("Planned maintenance")} sub={`${formatDate(maint.starts_at, "datetime")} - ${formatDate(maint.ends_at, "datetime")}`}>

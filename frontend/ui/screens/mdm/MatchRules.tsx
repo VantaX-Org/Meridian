@@ -94,10 +94,10 @@ export function MatchRules() {
         >
           {sim ? (
             <dl className="mx-tiles">
-              <StatTile label={t("Pairs scored")} value={sim.total_pairs} />
-              <StatTile label={t("Would auto-merge")} value={sim.auto_merge_count} />
-              <StatTile label={t("Would auto-dismiss")} value={sim.auto_dismiss_count} />
-              <StatTile label={t("Left for stewards")} value={sim.queue_count} />
+              <StatTile label={t("Pairs scored")} value={sim.total_pairs} note={t("Pending pairs scored with the active rules")} />
+              <StatTile label={t("Would auto-merge")} value={sim.auto_merge_count} note={t("of {n} pairs", { n: String(sim.total_pairs) })} />
+              <StatTile label={t("Would auto-dismiss")} value={sim.auto_dismiss_count} note={t("of {n} pairs", { n: String(sim.total_pairs) })} />
+              <StatTile label={t("Left for stewards")} value={sim.queue_count} note={t("of {n} pairs", { n: String(sim.total_pairs) })} />
             </dl>
           ) : <p className="mx-muted">{t("Run the simulation to see how the rules would sort the pairs.")}</p>}
         </Card>

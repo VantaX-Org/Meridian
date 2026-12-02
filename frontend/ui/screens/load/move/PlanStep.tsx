@@ -55,8 +55,8 @@ function CleansingCard({ c }: { c: CleansingSummary }) {
     <Card title={t("Cleaned automatically")} sub={t("Every rule fix is applied before the load. Nothing needs your approval.")}>
       <div className="mx-col">
         <dl className="mx-tiles">
-          <StatTile label={t("Cells fixed")} value={num(total)} />
-          <StatTile label={t("Still needs review")} value={num(c.records_still_failing)} />
+          <StatTile label={t("Cells fixed")} value={num(total)} note={t("Across {n} rules", { n: fixes.length })} />
+          <StatTile label={t("Still needs review")} value={num(c.records_still_failing)} note={t("Records still failing a rule")} />
         </dl>
         {o ? <DqsPair naLabel={t("n/a")} rows={[{ key: "source", label: t("Before cleaning"), value: o.before }, { key: "actual", label: t("After cleaning"), value: o.after }]} /> : null}
         {fixes.length ? <DataTable columns={fixCols()} rows={fixes.slice(0, 10)} rowKey={(r) => r.rule} label={t("Top rules by fixes")} /> : null}
@@ -98,10 +98,10 @@ export function PlanStep({ planId, onBack, onNext }: { planId: string; onBack: (
           </Card>
         ) : null}
         <dl className="mx-tiles">
-          <StatTile label={t("History rows")} value={num(rows.reduce((a, r) => a + r.history_rows, 0))} />
-          <StatTile label={t("Rows")} value={num(rows.reduce((a, r) => a + r.rows, 0))} />
-          <StatTile label={t("Waves")} value={p?.waves.length ?? 0} />
-          <StatTile label={t("Entities")} value={rows.length} />
+          <StatTile label={t("History rows")} value={num(rows.reduce((a, r) => a + r.history_rows, 0))} note={t("Past versions to move")} />
+          <StatTile label={t("Rows")} value={num(rows.reduce((a, r) => a + r.rows, 0))} note={t("Current rows to move")} />
+          <StatTile label={t("Waves")} value={p?.waves.length ?? 0} note={t("Load waves in the plan")} />
+          <StatTile label={t("Entities")} value={rows.length} note={t("Entities placed in a wave")} />
         </dl>
         {p?.mode === "cleansed" && p.cleansing ? <CleansingCard c={p.cleansing} /> : null}
         {p?.config ? <ConfigCard config={p.config} /> : null}

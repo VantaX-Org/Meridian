@@ -64,10 +64,10 @@ export function MatchCluster({ id }: { id: string }) {
       {q.isLoading ? <Skeleton lines={8} label={t("Loading cluster")} /> : q.isError || !g ? <ErrorState heading={t("The cluster could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /> : g.nodes.length === 0 ? <EmptyState heading={t("This record has no cluster")} body={t("Run matching to place this record in a cluster.")} /> : (
         <div className="mx-col">
           <dl className="mx-tiles">
-            <StatTile label={t("Records")} value={g.nodes.length} />
-            <StatTile label={t("Scored pairs")} value={g.edges.length} />
-            <StatTile label={t("Weak chains")} value={g.weak_chains.length} />
-            <StatTile label={t("Auto-merge from")} value={pct(g.auto_merge)} />
+            <StatTile label={t("Records")} value={g.nodes.length} note={t("Records in this cluster")} />
+            <StatTile label={t("Scored pairs")} value={g.edges.length} note={t("Record pairs with a match score")} />
+            <StatTile label={t("Weak chains")} value={g.weak_chains.length} note={t("Links held together by a weak match")} />
+            <StatTile label={t("Auto-merge from")} value={pct(g.auto_merge)} note={t("Pairs at this score merge without review")} />
           </dl>
           <Card title={t("Cluster graph")} sub={t("Solid green lines are linked pairs. Dashed lines are scored but not linked. Red lines are do-not-match.")}>
             <ClusterGraph nodes={g.nodes} edges={g.edges} picked={shown ? `${shown.source}|${shown.target}` : null} onPick={setPick} />

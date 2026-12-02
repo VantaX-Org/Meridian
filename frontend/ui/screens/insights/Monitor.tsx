@@ -96,7 +96,7 @@ function SinceClean() {
                 <StatTile label={t("Score before")} value={n1(i.baseline.dqs)} note={day(i.baseline.run_at)} />
                 <StatTile label={t("Score now")} value={n1(i.latest.dqs)} note={day(i.latest.run_at)} />
                 <StatTile label={t("Resolved")} value={i.monitor ? n0(i.monitor.resolved_records) : "-"} note={i.monitor?.batch_id ? t("Clean {id}", { id: i.monitor.batch_id }) : undefined} />
-                <StatTile label={t("New failing records")} value={i.monitor ? n0(i.monitor.new_records) : "-"} />
+                <StatTile label={t("New failing records")} value={i.monitor ? n0(i.monitor.new_records) : "-"} note={t("Passed before the clean, fail now")} />
               </dl>
               {i.monitor && i.monitor.regressed_checks.length > 0 ? (
                 <Tbl label={t("Rules that got worse")} rows={i.monitor.regressed_checks} rowKey={(r) => r.check_id} cols={[
@@ -270,10 +270,10 @@ function Gatev() {
       {f ? (
         <div className="b8-stack">
           <dl className="mx-tiles">
-            <StatTile label={t("Calls in 24 hours")} value={n0(f.calls_24h)} />
-            <StatTile label={t("Calls in 7 days")} value={n0(f.calls_7d)} />
+            <StatTile label={t("Calls in 24 hours")} value={n0(f.calls_24h)} note={t("Record checks at the gate")} />
+            <StatTile label={t("Calls in 7 days")} value={n0(f.calls_7d)} note={t("Record checks at the gate")} />
             <StatTile label={t("Held for review")} value={n0(f.holds?.held)} note={t("{n} written", { n: n0(f.holds?.written) })} />
-            <StatTile label={t("Blocks at severity")} value={sevLabel(f.block_severity)} />
+            <StatTile label={t("Blocks at severity")} value={sevLabel(f.block_severity)} note={t("Findings at this level stop a record")} />
           </dl>
           <div className="b8-grid">
             <Card title={t("Top blocking rules")}>

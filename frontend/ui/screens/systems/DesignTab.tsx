@@ -46,7 +46,7 @@ export function DesignTab({ id }: { id: string }) {
               <StatTile label={t("Discovery")} value={d.discovery_status ?? t("Never")} note={when(d.discovered_at)} />
               <StatTile label={t("Release")} value={d.sap_release ?? "-"} note={d.sap_product ?? undefined} />
               <StatTile label={t("Configuration sync")} value={d.config_sync_status ?? t("Never")} note={when(d.config_synced_at)} />
-              <StatTile label={t("Configuration tables")} value={whole(d.configuration?.length ?? 0)} />
+              <StatTile label={t("Configuration tables")} value={whole(d.configuration?.length ?? 0)} note={t("Customizing tables read from the system")} />
             </dl>
           )}
         </Gate>

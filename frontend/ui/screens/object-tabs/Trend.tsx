@@ -46,9 +46,9 @@ export function Trend({ o, system, module }: { o: ObjectRun; system: string; mod
   return (
     <div className="mx-col">
       <dl className="mx-tiles">
-        <StatTile label={t("Score now")} value={now === null ? "-" : score(now)} />
+        <StatTile label={t("Score now")} value={now === null ? "-" : score(now)} note={t("Latest run")} />
         <StatTile label={t("Run before")} value={was === null ? "-" : score(was)} note={now !== null && was !== null ? signed(now - was) : undefined} />
-        <StatTile label={t("Runs in the trend")} value={runs.length} />
+        <StatTile label={t("Runs in the trend")} value={runs.length} note={t("Finished runs of this object")} />
       </dl>
       <Card title={t("Score by run")}>
         <TrendArea

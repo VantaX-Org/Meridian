@@ -70,9 +70,9 @@ export function Record({ o, system, module, recordKey }: { o: ObjectRun; system:
       {rec.isLoading ? <Skeleton lines={8} label={t("Loading record")} /> : (
         <div className="mx-col">
           <dl className="mx-tiles">
-            {splitKey(recordKey).map((p) => <StatTile key={p.field + p.value} label={keyLabel(p.field)} value={p.value} />)}
-            <StatTile label={t("Status")} value={d ? (STATUS_LABEL[d.status] ?? d.status) : t("n/a")} />
-            <StatTile label={t("Open findings")} value={d ? String(d.issues.length) : t("n/a")} />
+            {splitKey(recordKey).map((p, i) => <StatTile key={p.field + p.value} label={keyLabel(p.field)} value={p.value} note={i === 0 && name !== p.value ? name : undefined} />)}
+            <StatTile label={t("Status")} value={d ? (STATUS_LABEL[d.status] ?? d.status) : t("n/a")} note={t("In this run")} />
+            <StatTile label={t("Open findings")} value={d ? String(d.issues.length) : t("n/a")} note={t("Rules this record fails")} />
           </dl>
 
           {o.module === "material_master" ? <Material360 matnr={splitKey(recordKey).find((p) => p.field === "MATNR" || p.field === "")?.value ?? recordKey} /> : null}
@@ -104,8 +104,8 @@ export function Record({ o, system, module, recordKey }: { o: ObjectRun; system:
 
           <Card title={t("Post-clean monitoring")} sub={t("Did this record fail again after a fix?")}>
             <dl className="mx-tiles">
-              <StatTile label={t("Runs that failed")} value={runs.filter((r) => r.failing).length} />
-              <StatTile label={t("Failed again after a fix")} value={back.size} />
+              <StatTile label={t("Runs that failed")} value={runs.filter((r) => r.failing).length} note={t("of {n} runs", { n: runs.length })} />
+              <StatTile label={t("Failed again after a fix")} value={back.size} note={t("Runs after a fix was sent")} />
             </dl>
             <PostClean />
           </Card>

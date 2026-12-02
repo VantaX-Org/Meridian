@@ -42,10 +42,10 @@ function Body({ target }: { target: { id: string; module: string } }) {
     <Card title={t("Learned rule")} sub={p.determinant ? t("Follows {d}", { d: p.determinant }) : p.kind.replace(/_/g, " ")}>
       <p><FieldChip code={p.field_anchor.column} description={anchorText(p.field_anchor)} /></p>
       <dl className="mx-rules-row">
-        <StatTile label={t("Confidence")} value={p.confidence == null ? t("n/a") : pct(p.confidence)} />
-        <StatTile label={t("Lift over chance")} value={p.lift.lift == null ? t("n/a") : `${fixed(p.lift.lift, 1)}x`} />
-        <StatTile label={t("Rows backing it")} value={compactCount(p.support_rows ?? 0)} />
-        <StatTile label={t("Rows breaking it")} value={compactCount(p.violations ?? 0)} />
+        <StatTile label={t("Confidence")} value={p.confidence == null ? t("n/a") : pct(p.confidence)} note={t("Share of rows that follow it")} />
+        <StatTile label={t("Lift over chance")} value={p.lift.lift == null ? t("n/a") : `${fixed(p.lift.lift, 1)}x`} note={t("How much stronger than a random match")} />
+        <StatTile label={t("Rows backing it")} value={compactCount(p.support_rows ?? 0)} note={t("Rows where the pattern holds")} />
+        <StatTile label={t("Rows breaking it")} value={compactCount(p.violations ?? 0)} note={t("Rows that go against it")} />
       </dl>
       {p.lift.lift == null && p.lift.reason ? <p>{p.lift.reason}</p> : null}
       {p.determinant_anchor ? <p><FieldChip code={p.determinant_anchor.column} description={anchorText(p.determinant_anchor)} /></p> : null}

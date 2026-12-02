@@ -137,7 +137,7 @@ export function RuleBoard({ id, scope }: { id: string; scope: RuleScope }) {
           value={group ? compactCount(group.proposed) : t("n/a")}
           note={group ? t("of {n} open records", { n: compactCount(group.open) }) : undefined}
         />
-        <StatTile label={t("S/4HANA features blocked until it passes")} value={blocks.length} />
+        <StatTile label={t("S/4HANA features blocked until it passes")} value={blocks.length} note={t("Simplification items that need this rule")} />
       </dl>
 
       <div className="mx-rule-pair">

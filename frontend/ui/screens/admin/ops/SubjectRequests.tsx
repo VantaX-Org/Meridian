@@ -40,7 +40,7 @@ export function SubjectRequests() {
         {found && (
           <dl className="mx-tiles">
             <StatTile label={t("Matched rows")} value={found.total_rows} note={found.full_key ? t("Full key") : t("Partial key")} />
-            <StatTile label={t("Keys")} value={found.keys.length} />
+            <StatTile label={t("Keys")} value={found.keys.length} note={t("Record keys that match this person")} />
             <StatTile label={t("Extract files")} value={found.extracts.files} note={found.extracts.complete ? t("Fully scanned") : t("Scan incomplete")} />
           </dl>
         )}

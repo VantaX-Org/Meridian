@@ -111,9 +111,9 @@ export function People() {
         {SECTIONS.map((s) => <Button key={s.href} variant="secondary" href={withFixture(s.href, fx)}>{s.label()}</Button>)}
       </nav>
       <dl className="mx-tiles">
-        <StatTile label={t("People")} value={list.length} />
-        <StatTile label={t("Overdue")} value={late} />
-        <StatTile label={t("Approvals waiting")} value={waiting} />
+        <StatTile label={t("People")} value={list.length} note={t("People in this list")} />
+        <StatTile label={t("Overdue")} value={late} note={t("Overdue items across everyone")} />
+        <StatTile label={t("Approvals waiting")} value={waiting} note={t("Approvals waiting across everyone")} />
       </dl>
       <Card title={t("Everyone")} sub={t("The first row is you. Select a row for the person.")}>
         {rows.length === 0 ? <EmptyState heading={t("No people yet")} body={t("Invite the first person.")} /> : (

@@ -124,10 +124,10 @@ export function RunsBoard() {
       </Card>
       {head && (
         <dl className="mx-tiles" aria-label={t("{run}, {object}", { run: num(head), object: moduleText(mod ?? "") })}>
-          {records !== null && <StatTile label={t("Records")} value={compactCount(records)} />}
-          {receipt?.rules_measured != null && <StatTile label={t("Rules run")} value={receipt.rules_measured} />}
-          {seconds !== null && <StatTile label={t("Duration")} value={t("{n} s", { n: Math.round(seconds) })} />}
-          {cover !== null && <StatTile label={t("Coverage")} value={`${score(cover <= 1 ? cover * 100 : cover)}%`} />}
+          {records !== null && <StatTile label={t("Records")} value={compactCount(records)} note={t("Records read in this run")} />}
+          {receipt?.rules_measured != null && <StatTile label={t("Rules run")} value={receipt.rules_measured} note={t("Rules checked in this run")} />}
+          {seconds !== null && <StatTile label={t("Duration")} value={t("{n} s", { n: Math.round(seconds) })} note={t("Time from start to finish")} />}
+          {cover !== null && <StatTile label={t("Coverage")} value={`${score(cover <= 1 ? cover * 100 : cover)}%`} note={t("Share of the object the run covered")} />}
         </dl>
       )}
     </section>

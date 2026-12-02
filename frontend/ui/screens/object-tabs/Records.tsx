@@ -31,7 +31,7 @@ export function PostClean({ rule }: { rule?: string }) {
   return (
     <>
       <dl className="mx-tiles">
-        <StatTile label={t("Fixed in the last 12 weeks")} value={compactCount(fixed)} />
+        <StatTile label={t("Fixed in the last 12 weeks")} value={compactCount(fixed)} note={t("Records fixed and sent to SAP")} />
         <StatTile label={t("Came back")} value={compactCount(back)} note={fixed ? t("{n}% of those fixed", { n: Math.round((100 * back) / fixed) }) : undefined} bar={fixed ? (100 * back) / fixed : 0} barTone="data" />
       </dl>
       <TrendArea

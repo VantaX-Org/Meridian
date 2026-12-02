@@ -19,11 +19,11 @@ export function OverviewTab({ id, scope }: { id: string; scope: RuleScope }) {
   return (
     <div className="mx-rules-form">
       <dl className="mx-tiles">
-        <StatTile label={t("Severity")} value={sevLabel(d.severity)} />
-        <StatTile label={t("Records failing")} value={compactCount(scope.failing_records)} />
-        <StatTile label={t("Objects")} value={scope.objects.length} />
-        <StatTile label={t("Systems")} value={scope.systems.length} />
-        <StatTile label={t("Field")} value={fieldCode(d.field)} />
+        <StatTile label={t("Severity")} value={sevLabel(d.severity)} note={t("How serious a failure of this rule is")} />
+        <StatTile label={t("Records failing")} value={compactCount(scope.failing_records)} note={t("Records that fail this rule")} />
+        <StatTile label={t("Objects")} value={scope.objects.length} note={t("Objects this rule checks")} />
+        <StatTile label={t("Systems")} value={scope.systems.length} note={t("Systems this rule runs on")} />
+        <StatTile label={t("Field")} value={fieldCode(d.field)} note={t("Field this rule checks")} />
       </dl>
       <p>{d.message}</p>
       {a.rule_authority ? <p className="mx-muted">{t("Authority: {a}", { a: labelText(a.rule_authority) })}</p> : null}

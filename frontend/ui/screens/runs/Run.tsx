@@ -93,8 +93,8 @@ function Predict({ systemId, modules }: { systemId: string; modules: string[] })
         <>
           <dl className="mx-tiles">
             <StatTile label={t("Expected time")} value={secs(p.total.seconds)} note={t("Between {low} and {high}", { low: secs(p.total.seconds_low), high: secs(p.total.seconds_high) })} />
-            <StatTile label={t("Records")} value={p.total.records == null ? t("n/a") : formatInt(p.total.records)} />
-            <StatTile label={t("Jobs ahead")} value={p.queue.waiting} />
+            <StatTile label={t("Records")} value={p.total.records == null ? t("n/a") : formatInt(p.total.records)} note={t("Records the next run will read")} />
+            <StatTile label={t("Jobs ahead")} value={p.queue.waiting} note={t("Jobs queued before this one")} />
           </dl>
           <div className="mx-links">{p.objects.map((o) => <span key={o.module}><FieldChip code={o.module} description={moduleText(o.module)} /> <span className="rn-num">{secs(o.seconds)}</span></span>)}</div>
         </>
@@ -251,10 +251,10 @@ export function Run({ id }: { id: string }) {
           </span>
         } />
       <dl className="mx-tiles">
-        <StatTile label={t("Score")} value={scoreText(runScore(h))} />
-        <StatTile label={t("Status")} value={<StatusPill s={h.status} />} />
-        <StatTile label={t("Baseline")} value={h.metadata?.baseline ? t("Yes") : t("No")} />
-        <StatTile label={t("Objects")} value={modules.length} />
+        <StatTile label={t("Score")} value={scoreText(runScore(h))} note={t("Data quality score for this run")} />
+        <StatTile label={t("Status")} value={<StatusPill s={h.status} />} note={t("Where this run is now")} />
+        <StatTile label={t("Baseline")} value={h.metadata?.baseline ? t("Yes") : t("No")} note={t("Whether later runs compare to this one")} />
+        <StatTile label={t("Objects")} value={modules.length} note={t("Objects checked in this run")} />
       </dl>
       <Modules list={modules} />
       <Tabs idBase="run-tab" label={t("Run sections")} value={tab} onChange={(v) => setTab(v as Tab)}

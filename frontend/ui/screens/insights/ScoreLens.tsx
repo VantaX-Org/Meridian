@@ -45,9 +45,9 @@ export function ScoreLens() {
             <div className="b8-stack">
               <dl className="mx-tiles">
                 <StatTile label={t("Configured score")} value={n1(c.config_aware.score)} bar={c.config_aware.score ?? 0} barTone="pass" note={t("{n} rules apply", { n: n0(c.config_aware.applicable) })} />
-                <StatTile label={t("Existing score")} value={n1(c.existing_dqs?.composite)} />
+                <StatTile label={t("Existing score")} value={n1(c.existing_dqs?.composite)} note={t("Score over every rule, configuration ignored")} />
                 <StatTile label={t("Not applicable")} value={n0(c.config_aware.not_applicable)} note={t("Rules the configuration switches off")} />
-                <StatTile label={t("Passing by default")} value={n0(c.config_aware.by_default)} />
+                <StatTile label={t("Passing by default")} value={n0(c.config_aware.by_default)} note={t("Rules that apply when no setting decides")} />
               </dl>
               <div className="b8-grid">
                 <Card title={t("By object")}>

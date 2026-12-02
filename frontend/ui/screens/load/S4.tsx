@@ -40,10 +40,10 @@ export function S4() {
   const detail = cur ? (
     <Card title={`${cur.area} ${cur.label}`} sub={cur.simplification_item ?? undefined}>
       <dl className="mx-tiles">
-        <StatTile label={t("Rules")} value={cur.rules} />
-        <StatTile label={t("Evaluated")} value={cur.evaluated} />
-        <StatTile label={t("Failing records")} value={cur.failing_records} />
-        <StatTile label={t("Blocking")} value={cur.blocking_failing} />
+        <StatTile label={t("Rules")} value={cur.rules} note={t("Readiness rules in this area")} />
+        <StatTile label={t("Evaluated")} value={cur.evaluated} note={t("of {n} rules", { n: cur.rules })} />
+        <StatTile label={t("Failing records")} value={cur.failing_records} note={t("Records failing at least one rule")} />
+        <StatTile label={t("Blocking")} value={cur.blocking_failing} note={t("Blocking rules that fail")} />
       </dl>
       {cur.checks.length ? (
         <DataTable
@@ -67,11 +67,11 @@ export function S4() {
     <>
       <PageHeader crumbs={crumbs("load", t("S/4 readiness"))} stepper={<Flow label={t("Load journey")} at={3} steps={LOAD_STEPS()} />} back={back} title={t("S/4 readiness")} context={t("Rules that must pass before the move to S/4HANA.")} />
       <dl className="mx-tiles">
-        <StatTile label={t("Rules")} value={d?.rules ?? 0} />
-        <StatTile label={t("Evaluated")} value={d?.evaluated ?? 0} />
-        <StatTile label={t("Failing records")} value={d?.failing_records ?? 0} />
-        <StatTile label={t("Blocking rules failing")} value={d?.blocking_failing ?? 0} />
-        <StatTile label={t("Assessment")} value={d?.ready ? t("Ready") : d?.assessment === "not_assessed" ? t("Not assessed") : t("Not ready")} />
+        <StatTile label={t("Rules")} value={d?.rules ?? 0} note={t("Readiness rules in every area")} />
+        <StatTile label={t("Evaluated")} value={d?.evaluated ?? 0} note={t("of {n} rules", { n: d?.rules ?? 0 })} />
+        <StatTile label={t("Failing records")} value={d?.failing_records ?? 0} note={t("Records failing at least one rule")} />
+        <StatTile label={t("Blocking rules failing")} value={d?.blocking_failing ?? 0} note={t("Each one stops the move")} />
+        <StatTile label={t("Assessment")} value={d?.ready ? t("Ready") : d?.assessment === "not_assessed" ? t("Not assessed") : t("Not ready")} note={t("Ready when no blocking rule fails")} />
       </dl>
       <div className="mx-split">
         <div className="mx-col">

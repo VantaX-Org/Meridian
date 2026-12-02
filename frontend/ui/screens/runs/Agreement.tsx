@@ -62,9 +62,9 @@ export function Agreement({ id }: { id: string }) {
       <div className="mx-split">
         <Card title={t("Agreement")}><ScoreRing value={d.score} label={t("Agreement score")} naLabel={t("n/a")} /></Card>
         <dl className="mx-tiles">
-          <StatTile label={t("Agree")} value={d.matched} />
-          <StatTile label={t("Differ")} value={d.different} />
-          <StatTile label={t("Missing")} value={d.missing} />
+          <StatTile label={t("Agree")} value={d.matched} note={t("Run holds the value you uploaded")} />
+          <StatTile label={t("Differ")} value={d.different} note={t("Run holds another value")} />
+          <StatTile label={t("Missing")} value={d.missing} note={t("Record gone from the run")} />
         </dl>
       </div>
       <Card title={t("By field")}><DataTable columns={fcols} rows={d.fields} rowKey={(f) => `${f.table}.${f.field}`} label={t("Agreement by field")} height={220} /></Card>

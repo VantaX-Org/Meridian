@@ -58,8 +58,8 @@ export function ExportPanel({ b }: { b: BatchRow }) {
       {exportBlock && b.status !== "exported" ? <p className="mx-muted">{exportBlock}</p> : null}
       {sent ? (
         <dl className="mx-tiles">
-          <StatTile label={t("File")} value={sent.filename} />
-          <StatTile label={t("Records")} value={sent.records === null ? "" : whole(sent.records)} />
+          <StatTile label={t("File")} value={sent.filename} note={t("File written for this batch")} />
+          <StatTile label={t("Records")} value={sent.records === null ? "" : whole(sent.records)} note={t("Records in the exported file")} />
           <StatTile label={t("Checksum")} value={sent.sha256 ? sent.sha256.slice(0, 12) : t("Not given")} note={sent.sha256 ?? undefined} />
         </dl>
       ) : null}

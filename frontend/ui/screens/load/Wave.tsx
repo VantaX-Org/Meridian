@@ -68,7 +68,7 @@ export function Wave({ id }: { id: string }) {
         {c ? (
           <div className="mx-col">
             <dl className="mx-tiles">
-              <StatTile label={t("Verdict")} value={<Verdict v={c.verdict} />} />
+              <StatTile label={t("Verdict")} value={<Verdict v={c.verdict} />} note={t("Whether this wave can load")} />
               <StatTile label={t("Readiness score")} value={pct(c.score)} note={`${t("Threshold")}: ${pct(c.threshold)}`} />
               <StatTile label={t("Records")} value={formatInt(c.records_total)} note={`${t("Blocked")}: ${formatInt(c.records_blocked)}`} />
               <StatTile label={t("Signed off")} value={c.wave.signed_off_at ? when(c.wave.signed_off_at) : t("No")} note={c.wave.signed_off_at || c.verdict === "go" ? undefined : t("Sign-off opens when the verdict is Go")} />

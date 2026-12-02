@@ -24,10 +24,10 @@ export function Engine() {
     <Sec title={t("Aletheia engine")} scope="engine" q={[q]} context={s?.version ? t("Version {v}", { v: s.version }) : undefined}
       facts={[s?.live ? t("The engine is live.") : t("The engine is not live.")]}>
       <dl className="mx-tiles">
-        <StatTile label={t("State")} value={s?.live ? t("Connected") : s?.configured ? t("Not reachable") : t("Not set up")} />
-        <StatTile label={t("Access token")} value={s?.token_set ? t("Set") : t("Missing")} />
+        <StatTile label={t("State")} value={s?.live ? t("Connected") : s?.configured ? t("Not reachable") : t("Not set up")} note={t("Link to the Aletheia engine")} />
+        <StatTile label={t("Access token")} value={s?.token_set ? t("Set") : t("Missing")} note={t("Token Meridian sends to the engine")} />
         <StatTile label={t("Licence")} value={s?.licence?.valid ? t("Valid") : s?.licence?.licensed === false ? t("Not configured") : t("Not valid")} note={s?.licence?.expires ? t("Expires {d}", { d: day(s.licence.expires) }) : s?.licence?.reason ?? undefined} />
-        <StatTile label={t("Tenant")} value={s?.tenant ?? ""} />
+        <StatTile label={t("Tenant")} value={s?.tenant ?? ""} note={t("Tenant this install uses on the engine")} />
       </dl>
       {counters.length > 0 && (
         <Card title={t("Usage")}>

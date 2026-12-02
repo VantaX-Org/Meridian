@@ -8,6 +8,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { getTriggerModules } from "@/lib/api/v2/syncTrigger";
 import { refreshDbConnections, useDbTables } from "@/lib/v2/external-db-queries";
 import { t } from "@/lib/v2/i18n";
+import { statusOf } from "@/lib/v2/status-vocab";
 import { useCan } from "@/ui/screens/orphans/useCan";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, Select, Skeleton, StatTile, Stepper, Textarea } from "@/ui/kit";
 import { Row } from "./shared";
@@ -100,10 +101,10 @@ export function DbLoad({ connId, connName, maxRows }: { connId: string; connName
       )}
       {done && (
         <dl className="mx-tiles">
-          <StatTile label={t("Rows loaded")} value={done.rows} />
-          <StatTile label={t("Version")} value={done.version_id} />
-          <StatTile label={t("Checks")} value={done.status} />
-          <StatTile label={t("Row cap reached")} value={done.truncated ? t("Yes") : t("No")} />
+          <StatTile label={t("Rows loaded")} value={done.rows} note={t("Rows written to the new version")} />
+          <StatTile label={t("Version")} value={done.version_id} note={t("Data version this load created")} />
+          <StatTile label={t("Checks")} value={statusOf(done.status).word} note={t("Rule checks on the loaded rows")} />
+          <StatTile label={t("Row cap reached")} value={done.truncated ? t("Yes") : t("No")} note={done.truncated ? t("Rows past the cap were left out") : t("Every row was loaded")} />
         </dl>
       )}
       <Confirm open={ask} title={t("Load this data?")} confirmLabel={t("Load")} cancelLabel={t("Cancel")}

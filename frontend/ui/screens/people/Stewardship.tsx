@@ -32,10 +32,10 @@ export function Stewardship() {
         {(m) => (
           <div className="mx-col">
             <dl className="mx-tiles">
-              <StatTile label={t("Backlog")} value={m.backlog_total} />
-              <StatTile label={t("Overdue")} value={m.overdue_count} />
-              <StatTile label={t("SLA compliance")} value={pct(m.sla_compliance_rate)} />
-              <StatTile label={t("AI acceptance")} value={pct(m.ai_acceptance_rate)} />
+              <StatTile label={t("Backlog")} value={m.backlog_total} note={t("Open stewardship tasks")} />
+              <StatTile label={t("Overdue")} value={m.overdue_count} note={t("Past their SLA due date")} />
+              <StatTile label={t("SLA compliance")} value={pct(m.sla_compliance_rate)} note={t("Tasks closed within their SLA")} />
+              <StatTile label={t("AI acceptance")} value={pct(m.ai_acceptance_rate)} note={t("AI suggestions stewards accepted")} />
             </dl>
             <Card title={t("By status")}>
               {Object.keys(m.items_by_status).length === 0 ? <EmptyState heading={t("No items")} body={t("Nothing waits here. Choose another view.")} /> : (

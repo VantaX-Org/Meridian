@@ -30,11 +30,11 @@ export function RequestAnalyticsScreen() {
         {(d) => d.total === 0 ? <Empty heading={t("No requests in this period")} /> : (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Requests")} value={num(d.total)} />
+              <StatTile label={t("Requests")} value={num(d.total)} note={t("Requests raised in this period")} />
               <StatTile label={t("Median cycle time")} value={hrs(d.cycle.median_hours)} note={`${t("Slowest tenth")} ${hrs(d.cycle.p90_hours)}`} />
               <StatTile label={t("Median approval time")} value={hrs(d.approval.median_hours)} note={`${t("Slowest tenth")} ${hrs(d.approval.p90_hours)}`} />
               <StatTile label={t("SLA breaches")} value={num(d.sla.breached)} note={`${t("of")} ${num(d.sla.with_sla)}, ${pct(d.sla.rate)}`} />
-              <StatTile label={t("Rejection rate")} value={pct(d.rates.rejection)} />
+              <StatTile label={t("Rejection rate")} value={pct(d.rates.rejection)} note={t("Share of requests rejected")} />
             </dl>
             <div className="mx-split">
               <Card title={t("Backlog age")}>
@@ -77,7 +77,7 @@ export function RequestAnalyticsScreen() {
           {(d) => d.requests.length ? (
             <>
               <dl className="mx-tiles">
-                <StatTile label={t("Open")} value={num(d.open)} /><StatTile label={t("At risk")} value={num(d.at_risk)} /><StatTile label={t("Past due")} value={num(d.breached)} />
+                <StatTile label={t("Open")} value={num(d.open)} note={t("Requests waiting for a decision")} /><StatTile label={t("At risk")} value={num(d.at_risk)} note={t("Open requests close to their due date")} /><StatTile label={t("Past due")} value={num(d.breached)} note={t("Open requests past their due date")} />
               </dl>
               <DataTable<ForecastRow> label={t("Approval forecast")} rows={d.requests} rowKey={(r) => r.request_id} height={260}
                 columns={[

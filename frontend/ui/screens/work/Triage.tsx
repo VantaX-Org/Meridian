@@ -98,10 +98,10 @@ export function Triage({ inSheet = false }: { inSheet?: boolean } = {}) {
       {inSheet ? <p className="mx-muted">{t("Who must act next, latest first")}</p> : <PageHeader crumbs={crumbs("work", t("Triage"))} title={t("Triage")} context={t("Who must act next, latest first")} />}
       {m ? (
         <dl className="mx-tiles">
-          <StatTile label={t("Unassigned")} value={m.unassigned} />
-          <StatTile label={t("Breached")} value={m.breach_count} />
-          <StatTile label={t("Within SLA")} value={m.sla_attainment_pct == null ? "-" : `${Math.round(m.sla_attainment_pct)}%`} />
-          <StatTile label={t("Hours to resolve")} value={m.mttr_hours == null ? "-" : Math.round(m.mttr_hours)} />
+          <StatTile label={t("Unassigned")} value={m.unassigned} note={t("Items with no owner")} />
+          <StatTile label={t("Breached")} value={m.breach_count} note={t("Items past their SLA")} />
+          <StatTile label={t("Within SLA")} value={m.sla_attainment_pct == null ? "-" : `${Math.round(m.sla_attainment_pct)}%`} note={t("Share closed inside the SLA")} />
+          <StatTile label={t("Hours to resolve")} value={m.mttr_hours == null ? "-" : Math.round(m.mttr_hours)} note={t("Average time to close an item")} />
         </dl>
       ) : null}
       <div className="mx-links">

@@ -138,10 +138,10 @@ export function Survivorship() {
         {tab === "decisions" && (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Waiting for a steward")} value={picks.data?.counts.proposed ?? 0} />
-              <StatTile label={t("Approved")} value={picks.data?.counts.approved ?? 0} />
-              <StatTile label={t("Rejected")} value={picks.data?.counts.rejected ?? 0} />
-              <StatTile label={t("Acceptance rate")} value={acc.data?.acceptance_rate == null ? t("n/a") : pct(acc.data.acceptance_rate)} />
+              <StatTile label={t("Waiting for a steward")} value={picks.data?.counts.proposed ?? 0} note={t("Picks to approve or reject")} />
+              <StatTile label={t("Approved")} value={picks.data?.counts.approved ?? 0} note={t("Picks a steward approved")} />
+              <StatTile label={t("Rejected")} value={picks.data?.counts.rejected ?? 0} note={t("Picks a steward rejected")} />
+              <StatTile label={t("Acceptance rate")} value={acc.data?.acceptance_rate == null ? t("n/a") : pct(acc.data.acceptance_rate)} note={t("Share of decided picks approved")} />
             </dl>
             <Card title={t("Approval setting")} sub={t("When on, a proved Aletheia pick waits for a steward before it is applied.")}>
               <Toggle label={t("A steward approves every pick")} checked={appr.data?.required ?? true} onChange={(v) => act(() => putApprovalSetting({ required: v }), t("Setting saved"))} />

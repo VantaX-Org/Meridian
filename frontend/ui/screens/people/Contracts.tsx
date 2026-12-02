@@ -64,10 +64,10 @@ function ContractDetailPane({ id }: { id: string }) {
             <h2 className="mx-card-t">{c.name}</h2>
             {c.description ? <p className="mx-muted">{c.description}</p> : null}
             <dl className="mx-tiles">
-              <StatTile label={t("Status")} value={status(c.status)} />
-              <StatTile label={t("Version")} value={c.version} />
+              <StatTile label={t("Status")} value={status(c.status)} note={t("Lifecycle state of the contract")} />
+              <StatTile label={t("Version")} value={c.version} note={t("Version in force")} />
               <StatTile label={t("Compliant")} value={c.latest_compliant === null ? t("Not checked") : c.latest_compliant ? t("Yes") : t("No")} note={c.last_checked ? relTime(c.last_checked) : undefined} />
-              <StatTile label={t("Checks")} value={d.checks} />
+              <StatTile label={t("Checks")} value={d.checks} note={t("Compliance checks run on this contract")} />
             </dl>
             <p>{t("Producer")}: {c.producer}. {t("Consumer")}: {c.consumer}.</p>
             <div className="mx-head-actions">

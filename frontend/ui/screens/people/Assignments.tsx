@@ -115,9 +115,9 @@ export function Assignments() {
           </Card>
         ) : null}
         <dl className="mx-tiles">
-          <StatTile label={t("Objects checked")} value={gaps.data?.objects ?? 0} />
-          <StatTile label={t("Open gaps")} value={open} />
-          <StatTile label={t("Steward assignments")} value={asg.data?.assignments.length ?? 0} />
+          <StatTile label={t("Objects checked")} value={gaps.data?.objects ?? 0} note={t("Objects checked for an owner and steward")} />
+          <StatTile label={t("Open gaps")} value={open} note={t("Roles with nobody assigned")} />
+          <StatTile label={t("Steward assignments")} value={asg.data?.assignments.length ?? 0} note={t("People assigned to an object")} />
         </dl>
         <Card title={t("Gaps")} sub={t("Objects with no owner or no steward")}>
           <Gate q={gaps} label={t("Loading gaps")}>

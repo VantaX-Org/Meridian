@@ -23,9 +23,9 @@ export function RefUsageView({ systemId, listId, source }: { systemId: string; l
       {(u) => !u.version_id ? <Empty heading={t("No analysis run has profiled these fields")} /> : (
         <div className="mx-col">
           <div className="mx-split">
-            <StatTile label={t("Codes used")} value={`${num(u.used)} / ${num(u.codes)}`} />
-            <StatTile label={t("Filled values that are valid codes")} value={u.covered_share === null || u.covered_share === undefined ? t("n/a") : `${u.covered_at_least ? ">= " : ""}${Math.round(u.covered_share * 100)}%`} />
-            <StatTile label={t("Profiled on")} value={when(u.run_at)} />
+            <StatTile label={t("Codes used")} value={`${num(u.used)} / ${num(u.codes)}`} note={t("Codes in the list found in the data")} />
+            <StatTile label={t("Filled values that are valid codes")} value={u.covered_share === null || u.covered_share === undefined ? t("n/a") : `${u.covered_at_least ? ">= " : ""}${Math.round(u.covered_share * 100)}%`} note={t("Share of filled values")} />
+            <StatTile label={t("Profiled on")} value={when(u.run_at)} note={t("Run the counts come from")} />
           </div>
           <BarList label={t("Valid share by field")} max={100}
             items={u.fields.filter((f) => f.profiled && f.filled).map((f) => ({ id: f.field, label: f.field, value: Math.round((f.covered / f.filled) * 100), display: share(f.covered, f.filled), sev: f.orphan_rows ? "high" : undefined }))} />

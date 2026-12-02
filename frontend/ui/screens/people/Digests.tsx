@@ -77,8 +77,8 @@ function Detail({ d: listed, onEdit, onGone }: { d: Digest; onEdit: () => void; 
       <Toggle label={t("Enabled")} checked={d.enabled} onChange={(v) => flip.mutate(v)} />
       {one.isError ? <ErrorState heading={t("The latest times could not be read")} body={t("The times below come from the list and may be out of date.")} retryLabel={t("Try again")} onRetry={() => void one.refetch()} /> : null}
       <dl className="mx-tiles" aria-busy={one.isFetching}>
-        <StatTile label={t("Last sent")} value={d.last_sent_at ? relTime(d.last_sent_at) : t("Never")} />
-        <StatTile label={t("Next run")} value={d.next_run_at ? day(d.next_run_at) : t("Not scheduled")} />
+        <StatTile label={t("Last sent")} value={d.last_sent_at ? relTime(d.last_sent_at) : t("Never")} note={t("Latest digest delivered")} />
+        <StatTile label={t("Next run")} value={d.next_run_at ? day(d.next_run_at) : t("Not scheduled")} note={describeCron(d.cron)} />
       </dl>
       <div className="mx-head-actions">
         <Button variant="primary" disabled={send.isPending} onClick={() => send.mutate()}>{t("Send now")}</Button>
@@ -91,9 +91,9 @@ function Detail({ d: listed, onEdit, onGone }: { d: Digest; onEdit: () => void; 
             <div className="mx-col">
               <p>{n.landscape.text}</p>
               <dl className="mx-tiles">
-                <StatTile label={t("Objects under 85")} value={n.landscape.held_under_85} />
-                <StatTile label={t("Approvals waiting")} value={n.approvals_waiting} />
-                <StatTile label={t("SLA breaches")} value={n.sla_breaches} />
+                <StatTile label={t("Objects under 85")} value={n.landscape.held_under_85} note={t("Quality score below 85")} />
+                <StatTile label={t("Approvals waiting")} value={n.approvals_waiting} note={t("Changes waiting for sign-off")} />
+                <StatTile label={t("SLA breaches")} value={n.sla_breaches} note={t("Tasks past their SLA")} />
               </dl>
               {n.score_moves.length ? (
                 <ul className="mx-list" aria-label={t("Score moves")}>

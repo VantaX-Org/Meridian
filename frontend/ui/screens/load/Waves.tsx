@@ -55,9 +55,9 @@ export function Waves() {
       {waves.length ? (
         <dl className="mx-tiles">
           <StatTile label={t("Waves")} value={waves.length} note={t("{n} signed off", { n: waves.filter((w) => w.signed_off_at).length })} />
-          <StatTile label={t("Go")} value={byVerdict(t("Go"))} />
-          <StatTile label={t("At risk")} value={byVerdict(t("At risk"))} />
-          <StatTile label={t("No-go")} value={byVerdict(t("No-go"))} />
+          <StatTile label={t("Go")} value={byVerdict(t("Go"))} note={t("of {n} waves", { n: waves.length })} />
+          <StatTile label={t("At risk")} value={byVerdict(t("At risk"))} note={t("of {n} waves", { n: waves.length })} />
+          <StatTile label={t("No-go")} value={byVerdict(t("No-go"))} note={t("of {n} waves", { n: waves.length })} />
           <StatTile label={t("Next target date")} value={next?.target_date ? when(next.target_date) : t("Not set")} note={next?.name} />
         </dl>
       ) : null}

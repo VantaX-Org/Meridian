@@ -112,10 +112,10 @@ function RunPanel({ id }: { id: string }) {
   return (
     <>
       <dl className="mx-tiles">
-        <StatTile label={t("Sent")} value={whole(r.counts.committed)} />
-        <StatTile label={t("Failed")} value={whole(r.counts.failed)} />
-        <StatTile label={t("Waiting")} value={whole(r.counts.pending)} />
-        <StatTile label={t("Needs a check")} value={whole(r.counts.needs_check)} />
+        <StatTile label={t("Sent")} value={whole(r.counts.committed)} note={t("Changes written to SAP")} />
+        <StatTile label={t("Failed")} value={whole(r.counts.failed)} note={t("Changes SAP refused")} />
+        <StatTile label={t("Waiting")} value={whole(r.counts.pending)} note={t("Changes not sent yet")} />
+        <StatTile label={t("Needs a check")} value={whole(r.counts.needs_check)} note={t("Changes to confirm in SAP")} />
       </dl>
       {r.pause_reason ? <p>{r.pause_reason}</p> : null}
       {r.errors.map((e) => <p key={e} className="mx-muted">{e}</p>)}

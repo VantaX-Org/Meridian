@@ -32,10 +32,10 @@ export function Value() {
         {v ? (
           <div className="b8-stack">
             <dl className="mx-tiles">
-              <StatTile label={t("Risk mitigated")} value={money(v.roi.risk_mitigated, cur)} />
-              <StatTile label={t("Subscription per year")} value={money(v.roi.subscription_annual, cur)} />
-              <StatTile label={t("Return multiple")} value={`${n1(v.roi.roi_multiple)}x`} />
-              <StatTile label={t("Payback, months")} value={n1(v.roi.payback_months)} />
+              <StatTile label={t("Risk mitigated")} value={money(v.roi.risk_mitigated, cur)} note={t("Estimated cost of the errors avoided")} />
+              <StatTile label={t("Subscription per year")} value={money(v.roi.subscription_annual, cur)} note={t("What the platform costs each year")} />
+              <StatTile label={t("Return multiple")} value={`${n1(v.roi.roi_multiple)}x`} note={t("Value returned for each unit spent")} />
+              <StatTile label={t("Payback, months")} value={n1(v.roi.payback_months)} note={t("Months until the value covers the cost")} />
             </dl>
             <Card title={t("Return over time")}>
               <TrendArea label={t("Cumulative return multiple")} emptyLabel={t("No history yet")} points={v.cost_avoidance_history.map((h) => ({ axis: h.period, title: h.period, value: h.cumulative_roi_multiple }))} />

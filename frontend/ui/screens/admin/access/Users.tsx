@@ -92,9 +92,9 @@ export function Users() {
       ) : undefined}
     >
       <dl className="mx-tiles">
-        <StatTile label={t("Seats")} value={seatsText(seats)} bar={seats.limit ? Math.min(100, (seats.used / seats.limit) * 100) : undefined} />
-        <StatTile label={t("People")} value={all.length} />
-        <StatTile label={t("Open access requests")} value={openReqs.length} />
+        <StatTile label={t("Seats")} value={seatsText(seats)} bar={seats.limit ? Math.min(100, (seats.used / seats.limit) * 100) : undefined} note={t("Seats used of the licence")} />
+        <StatTile label={t("People")} value={all.length} note={t("Everyone with a sign-in")} />
+        <StatTile label={t("Open access requests")} value={openReqs.length} note={t("Waiting for an admin decision")} />
       </dl>
       {seatsFull(seats) && <p role="alert">{t("Every seat is in use. Suspend or remove someone before inviting.")}</p>}
       {!seatsFull(seats) && seatsNearlyFull(seats) && <p>{t("Seats are nearly full.")}</p>}
