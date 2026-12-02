@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, ImportDialog, Input, Select, SeverityPill, Sheet, StatTile, type Column, type ImportProblem, type ImportValidation } from "@/ui/kit";
+import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, ImportDialog, Input, Select, Badge, Sheet, StatTile, type Column, type ImportProblem, type ImportValidation } from "@/ui/kit";
+import { statusOf } from "@/lib/v2/status-vocab";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Facts, Frame, day, removeBlock, useAct, useCan, useSectionChat } from "../common";
 import { refreshAdmin, useAccessRequests, useEffective, useGrantPreview, useGrants, useLicence, useRoles, useUsers } from "@/lib/v2/admin-queries";
@@ -13,10 +14,6 @@ import { STATUS_LABEL, USER_STATUSES, inviteAttention, seatsFull, seatsNearlyFul
 import { inviteAttentionText, labelText, moduleText, roleText, seatsText, userStatusText } from "@/lib/v2/labels";
 import { t, tx } from "@/lib/v2/i18n";
 import { writeClipboard } from "@/lib/browser";
-
-const SEV: Record<UserStatus, "info" | "medium" | "low" | "high" | "critical"> = {
-  invited: "info", invite_expired: "medium", active: "low", locked: "critical", suspended: "high",
-};
 
 type Ask = { kind: "remove" | "suspend" | "reactivate"; user: User } | { kind: "bulk"; action: BulkAction } | null;
 
@@ -60,7 +57,7 @@ export function Users() {
     { key: "name", label: t("Name"), sort: (u) => u.name, render: (u) => <Button variant="ghost" type="button" onClick={() => setOpen(u)}>{u.name}</Button> },
     { key: "email", label: t("Email"), sort: (u) => u.email, render: (u) => u.email },
     { key: "role", label: t("Role"), sort: (u) => u.role, render: (u) => <Code code={u.role} description={roleText(u.role)} /> },
-    { key: "status", label: t("Status"), sort: (u) => userStatus(u), render: (u) => <SeverityPill sev={SEV[userStatus(u)]} label={userStatusText(userStatus(u))} /> },
+    { key: "status", label: t("Status"), sort: (u) => userStatus(u), render: (u) => <Badge tone={statusOf(userStatus(u)).tone}>{userStatusText(userStatus(u))}</Badge> },
     { key: "last", label: t("Last sign-in"), sort: (u) => u.last_login ?? "", render: (u) => day(u.last_login) },
   ];
 
@@ -243,7 +240,7 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
       <div className="mx-col">
         <Facts items={[
           [t("Email"), user.email],
-          [t("Status"), <SeverityPill key="s" sev={SEV[s]} label={userStatusText(s)} />],
+          [t("Status"), <Badge key="s" tone={statusOf(s).tone}>{userStatusText(s)}</Badge>],
           [t("Last sign-in"), day(user.last_login)],
           [t("Effective actions"), String(eff.data?.actions.length ?? 0)],
         ]} />

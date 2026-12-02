@@ -10,7 +10,7 @@ import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useSurvivorship } from "@/lib/v2/mdm-queries";
 import { moveBy, needsSources, RULE_TYPES, toInput, typeLabel, validateRules, type DraftRule } from "@/lib/v2/survivorship";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, Toggle, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Badge, Skeleton, StatTile, TabPanel, Tabs, Toggle, useAletheia, useAletheiaScope } from "@/ui/kit";
 import { SurvivorshipSave } from "./SurvivorshipSave";
 import { DEFAULT_DOMAIN, DomainSelect, pct, useAct, useHref } from "./shared";
 
@@ -127,7 +127,7 @@ export function Survivorship() {
                         <Input value={r.weight} onChange={(e) => patch(r.key, { weight: e.target.value })} inputMode="numeric" />
                       </Field></div>
                       <span className="mx-rulerow-end"><Toggle label={t("Active")} checked={r.active} onChange={(v) => patch(r.key, { active: v })} />
-                      {r.ai_inferred ? <SeverityPill sev="info" label={t("Inferred by Aletheia")} /> : null}
+                      {r.ai_inferred ? <Badge tone="aletheia">{t("Inferred by Aletheia")}</Badge> : null}
                       <Button variant="ghost" disabled={i === 0} onClick={() => setDraft(moveBy(list, i, -1))}>{t("Move up")}</Button>
                       <Button variant="ghost" disabled={i === list.length - 1} onClick={() => setDraft(moveBy(list, i, 1))}>{t("Move down")}</Button>
                       <Button variant="ghost" onClick={() => setDraft(list.filter((x) => x.key !== r.key))}>{t("Remove")}</Button></span>
@@ -167,7 +167,7 @@ export function Survivorship() {
                     { key: "f", label: t("Field"), render: (p) => <FieldChip code={p.field} description={p.field_text ?? describeField(p.field) ?? undefined} /> },
                     { key: "s", label: t("Chosen source"), render: (p) => p.decided_source ?? p.recommended_source },
                     { key: "c", label: t("Confidence"), align: "end", render: (p) => (p.confidence == null ? t("n/a") : pct(p.confidence)) },
-                    { key: "v", label: t("Checks"), render: (p) => <SeverityPill sev={p.verified ? "low" : "high"} label={p.verified ? t("Proved") : t("Not proved")} /> },
+                    { key: "v", label: t("Checks"), render: (p) => <Badge tone={p.verified ? "go" : "watch"}>{p.verified ? t("Proved") : t("Not proved")}</Badge> },
                     { key: "st", label: t("State"), render: (p) => (p.state === "pending" ? t("Waiting") : p.state === "accepted" ? t("Accepted") : p.state === "overridden" ? t("Overridden") : t("Rejected")) },
                     {
                       key: "x", label: t("Decision"), render: (p) => p.state !== "pending" ? "" : (

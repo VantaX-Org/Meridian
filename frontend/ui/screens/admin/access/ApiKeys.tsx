@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, SeverityPill, Sheet, type Column } from "@/ui/kit";
+import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, Badge, Sheet, type Column } from "@/ui/kit";
+import { statusOf } from "@/lib/v2/status-vocab";
 import { Frame, day, useAct, useSectionChat } from "../common";
 import { useApiKeys, useRoles } from "@/lib/v2/admin-queries";
 import { createApiKey, deleteApiKey, revokeApiKey, updateApiKey, type ApiKey } from "@/lib/api/v2/admin";
 import { roleText } from "@/lib/v2/labels";
 import { t, tx } from "@/lib/v2/i18n";
 
-const SEV = { active: "info", expired: "medium", revoked: "critical", suspended: "high" } as const;
 
 export function ApiKeys() {
   const q = useApiKeys();
@@ -27,7 +27,7 @@ export function ApiKeys() {
   const cols: Column<ApiKey>[] = [
     { key: "name", label: t("Name"), sort: (k) => k.name, render: (k) => k.name },
     { key: "prefix", label: t("Key"), render: (k) => <Code code={k.key_prefix} description={t("Key prefix")} /> },
-    { key: "status", label: t("Status"), render: (k) => <SeverityPill sev={SEV[k.status]} label={tx(k.status)} /> },
+    { key: "status", label: t("Status"), render: (k) => <Badge tone={statusOf(k.status).tone}>{tx(k.status)}</Badge> },
     { key: "roles", label: t("Roles"), render: (k) => k.grants.map((g) => roleText(g.role_key)).join(", ") },
     { key: "used", label: t("Last used"), render: (k) => day(k.last_used_at) },
     { key: "exp", label: t("Expires"), render: (k) => day(k.expires_at) },

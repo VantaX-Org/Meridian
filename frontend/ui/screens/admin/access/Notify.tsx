@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, SeverityPill, Toggle, type Column } from "@/ui/kit";
+import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, Badge, Toggle, type Column } from "@/ui/kit";
+import { statusOf } from "@/lib/v2/status-vocab";
 import { Frame, day, useAct, useCan, useSectionChat, useSync } from "../common";
 import { useChannels, useMyPreferences, useTenantSettings } from "@/lib/v2/admin-queries";
 import { useFixture } from "@/lib/api/v2/fixture";
@@ -12,7 +13,6 @@ import { AlertSettings } from "../ops/AlertSettings";
 
 const KINDS = ["webhook", "slack", "teams", "email"] as const;
 const DIGESTS = ["off", "daily", "weekly"] as const;
-const DSEV = { sent: "info", failed: "critical", no_backend: "medium", skipped: "low" } as const;
 
 export function Notify() {
   const fx = useFixture();
@@ -50,7 +50,7 @@ export function Notify() {
   const dcols: Column<NonNullable<typeof deliveries.data>["items"][number]>[] = [
     { key: "kind", label: t("Kind"), render: (d) => tx(d.kind) },
     { key: "channel", label: t("Channel"), render: (d) => tx(d.channel) },
-    { key: "status", label: t("Status"), render: (d) => <SeverityPill sev={DSEV[d.status]} label={tx(d.status)} /> },
+    { key: "status", label: t("Status"), render: (d) => <Badge tone={statusOf(d.status).tone}>{tx(d.status)}</Badge> },
     { key: "at", label: t("Sent"), sort: (d) => d.created_at, render: (d) => day(d.created_at) },
   ];
   const p = prefs.data?.notifications;
