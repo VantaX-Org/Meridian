@@ -391,6 +391,12 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
                 vals += [s] if s is not None else []
                 bad = sample_regex_violation(rule["pattern"])
                 vals += [bad] if bad is not None else []
+                # a negated class with no lookahead (^[^a-z]+$ case rule, ^[^\x00-\x1f]*$ control
+                # characters): sample_regex_violation only embeds lookaheads, so probe the usual
+                # rejected content directly
+                if bad is None and s is not None:
+                    vals += next(([p] for p in (s.lower(), f"{s}\x01{s}")
+                                  if not re.match(rule["pattern"], p)), [])
                 overflow = sample_regex_overflow(rule["pattern"])
             f = dictionary.resolve(c)
             vals += sorted(f.allowed_values())[:3] if f is not None and f.allowed_values() else []
