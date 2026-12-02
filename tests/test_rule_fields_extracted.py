@@ -3,11 +3,13 @@
 ABAP objects: each rule column (and exists_check target column, unless the rule is cross_object and so
 fed by the other object's extract) is in the extraction plan. SuccessFactors objects: the connector reads
 every mapped property of a table a rule touches, so each rule column must exist in the canonical
-dictionary with a source property.
+dictionary with a source property. Auto-fix guard, copy and lookup columns, and the reference table a
+lookup reads (LFM1.PLIFZ for MARC.PLIFZ), count as rule columns: a fix with nothing to read proposes nothing.
 """
 
 import pytest
 
+from checks import auto_fix
 from checks.runner import extract_target_columns, module_rules, rule_columns
 from sap.ddic import dictionary_for_system, get_dictionary
 from sap.extraction_plan import plan_modules
@@ -18,7 +20,8 @@ SF = ["employee_central", "compensation", "benefits", "payroll_integration", "pe
 
 
 def _cols(rule: dict) -> list[str]:
-    return [c for c in rule_columns(rule) + extract_target_columns(rule) if "." in c]
+    cols = rule_columns(rule) + extract_target_columns(rule) + auto_fix.columns(rule) + auto_fix.reference_columns(rule)
+    return [c for c in cols if "." in c]
 
 
 @pytest.mark.parametrize("module", ABAP)
