@@ -81,7 +81,7 @@ export function AdminBoard() {
       ]} />
       <Card title={t("Systems")} sub={t("{n, plural, one {# system} other {# systems}}", { n: list.length })}
         action={<Button variant="primary" href={href("/s/new")}>{t("Add a system")}</Button>}>
-        {systems.isLoading ? <Skeleton lines={3} label={t("Loading the systems")} /> : list.length === 0 ? <EmptyState heading={t("No system is connected yet")} body={t("Connect a system to start analysing it.")} /> : (
+        {systems.isLoading ? <Skeleton lines={3} label={t("Loading the systems")} /> : list.length === 0 ? <EmptyState heading={t("No system is connected yet")} body={t("Connect a system to start analysing it.")} action={<Button href={href("/s/new")}>{t("Connect a system")}</Button>} /> : (
           <DataTable<SAPSystemExtended>
             id="admin-systems"
             label={t("Systems")}

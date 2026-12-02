@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { withFixture, useFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import type { VersionHead } from "@/lib/api/v2/runs";
-import { Card, DataTable, EmptyState, ErrorState, Skeleton, type Column } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, ErrorState, Skeleton, type Column } from "@/ui/kit";
 import { dqsOf, score } from "@/ui/screens/object/format";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { objectPath, useTabChat } from "./TabFrame";
@@ -21,7 +21,7 @@ export function Runs({ o, system, module }: { o: ObjectRun; system: string; modu
   if (o.runsLoading) return <Skeleton lines={5} label={t("Loading runs")} />;
   if (o.runsError) return <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={o.refetchRuns} />;
   const rows = o.heads.filter((h) => h.dqs_summary?.[module]);
-  if (!rows.length) return <EmptyState heading={t("This object has no runs yet.")} body={t("Pull the object from Home to start its first run.")} />;
+  if (!rows.length) return <EmptyState heading={t("This object has no runs yet.")} body={t("Pull the object from Home to start its first run.")} action={<Button href={withFixture("/", fx)}>{t("Go to Home")}</Button>} />;
   const cols: Column<VersionHead>[] = [
     { key: "n", label: t("Run"), render: (h) => <>{h.run_number ? `#${h.run_number} ` : ""}{h.label ?? ""}</>, sort: (h) => h.run_at },
     { key: "at", label: t("Date"), render: (h) => formatDate(h.run_at, "datetime"), sort: (h) => h.run_at },

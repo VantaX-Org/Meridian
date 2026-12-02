@@ -96,7 +96,7 @@ export function Objects() {
       {pinned ? (
         land.isLoading ? <Skeleton lines={8} label={t("Loading objects")} />
           : land.isError ? <ErrorState heading={t("The objects could not be loaded")} retryLabel={t("Try again")} onRetry={() => void land.refetch()} />
-          : !cells.length ? <EmptyState heading={t("No object has a finished run yet, so there is nothing to score.")} body={t("Extract a system and run an analysis to score its objects.")} />
+          : !cells.length ? <EmptyState heading={t("No object has a finished run yet, so there is nothing to score.")} body={t("Extract a system and run an analysis to score its objects.")} action={<Button href={href("/s")}>{t("Open systems")}</Button>} />
           : (
             <DataTable<LandscapeCell>
               id="objects-pinned"

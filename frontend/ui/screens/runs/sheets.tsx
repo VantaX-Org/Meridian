@@ -40,7 +40,7 @@ function Cycle() {
     catch { toast(t("The run could not start."), "bad"); } finally { setBusy(false); }
   };
   if (systems.isLoading) return <Skeleton lines={4} label={t("Loading the systems")} />;
-  if (!systems.data?.length) return <EmptyState heading={t("No system connected")} body={t("Connect a system first.")} />;
+  if (!systems.data?.length) return <EmptyState heading={t("No system connected")} body={t("Connect a system first.")} action={<Button href={withFixture("/s/new", fx)}>{t("Connect a system")}</Button>} />;
   return (
     <div className="rn-stack">
       <Field label={t("System")}><Select value={system} onChange={(e) => { setSys(e.target.value); setPicked([]); }} options={systems.data.map((s) => ({ value: s.id, label: s.name }))} /></Field>

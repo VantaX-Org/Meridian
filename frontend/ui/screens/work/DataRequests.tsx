@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { displayKey } from "@/lib/v2/work";
 import { useQuery } from "@tanstack/react-query";
-import { useFixture } from "@/lib/api/v2/fixture";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { createDataRequest, getDataRequest, getRequestFindings, listDataRequests, submitDataRequest, type RequestItem, type RequestSummary } from "@/lib/api/v2/data-requests";
 import { getAssignable } from "@/lib/api/v2/triage";
 import { useWorkSummary } from "@/lib/v2/work-queries";
@@ -117,7 +117,7 @@ export function DataRequests() {
           <div className="mx-split">
             <div className="mx-col">
               <Card title={t("Requests")} sub={t("{n} in total", { n: rows.length })}>
-                {q.isLoading ? <Skeleton lines={5} label={t("Loading requests")} /> : q.isError ? <ErrorState heading={t("Requests could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /> : !rows.length ? <EmptyState heading={t("No requests here")} body={t("Choose another filter, or send a data request from the work queue.")} /> : (
+                {q.isLoading ? <Skeleton lines={5} label={t("Loading requests")} /> : q.isError ? <ErrorState heading={t("Requests could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /> : !rows.length ? <EmptyState heading={t("No requests here")} body={t("Choose another filter, or send a data request from the work queue.")} action={<Button href={withFixture("/work", fx)}>{t("Open the work queue")}</Button>} /> : (
                   <DataTable label={t("Requests")} rows={rows} rowKey={(r: RequestSummary) => r.id} selected={pick} onSelect={(r) => setPick(r.id)}
                     columns={[
                       { key: "o", label: t("Object"), render: (r) => <ObjChip code={r.module} />, sort: (r) => r.module },
