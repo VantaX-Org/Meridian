@@ -16287,6 +16287,8 @@ export const en = {
   "The draft is gone for good. Published rules are not touched.": "The draft is gone for good. Published rules are not touched.",
   "Remove the pack {name}": "Remove the pack {name}",
   "Its rules stop measuring against {authority}. You can apply the pack again later.": "Its rules stop measuring against {authority}. You can apply the pack again later.",
+  "Loading the page": "Loading the page",
+  "Loading the rows": "Loading the rows",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

@@ -16288,4 +16288,6 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "The draft is gone for good. Published rules are not touched.": "下書きは完全に削除されます。公開済みのルールには影響しません。",
   "Remove the pack {name}": "パック {name} を削除",
   "Its rules stop measuring against {authority}. You can apply the pack again later.": "そのルールは {authority} に対する測定を停止します。後でパックを再適用できます。",
+  "Loading the page": "ページを読み込み中",
+  "Loading the rows": "行を読み込み中",
 };

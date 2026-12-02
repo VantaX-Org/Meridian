@@ -16288,4 +16288,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "The draft is gone for good. Published rules are not touched.": "Der Entwurf ist endgültig weg. Veröffentlichte Regeln bleiben unberührt.",
   "Remove the pack {name}": "Paket {name} entfernen",
   "Its rules stop measuring against {authority}. You can apply the pack again later.": "Seine Regeln messen nicht mehr gegen {authority}. Sie können das Paket später erneut anwenden.",
+  "Loading the page": "Seite wird geladen",
+  "Loading the rows": "Zeilen werden geladen",
 };

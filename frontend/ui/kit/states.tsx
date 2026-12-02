@@ -66,3 +66,17 @@ export function HeroSkeleton({ label }: { label?: string }) {
     </div>
   );
 }
+
+/**
+ * The route-level placeholder that app/ loading.tsx files show while a page's code and first query load.
+ * `object` mirrors an object page (score block, chart, rows); `list` mirrors a list page (lead lines, chart, table).
+ */
+export function RouteSkeleton({ kind = "list" }: { kind?: "object" | "list" }) {
+  return (
+    <div aria-busy="true" className="mx-skeleton" data-route-skeleton={kind}>
+      {kind === "object" ? <HeroSkeleton label={t("Loading the object")} /> : <Skeleton lines={2} label={t("Loading the page")} />}
+      <ChartSkeleton label={t("Loading the chart")} />
+      <GridSkeleton rows={6} cols={kind === "object" ? 5 : 4} label={t("Loading the rows")} />
+    </div>
+  );
+}
