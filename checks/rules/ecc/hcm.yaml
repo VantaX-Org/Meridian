@@ -3783,7 +3783,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET02` != 0) & `PA0008.LGA02`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3801,7 +3800,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET03` != 0) & `PA0008.LGA03`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3819,7 +3817,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET04` != 0) & `PA0008.LGA04`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3837,7 +3834,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET05` != 0) & `PA0008.LGA05`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3855,7 +3851,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET06` != 0) & `PA0008.LGA06`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3873,7 +3868,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET07` != 0) & `PA0008.LGA07`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3891,7 +3885,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET08` != 0) & `PA0008.LGA08`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3909,7 +3902,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET09` != 0) & `PA0008.LGA09`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3927,7 +3919,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET10` != 0) & `PA0008.LGA10`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3945,7 +3936,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET11` != 0) & `PA0008.LGA11`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3963,7 +3953,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET12` != 0) & `PA0008.LGA12`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3981,7 +3970,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET13` != 0) & `PA0008.LGA13`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -3999,7 +3987,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET14` != 0) & `PA0008.LGA14`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4017,7 +4004,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET15` != 0) & `PA0008.LGA15`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4035,7 +4021,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET16` != 0) & `PA0008.LGA16`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4053,7 +4038,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET17` != 0) & `PA0008.LGA17`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4071,7 +4055,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET18` != 0) & `PA0008.LGA18`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4089,7 +4072,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET19` != 0) & `PA0008.LGA19`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4107,7 +4089,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET20` != 0) & `PA0008.LGA20`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4125,7 +4106,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET21` != 0) & `PA0008.LGA21`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4143,7 +4123,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET22` != 0) & `PA0008.LGA22`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4161,7 +4140,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET23` != 0) & `PA0008.LGA23`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4179,7 +4157,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET24` != 0) & `PA0008.LGA24`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4197,7 +4174,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET25` != 0) & `PA0008.LGA25`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4215,7 +4191,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET26` != 0) & `PA0008.LGA26`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4233,7 +4208,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET27` != 0) & `PA0008.LGA27`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4251,7 +4225,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET28` != 0) & `PA0008.LGA28`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4269,7 +4242,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET29` != 0) & `PA0008.LGA29`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4287,7 +4259,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET30` != 0) & `PA0008.LGA30`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4305,7 +4276,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET31` != 0) & `PA0008.LGA31`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4323,7 +4293,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET32` != 0) & `PA0008.LGA32`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4341,7 +4310,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET33` != 0) & `PA0008.LGA33`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4359,7 +4327,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET34` != 0) & `PA0008.LGA34`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4377,7 +4344,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET35` != 0) & `PA0008.LGA35`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4395,7 +4361,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET36` != 0) & `PA0008.LGA36`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4413,7 +4378,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET37` != 0) & `PA0008.LGA37`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4431,7 +4395,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET38` != 0) & `PA0008.LGA38`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4449,7 +4412,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET39` != 0) & `PA0008.LGA39`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'
@@ -4467,7 +4429,6 @@ rules:
   check_class: cross_field_check
   grain: PA0008
   fail_when: (`PA0008.BET40` != 0) & `PA0008.LGA40`.isna()
-  require_populated: true
   applies_when:
     PA0008.ENDDA:
     - '99991231'

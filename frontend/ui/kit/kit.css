@@ -361,6 +361,8 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
   .mx-root { --mx-dock-clear: calc(var(--mx-nav-h) + var(--mx-dock-h) + var(--mx-s6)); }
   html:has(.mx-dock) { scroll-padding-block-end: 9rem; }
 }
+/* 320 px: the PROD pill must stay, so the bar tightens its gaps instead of pushing the avatar off screen. */
+@media (max-width: 22.5rem) { .mx-root .mx-topbar { gap: var(--mx-s1); } }
 
 /* Home ("The line"). Tokens only. */
 .mx-root .mx-home { display: grid; gap: var(--mx-s5); min-inline-size: 0; }

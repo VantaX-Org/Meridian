@@ -188,7 +188,7 @@ def sample_regex_overflow(pattern: str) -> str | None:
             elif op in (sre_constants.MAX_REPEAT, sre_constants.MIN_REPEAT):
                 lo, hi, sub = av
                 n = max(lo, 1 if hi and hi >= 1 else 0)
-                if not bumped and hi is not None and hi < 2**32:
+                if not bumped and hi is not None and hi < sre_constants.MAXREPEAT:
                     bumped.append(True)
                     n = hi + 1  # one more than the pattern allows
                 out.append(gen(sub) * n)
@@ -315,7 +315,7 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
     for a, b in re.findall(r"`([^`]+)`\s*(?:==|!=|<=|>=|<|>)\s*`([^`]+)`", expr):
         paired.setdefault(a, []).append(f"@={b}")
         paired.setdefault(b, []).append(f"@={a}")
-    numbers = re.findall(r"(?<![\w.`])(-?\d+(?:\.\d+)?)(?![\w`])", expr)
+    numbers = re.findall(r"(?<![\w.`])(-?\d+(?:\.\d+)?(?:e\d+)?)(?![\w`])", expr)
     # a literal boundary alone (e.g. "-1" in `X` < -1) never satisfies a strict </>: offer values
     # just past each boundary, and the midpoint between adjacent boundaries (e.g. 0 and 1 -> 0.5)
     # for an open interval like `0 < X < 1`. Digits inside a quoted string (e.g. an embedded regex
@@ -323,7 +323,7 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
     # they flood the per-column candidate cap and evict the probe values other rules rely on
     # (asset_accounting AA204/AA214).
     _n = sorted(set(float(x) for x in re.findall(
-        r"(?<![\w.`])(-?\d+(?:\.\d+)?)(?![\w`])", re.sub(r"'[^']*'|\"[^\"]*\"", "", expr))))
+        r"(?<![\w.`])(-?\d+(?:\.\d+)?(?:e\d+)?)(?![\w`])", re.sub(r"'[^']*'|\"[^\"]*\"", "", expr))))
 
     def _fmt(v: float) -> str:
         return str(int(v)) if v == int(v) else str(round(v, 3))
