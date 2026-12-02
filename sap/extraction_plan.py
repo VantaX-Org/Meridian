@@ -693,15 +693,22 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     # the org hierarchy behind every org key read: a plant, valuation area, sales org or
     # purchasing org only names its company code through these small customizing tables,
     # so without them no record can be sliced or reported by company code
-    for _ in range(2):  # T001K's BUKRS then pulls in T001
+    # repeated until nothing changes: WERKS -> T001W -> T001K (BWKEY) -> T001 (BUKRS) is three
+    # hops, and T001W's VKORG -> TVKO -> T001 is three more; a fixed two passes stopped at
+    # T001K/TVKO and left T001 out of every plant-only module (batch, EWM, WM, business partner)
+    changed = True
+    while changed:
+        changed = False
         for t, p in list(plans.items()):
             for key, (ot, org_cols) in ORG_CONTEXT.items():
-                if key in p.fields and ot != t and dictionary.table(ot) is not None:
+                if (key in p.fields or key in p.keys) and ot != t and dictionary.table(ot) is not None:
                     have = {c for c in org_cols if dictionary.field(ot, c) is not None}
                     q = plans.setdefault(ot, TablePlan(table=ot, keys=list(dictionary.keys(ot)), purpose="config",
                                                        modules=set(p.modules)))
-                    q.fields |= have
-                    q.modules |= p.modules
+                    if not (have <= q.fields and p.modules <= q.modules):
+                        q.fields |= have
+                        q.modules |= p.modules
+                        changed = True
 
     # the check table of every field read: the DDIC conformance check value-checks each one
     # against the live configuration, which exists only once some extraction has read it
