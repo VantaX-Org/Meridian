@@ -23919,3 +23919,21 @@ rules:
   fix_map:
     __other__: Correct the valid-from date by reclassifying with the change number.
   record_fix_template: 'Internal object {INOB.CUOBJ}: DATUV {INOB.DATUV}.'
+- id: MM1488
+  field: MARC.PRCTR
+  check_class: cross_field_check
+  fail_when: '((`MBEW.LBKUM` > 0) | (`MBEW.SALK3` > 0)) & `MARC.PRCTR`.isna()'
+  severity: high
+  dimension: completeness
+  message: Plant holds valuated stock but has no profit center
+  why_it_matters: MM029 flags any blank profit center at low severity. Where the plant holds stock or stock value, every
+    goods movement posts to the balance sheet, and without a profit center those postings land on the dummy profit
+    center or are rejected in S/4HANA, where the Universal Journal needs one.
+  rule_authority: sap_hard_constraint
+  sap_impact: Inventory and cost of goods sold are reported without a profit center; balance sheet by profit center
+    and CO-PA do not reconcile; S/4HANA postings for the material fail or go to the dummy profit center.
+  fix_map:
+    __other__: 'Assign the profit center in MM02 > Plant data / stor. 2 (ECC) or Fiori F1602 (S/4HANA), then repost or
+      realign the open stock value with the controller.'
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: {MBEW.LBKUM} units valued {MBEW.SALK3} with no profit
+    center.'
