@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider, ToastHost } from "@/ui/kit";
 import { Forecast } from "./Forecast";
-import { InsightsScreen } from "./InsightsScreen";
+import { CostTiles, InsightsScreen } from "./InsightsScreen";
 import { Monitor } from "./Monitor";
 import { ScoreLens } from "./ScoreLens";
 import { Value } from "./Value";
@@ -104,6 +104,28 @@ describe("impact money", () => {
     expect(await screen.findByText("Total value at risk")).toBeTruthy();
     expect(screen.getByText("ZAR 2.6M")).toBeTruthy();
     expect(screen.getByText("3 features affected, 1 blocked")).toBeTruthy();
+  });
+});
+
+describe("cost summary tiles", () => {
+  it("totals cost and risk in the tenant currency with a note on every tile", () => {
+    render(<CostTiles p={{
+      currency: "ZAR",
+      rows: [
+        { metric: "a", label: "Blocked invoices", amount: 1000, currency: "ZAR", by_currency: null, documents: 4, check_ids: ["MM035", "MM036"], l1: "Procure to pay" },
+        { metric: "b", label: "Rework", amount: 500, currency: "ZAR", by_currency: null, documents: 2, check_ids: ["MM035"], l1: "Order to cash" },
+      ],
+      cost_by_l1: [{ l1: "Procure to pay", amount: 1000 }, { l1: "Order to cash", amount: 500 }],
+      value_at_risk_by_l1: [{ l1: "Procure to pay", value_at_risk: 2000 }],
+    }} />);
+    const tiles = screen.getByLabelText("Cost summary");
+    expect(tiles.textContent).toContain("ZAR 1.5K");
+    expect(tiles.textContent).toContain("Largest in Procure to pay");
+    expect(tiles.textContent).toContain("ZAR 2K");
+    const stats = [...tiles.querySelectorAll(".mx-stat")];
+    expect(stats[2].querySelector(".mx-big")?.textContent).toBe("6");
+    expect(stats[3].querySelector(".mx-big")?.textContent).toBe("2");
+    for (const s of stats) expect(s.querySelector("dd.mx-muted")?.textContent).toBeTruthy();
   });
 });
 

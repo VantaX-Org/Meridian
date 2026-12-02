@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   getCauseClusters, getCleansing, getExec, getFindings, getImpact, getOverview, getOwners, getProvenCost, getTrends,
-  submitInsightFeedback, type AletheiaFinding,
+  submitInsightFeedback, type AletheiaFinding, type ProvenCost,
 } from "@/lib/api/v2/insights";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
@@ -174,21 +174,41 @@ function Cost() {
   return (
     <Gate q={q} empty={!p || p.rows.length === 0} emptyHeading={t("No proven cost yet")} emptyBody={t("Proven cost counts only documents that cost money because of bad data.")}>
       {p ? (
+        <div className="b8-stack">
+        <CostTiles p={p} />
         <div className="b8-grid">
           <Card title={t("Proven cost by area")}><BarList label={t("Cost by area")} items={p.cost_by_l1.map((r) => ({ id: r.l1, label: r.l1, value: r.amount, display: money(r.amount, p.currency) }))} /></Card>
           <Card title={t("Value at risk by area")}><BarList label={t("Value at risk by area")} items={p.value_at_risk_by_l1.map((r) => ({ id: r.l1, label: r.l1, value: r.value_at_risk, display: money(r.value_at_risk, p.currency) }))} /></Card>
           <Card title={t("What the cost is made of")}>
             <Tbl label={t("Proven cost")} rows={p.rows} rowKey={(r) => r.metric} cols={[
               { key: "m", label: t("Measure"), render: (r) => r.label },
-              { key: "l1", label: t("Area"), render: (r) => r.l1 ?? t("n/a") },
+              { key: "l1", label: t("Area"), render: (r) => r.l1 ?? t("No area recorded") },
               { key: "d", label: t("Documents"), end: true, render: (r) => n0(r.documents) },
               { key: "a", label: t("Amount"), end: true, render: (r) => money(r.amount, r.currency) },
               { key: "c", label: t("Rules"), render: (r) => r.check_ids.map((c) => <FieldChip key={c} code={c} description={ruleText(c)} />) },
             ]} />
           </Card>
         </div>
+        </div>
       ) : null}
     </Gate>
+  );
+}
+
+/** Totals above the cost charts: what bad data has cost, what it still puts at risk, how many documents and rules sit behind it. */
+export function CostTiles({ p }: { p: ProvenCost }) {
+  const cost = p.cost_by_l1.reduce((a, r) => a + r.amount, 0);
+  const risk = p.value_at_risk_by_l1.reduce((a, r) => a + r.value_at_risk, 0);
+  const docs = p.rows.reduce((a, r) => a + (r.documents ?? 0), 0);
+  const rules = new Set(p.rows.flatMap((r) => r.check_ids)).size;
+  const top = [...p.cost_by_l1].sort((a, b) => b.amount - a.amount)[0];
+  return (
+    <dl className="mx-tiles" aria-label={t("Cost summary")}>
+      <StatTile label={t("Proven cost")} value={money(cost, p.currency)} note={top ? t("Largest in {area}, {amount}", { area: top.l1, amount: money(top.amount, p.currency) }) : t("No area carries cost yet")} />
+      <StatTile label={t("Value at risk")} value={money(risk, p.currency)} note={t("Value tied to records that still fail")} />
+      <StatTile label={t("Documents affected")} value={docs} note={t("Documents that cost money because of bad data")} />
+      <StatTile label={t("Rules behind the cost")} value={rules} note={t("Distinct rules whose failures caused the cost")} />
+    </dl>
   );
 }
 
