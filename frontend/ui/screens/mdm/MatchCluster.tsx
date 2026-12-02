@@ -8,7 +8,7 @@ import { getClusterGraph } from "@/lib/api/v2/mdm-extra";
 import type { ClusterEdge } from "@/lib/api/merge-explain";
 import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, DataTable, EmptyState, ErrorState, FieldChip, Graph, PageHeader, Badge, Skeleton, StatTile, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, ErrorState, FieldChip, Graph, PageHeader, Badge, Skeleton, StatTile, useAletheiaScope } from "@/ui/kit";
 import { pct, useHref } from "./shared";
 
 /** Cluster graph: members on a circle, one line per scored pair, on the shared kit Graph. */
@@ -34,7 +34,6 @@ export function MatchCluster({ id }: { id: string }) {
   useInterfaceLang();
   const href = useHref();
   const fx = useFixture();
-  const chat = useAletheia();
   const [pick, setPick] = useState<ClusterEdge | null>(null);
   const q = useQuery({ queryKey: ["v2", "mdm", "cluster", fx, id], queryFn: () => getClusterGraph(id), staleTime: 30_000, retry: false });
   const g = q.data;
@@ -60,7 +59,6 @@ export function MatchCluster({ id }: { id: string }) {
         actions={<>
           <Button variant="ghost" href={href(`/mdm/golden/${id}`)}>{t("Golden record")}</Button>
           <Button variant="ghost" href={href("/mdm/match")}>{t("Match review")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       {q.isLoading ? <Skeleton lines={8} label={t("Loading cluster")} /> : q.isError || !g ? <ErrorState heading={t("The cluster could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /> : g.nodes.length === 0 ? <EmptyState heading={t("This record has no cluster")} body={t("Run matching to place this record in a cluster.")} /> : (

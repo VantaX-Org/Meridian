@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { exportComparison, runPair, type CompareKind, type DiffRow } from "@/lib/api/v2/compare";
 import { Button, Card, DataTable, DqsPair, EmptyState, FieldChip, PageHeader, Select, StatTile, Tabs, TrendArea, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
-import { AskButton, Gate, humanize, pct, useHref, when, useBack } from "./common";
+import { Gate, humanize, pct, useHref, when, useBack } from "./common";
 import { invalidateLoad, useDiffs, usePairLatest, usePairTrend } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
 
@@ -56,7 +56,6 @@ export function Pair({ id }: { id: string }) {
           <Button variant="primary" onClick={() => run.mutate()} disabled={run.isPending}>{t("Run comparison")}</Button>
           <ExportMenu label={t("Export differences")} disabled={!cmp} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV") }]} onExport={exp} />
           <Button variant="secondary" href={href("/load/compare")}>{t("All pairs")}</Button>
-          <AskButton />
         </>}
       />
       <div className="mx-split">

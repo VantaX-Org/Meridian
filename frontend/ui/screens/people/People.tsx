@@ -10,7 +10,7 @@ import { useNextSteps, usePeople } from "@/lib/v2/approvals-queries";
 import { relTime } from "@/lib/v2/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { objectsLine, roleWord, slaMet, slaWord, sortPeople } from "@/lib/v2/people";
-import { Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, useToast, PageHeader } from "@/ui/kit";
+import { Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, useAletheiaScope, useSheet, useToast, PageHeader } from "@/ui/kit";
 import { Gate, day, refreshV2, useQ } from "./common";
 import { useTeamOptions } from "./TeamAccess";
 
@@ -65,7 +65,6 @@ export function People() {
   const qc = useQueryClient();
   const toast = useToast();
   const sheet = useSheet();
-  const chat = useAletheia();
   const people = usePeople();
   const next = useNextSteps();
   const team = useTeamOptions();
@@ -106,7 +105,6 @@ export function People() {
           <Button variant="secondary" onClick={() => open("balance")}>{t("Balance the work")}</Button>
           <Button variant="secondary" onClick={() => open("delegations")}>{t("Delegations")}</Button>
           {team.data?.scopes.length ? <Button variant="secondary" onClick={() => open("team-roles")}>{t("Team roles")}</Button> : null}
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       <nav className="mx-links" aria-label={t("People and governance")}>

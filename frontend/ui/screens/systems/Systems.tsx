@@ -10,7 +10,7 @@ import { runKeys, useSystemsExtended } from "@/lib/v2/runs-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import type { SAPSystemExtended } from "@/types/api";
-import { ActionMenu, Button, Confirm, DataTable, EmptyState, ErrorState, PageHeader, Search, Skeleton, useAletheia, useAletheiaScope, useToast, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Confirm, DataTable, EmptyState, ErrorState, PageHeader, Search, Skeleton, useAletheiaScope, useToast, type Column } from "@/ui/kit";
 import Link from "next/link";
 import { Health, envLabel, errMsg, typeLabel, when } from "./shared";
 
@@ -22,7 +22,6 @@ export function Systems() {
   const q = useSystemsExtended();
   const qc = useQueryClient();
   const toast = useToast();
-  const chat = useAletheia();
   const me = useV2Session();
   const [find, setFind] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -90,7 +89,6 @@ export function Systems() {
         title={t("Systems")}
         context={t("{n} connected", { n: systems.length })}
         actions={<>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
           {manage ? <Button variant="primary" href={href("/s/new")}>{t("Connect a system")}</Button> : null}
         </>}
       />

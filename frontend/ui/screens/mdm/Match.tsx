@@ -10,7 +10,7 @@ import { bulkMergePairs, clearPairConstraint, getPairConstraints, matchTuningDry
 import { describeField, describeTable } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useAcrossSystems, useConsolidationPack, useMatchCalibration, useMatchPairs } from "@/lib/v2/mdm-queries";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, useAletheia, useAletheiaScope, ExportMenu } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, useAletheiaScope, ExportMenu } from "@/ui/kit";
 import { DEFAULT_DOMAIN, DomainSelect, codeText, day, pct, useAct, useHref } from "./shared";
 
 type Tab = "review" | "clusters" | "constraints" | "tuning" | "pack";
@@ -22,7 +22,6 @@ export function Match() {
   useInterfaceLang();
   const href = useHref();
   const fx = useFixture();
-  const chat = useAletheia();
   const { act, busy } = useAct();
   const [domain, setDomain] = useState(DEFAULT_DOMAIN);
   const [tab, setTab] = useState<Tab>("review");
@@ -73,10 +72,7 @@ export function Match() {
       <PageHeader crumbs={crumbs("mdm",t("Match review"))} stepper={<Flow label={t("Master data journey")} at={0} steps={MDM_STEPS()} />}
         title={t("Match review")}
         context={t("{n} pairs waiting", { n: pairs.data?.total ?? 0 })}
-        actions={<>
-          <Button variant="ghost" href={href("/mdm/match-rules")}>{t("Match rules")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
-        </>}
+        actions={<Button variant="ghost" href={href("/mdm/match-rules")}>{t("Match rules")}</Button>}
       />
       <div className="mx-col">
         <DomainSelect value={domain} onChange={setDomain} />

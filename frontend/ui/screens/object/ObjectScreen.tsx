@@ -150,7 +150,6 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
           <ExportMenu label={t("Download workbook")} disabled={!d.download} summary={d.download ? t("The cleaning workbook for this object in this run, every failing record with its fix columns.") : t("No run yet")}
             formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => (d.download ? d.download() : Promise.reject(new Error(t("No run yet"))))} />
           {onLatest ? <Button variant="primary" href={fixHref("proposed")}>{t("Fix records")}</Button> : <span title={t("This is not the current run, so actions are off. Open the current run to act.")} data-testid="old-run"><Button variant="primary" href={o.hrefWith(`/o/${system}/${module}`, { run: latest })}>{t("Open the current run to act")}</Button></span>}
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       <ObjectTabNav o={o} system={system} module={module} active="overview" />

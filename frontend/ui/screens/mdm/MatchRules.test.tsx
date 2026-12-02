@@ -32,12 +32,9 @@ describe("MatchRules", () => {
     expect(document.body.textContent ?? "").not.toContain(String.fromCharCode(0xb7));
   });
 
-  it("opens the Aletheia chat from the header", async () => {
+  it("leaves Ask Aletheia to the dock instead of the page header", async () => {
     renderWithQuery(screenWithChat());
     await screen.findByRole("heading", { level: 1 });
-    await waitFor(() => {
-      fireEvent.click(screen.getAllByRole("button", { name: "Ask Aletheia" })[0]);
-      expect(within(screen.getByRole("dialog")).getByText("Aletheia")).toBeTruthy();
-    });
+    expect(screen.queryByRole("button", { name: "Ask Aletheia" })).toBeNull();
   });
 });

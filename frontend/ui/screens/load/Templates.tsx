@@ -10,7 +10,7 @@ import {
   type TargetTemplate, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { Button, Card, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, StatTile, useAletheiaScope, useToast, ExportMenu, ImportDialog } from "@/ui/kit";
-import { AskButton, Gate, humanize, when, useBack } from "./common";
+import { Gate, humanize, when, useBack } from "./common";
 import { invalidateLoad, useLoadPlan, useTemplateList } from "./hooks";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
 
@@ -60,7 +60,6 @@ export function Templates() {
             accept=".xlsx,.xlsm,.csv" fileLabel={t("Choose a template file")} hint={t("Drop the target workbook.")} target={t("PROD")}
             apply={async (f) => { await uploadTemplate(mod, f, f.name.replace(/\.[^.]+$/, "")); invalidateLoad(qc); return t("Template kept"); }} />
           <ExportMenu label={t("Download a blank template")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => downloadBlankTemplate(mod)} />
-          <AskButton />
         </>}
       />
       <div className="mx-col">

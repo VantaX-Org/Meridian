@@ -6,7 +6,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { getBurndown, getProposalQuality, getRecurrence, getRootCauses, getRuleFeedback, getRunChange, getThroughput, getTimeToFix } from "@/lib/api/v2/work-analytics";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { fixed, whole } from "@/lib/v2/format";
-import { BarList, Button, Card, DataTable, EmptyState, FieldChip, PageHeader, Skeleton, StatTile, TrendArea, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { BarList, Card, DataTable, EmptyState, FieldChip, PageHeader, Skeleton, StatTile, TrendArea, useAletheiaScope } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { day } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -23,7 +23,6 @@ function Wait({ q, children }: { q: { isLoading: boolean; isError: boolean }; ch
 export function WorkAnalytics() {
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const k = (n: string) => ["v2", "work-analytics", n, fx];
   const burn = useQuery({ queryKey: k("burn"), queryFn: getBurndown, retry: false });
   const change = useQuery({ queryKey: k("change"), queryFn: getRunChange, retry: false });
@@ -49,8 +48,7 @@ export function WorkAnalytics() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("work", t("Work analytics"))} title={t("Work analytics")} context={t("Pace, causes and quality of the fixing")}
-        actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>} />
+      <PageHeader crumbs={crumbs("work", t("Work analytics"))} title={t("Work analytics")} context={t("Pace, causes and quality of the fixing")} />
       <Wait q={burn}>
         {b ? (
           <>

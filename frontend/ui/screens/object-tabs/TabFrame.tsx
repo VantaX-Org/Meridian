@@ -7,7 +7,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useLandscape } from "@/lib/v2/queries";
 import { usePortfolio } from "@/lib/api/next/portfolio";
 import { objectPath as rowPath, stepLabel } from "@/ui/screens/home/links";
-import { Button, CycleStepper, PageHeader, useAletheia, useAletheiaScope, type AletheiaAnswer } from "@/ui/kit";
+import { CycleStepper, PageHeader, useAletheiaScope, type AletheiaAnswer } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 
 export type Tab = "records" | "record" | "trend" | "runs" | "fixes" | "rules" | "golden" | "glossary" | "lineage" | "profile" | "readiness" | "processes" | "design";
@@ -76,7 +76,6 @@ export function TabFrame({ o, system, module, tab, title, actions, children }: {
   o: ObjectRun; system: string; module: string; tab: Tab; title: string; actions?: ReactNode; children: ReactNode;
 }) {
   useInterfaceLang();
-  const chat = useAletheia();
   const fx = useFixture();
   const active = tab === "record" ? "records" : tab === "design" ? "processes" : tab;
   return (
@@ -88,7 +87,6 @@ export function TabFrame({ o, system, module, tab, title, actions, children }: {
         stepper={tab === "runs" || tab === "fixes" ? <ObjectCycle system={system} module={module} /> : undefined}
         actions={<>
           {actions}
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       <ObjectTabNav o={o} system={system} module={module} active={active} />

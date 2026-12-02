@@ -3,7 +3,9 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import AletheiaPanel from "@/ui/kit/AletheiaPanel";
-import { AletheiaProvider } from "@/ui/kit";
+import { AletheiaProvider, useAletheia } from "@/ui/kit";
+/** Stands in for the shell dock launcher, which owns Ask Aletheia. */
+const Dock = () => { const chat = useAletheia(); return <button type="button" onClick={() => chat.setOpen(true)}>Open dock</button>; };
 import { Rules } from "./Rules";
 import { Rule } from "./Rule";
 import { DryRun } from "./DryRun";
@@ -15,6 +17,7 @@ const labels = { title: "Aletheia", scope: "All objects", close: "Close", inputL
 const withChat = (ui: React.ReactNode) => (
   <AletheiaProvider>
     {ui}
+    <Dock />
     <AletheiaPanel labels={labels} />
   </AletheiaProvider>
 );
@@ -39,7 +42,8 @@ describe("rules screens", () => {
   it("opens the Aletheia chat scoped to the library", async () => {
     renderWithQuery(withChat(<Rules />));
     await screen.findByRole("heading", { level: 1, name: "Rules" });
-    await waitFor(() => { fireEvent.click(screen.getByRole("button", { name: "Ask Aletheia" })); expect(screen.getByRole("dialog")).toBeTruthy(); });
+    expect(screen.queryByRole("button", { name: "Ask Aletheia" })).toBeNull();
+    await waitFor(() => { fireEvent.click(screen.getByRole("button", { name: "Open dock" })); expect(screen.getByRole("dialog")).toBeTruthy(); });
   });
 
   it("a rule page shows its tabs and the fix tab offers suppress", async () => {

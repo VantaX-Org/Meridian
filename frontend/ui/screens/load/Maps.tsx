@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { addFieldMapping, decideValueEntry, deleteFieldMapping, deleteValueEntry, saveValueMap, seedFieldMap, updateFieldMapping, type FieldMapping, type ValueEntry } from "@/lib/api/v2/migration";
 import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Select, Tabs, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
-import { AskButton, Gate, humanize, when, useBack } from "./common";
+import { Gate, humanize, when, useBack } from "./common";
 import { invalidateLoad, useFieldMap, useLoadPlan, useValueMap } from "./hooks";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
 
@@ -53,7 +53,7 @@ export function Maps() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("load", t("Field and value maps"))} stepper={<Flow label={t("Load journey")} at={2} steps={LOAD_STEPS()} />} back={back} title={t("Field and value maps")} context={t("How source fields and values become target fields and values")} actions={<><Button onClick={() => seed.mutate()} disabled={seed.isPending}>{t("Propose from the dictionary")}</Button><AskButton /></>} />
+      <PageHeader crumbs={crumbs("load", t("Field and value maps"))} stepper={<Flow label={t("Load journey")} at={2} steps={LOAD_STEPS()} />} back={back} title={t("Field and value maps")} context={t("How source fields and values become target fields and values")} actions={<Button onClick={() => seed.mutate()} disabled={seed.isPending}>{t("Propose from the dictionary")}</Button>} />
       <div className="mx-col">
       <div className="mx-links">
         <Field label={t("Object")}><Select value={mod} onChange={(e) => setPick(e.target.value)} options={(mods.length ? mods : [mod]).map((m) => ({ value: m, label: `${m} ${humanize(m)}` }))} /></Field>

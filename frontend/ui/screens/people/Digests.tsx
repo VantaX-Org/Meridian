@@ -7,7 +7,7 @@ import { createDigest, deleteDigest, getDigest, getDigestNumbers, listDigestDeli
 import { CUSTOM, PRESETS, cronError, describeCron, isPreset } from "@/lib/v2/cron";
 import { relTime } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Split, StatTile, Toggle, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Split, StatTile, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
 import { Gate, day, refreshV2, useQ } from "./common";
 
 const BLANK: DigestBody = { name: "", audience: "role", role: "", wave_id: null, cron: PRESETS[1].value, timezone: "UTC", channel: "email", recipients: [], recipient_user_ids: [], alert_channel_id: null, attach_pdf: false, enabled: true };
@@ -133,7 +133,6 @@ function EditLoad({ id, onDone }: { id: string; onDone: () => void }) {
 export function Digests() {
   const crumbs = useCrumbs();
   const q = useQ(["digests"], () => listDigests());
-  const chat = useAletheia();
   const [sel, setSel] = useState<string | null>(null);
   const [mode, setMode] = useState<"view" | "new" | "edit">("view");
   const rows = q.data?.digests ?? [];
@@ -165,10 +164,7 @@ export function Digests() {
     : <EmptyState heading={t("Select a digest")} body={t("Its schedule, numbers and deliveries appear here.")} />;
   return (
     <>
-      <PageHeader crumbs={crumbs("people",t("Digests"))} title={t("Digests")} context={t("Scheduled summaries for roles and waves")} actions={<>
-        <Button variant="primary" onClick={() => setMode("new")}>{t("New digest")}</Button>
-        <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
-      </>} />
+      <PageHeader crumbs={crumbs("people",t("Digests"))} title={t("Digests")} context={t("Scheduled summaries for roles and waves")} actions={<Button variant="primary" onClick={() => setMode("new")}>{t("New digest")}</Button>} />
       <Split left={left} right={right} leftLabel={t("Digests")} rightLabel={t("Digest detail")} />
     </>
   );

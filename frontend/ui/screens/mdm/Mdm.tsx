@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getMdmHealth } from "@/lib/api/v2/mdm-health";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, StatTile, TrendArea, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, StatTile, TrendArea, useAletheiaScope } from "@/ui/kit";
 import { day, pct, useHref } from "./shared";
 import { formatDate } from "@/lib/format";
 
@@ -31,7 +31,6 @@ export function Mdm() {
   useInterfaceLang();
   const fx = useFixture();
   const href = useHref();
-  const chat = useAletheia();
   const q = useQuery({ queryKey: ["v2", "mdm", "health", fx], queryFn: getMdmHealth, staleTime: 30_000, retry: false });
   const snap = q.data?.latest ?? null;
   const trend = (q.data?.trend ?? []).filter((s) => typeof s.mdm_health_score === "number");
@@ -54,7 +53,6 @@ export function Mdm() {
     <PageHeader crumbs={crumbs("mdm")}
       title={t("Master data")}
       context={snap ? t("Snapshot of {date}", { date: day(snap.snapshot_date) }) : undefined}
-      actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>}
     />
   );
   if (q.isLoading) return <>{header}<Skeleton lines={6} label={t("Loading master data health")} /></>;

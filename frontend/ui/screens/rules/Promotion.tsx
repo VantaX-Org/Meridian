@@ -10,7 +10,7 @@ import { applyPromotion, promoteAnyway, revertPromotion, type PromotionBucket, t
 import { formatModuleName } from "@/lib/format";
 import { describeField } from "@/lib/v2/sap-fields";
 import type { StatusTone } from "@/lib/v2/status-vocab";
-import { Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheia, useAletheiaScope, type Column } from "@/ui/kit";
+import { Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheiaScope, type Column } from "@/ui/kit";
 import { compactCount, pct, sevLabel } from "./format";
 import { useAct, usePromotionModules, usePromotionPreview } from "./queries";
 
@@ -25,7 +25,6 @@ export function Promotion() {
   const crumbs = useCrumbs();
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const mods = usePromotionModules();
   const list = mods.data?.modules ?? [];
   const [pick, setPick] = useState("");
@@ -70,7 +69,6 @@ export function Promotion() {
         actions={<>
           <Button variant="secondary" href={withFixture("/rules?view=drafts", fx)}>{t("Back to drafts")}</Button>
           <Button variant="secondary" href={withFixture("/admin/scoring", fx)}>{t("Scoring weights and thresholds")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       {mods.isLoading ? <Skeleton lines={6} label={t("Loading the objects")} /> : mods.isError ? <ErrorState heading={t("Promotion could not be loaded")} retryLabel={t("Try again")} onRetry={() => void mods.refetch()} /> : !list.length ? <EmptyState heading={t("No object has generated rules")} body={t("Run rule generation for an object to see its rules here.")} /> : (

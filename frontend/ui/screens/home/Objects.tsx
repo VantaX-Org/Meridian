@@ -11,7 +11,7 @@ import { Lead } from "@/ui/screens/object-tabs/Lead";
 import { formatDate, formatInt } from "@/lib/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { int } from "@/lib/v2/score";
-import { Button, Card, Chip, Confirm, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, PageHeader, Search, Skeleton, useAletheia, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
+import { Button, Card, Chip, Confirm, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, PageHeader, Search, Skeleton, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { actionLabel, objectPath, readinessLabel, STEPS, stepLabel } from "./links";
 
 const SHOWN_MAX = 50;
@@ -22,7 +22,6 @@ export function Objects() {
   const fx = useFixture();
   const qc = useQueryClient();
   const toast = useToast();
-  const chat = useAletheia();
   const [q, setQ] = useState("");
   const [step, setStep] = useState<CycleStep | null>(null);
   const [pick, setPick] = useState<string | null>(null);
@@ -69,7 +68,6 @@ export function Objects() {
         meta={[pf.data ? t("{n} objects, each at its newest run", { n: pf.data.total }) : null, pinned ? t("Pinned to one run") : null]}
         actions={<>
           <ExportMenu formats={[{ id: "xlsx", label: t("Excel workbooks"), hint: t("One cleaning workbook per object") }]} disabled={!rows.length || rows.length > SHOWN_MAX} count={rows.length} summary={rows.length > SHOWN_MAX ? t("Narrow the list to {n} objects or fewer.", { n: SHOWN_MAX }) : undefined} onExport={() => downloadWorkbooks(rows)} />
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       <KpiStrip label={t("Objects at a glance")} cells={[

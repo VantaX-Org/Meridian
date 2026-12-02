@@ -13,7 +13,7 @@ import {
 import { useDecideLoad, useLoadApproval, useLoadSimulation } from "@/lib/api/next/load";
 import { Button, Card, Confirm, DataTable, EmptyState, FieldChip, Input, PageHeader, Select, SeverityPill, StatTile, Tabs, useAletheiaScope, useToast, type Severity, ExportMenu } from "@/ui/kit";
 import { gapText, labelText } from "@/lib/v2/labels";
-import { AskButton, Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
+import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
 import { invalidateLoad, useRecon, useRecords, useRun } from "./hooks";
 import { ReconRecords, TargetWorkbook, ValueMapping } from "./RunExtras";
 import { modeLabel } from "./MigrationRuns";
@@ -64,7 +64,6 @@ export function MigrationRun({ id }: { id: string }) {
         actions={<>
           {run?.dest_system_id ? <Button variant="primary" onClick={() => extract.mutate()} disabled={extract.isPending}>{t("Extract the target")}</Button> : null}
           <Button variant="secondary" onClick={() => setDel(true)}>{t("Delete run")}</Button>
-          <AskButton />
         </>}
       />
       <div className="mx-col">

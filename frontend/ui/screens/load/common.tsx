@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { withFixture, useFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
-import { Button, Badge, ErrorState, Skeleton, useAletheia } from "@/ui/kit";
+import { Badge, ErrorState, Skeleton } from "@/ui/kit";
 import { statusOf } from "@/lib/v2/status-vocab";
 import { formatDate } from "@/lib/format";
 
@@ -31,6 +31,5 @@ export function Gate({ loading, error, retry, children, what }: { loading: boole
 }
 
 export function AskButton() {
-  const chat = useAletheia();
-  return <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>;
+  return;
 }

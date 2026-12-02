@@ -14,7 +14,7 @@ import { exportExceptions } from "@/lib/api/v2/work";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { money } from "@/lib/v2/format";
 import { labelText, moduleText } from "@/lib/v2/labels";
-import { Button, Card, Chip, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, useAletheia, useAletheiaScope, useStacked, ExportMenu } from "@/ui/kit";
+import { Button, Card, Chip, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, useAletheiaScope, useStacked, ExportMenu } from "@/ui/kit";
 import { useAssignable } from "@/lib/v2/approvals-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { day, sevLabel, useDo } from "./shared";
@@ -157,7 +157,6 @@ function Monitor() {
 export function Exceptions() {
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const stacked = useStacked();
   const qc = useQueryClient();
   const params = useSearchParams();
@@ -184,7 +183,6 @@ export function Exceptions() {
       <PageHeader crumbs={crumbs("work", t("Exceptions"))} title={t("Exceptions")} context={t("Things that need a person to decide")}
         actions={<>
           <ExportMenu label={t("Export sign-offs")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportExceptions({})} />
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>} />
       {m ? (
         <dl className="mx-tiles">

@@ -10,7 +10,7 @@ import { revertMergeEvent, setStewardOverrides, undoLastMerge } from "@/lib/api/
 import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useGoldenEvents, useGoldenExplain, useGoldenHistory, useGoldenRecord, useWritebackPreview, useWritebackRequests } from "@/lib/v2/mdm-queries";
-import { Blank, Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Skeleton, TabPanel, Tabs, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Blank, Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Skeleton, TabPanel, Tabs, useAletheiaScope } from "@/ui/kit";
 import { codeText, day, pct, show, statusLabel, useAct, useHref } from "./shared";
 
 type Tab = "fields" | "sources" | "history" | "writeback" | "events";
@@ -20,7 +20,6 @@ export function GoldenRecord({ id }: { id: string }) {
   const crumbs = useCrumbs();
   useInterfaceLang();
   const href = useHref();
-  const chat = useAletheia();
   const { act, busy } = useAct();
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>("fields");
@@ -55,7 +54,6 @@ export function GoldenRecord({ id }: { id: string }) {
       actions={<>
         {extra}
         <Button variant="ghost" href={href("/mdm/golden")}>{t("All golden records")}</Button>
-        <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
       </>}
     />
   );

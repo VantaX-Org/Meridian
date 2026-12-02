@@ -6,7 +6,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { bulkTriage, getAssignable, getTriageMetrics, getTriageQueue, type BulkAction, type QueueItem } from "@/lib/api/v2/triage";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useWorkGroups } from "@/lib/v2/work-queries";
-import { Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheiaScope } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { day, personLabel, sevLabel, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -24,7 +24,6 @@ const ACTIONS: { value: BulkAction; label: () => string }[] = [
 export function Triage() {
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const run = useDo();
   const [who, setWho] = useState("me");
   const [snoozed, setSnoozed] = useState(false);
@@ -93,8 +92,7 @@ export function Triage() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("work", t("Triage"))} title={t("Triage")} context={t("Who must act next, latest first")}
-        actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>} />
+      <PageHeader crumbs={crumbs("work", t("Triage"))} title={t("Triage")} context={t("Who must act next, latest first")} />
       {m ? (
         <dl className="mx-tiles">
           <StatTile label={t("Unassigned")} value={m.unassigned} />

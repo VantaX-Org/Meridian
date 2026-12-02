@@ -87,7 +87,6 @@ export function Rules() {
             <Button variant="secondary" href={href("/admin/scoring")}>{t("Scoring weights and thresholds")}</Button>
             <ExportMenu label={t("Export rules")} formats={[{ id: "yaml", label: t("YAML") }, { id: "xlsx", label: t("Excel workbook") }]} onExport={(f) => exportRulesBulk(f as "yaml" | "xlsx")} />
             <Button variant="secondary" onClick={() => setImporting(true)}>{t("Import rules")}</Button>
-            <Button variant="primary" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
           </>
         }
       />
