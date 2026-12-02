@@ -91,7 +91,7 @@ export function AdminBoard() {
             rowHeight={52}
             columns={[
               { key: "name", label: t("System"), width: 240, sort: (s) => s.name, render: (s) => <span className="ab-cell" data-testid="admin-system"><strong>{s.name}</strong><span className="mx-muted">{typeLabel(s.system_type)}, {envLabel(s.environment)}</span></span> },
-              { key: "health", label: t("Health"), width: 130, sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} /> },
+              { key: "health", label: t("Health"), width: 130, sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} lastSync={s.last_sync_at ?? null} /> },
               { key: "rel", label: t("Release"), width: 120, render: (s) => s.sap_release || <Blank>{t("Not set")}</Blank> },
               { key: "client", label: t("Client"), width: 90, render: (s) => s.client || <Blank>{t("Not set")}</Blank> },
               { key: "last", label: t("Last extract"), width: 150, render: (s) => <Extract id={s.id} what="when" /> },

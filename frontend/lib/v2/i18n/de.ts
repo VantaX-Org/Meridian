@@ -16248,4 +16248,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Total value at risk": "Gesamter gefährdeter Wert",
   "{n} features affected, {m} blocked": "{n} Funktionen betroffen, {m} blockiert",
   "Generated rule {id}, its text is not in the rules library": "Generierte Regel {id}, ihr Text steht nicht in der Regelbibliothek",
+  "Missed target": "Ziel verfehlt",
+  "Healthy, no sync in 7 days": "Erreichbar, seit 7 Tagen keine Synchronisierung",
 };

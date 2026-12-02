@@ -16248,4 +16248,6 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Total value at risk": "リスクにさらされている総額",
   "{n} features affected, {m} blocked": "影響を受ける機能 {n} 件、ブロック {m} 件",
   "Generated rule {id}, its text is not in the rules library": "生成されたルール {id}。このルールの説明はルールライブラリにありません",
+  "Missed target": "目標未達",
+  "Healthy, no sync in 7 days": "正常、7 日間同期なし",
 };

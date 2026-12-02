@@ -67,7 +67,7 @@ export function Systems() {
     { key: "type", label: t("Type"), sort: (s) => s.system_type, render: (s) => typeLabel(s.system_type) },
     { key: "env", label: t("Environment"), render: (s) => envLabel(s.environment) },
     { key: "role", label: t("Role"), render: (s) => (s.role === "target" ? t("Target") : t("Source")) },
-    { key: "health", label: t("Health"), sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} /> },
+    { key: "health", label: t("Health"), sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} lastSync={s.last_sync_at ?? null} /> },
     { key: "sync", label: t("Last sync"), sort: (s) => s.last_sync_at ?? "", render: (s) => when(s.last_sync_at) },
     {
       key: "act", label: t("Actions"), render: (s) => (

@@ -61,7 +61,7 @@ export function System({ id }: { id: string }) {
         title={sys.name}
         context={`${typeLabel(sys.system_type)} - ${envLabel(sys.environment)}`}
         actions={<>
-          <Health value={sys.health_status} />
+          <Health value={sys.health_status} lastSync={sys.last_sync_at ?? null} />
           <Button variant="secondary" disabled={busy} onClick={() => void test()}>{busy ? t("Testing") : t("Test connection")}</Button>
           <Button variant="ghost" href={href("/s")}>{t("All systems")}</Button>
         </>}
