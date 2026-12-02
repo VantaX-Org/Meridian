@@ -59,6 +59,6 @@ describe("work analytics cleaning engine pace", () => {
     expect(pace.textContent).toContain("7,425");
     expect(pace.textContent).toContain("38%");
     expect(screen.getByRole("list", { name: "Cleaning outcome rates" })).toBeTruthy();
-    expect(pace.textContent).toContain("material_master");
+    expect(pace.textContent).toContain("Material master");
   });
 });

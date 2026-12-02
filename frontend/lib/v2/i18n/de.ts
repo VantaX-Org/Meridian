@@ -16253,4 +16253,5 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Checked {updated}. Refreshes every minute.": "Geprüft {updated}. Aktualisiert sich jede Minute.",
   "Same field": "Gleiches Feld",
   "Minimum score (%)": "Mindestwert (%)",
+  "+{n} more": "+{n} weitere",
 };

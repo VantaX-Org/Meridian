@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { FieldChip, fieldCode } from "./FieldChip";
+import { FieldChip, FieldChips, fieldCode } from "./FieldChip";
 import { Toggle } from "./Field";
 import { originLabel } from "@/ui/screens/load/Maps";
 
@@ -30,5 +30,26 @@ describe("copy and casing", () => {
     render(<Toggle hideLabel label="Confirmed MARA.MTART" checked={false} onChange={() => undefined} />);
     expect(screen.getByText("Confirmed MARA.MTART").className).toBe("mx-sr");
     expect(screen.getByRole("switch", { name: "Confirmed MARA.MTART" }) ?? null).toBeTruthy();
+  });
+});
+
+describe("field chip density", () => {
+  it("drops a code that only repeats its name", () => {
+    const { container } = render(<FieldChip code="api" description="API" />);
+    expect(container.querySelector("code")).toBeNull();
+    expect(container.textContent).toBe("API");
+  });
+
+  it("sets prose in the text face, not mono", () => {
+    const { container } = render(<FieldChip code="Business Partner Approach" description="BP" />);
+    expect(container.querySelector("code")).toBeNull();
+    expect(container.querySelector(".mx-fieldchip-text")?.textContent).toBe("Business Partner Approach");
+  });
+
+  it("caps a chip row and says how many more", () => {
+    const items = ["a", "b", "c", "d", "e"].map((c) => ({ code: c.toUpperCase() + "1", description: c }));
+    const { container } = render(<FieldChips items={items} max={3} />);
+    expect(container.querySelectorAll(".mx-fieldchip")).toHaveLength(3);
+    expect(container.textContent).toContain("+2 more");
   });
 });

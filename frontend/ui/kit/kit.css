@@ -260,6 +260,8 @@
 
 /* Field chip: the code never wraps; a long description gives way with an ellipsis. */
 .mx-root .mx-fieldchip > code { white-space: nowrap; flex: none; }
+.mx-root .mx-table .mx-fieldchip { background: none; padding: 0; }
+.mx-root .mx-fieldchips { display: inline-flex; flex-wrap: wrap; gap: var(--mx-s1); align-items: center; }
 .mx-root .mx-fieldchip[data-wrap] { flex-wrap: wrap; }
 .mx-root .mx-fieldchip[data-wrap] > code { white-space: normal; flex: 0 1 auto; min-inline-size: 0; overflow-wrap: anywhere; }
 .mx-root .mx-fieldchip > span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

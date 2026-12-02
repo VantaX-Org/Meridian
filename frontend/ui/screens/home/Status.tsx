@@ -46,7 +46,7 @@ export function Status() {
           rowKey={(c) => c.id}
           height={280}
           columns={[
-            { key: "label", label: t("Component"), sort: (c) => c.label, render: (c) => <>{c.label} <FieldChip code={c.id} description={c.label} /></> },
+            { key: "label", label: t("Component"), sort: (c) => c.label, render: (c) => <FieldChip code={c.id} description={c.label} /> },
             { key: "status", label: t("State"), sort: (c) => c.status, render: (c) => <Badge tone={statusOf(c.status).tone}>{statusWord(c.status)}</Badge> },
             { key: "lat", label: t("Latency"), align: "end", sort: (c) => c.latency_ms ?? -1, render: (c) => (c.latency_ms ? <span className="mx-num">{t("{n} ms", { n: Math.round(c.latency_ms) })}</span> : <Blank>{t("Not measured")}</Blank>) },
             { key: "up", label: t("Uptime, 30 days"), align: "end", sort: (c) => upBy.get(c.id) ?? -1, render: (c) => <span className="mx-num">{pct(upBy.get(c.id))}</span> },

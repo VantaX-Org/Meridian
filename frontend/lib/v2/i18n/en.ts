@@ -16252,6 +16252,7 @@ export const en = {
   "Checked {updated}. Refreshes every minute.": "Checked {updated}. Refreshes every minute.",
   "Same field": "Same field",
   "Minimum score (%)": "Minimum score (%)",
+  "+{n} more": "+{n} more",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

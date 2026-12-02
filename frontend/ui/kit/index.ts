@@ -28,7 +28,7 @@ export { Card } from "./Card";
 export { DetailPanel } from "./DetailPanel";
 export { DimensionBars, type DimensionItem } from "./DimensionBars";
 export { DqsPair, type PairRow } from "./DqsPair";
-export { FieldChip } from "./FieldChip";
+export { FieldChip, FieldChips } from "./FieldChip";
 export { MasterList, type MasterRow } from "./MasterList";
 export { PageHeader, PageMetaDefaults } from "./PageHeader";
 export { KpiStrip, type KpiCell } from "./KpiStrip";

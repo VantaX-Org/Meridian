@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { createWave, type MigrationWave } from "@/lib/api/v2/reports";
 import { sortWaves } from "@/lib/v2/waves";
-import { Button, Card, Chip, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Select, Sheet, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
+import { Button, Card, Chip, DataTable, EmptyState, Field, FieldChips, Input, PageHeader, Select, Sheet, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
 import { invalidateLoad, usePairs, useLoadPlan, useWaves } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -65,7 +65,7 @@ export function Waves() {
                 { key: "sc", label: t("Score"), align: "end", sort: (w) => w.last_score ?? -1, render: (w) => pct(w.last_score) },
                 { key: "tr", label: t("Trend"), render: (w) => (w.trend?.length ? <TrendArea label={t("Score trend of {wave}", { wave: w.name })} emptyLabel={t("No trend")} height={32} points={w.trend.map((v, i) => ({ axis: String(i + 1), title: String(i + 1), value: v }))} /> : t("No runs yet")) },
                 { key: "so", label: t("Signed off"), render: (w) => (w.signed_off_at ? when(w.signed_off_at) : t("No")) },
-                { key: "m", label: t("Objects"), render: (w) => w.modules.map((m) => <FieldChip key={m} code={m} description={humanize(m)} />) },
+                { key: "m", label: t("Objects"), render: (w) => <FieldChips items={w.modules.map((m) => ({ code: m, description: humanize(m) }))} /> },
               ]}
             />
           ) : <EmptyState heading={t("No wave yet")} body={t("Group the objects that load together. Start with New wave.")} />}

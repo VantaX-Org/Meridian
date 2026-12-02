@@ -16253,4 +16253,5 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Checked {updated}. Refreshes every minute.": "{updated} に確認しました。毎分更新されます。",
   "Same field": "同じフィールド",
   "Minimum score (%)": "最小スコア (%)",
+  "+{n} more": "他 {n} 件",
 };
