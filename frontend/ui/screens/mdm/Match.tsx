@@ -27,7 +27,7 @@ export function Match() {
   const [tab, setTab] = useState<Tab>("review");
   const [pending, setPending] = useState<Pending>(null);
   const [reason, setReason] = useState("");
-  const [minScore, setMinScore] = useState("0.9");
+  const [minScore, setMinScore] = useState("90");
   const [open, setOpen] = useState<ReviewPair | null>(null);
   const [dry, setDry] = useState<Awaited<ReturnType<typeof matchTuningDryRun>> | null>(null);
   const pairs = useMatchPairs(domain, 50);
@@ -57,7 +57,7 @@ export function Match() {
     if (!p) return;
     if (p.kind === "merge") await act(() => mergePair(p.pair.id, { survivor: p.pair.a, overrides: {}, reason: why || t("Merged by a steward") }), t("Pair merged"));
     else if (p.kind === "dismiss") await act(() => markNotDuplicate(p.pair.id, why || t("Not a duplicate")), t("Marked as not a duplicate"));
-    else if (p.kind === "bulk") await act(() => bulkMergePairs({ min_score: Number(minScore), reason: why || t("Bulk merge by a steward"), domain }), (r) => t("{n} pairs merged", { n: r.merged }));
+    else if (p.kind === "bulk") await act(() => bulkMergePairs({ min_score: Number(minScore) / 100, reason: why || t("Bulk merge by a steward"), domain }), (r) => t("{n} pairs merged", { n: r.merged }));
     else if (p.kind === "propose") await act(() => proposeMerges(list.slice(0, 20).map((x, i) => ({ match_score_id: x.id, priority: i + 1 }))), (r) => t("{n} merge decisions queued", { n: r.created.length }));
     else if (p.kind === "clear") await act(() => clearPairConstraint(p.id, why || undefined), t("Constraint cleared"));
     else if (p.kind === "apply") await act(() => applyMatchCalibration({ domain, reason: why || t("Calibrated from steward decisions"), add_profile_rules: true }), (r) => t("{n} weights changed", { n: r.changed.length }));
@@ -105,8 +105,8 @@ export function Match() {
                 title={t("Pairs for review")}
                 sub={t("Select a pair to see why it scored as it did.")}
                 action={<span className="mx-links">
-                  <Field label={t("Minimum score")}><Input value={minScore} onChange={(e) => setMinScore(e.target.value)} inputMode="decimal" /></Field>
-                  <Button variant="secondary" disabled={busy || !(Number(minScore) > 0 && Number(minScore) <= 1)} onClick={() => setPending({ kind: "bulk" })}>{t("Bulk merge")}</Button>
+                  <Field label={t("Minimum score (%)")}><Input value={minScore} onChange={(e) => setMinScore(e.target.value)} inputMode="decimal" /></Field>
+                  <Button variant="secondary" disabled={busy || !(Number(minScore) > 0 && Number(minScore) <= 100)} onClick={() => setPending({ kind: "bulk" })}>{t("Bulk merge")}</Button>
                   <Button variant="secondary" disabled={busy} onClick={() => setPending({ kind: "propose" })}>{t("Propose merges")}</Button>
                 </span>}
               >

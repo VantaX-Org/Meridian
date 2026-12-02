@@ -16250,4 +16250,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Generated rule {id}, its text is not in the rules library": "生成されたルール {id}。このルールの説明はルールライブラリにありません",
   "Missed target": "目標未達",
   "Healthy, no sync in 7 days": "正常、7 日間同期なし",
+  "Checked {updated}. Refreshes every minute.": "{updated} に確認しました。毎分更新されます。",
+  "Same field": "同じフィールド",
+  "Minimum score (%)": "最小スコア (%)",
 };

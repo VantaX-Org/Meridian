@@ -16249,6 +16249,9 @@ export const en = {
   "Generated rule {id}, its text is not in the rules library": "Generated rule {id}, its text is not in the rules library",
   "Missed target": "Missed target",
   "Healthy, no sync in 7 days": "Healthy, no sync in 7 days",
+  "Checked {updated}. Refreshes every minute.": "Checked {updated}. Refreshes every minute.",
+  "Same field": "Same field",
+  "Minimum score (%)": "Minimum score (%)",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

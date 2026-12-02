@@ -16250,4 +16250,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Generated rule {id}, its text is not in the rules library": "Generierte Regel {id}, ihr Text steht nicht in der Regelbibliothek",
   "Missed target": "Ziel verfehlt",
   "Healthy, no sync in 7 days": "Erreichbar, seit 7 Tagen keine Synchronisierung",
+  "Checked {updated}. Refreshes every minute.": "Geprüft {updated}. Aktualisiert sich jede Minute.",
+  "Same field": "Gleiches Feld",
+  "Minimum score (%)": "Mindestwert (%)",
 };

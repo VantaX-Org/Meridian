@@ -6,6 +6,10 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { addFieldMapping, decideValueEntry, deleteFieldMapping, deleteValueEntry, saveValueMap, seedFieldMap, updateFieldMapping, type FieldMapping, type ValueEntry } from "@/lib/api/v2/migration";
 import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Select, Tabs, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
 import { Gate, humanize, when, useBack } from "./common";
+
+/** Where a mapping came from, in words: the engine writes identity, sap_standard or steward. */
+export const originLabel = (o: string | null | undefined): string =>
+  o === "identity" ? t("Same field") : o === "sap_standard" ? t("SAP standard") : o === "steward" ? t("Steward") : o ? humanize(o) : "";
 import { invalidateLoad, useFieldMap, useLoadPlan, useValueMap } from "./hooks";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
 
@@ -72,9 +76,9 @@ export function Maps() {
                   columns={[
                     { key: "s", label: t("Source field"), sort: (m) => m.source_field, render: (m) => <FieldChip code={m.source_field} description={m.source_def?.description ?? undefined} /> },
                     { key: "d", label: t("Target field"), sort: (m) => m.dest_field ?? "", render: (m) => (m.dest_table && m.dest_field ? <FieldChip code={`${m.dest_table}.${m.dest_field}`} description={m.target_def?.description ?? undefined} /> : t("Not migrated")) },
-                    { key: "o", label: t("Origin"), render: (m) => humanize(m.origin ?? "") },
+                    { key: "o", label: t("Origin"), render: (m) => originLabel(m.origin) },
                     { key: "n", label: t("Note"), render: (m) => m.transform_note ?? "" },
-                    { key: "c", label: t("Confirmed"), render: (m) => <Toggle label={t("Confirmed {f}", { f: m.source_field })} checked={m.is_confirmed} onChange={(on) => confirm.mutate({ id: m.id, on })} /> },
+                    { key: "c", label: t("Confirmed"), render: (m) => <Toggle hideLabel label={t("Confirmed {f}", { f: m.source_field })} checked={m.is_confirmed} onChange={(on) => confirm.mutate({ id: m.id, on })} /> },
                     { key: "x", label: "", render: (m) => <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete mapping {f}", { f: m.source_field }), danger: true, onClick: () => setAsk({ kind: "field", id: m.id, name: m.source_field }) }]} /> },
                   ]}
                 />
