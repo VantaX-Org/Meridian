@@ -119,7 +119,7 @@ export function Home() {
           strip?.run_at ? t("Last run {when}", { when: formatDate(strip.run_at, "datetime") }) : null,
           strip?.records_checked != null ? t("{n} records checked", { n: int(strip.records_checked) }) : null,
           strip?.rules_measured != null ? t("{n} rules measured", { n: int(strip.rules_measured) }) : null,
-          strip?.licence_valid_to ? t("Licence valid to {d}", { d: strip.licence_valid_to.slice(0, 10) }) : null,
+          strip?.licence_valid_to ? t("Licence valid to {d}", { d: formatDate(strip.licence_valid_to, "date") }) : null,
         ]}
         actions={<>
           <Button variant="primary" onClick={() => setAsk(true)} disabled={!rows.length || busy}>{t("Pull every object")}</Button>
@@ -185,7 +185,7 @@ export function Home() {
             </ul>
           ) : <EmptyState heading={t("Nothing moved")} body={t("No issue was resolved, opened or regressed since the last run.")} />}
         </Card>
-        <Card title={t("Systems")} sub={strip?.licence_valid_to ? t("Licence valid to {d}", { d: strip.licence_valid_to.slice(0, 10) }) : undefined}>
+        <Card title={t("Systems")} sub={strip?.licence_valid_to ? t("Licence valid to {d}", { d: formatDate(strip.licence_valid_to, "date") }) : undefined}>
           {systems.length ? (
             <ul className="mx-home-sys" aria-label={t("Connected systems")}>
               {systems.map((x) => (

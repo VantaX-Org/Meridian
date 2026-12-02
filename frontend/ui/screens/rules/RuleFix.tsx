@@ -13,6 +13,7 @@ import { useStewards } from "@/lib/v2/object-queries";
 import { pct } from "./format";
 import { FailedReads } from "./FailedReads";
 import { useAct, useFeedback, useSuppressions, useTuning, useVersionDiff } from "./queries";
+import { formatDate } from "@/lib/format";
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -64,7 +65,7 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
           {sup.map((s) => (
             <li key={s.id} className="mx-rules-item">
               <span>{s.reason}</span>
-              <span className="mx-muted">{t("Until {date}", { date: s.expires_at.slice(0, 10) })}</span>
+              <span className="mx-muted">{t("Until {date}", { date: formatDate(s.expires_at, "date") })}</span>
               <Button variant="ghost" disabled={unsuppress.isPending} onClick={() => unsuppress.mutate(s.id)}>{t("End suppression")}</Button>
             </li>
           ))}

@@ -15,6 +15,7 @@ import { BarList, Button, Card, DataTable, EmptyState, ErrorState, FieldChip, Se
 import { compactCount, pct, sevLabel } from "./format";
 import { FailedReads } from "./FailedReads";
 import { useAct, useRuleReads } from "./queries";
+import { formatDate } from "@/lib/format";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const signed = (d: number) => `${d > 0 ? "+" : d < 0 ? "-" : ""}${compactCount(Math.abs(d))}`;
@@ -52,7 +53,7 @@ function RunColumns({ runs }: { runs: RuleRun[] }) {
         return (
           <g key={r.version_id}>
             <rect className="mx-rule-col" data-latest={i === c.length - 1 ? "" : undefined} x={x} y={base - h} width={bw} height={h} rx={3}>
-              <title>{`${r.run_at.slice(0, 10)}: ${r.affected_count}`}</title>
+              <title>{`${formatDate(r.run_at, "date")}: ${r.affected_count}`}</title>
             </rect>
             <text className="mx-rule-tx" x={x + bw / 2} y={base - h - 5} textAnchor="middle">{compactCount(r.affected_count)}</text>
             <text className="mx-rule-tx" x={x + bw / 2} y={H - 6} textAnchor="middle">{r.run_at.slice(5, 10)}</text>

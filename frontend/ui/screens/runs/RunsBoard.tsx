@@ -19,6 +19,7 @@ import { compactCount, dqsOf, score, signed } from "../object/format";
 import { answer } from "./answers";
 import { runPath } from "./util";
 import "./runsboard.css";
+import { formatDate } from "@/lib/format";
 
 const LO = 50, HI = 100;
 const pos = (n: number) => `${Math.min(100, Math.max(0, ((n - LO) / (HI - LO)) * 100))}%`;
@@ -103,7 +104,7 @@ export function RunsBoard() {
               {rows.map(({ h, shown, measured, change }) => (
                 <tr key={h.id} data-testid="runs-board-row">
                   <th scope="row"><a href={withFixture(runPath(h.id), fx)}>{num(h)}</a></th>
-                  <td>{(h.run_at ?? "").slice(0, 10)}</td>
+                  <td>{formatDate(h.run_at, "date")}</td>
                   <td>{shown !== null && measured !== null ? <MiniRuler shown={shown} measured={measured} name={t("{run}: shown {shown}, measured {measured}", { run: num(h), shown: score(shown), measured: score(measured) })} /> : <span className="mx-muted">{t("Extracted, not scored")}</span>}</td>
                   <td className="rn-num">{shown !== null ? score(shown) : ""}</td>
                   <td className="rn-num">{measured !== null ? score(measured) : ""}</td>

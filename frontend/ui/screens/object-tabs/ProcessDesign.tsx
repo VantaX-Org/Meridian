@@ -12,6 +12,7 @@ import type { L5, ModelSummary, ProcessModelDocument } from "@/types/process-mod
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, type Column } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { useTabChat } from "./TabFrame";
+import { formatDate } from "@/lib/format";
 
 interface ActRow { act: L5; l4: string; l4name: string }
 
@@ -121,7 +122,7 @@ export function ProcessDesign({ o, system, module }: { o: ObjectRun; system: str
     { key: "n", label: t("Model"), render: (m) => <FieldChip code={m.id} description={m.name} /> },
     { key: "s", label: t("Status"), render: (m) => m.status === "published" ? t("Published") : t("Draft") },
     { key: "v", label: t("Version"), align: "end", render: (m) => <span className="mx-num">{m.current_version}</span> },
-    { key: "u", label: t("Updated"), render: (m) => (m.updated_at ?? "").slice(0, 10) },
+    { key: "u", label: t("Updated"), render: (m) => m.updated_at ? formatDate(m.updated_at, "date") : "" },
     { key: "a", label: "", render: (m) => (
       <span className="mx-head-actions">
         <Button onClick={() => setOpen(m.id)} aria-label={t("Open {name}", { name: m.name })}>{t("Open")}</Button>
