@@ -546,6 +546,7 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     from checks.config_rules import fields_for as config_fields
     from checks.country_rules import fields_for as country_fields
     from checks.value_placement import fields_for as placement_fields
+    from checks import auto_fix
     from checks.runner import extract_target_columns, module_rules, rule_columns
 
     edges, _ = _graph()
@@ -595,6 +596,12 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
             # the master table a reference must exist in (read in full)
             for c in extract_target_columns(rule):
                 add(c.split(".", 1)[0], {c.split(".", 1)[1]}, module)
+            # auto_fix guard/copy/lookup columns and the reference table a lookup reads
+            # (LFM1.PLIFZ, T134.VMTPO): without them the proposed fix has nothing to read
+            for c in auto_fix.columns(rule) + auto_fix.reference_columns(rule):
+                t = c.split(".", 1)[0]
+                add(t, {c.split(".", 1)[1]}, module,
+                    purpose="config" if _is_config_table(dictionary, t) else "data")
             # configuration tables holding the allowed values
             if rule.get("check_class") in ("domain_value_check", "referential_check") and rule.get("field"):
                 f = dictionary.resolve(rule["field"])
