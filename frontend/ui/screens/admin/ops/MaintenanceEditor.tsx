@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MAX_WINDOWS, putMaintenance, type MaintenanceWindow } from "@/lib/api/v2/maintenance";
 import { t } from "@/lib/v2/i18n";
-import { Button, DataTable, Field, Input } from "@/ui/kit";
+import { ActionMenu, Button, Confirm, DataTable, Field, Input } from "@/ui/kit";
 import { Row, useAct, when } from "./shared";
 
 /** Adds and removes maintenance windows. The PUT replaces the whole list, so every change sends the full list. Times go out in UTC. */
@@ -13,6 +13,7 @@ export function MaintenanceEditor({ windows }: { windows: MaintenanceWindow[] })
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [detail, setDetail] = useState("");
+  const [drop, setDrop] = useState<MaintenanceWindow | null>(null);
   const full = windows.length >= MAX_WINDOWS;
   const ok = title.trim() !== "" && from !== "" && to !== "" && !full;
   const add = async () => {
@@ -27,9 +28,14 @@ export function MaintenanceEditor({ windows }: { windows: MaintenanceWindow[] })
             { key: "title", label: t("Title"), render: (r) => r.title },
             { key: "from", label: t("From"), render: (r) => when(r.starts_at) },
             { key: "to", label: t("To"), render: (r) => when(r.ends_at) },
-            { key: "rm", label: "", render: (r) => <Button variant="ghost" disabled={busy} onClick={() => void run(() => putMaintenance(windows.filter((w) => w !== r)), t("Maintenance window removed"))}>{t("Remove")}</Button> },
+            { key: "rm", label: "", render: (r) => <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop(r) }]} /> },
           ]} />
       )}
+      <Confirm open={drop !== null} danger title={t("Remove the maintenance window {title}", { title: drop?.title ?? "" })}
+        confirmLabel={t("Remove the window")} cancelLabel={t("Cancel")}
+        onConfirm={() => { const d = drop; setDrop(null); if (d) void run(() => putMaintenance(windows.filter((w) => w !== d)), t("Maintenance window removed")); }} onCancel={() => setDrop(null)}>
+        {t("Users no longer see this window on the status page.")}
+      </Confirm>
       <Field label={t("Title")}><Input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
       <Row>
         <Field label={t("From")}><Input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>

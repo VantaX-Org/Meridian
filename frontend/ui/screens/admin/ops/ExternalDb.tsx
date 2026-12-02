@@ -5,7 +5,7 @@ import { useState } from "react";
 import { type SslMode, createDbConnection, deleteDbConnection, testDbConnection } from "@/lib/api/v2/external-db";
 import { refreshDbConnections, useDbConnections, useDbTables } from "@/lib/v2/external-db-queries";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Code, DataTable, Field, Input, Select, useToast, EmptyState } from "@/ui/kit";
+import { ActionMenu, Button, Card, Code, Confirm, DataTable, Field, Input, Select, useToast, EmptyState } from "@/ui/kit";
 import { DbLoad } from "./DbLoad";
 import { Row, Sec, errText, when } from "./shared";
 
@@ -17,6 +17,7 @@ export function ExternalDb() {
   const toast = useToast();
   const [form, setForm] = useState(BLANK);
   const [open, setOpen] = useState<string | null>(null);
+  const [drop, setDrop] = useState<{ id: string; name: string; engine: string } | null>(null);
   const tables = useDbTables(open);
   const rows = q.data?.connections ?? [];
   const set = (k: keyof typeof BLANK) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -36,11 +37,16 @@ export function ExternalDb() {
               { key: "act", label: t("Actions"), render: (r) => (
                 <Row>
                   <Button variant="secondary" onClick={() => act(async () => { const x = await testDbConnection(r.id); if (!x.ok) throw new Error(x.error ?? t("The test failed.")); }, t("Connection works."))}>{t("Test")}</Button>
-                  <Button variant="ghost" onClick={() => act(() => deleteDbConnection(r.id), t("Connection removed."))}>{t("Remove")}</Button>
+                  <span onClick={(e) => e.stopPropagation()}><ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, onClick: () => setDrop({ id: r.id, name: r.name, engine: r.engine }) }]} /></span>
                 </Row>
               ) },
             ]} />
         )}
+        <Confirm open={drop !== null} danger title={t("Remove the connection {name}", { name: drop?.name ?? "" })}
+          confirmLabel={t("Remove the connection")} cancelLabel={t("Cancel")}
+          onConfirm={() => { const d = drop; setDrop(null); if (d) { if (open === d.id) setOpen(null); void act(() => deleteDbConnection(d.id), t("Connection removed.")); } }} onCancel={() => setDrop(null)}>
+          {t("Meridian stops reading tables from this {engine} database. Its saved password is deleted.", { engine: drop?.engine ?? "" })}
+        </Confirm>
       </Card>
       {open && (
         <Card title={t("Tables")}>

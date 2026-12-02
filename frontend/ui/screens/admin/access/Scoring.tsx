@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { fixed } from "@/lib/v2/format";
-import { Button, Card, Code, DataTable, EmptyState, Field, Input, Select, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, type Column } from "@/ui/kit";
 import { Frame, Num, useAct, useCan, useSectionChat, useSync } from "../common";
 import { useQualityThresholds, useScoring } from "@/lib/v2/admin-queries";
 import { deleteQualityThreshold, putQualityThreshold, putScoring, type QualityBands } from "@/lib/api/v2/admin";
@@ -24,6 +24,7 @@ export function Scoring() {
   const [mod, setMod] = useState("*");
   const [dim, setDim] = useState("");
   const [bands, setBands] = useState<QualityBands>({ target: 90, warning: 75, critical: 60 });
+  const [drop, setDrop] = useState<Band | null>(null);
 
   useSync(sc.data, (d) => { const { defaults: _d, ...c } = d; void _d; setCfg(c); });
 
@@ -54,7 +55,7 @@ export function Scoring() {
     { key: "act", label: t("Action"), render: (r) => edit ? (
       <span className="mx-links">
         <Button variant="ghost" onClick={() => { setMod(r.module); setDim(r.dimension); setBands({ target: r.target, warning: r.warning, critical: r.critical }); }}>{t("Edit")}</Button>
-        {r.module !== "*" && <Button variant="ghost" onClick={() => void run(() => deleteQualityThreshold(r.module, r.dimension), t("Override removed."), ["settings"])}>{t("Remove")}</Button>}
+        {r.module !== "*" && <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop(r) }]} />}
       </span>
     ) : null },
   ];
@@ -62,6 +63,11 @@ export function Scoring() {
   const modules = ["*", ...Object.keys(qt.data?.modules ?? {})];
   return (
     <Frame slug="scoring" title={t("Scoring")} lead={t("How dimension scores combine, where the bands sit, and per-module overrides.")} loading={sc.isLoading || qt.isLoading} error={sc.isError || qt.isError}>
+      <Confirm open={drop !== null} danger title={t("Remove the {dimension} override for {module}", { dimension: labelText(drop?.dimension ?? ""), module: drop ? `${drop.module}, ${moduleText(drop.module)}` : "" })}
+        confirmLabel={t("Remove the override")} cancelLabel={t("Cancel")}
+        onConfirm={() => { const d = drop; setDrop(null); if (d) void run(() => deleteQualityThreshold(d.module, d.dimension), t("Override removed."), ["settings"]); }} onCancel={() => setDrop(null)}>
+        {t("This object goes back to the tenant default bands for this dimension.")}
+      </Confirm>
       {!cfg ? <EmptyState heading={t("No scoring configuration is available")} body={t("Reload the page. If this stays empty, ask an administrator to check the tenant.")} /> : (
         <>
           <Card title={t("Dimension weights")} sub={t("Weights add up to {n}. The score divides by the sum.", { n: fixed(sum(cfg.dimension_weights), 2) })}>
