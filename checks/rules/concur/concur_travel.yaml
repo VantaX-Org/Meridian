@@ -216,3 +216,40 @@ rules:
       that report, rather than the travel request.
   record_fix_template: 'Travel request {CONCUR_TRAVEL_REQUEST.REQUEST_ID}: posted amount
     {CONCUR_TRAVEL_REQUEST.TOTAL_POSTED_AMOUNT} is negative.'
+- id: CTR016
+  field: CONCUR_TRAVEL_REQUEST.APPROVAL_STATUS_CODE
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Travel request has no approval status code
+  why_it_matters: The approval status code says whether the trip is approved. Without it the request cannot be controlled against policy.
+  rule_authority: best_practice
+  sap_impact: Unapproved travel cannot be distinguished from approved travel.
+  fix_map:
+    __blank__: Re-extract the request; the status code comes from the Concur workflow.
+  record_fix_template: '{CONCUR_TRAVEL_REQUEST.REQUEST_ID}: travel request has no approval status code.'
+- id: CTR017
+  field: CONCUR_TRAVEL_REQUEST.APPROVAL_STATUS
+  check_class: cross_field_check
+  fail_when: '`CONCUR_TRAVEL_REQUEST.APPROVAL_STATUS_CODE`.notna() & `CONCUR_TRAVEL_REQUEST.APPROVAL_STATUS`.isna()'
+  severity: low
+  dimension: consistency
+  message: Travel request has an approval status code but no status name
+  why_it_matters: The status name is what users see; a code with no name means the status lookup failed in the feed.
+  rule_authority: best_practice
+  sap_impact: Status reports show the request with no readable status.
+  fix_map:
+    __other__: Re-extract the request so the status name is filled.
+  record_fix_template: '{CONCUR_TRAVEL_REQUEST.REQUEST_ID}: travel request has an approval status code but no status name.'
+- id: CTR018
+  field: CONCUR_TRAVEL_REQUEST.PURPOSE
+  check_class: null_check
+  severity: low
+  dimension: completeness
+  message: Travel request has no business purpose
+  why_it_matters: Travel policy and tax rules require a stated business purpose for each trip.
+  rule_authority: best_practice
+  sap_impact: Approvers and auditors cannot judge whether the trip is business travel.
+  fix_map:
+    __blank__: Add the business purpose to the request in Concur.
+  record_fix_template: '{CONCUR_TRAVEL_REQUEST.REQUEST_ID}: travel request has no business purpose.'

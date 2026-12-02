@@ -891,10 +891,10 @@ rules:
     grain: PA0008
     target_table: T512Z
     target_fields:
-    - LGA01
+    - LGART
     target_when:
       INFTY:
-      - 0008
+      - '0008'
     applies_when:
       PA0008.ENDDA:
       - '99991231'
@@ -4791,3 +4791,58 @@ rules:
   # to 128 characters, e.g. ACE_USA). On real tenants every payroll result would raise a
   # false high finding — the same code-space mismatch that got PAY157/158 deleted in an
   # earlier round. Deleted rather than kept, per the fix-round-3 ruling.
+  - id: PAY220
+    field: PAYMENTINFO.EFFECTIVE_END_DATE
+    check_class: cross_field_check
+    fail_when: (`PAYMENTINFO.IS_CURRENT`.str.lower() == 'true') & `PAYMENTINFO.EFFECTIVE_END_DATE`.notna() & (`PAYMENTINFO.EFFECTIVE_END_DATE`
+      < @today)
+    severity: high
+    dimension: timeliness
+    message: Payment information in force today has an end date in the past
+    why_it_matters: PaymentInformationV3 is effective-dated without gaps; the latest record runs to 9999-12-31. When the latest
+      record that has started already ended, the employee has no bank details in force from the day after the end date. Only
+      the current record is checked, so ended history rows do not raise findings (the per-row limit that retired PAY206).
+    rule_authority: best_practice
+    sap_impact: Payroll replication sends no valid bank details; the net pay transfer fails or is held.
+    fix_map:
+      __other__: Open Payment Information for the employee and remove the end date or add the record that should follow it.
+    record_fix_template: 'Employee {PAYMENTINFO.USERID}: current payment information (effective {PAYMENTINFO.EFFECTIVE_DATE})
+      ended {PAYMENTINFO.EFFECTIVE_END_DATE}. Close the gap.'
+  - id: PAY221
+    field: PAYMENTINFO.JOB_COUNTRY
+    check_class: regex_check
+    pattern: ^[A-Z]{3}$
+    severity: medium
+    dimension: validity
+    message: Payment information job country is not a three-letter ISO country code
+    why_it_matters: Job country on the payment information detail selects the country-specific payment fields and validations.
+      SuccessFactors country codes are ISO 3166 alpha-3 (ZAF, NAM, BWA, MOZ); any other format does not match a country.
+    rule_authority: best_practice
+    sap_impact: Country-specific bank validation and payroll replication do not apply to the detail.
+    fix_map:
+      __other__: Set the job country to the ISO alpha-3 code of the employee's job country.
+    record_fix_template: 'Employee {PAYMENTINFO.USERID}: payment detail {PAYMENTINFO.EXTERNAL_CODE} has job country ''{actual_value}''.
+      Use the ISO alpha-3 code.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: upper
+      confidence: medium
+  - id: PAY222
+    field: PAYMENTINFO.PURPOSE
+    check_class: cross_field_check
+    fail_when: '`PAYMENTINFO.PURPOSE`.astype(''string'').str.strip().str.lower().isin([''n/a'', ''na'', ''none'', ''tbd'', ''tba'',
+      ''-'', ''.'', ''xxx'', ''test'', ''dummy'', ''unknown''])'
+    severity: low
+    dimension: accuracy
+    message: Payment purpose is a placeholder (N/A, NONE, TBD, -, TEST ...)
+    why_it_matters: Purpose on the payment information detail is optional and is left blank when it does not apply. Placeholders
+      such as N/A, TBD or a dash are typed to get past a required field in a legacy system; they match no configured purpose
+      and reach payroll as a real value.
+    rule_authority: best_practice
+    sap_impact: Payroll replication carries a meaningless purpose on the bank detail; payment splits keyed on purpose do not
+      apply.
+    fix_map:
+      __other__: Clear the placeholder, or set the purpose that applies to this payment detail.
+    record_fix_template: 'Employee {PAYMENTINFO.USERID}: payment detail {PAYMENTINFO.EXTERNAL_CODE} purpose ''{actual_value}''
+      is a placeholder. Clear or correct it.'

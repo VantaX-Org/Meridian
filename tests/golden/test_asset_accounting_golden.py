@@ -155,8 +155,8 @@ def test_asset_accounting_golden():
         "AA032": {"BUKRS=1000|ANLN1=000000300014|ANLN2=0000|AFABE=01|BDATU=99991231",
                   "BUKRS=1000|ANLN1=000000300014|ANLN2=0000|AFABE=15|BDATU=99991231"},  # key ZL05 not in T090NA
         "ST-ANLA": {"BUKRS=1000|ANLN1=000000300015|ANLN2=0000"},           # 'Obsolete' but not blocked
-        "DO-ANLA": {"BUKRS=1000|ANLN1=000000300016|ANLN2=0000"},           # changed before created
-        "PH-ANLA-STADT": {"BUKRS=1000|ANLN1=000000310005|ANLN2=0000"},     # 'N/A' as municipality
+        "AA675": {"BUKRS=1000|ANLN1=000000300016|ANLN2=0000"},             # changed before created
+        "AA379": {"BUKRS=1000|ANLN1=000000310005|ANLN2=0000"},             # 'N/A' as municipality
         "AA016": {"BUKRS=1000|ANLN1=000000320022|ANLN2=0000|AFABE=15|BDATU=99991231"},  # no dep. start date
         "AA033": {"BUKRS=1000|ANLN1=000000310006|ANLN2=0000"},             # deactivated before capitalised
         "AA034": {"BUKRS=1000|ANLN1=000000320021|ANLN2=0001|BDATU=20240229"},  # segment ends before it starts

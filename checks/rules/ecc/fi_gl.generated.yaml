@@ -23,23 +23,6 @@ rules:
     __other__: BKPF.WAERS '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
       entry.
   record_fix_template: BKPF.WAERS points at a check table TCURC.WAERS entry that does not exist.
-- id: DXRc7fa9f1f
-  enabled: false
-  field: BKPF.KZWRS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Currency Key for the Group Currency must exist in the check table TCURC.WAERS
-  why_it_matters: KZWRS (Currency Key for the Group Currency) is defined in the SAP Data Dictionary with check table TCURC.WAERS
-    on domain WAERS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KZWRS resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BKPF.KZWRS '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: BKPF.KZWRS points at a check table TCURC.WAERS entry that does not exist.
 - id: DXVe3635885
   enabled: false
   field: BKPF.BSTAT
@@ -60,169 +43,18 @@ rules:
   - V
   - W
   - Z
+  valid_values_with_labels:
+    "A": "Clearing document"
+    "B": "Reset clearing document"
+    "D": "Recurring entry document"
+    "M": "Sample document"
+    "S": "Noted item"
+    "V": "Parked document"
+    "W": "Parked document with change of document ID"
+    "Z": "Parked document deleted"
   fix_map:
     __other__: 'BKPF.BSTAT ''{invalid_value}'' is not in domain BSTAT. Set it to one of: A, B, D, M, S, V, W, Z.'
   record_fix_template: 'BKPF.BSTAT is {actual_value}; expected one of: A, B, D, M, S, V, W, Z.'
-- id: DXV9501704a
-  enabled: false
-  field: BKPF.BASW2
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Source Currency for Currency Translation must be a value of domain CURSR (e.g. 1, 2)
-  why_it_matters: Domain CURSR fixes the permitted values of BASW2 (Source Currency for Currency Translation) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BASW2 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'BKPF.BASW2 ''{invalid_value}'' is not in domain CURSR. Set it to one of: 1, 2.'
-  record_fix_template: 'BKPF.BASW2 is {actual_value}; expected one of: 1, 2.'
-- id: DXVfed3b390
-  enabled: false
-  field: BKPF.BASW3
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Source Currency for Currency Translation must be a value of domain CURSR (e.g. 1, 2)
-  why_it_matters: Domain CURSR fixes the permitted values of BASW3 (Source Currency for Currency Translation) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BASW3 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'BKPF.BASW3 ''{invalid_value}'' is not in domain CURSR. Set it to one of: 1, 2.'
-  record_fix_template: 'BKPF.BASW3 is {actual_value}; expected one of: 1, 2.'
-- id: DXV5f2193c6
-  enabled: false
-  field: BKPF.UMRD2
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Translation Date Type for Second Local Currency must be a value of domain CURDT (e.g. 1, 2, 3)
-  why_it_matters: Domain CURDT fixes the permitted values of UMRD2 (Translation Date Type for Second Local Currency) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: UMRD2 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'BKPF.UMRD2 ''{invalid_value}'' is not in domain CURDT. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'BKPF.UMRD2 is {actual_value}; expected one of: 1, 2, 3.'
-- id: DXV815e45c6
-  enabled: false
-  field: BKPF.UMRD3
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Translation Date Type for Third Local Currency must be a value of domain CURDT (e.g. 1, 2, 3)
-  why_it_matters: Domain CURDT fixes the permitted values of UMRD3 (Translation Date Type for Third Local Currency) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: UMRD3 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'BKPF.UMRD3 ''{invalid_value}'' is not in domain CURDT. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'BKPF.UMRD3 is {actual_value}; expected one of: 1, 2, 3.'
-- id: DXVdcb4090d
-  enabled: false
-  field: BKPF.CURT2
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Currency Type of Second Local Currency must be a value of domain CURTP (e.g. 00, 10, 11, 12, 20, 30, 31, 32, 40,
-    50, 60, 70 ...)
-  why_it_matters: Domain CURTP fixes the permitted values of CURT2 (Currency Type of Second Local Currency) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: CURT2 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '00'
-  - '10'
-  - '11'
-  - '12'
-  - '20'
-  - '30'
-  - '31'
-  - '32'
-  - '40'
-  - '50'
-  - '60'
-  - '70'
-  - '71'
-  - '72'
-  - '80'
-  - '81'
-  - '82'
-  - '90'
-  - '92'
-  - A0
-  - B0
-  - B2
-  - C0
-  - C1
-  - C2
-  fix_map:
-    __other__: 'BKPF.CURT2 ''{invalid_value}'' is not in domain CURTP. Set it to one of: 00, 10, 11, 12, 20, 30, 31, 32, 40,
-      50, 60, 70 ....'
-  record_fix_template: 'BKPF.CURT2 is {actual_value}; expected one of: 00, 10, 11, 12, 20, 30, 31, 32, 40, 50, 60, 70 ....'
-- id: DXVe87eaf9b
-  enabled: false
-  field: BKPF.CURT3
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Currency Type of Third Local Currency must be a value of domain CURTP (e.g. 00, 10, 11, 12, 20, 30, 31, 32, 40,
-    50, 60, 70 ...)
-  why_it_matters: Domain CURTP fixes the permitted values of CURT3 (Currency Type of Third Local Currency) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: CURT3 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '00'
-  - '10'
-  - '11'
-  - '12'
-  - '20'
-  - '30'
-  - '31'
-  - '32'
-  - '40'
-  - '50'
-  - '60'
-  - '70'
-  - '71'
-  - '72'
-  - '80'
-  - '81'
-  - '82'
-  - '90'
-  - '92'
-  - A0
-  - B0
-  - B2
-  - C0
-  - C1
-  - C2
-  fix_map:
-    __other__: 'BKPF.CURT3 ''{invalid_value}'' is not in domain CURTP. Set it to one of: 00, 10, 11, 12, 20, 30, 31, 32, 40,
-      50, 60, 70 ....'
-  record_fix_template: 'BKPF.CURT3 is {actual_value}; expected one of: 00, 10, 11, 12, 20, 30, 31, 32, 40, 50, 60, 70 ....'
 - id: DXR6470eb5e
   enabled: false
   field: BKPF.KUTY2
@@ -257,59 +89,6 @@ rules:
     __other__: BKPF.KUTY3 '{invalid_value}' is not defined in the check table TCURV.KURST. Correct it there or add the missing
       entry.
   record_fix_template: BKPF.KUTY3 points at a check table TCURV.KURST entry that does not exist.
-- id: DXR806b436a
-  enabled: false
-  field: BKPF.AUSBK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Source Company Code must exist in the check table T001.BUKRS
-  why_it_matters: AUSBK (Source Company Code) is defined in the SAP Data Dictionary with check table T001.BUKRS on domain
-    BUKRS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSBK resolve it through check table T001.BUKRS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BKPF.AUSBK '{invalid_value}' is not defined in the check table T001.BUKRS. Correct it there or add the missing
-      entry.
-  record_fix_template: BKPF.AUSBK points at a check table T001.BUKRS entry that does not exist.
-- id: DXV6cd5fe3e
-  enabled: false
-  field: BKPF.DUEFL
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Status of Data Transfer into Subsequent Release must be a value of domain DUEFL_BKPF (e.g. A, X)
-  why_it_matters: Domain DUEFL_BKPF fixes the permitted values of DUEFL (Status of Data Transfer into Subsequent Release)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: DUEFL will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - X
-  fix_map:
-    __other__: 'BKPF.DUEFL ''{invalid_value}'' is not in domain DUEFL_BKPF. Set it to one of: A, X.'
-  record_fix_template: 'BKPF.DUEFL is {actual_value}; expected one of: A, X.'
-- id: DXV1ff5a61a
-  enabled: false
-  field: BKPF.ADISC
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: entry represents a discount document must be a value of domain ADISC (e.g. S, X)'
-  why_it_matters: 'Domain ADISC fixes the permitted values of ADISC (Indicator: entry represents a discount document) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the
-    programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ADISC will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - S
-  - X
-  fix_map:
-    __other__: 'BKPF.ADISC ''{invalid_value}'' is not in domain ADISC. Set it to one of: S, X.'
-  record_fix_template: 'BKPF.ADISC is {actual_value}; expected one of: S, X.'
 - id: DXR3728bd28
   enabled: false
   field: BSEG.BSCHL
@@ -344,43 +123,15 @@ rules:
   - K
   - M
   - S
+  valid_values_with_labels:
+    "A": "Assets"
+    "D": "Customers"
+    "K": "Vendors"
+    "M": "Material"
+    "S": "G/L accounts"
   fix_map:
     __other__: 'BSEG.KOART ''{invalid_value}'' is not in domain KOART. Set it to one of: A, D, K, M, S.'
   record_fix_template: 'BSEG.KOART is {actual_value}; expected one of: A, D, K, M, S.'
-- id: DXR5760f5ff
-  enabled: false
-  field: BSEG.UMSKZ
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Special G/L Indicator must exist in the check table T074U.UMSKZ
-  why_it_matters: UMSKZ (Special G/L Indicator) is defined in the SAP Data Dictionary with check table T074U.UMSKZ on domain
-    UMSKZ. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read UMSKZ resolve it through check table T074U.UMSKZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.UMSKZ '{invalid_value}' is not defined in the check table T074U.UMSKZ. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.UMSKZ points at a check table T074U.UMSKZ entry that does not exist.
-- id: DXR859d35de
-  enabled: false
-  field: BSEG.ZUMSK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Target Special G/L Indicator must exist in the check table T074U.UMSKZ
-  why_it_matters: ZUMSK (Target Special G/L Indicator) is defined in the SAP Data Dictionary with check table T074U.UMSKZ
-    on domain UMSKZ. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ZUMSK resolve it through check table T074U.UMSKZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.ZUMSK '{invalid_value}' is not defined in the check table T074U.UMSKZ. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.ZUMSK points at a check table T074U.UMSKZ entry that does not exist.
 - id: DXV3902f9d9
   enabled: false
   field: BSEG.SHKZG
@@ -396,6 +147,9 @@ rules:
   allowed_values:
   - H
   - S
+  valid_values_with_labels:
+    "H": "Credit"
+    "S": "Debit"
   fix_map:
     __other__: 'BSEG.SHKZG ''{invalid_value}'' is not in domain SHKZG. Set it to one of: H, S.'
   record_fix_template: 'BSEG.SHKZG is {actual_value}; expected one of: H, S.'
@@ -467,57 +221,6 @@ rules:
     __other__: BSEG.QSSKZ '{invalid_value}' is not defined in the check table T059Q.QSSKZ. Correct it there or add the missing
       entry.
   record_fix_template: BSEG.QSSKZ points at a check table T059Q.QSSKZ entry that does not exist.
-- id: DXR74cddd3b
-  enabled: false
-  field: BSEG.PSWSL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Update Currency for General Ledger Transaction Figures must exist in the check table TCURC.WAERS
-  why_it_matters: PSWSL (Update Currency for General Ledger Transaction Figures) is defined in the SAP Data Dictionary with
-    check table TCURC.WAERS on domain WAERS. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PSWSL resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.PSWSL '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.PSWSL points at a check table TCURC.WAERS entry that does not exist.
-- id: DXV8faf2724
-  enabled: false
-  field: BSEG.MWART
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Tax Type must be a value of domain MWART (e.g. A, V)
-  why_it_matters: Domain MWART fixes the permitted values of MWART (Tax Type) in the SAP Data Dictionary. Any other non-blank
-    value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MWART will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - V
-  fix_map:
-    __other__: 'BSEG.MWART ''{invalid_value}'' is not in domain MWART. Set it to one of: A, V.'
-  record_fix_template: 'BSEG.MWART is {actual_value}; expected one of: A, V.'
-- id: DXR5e44d864
-  enabled: false
-  field: BSEG.VBUND
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Company ID of trading partner must exist in the check table T880.RCOMP
-  why_it_matters: VBUND (Company ID of trading partner) is defined in the SAP Data Dictionary with check table T880.RCOMP
-    on domain RCOMP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VBUND resolve it through check table T880.RCOMP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.VBUND '{invalid_value}' is not defined in the check table T880.RCOMP. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.VBUND points at a check table T880.RCOMP entry that does not exist.
 - id: DXR72e35ea7
   enabled: false
   field: BSEG.BEWAR
@@ -552,40 +255,6 @@ rules:
     __other__: BSEG.FDLEV '{invalid_value}' is not defined in the check table T036.EBENE. Correct it there or add the missing
       entry.
   record_fix_template: BSEG.FDLEV points at a check table T036.EBENE entry that does not exist.
-- id: DXR787bf60f
-  enabled: false
-  field: BSEG.FDGRP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Planning Group must exist in the check table T035.GRUPP
-  why_it_matters: FDGRP (Planning Group) is defined in the SAP Data Dictionary with check table T035.GRUPP on domain FDGRP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FDGRP resolve it through check table T035.GRUPP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.FDGRP '{invalid_value}' is not defined in the check table T035.GRUPP. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.FDGRP points at a check table T035.GRUPP entry that does not exist.
-- id: DXR0a2b983e
-  enabled: false
-  field: BSEG.KOKRS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Controlling Area must exist in the check table TKA01.KOKRS
-  why_it_matters: KOKRS (Controlling Area) is defined in the SAP Data Dictionary with check table TKA01.KOKRS on domain CACCD.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KOKRS resolve it through check table TKA01.KOKRS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.KOKRS '{invalid_value}' is not defined in the check table TKA01.KOKRS. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.KOKRS points at a check table TKA01.KOKRS entry that does not exist.
 - id: DXRe8e62f0d
   enabled: false
   field: BSEG.AUFNR
@@ -722,23 +391,6 @@ rules:
     __other__: BSEG.ANBWA '{invalid_value}' is not defined in the check table TABW.BWASL. Correct it there or add the missing
       entry.
   record_fix_template: BSEG.ANBWA points at a check table TABW.BWASL entry that does not exist.
-- id: DXR64395569
-  enabled: false
-  field: BSEG.SAKNR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: G/L Account Number must exist in the check table SKB1.SAKNR
-  why_it_matters: SAKNR (G/L Account Number) is defined in the SAP Data Dictionary with check table SKB1.SAKNR on domain SAKNR.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SAKNR resolve it through check table SKB1.SAKNR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.SAKNR '{invalid_value}' is not defined in the check table SKB1.SAKNR. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.SAKNR points at a check table SKB1.SAKNR entry that does not exist.
 - id: DXR266c6331
   enabled: false
   field: BSEG.HKONT
@@ -790,125 +442,6 @@ rules:
     __other__: BSEG.LIFNR '{invalid_value}' is not defined in the check table LFA1.LIFNR. Correct it there or add the missing
       entry.
   record_fix_template: BSEG.LIFNR points at a check table LFA1.LIFNR entry that does not exist.
-- id: DXR6a88cfff
-  enabled: false
-  field: BSEG.ZLSCH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Payment Method must exist in the check table T042Z.ZLSCH
-  why_it_matters: ZLSCH (Payment Method) is defined in the SAP Data Dictionary with check table T042Z.ZLSCH on domain ZLSCH.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ZLSCH resolve it through check table T042Z.ZLSCH; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.ZLSCH '{invalid_value}' is not defined in the check table T042Z.ZLSCH. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.ZLSCH points at a check table T042Z.ZLSCH entry that does not exist.
-- id: DXRafdefd3c
-  enabled: false
-  field: BSEG.ZLSPR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Payment Block Key must exist in the check table T008.ZAHLS
-  why_it_matters: ZLSPR (Payment Block Key) is defined in the SAP Data Dictionary with check table T008.ZAHLS on domain ZAHLS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ZLSPR resolve it through check table T008.ZAHLS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.ZLSPR '{invalid_value}' is not defined in the check table T008.ZAHLS. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.ZLSPR points at a check table T008.ZAHLS entry that does not exist.
-- id: DXV852d1c85
-  enabled: false
-  field: BSEG.ZBFIX
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Fixed Payment Terms must be a value of domain ZBFIX (e.g. 1, 2)
-  why_it_matters: Domain ZBFIX fixes the permitted values of ZBFIX (Fixed Payment Terms) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ZBFIX will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'BSEG.ZBFIX ''{invalid_value}'' is not in domain ZBFIX. Set it to one of: 1, 2.'
-  record_fix_template: 'BSEG.ZBFIX is {actual_value}; expected one of: 1, 2.'
-- id: DXRa04e2d8b
-  enabled: false
-  field: BSEG.HBKID
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Short key for a house bank must exist in the check table T012.HBKID
-  why_it_matters: HBKID (Short key for a house bank) is defined in the SAP Data Dictionary with check table T012.HBKID on
-    domain HBKID. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read HBKID resolve it through check table T012.HBKID; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.HBKID '{invalid_value}' is not defined in the check table T012.HBKID. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.HBKID points at a check table T012.HBKID entry that does not exist.
-- id: DXR0fa0789b
-  enabled: false
-  field: BSEG.MWSK1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Tax Code for Distribution must exist in the check table T007A.MWSKZ
-  why_it_matters: MWSK1 (Tax Code for Distribution) is defined in the SAP Data Dictionary with check table T007A.MWSKZ on
-    domain MWSKZ. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MWSK1 resolve it through check table T007A.MWSKZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.MWSK1 '{invalid_value}' is not defined in the check table T007A.MWSKZ. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.MWSK1 points at a check table T007A.MWSKZ entry that does not exist.
-- id: DXRfa42e00d
-  enabled: false
-  field: BSEG.MWSK2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Tax Code for Distribution must exist in the check table T007A.MWSKZ
-  why_it_matters: MWSK2 (Tax Code for Distribution) is defined in the SAP Data Dictionary with check table T007A.MWSKZ on
-    domain MWSKZ. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MWSK2 resolve it through check table T007A.MWSKZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.MWSK2 '{invalid_value}' is not defined in the check table T007A.MWSKZ. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.MWSK2 points at a check table T007A.MWSKZ entry that does not exist.
-- id: DXR3d188e41
-  enabled: false
-  field: BSEG.MWSK3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Tax Code for Distribution must exist in the check table T007A.MWSKZ
-  why_it_matters: MWSK3 (Tax Code for Distribution) is defined in the SAP Data Dictionary with check table T007A.MWSKZ on
-    domain MWSKZ. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MWSK3 resolve it through check table T007A.MWSKZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.MWSK3 '{invalid_value}' is not defined in the check table T007A.MWSKZ. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.MWSK3 points at a check table T007A.MWSKZ entry that does not exist.
 - id: DXR336f567e
   enabled: false
   field: BSEG.LZBKZ
@@ -926,110 +459,6 @@ rules:
     __other__: BSEG.LZBKZ '{invalid_value}' is not defined in the check table T015L.LZBKZ. Correct it there or add the missing
       entry.
   record_fix_template: BSEG.LZBKZ points at a check table T015L.LZBKZ entry that does not exist.
-- id: DXRc06cfbcf
-  enabled: false
-  field: BSEG.LANDL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Supplying Country must exist in the check table T005.LAND1
-  why_it_matters: LANDL (Supplying Country) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LANDL resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.LANDL '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.LANDL points at a check table T005.LAND1 entry that does not exist.
-- id: DXV2dc2fb1c
-  enabled: false
-  field: BSEG.WVERW
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Bill of Exchange Usage Type must be a value of domain WVERW (e.g. D, F, I)
-  why_it_matters: Domain WVERW fixes the permitted values of WVERW (Bill of Exchange Usage Type) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: WVERW will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - F
-  - I
-  fix_map:
-    __other__: 'BSEG.WVERW ''{invalid_value}'' is not in domain WVERW. Set it to one of: D, F, I.'
-  record_fix_template: 'BSEG.WVERW is {actual_value}; expected one of: D, F, I.'
-- id: DXR58fc48db
-  enabled: false
-  field: BSEG.ANFBU
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Company Code in Which Bill of Exch.Payment Request Is Posted must exist in the check table T001.BUKRS
-  why_it_matters: ANFBU (Company Code in Which Bill of Exch.Payment Request Is Posted) is defined in the SAP Data Dictionary
-    with check table T001.BUKRS on domain BUKRS. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ANFBU resolve it through check table T001.BUKRS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.ANFBU '{invalid_value}' is not defined in the check table T001.BUKRS. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.ANFBU points at a check table T001.BUKRS entry that does not exist.
-- id: DXR5d8946bb
-  enabled: false
-  field: BSEG.MSCHL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Dunning key must exist in the check table T040.MSCHL
-  why_it_matters: MSCHL (Dunning key) is defined in the SAP Data Dictionary with check table T040.MSCHL on domain MSCHL. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MSCHL resolve it through check table T040.MSCHL; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.MSCHL '{invalid_value}' is not defined in the check table T040.MSCHL. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.MSCHL points at a check table T040.MSCHL entry that does not exist.
-- id: DXRb6daec62
-  enabled: false
-  field: BSEG.MANSP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Dunning block must exist in the check table T040S.MANSP
-  why_it_matters: MANSP (Dunning block) is defined in the SAP Data Dictionary with check table T040S.MANSP on domain MANSP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MANSP resolve it through check table T040S.MANSP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.MANSP '{invalid_value}' is not defined in the check table T040S.MANSP. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.MANSP points at a check table T040S.MANSP entry that does not exist.
-- id: DXRc3818522
-  enabled: false
-  field: BSEG.MABER
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Dunning Area must exist in the check table T047M.MABER
-  why_it_matters: MABER (Dunning Area) is defined in the SAP Data Dictionary with check table T047M.MABER on domain MABER.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MABER resolve it through check table T047M.MABER; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.MABER '{invalid_value}' is not defined in the check table T047M.MABER. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.MABER points at a check table T047M.MABER entry that does not exist.
 - id: DXR1c0169b3
   enabled: false
   field: BSEG.MATNR
@@ -1047,73 +476,6 @@ rules:
     __other__: BSEG.MATNR '{invalid_value}' is not defined in the check table MARA.MATNR. Correct it there or add the missing
       entry.
   record_fix_template: BSEG.MATNR points at a check table MARA.MATNR entry that does not exist.
-- id: DXR154d9b07
-  enabled: false
-  field: BSEG.WERKS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant must exist in the check table T001W.WERKS
-  why_it_matters: WERKS (Plant) is defined in the SAP Data Dictionary with check table T001W.WERKS on domain WERKS. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WERKS resolve it through check table T001W.WERKS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.WERKS '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.WERKS points at a check table T001W.WERKS entry that does not exist.
-- id: DXR7c7a243f
-  enabled: false
-  field: BSEG.MEINS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Base Unit of Measure must exist in the check table T006.MSEHI
-  why_it_matters: MEINS (Base Unit of Measure) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain
-    MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MEINS resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.MEINS '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.MEINS points at a check table T006.MSEHI entry that does not exist.
-- id: DXRacaf3308
-  enabled: false
-  field: BSEG.ERFME
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit of entry must exist in the check table T006.MSEHI
-  why_it_matters: ERFME (Unit of entry) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain MEINS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ERFME resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.ERFME '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.ERFME points at a check table T006.MSEHI entry that does not exist.
-- id: DXR4e042f50
-  enabled: false
-  field: BSEG.BPRME
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Order Price Unit (purchasing) must exist in the check table T006.MSEHI
-  why_it_matters: BPRME (Order Price Unit (purchasing)) is defined in the SAP Data Dictionary with check table T006.MSEHI
-    on domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BPRME resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.BPRME '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.BPRME points at a check table T006.MSEHI entry that does not exist.
 - id: DXRdeb1d783
   enabled: false
   field: BSEG.EBELN
@@ -1148,110 +510,6 @@ rules:
     __other__: BSEG.EBELP '{invalid_value}' is not defined in the check table EKPO.EBELP. Correct it there or add the missing
       entry.
   record_fix_template: BSEG.EBELP points at a check table EKPO.EBELP entry that does not exist.
-- id: DXVef188e1c
-  enabled: false
-  field: BSEG.VPRSV
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Price control indicator must be a value of domain VPRSV (e.g. S, V)
-  why_it_matters: Domain VPRSV fixes the permitted values of VPRSV (Price control indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VPRSV will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - S
-  - V
-  fix_map:
-    __other__: 'BSEG.VPRSV ''{invalid_value}'' is not in domain VPRSV. Set it to one of: S, V.'
-  record_fix_template: 'BSEG.VPRSV is {actual_value}; expected one of: S, V.'
-- id: DXRb0de5589
-  enabled: false
-  field: BSEG.BWKEY
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Valuation area must exist in the check table T001K.BWKEY
-  why_it_matters: BWKEY (Valuation area) is defined in the SAP Data Dictionary with check table T001K.BWKEY on domain BWKEY.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BWKEY resolve it through check table T001K.BWKEY; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.BWKEY '{invalid_value}' is not defined in the check table T001K.BWKEY. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.BWKEY points at a check table T001K.BWKEY entry that does not exist.
-- id: DXRe0dc46d9
-  enabled: false
-  field: BSEG.BWTAR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Valuation type must exist in the check table T149D.BWTAR
-  why_it_matters: BWTAR (Valuation type) is defined in the SAP Data Dictionary with check table T149D.BWTAR on domain BWTAR.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BWTAR resolve it through check table T149D.BWTAR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.BWTAR '{invalid_value}' is not defined in the check table T149D.BWTAR. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.BWTAR points at a check table T149D.BWTAR entry that does not exist.
-- id: DXV0e30de72
-  enabled: false
-  field: BSEG.PSALT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Alternative Price Control must be a value of domain VPRSV (e.g. S, V)
-  why_it_matters: Domain VPRSV fixes the permitted values of PSALT (Alternative Price Control) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PSALT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - S
-  - V
-  fix_map:
-    __other__: 'BSEG.PSALT ''{invalid_value}'' is not in domain VPRSV. Set it to one of: S, V.'
-  record_fix_template: 'BSEG.PSALT is {actual_value}; expected one of: S, V.'
-- id: DXR7b6c6cc2
-  enabled: false
-  field: BSEG.EGBLD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country of Destination for Delivery of Goods must exist in the check table T005.LAND1
-  why_it_matters: EGBLD (Country of Destination for Delivery of Goods) is defined in the SAP Data Dictionary with check table
-    T005.LAND1 on domain LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EGBLD resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.EGBLD '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.EGBLD points at a check table T005.LAND1 entry that does not exist.
-- id: DXRfa3399cd
-  enabled: false
-  field: BSEG.EGLLD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Supplying Country for Delivery of Goods must exist in the check table T005.LAND1
-  why_it_matters: EGLLD (Supplying Country for Delivery of Goods) is defined in the SAP Data Dictionary with check table T005.LAND1
-    on domain LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EGLLD resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.EGLLD '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.EGLLD points at a check table T005.LAND1 entry that does not exist.
 - id: DXR9b0ab03c
   enabled: false
   field: BSEG.RSTGR
@@ -1269,23 +527,6 @@ rules:
     __other__: BSEG.RSTGR '{invalid_value}' is not defined in the check table T053R.RSTGR. Correct it there or add the missing
       entry.
   record_fix_template: BSEG.RSTGR points at a check table T053R.RSTGR entry that does not exist.
-- id: DXR477cca2e
-  enabled: false
-  field: BSEG.VNAME
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Joint venture must exist in the check table T8JV.VNAME
-  why_it_matters: VNAME (Joint venture) is defined in the SAP Data Dictionary with check table T8JV.VNAME on domain JV_NAME.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VNAME resolve it through check table T8JV.VNAME; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.VNAME '{invalid_value}' is not defined in the check table T8JV.VNAME. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.VNAME points at a check table T8JV.VNAME entry that does not exist.
 - id: DXR6bcdfeb2
   enabled: false
   field: BSEG.RECID
@@ -1337,48 +578,6 @@ rules:
     __other__: BSEG.VPTNR '{invalid_value}' is not defined in the check table KNA1.KUNNR. Correct it there or add the missing
       entry.
   record_fix_template: BSEG.VPTNR points at a check table KNA1.KUNNR entry that does not exist.
-- id: DXVd7a4dedd
-  enabled: false
-  field: BSEG.VERTT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Contract Type must be a value of domain RANTYP (e.g. 1, 2, 3, 4, 5, 6, 7, 8, Y, Z)
-  why_it_matters: Domain RANTYP fixes the permitted values of VERTT (Contract Type) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VERTT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - Y
-  - Z
-  fix_map:
-    __other__: 'BSEG.VERTT ''{invalid_value}'' is not in domain RANTYP. Set it to one of: 1, 2, 3, 4, 5, 6, 7, 8, Y, Z.'
-  record_fix_template: 'BSEG.VERTT is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7, 8, Y, Z.'
-- id: DXR369fe979
-  enabled: false
-  field: BSEG.TXJCD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Tax Jurisdiction must exist in the check table TTXJ.TXJCD
-  why_it_matters: TXJCD (Tax Jurisdiction) is defined in the SAP Data Dictionary with check table TTXJ.TXJCD on domain TXJCD.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TXJCD resolve it through check table TTXJ.TXJCD; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.TXJCD '{invalid_value}' is not defined in the check table TTXJ.TXJCD. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.TXJCD points at a check table TTXJ.TXJCD entry that does not exist.
 - id: DXR9f1527d9
   enabled: false
   field: BSEG.BTYPE
@@ -1413,59 +612,6 @@ rules:
     __other__: BSEG.ETYPE '{invalid_value}' is not defined in the check table T8JE.ETYPE. Correct it there or add the missing
       entry.
   record_fix_template: BSEG.ETYPE points at a check table T8JE.ETYPE entry that does not exist.
-- id: DXV5a1cc449
-  enabled: false
-  field: BSEG.HWMET
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Method with Which the Local Currency Amount Was Determined must be a value of domain HWMET (e.g. A, E)
-  why_it_matters: Domain HWMET fixes the permitted values of HWMET (Method with Which the Local Currency Amount Was Determined)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: HWMET will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - E
-  fix_map:
-    __other__: 'BSEG.HWMET ''{invalid_value}'' is not in domain HWMET. Set it to one of: A, E.'
-  record_fix_template: 'BSEG.HWMET is {actual_value}; expected one of: A, E.'
-- id: DXV64336ed1
-  enabled: false
-  field: BSEG.GLUPM
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Update Method for FM - FI-CA Integration must be a value of domain GLUPM (e.g. 1, 2)
-  why_it_matters: Domain GLUPM fixes the permitted values of GLUPM (Update Method for FM - FI-CA Integration) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: GLUPM will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'BSEG.GLUPM ''{invalid_value}'' is not in domain GLUPM. Set it to one of: 1, 2.'
-  record_fix_template: 'BSEG.GLUPM is {actual_value}; expected one of: 1, 2.'
-- id: DXRbd29e098
-  enabled: false
-  field: BSEG.UZAWE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Payment method supplement must exist in the check table T042F.UZAWE
-  why_it_matters: UZAWE (Payment method supplement) is defined in the SAP Data Dictionary with check table T042F.UZAWE on
-    domain UZAWE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read UZAWE resolve it through check table T042F.UZAWE; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.UZAWE '{invalid_value}' is not defined in the check table T042F.UZAWE. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.UZAWE points at a check table T042F.UZAWE entry that does not exist.
 - id: DXRb50e2928
   enabled: false
   field: BSEG.PPRCT
@@ -1517,23 +663,6 @@ rules:
     __other__: BSEG.KBLPOS '{invalid_value}' is not defined in the check table KBLP.BLPOS. Correct it there or add the missing
       entry.
   record_fix_template: BSEG.KBLPOS points at a check table KBLP.BLPOS entry that does not exist.
-- id: DXR4c71602b
-  enabled: false
-  field: BSEG.KKBER
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Credit control area must exist in the check table T014.KKBER
-  why_it_matters: KKBER (Credit control area) is defined in the SAP Data Dictionary with check table T014.KKBER on domain
-    KKBER. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KKBER resolve it through check table T014.KKBER; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.KKBER '{invalid_value}' is not defined in the check table T014.KKBER. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.KKBER points at a check table T014.KKBER entry that does not exist.
 - id: DXR69d5a5f6
   enabled: false
   field: BSEG.GRICD
@@ -1551,23 +680,6 @@ rules:
     __other__: BSEG.GRICD '{invalid_value}' is not defined in the check table J_1AGICD.J_1AGICD. Correct it there or add the
       missing entry.
   record_fix_template: BSEG.GRICD points at a check table J_1AGICD.J_1AGICD entry that does not exist.
-- id: DXRf7f17f9e
-  enabled: false
-  field: BSEG.GRIRG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Region (State, Province, County) must exist in the check table T005S.BLAND
-  why_it_matters: GRIRG (Region (State, Province, County)) is defined in the SAP Data Dictionary with check table T005S.BLAND
-    on domain REGIO. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GRIRG resolve it through check table T005S.BLAND; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.GRIRG '{invalid_value}' is not defined in the check table T005S.BLAND. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.GRIRG points at a check table T005S.BLAND entry that does not exist.
 - id: DXRfd5b9bdd
   enabled: false
   field: BSEG.GITYP
@@ -1602,23 +714,6 @@ rules:
     __other__: BSEG.IDXSP '{invalid_value}' is not defined in the check table J_1AINFT20.J_1AINDX. Correct it there or add
       the missing entry.
   record_fix_template: BSEG.IDXSP points at a check table J_1AINFT20.J_1AINDX entry that does not exist.
-- id: DXR441697bd
-  enabled: false
-  field: BSEG.PYCUR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Currency for Automatic Payment must exist in the check table TCURC.WAERS
-  why_it_matters: PYCUR (Currency for Automatic Payment) is defined in the SAP Data Dictionary with check table TCURC.WAERS
-    on domain WAERS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PYCUR resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.PYCUR '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.PYCUR points at a check table TCURC.WAERS entry that does not exist.
 - id: DXR4f44f198
   enabled: false
   field: BSEG.BUPLA
@@ -1653,78 +748,6 @@ rules:
     __other__: BSEG.SECCO '{invalid_value}' is not defined in the check table SECCODE.SECCODE. Correct it there or add the
       missing entry.
   record_fix_template: BSEG.SECCO points at a check table SECCODE.SECCODE entry that does not exist.
-- id: DXR31cfe211
-  enabled: false
-  field: BSEG.CESSION_KZ
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Accounts Receivable Pledging Indicator must exist in the check table TCESSION.CESSION_KZ
-  why_it_matters: CESSION_KZ (Accounts Receivable Pledging Indicator) is defined in the SAP Data Dictionary with check table
-    TCESSION.CESSION_KZ on domain CESSION_KZ. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CESSION_KZ resolve it through check table TCESSION.CESSION_KZ; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.CESSION_KZ '{invalid_value}' is not defined in the check table TCESSION.CESSION_KZ. Correct it there or
-      add the missing entry.
-  record_fix_template: BSEG.CESSION_KZ points at a check table TCESSION.CESSION_KZ entry that does not exist.
-- id: DXVd18fb133
-  enabled: false
-  field: BSEG.GMVKZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Item is in Execution must be a value of domain FM_GMVKZ (e.g. I, X)
-  why_it_matters: Domain FM_GMVKZ fixes the permitted values of GMVKZ (Item is in Execution) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: GMVKZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - I
-  - X
-  fix_map:
-    __other__: 'BSEG.GMVKZ ''{invalid_value}'' is not in domain FM_GMVKZ. Set it to one of: I, X.'
-  record_fix_template: 'BSEG.GMVKZ is {actual_value}; expected one of: I, X.'
-- id: DXVa3fc8e21
-  enabled: false
-  field: BSEG.SRTYPE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Type of Additional Receivable must be a value of domain FM_SRTYPE (e.g. 01, 02, 03, 04)
-  why_it_matters: Domain FM_SRTYPE fixes the permitted values of SRTYPE (Type of Additional Receivable) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SRTYPE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '01'
-  - '02'
-  - '03'
-  - '04'
-  fix_map:
-    __other__: 'BSEG.SRTYPE ''{invalid_value}'' is not in domain FM_SRTYPE. Set it to one of: 01, 02, 03, 04.'
-  record_fix_template: 'BSEG.SRTYPE is {actual_value}; expected one of: 01, 02, 03, 04.'
-- id: DXR6deae114
-  enabled: false
-  field: BSEG.HKTID
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: ID for account details must exist in the check table T012K.HKTID
-  why_it_matters: HKTID (ID for account details) is defined in the SAP Data Dictionary with check table T012K.HKTID on domain
-    HKTID. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read HKTID resolve it through check table T012K.HKTID; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BSEG.HKTID '{invalid_value}' is not defined in the check table T012K.HKTID. Correct it there or add the missing
-      entry.
-  record_fix_template: BSEG.HKTID points at a check table T012K.HKTID entry that does not exist.
 - id: DXR689360d0
   enabled: false
   field: SKA1.MUSTR
@@ -1742,23 +765,6 @@ rules:
     __other__: SKA1.MUSTR '{invalid_value}' is not defined in the check table SKM1.MUSTR. Correct it there or add the missing
       entry.
   record_fix_template: SKA1.MUSTR points at a check table SKM1.MUSTR entry that does not exist.
-- id: DXRbb03e152
-  enabled: false
-  field: SKA1.VBUND
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Company ID of trading partner must exist in the check table T880.RCOMP
-  why_it_matters: VBUND (Company ID of trading partner) is defined in the SAP Data Dictionary with check table T880.RCOMP
-    on domain RCOMP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VBUND resolve it through check table T880.RCOMP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: SKA1.VBUND '{invalid_value}' is not defined in the check table T880.RCOMP. Correct it there or add the missing
-      entry.
-  record_fix_template: SKA1.VBUND points at a check table T880.RCOMP entry that does not exist.
 - id: DXRa6fd3de3
   enabled: false
   field: SKA1.FUNC_AREA
@@ -1776,23 +782,6 @@ rules:
     __other__: SKA1.FUNC_AREA '{invalid_value}' is not defined in the check table TFKB.FKBER. Correct it there or add the
       missing entry.
   record_fix_template: SKA1.FUNC_AREA points at a check table TFKB.FKBER entry that does not exist.
-- id: DXRa9145990
-  enabled: false
-  field: SKB1.FDGRV
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Planning group must exist in the check table T035.GRUPP
-  why_it_matters: FDGRV (Planning group) is defined in the SAP Data Dictionary with check table T035.GRUPP on domain FDGRP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FDGRV resolve it through check table T035.GRUPP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: SKB1.FDGRV '{invalid_value}' is not defined in the check table T035.GRUPP. Correct it there or add the missing
-      entry.
-  record_fix_template: SKB1.FDGRV points at a check table T035.GRUPP entry that does not exist.
 - id: DXR1b266adf
   enabled: false
   field: SKB1.FDLEV
@@ -1878,36 +867,6 @@ rules:
     __other__: SKB1.WAERS '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
       entry.
   record_fix_template: SKB1.WAERS points at a check table TCURC.WAERS entry that does not exist.
-- id: DXV5920477e
-  enabled: false
-  field: SKB1.ZINRT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Interest calculation frequency in months must be a value of domain ZINRT (e.g. 01, 02, 03, 04, 05, 06, 07, 08,
-    09, 10, 11, 12)
-  why_it_matters: Domain ZINRT fixes the permitted values of ZINRT (Interest calculation frequency in months) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ZINRT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '01'
-  - '02'
-  - '03'
-  - '04'
-  - '05'
-  - '06'
-  - '07'
-  - 08
-  - 09
-  - '10'
-  - '11'
-  - '12'
-  fix_map:
-    __other__: 'SKB1.ZINRT ''{invalid_value}'' is not in domain ZINRT. Set it to one of: 01, 02, 03, 04, 05, 06, 07, 08, 09,
-      10, 11, 12.'
-  record_fix_template: 'SKB1.ZINRT is {actual_value}; expected one of: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12.'
 - id: DXRed02760a
   enabled: false
   field: SKB1.RECID

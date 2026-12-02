@@ -766,3 +766,411 @@ rules:
       __other__: Keep one record for the change request, close the duplicate in the MDG worklist and
         re-run the activation for the surviving request.
     record_fix_template: 'Change request {USMD120C.USMD_CREQUEST} is held more than once.'
+  - id: MDG053
+    field: CDHDR.MANDANT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Client is not a three-digit client
+    why_it_matters: 'MANDANT is a CLNT field: always three digits.'
+    rule_authority: sap_hard_constraint
+    sap_impact: The record cannot be attributed to a client.
+    fix_map:
+      __other__: Correct Client to a valid client.
+    record_fix_template: 'CDHDR {CDHDR.MANDANT} / {CDHDR.OBJECTCLAS} / {CDHDR.OBJECTID}: Client (MANDANT) fails the check: client is not a three-digit client.'
+    pattern: ^\d{3}$
+  - id: MDG054
+    field: CDHDR.OBJECTCLAS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Object class contains lower-case letters or control characters
+    why_it_matters: OBJECTCLAS is a CHAR 15 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Object class miss this record.
+    fix_map:
+      __other__: Correct Object class to upper case without control characters.
+    record_fix_template: 'CDHDR {CDHDR.MANDANT} / {CDHDR.OBJECTCLAS} / {CDHDR.OBJECTID}: Object class (OBJECTCLAS) fails the check: object class contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,15}$
+  - id: MDG055
+    field: CDHDR.OBJECTID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Object value contains lower-case letters or control characters
+    why_it_matters: OBJECTID is a CHAR 90 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Object value miss this record.
+    fix_map:
+      __other__: Correct Object value to upper case without control characters.
+    record_fix_template: 'CDHDR {CDHDR.MANDANT} / {CDHDR.OBJECTCLAS} / {CDHDR.OBJECTID}: Object value (OBJECTID) fails the check: object value contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,90}$
+  - id: MDG056
+    field: CDHDR.CHANGENR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Document change number contains lower-case letters or control characters
+    why_it_matters: CHANGENR is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Document change number miss this record.
+    fix_map:
+      __other__: Correct Document change number to upper case without control characters.
+    record_fix_template: 'CDHDR {CDHDR.MANDANT} / {CDHDR.OBJECTCLAS} / {CDHDR.OBJECTID}: Document change number (CHANGENR) fails the check: document change number contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: MDG057
+    field: CDHDR.UTIME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time changed is not a valid time
+    why_it_matters: UTIME is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time changed fail for this record.
+    fix_map:
+      __other__: Correct Time changed to a valid time.
+    record_fix_template: 'CDHDR {CDHDR.MANDANT} / {CDHDR.OBJECTCLAS} / {CDHDR.OBJECTID}: Time changed (UTIME) fails the check: time changed is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: MDG058
+    field: CDHDR.ACT_CHNGNO
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Change number of the document created by this change contains lower-case letters or control characters
+    why_it_matters: ACT_CHNGNO is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Change number of the document created by this change miss this record.
+    fix_map:
+      __other__: Correct Change number of the document created by this change to upper case without control characters.
+    record_fix_template: 'CDHDR {CDHDR.MANDANT} / {CDHDR.OBJECTCLAS} / {CDHDR.OBJECTID}: Change number of the document created by this change (ACT_CHNGNO) fails the check: change number of the document created by this change contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: MDG059
+    field: CDHDR.CHANGE_IND
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Application object change type (U, I, E, D) is not a value of domain CDCHNGIND
+    why_it_matters: CHANGE_IND carries a fixed-value domain (CDCHNGIND); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Application object change type (U, I, E, D) take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Application object change type (U, I, E, D) to one of the domain CDCHNGIND values.
+    record_fix_template: 'CDHDR {CDHDR.MANDANT} / {CDHDR.OBJECTCLAS} / {CDHDR.OBJECTID}: Application object change type (U, I, E, D) (CHANGE_IND) fails the check: application object change type (U, I, E, D) is not a value of domain CDCHNGIND.'
+    allowed_values:
+    - D
+    - E
+    - I
+    - J
+    - U
+    valid_values_with_labels:
+      D: Delete
+      E: Delete (Single Field Documentation)
+      I: Insert
+      J: Insert (Single Field Documentation)
+      U: Update
+  - id: MDG060
+    field: CDHDR.LANGU
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Language Key is not a single-character language key
+    why_it_matters: LANGU is a LANG field stored as the one-character SAP language key.
+    rule_authority: sap_hard_constraint
+    sap_impact: Texts in Language Key cannot be found for this record.
+    fix_map:
+      __other__: Correct Language Key to a valid language key.
+    record_fix_template: 'CDHDR {CDHDR.MANDANT} / {CDHDR.OBJECTCLAS} / {CDHDR.OBJECTID}: Language Key (LANGU) fails the check: language Key is not a single-character language key.'
+    pattern: ^\S$
+  - id: MDG061
+    field: CDHDR.VERSION
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: 3-Byte field contains lower-case letters or control characters
+    why_it_matters: VERSION is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on 3-Byte field miss this record.
+    fix_map:
+      __other__: Correct 3-Byte field to upper case without control characters.
+    record_fix_template: 'CDHDR {CDHDR.MANDANT} / {CDHDR.OBJECTCLAS} / {CDHDR.OBJECTID}: 3-Byte field (VERSION) fails the check: 3-Byte field contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: MDG062
+    field: CDPOS.MANDANT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Client is not a three-digit client
+    why_it_matters: 'MANDANT is a CLNT field: always three digits.'
+    rule_authority: sap_hard_constraint
+    sap_impact: The record cannot be attributed to a client.
+    fix_map:
+      __other__: Correct Client to a valid client.
+    record_fix_template: 'CDPOS {CDPOS.MANDANT} / {CDPOS.OBJECTCLAS} / {CDPOS.OBJECTID}: Client (MANDANT) fails the check: client is not a three-digit client.'
+    pattern: ^\d{3}$
+  - id: MDG063
+    field: CDPOS.OBJECTCLAS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Object class contains lower-case letters or control characters
+    why_it_matters: OBJECTCLAS is a CHAR 15 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Object class miss this record.
+    fix_map:
+      __other__: Correct Object class to upper case without control characters.
+    record_fix_template: 'CDPOS {CDPOS.MANDANT} / {CDPOS.OBJECTCLAS} / {CDPOS.OBJECTID}: Object class (OBJECTCLAS) fails the check: object class contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,15}$
+  - id: MDG064
+    field: CDPOS.OBJECTID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Object value contains lower-case letters or control characters
+    why_it_matters: OBJECTID is a CHAR 90 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Object value miss this record.
+    fix_map:
+      __other__: Correct Object value to upper case without control characters.
+    record_fix_template: 'CDPOS {CDPOS.MANDANT} / {CDPOS.OBJECTCLAS} / {CDPOS.OBJECTID}: Object value (OBJECTID) fails the check: object value contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,90}$
+  - id: MDG065
+    field: CDPOS.CHANGENR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Document change number contains lower-case letters or control characters
+    why_it_matters: CHANGENR is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Document change number miss this record.
+    fix_map:
+      __other__: Correct Document change number to upper case without control characters.
+    record_fix_template: 'CDPOS {CDPOS.MANDANT} / {CDPOS.OBJECTCLAS} / {CDPOS.OBJECTID}: Document change number (CHANGENR) fails the check: document change number contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: MDG066
+    field: CDPOS.TABKEY
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Changed table record key contains lower-case letters or control characters
+    why_it_matters: TABKEY is a CHAR 70 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Changed table record key miss this record.
+    fix_map:
+      __other__: Correct Changed table record key to upper case without control characters.
+    record_fix_template: 'CDPOS {CDPOS.MANDANT} / {CDPOS.OBJECTCLAS} / {CDPOS.OBJECTID}: Changed table record key (TABKEY) fails the check: changed table record key contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,70}$
+  - id: MDG067
+    field: CDPOS.TEXT_CASE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Flag: X=Text change is not a value of domain XFELD'
+    why_it_matters: TEXT_CASE carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Flag: X=Text change take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Flag: X=Text change to one of the domain XFELD values.'
+    record_fix_template: 'CDPOS {CDPOS.MANDANT} / {CDPOS.OBJECTCLAS} / {CDPOS.OBJECTID}: Flag: X=Text change (TEXT_CASE) fails the check: flag: X=Text change is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: MDG068
+    field: CDPOS.UNIT_OLD
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Change documents, unit referenced does not exist in T006
+    why_it_matters: UNIT_OLD must be a key of configuration table T006 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Change documents, unit referenced fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Change documents, unit referenced with a value configured in T006, or configure the value.
+    record_fix_template: 'CDPOS {CDPOS.MANDANT} / {CDPOS.OBJECTCLAS} / {CDPOS.OBJECTID}: Change documents, unit referenced (UNIT_OLD) fails the check: change documents, unit referenced does not exist in T006.'
+    reference_values: []
+    reference_table: T006
+    reference_field: MSEHI
+  - id: MDG069
+    field: CDPOS.UNIT_NEW
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Change documents, unit referenced does not exist in T006
+    why_it_matters: UNIT_NEW must be a key of configuration table T006 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Change documents, unit referenced fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Change documents, unit referenced with a value configured in T006, or configure the value.
+    record_fix_template: 'CDPOS {CDPOS.MANDANT} / {CDPOS.OBJECTCLAS} / {CDPOS.OBJECTID}: Change documents, unit referenced (UNIT_NEW) fails the check: change documents, unit referenced does not exist in T006.'
+    reference_values: []
+    reference_table: T006
+    reference_field: MSEHI
+  - id: MDG070
+    field: CDPOS.CUKY_OLD
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Change documents, referenced currency does not exist in TCURC
+    why_it_matters: CUKY_OLD must be a key of configuration table TCURC (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Change documents, referenced currency fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Change documents, referenced currency with a value configured in TCURC, or configure the value.
+    record_fix_template: 'CDPOS {CDPOS.MANDANT} / {CDPOS.OBJECTCLAS} / {CDPOS.OBJECTID}: Change documents, referenced currency (CUKY_OLD) fails the check: change documents, referenced currency does not exist in TCURC.'
+    reference_values: []
+    reference_table: TCURC
+    reference_field: WAERS
+  - id: MDG071
+    field: CDPOS.CUKY_NEW
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Change documents, referenced currency does not exist in TCURC
+    why_it_matters: CUKY_NEW must be a key of configuration table TCURC (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Change documents, referenced currency fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Change documents, referenced currency with a value configured in TCURC, or configure the value.
+    record_fix_template: 'CDPOS {CDPOS.MANDANT} / {CDPOS.OBJECTCLAS} / {CDPOS.OBJECTID}: Change documents, referenced currency (CUKY_NEW) fails the check: change documents, referenced currency does not exist in TCURC.'
+    reference_values: []
+    reference_table: TCURC
+    reference_field: WAERS
+  - id: MDG072
+    field: USMD110C.USMD_CREQ_TYPE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Type of Change Request contains lower-case letters or control characters
+    why_it_matters: USMD_CREQ_TYPE is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Type of Change Request miss this record.
+    fix_map:
+      __other__: Correct Type of Change Request to upper case without control characters.
+    record_fix_template: 'USMD110C {USMD110C.USMD_CREQ_TYPE}: Type of Change Request (USMD_CREQ_TYPE) fails the check: type of Change Request contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: MDG073
+    field: USMD110C.USMD_EDTN_TYPE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Edition Type contains lower-case letters or control characters
+    why_it_matters: USMD_EDTN_TYPE is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Edition Type miss this record.
+    fix_map:
+      __other__: Correct Edition Type to upper case without control characters.
+    record_fix_template: 'USMD110C {USMD110C.USMD_CREQ_TYPE}: Edition Type (USMD_EDTN_TYPE) fails the check: edition Type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: MDG074
+    field: USMD110C.USMD_MODEL
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Data Model contains lower-case letters or control characters
+    why_it_matters: USMD_MODEL is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Data Model miss this record.
+    fix_map:
+      __other__: Correct Data Model to upper case without control characters.
+    record_fix_template: 'USMD110C {USMD110C.USMD_CREQ_TYPE}: Data Model (USMD_MODEL) fails the check: data Model contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: MDG075
+    field: USMD110C.USMD_OBJLIST_REQ
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Objects to Be Changed Need to Be Specified is not a value of domain USMD_FLG
+    why_it_matters: USMD_OBJLIST_REQ carries a fixed-value domain (USMD_FLG); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Objects to Be Changed Need to Be Specified take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Objects to Be Changed Need to Be Specified to one of the domain USMD_FLG values.
+    record_fix_template: 'USMD110C {USMD110C.USMD_CREQ_TYPE}: Objects to Be Changed Need to Be Specified (USMD_OBJLIST_REQ) fails the check: objects to Be Changed Need to Be Specified is not a value of domain USMD_FLG.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: Selected
+  - id: MDG076
+    field: USMD110C.USMD_SINGLE_OBJ
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Change Request Contains One Entity Only is not a value of domain USMD_FLG
+    why_it_matters: USMD_SINGLE_OBJ carries a fixed-value domain (USMD_FLG); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Change Request Contains One Entity Only take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Change Request Contains One Entity Only to one of the domain USMD_FLG values.
+    record_fix_template: 'USMD110C {USMD110C.USMD_CREQ_TYPE}: Change Request Contains One Entity Only (USMD_SINGLE_OBJ) fails the check: change Request Contains One Entity Only is not a value of domain USMD_FLG.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: Selected
+  - id: MDG077
+    field: USMD110C.USMD_ENTITY_MAIN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Main Entity Type contains lower-case letters or control characters
+    why_it_matters: USMD_ENTITY_MAIN is a CHAR 9 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Main Entity Type miss this record.
+    fix_map:
+      __other__: Correct Main Entity Type to upper case without control characters.
+    record_fix_template: 'USMD110C {USMD110C.USMD_CREQ_TYPE}: Main Entity Type (USMD_ENTITY_MAIN) fails the check: main Entity Type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,9}$
+  - id: MDG078
+    field: USMD110C.USMD_CREQUEST_WF
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Workflow contains lower-case letters or control characters
+    why_it_matters: USMD_CREQUEST_WF is a CHAR 14 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Workflow miss this record.
+    fix_map:
+      __other__: Correct Workflow to upper case without control characters.
+    record_fix_template: 'USMD110C {USMD110C.USMD_CREQ_TYPE}: Workflow (USMD_CREQUEST_WF) fails the check: workflow contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,14}$
+  - id: MDG079
+    field: USMD110C.USMD_TARGET_SYS
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Display Target Systems on Maintenance Screens is not a value of domain USMD_FLG
+    why_it_matters: USMD_TARGET_SYS carries a fixed-value domain (USMD_FLG); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Display Target Systems on Maintenance Screens take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Display Target Systems on Maintenance Screens to one of the domain USMD_FLG values.
+    record_fix_template: 'USMD110C {USMD110C.USMD_CREQ_TYPE}: Display Target Systems on Maintenance Screens (USMD_TARGET_SYS) fails the check: display Target Systems on Maintenance Screens is not a value of domain USMD_FLG.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: Selected
+  - id: MDG080
+    field: USMD120C.USMD_DRAFT_STEP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Last Step Processed in Draft is not numeric
+    why_it_matters: 'USMD_DRAFT_STEP is NUMC 1: digits only, at most 1.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Last Step Processed in Draft fail for this record.
+    fix_map:
+      __other__: Correct Last Step Processed in Draft to digits only.
+    record_fix_template: 'USMD120C {USMD120C.USMD_CREQUEST}: Last Step Processed in Draft (USMD_DRAFT_STEP) fails the check: last Step Processed in Draft is not numeric.'
+    pattern: ^\d{1,1}$
+  - id: MDG081
+    field: USMD120C.USMD_REASON
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Reason contains lower-case letters or control characters
+    why_it_matters: USMD_REASON is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Reason miss this record.
+    fix_map:
+      __other__: Correct Reason to upper case without control characters.
+    record_fix_template: 'USMD120C {USMD120C.USMD_CREQUEST}: Reason (USMD_REASON) fails the check: reason contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$

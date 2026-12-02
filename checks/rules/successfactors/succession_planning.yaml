@@ -1746,3 +1746,20 @@ rules:
         in the next calibration session and update the calibration date.
     record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: last calibrated
       {SUCCESSIONCANDIDATE.CALIBRATION_DATE}.'
+  - id: SUC091
+    field: SUCCESSIONCANDIDATE.IS_CURRENT
+    check_class: cross_field_check
+    fail_when: (`SUCCESSIONCANDIDATE.IS_CURRENT`.str.lower() == 'true') & `SUCCESSIONCANDIDATE.EFFECTIVE_END_DATE`.notna() &
+      (`SUCCESSIONCANDIDATE.EFFECTIVE_END_DATE` < @today)
+    severity: low
+    dimension: timeliness
+    message: Latest nomination record has already ended
+    why_it_matters: A nomination stays in force until it is ended or replaced. When the latest nomination record for a nominee
+      and position has an end date in the past, the nominee is no longer a successor, but the record still reads as the current
+      one. Only the current record is checked, so ended history rows do not raise findings.
+    rule_authority: best_practice
+    sap_impact: Bench strength and succession coverage counts include a lapsed successor.
+    fix_map:
+      __other__: Confirm whether the nomination ended. Extend it if it should continue, or remove it from the succession plan.
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: nomination
+      ended {SUCCESSIONCANDIDATE.EFFECTIVE_END_DATE}. Extend or remove it.'

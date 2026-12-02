@@ -23,43 +23,6 @@ rules:
     __other__: BUT000.BU_LOGSYS '{invalid_value}' is not defined in the check table TBDLS.LOGSYS. Correct it there or add
       the missing entry.
   record_fix_template: BUT000.BU_LOGSYS points at a check table TBDLS.LOGSYS entry that does not exist.
-- id: DXV1e2a14f6
-  enabled: false
-  field: BUT000.CONTACT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Business Partner: Contact Permission must be a value of domain BU_CONTACT (e.g. 1, 2, 3)'
-  why_it_matters: 'Domain BU_CONTACT fixes the permitted values of CONTACT (Business Partner: Contact Permission) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: CONTACT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'BUT000.CONTACT ''{invalid_value}'' is not in domain BU_CONTACT. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'BUT000.CONTACT is {actual_value}; expected one of: 1, 2, 3.'
-- id: DXVe4620972
-  enabled: false
-  field: BUT000.PRINT_MODE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Business Partner Print Format must be a value of domain BU_PRINT_MODE (e.g. 1, 2)
-  why_it_matters: Domain BU_PRINT_MODE fixes the permitted values of PRINT_MODE (Business Partner Print Format) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PRINT_MODE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'BUT000.PRINT_MODE ''{invalid_value}'' is not in domain BU_PRINT_MODE. Set it to one of: 1, 2.'
-  record_fix_template: 'BUT000.PRINT_MODE is {actual_value}; expected one of: 1, 2.'
 - id: DXR1f185ef0
   enabled: false
   field: BUT000.TITLE_ACA2
@@ -77,23 +40,6 @@ rules:
     __other__: BUT000.TITLE_ACA2 '{invalid_value}' is not defined in the check table TSAD2.TITLE_KEY. Correct it there or
       add the missing entry.
   record_fix_template: BUT000.TITLE_ACA2 points at a check table TSAD2.TITLE_KEY entry that does not exist.
-- id: DXR38b7acd7
-  enabled: false
-  field: BUT000.TITLE_ROYL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Name supplement, e.g. noble title (key) must exist in the check table TSAD5.TITLE_KEY
-  why_it_matters: TITLE_ROYL (Name supplement, e.g. noble title (key)) is defined in the SAP Data Dictionary with check table
-    TSAD5.TITLE_KEY on domain AD_TITLES. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TITLE_ROYL resolve it through check table TSAD5.TITLE_KEY; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BUT000.TITLE_ROYL '{invalid_value}' is not defined in the check table TSAD5.TITLE_KEY. Correct it there or
-      add the missing entry.
-  record_fix_template: BUT000.TITLE_ROYL points at a check table TSAD5.TITLE_KEY entry that does not exist.
 - id: DXR8b91ce10
   enabled: false
   field: BUT000.PREFIX2
@@ -145,23 +91,6 @@ rules:
     __other__: BUT000.NAMCOUNTRY '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the
       missing entry.
   record_fix_template: BUT000.NAMCOUNTRY points at a check table T005.LAND1 entry that does not exist.
-- id: DXR63863485
-  enabled: false
-  field: BUT000.CNDSC
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Ctry of Origin: Non-Res. Companies must exist in the check table T005.LAND1'
-  why_it_matters: 'CNDSC (Ctry of Origin: Non-Res. Companies) is defined in the SAP Data Dictionary with check table T005.LAND1
-    on domain LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CNDSC resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: BUT000.CNDSC '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: BUT000.CNDSC points at a check table T005.LAND1 entry that does not exist.
 - id: DXR6152002a
   enabled: false
   field: BUT000.XUBNAME
@@ -196,25 +125,6 @@ rules:
     __other__: BUT000.PARTGRPTYP '{invalid_value}' is not defined in the check table TB025.PARTGRPTYP. Correct it there or
       add the missing entry.
   record_fix_template: BUT000.PARTGRPTYP points at a check table TB025.PARTGRPTYP entry that does not exist.
-- id: DXV96b06f6f
-  enabled: false
-  field: BUT000.IS_ORG_CENTRE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Business Partner Is Also an Organizational Center must be a value of domain BU_IS_ORG_CENTRE (e.g.
-    1, 2)'
-  why_it_matters: 'Domain BU_IS_ORG_CENTRE fixes the permitted values of IS_ORG_CENTRE (Indicator: Business Partner Is Also
-    an Organizational Center) in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition
-    and is read inconsistently by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: IS_ORG_CENTRE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'BUT000.IS_ORG_CENTRE ''{invalid_value}'' is not in domain BU_IS_ORG_CENTRE. Set it to one of: 1, 2.'
-  record_fix_template: 'BUT000.IS_ORG_CENTRE is {actual_value}; expected one of: 1, 2.'
 - id: DXRaeb12a19
   enabled: false
   field: BUT020.NATION
@@ -232,37 +142,3 @@ rules:
     __other__: BUT020.NATION '{invalid_value}' is not defined in the check table TSADV.NATION. Correct it there or add the
       missing entry.
   record_fix_template: BUT020.NATION points at a check table TSADV.NATION entry that does not exist.
-- id: DXRba5dda8e
-  enabled: false
-  field: CVIC_CUST_TO_BP1.GROUPING
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Business Partner Grouping must exist in the check table TB001.BU_GROUP
-  why_it_matters: GROUPING (Business Partner Grouping) is defined in the SAP Data Dictionary with check table TB001.BU_GROUP
-    on domain BU_GROUP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GROUPING resolve it through check table TB001.BU_GROUP; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CVIC_CUST_TO_BP1.GROUPING '{invalid_value}' is not defined in the check table TB001.BU_GROUP. Correct it there
-      or add the missing entry.
-  record_fix_template: CVIC_CUST_TO_BP1.GROUPING points at a check table TB001.BU_GROUP entry that does not exist.
-- id: DXR265c1536
-  enabled: false
-  field: CVIC_VEND_TO_BP1.GROUPING
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Business Partner Grouping must exist in the check table TB001.BU_GROUP
-  why_it_matters: GROUPING (Business Partner Grouping) is defined in the SAP Data Dictionary with check table TB001.BU_GROUP
-    on domain BU_GROUP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GROUPING resolve it through check table TB001.BU_GROUP; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CVIC_VEND_TO_BP1.GROUPING '{invalid_value}' is not defined in the check table TB001.BU_GROUP. Correct it there
-      or add the missing entry.
-  record_fix_template: CVIC_VEND_TO_BP1.GROUPING points at a check table TB001.BU_GROUP entry that does not exist.

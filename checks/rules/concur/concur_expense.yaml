@@ -618,3 +618,103 @@ rules:
   fix_map:
     __other__: Review the entry and recover the amount if paid.
   record_fix_template: Entry {CONCUR_ENTRY.ENTRY_ID} is personal on approved report {CONCUR_REPORT.REPORT_ID}.
+- id: CNE041
+  field: CONCUR_ENTRY.EXPENSE_TYPE_NAME
+  check_class: null_check
+  severity: low
+  dimension: completeness
+  message: Expense entry has no expense type name
+  why_it_matters: The expense type name is what approvers and auditors read; a blank name hides what the entry was for.
+  rule_authority: best_practice
+  sap_impact: Approvers cannot see the nature of the expense.
+  fix_map:
+    __blank__: Restore the expense type name from the Concur expense type configuration.
+  record_fix_template: '{CONCUR_ENTRY.REPORT_ID} / {CONCUR_ENTRY.ENTRY_ID}: expense entry has no expense type name.'
+- id: CNE042
+  field: CONCUR_ENTRY.LOCATION_NAME
+  check_class: null_check
+  severity: low
+  dimension: completeness
+  message: Expense entry has no location
+  why_it_matters: Location drives per-diem rates, VAT reclaim and travel-policy checks.
+  rule_authority: best_practice
+  sap_impact: VAT reclaim and policy checks cannot use the location.
+  fix_map:
+    __blank__: Add the location to the expense entry in Concur.
+  record_fix_template: '{CONCUR_ENTRY.REPORT_ID} / {CONCUR_ENTRY.ENTRY_ID}: expense entry has no location.'
+- id: CNE043
+  field: CONCUR_REPORT.NAME
+  check_class: null_check
+  severity: low
+  dimension: completeness
+  message: Expense report has no name
+  why_it_matters: The report name identifies the trip or purpose for approvers and the audit trail.
+  rule_authority: best_practice
+  sap_impact: Approvers cannot identify the report.
+  fix_map:
+    __blank__: Name the expense report in Concur.
+  record_fix_template: '{CONCUR_REPORT.REPORT_ID}: expense report has no name.'
+- id: CNE044
+  field: CONCUR_REPORT.OWNER_NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Expense report has no owner name
+  why_it_matters: The owner is the employee being reimbursed. A report with no owner name cannot be tied to a person for approval or audit.
+  rule_authority: best_practice
+  sap_impact: Reimbursement and audit cannot identify the employee.
+  fix_map:
+    __blank__: Re-extract the report; the owner must come from the Concur user profile.
+  record_fix_template: '{CONCUR_REPORT.REPORT_ID}: expense report has no owner name.'
+- id: CNE045
+  field: CONCUR_REPORT.APPROVAL_STATUS
+  check_class: cross_field_check
+  fail_when: '`CONCUR_REPORT.APPROVAL_STATUS_CODE`.notna() & `CONCUR_REPORT.APPROVAL_STATUS`.isna()'
+  severity: low
+  dimension: consistency
+  message: Expense report has an approval status code but no status name
+  why_it_matters: The status name is what users see; a code with no name means the status lookup failed in the feed.
+  rule_authority: best_practice
+  sap_impact: Status reports show the report with no readable status.
+  fix_map:
+    __other__: Re-extract the report so the status name is filled.
+  record_fix_template: '{CONCUR_REPORT.REPORT_ID}: expense report has an approval status code but no status name.'
+- id: CNE046
+  field: CONCUR_REPORT.PAYMENT_STATUS
+  check_class: cross_field_check
+  fail_when: '`CONCUR_REPORT.PAYMENT_STATUS_CODE`.notna() & `CONCUR_REPORT.PAYMENT_STATUS`.isna()'
+  severity: low
+  dimension: consistency
+  message: Expense report has a payment status code but no status name
+  why_it_matters: The payment status name is what users see; a code with no name means the status lookup failed in the feed.
+  rule_authority: best_practice
+  sap_impact: Payment tracking shows the report with no readable status.
+  fix_map:
+    __other__: Re-extract the report so the payment status name is filled.
+  record_fix_template: '{CONCUR_REPORT.REPORT_ID}: expense report has a payment status code but no status name.'
+- id: CNE047
+  field: CONCUR_REPORT.ORG_UNIT_2
+  check_class: regex_check
+  pattern: ^[^\x00-\x1f]*$
+  severity: low
+  dimension: validity
+  message: Organisation unit 2 contains control characters
+  why_it_matters: ORG_UNIT_2 feeds cost allocation and reporting; control characters from integrations break exports and grouping.
+  rule_authority: best_practice
+  sap_impact: Exports and grouping on the field break for this report.
+  fix_map:
+    __other__: Remove control characters from ORG_UNIT_2 in Concur.
+  record_fix_template: '{CONCUR_REPORT.REPORT_ID}: organisation unit 2 contains control characters.'
+- id: CNE048
+  field: CONCUR_REPORT.CUSTOM_1
+  check_class: regex_check
+  pattern: ^[^\x00-\x1f]*$
+  severity: low
+  dimension: validity
+  message: Custom field 1 contains control characters
+  why_it_matters: CUSTOM_1 feeds cost allocation and reporting; control characters from integrations break exports and grouping.
+  rule_authority: best_practice
+  sap_impact: Exports and grouping on the field break for this report.
+  fix_map:
+    __other__: Remove control characters from CUSTOM_1 in Concur.
+  record_fix_template: '{CONCUR_REPORT.REPORT_ID}: custom field 1 contains control characters.'

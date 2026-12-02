@@ -375,76 +375,12 @@ rules:
   allowed_values:
   - '1'
   - '2'
+  valid_values_with_labels:
+    "1": "Male"
+    "2": "Female"
   fix_map:
     __other__: 'PA0002.GESCH ''{invalid_value}'' is not in domain GESCH. Set it to one of: 1, 2.'
   record_fix_template: 'PA0002.GESCH is {actual_value}; expected one of: 1, 2.'
-- id: DXRa8409817
-  enabled: false
-  field: PA0002.GBLND
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country of Birth must exist in the check table T005.LAND1
-  why_it_matters: GBLND (Country of Birth) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GBLND resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PA0002.GBLND '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: PA0002.GBLND points at a check table T005.LAND1 entry that does not exist.
-- id: DXR4f38e291
-  enabled: false
-  field: PA0002.GBDEP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: State must exist in the check table T005S.BLAND
-  why_it_matters: GBDEP (State) is defined in the SAP Data Dictionary with check table T005S.BLAND on domain REGIO. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GBDEP resolve it through check table T005S.BLAND; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PA0002.GBDEP '{invalid_value}' is not defined in the check table T005S.BLAND. Correct it there or add the missing
-      entry.
-  record_fix_template: PA0002.GBDEP points at a check table T005S.BLAND entry that does not exist.
-- id: DXR5f6a09a8
-  enabled: false
-  field: PA0002.NATI2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Second Nationality must exist in the check table T005.LAND1
-  why_it_matters: NATI2 (Second Nationality) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read NATI2 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PA0002.NATI2 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: PA0002.NATI2 points at a check table T005.LAND1 entry that does not exist.
-- id: DXRe2dd17dd
-  enabled: false
-  field: PA0002.NATI3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Third Nationality must exist in the check table T005.LAND1
-  why_it_matters: NATI3 (Third Nationality) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read NATI3 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PA0002.NATI3 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: PA0002.NATI3 points at a check table T005.LAND1 entry that does not exist.
 - id: DXRe26d102d
   enabled: false
   field: PA0002.SPRSL
@@ -479,40 +415,6 @@ rules:
     __other__: PA0002.NAMZ2 '{invalid_value}' is not defined in the check table T535N.TITEL. Correct it there or add the missing
       entry.
   record_fix_template: PA0002.NAMZ2 points at a check table T535N.TITEL entry that does not exist.
-- id: DXRb4a6711c
-  enabled: false
-  field: PA0003.PREAS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Reason for Changing Master Data must exist in the check table T530E.PREAS
-  why_it_matters: PREAS (Reason for Changing Master Data) is defined in the SAP Data Dictionary with check table T530E.PREAS
-    on domain PREAS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PREAS resolve it through check table T530E.PREAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PA0003.PREAS '{invalid_value}' is not defined in the check table T530E.PREAS. Correct it there or add the missing
-      entry.
-  record_fix_template: PA0003.PREAS points at a check table T530E.PREAS entry that does not exist.
-- id: DXR969cd723
-  enabled: false
-  field: PA0006.STATE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Region (State, Province, County) must exist in the check table T005S.BLAND
-  why_it_matters: STATE (Region (State, Province, County)) is defined in the SAP Data Dictionary with check table T005S.BLAND
-    on domain REGIO. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STATE resolve it through check table T005S.BLAND; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PA0006.STATE '{invalid_value}' is not defined in the check table T005S.BLAND. Correct it there or add the missing
-      entry.
-  record_fix_template: PA0006.STATE points at a check table T005S.BLAND entry that does not exist.
 - id: DXR86bdd8bb
   enabled: false
   field: PA0006.STRDS
@@ -666,43 +568,6 @@ rules:
     __other__: PA0006.COUNC '{invalid_value}' is not defined in the check table T005E.COUNC. Correct it there or add the missing
       entry.
   record_fix_template: PA0006.COUNC points at a check table T005E.COUNC entry that does not exist.
-- id: DXV92f0491d
-  enabled: false
-  field: PA0006.RAILW
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Social Subscription Railway must be a value of domain RAILW (e.g. 1, 2, 3, 4)
-  why_it_matters: Domain RAILW fixes the permitted values of RAILW (Social Subscription Railway) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: RAILW will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  fix_map:
-    __other__: 'PA0006.RAILW ''{invalid_value}'' is not in domain RAILW. Set it to one of: 1, 2, 3, 4.'
-  record_fix_template: 'PA0006.RAILW is {actual_value}; expected one of: 1, 2, 3, 4.'
-- id: DXR79824bf6
-  enabled: false
-  field: PA0007.PREAS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Reason for Changing Master Data must exist in the check table T530E.PREAS
-  why_it_matters: PREAS (Reason for Changing Master Data) is defined in the SAP Data Dictionary with check table T530E.PREAS
-    on domain PREAS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PREAS resolve it through check table T530E.PREAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PA0007.PREAS '{invalid_value}' is not defined in the check table T530E.PREAS. Correct it there or add the missing
-      entry.
-  record_fix_template: PA0007.PREAS points at a check table T530E.PREAS entry that does not exist.
 - id: DXR4f3a34fe
   enabled: false
   field: PA0007.ZTERF
@@ -737,6 +602,720 @@ rules:
     __other__: PA0007.WWEEK '{invalid_value}' is not defined in the check table T559A.WWEEK. Correct it there or add the missing
       entry.
   record_fix_template: PA0007.WWEEK points at a check table T559A.WWEEK entry that does not exist.
+- id: DXR52abb9ac
+  enabled: false
+  field: PA0008.PARTN
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Partnership must exist in the check table T577.AUSPR
+  why_it_matters: PARTN (Partnership) is defined in the SAP Data Dictionary with check table T577.AUSPR on domain AUSPR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read PARTN resolve it through check table T577.AUSPR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.PARTN '{invalid_value}' is not defined in the check table T577.AUSPR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.PARTN points at a check table T577.AUSPR entry that does not exist.
+- id: DXR3f75b90c
+  enabled: false
+  field: PA0008.VGLGB
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Comparison pay scale area must exist in the check table T510G.TRFGB
+  why_it_matters: VGLGB (Comparison pay scale area) is defined in the SAP Data Dictionary with check table T510G.TRFGB on
+    domain TRFGB. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read VGLGB resolve it through check table T510G.TRFGB; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.VGLGB '{invalid_value}' is not defined in the check table T510G.TRFGB. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.VGLGB points at a check table T510G.TRFGB entry that does not exist.
+- id: DXRf46510bd
+  enabled: false
+  field: PA0008.EIN01
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN01 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN01 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN01 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN01 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR206992e4
+  enabled: false
+  field: PA0008.EIN02
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN02 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN02 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN02 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN02 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR91ff5599
+  enabled: false
+  field: PA0008.EIN03
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN03 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN03 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN03 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN03 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR6e1673d2
+  enabled: false
+  field: PA0008.EIN04
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN04 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN04 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN04 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN04 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR0d936c82
+  enabled: false
+  field: PA0008.EIN05
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN05 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN05 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN05 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN05 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR6d654349
+  enabled: false
+  field: PA0008.EIN06
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN06 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN06 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN06 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN06 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR9cf1859c
+  enabled: false
+  field: PA0008.EIN07
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN07 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN07 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN07 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN07 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR0da09a2c
+  enabled: false
+  field: PA0008.EIN08
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN08 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN08 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN08 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN08 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRd3334596
+  enabled: false
+  field: PA0008.EIN09
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN09 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN09 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN09 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN09 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR56a19344
+  enabled: false
+  field: PA0008.EIN10
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN10 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN10 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN10 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN10 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRe7c6af1d
+  enabled: false
+  field: PA0008.EIN11
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN11 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN11 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN11 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN11 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR557658a4
+  enabled: false
+  field: PA0008.EIN12
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN12 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN12 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN12 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN12 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR67007a1b
+  enabled: false
+  field: PA0008.EIN13
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN13 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN13 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN13 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN13 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRd1824c4c
+  enabled: false
+  field: PA0008.EIN14
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN14 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN14 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN14 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN14 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR0f8a040f
+  enabled: false
+  field: PA0008.EIN15
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN15 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN15 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN15 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN15 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR35280fd4
+  enabled: false
+  field: PA0008.EIN16
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN16 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN16 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN16 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN16 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRdad7fd5b
+  enabled: false
+  field: PA0008.EIN17
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN17 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN17 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN17 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN17 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR81b73dd5
+  enabled: false
+  field: PA0008.EIN18
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN18 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN18 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN18 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN18 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR176236eb
+  enabled: false
+  field: PA0008.EIN19
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN19 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN19 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN19 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN19 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRd7a0b37a
+  enabled: false
+  field: PA0008.EIN20
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN20 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN20 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN20 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN20 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRe53502e9
+  enabled: false
+  field: PA0008.EIN21
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN21 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN21 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN21 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN21 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR89f301bf
+  enabled: false
+  field: PA0008.EIN22
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN22 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN22 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN22 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN22 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRb67793b3
+  enabled: false
+  field: PA0008.EIN23
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN23 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN23 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN23 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN23 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRbb1da04b
+  enabled: false
+  field: PA0008.EIN24
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN24 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN24 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN24 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN24 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR81369ee4
+  enabled: false
+  field: PA0008.EIN25
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN25 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN25 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN25 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN25 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRa4d8ff70
+  enabled: false
+  field: PA0008.EIN26
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN26 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN26 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN26 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN26 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRfef8339e
+  enabled: false
+  field: PA0008.EIN27
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN27 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN27 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN27 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN27 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR9e86d8e2
+  enabled: false
+  field: PA0008.EIN28
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN28 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN28 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN28 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN28 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR4cd590b7
+  enabled: false
+  field: PA0008.EIN29
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN29 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN29 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN29 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN29 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR3f2065b3
+  enabled: false
+  field: PA0008.EIN30
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN30 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN30 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN30 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN30 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRd11b479b
+  enabled: false
+  field: PA0008.EIN31
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN31 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN31 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN31 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN31 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRdab3e063
+  enabled: false
+  field: PA0008.EIN32
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN32 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN32 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN32 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN32 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRd0a3b2d4
+  enabled: false
+  field: PA0008.EIN33
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN33 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN33 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN33 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN33 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRc07b7b87
+  enabled: false
+  field: PA0008.EIN34
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN34 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN34 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN34 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN34 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR7310c8cf
+  enabled: false
+  field: PA0008.EIN35
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN35 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN35 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN35 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN35 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRb4896a9a
+  enabled: false
+  field: PA0008.EIN36
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN36 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN36 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN36 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN36 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR38893d1a
+  enabled: false
+  field: PA0008.EIN37
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN37 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN37 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN37 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN37 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR69f187de
+  enabled: false
+  field: PA0008.EIN38
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN38 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN38 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN38 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN38 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR9b592670
+  enabled: false
+  field: PA0008.EIN39
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN39 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN39 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN39 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN39 points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR1a44d134
+  enabled: false
+  field: PA0008.EIN40
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: EIN40 (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read EIN40 resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0008.EIN40 '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0008.EIN40 points at a check table T538A.ZEINH entry that does not exist.
 - id: DXR920eb9e4
   enabled: false
   field: PA0009.ZEINH
@@ -788,24 +1367,6 @@ rules:
     __other__: PA0009.DTAWS '{invalid_value}' is not defined in the check table T015W.DTAWS. Correct it there or add the missing
       entry.
   record_fix_template: PA0009.DTAWS points at a check table T015W.DTAWS entry that does not exist.
-- id: DXV807e81e5
-  enabled: false
-  field: PA0009.DTAMS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Report key for data medium exchange must be a value of domain DTAMS (e.g. 0, 1)
-  why_it_matters: Domain DTAMS fixes the permitted values of DTAMS (Report key for data medium exchange) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: DTAMS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  fix_map:
-    __other__: 'PA0009.DTAMS ''{invalid_value}'' is not in domain DTAMS. Set it to one of: 0, 1.'
-  record_fix_template: 'PA0009.DTAMS is {actual_value}; expected one of: 0, 1.'
 - id: DXR09a751cc
   enabled: false
   field: PA0009.BTTYP
@@ -823,76 +1384,74 @@ rules:
     __other__: PA0009.BTTYP '{invalid_value}' is not defined in the check table T5M3T.BTTYP. Correct it there or add the missing
       entry.
   record_fix_template: PA0009.BTTYP points at a check table T5M3T.BTTYP entry that does not exist.
-- id: DXV5e14dd53
+- id: DXRfcd1f786
   enabled: false
-  field: PA0009.PAYTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Payroll type must be a value of domain PAYTY (e.g. A, B, C, S)
-  why_it_matters: Domain PAYTY fixes the permitted values of PAYTY (Payroll type) in the SAP Data Dictionary. Any other non-blank
-    value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PAYTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - S
-  fix_map:
-    __other__: 'PA0009.PAYTY ''{invalid_value}'' is not in domain PAYTY. Set it to one of: A, B, C, S.'
-  record_fix_template: 'PA0009.PAYTY is {actual_value}; expected one of: A, B, C, S.'
-- id: DXRc8d31fee
-  enabled: false
-  field: PA0105.PREAS
+  field: PA0014.ZEINH
   check_class: referential_check
   severity: high
   dimension: consistency
-  message: Reason for Changing Master Data must exist in the check table T530E.PREAS
-  why_it_matters: PREAS (Reason for Changing Master Data) is defined in the SAP Data Dictionary with check table T530E.PREAS
-    on domain PREAS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: ZEINH (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
     it depends on.
   rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PREAS resolve it through check table T530E.PREAS; an unknown value leaves the record unclassified
+  sap_impact: Processes that read ZEINH resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
     and can block posting, pricing or reporting.
   fix_map:
-    __other__: PA0105.PREAS '{invalid_value}' is not defined in the check table T530E.PREAS. Correct it there or add the missing
+    __other__: PA0014.ZEINH '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
       entry.
-  record_fix_template: PA0105.PREAS points at a check table T530E.PREAS entry that does not exist.
-- id: DXRfe571a2d
+  record_fix_template: PA0014.ZEINH points at a check table T538A.ZEINH entry that does not exist.
+- id: DXRf05b44d9
   enabled: false
-  field: PA0105.USRTY
+  field: PA0014.ZEINZ
   check_class: referential_check
   severity: high
   dimension: consistency
-  message: Communication Type must exist in the check table T591A.SUBTY
-  why_it_matters: USRTY (Communication Type) is defined in the SAP Data Dictionary with check table T591A.SUBTY on domain
-    SUBTY_591A. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+  message: Time unit for determining next payment must exist in the check table T538C.ZEINH
+  why_it_matters: ZEINZ (Time unit for determining next payment) is defined in the SAP Data Dictionary with check table T538C.ZEINH
+    on domain RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
     it depends on.
   rule_authority: sap_hard_constraint
-  sap_impact: Processes that read USRTY resolve it through check table T591A.SUBTY; an unknown value leaves the record unclassified
+  sap_impact: Processes that read ZEINZ resolve it through check table T538C.ZEINH; an unknown value leaves the record unclassified
     and can block posting, pricing or reporting.
   fix_map:
-    __other__: PA0105.USRTY '{invalid_value}' is not defined in the check table T591A.SUBTY. Correct it there or add the missing
+    __other__: PA0014.ZEINZ '{invalid_value}' is not defined in the check table T538C.ZEINH. Correct it there or add the missing
       entry.
-  record_fix_template: PA0105.USRTY points at a check table T591A.SUBTY entry that does not exist.
-- id: DXR26d464bd
+  record_fix_template: PA0014.ZEINZ points at a check table T538C.ZEINH entry that does not exist.
+- id: DXR5bcc4ded
   enabled: false
-  field: PA0185.PREAS
+  field: PA0014.MODEL
   check_class: referential_check
   severity: high
   dimension: consistency
-  message: Reason for Changing Master Data must exist in the check table T530E.PREAS
-  why_it_matters: PREAS (Reason for Changing Master Data) is defined in the SAP Data Dictionary with check table T530E.PREAS
-    on domain PREAS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
+  message: Payment Model must exist in the check table T549W.MODEL
+  why_it_matters: MODEL (Payment Model) is defined in the SAP Data Dictionary with check table T549W.MODEL on domain MODEL.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
   rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PREAS resolve it through check table T530E.PREAS; an unknown value leaves the record unclassified
+  sap_impact: Processes that read MODEL resolve it through check table T549W.MODEL; an unknown value leaves the record unclassified
     and can block posting, pricing or reporting.
   fix_map:
-    __other__: PA0185.PREAS '{invalid_value}' is not defined in the check table T530E.PREAS. Correct it there or add the missing
+    __other__: PA0014.MODEL '{invalid_value}' is not defined in the check table T549W.MODEL. Correct it there or add the missing
       entry.
-  record_fix_template: PA0185.PREAS points at a check table T530E.PREAS entry that does not exist.
+  record_fix_template: PA0014.MODEL points at a check table T549W.MODEL entry that does not exist.
+- id: DXR49f60262
+  enabled: false
+  field: PA0015.ZEINH
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Time/Measurement Unit must exist in the check table T538A.ZEINH
+  why_it_matters: ZEINH (Time/Measurement Unit) is defined in the SAP Data Dictionary with check table T538A.ZEINH on domain
+    RPMSH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read ZEINH resolve it through check table T538A.ZEINH; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0015.ZEINH '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0015.ZEINH points at a check table T538A.ZEINH entry that does not exist.
 - id: DXR9e184cf0
   enabled: false
   field: PA0185.ICTYP
@@ -910,57 +1469,6 @@ rules:
     __other__: PA0185.ICTYP '{invalid_value}' is not defined in the check table T5R05.ICTYP. Correct it there or add the missing
       entry.
   record_fix_template: PA0185.ICTYP points at a check table T5R05.ICTYP entry that does not exist.
-- id: DXRa13295f2
-  enabled: false
-  field: PA0185.ISCOT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country of issue must exist in the check table T005.LAND1
-  why_it_matters: ISCOT (Country of issue) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ISCOT resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PA0185.ISCOT '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: PA0185.ISCOT points at a check table T005.LAND1 entry that does not exist.
-- id: DXR22a6bc9a
-  enabled: false
-  field: PA0185.IDCOT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country of ID must exist in the check table T005.LAND1
-  why_it_matters: IDCOT (Country of ID) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read IDCOT resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PA0185.IDCOT '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: PA0185.IDCOT points at a check table T005.LAND1 entry that does not exist.
-- id: DXV22c86396
-  enabled: false
-  field: PA0185.AKIND
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Single/multiple must be a value of domain P25_AKIND (e.g. 1, 2)
-  why_it_matters: Domain P25_AKIND fixes the permitted values of AKIND (Single/multiple) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: AKIND will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'PA0185.AKIND ''{invalid_value}'' is not in domain P25_AKIND. Set it to one of: 1, 2.'
-  record_fix_template: 'PA0185.AKIND is {actual_value}; expected one of: 1, 2.'
 - id: DXR52cc463b
   enabled: false
   field: PA0185.DATEU
@@ -995,6 +1503,12 @@ rules:
   - C
   - L
   - S
+  valid_values_with_labels:
+    "A": "Fixed value A of domain XUUSTYP"
+    "B": "Fixed value B of domain XUUSTYP"
+    "C": "Fixed value C of domain XUUSTYP"
+    "L": "Fixed value L of domain XUUSTYP"
+    "S": "Fixed value S of domain XUUSTYP"
   fix_map:
     __other__: 'USR02.USTYP ''{invalid_value}'' is not in domain XUUSTYP. Set it to one of: A, B, C, L, S.'
   record_fix_template: 'USR02.USTYP is {actual_value}; expected one of: A, B, C, L, S.'
@@ -1031,6 +1545,11 @@ rules:
   - '128'
   - '32'
   - '64'
+  valid_values_with_labels:
+    "0": "Fixed value 0 of domain XUUFLAG"
+    "128": "Fixed value 128 of domain XUUFLAG"
+    "32": "Fixed value 32 of domain XUUFLAG"
+    "64": "Fixed value 64 of domain XUUFLAG"
   fix_map:
     __other__: 'USR02.UFLAG ''{invalid_value}'' is not in domain XUUFLAG. Set it to one of: 0, 128, 32, 64.'
   record_fix_template: 'USR02.UFLAG is {actual_value}; expected one of: 0, 128, 32, 64.'
@@ -1054,6 +1573,13 @@ rules:
   - D
   - E
   - X
+  valid_values_with_labels:
+    "A": "Fixed value A of domain XUCODEVERS"
+    "B": "Fixed value B of domain XUCODEVERS"
+    "C": "Fixed value C of domain XUCODEVERS"
+    "D": "Fixed value D of domain XUCODEVERS"
+    "E": "Fixed value E of domain XUCODEVERS"
+    "X": "Fixed value X of domain XUCODEVERS"
   fix_map:
     __other__: 'USR02.CODV1 ''{invalid_value}'' is not in domain XUCODEVERS. Set it to one of: A, B, C, D, E, X.'
   record_fix_template: 'USR02.CODV1 is {actual_value}; expected one of: A, B, C, D, E, X.'
@@ -1077,6 +1603,13 @@ rules:
   - D
   - E
   - X
+  valid_values_with_labels:
+    "A": "Fixed value A of domain XUCODEVERS"
+    "B": "Fixed value B of domain XUCODEVERS"
+    "C": "Fixed value C of domain XUCODEVERS"
+    "D": "Fixed value D of domain XUCODEVERS"
+    "E": "Fixed value E of domain XUCODEVERS"
+    "X": "Fixed value X of domain XUCODEVERS"
   fix_map:
     __other__: 'USR02.CODV2 ''{invalid_value}'' is not in domain XUCODEVERS. Set it to one of: A, B, C, D, E, X.'
   record_fix_template: 'USR02.CODV2 is {actual_value}; expected one of: A, B, C, D, E, X.'
@@ -1100,6 +1633,13 @@ rules:
   - D
   - E
   - X
+  valid_values_with_labels:
+    "A": "Fixed value A of domain XUCODEVERS"
+    "B": "Fixed value B of domain XUCODEVERS"
+    "C": "Fixed value C of domain XUCODEVERS"
+    "D": "Fixed value D of domain XUCODEVERS"
+    "E": "Fixed value E of domain XUCODEVERS"
+    "X": "Fixed value X of domain XUCODEVERS"
   fix_map:
     __other__: 'USR02.CODV3 ''{invalid_value}'' is not in domain XUCODEVERS. Set it to one of: A, B, C, D, E, X.'
   record_fix_template: 'USR02.CODV3 is {actual_value}; expected one of: A, B, C, D, E, X.'
@@ -1123,6 +1663,13 @@ rules:
   - D
   - E
   - X
+  valid_values_with_labels:
+    "A": "Fixed value A of domain XUCODEVERS"
+    "B": "Fixed value B of domain XUCODEVERS"
+    "C": "Fixed value C of domain XUCODEVERS"
+    "D": "Fixed value D of domain XUCODEVERS"
+    "E": "Fixed value E of domain XUCODEVERS"
+    "X": "Fixed value X of domain XUCODEVERS"
   fix_map:
     __other__: 'USR02.CODV4 ''{invalid_value}'' is not in domain XUCODEVERS. Set it to one of: A, B, C, D, E, X.'
   record_fix_template: 'USR02.CODV4 is {actual_value}; expected one of: A, B, C, D, E, X.'
@@ -1146,6 +1693,13 @@ rules:
   - D
   - E
   - X
+  valid_values_with_labels:
+    "A": "Fixed value A of domain XUCODEVERS"
+    "B": "Fixed value B of domain XUCODEVERS"
+    "C": "Fixed value C of domain XUCODEVERS"
+    "D": "Fixed value D of domain XUCODEVERS"
+    "E": "Fixed value E of domain XUCODEVERS"
+    "X": "Fixed value X of domain XUCODEVERS"
   fix_map:
     __other__: 'USR02.CODV5 ''{invalid_value}'' is not in domain XUCODEVERS. Set it to one of: A, B, C, D, E, X.'
   record_fix_template: 'USR02.CODV5 is {actual_value}; expected one of: A, B, C, D, E, X.'
@@ -1173,6 +1727,17 @@ rules:
   - H
   - I
   - X
+  valid_values_with_labels:
+    "A": "Fixed value A of domain XUCODEVER2"
+    "B": "Fixed value B of domain XUCODEVER2"
+    "C": "Fixed value C of domain XUCODEVER2"
+    "D": "Fixed value D of domain XUCODEVER2"
+    "E": "Fixed value E of domain XUCODEVER2"
+    "F": "Fixed value F of domain XUCODEVER2"
+    "G": "Fixed value G of domain XUCODEVER2"
+    "H": "Fixed value H of domain XUCODEVER2"
+    "I": "Fixed value I of domain XUCODEVER2"
+    "X": "Fixed value X of domain XUCODEVER2"
   fix_map:
     __other__: 'USR02.CODVN ''{invalid_value}'' is not in domain XUCODEVER2. Set it to one of: A, B, C, D, E, F, G, H, I,
       X.'
@@ -1194,29 +1759,6 @@ rules:
     __other__: USR02.TZONE '{invalid_value}' is not defined in the check table TTZZ.TZONE. Correct it there or add the missing
       entry.
   record_fix_template: USR02.TZONE points at a check table TTZZ.TZONE entry that does not exist.
-- id: DXV98b02631
-  enabled: false
-  field: USR02.PWDSTATE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Password Change: Required / Allowed / Not Possible must be a value of domain PWDCHGSTATE (e.g. 0, 1, 2, 254, 255,
-    3)'
-  why_it_matters: 'Domain PWDCHGSTATE fixes the permitted values of PWDSTATE (Password Change: Required / Allowed / Not Possible)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: PWDSTATE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  - '254'
-  - '255'
-  - '3'
-  fix_map:
-    __other__: 'USR02.PWDSTATE ''{invalid_value}'' is not in domain PWDCHGSTATE. Set it to one of: 0, 1, 2, 254, 255, 3.'
-  record_fix_template: 'USR02.PWDSTATE is {actual_value}; expected one of: 0, 1, 2, 254, 255, 3.'
 - id: DXVd598ca6a
   enabled: false
   field: USR02.RESERVED
@@ -1232,6 +1774,9 @@ rules:
   allowed_values:
   - '0'
   - '11'
+  valid_values_with_labels:
+    "0": "Fixed value 0 of domain XUCUACNTL"
+    "11": "Fixed value 11 of domain XUCUACNTL"
   fix_map:
     __other__: 'USR02.RESERVED ''{invalid_value}'' is not in domain XUCUACNTL. Set it to one of: 0, 11.'
   record_fix_template: 'USR02.RESERVED is {actual_value}; expected one of: 0, 11.'
@@ -1250,28 +1795,12 @@ rules:
   allowed_values:
   - '0'
   - '1'
+  valid_values_with_labels:
+    "0": "Fixed value 0 of domain IBOOLEAN"
+    "1": "Fixed value 1 of domain IBOOLEAN"
   fix_map:
     __other__: 'USR02.PWDHISTORY ''{invalid_value}'' is not in domain IBOOLEAN. Set it to one of: 0, 1.'
   record_fix_template: 'USR02.PWDHISTORY is {actual_value}; expected one of: 0, 1.'
-- id: DXV8fd47976
-  enabled: false
-  field: USR02.PWDINITIAL
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Password Is Initial (= Set by Administrator) must be a value of domain IBOOLEAN3 (e.g. 0, 1, 2)'
-  why_it_matters: 'Domain IBOOLEAN3 fixes the permitted values of PWDINITIAL (Indicator: Password Is Initial (= Set by Administrator))
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: PWDINITIAL will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'USR02.PWDINITIAL ''{invalid_value}'' is not in domain IBOOLEAN3. Set it to one of: 0, 1, 2.'
-  record_fix_template: 'USR02.PWDINITIAL is {actual_value}; expected one of: 0, 1, 2.'
 - id: DXR41a14349
   enabled: false
   field: USR02.SECURITY_POLICY

@@ -290,6 +290,7 @@ def test_sd_sales_orders_golden():
         "SDSO052": {"KNUMH=0000520020"},                         # quantity-based price without a unit
         "SDSO053": {"KNUMH=0000520021"},                         # price without a currency
         "SDSO054": {"KNUMH=0000520022"},                         # ZPR9 is not in T685
+        "SDSO596": {"KNUMH=0000520022"},                         # ... nor on the condition item (KONP)
     }, found
     # rejected items (reason for rejection set) are out of every item rule's population, counted
     deleted_mat = next(r for r in results if r.check_id == "XO2C003")

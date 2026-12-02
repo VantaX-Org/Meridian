@@ -1545,3 +1545,87 @@ rules:
       'false': Inactive
       'True': Active
       'False': Inactive
+  - id: LMS088
+    field: LEARNINGASSIGNMENT.IS_CURRENT
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Record in force today
+      'false': History or future-dated record
+    severity: low
+    dimension: validity
+    message: Current-record flag is not true or false
+    why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+      score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+      with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+    rule_authority: best_practice
+    sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+      a historical one.
+    fix_map:
+      __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+    record_fix_template: 'Assignment {LEARNINGASSIGNMENT.USERID}/{LEARNINGASSIGNMENT.COURSE_ID}: current-record flag ''{actual_value}''.
+      Re-extract or restore true/false.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: LMS089
+    field: LEARNINGCOMPLETION.IS_CURRENT
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Record in force today
+      'false': History or future-dated record
+    severity: low
+    dimension: validity
+    message: Current-record flag is not true or false
+    why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+      score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+      with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+    rule_authority: best_practice
+    sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+      a historical one.
+    fix_map:
+      __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+    record_fix_template: 'Learning history {LEARNINGCOMPLETION.USERID}/{LEARNINGCOMPLETION.COURSE_ID}: current-record flag ''{actual_value}''.
+      Re-extract or restore true/false.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: LMS090
+    field: LEARNINGCOMPLETION.ITEM_TYPE
+    check_class: null_check
+    severity: medium
+    dimension: completeness
+    message: Learning history record has no item type
+    why_it_matters: A learning item is identified by item type, item ID and revision date. Without the item type the completion
+      cannot be matched to the item, so curricula do not count it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Learning history import rejects the record; curriculum and compliance status ignore the completion.
+    fix_map:
+      __blank__: Set the item type from the learning item in Learning Administration.
+    record_fix_template: 'Learning history {LEARNINGCOMPLETION.USERID}/{LEARNINGCOMPLETION.COURSE_ID}: no item type.'
+  - id: LMS091
+    field: LEARNINGCOMPLETION.GRADE
+    check_class: cross_field_check
+    fail_when: '`LEARNINGCOMPLETION.GRADE`.astype(''string'').str.strip().str.lower().isin([''n/a'', ''na'', ''none'', ''tbd'',
+      ''tba'', ''-'', ''.'', ''xxx'', ''test'', ''dummy'', ''unknown''])'
+    severity: low
+    dimension: accuracy
+    message: Learning grade is a placeholder (N/A, NONE, TBD, -, TEST ...)
+    why_it_matters: The grade on a learning history record must be a grade from the learning grade list, or blank when the item
+      is not graded. Placeholders such as N/A, TBD or a dash come from legacy systems; they match no configured grade, so the
+      learning history import rejects them.
+    rule_authority: best_practice
+    sap_impact: Learning history import fails for the record or the grade is lost; reports show a false grade.
+    fix_map:
+      __other__: Clear the placeholder, or set the grade from the learning grade list.
+    record_fix_template: 'Learning history {LEARNINGCOMPLETION.USERID}/{LEARNINGCOMPLETION.COURSE_ID}: grade ''{actual_value}''
+      is a placeholder. Clear or correct it.'

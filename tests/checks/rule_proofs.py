@@ -381,6 +381,8 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
             vals += [str(v) for v in (rule.get("reference_values") or [])][:4]
             if rule.get("format"):
                 vals += [_FORMAT_SAMPLES.get(str(rule["format"]).lower(), "")]
+                # an impossible calendar date (month 13) so a date-format rule has a failing record
+                vals += ["20251301"] if str(rule["format"]).lower() == "date" else []
             if rule.get("_live_value"):
                 vals.insert(0, rule["_live_value"])
             overflow = None

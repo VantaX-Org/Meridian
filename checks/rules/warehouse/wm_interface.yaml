@@ -900,3 +900,543 @@ rules:
       __blank__: Correct the bin min/max capacity.
     record_fix_template: 'Storage bin type {MLGT.LGTYP} at {MLGT.LGNUM}: maximum quantity {MLGT.LPMAX} is below the minimum {MLGT.LPMIN}.'
     id: WMI045
+  - id: WMI063
+    field: T300.REGKZ
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Region code contains lower-case letters or control characters
+    why_it_matters: REGKZ is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Region code miss this record.
+    fix_map:
+      __other__: Correct Region code to upper case without control characters.
+    record_fix_template: 'T300 {T300.LGNUM}: Region code (REGKZ) fails the check: region code contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: WMI064
+    field: T301.GLCGR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Location Group contains lower-case letters or control characters
+    why_it_matters: GLCGR is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Location Group miss this record.
+    fix_map:
+      __other__: Correct Location Group to upper case without control characters.
+    record_fix_template: 'T301 {T301.LGNUM} / {T301.LGTYP}: Location Group (GLCGR) fails the check: location Group contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: WMI065
+    field: T302.LGBER
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Storage Section contains lower-case letters or control characters
+    why_it_matters: LGBER is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Storage Section miss this record.
+    fix_map:
+      __other__: Correct Storage Section to upper case without control characters.
+    record_fix_template: 'T302 {T302.LGNUM} / {T302.LGTYP} / {T302.LGBER}: Storage Section (LGBER) fails the check: storage Section contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: WMI066
+    field: T333.TRART
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Shipment Type contains lower-case letters or control characters
+    why_it_matters: TRART is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Shipment Type miss this record.
+    fix_map:
+      __other__: Correct Shipment Type to upper case without control characters.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Shipment Type (TRART) fails the check: shipment Type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: WMI067
+    field: T333.VLPLA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Source storage bin contains lower-case letters or control characters
+    why_it_matters: VLPLA is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Source storage bin miss this record.
+    fix_map:
+      __other__: Correct Source storage bin to upper case without control characters.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Source storage bin (VLPLA) fails the check: source storage bin contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: WMI068
+    field: T333.NLPLA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Destination Storage Bin contains lower-case letters or control characters
+    why_it_matters: NLPLA is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Destination Storage Bin miss this record.
+    fix_map:
+      __other__: Correct Destination Storage Bin to upper case without control characters.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Destination Storage Bin (NLPLA) fails the check: destination Storage Bin contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: WMI069
+    field: T333.RLTYP
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Return storage type does not exist in T301
+    why_it_matters: RLTYP must be a key of configuration table T301 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Return storage type fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Return storage type with a value configured in T301, or configure the value.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Return storage type (RLTYP) fails the check: return storage type does not exist in T301.'
+    reference_values: []
+    reference_table: T301
+    reference_field: LGTYP
+  - id: WMI070
+    field: T333.RLPLA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Return storage bin contains lower-case letters or control characters
+    why_it_matters: RLPLA is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Return storage bin miss this record.
+    fix_map:
+      __other__: Correct Return storage bin to upper case without control characters.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Return storage bin (RLPLA) fails the check: return storage bin contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: WMI071
+    field: T333.TBOBL
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: manual creation of transfer order not allowed is not a value of domain XFELD'
+    why_it_matters: TBOBL carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: manual creation of transfer order not allowed take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: manual creation of transfer order not allowed to one of the domain XFELD values.'
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Indicator: manual creation of transfer order not allowed (TBOBL) fails the check: indicator: manual creation of transfer order not allowed is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI072
+    field: T333.DRUKZ
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: form and sort code for printing transfer orders contains lower-case letters or control characters'
+    why_it_matters: DRUKZ is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: 'Lookups and selections on Indicator: form and sort code for printing transfer orders miss this record.'
+    fix_map:
+      __other__: 'Correct Indicator: form and sort code for printing transfer orders to upper case without control characters.'
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Indicator: form and sort code for printing transfer orders (DRUKZ) fails the check: indicator: form and sort code for printing transfer orders contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: WMI073
+    field: T333.DUNKL
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Foreground/Background Processing - Control of Screens is not a value of domain LVS_DUNKL
+    why_it_matters: DUNKL carries a fixed-value domain (LVS_DUNKL); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Foreground/Background Processing - Control of Screens take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Foreground/Background Processing - Control of Screens to one of the domain LVS_DUNKL values.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Foreground/Background Processing - Control of Screens (DUNKL) fails the check: foreground/Background Processing - Control of Screens is not a value of domain LVS_DUNKL.'
+    allowed_values:
+    - D
+    - H
+    valid_values_with_labels:
+      D: Background
+      H: Foreground
+  - id: WMI074
+    field: T333.VQUIT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Ind: Propose confirmation upon creation of TO item. is not a value of domain XFELD'
+    why_it_matters: VQUIT carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Ind: Propose confirmation upon creation of TO item. take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Ind: Propose confirmation upon creation of TO item. to one of the domain XFELD values.'
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Ind: Propose confirmation upon creation of TO item. (VQUIT) fails the check: ind: Propose confirmation upon creation of TO item. is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI075
+    field: T333.TBPRI
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Transfer Priority contains lower-case letters or control characters
+    why_it_matters: TBPRI is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Transfer Priority miss this record.
+    fix_map:
+      __other__: Correct Transfer Priority to upper case without control characters.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Transfer Priority (TBPRI) fails the check: transfer Priority contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: WMI076
+    field: T333.WEDAT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: set goods receipt data in quant is not a value of domain XFELD'
+    why_it_matters: WEDAT carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: set goods receipt data in quant take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: set goods receipt data in quant to one of the domain XFELD values.'
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Indicator: set goods receipt data in quant (WEDAT) fails the check: indicator: set goods receipt data in quant is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI077
+    field: T333.LPMAN
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: manual input of storage bins during TO creation is not a value of domain XFELD'
+    why_it_matters: LPMAN carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: manual input of storage bins during TO creation take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: manual input of storage bins during TO creation to one of the domain XFELD values.'
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Indicator: manual input of storage bins during TO creation (LPMAN) fails the check: indicator: manual input of storage bins during TO creation is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI078
+    field: T333.VKDYN
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: dynamic source bin is not a value of domain XFELD'
+    why_it_matters: VKDYN carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: dynamic source bin take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: dynamic source bin to one of the domain XFELD values.'
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Indicator: dynamic source bin (VKDYN) fails the check: indicator: dynamic source bin is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI079
+    field: T333.NKDYN
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: dynamic destination bin is not a value of domain XFELD'
+    why_it_matters: NKDYN carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: dynamic destination bin take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: dynamic destination bin to one of the domain XFELD values.'
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Indicator: dynamic destination bin (NKDYN) fails the check: indicator: dynamic destination bin is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI080
+    field: T333.ABILD
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Screen for creation of transfer orders is not a value of domain T333_ABILD
+    why_it_matters: ABILD carries a fixed-value domain (T333_ABILD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Screen for creation of transfer orders take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Screen for creation of transfer orders to one of the domain T333_ABILD values.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Screen for creation of transfer orders (ABILD) fails the check: screen for creation of transfer orders is not a value of domain T333_ABILD.'
+    allowed_values:
+    - '1'
+    - '2'
+    - '3'
+    valid_values_with_labels:
+      '1': Preparation screen for placement into stock
+      '2': Preparation screen for stock removal
+      '3': Single item screen
+  - id: WMI081
+    field: T333.FEHLT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: pre-allocated stock to be considered is not a value of domain XFELD'
+    why_it_matters: FEHLT carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: pre-allocated stock to be considered take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: pre-allocated stock to be considered to one of the domain XFELD values.'
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Indicator: pre-allocated stock to be considered (FEHLT) fails the check: indicator: pre-allocated stock to be considered is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI082
+    field: T333.VFIXP
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: '1nd: use fixed bin as source bin is not a value of domain XFELD'
+    why_it_matters: VFIXP carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading 1nd: use fixed bin as source bin take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set 1nd: use fixed bin as source bin to one of the domain XFELD values.'
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: 1nd: use fixed bin as source bin (VFIXP) fails the check: 1nd: use fixed bin as source bin is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI083
+    field: T333.NFIXP
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: use fixed bin as destination bin is not a value of domain XFELD'
+    why_it_matters: NFIXP carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: use fixed bin as destination bin take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: use fixed bin as destination bin to one of the domain XFELD values.'
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Indicator: use fixed bin as destination bin (NFIXP) fails the check: indicator: use fixed bin as destination bin is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI084
+    field: T333.KZUAP
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: post and leave materials in same storage bin is not a value of domain XFELD'
+    why_it_matters: KZUAP carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: post and leave materials in same storage bin take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: post and leave materials in same storage bin to one of the domain XFELD values.'
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Indicator: post and leave materials in same storage bin (KZUAP) fails the check: indicator: post and leave materials in same storage bin is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI085
+    field: T333.BWREF
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Reference to movement type during storage type search is not numeric
+    why_it_matters: 'BWREF is NUMC 3: digits only, at most 3.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Reference to movement type during storage type search fail for this record.
+    fix_map:
+      __other__: Correct Reference to movement type during storage type search to digits only.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Reference to movement type during storage type search (BWREF) fails the check: reference to movement type during storage type search is not numeric.'
+    pattern: ^\d{1,3}$
+  - id: WMI086
+    field: T333.UELIE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Overdeliveries required is not a value of domain XFELD
+    why_it_matters: UELIE carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Overdeliveries required take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Overdeliveries required to one of the domain XFELD values.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Overdeliveries required (UELIE) fails the check: overdeliveries required is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI087
+    field: T333.AUTTA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Automatic Transfer Order Creation contains lower-case letters or control characters
+    why_it_matters: AUTTA is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Automatic Transfer Order Creation miss this record.
+    fix_map:
+      __other__: Correct Automatic Transfer Order Creation to upper case without control characters.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Automatic Transfer Order Creation (AUTTA) fails the check: automatic Transfer Order Creation contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: WMI088
+    field: T333.ZUSTE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Transfer of batches with status 'restricted' allowed is not a value of domain XFELD
+    why_it_matters: ZUSTE carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Transfer of batches with status 'restricted' allowed take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Transfer of batches with status 'restricted' allowed to one of the domain XFELD values.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Transfer of batches with status ''restricted'' allowed (ZUSTE) fails the check: transfer of batches with status ''restricted'' allowed is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI089
+    field: T333.CHSWM
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Search procedure for batch determination does not exist in T683
+    why_it_matters: CHSWM must be a key of configuration table T683 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Search procedure for batch determination fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Search procedure for batch determination with a value configured in T683, or configure the value.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Search procedure for batch determination (CHSWM) fails the check: search procedure for batch determination does not exist in T683.'
+    reference_values: []
+    reference_table: T683
+    reference_field: KALSM
+  - id: WMI090
+    field: T333.QBILD
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Screen for transfer order confirmation is not a value of domain T333_QBILD
+    why_it_matters: QBILD carries a fixed-value domain (T333_QBILD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Screen for transfer order confirmation take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Screen for transfer order confirmation to one of the domain T333_QBILD values.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Screen for transfer order confirmation (QBILD) fails the check: screen for transfer order confirmation is not a value of domain T333_QBILD.'
+    allowed_values:
+    - '1'
+    - '2'
+    valid_values_with_labels:
+      '1': List screen with quantities ready for input (putaway)
+      '2': List screen with quantities ready for input (stock removal)
+  - id: WMI091
+    field: T333.RULES
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Stock determination rule contains lower-case letters or control characters
+    why_it_matters: RULES is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Stock determination rule miss this record.
+    fix_map:
+      __other__: Correct Stock determination rule to upper case without control characters.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Stock determination rule (RULES) fails the check: stock determination rule contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: WMI092
+    field: T333.VEPST
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Packaging control in WM is not a value of domain XFELD
+    why_it_matters: VEPST carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Packaging control in WM take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Packaging control in WM to one of the domain XFELD values.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Packaging control in WM (VEPST) fails the check: packaging control in WM is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI093
+    field: T333.DBILD
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Standard View for Display of TO Items is not a value of domain T333_DBILD
+    why_it_matters: DBILD carries a fixed-value domain (T333_DBILD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Standard View for Display of TO Items take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Standard View for Display of TO Items to one of the domain T333_DBILD values.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Standard View for Display of TO Items (DBILD) fails the check: standard View for Display of TO Items is not a value of domain T333_DBILD.'
+    allowed_values:
+    - '1'
+    - '2'
+    - '3'
+    valid_values_with_labels:
+      '1': To-Data View
+      '2': From-Data View
+      '3': General View
+  - id: WMI094
+    field: T333.NO2ST
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: No two-step confirmation is not a value of domain XFELD
+    why_it_matters: NO2ST carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading No two-step confirmation take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set No two-step confirmation to one of the domain XFELD values.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: No two-step confirmation (NO2ST) fails the check: no two-step confirmation is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: WMI095
+    field: T333.PIKTA
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Control for HU pick is not a value of domain T333_PIKTA
+    why_it_matters: PIKTA carries a fixed-value domain (T333_PIKTA); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Control for HU pick take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Control for HU pick to one of the domain T333_PIKTA values.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Control for HU pick (PIKTA) fails the check: control for HU pick is not a value of domain T333_PIKTA.'
+    allowed_values:
+    - '1'
+    - '3'
+    valid_values_with_labels:
+      '1': Propose source HU as destination HU
+      '3': Only adopt content (mat. + lower-level HUs) into pick HU
+  - id: WMI096
+    field: T333.WMMUE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Post WM quantity as delivery quantity and goods movement is not a value of domain LVS_WMMUE
+    why_it_matters: WMMUE carries a fixed-value domain (LVS_WMMUE); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Post WM quantity as delivery quantity and goods movement take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Post WM quantity as delivery quantity and goods movement to one of the domain LVS_WMMUE values.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Post WM quantity as delivery quantity and goods movement (WMMUE) fails the check: post WM quantity as delivery quantity and goods movement is not a value of domain LVS_WMMUE.'
+    allowed_values:
+    - '1'
+    - '2'
+    - '4'
+    valid_values_with_labels:
+      '1': Copy WM quantity as delivery quantity into delivery
+      '2': Copy WM quantity as delivery quantity and post GR/GI
+      '4': Do not take WM qty as delivery qty, but post GR/GI
+  - id: WMI097
+    field: T333.XDREL
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Relevant for Cross-Docking is not a value of domain YESNO
+    why_it_matters: XDREL carries a fixed-value domain (YESNO); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Relevant for Cross-Docking take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Relevant for Cross-Docking to one of the domain YESNO values.
+    record_fix_template: 'T333 {T333.LGNUM} / {T333.BWLVS}: Relevant for Cross-Docking (XDREL) fails the check: relevant for Cross-Docking is not a value of domain YESNO.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'

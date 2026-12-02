@@ -13,8 +13,8 @@ from sap.ddic import get_dictionary, dictionary_for_system
 from sap.extraction_plan import MODULES_BY_SYSTEM
 
 D = get_dictionary("s4hana")
-MODULES = {"s4hc_master_data": 41, "concur_expense": 40, "concur_users": 42, "concur_travel": 13,
-           "ariba_supplier": 41, "ariba_contracts": 42, "ariba_procurement": 41, "ariba_spend": 11}
+MODULES = {"s4hc_master_data": 41, "concur_expense": 48, "concur_users": 42, "concur_travel": 16,
+           "ariba_supplier": 41, "ariba_contracts": 42, "ariba_procurement": 42, "ariba_spend": 15}
 ENRICHMENT = ("fix_map", "rule_authority", "why_it_matters", "sap_impact", "record_fix_template")
 
 
