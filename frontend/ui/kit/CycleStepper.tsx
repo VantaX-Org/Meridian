@@ -9,5 +9,5 @@ export function CycleStepper({ step, labels, label, states, hints }: {
   step: CycleStepId | null; labels: Record<CycleStepId, string>; label: string;
   states?: Partial<Record<CycleStepId, Step["state"]>>; hints?: Partial<Record<CycleStepId, string>>;
 }) {
-  return <Stepper label={label} current={step ? CYCLE_STEPS.indexOf(step) : 0} steps={CYCLE_STEPS.map((s) => ({ id: s, label: labels[s], state: states?.[s], hint: hints?.[s] }))} />;
+  return <Stepper label={label} current={step ? CYCLE_STEPS.indexOf(step) : -1} steps={CYCLE_STEPS.map((s) => ({ id: s, label: labels[s], state: states?.[s], hint: hints?.[s] }))} />;
 }

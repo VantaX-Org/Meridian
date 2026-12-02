@@ -157,7 +157,7 @@ export function Objects() {
         )}
       {sel ? (
         <Card title={t("{object} on {system}", { object: sel.label, system: sysName(sel) })} sub={t("Next step: {step}", { step: actionLabel(sel) })}>
-          <CycleStepper label={t("Clean cycle")} step={sel.step ?? "pull"} labels={{ pull: stepLabel("pull"), clean: stepLabel("clean"), upload: stepLabel("upload"), score: stepLabel("score"), compare: stepLabel("compare") }} />
+          <CycleStepper label={t("Clean cycle")} step={sel.step ?? null} labels={{ pull: stepLabel("pull"), clean: stepLabel("clean"), upload: stepLabel("upload"), score: stepLabel("score"), compare: stepLabel("compare") }} />
           <div className="mx-links">
             <Button variant="primary" href={href(objectPath(sel, systems))}>{t("Open object")}</Button>
             <ExportMenu formats={[{ id: "xlsx", label: t("Excel workbook"), hint: t("The cleaning workbook for this object") }]} onExport={() => downloadWorkbook(sel)} />

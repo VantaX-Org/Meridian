@@ -25,7 +25,7 @@ import {
 import { answer } from "./answers";
 import { JobHairline } from "./JobHairline";
 import { Modules, StatusPill } from "./Runs";
-import { isLive, modulesOf, runPath, runScore, runTitle, scoreText, sourceLabel, statusLabel, when } from "./util";
+import { isLive, liveStep, modulesOf, runPath, runScore, runTitle, scoreText, sourceLabel, statusLabel, when } from "./util";
 import "./runs.css";
 import { useCrumbs } from "@/ui/screens/flow";
 
@@ -36,9 +36,9 @@ const SEM: SemanticType[] = ["iban", "eu_vat", "email", "url", "date", "phone", 
 const classText = (c: string) => (c === "data_error" ? t("Data error") : c === "config_deviation" ? t("Configuration deviation") : t("Unclear"));
 const secs = (s: number | null) => (s == null ? t("n/a") : formatDuration(s * 1000));
 
-function Cycle({ id, module }: { id: string; module: string }) {
+function Cycle({ id, module, status }: { id: string; module: string; status: string }) {
   const { cycle } = useObjectCycle(id, module);
-  return <CycleStepper label={t("Cycle steps")} step={cycle?.step ?? null} labels={{ pull: t("Pull"), clean: t("Clean"), upload: t("Upload"), score: t("Re-score"), compare: t("Compare") }} />;
+  return <CycleStepper label={t("Cycle steps")} step={liveStep(cycle?.step ?? null, isLive(status))} labels={{ pull: t("Pull"), clean: t("Clean"), upload: t("Upload"), score: t("Re-score"), compare: t("Compare") }} />;
 }
 
 function Steps({ id, status }: { id: string; status: string }) {
@@ -241,7 +241,7 @@ export function Run({ id }: { id: string }) {
   return (
     <div className="mx-col">
       <JobHairline />
-      <PageHeader crumbs={crumbs("runs", runTitle(h))} title={runTitle(h)} context={`${sourceLabel(h)}, ${when(h.run_at)}`} stepper={focus ? <Cycle id={id} module={focus} /> : undefined}
+      <PageHeader crumbs={crumbs("runs", runTitle(h))} title={runTitle(h)} context={`${sourceLabel(h)}, ${when(h.run_at)}`} stepper={focus ? <Cycle id={id} module={focus} status={h.status} /> : undefined}
         actions={
           <span className="rn-row-actions">
             <Button variant="secondary" onClick={() => sheet.open("compare", { run: id })}>{t("Compare")}</Button>

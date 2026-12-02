@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/format";
 import { t } from "@/lib/v2/i18n";
 import { statusOf, type StatusTone } from "@/lib/v2/status-vocab";
 import { f1 } from "@/lib/v2/score";
+import { CYCLE_STEPS, type CycleStepId } from "@/ui/kit/CycleStepper";
 
 export const runPath = (id: string) => `/run/${id}`;
 
@@ -55,3 +56,7 @@ export const statusTone = (s: string): StatusTone => statusOf(RUN_ALIAS[s] ?? s)
 export const when = (iso: string | number | null | undefined) => formatDate(iso, "datetime");
 
 export const isLive = (s: string) => ["running", "analysing", "active", "queued", "pending", "agents_running", "extracting"].includes(s);
+
+/** While the run is still working it cannot be past re-scoring, whatever the cycle record says. */
+export const liveStep = (step: CycleStepId | null, live: boolean): CycleStepId | null =>
+  live && step && CYCLE_STEPS.indexOf(step) > CYCLE_STEPS.indexOf("score") ? "score" : step;

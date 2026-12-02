@@ -68,7 +68,7 @@ export function ObjectCycle({ system, module }: { system: string; module: string
   const systems = land.data?.systems ?? [];
   const row = pf.data?.objects.find((r) => rowPath(r, systems) === objectPath(system, module));
   if (!row) return null;
-  return <CycleStepper label={t("Clean cycle")} step={row.step ?? "pull"} labels={{ pull: stepLabel("pull"), clean: stepLabel("clean"), upload: stepLabel("upload"), score: stepLabel("score"), compare: stepLabel("compare") }} />;
+  return <CycleStepper label={t("Clean cycle")} step={row.step ?? null} labels={{ pull: stepLabel("pull"), clean: stepLabel("clean"), upload: stepLabel("upload"), score: stepLabel("score"), compare: stepLabel("compare") }} />;
 }
 
 /** Header, the strip of sub-screens, and the Ask Aletheia button shared by every object sub-screen. */
