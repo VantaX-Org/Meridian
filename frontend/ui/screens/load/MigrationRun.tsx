@@ -11,7 +11,7 @@ import {
   extractMigrationTarget, getLoadEvents, getMigrationFindings, startReconciliation, type GapGroup, type LoadEvent, type MigrationFinding,
 } from "@/lib/api/v2/migration";
 import { useDecideLoad, useLoadApproval, useLoadSimulation } from "@/lib/api/next/load";
-import { Button, Card, Confirm, DataTable, EmptyState, FieldChip, Input, PageHeader, Select, SeverityPill, StatTile, Tabs, useAletheiaScope, useToast, type Severity, ExportMenu } from "@/ui/kit";
+import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, FieldChip, Input, PageHeader, Select, SeverityPill, StatTile, Tabs, useAletheiaScope, useToast, type Severity, ExportMenu } from "@/ui/kit";
 import { gapText, labelText } from "@/lib/v2/labels";
 import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
 import { invalidateLoad, useRecon, useRecords, useRun } from "./hooks";
@@ -63,7 +63,7 @@ export function MigrationRun({ id }: { id: string }) {
         context={run ? `${modeLabel(run.mode)}, ${run.modules.map(humanize).join(", ")}` : ""}
         actions={<>
           {run?.dest_system_id ? <Button variant="primary" onClick={() => extract.mutate()} disabled={extract.isPending}>{t("Extract the target")}</Button> : null}
-          <Button variant="secondary" onClick={() => setDel(true)}>{t("Delete run")}</Button>
+          <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete run"), danger: true, onClick: () => setDel(true) }]} />
         </>}
       />
       <div className="mx-col">

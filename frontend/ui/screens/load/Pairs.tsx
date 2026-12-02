@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { createPair, deletePair, runPair, type ComparePair } from "@/lib/api/v2/compare";
-import { Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, Sheet, useAletheiaScope, useToast } from "@/ui/kit";
+import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, Sheet, useAletheiaScope, useToast } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, when, useBack } from "./common";
 import { invalidateLoad, usePairs } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -71,7 +71,7 @@ export function Pairs() {
                   <span className="mx-row-end"><span>{p.last ? when(p.last.at) : t("Never")}</span>
                     <span className="mx-row-acts">
                       <Button variant="secondary" disabled={run.isPending} onClick={(e) => { e.stopPropagation(); run.mutate(p.id); }}>{t("Run comparison")}</Button>
-                      <Button variant="ghost" onClick={(e) => { e.stopPropagation(); setDrop(p); }}>{t("Remove")}</Button>
+                      <span onClick={(e) => e.stopPropagation()}><ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, onClick: () => setDrop(p) }]} /></span>
                     </span>
                   </span>
                 ) },

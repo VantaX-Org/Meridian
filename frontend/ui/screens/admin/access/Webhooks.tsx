@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Chip, Code, Confirm, DataTable, EmptyState, Field, Input, Badge, Toggle, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Card, Chip, Code, Confirm, DataTable, EmptyState, Field, Input, Badge, Toggle, type Column } from "@/ui/kit";
 import { statusOf } from "@/lib/v2/status-vocab";
 import { Frame, day, useAct, useSectionChat } from "../common";
 import { useDeliveries, useWebhookEvents, useWebhooks } from "@/lib/v2/step9-queries";
@@ -46,7 +46,7 @@ export function Webhooks() {
       <span className="mx-links">
         <Button variant="ghost" type="button" onClick={() => setOpen(w.id)}>{t("Deliveries")}</Button>
         <Button variant="ghost" type="button" onClick={() => void test(w)}>{t("Send test")}</Button>
-        <Button variant="ghost" type="button" onClick={() => setAsk(w)}>{t("Delete")}</Button>
+        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, onClick: () => setAsk(w) }]} />
       </span>
     ) },
   ];
