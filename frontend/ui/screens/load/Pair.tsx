@@ -83,10 +83,10 @@ export function Pair({ id }: { id: string }) {
           {s ? (
             <Card title={t("Comparison")}>
               <dl className="mx-tiles">
-                <StatTile label={t("Matched records")} value={String(s.matched)} />
-                <StatTile label={t("Missing in target")} value={String(s.missing_in_target)} />
-                <StatTile label={t("Only in target")} value={String(s.extra_in_target)} />
-                <StatTile label={t("Differing fields")} value={String(s.differing_fields)} />
+                <StatTile label={t("Matched records")} value={s.matched} />
+                <StatTile label={t("Missing in target")} value={s.missing_in_target} />
+                <StatTile label={t("Only in target")} value={s.extra_in_target} />
+                <StatTile label={t("Differing fields")} value={s.differing_fields} />
               </dl>
             </Card>
           ) : null}

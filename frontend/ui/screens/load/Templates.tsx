@@ -79,7 +79,7 @@ export function Templates() {
                 { key: "n", label: t("Template"), sort: (r) => r.name, render: (r) => r.name },
                 { key: "v", label: t("Version"), align: "end", sort: (r) => r.version, render: (r) => r.version },
                 { key: "f", label: t("File"), render: (r) => r.filename },
-                { key: "c", label: t("Columns matched"), align: "end", sort: (r) => r.coverage?.matched ?? -1, render: (r) => (r.coverage ? `${r.coverage.matched} / ${r.coverage.columns}` : "") },
+                { key: "c", label: t("Columns matched"), align: "end", sort: (r) => r.coverage?.matched ?? -1, render: (r) => (r.coverage ? `${formatInt(r.coverage.matched)} / ${formatInt(r.coverage.columns)}` : "") },
                 { key: "l", label: t("Last filled"), sort: (r) => r.last_fill_at ?? "", render: (r) => when(r.last_fill_at) },
               ]}
             />
@@ -117,7 +117,7 @@ export function Templates() {
           <dl className="mx-tiles">
             <StatTile label={t("Rows")} value={formatInt(report.summary.rows)} note={`${t("Ready")}: ${formatInt(report.summary.ready)}`} />
             <StatTile label={t("Held")} value={formatInt(report.summary.held)} note={`${t("Columns matched")}: ${report.summary.matched_columns} / ${report.summary.columns}`} />
-            <StatTile label={t("Mandatory columns unmapped")} value={String(report.summary.mandatory_unmapped)} />
+            <StatTile label={t("Mandatory columns unmapped")} value={report.summary.mandatory_unmapped} />
           </dl>
           <DataTable
             label={t("Held rows")}

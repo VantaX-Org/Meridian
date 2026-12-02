@@ -133,8 +133,8 @@ export function ProcessDesign({ o, system, module }: { o: ObjectRun; system: str
   return (
     <div className="mx-col">
       <dl className="mx-tiles">
-        <StatTile label={t("Models")} value={String(models.data?.length ?? 0)} />
-        <StatTile label={t("Reference processes for this object")} value={String(l1.length)} />
+        <StatTile label={t("Models")} value={models.data?.length ?? 0} />
+        <StatTile label={t("Reference processes for this object")} value={l1.length} />
       </dl>
       <Card title={t("Reference processes")}>
         {l1.length ? <ul className="mx-col">{l1.map((x) => <li key={x.id}><FieldChip code={x.id} description={x.name} />{" "}<span className="mx-muted">{x.description}</span></li>)}</ul> : <EmptyState heading={t("No reference process lists this object.")} body={t("Add the object to a process in the process design to see it here.")} />}

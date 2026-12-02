@@ -138,9 +138,9 @@ export function Survivorship() {
         {tab === "decisions" && (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Waiting for a steward")} value={String(picks.data?.counts.proposed ?? 0)} />
-              <StatTile label={t("Approved")} value={String(picks.data?.counts.approved ?? 0)} />
-              <StatTile label={t("Rejected")} value={String(picks.data?.counts.rejected ?? 0)} />
+              <StatTile label={t("Waiting for a steward")} value={picks.data?.counts.proposed ?? 0} />
+              <StatTile label={t("Approved")} value={picks.data?.counts.approved ?? 0} />
+              <StatTile label={t("Rejected")} value={picks.data?.counts.rejected ?? 0} />
               <StatTile label={t("Acceptance rate")} value={acc.data?.acceptance_rate == null ? t("n/a") : pct(acc.data.acceptance_rate)} />
             </dl>
             <Card title={t("Approval setting")} sub={t("When on, a proved Aletheia pick waits for a steward before it is applied.")}>

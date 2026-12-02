@@ -77,10 +77,10 @@ export function Match() {
       <div className="mx-col">
         <DomainSelect value={domain} onChange={setDomain} />
         <dl className="mx-tiles">
-          <StatTile label={t("Auto-merge band")} value={String(bands?.auto_merge ?? 0)} note={th ? t("from {s}", { s: pct(th.auto_merge) }) : undefined} />
-          <StatTile label={t("Review band")} value={String(bands?.review ?? 0)} note={th ? t("from {s}", { s: pct(th.review_floor) }) : undefined} />
-          <StatTile label={t("Low band")} value={String(bands?.low ?? 0)} />
-          <StatTile label={t("Cross-system clusters")} value={String(across.data?.clusters_total ?? 0)} />
+          <StatTile label={t("Auto-merge band")} value={bands?.auto_merge ?? 0} note={th ? t("from {s}", { s: pct(th.auto_merge) }) : undefined} />
+          <StatTile label={t("Review band")} value={bands?.review ?? 0} note={th ? t("from {s}", { s: pct(th.review_floor) }) : undefined} />
+          <StatTile label={t("Low band")} value={bands?.low ?? 0} />
+          <StatTile label={t("Cross-system clusters")} value={across.data?.clusters_total ?? 0} />
         </dl>
         <Tabs
           idBase="mdm-match"
@@ -219,10 +219,10 @@ export function Match() {
             <Card title={t("Dry run")} sub={t("Show what the current settings would do to every pair. Nothing is saved.")} action={<Button variant="secondary" disabled={busy} onClick={async () => { await act(async () => { const r = await matchTuningDryRun({ domain, auto_merge: th?.auto_merge, review_floor: th?.review_floor }); setDry(r); return r; }, t("Dry run finished")); }}>{t("Run dry run")}</Button>}>
               {dry ? (
                 <dl className="mx-tiles">
-                  <StatTile label={t("Pairs newly linked")} value={String(dry.pairs_newly_linked)} />
-                  <StatTile label={t("Pairs unlinked")} value={String(dry.pairs_unlinked)} />
-                  <StatTile label={t("Clusters before")} value={String(dry.clusters_before)} />
-                  <StatTile label={t("Clusters after")} value={String(dry.clusters_after)} />
+                  <StatTile label={t("Pairs newly linked")} value={dry.pairs_newly_linked} />
+                  <StatTile label={t("Pairs unlinked")} value={dry.pairs_unlinked} />
+                  <StatTile label={t("Clusters before")} value={dry.clusters_before} />
+                  <StatTile label={t("Clusters after")} value={dry.clusters_after} />
                 </dl>
               ) : <p className="mx-muted">{t("Run the dry run to see the effect.")}</p>}
             </Card>

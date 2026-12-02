@@ -72,7 +72,7 @@ export function MigrationRun({ id }: { id: string }) {
           <StatTile label={t("Verdict")} value={<Verdict v={run.readiness_verdict} />} note={labelText(run.status)} />
           <StatTile label={t("Score")} value={pct(run.readiness_score)} bar={run.readiness_score ?? undefined} />
           <StatTile label={t("Records")} value={formatInt(run.records_total ?? 0)} note={`${t("Records blocked")}: ${formatInt(run.records_blocked ?? 0)}`} />
-          <StatTile label={t("Critical findings")} value={String(run.critical_count ?? 0)} note={t("{n} structural", { n: q.data?.structural_critical ?? 0 })} />
+          <StatTile label={t("Critical findings")} value={run.critical_count ?? 0} note={t("{n} structural", { n: q.data?.structural_critical ?? 0 })} />
         </dl>
       ) : null}
       <Card title={t("Detail")}>

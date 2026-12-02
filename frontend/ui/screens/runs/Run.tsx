@@ -94,7 +94,7 @@ function Predict({ systemId, modules }: { systemId: string; modules: string[] })
           <dl className="mx-tiles">
             <StatTile label={t("Expected time")} value={secs(p.total.seconds)} note={t("Between {low} and {high}", { low: secs(p.total.seconds_low), high: secs(p.total.seconds_high) })} />
             <StatTile label={t("Records")} value={p.total.records == null ? t("n/a") : formatInt(p.total.records)} />
-            <StatTile label={t("Jobs ahead")} value={String(p.queue.waiting)} />
+            <StatTile label={t("Jobs ahead")} value={p.queue.waiting} />
           </dl>
           <div className="mx-links">{p.objects.map((o) => <span key={o.module}><FieldChip code={o.module} description={moduleText(o.module)} /> <span className="rn-num">{secs(o.seconds)}</span></span>)}</div>
         </>
@@ -254,7 +254,7 @@ export function Run({ id }: { id: string }) {
         <StatTile label={t("Score")} value={scoreText(runScore(h))} />
         <StatTile label={t("Status")} value={<StatusPill s={h.status} />} />
         <StatTile label={t("Baseline")} value={h.metadata?.baseline ? t("Yes") : t("No")} />
-        <StatTile label={t("Objects")} value={String(modules.length)} />
+        <StatTile label={t("Objects")} value={modules.length} />
       </dl>
       <Modules list={modules} />
       <Tabs idBase="run-tab" label={t("Run sections")} value={tab} onChange={(v) => setTab(v as Tab)}

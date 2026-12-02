@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { formatPct } from "@/lib/format";
 import { getOperational } from "@/lib/api/v2/analytics";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { getBurndown, getProposalQuality, getRecurrence, getRootCauses, getRuleFeedback, getRunChange, getThroughput, getTimeToFix } from "@/lib/api/v2/work-analytics";
@@ -11,7 +12,7 @@ import { ObjChip } from "./ObjChip";
 import { day } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
 
-const pct = (n: number | null | undefined) => (n == null ? "-" : `${fixed(n, 0)}%`);
+const pct = (n: number | null | undefined) => (n == null ? "-" : formatPct(n));
 
 function Wait({ q, children }: { q: { isLoading: boolean; isError: boolean }; children: React.ReactNode }) {
   if (q.isLoading) return <Skeleton lines={4} label={t("Loading")} />;

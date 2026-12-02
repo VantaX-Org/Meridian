@@ -64,7 +64,7 @@ export function Mdm() {
       <div className="mx-col">
         {snap ? (
           <dl className="mx-tiles">
-            <StatTile label={t("Health score")} value={String(Math.round(snap.mdm_health_score))} bar={snap.mdm_health_score} />
+            <StatTile label={t("Health score")} value={Math.round(snap.mdm_health_score)} bar={snap.mdm_health_score} />
             <StatTile label={t("Golden records")} value={formatInt(snap.golden_record_count)} />
             <StatTile label={t("Coverage")} value={pct(snap.golden_record_coverage_pct)} bar={snap.golden_record_coverage_pct * 100} />
             <StatTile label={t("Average match confidence")} value={pct(snap.avg_match_confidence)} bar={snap.avg_match_confidence * 100} />

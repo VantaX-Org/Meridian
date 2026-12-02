@@ -125,7 +125,7 @@ export function RunsBoard() {
       {head && (
         <dl className="mx-tiles" aria-label={t("{run}, {object}", { run: num(head), object: moduleText(mod ?? "") })}>
           {records !== null && <StatTile label={t("Records")} value={compactCount(records)} />}
-          {receipt?.rules_measured != null && <StatTile label={t("Rules run")} value={String(receipt.rules_measured)} />}
+          {receipt?.rules_measured != null && <StatTile label={t("Rules run")} value={receipt.rules_measured} />}
           {seconds !== null && <StatTile label={t("Duration")} value={t("{n} s", { n: Math.round(seconds) })} />}
           {cover !== null && <StatTile label={t("Coverage")} value={`${score(cover <= 1 ? cover * 100 : cover)}%`} />}
         </dl>

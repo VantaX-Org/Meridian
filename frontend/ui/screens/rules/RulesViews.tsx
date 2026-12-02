@@ -197,10 +197,10 @@ export function CoverageView({ modules }: { modules: string[] }) {
         <Load q={sc}>
           {scenarioInfo ? (
             <dl className="mx-tiles">
-              <StatTile label={t("Required")} value={String(scenarioInfo.counts.required)} />
-              <StatTile label={t("Recommended")} value={String(scenarioInfo.counts.recommended)} />
-              <StatTile label={t("Not applicable")} value={String(scenarioInfo.counts.not_applicable)} />
-              <StatTile label={t("Blocking")} value={String(scenarioInfo.blocking)} />
+              <StatTile label={t("Required")} value={scenarioInfo.counts.required} />
+              <StatTile label={t("Recommended")} value={scenarioInfo.counts.recommended} />
+              <StatTile label={t("Not applicable")} value={scenarioInfo.counts.not_applicable} />
+              <StatTile label={t("Blocking")} value={scenarioInfo.blocking} />
             </dl>
           ) : null}
           {scRules.length ? (

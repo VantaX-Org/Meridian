@@ -74,10 +74,10 @@ export function Plan() {
       <PageHeader crumbs={crumbs("load", t("Load order"))} stepper={<Flow label={t("Load journey")} at={1} steps={LOAD_STEPS()} />} back={back} title={t("Load order")} context={t("Load an object only after the objects its fields point at.")} />
       <div className="mx-col">
       <dl className="mx-tiles">
-        <StatTile label={t("Objects")} value={String(objects.length)} />
-        <StatTile label={t("Steps")} value={String(plan?.steps ?? 0)} />
-        <StatTile label={t("Dependencies")} value={String(edges.length)} />
-        <StatTile label={t("Unknown objects")} value={String(plan?.unknown.length ?? 0)} />
+        <StatTile label={t("Objects")} value={objects.length} />
+        <StatTile label={t("Steps")} value={plan?.steps ?? 0} />
+        <StatTile label={t("Dependencies")} value={edges.length} />
+        <StatTile label={t("Unknown objects")} value={plan?.unknown.length ?? 0} />
       </dl>
       <div className="mx-split">
         <div className="mx-col">

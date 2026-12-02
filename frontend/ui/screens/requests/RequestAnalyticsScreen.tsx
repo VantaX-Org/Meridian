@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatInt } from "@/lib/format";
 import { fixed } from "@/lib/v2/format";
 import { getApprovalForecast, getProcessAnalytics, type ForecastRow, type ObjectRow, type RequestObject, type StepRow } from "@/lib/api/v2/process-analytics";
 import { t } from "@/lib/v2/i18n";
@@ -43,7 +44,7 @@ export function RequestAnalyticsScreen() {
                 ]} />
               </Card>
               <Card title={t("Submitted and created by week")}>
-                <BarList label={t("Weekly requests")} items={d.weekly.map((w) => ({ id: w.week, label: w.week, value: w.submitted, display: `${w.submitted} / ${w.created}` }))} />
+                <BarList label={t("Weekly requests")} items={d.weekly.map((w) => ({ id: w.week, label: w.week, value: w.submitted, display: `${formatInt(w.submitted)} / ${formatInt(w.created)}` }))} />
               </Card>
             </div>
             <Card title={t("By object")}>

@@ -23,7 +23,7 @@ export function Enterprise() {
       <dl className="mx-tiles">
         <StatTile label={t("Platform status")} value={s?.status ?? ""} />
         <StatTile label={t("Uptime")} value={s?.uptime.overall_pct != null ? `${s.uptime.overall_pct}%` : ""} note={t("Last {n} days", { n: s?.uptime.days ?? 0 })} />
-        <StatTile label={t("Open incidents")} value={String(s?.incidents.length ?? 0)} />
+        <StatTile label={t("Open incidents")} value={s?.incidents.length ?? 0} />
       </dl>
       <Card title={t("Components")}>
         <DataTable label={t("Components")} rows={s?.components ?? []} rowKey={(r) => r.id} height={280}
