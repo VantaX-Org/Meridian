@@ -123,6 +123,35 @@ def _status(e: Exception) -> int | None:
     return e.__cause__.response.status_code if isinstance(e.__cause__, httpx.HTTPStatusError) else None
 
 
+class _SFPageError(Exception):
+    """A server page after the first failed: the set is reported, its partial read never stored."""
+
+
+def _sf_pages(connector, ent: str, **kw):
+    """An SF entity set as an iterator of DataFrames, one per server page, so the caller holds one page at a
+    time. The first page is read now, so its error (404, the 400 that refuses fromDate) is raised here; a later
+    page's error is raised as _SFPageError. A connector without iter_entity_set gives its whole read as one."""
+    if not callable(getattr(type(connector), "iter_entity_set", None)):
+        return iter([connector.read_entity_set(ent, **kw)])
+    pages = (pd.DataFrame(p) for p in connector.iter_entity_set(ent, **kw) if p)
+    first = next(pages, None)
+
+    def rest():
+        nonlocal first
+        if first is not None:
+            df, first = first, None
+            yield df
+        while True:
+            try:
+                df = next(pages)
+            except StopIteration:
+                return
+            except Exception as e:
+                raise _SFPageError(str(e)[:300]) from e
+            yield df
+    return rest()
+
+
 def _bad_property(e: Exception, entity: str) -> str | None:
     """The property an SF 400 ('[COE0003]Bad property expression: Ent/prop', '[COE0021]Invalid property
     names: Ent/prop') rejects, as it appears in $select."""
@@ -1307,18 +1336,22 @@ class ConnectivityManager:
             coverage.append({"table": table, "status": "live", "rows": len(merged),
                              "entities": sorted(by_entity), "unavailable_fields": sorted(unavailable), **extra})
         if full:
-            self._sf_raw_sets(connector, modules, frames, coverage)
+            self._sf_raw_sets(connector, modules, frames, coverage, sink=sink)
             self._sf_picklists(connector, dictionary, wanted, frames, coverage)
         # every other entity set, skipping what the canonical tables and the move's raw sets already read
         read = set(models) | {e for c in coverage for e in [c.get("entity"), *(c.get("entities") or ())] if e}
         coverage += self._sf_every_entity_set(connector, read, frames, sink)
         return frames, coverage
 
-    def _sf_raw_sets(self, connector, modules, frames, coverage, put=None) -> None:
+    def _sf_raw_sets(self, connector, modules, frames, coverage, put=None, sink=None) -> None:
         """History mode: every move-sequence entity set (instance_move.SF_MOVE_STAGES) of ``modules`` that no
-        canonical table read, copied whole as SFRAW_<set>: every property, every effective-dated record, oldest
-        first, with its $metadata key in ``__raw_key__``. One set failing never stops the others. File content
-        (instance_move.SF_BLOB_PROPS) is written to object storage as each page arrives, via ``put``."""
+        canonical table read, copied whole as SFRAW_<set>: every property, every effective-dated record, with its
+        $metadata key in ``__raw_key__``. One set failing never stops the others. File content
+        (instance_move.SF_BLOB_PROPS) is written to object storage as each page arrives, via ``put``.
+
+        With a ``sink`` each set goes to it as an iterator of page frames, in server order (raw_records sorts
+        oldest first at replay), so a set of any size holds one page in memory; without one it lands in
+        ``frames`` whole, oldest first."""
         from api.services.migration import instance_move as im
         from sap.successfactors import FULL_HISTORY, entity_keys, history_props
 
@@ -1344,25 +1377,44 @@ class ConnectivityManager:
                 kw["on_page"] = im.spool_blobs(f"move-blobs/{self.tenant_id}/{ent}/", im.SF_BLOB_PROPS[ent],
                                                put or _put_blob)
             try:
-                df = connector.read_entity_set(ent, **kw)
+                pages = _sf_pages(connector, ent, **kw)
             except Exception as e:
                 coverage.append({"table": table, "status": "not_in_system" if _not_found(e) else "failed",
                                  "entities": [ent], "detail": str(e)[:300], "raw": True})
                 continue
-            df = df.drop(columns=[c for c in df.columns if c.startswith("__")
-                                  or df[c].map(lambda v: isinstance(v, (dict, list))).any()])
-            eff = next((c for c in im._EFFECTIVE_PROPS if c in df.columns), None)
-            if eff:
-                df = df.iloc[pd.to_datetime(df[eff], errors="coerce", utc=True).argsort(kind="stable")]
-            kcols = [k for k in keys or () if k in df.columns]
-            df = df.rename(columns=lambda c: f"{table}.{c}")
-            if kcols:
-                df["__raw_key__"] = ["|".join(f"{k}={v}" for k, v in zip(kcols, row))
-                                     for row in df[[f"{table}.{k}" for k in kcols]].itertuples(index=False)]
-            frames[table] = df.reset_index(drop=True)
-            coverage.append({"table": table, "status": "live", "rows": len(df), "entities": [ent], "raw": True,
-                             "history": "full", "keys": kcols,
-                             "duplicate_keys": int(df["__raw_key__"].duplicated().sum()) if kcols else 0})
+            entry = {"table": table, "status": "live", "rows": 0, "entities": [ent], "raw": True,
+                     "history": "full", "keys": [], "duplicate_keys": 0}
+            seen: set[str] = set()  # ponytail: every key string of the set held for the duplicate count
+
+            def framed(pages=pages, table=table, keys=keys, entry=entry, seen=seen):
+                for df in pages:
+                    df = df.drop(columns=[c for c in df.columns if c.startswith("__")
+                                          or df[c].map(lambda v: isinstance(v, (dict, list))).any()])
+                    kcols = [k for k in keys or () if k in df.columns]
+                    df = df.rename(columns=lambda c: f"{table}.{c}")
+                    if kcols:
+                        df["__raw_key__"] = ["|".join(f"{k}={v}" for k, v in zip(kcols, row))
+                                             for row in df[[f"{table}.{k}" for k in kcols]].itertuples(index=False)]
+                        before = len(seen)
+                        seen.update(df["__raw_key__"])
+                        entry["keys"] = kcols
+                        entry["duplicate_keys"] += len(df) - (len(seen) - before)
+                    entry["rows"] += len(df)
+                    yield df
+
+            coverage.append(entry)
+            try:
+                if sink is not None:
+                    sink(table, framed(), entry)
+                    continue
+                parts = list(framed())
+                df = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+                eff = next((f"{table}.{c}" for c in im._EFFECTIVE_PROPS if f"{table}.{c}" in df.columns), None)
+                if eff:
+                    df = df.iloc[pd.to_datetime(df[eff], errors="coerce", utc=True).argsort(kind="stable")]
+                frames[table] = df.reset_index(drop=True)
+            except _SFPageError as e:
+                entry.update(status="failed", detail=str(e))
 
     @staticmethod
     def _sf_picklists(connector, dictionary, tables, frames, coverage) -> None:
@@ -1443,11 +1495,11 @@ class ConnectivityManager:
             entry: dict = {"table": ent, "entity": ent, "raw": True}
             try:
                 try:  # all effective-dated history; SF refuses fromDate on a set that is not dated
-                    df = connector.read_entity_set(ent, from_date="1900-01-01")
+                    pages = _sf_pages(connector, ent, from_date="1900-01-01")
                 except Exception as e:
                     if _status(e) != 400:
                         raise
-                    df = connector.read_entity_set(ent)
+                    pages = _sf_pages(connector, ent)
             except Exception as e:
                 code = _status(e)
                 # a raw set is extra coverage: an SF server error on it is a reported gap, never a failed run
@@ -1458,16 +1510,25 @@ class ConnectivityManager:
             # deferred navigations arrive as {"__deferred": …}: links, not data
             # binary properties (Attachment.fileContent, Photo.photo) are files, not fields: keep the rows
             binary = binary_properties(self._sf_edmx).get(ent, set()) if self._sf_edmx else set()
-            df = df.drop(columns=[c for c in df.columns if c in binary
-                                  or df[c].map(lambda v: isinstance(v, (dict, bytes, bytearray))).any()])
-            framed = df.rename(columns={c: f"{ent}.{c}" for c in df.columns})
-            del df
-            entry.update(status="live", rows=len(framed))
+
+            def framed(pages=pages, ent=ent, binary=binary, entry=entry):
+                for df in pages:  # one server page at a time: a set of any size holds one page in memory
+                    df = df.drop(columns=[c for c in df.columns if c in binary
+                                          or df[c].map(lambda v: isinstance(v, (dict, bytes, bytearray))).any()])
+                    entry["rows"] += len(df)
+                    yield df.rename(columns={c: f"{ent}.{c}" for c in df.columns})
+
+            entry.update(status="live", rows=0)
             out.append(entry)
-            if sink is not None:
-                sink(ent, framed, entry)
-            else:
-                frames[ent] = framed
+            try:
+                if sink is not None:
+                    sink(ent, framed(), entry)
+                else:
+                    parts = list(framed())
+                    frames[ent] = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+            except _SFPageError as e:
+                frames.pop(ent, None)
+                entry.update(status="source_error", detail=str(e))
         return out
 
     def _sf_family(self, connector, prefix: str) -> list[str]:

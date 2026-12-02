@@ -54,6 +54,42 @@ def latest_activity(frames: dict) -> str | None:
     return latest.date().isoformat() if latest is not None else None
 
 
+def write_chunks(tenant_id: str, chunks) -> bytes:
+    """One table that arrives as an iterator of frames (an SF entity set, page by page) as parquet bytes,
+    one row group a chunk, so only one chunk is ever decoded in memory. Every row of every chunk is
+    written; columns are the union of all chunks (a column missing from a chunk is null there), all
+    arrow strings, so checks.frames.ParquetTable and pd.read_parquet read it like any stored table."""
+    import tempfile
+
+    import pandas as pd
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from api.services import suppression  # erased record keys never come back (D-27)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        parts: list[str] = []
+        cols: dict[str, None] = {}
+        for df in chunks:
+            df, dropped = suppression.filter_frame(tenant_id, df)
+            suppression.record_dropped(tenant_id, dropped)
+            parts.append(os.path.join(tmp, f"{len(parts)}.parquet"))
+            df.astype("string[pyarrow]").to_parquet(parts[-1], index=False)
+            cols.update(dict.fromkeys(df.columns))
+        buf = io.BytesIO()
+        if not parts:
+            pd.DataFrame().to_parquet(buf, index=False)
+            return buf.getvalue()
+        schema = pa.Schema.from_pandas(pd.DataFrame({c: pd.Series([], dtype="string[pyarrow]") for c in cols}),
+                                       preserve_index=False)
+        with pq.ParquetWriter(buf, schema) as writer:
+            for part in parts:
+                t = pq.read_table(part)
+                writer.write_table(pa.table([t.column(c) if c in t.column_names else pa.nulls(len(t), pa.string())
+                                             for c in cols], schema=schema))
+        return buf.getvalue()
+
+
 DELTA_FULL_DAYS = int(os.getenv("MERIDIAN_DELTA_FULL_DAYS", "7"))
 
 
@@ -377,6 +413,8 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
 
             def store(table: str, df, entry: dict) -> None:
                 """One data table, straight to the bundle: the frame is dropped once uploaded."""
+                if not hasattr(df, "memory_usage"):  # the pages of one SF set, never held whole
+                    return _store_pages(table, df, entry)
                 # Refuse a write that would risk an OOM kill: SIGKILL cannot be caught, so the
                 # SAP sessions would be left dangling and SAP would lock the user.
                 #
@@ -411,6 +449,17 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
                 upload_file(settings.minio_bucket_uploads, f"{prefix}{parquet_name(table)}", buf.getvalue(),
                             suppress=False)
                 del buf
+                _after_store(table, df, entry)
+
+            def _store_pages(table: str, pages, entry: dict) -> None:
+                """A table that arrives as an iterator of frames, written one row group a frame."""
+                from checks.frames import ParquetTable
+                data = write_chunks(tenant_id, pages)
+                upload_file(settings.minio_bucket_uploads, f"{prefix}{parquet_name(table)}", data, suppress=False)
+                _after_store(table, ParquetTable(data), entry)
+
+            def _after_store(table: str, df, entry: dict) -> None:
+                # ponytail: delta row_hashes decodes the key columns of the whole table (capped by HASH_ROW_LIMIT)
                 stored_rows[table] = len(df)
                 if (d := latest_activity({table: df})) is not None:
                     activity.append(d)
