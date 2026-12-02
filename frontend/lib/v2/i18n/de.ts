@@ -16238,4 +16238,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "{name} is removed for everyone. This cannot be undone.": "{name} wird für alle entfernt. Das kann nicht rückgängig gemacht werden.",
   "Delete this field mapping?": "Diese Feldzuordnung löschen?",
   "Delete this value mapping?": "Diese Wertzuordnung löschen?",
+  "Loading related objects": "Verwandte Objekte werden geladen",
+  "Loading the findings": "Befunde werden geladen",
 };

@@ -16237,6 +16237,8 @@ export const en = {
   "{name} is removed for everyone. This cannot be undone.": "{name} is removed for everyone. This cannot be undone.",
   "Delete this field mapping?": "Delete this field mapping?",
   "Delete this value mapping?": "Delete this value mapping?",
+  "Loading related objects": "Loading related objects",
+  "Loading the findings": "Loading the findings",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

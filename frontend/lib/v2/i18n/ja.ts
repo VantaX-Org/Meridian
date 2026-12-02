@@ -16238,4 +16238,6 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "{name} is removed for everyone. This cannot be undone.": "{name} はすべてのユーザーから削除されます。元に戻せません。",
   "Delete this field mapping?": "このフィールドマッピングを削除しますか？",
   "Delete this value mapping?": "この値マッピングを削除しますか？",
+  "Loading related objects": "関連オブジェクトを読み込み中",
+  "Loading the findings": "検出結果を読み込み中",
 };

@@ -15,6 +15,13 @@ beforeEach(() => {
 afterEach(() => undo());
 
 describe("ObjectExtras", () => {
+  it("each supporting card holds its place with a skeleton while it loads", async () => {
+    renderWithQuery(<><MonitorStrip module="material_master" /><RelatedObjects system="ecc-production" module="material_master" /><FindingsCard system="ecc-production" module="material_master" latest /></>);
+    for (const name of ["Loading the monitor", "Loading related objects", "Loading the findings"]) expect(screen.getByRole("status", { name })).toBeTruthy();
+    await screen.findByTestId("monitor-strip");
+    await waitFor(() => expect(screen.queryByRole("status", { name: "Loading the monitor" })).toBeNull());
+  });
+
   it("the monitor strip shows the last and next run and the drift since the previous run", async () => {
     renderWithQuery(<MonitorStrip module="material_master" />);
     const strip = await screen.findByTestId("monitor-strip");
