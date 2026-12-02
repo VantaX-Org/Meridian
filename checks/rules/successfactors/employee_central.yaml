@@ -9446,7 +9446,7 @@ rules:
     - S
   severity: medium
   dimension: consistency
-  message: Regular/temporary on the job differs from the job classification
+  message: Regular/temporary on the current job record differs from the job classification
   why_it_matters: The job classification defines whether the job is regular or temporary and SuccessFactors defaults
     it onto the job record; a mismatch means the employee is reported as temporary in one place and regular in another.
   rule_authority: best_practice
