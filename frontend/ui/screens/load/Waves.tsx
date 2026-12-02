@@ -6,8 +6,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { createWave, type MigrationWave } from "@/lib/api/v2/reports";
 import { sortWaves } from "@/lib/v2/waves";
-import { Button, Card, Chip, DataTable, EmptyState, Field, FieldChips, Input, PageHeader, Select, Sheet, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
-import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
+import { Button, Card, Chip, StatTile, DataTable, EmptyState, Field, FieldChips, Input, PageHeader, Select, Sheet, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
+import { Gate, humanize, pct, useHref, Verdict, verdictLabel, when, useBack } from "./common";
 import { invalidateLoad, usePairs, useLoadPlan, useWaves } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
 
@@ -34,6 +34,8 @@ export function Waves() {
     onSuccess: () => { setOpen(false); toast(t("Wave created"), "good"); invalidateLoad(qc); },
     onError: () => toast(t("The wave could not be created"), "bad"),
   });
+  const byVerdict = (label: string) => waves.filter((w) => verdictLabel(w.last_verdict) === label).length;
+  const next = waves.find((w) => !w.signed_off_at && w.target_date);
   const ok = f.name.trim() && f.modules.length > 0 && Number(f.min) >= 0 && Number(f.min) <= 100;
 
   useAletheiaScope({
@@ -50,6 +52,15 @@ export function Waves() {
   return (
     <>
       <PageHeader crumbs={crumbs("load", t("Migration waves"))} back={back} title={t("Migration waves")} context={t("Group objects into waves and track each wave to sign-off.")} actions={<Button variant="primary" onClick={() => setOpen(true)}>{t("New wave")}</Button>} />
+      {waves.length ? (
+        <dl className="mx-tiles">
+          <StatTile label={t("Waves")} value={waves.length} note={t("{n} signed off", { n: waves.filter((w) => w.signed_off_at).length })} />
+          <StatTile label={t("Go")} value={byVerdict(t("Go"))} />
+          <StatTile label={t("At risk")} value={byVerdict(t("At risk"))} />
+          <StatTile label={t("No-go")} value={byVerdict(t("No-go"))} />
+          <StatTile label={t("Next target date")} value={next?.target_date ? when(next.target_date) : t("Not set")} note={next?.name} />
+        </dl>
+      ) : null}
       <Card title={t("Waves")} sub={t("{n} waves", { n: waves.length })}>
         <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the waves")}>
           {waves.length ? (

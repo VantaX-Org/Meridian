@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { addFieldMapping, decideValueEntry, deleteFieldMapping, deleteValueEntry, saveValueMap, seedFieldMap, updateFieldMapping, type FieldMapping, type ValueEntry } from "@/lib/api/v2/migration";
-import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Select, Tabs, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
+import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Select, StatTile, Tabs, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
 import { Gate, humanize, when, useBack } from "./common";
 
 /** Where a mapping came from, in words: the engine writes identity, sap_standard or steward. */
@@ -63,6 +63,14 @@ export function Maps() {
         <Field label={t("Object")}><Select value={mod} onChange={(e) => setPick(e.target.value)} options={(mods.length ? mods : [mod]).map((m) => ({ value: m, label: `${m} ${humanize(m)}` }))} /></Field>
         <Field label={t("Target system")}><Select value={dest} onChange={(e) => setDest(e.target.value)} options={DEST} /></Field>
       </div>
+      {maps.length || values.length ? (
+        <dl className="mx-tiles">
+          <StatTile label={t("Fields mapped")} value={maps.length} />
+          <StatTile label={t("Fields confirmed")} value={maps.filter((m) => m.is_confirmed).length} bar={maps.length ? (100 * maps.filter((m) => m.is_confirmed).length) / maps.length : 0} barTone="pass" />
+          <StatTile label={t("Values mapped")} value={values.length} />
+          <StatTile label={t("Values waiting for approval")} value={values.filter((v) => v.status === "proposed").length} />
+        </dl>
+      ) : null}
       <Card title={t("Maps")}>
         <Tabs idBase="mx-maps" label={t("Map type")} value={tab} onChange={setTab} items={[{ id: "fields", label: t("Field map"), badge: String(maps.length) }, { id: "values", label: t("Value map"), badge: String(values.length) }]} />
         <div id={`mx-maps-panel-${tab}`} role="tabpanel">

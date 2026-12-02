@@ -16257,4 +16257,10 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Scored before, data out of date: pull again": "評価済みですがデータが古くなっています: もう一度取得してください",
   "Loading the score receipt": "スコアの内訳を読み込み中",
   "Loading the source and target": "ソースとターゲットを読み込み中",
+  "Fields mapped": "マッピング済みフィールド",
+  "Fields confirmed": "確認済みフィールド",
+  "Values mapped": "マッピング済みの値",
+  "Values waiting for approval": "承認待ちの値",
+  "{n} signed off": "{n} 件承認済み",
+  "Next target date": "次の目標日",
 };

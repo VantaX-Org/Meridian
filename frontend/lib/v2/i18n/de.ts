@@ -16257,4 +16257,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Scored before, data out of date: pull again": "Bereits bewertet, Daten veraltet: erneut abrufen",
   "Loading the score receipt": "Bewertungsnachweis wird geladen",
   "Loading the source and target": "Quelle und Ziel werden geladen",
+  "Fields mapped": "Zugeordnete Felder",
+  "Fields confirmed": "Bestätigte Felder",
+  "Values mapped": "Zugeordnete Werte",
+  "Values waiting for approval": "Werte, die auf Genehmigung warten",
+  "{n} signed off": "{n} abgenommen",
+  "Next target date": "Nächster Zieltermin",
 };

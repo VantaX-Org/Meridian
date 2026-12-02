@@ -21,6 +21,11 @@ describe("Maps", () => {
     expect((await screen.findAllByRole("row")).length).toBeGreaterThan(0);
     expect(document.body.textContent ?? "").not.toContain(String.fromCharCode(0xb7));
   });
+  it("opens with a summary rail of mapped and confirmed fields", async () => {
+    renderScreen(<Maps />);
+    expect(await screen.findByText("Fields confirmed")).toBeTruthy();
+    expect(screen.getByText("Values waiting for approval")).toBeTruthy();
+  });
   it("asks before deleting a mapping from the row menu", async () => {
     renderScreen(<Maps />);
     const more = await screen.findAllByRole("button", { name: "More actions" });

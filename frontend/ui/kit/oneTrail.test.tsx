@@ -26,4 +26,9 @@ describe("one way back", () => {
     expect(css).toMatch(/\.mx-root \.mx-page-crumbs \{ display: block;/);
     expect(css).not.toContain(".mx-narrow-only { display: none; }");
   });
+
+  it("the header sits on the 4px grid with at most 16px to the content", () => {
+    expect(css).toContain(".mx-root .mx-head { display: grid; gap: var(--mx-s2); margin-block-end: var(--mx-s4); }");
+    expect(css).toContain(".mx-root .mx-col > .mx-head { margin-block-end: 0; }");
+  });
 });

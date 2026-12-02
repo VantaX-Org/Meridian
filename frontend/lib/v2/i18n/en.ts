@@ -16256,6 +16256,12 @@ export const en = {
   "Scored before, data out of date: pull again": "Scored before, data out of date: pull again",
   "Loading the score receipt": "Loading the score receipt",
   "Loading the source and target": "Loading the source and target",
+  "Fields mapped": "Fields mapped",
+  "Fields confirmed": "Fields confirmed",
+  "Values mapped": "Values mapped",
+  "Values waiting for approval": "Values waiting for approval",
+  "{n} signed off": "{n} signed off",
+  "Next target date": "Next target date",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
