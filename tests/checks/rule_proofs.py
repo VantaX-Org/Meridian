@@ -233,7 +233,7 @@ def _kind(dictionary, col: str) -> str:
 
 _PLACEMENT_SAMPLES = {"misplaced": ["ap@example.co.za", "www.acme.com", "0115551234", "GB82WEST12345698765432", "Acme"], "placeholder": ["N/A", "Acme"],
                       "swap": ["2196", "JOHANNESBURG"], "status_text": ["DO NOT USE", "Acme"],
-                      "date_range": ["20991231", "20200101"], "change_before_create": ["20200101", "20210101"],
+                      "date_range": ["20991231", "19650101", "20200101"], "change_before_create": ["20200101", "20210101"],
                       "vat_checksum": ["DE136695977", "DE136695976", "AU", "51824753557", "51824753556"]}
 # a valid and a wrong-check-digit specimen per (country, tax-number field) of the tax_checkdigit family
 _TAX_ID_SAMPLES = {k: [k[0], *v] for k, v in {
