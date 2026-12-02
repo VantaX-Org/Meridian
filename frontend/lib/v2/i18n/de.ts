@@ -16255,4 +16255,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Minimum score (%)": "Mindestwert (%)",
   "+{n} more": "+{n} weitere",
   "Scored before, data out of date: pull again": "Bereits bewertet, Daten veraltet: erneut abrufen",
+  "Loading the score receipt": "Bewertungsnachweis wird geladen",
+  "Loading the source and target": "Quelle und Ziel werden geladen",
 };

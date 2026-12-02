@@ -16255,4 +16255,6 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Minimum score (%)": "最小スコア (%)",
   "+{n} more": "他 {n} 件",
   "Scored before, data out of date: pull again": "評価済みですがデータが古くなっています: もう一度取得してください",
+  "Loading the score receipt": "スコアの内訳を読み込み中",
+  "Loading the source and target": "ソースとターゲットを読み込み中",
 };
