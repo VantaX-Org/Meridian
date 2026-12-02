@@ -16222,4 +16222,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Red": "赤",
   "Amber": "黄",
   "Material plant": "プラントの品目",
+  "The system refused the sign-in. Update the credentials in the system settings.": "システムがサインインを拒否しました。システム設定で認証情報を更新してください。",
+  "The SAP user has no authorisation for this data. Ask SAP Basis to extend its role.": "SAP ユーザーにこのデータの権限がありません。SAP Basis にロールの拡張を依頼してください。",
+  "The system did not answer in time. Try again, or pull fewer objects at once.": "システムが時間内に応答しませんでした。もう一度試すか、一度に取得するオブジェクトを減らしてください。",
 };

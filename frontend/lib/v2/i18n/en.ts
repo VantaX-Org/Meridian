@@ -16221,6 +16221,9 @@ export const en = {
   "Red": "Red",
   "Amber": "Amber",
   "Material plant": "Material plant",
+  "The system refused the sign-in. Update the credentials in the system settings.": "The system refused the sign-in. Update the credentials in the system settings.",
+  "The SAP user has no authorisation for this data. Ask SAP Basis to extend its role.": "The SAP user has no authorisation for this data. Ask SAP Basis to extend its role.",
+  "The system did not answer in time. Try again, or pull fewer objects at once.": "The system did not answer in time. Try again, or pull fewer objects at once.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
