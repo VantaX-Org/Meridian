@@ -235,7 +235,7 @@ export function Run({ id }: { id: string }) {
   const close = () => { setDlg(null); setText(""); };
 
   if (run.isLoading) return <div className="mx-col"><JobHairline only={id} /><Skeleton lines={8} label={t("Loading the run")} /></div>;
-  if (run.isError || !h) return <ErrorState heading={t("The run could not be loaded")} retryLabel={t("Try again")} onRetry={() => run.refetch()} />;
+  if (run.isError || !h) return <div className="mx-col"><PageHeader crumbs={crumbs("runs", t("Run {run}", { run: id }))} title={t("Run {run}", { run: id })} /><ErrorState heading={t("The run could not be loaded")} retryLabel={t("Try again")} onRetry={() => run.refetch()} /></div>;
   const label = h.label || h.id;
 
   return (
