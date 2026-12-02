@@ -16245,4 +16245,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Owns no objects": "Besitzt keine Objekte",
   "No closed tasks": "Keine abgeschlossenen Aufgaben",
   "No step waiting": "Kein Schritt wartet",
+  "Total value at risk": "Gesamter gefährdeter Wert",
+  "{n} features affected, {m} blocked": "{n} Funktionen betroffen, {m} blockiert",
 };

@@ -141,16 +141,23 @@ function Cleansing() {
 
 function Impact() {
   const q = useQ("impact", getImpact);
+  // The impact rows carry no currency; the overview reports the tenant's cost-model currency.
+  const cur = useQ("overview", getOverview).data?.value_at_risk?.currency ?? null;
   const rows = q.data?.rows ?? [];
+  const total = rows.reduce((a, r) => a + (r.value_at_risk ?? 0), 0);
+  const blocked = rows.filter((r) => r.status === "blocked").length;
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No business impact mapped")} emptyBody={t("Impact shows which features a failing rule blocks.")}>
+      <dl className="mx-tiles">
+        <StatTile label={t("Total value at risk")} value={money(total, cur)} note={t("{n} features affected, {m} blocked", { n: n0(rows.length), m: n0(blocked) })} />
+      </dl>
       <Tbl label={t("Feature impact")} rows={rows} rowKey={(r) => `${r.l1}/${r.feature}`} cols={[
         { key: "f", label: t("Feature"), render: (r) => r.feature },
         { key: "l1", label: t("Area"), render: (r) => labelText(r.l1) },
         { key: "s", label: t("Status"), render: (r) => <Badge {...statusBadge(r.status)} /> },
         { key: "rec", label: t("Records"), end: true, render: (r) => n0(r.record_count) },
-        { key: "v", label: t("Value per record"), end: true, render: (r) => money(r.value_per_record) },
-        { key: "risk", label: t("Value at risk"), end: true, render: (r) => money(r.value_at_risk) },
+        { key: "v", label: t("Value per record"), end: true, render: (r) => money(r.value_per_record, cur) },
+        { key: "risk", label: t("Value at risk"), end: true, render: (r) => money(r.value_at_risk, cur) },
         { key: "rules", label: t("Causing rules"), render: (r) => (r.causing_rules ?? []).map((c) => (typeof c === "string" ? c : String((c as { check_id?: unknown })?.check_id ?? ""))).filter(Boolean).map((c) => <FieldChip key={c} code={c} description={t("Rule")} />) },
       ]} />
     </Gate>

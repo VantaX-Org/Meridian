@@ -16245,4 +16245,6 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Owns no objects": "所有オブジェクトなし",
   "No closed tasks": "完了したタスクなし",
   "No step waiting": "待機中のステップなし",
+  "Total value at risk": "リスクにさらされている総額",
+  "{n} features affected, {m} blocked": "影響を受ける機能 {n} 件、ブロック {m} 件",
 };

@@ -95,6 +95,18 @@ describe("old monitor links", () => {
   });
 });
 
+describe("impact money", () => {
+  it("shows every amount in the tenant currency and leads with the total at risk", async () => {
+    renderWithQuery(wrap(<InsightsScreen set="money" />));
+    const table = await screen.findByRole("table", { name: "Feature impact" }, { timeout: 5000 });
+    expect(table.textContent).toContain("ZAR 1.2M");
+    expect(table.textContent).toContain("ZAR 850");
+    expect(await screen.findByText("Total value at risk")).toBeTruthy();
+    expect(screen.getByText("ZAR 2.6M")).toBeTruthy();
+    expect(screen.getByText("3 features affected, 1 blocked")).toBeTruthy();
+  });
+});
+
 describe("insight feedback", () => {
   it("saves a vote once and thanks the user", async () => {
     renderWithQuery(<AletheiaProvider><ToastHost><InsightsScreen /></ToastHost></AletheiaProvider>);

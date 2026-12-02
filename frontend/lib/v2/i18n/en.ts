@@ -16244,6 +16244,8 @@ export const en = {
   "Owns no objects": "Owns no objects",
   "No closed tasks": "No closed tasks",
   "No step waiting": "No step waiting",
+  "Total value at risk": "Total value at risk",
+  "{n} features affected, {m} blocked": "{n} features affected, {m} blocked",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
