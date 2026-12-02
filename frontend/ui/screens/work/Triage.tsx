@@ -22,7 +22,7 @@ const ACTIONS: { value: BulkAction; label: () => string }[] = [
 ];
 
 /** Everything waiting for a person, by how late it is, with bulk actions. */
-export function Triage() {
+export function Triage({ inSheet = false }: { inSheet?: boolean } = {}) {
   useInterfaceLang();
   const fx = useFixture();
   const run = useDo();
@@ -94,7 +94,8 @@ export function Triage() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("work", t("Triage"))} title={t("Triage")} context={t("Who must act next, latest first")} />
+      {/* In the fix screen's side sheet the sheet names the tool; a second page header would make a page inside a page. */}
+      {inSheet ? <p className="mx-muted">{t("Who must act next, latest first")}</p> : <PageHeader crumbs={crumbs("work", t("Triage"))} title={t("Triage")} context={t("Who must act next, latest first")} />}
       {m ? (
         <dl className="mx-tiles">
           <StatTile label={t("Unassigned")} value={m.unassigned} />
