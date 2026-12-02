@@ -16339,4 +16339,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Waves ready to load": "ロード準備ができたウェーブ",
   "Waves with a go verdict": "実行可と判定されたウェーブ",
   "Findings that stop a wave from loading": "ウェーブのロードを止める検出結果",
+  "Fix the records this rule fails": "このルールに違反するレコードを修正",
+  "Where the value at risk comes from": "リスクにさらされた価値の内訳",
+  "Value at risk waterfall": "リスク価値のウォーターフォール",
+  "Points lost in total": "失われたポイントの合計",
 };

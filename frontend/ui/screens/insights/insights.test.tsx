@@ -102,7 +102,7 @@ describe("impact money", () => {
     expect(table.textContent).toContain("ZAR 1.2M");
     expect(table.textContent).toContain("ZAR 850");
     expect(await screen.findByText("Total value at risk")).toBeTruthy();
-    expect(screen.getByText("ZAR 2.6M")).toBeTruthy();
+    expect(screen.getByText("Total value at risk").closest(".mx-stat")?.textContent).toContain("ZAR 2.6M");
     expect(screen.getByText("3 features affected, 1 blocked")).toBeTruthy();
   });
 });
@@ -155,6 +155,35 @@ describe("score tile change since the last run", () => {
     const delta = await screen.findByText(/\+0\.5 since the last run/, {}, { timeout: 5000 });
     expect(delta.closest(".mx-kpi-d")?.getAttribute("data-tone")).toBe("good");
     expect(delta.closest(".mx-stat")?.textContent).toContain("Previous run scored 81.9");
+  });
+});
+
+describe("impact waterfall and rule-to-fix links", () => {
+  it("steps value at risk by area up to the total and links every causing rule to its fix", async () => {
+    renderWithQuery(wrap(<InsightsScreen set="money" />));
+    const fall = await screen.findByRole("list", { name: "Value at risk waterfall" }, { timeout: 5000 });
+    const rows = [...fall.querySelectorAll("li")];
+    expect(rows.length).toBeGreaterThan(1);
+    expect(rows[rows.length - 1].textContent).toContain("Total");
+    expect(rows[rows.length - 1].textContent).toContain("ZAR 2.6M");
+    const bars = rows.slice(0, -1).map((r) => (r.querySelector(".mx-bar > span") as HTMLElement).style);
+    expect(bars[0].marginInlineStart).toBe("0%");
+    expect(parseFloat(bars[1].marginInlineStart)).toBeCloseTo(parseFloat(bars[0].inlineSize), 5);
+    const links = await screen.findAllByTestId("rule-fix-link");
+    expect(links.length).toBeGreaterThan(0);
+    for (const a of links) {
+      expect(a.getAttribute("href")).toMatch(/^\/work\?seg=proposed&rule=[A-Z0-9-]+/);
+      expect(a.querySelector(".mx-code")).toBeTruthy();
+    }
+  });
+
+  it("shows the score waterfall on the executive view with the points lost in total", async () => {
+    renderWithQuery(wrap(<InsightsScreen set="money" />));
+    fireEvent.click(await screen.findByRole("tab", { name: "Executive" }, { timeout: 5000 }));
+    const fall = await screen.findByRole("list", { name: "Score waterfall" }, { timeout: 5000 });
+    expect(fall.textContent).toContain("-9.1");
+    expect(fall.textContent).toContain("Points lost in total");
+    expect(fall.textContent).toContain("17.6");
   });
 });
 

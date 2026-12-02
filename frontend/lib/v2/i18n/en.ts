@@ -16338,6 +16338,10 @@ export const en = {
   "Waves ready to load": "Waves ready to load",
   "Waves with a go verdict": "Waves with a go verdict",
   "Findings that stop a wave from loading": "Findings that stop a wave from loading",
+  "Fix the records this rule fails": "Fix the records this rule fails",
+  "Where the value at risk comes from": "Where the value at risk comes from",
+  "Value at risk waterfall": "Value at risk waterfall",
+  "Points lost in total": "Points lost in total",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

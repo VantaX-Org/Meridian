@@ -16339,4 +16339,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Waves ready to load": "Ladebereite Wellen",
   "Waves with a go verdict": "Wellen mit Freigabe",
   "Findings that stop a wave from loading": "Befunde, die das Laden einer Welle stoppen",
+  "Fix the records this rule fails": "Die Datensätze korrigieren, an denen diese Regel scheitert",
+  "Where the value at risk comes from": "Woher der gefährdete Wert kommt",
+  "Value at risk waterfall": "Wasserfall des gefährdeten Werts",
+  "Points lost in total": "Verlorene Punkte insgesamt",
 };

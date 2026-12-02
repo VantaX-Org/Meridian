@@ -4,7 +4,7 @@ export { AletheiaSheet, type AletheiaLabels, type ChatAction, type ChatFact, typ
 export { buildBody, type AskContext } from "./aletheia/stream";
 export { AletheiaProvider, useAletheia, useAletheiaScope, type AletheiaAnswer, type AletheiaScope } from "./aletheia";
 export { Sheet } from "./Sheet";
-export { BarList, type BarItem } from "./BarList";
+export { BarList, Waterfall, type BarItem } from "./BarList";
 export { Chip } from "./Chip";
 export { CommandPalette, type Command } from "./CommandPalette";
 export { ActionMenu, type ActionMenuItem } from "./ActionMenu";

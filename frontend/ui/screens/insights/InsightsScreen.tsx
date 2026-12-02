@@ -10,9 +10,10 @@ import { describeField } from "@/lib/v2/sap-fields";
 import { labelText } from "@/lib/v2/labels";
 import { statusBadge } from "@/lib/v2/status-vocab";
 import { useRuleText } from "@/lib/v2/sys-queries";
-import { Badge, BarList, Button, Card, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, deltaOf, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
+import { Badge, BarList, Button, Card, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, deltaOf, TrendArea, Waterfall, useAletheiaScope, useToast } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
 import { signed } from "../object/format";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { InsightsBoard } from "./InsightsBoard";
 import { Gate, InsightsNav, Mod, Tbl, day, money, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
 
@@ -130,7 +131,7 @@ function Cleansing() {
           </Card>
           <Card title={t("By rule")}>
             <Tbl label={t("Cleansing by rule")} rows={c.by_rule} rowKey={(r) => r.check_id} cols={[
-              { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={ruleText(r.check_id)} /> },
+              { key: "r", label: t("Rule"), render: (r) => <RuleFixLink id={r.check_id} text={ruleText(r.check_id)} /> },
               { key: "p", label: t("Proposed"), end: true, render: (r) => n0(r.proposed) },
               { key: "h", label: t("High confidence"), end: true, render: (r) => n0(r.high) },
               { key: "a", label: t("Applied"), end: true, render: (r) => n0(r.auto) },
@@ -139,6 +140,16 @@ function Cleansing() {
         </div>
       ) : null}
     </Gate>
+  );
+}
+
+/** A rule code with its text, linked to the fix ledger filtered to that rule. */
+function RuleFixLink({ id, text }: { id: string; text?: string }) {
+  const fx = useFixture();
+  return (
+    <a className="mx-link" data-testid="rule-fix-link" href={withFixture(`/work?seg=proposed&rule=${encodeURIComponent(id)}`, fx)} title={t("Fix the records this rule fails")}>
+      <FieldChip code={id} description={text} />
+    </a>
   );
 }
 
@@ -155,6 +166,12 @@ function Impact() {
       <dl className="mx-tiles">
         <StatTile label={t("Total value at risk")} value={money(total, cur)} note={t("{n} features affected, {m} blocked", { n: n0(rows.length), m: n0(blocked) })} />
       </dl>
+      <Card title={t("Where the value at risk comes from")}>
+        <Waterfall label={t("Value at risk waterfall")} total={{ label: t("Total"), display: money(total, cur) }}
+          items={Object.entries(rows.reduce<Record<string, number>>((a, r) => ({ ...a, [r.l1 ?? ""]: (a[r.l1 ?? ""] ?? 0) + (r.value_at_risk ?? 0) }), {}))
+            .filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+            .map(([l1, v]) => ({ id: l1, label: l1 ? labelText(l1) : t("Unassigned"), value: v, display: money(v, cur) }))} />
+      </Card>
       <Tbl label={t("Feature impact")} rows={rows} rowKey={(r) => `${r.l1}/${r.feature}`} cols={[
         { key: "f", label: t("Feature"), render: (r) => r.feature },
         { key: "l1", label: t("Area"), render: (r) => labelText(r.l1) },
@@ -162,7 +179,7 @@ function Impact() {
         { key: "rec", label: t("Records"), end: true, render: (r) => n0(r.record_count) },
         { key: "v", label: t("Value per record"), end: true, render: (r) => money(r.value_per_record, cur) },
         { key: "risk", label: t("Value at risk"), end: true, render: (r) => money(r.value_at_risk, cur) },
-        { key: "rules", label: t("Causing rules"), render: (r) => (r.causing_rules ?? []).map((c) => (typeof c === "string" ? c : String((c as { check_id?: unknown })?.check_id ?? ""))).filter(Boolean).map((c) => <FieldChip key={c} code={c} description={ruleText(c)} />) },
+        { key: "rules", label: t("Causing rules"), render: (r) => (r.causing_rules ?? []).map((c) => (typeof c === "string" ? c : String((c as { check_id?: unknown })?.check_id ?? ""))).filter(Boolean).map((c) => <RuleFixLink key={c} id={c} text={ruleText(c)} />) },
       ]} />
     </Gate>
   );
@@ -186,7 +203,7 @@ function Cost() {
               { key: "l1", label: t("Area"), render: (r) => r.l1 ?? t("No area recorded") },
               { key: "d", label: t("Documents"), end: true, render: (r) => n0(r.documents) },
               { key: "a", label: t("Amount"), end: true, render: (r) => money(r.amount, r.currency) },
-              { key: "c", label: t("Rules"), render: (r) => r.check_ids.map((c) => <FieldChip key={c} code={c} description={ruleText(c)} />) },
+              { key: "c", label: t("Rules"), render: (r) => r.check_ids.map((c) => <RuleFixLink key={c} id={c} text={ruleText(c)} />) },
             ]} />
           </Card>
         </div>
@@ -262,7 +279,7 @@ function Exec() {
             <ScoreTile dqs={{ ...head.data?.dqs, composite: e.composite }} />
             <StatTile label={t("Score ceiling")} value={n1(e.cap)} note={e.cap_reason ?? (e.cap == null ? t("No critical rule caps the score") : t("Critical rules hold the score at this ceiling"))} />
           </dl>
-          <Card title={t("What holds the score down")}><BarList label={t("Score waterfall")} items={e.waterfall.map((w) => ({ id: w.x, label: w.l1 ? `${w.l1}, ${w.x}` : w.x, value: Math.abs(w.y), display: n1(w.y) }))} /></Card>
+          <Card title={t("What holds the score down")}><Waterfall label={t("Score waterfall")} total={{ label: t("Points lost in total"), display: n1(e.waterfall.reduce((a, w) => a + Math.abs(w.y), 0)) }} items={e.waterfall.map((w) => ({ id: w.x, label: w.l1 && w.l1 !== w.x ? `${labelText(w.l1)}, ${w.x}` : labelText(w.x), value: Math.abs(w.y), display: `-${n1(Math.abs(w.y))}` }))} /></Card>
         </div>
       ) : null}
     </Gate>
