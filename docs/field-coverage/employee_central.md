@@ -54,9 +54,9 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | EMPEMPLOYMENT | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1005 |  |
-| EMPEMPLOYMENT | USERID | User ID | y | 31 / 31 | EC001, EC002, EC041, EC075, EC076, EC077 +25 more |  |
+| EMPEMPLOYMENT | USERID | User ID | y | 32 / 32 | EC001, EC002, EC041, EC075, EC076, EC077 +26 more |  |
 | EMPEMPLOYMENT | PERSON_ID | Person ID (external) | y | 7 / 7 | EC046, EC085, EC108, EC198, EC442, EC449 +1 more |  |
-| EMPEMPLOYMENT | START_DATE | Employment start date | y | 18 / 18 | EC005, EC025, EC059, EC078, EC079, EC085 +12 more |  |
+| EMPEMPLOYMENT | START_DATE | Employment start date | y | 19 / 19 | EC005, EC025, EC059, EC078, EC079, EC085 +13 more |  |
 | EMPEMPLOYMENT | END_DATE | Employment end date | y | 13 / 13 | EC025, EC060, EC081, EC082, EC085, EC115 +7 more |  |
 | EMPEMPLOYMENT | CREATED_DATE | Created on | y | 1 / 1 | EC604 |  |
 | EMPEMPLOYMENT | LAST_MODIFIED | Job info last modified | y | 1 / 1 | EC028 |  |
@@ -71,7 +71,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | POSITION | Position | y | 5 / 5 | EC012, EC101, EC115, EC313, EC366 |  |
 | EMPEMPLOYMENT | EMPLOYMENT_TYPE | Employment type | y | 2 / 2 | EC010, EC369 |  |
 | EMPEMPLOYMENT | EVENT_REASON | Event reason | y | 4 / 4 | EC024, EC043, EC117, EC169 |  |
-| EMPEMPLOYMENT | STATUS | Employee status | y | 98 / 98 | EC014, EC044, EC060, EC077, EC080, EC081 +92 more |  |
+| EMPEMPLOYMENT | STATUS | Employee status | y | 99 / 99 | EC014, EC044, EC060, EC077, EC080, EC081 +93 more |  |
 | EMPEMPLOYMENT | JOB_START_DATE | Effective start date of the current job record | y | 4 / 4 | EC167, EC190, EC603, EC641 |  |
 | EMPEMPLOYMENT | SEQ_NUMBER | Sequence of job records on the same start date | y | 1 / 1 | EC641 |  |
 | EMPEMPLOYMENT | EVENT | Job event (hire, transfer, termination, ...) | y | 3 / 2 | DXR1c8d6656, EC168, EC169 |  |
@@ -237,13 +237,13 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | EMPJOBHIST | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1007 |  |
-| EMPJOBHIST | USERID |  | y | 11 / 11 | EC202, EC208, EC239, EC247, EC249, EC271 +5 more |  |
-| EMPJOBHIST | START_DATE | Record effective start | y | 15 / 15 | EC202, EC203, EC206, EC207, EC247, EC250 +9 more |  |
+| EMPJOBHIST | USERID |  | y | 12 / 12 | EC1282, EC202, EC208, EC239, EC247, EC249 +6 more |  |
+| EMPJOBHIST | START_DATE | Record effective start | y | 16 / 16 | EC1281, EC202, EC203, EC206, EC207, EC247 +10 more |  |
 | EMPJOBHIST | SEQ_NUMBER | Sequence on the same start date | y | 6 / 6 | EC202, EC240, EC246, EC247, EC378, EC641 |  |
 | EMPJOBHIST | END_DATE | Record effective end | y | 27 / 27 | EC1007, EC202, EC203, EC259, EC271, EC359 +21 more |  |
 | EMPJOBHIST | EVENT |  | y | 3 / 3 | EC205, EC241, EC386 |  |
 | EMPJOBHIST | EVENT_REASON |  | y | 4 / 4 | EC205, EC258, EC411, EC438 |  |
-| EMPJOBHIST | STATUS |  | y | 50 / 49 | DXR56be2fb1, EC204, EC242, EC243, EC244, EC245 +44 more |  |
+| EMPJOBHIST | STATUS |  | y | 51 / 50 | DXR56be2fb1, EC1281, EC204, EC242, EC243, EC244 +45 more |  |
 | EMPJOBHIST | COMPANY |  | y | 4 / 4 | EC242, EC256, EC359, EC400 |  |
 | EMPJOBHIST | POSITION |  | y | 3 / 3 | EC257, EC366, EC405 |  |
 | EMPJOBHIST | MANAGER_ID |  | y | 7 / 7 | EC208, EC248, EC249, EC367, EC387, EC404 +1 more |  |

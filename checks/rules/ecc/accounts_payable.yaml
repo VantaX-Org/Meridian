@@ -5353,7 +5353,7 @@ rules:
   fix_map:
     __other__: Convert QSZNR to uppercase in FB02 where the field is changeable on the line item; otherwise reverse the document
       (FB08) and re-post it.
-  record_fix_template: 'BSAK {BSAK.BUKRS}/{BSAK.LIFNR}/{BSAK.UMSKS}/{BSAK.UMSKZ}/{BSAK.AUGDT}: QSZNR ''{BSAK.QSZNR}'' contains
+  record_fix_template: 'BSAK {BSAK.BUKRS}/{BSAK.LIFNR}/{BSAK.UMSKS}/{BSAK.UMSKZ}/{BSAK.AUGDT}: QSZNR contains
     lowercase characters.'
 - id: AP391
   field: BSAK.QSFBT
@@ -8223,7 +8223,7 @@ rules:
   fix_map:
     __other__: Convert QSZNR to uppercase in FB02 where the field is changeable on the line item; otherwise reverse the document
       (FB08) and re-post it.
-  record_fix_template: 'BSIK {BSIK.BUKRS}/{BSIK.LIFNR}/{BSIK.UMSKS}/{BSIK.UMSKZ}/{BSIK.AUGDT}: QSZNR ''{BSIK.QSZNR}'' contains
+  record_fix_template: 'BSIK {BSIK.BUKRS}/{BSIK.LIFNR}/{BSIK.UMSKS}/{BSIK.UMSKZ}/{BSIK.AUGDT}: QSZNR contains
     lowercase characters.'
 - id: AP549
   field: BSIK.QSFBT

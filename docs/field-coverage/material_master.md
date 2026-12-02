@@ -372,7 +372,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | MARC | HERKR | Region of origin of material (non-preferential origin) | y | 2 / 1 | DXRe2f833a3, MM378 |  |
 | MARC | EXPME | Unit of measure for commodity code (foreign trade) | y | 2 / 2 | MM377, MM483 |  |
 | MARC | MTVER | Export/import material group | y | 1 / 1 | MM368 |  |
-| MARC | PRCTR | Profit Center | y | 3 / 3 | MM029, MM1173, MM216 |  |
+| MARC | PRCTR | Profit Center | y | 4 / 4 | MM029, MM1173, MM1488, MM216 |  |
 | MARC | TRAME | Stock in transit | y | 1 / 1 | MM1063 |  |
 | MARC | MRPPP | PPC planning calendar | y | 1 / 1 | MM495 |  |
 | MARC | SAUFT | Ind.: Repetitive mfg allowed | y | 5 / 5 | MM403, MM404, MM496, MM502, MM731 |  |
@@ -558,8 +558,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | MBEW | BWKEY | Valuation area | y | 17 / 17 | MM035, MM036, MM1097, MM144, MM213, MM305 +11 more |  |
 | MBEW | BWTAR | Valuation type | y | 9 / 9 | MM1082, MM155, MM425, MM426, MM427, MM816 +3 more |  |
 | MBEW | LVORM | Deletion flag for all material data of a valuation type | y | 3 / 3 | MM1107, MM424, MM815 |  |
-| MBEW | LBKUM | Total Valuated Stock | y | 18 / 18 | MM043, MM1114, MM1348, MM152, MM153, MM217 +12 more |  |
-| MBEW | SALK3 | Value of Total Valuated Stock | y | 6 / 6 | MM153, MM217, MM229, MM230, MM815, MM826 |  |
+| MBEW | LBKUM | Total Valuated Stock | y | 19 / 19 | MM043, MM1114, MM1348, MM1488, MM152, MM153 +13 more |  |
+| MBEW | SALK3 | Value of Total Valuated Stock | y | 7 / 7 | MM1488, MM153, MM217, MM229, MM230, MM815 +1 more |  |
 | MBEW | VPRSV | Price control indicator | y | 16 / 16 | MM033, MM043, MM127, MM144, MM152, MM155 +10 more |  |
 | MBEW | VERPR | Moving Average Price/Periodic Unit Price | y | 7 / 7 | MM127, MM152, MM218, MM229, MM422, MM511 +1 more |  |
 | MBEW | STPRS | Standard price | y | 6 / 6 | MM043, MM217, MM218, MM422, MM511, MM825 |  |

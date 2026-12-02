@@ -9,12 +9,12 @@
   "employee_central": {
    "benchmarked": 702,
    "perfect": 702,
-   "rules": 1171
+   "rules": 1173
   },
   "material_master": {
    "benchmarked": 535,
    "perfect": 535,
-   "rules": 1267
+   "rules": 1268
   },
   "sd_customer_master": {
    "benchmarked": 512,
@@ -12637,6 +12637,13 @@
    "records": 40,
    "rule_id": "MM1487",
    "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "material_master",
+   "reason": "fail_when is not a conjunction of simple conditions",
+   "rule_id": "MM1488"
   },
   {
    "benchmarkable": true,
@@ -25748,6 +25755,20 @@
    "records": 40,
    "rule_id": "EC1280",
    "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "a field appears in more than one condition",
+   "rule_id": "EC1281"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "employee_central",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "EC1282"
   },
   {
    "benchmarkable": true,

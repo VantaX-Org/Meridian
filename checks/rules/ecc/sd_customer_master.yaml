@@ -18921,7 +18921,7 @@ rules:
     fail_when: '`KNVA.TPQUA`.notna()'
     grain: KNVA
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: KNVA.TPQUA is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes KNVA.TPQUA as 'not currently in use'. No standard SAP program reads it and there
       is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries real information it is
@@ -18937,7 +18937,7 @@ rules:
     fail_when: '`KNVA.TPGRP`.notna()'
     grain: KNVA
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: KNVA.TPGRP is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes KNVA.TPGRP as 'not currently in use'. No standard SAP program reads it and there
       is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries real information it is
@@ -18953,7 +18953,7 @@ rules:
     fail_when: (`KNVA.STZKL`.fillna(0) != 0)
     grain: KNVA
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: KNVA.STZKL is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes KNVA.STZKL as 'Not Currently in Use'. No standard SAP program reads it and there
       is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries real information it is
@@ -18969,7 +18969,7 @@ rules:
     fail_when: (`KNVA.STZZU`.fillna(0) != 0)
     grain: KNVA
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: KNVA.STZZU is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes KNVA.STZZU as 'not currently in use'. No standard SAP program reads it and there
       is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries real information it is
@@ -18985,7 +18985,7 @@ rules:
     fail_when: '`KNA1.PSOHS`.notna()'
     grain: KNA1
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: KNA1.PSOHS is filled although SAP marks the field as not in use
     why_it_matters: 'The ECC data dictionary describes KNA1.PSOHS as ''House number: is no longer used from Release 4.6B''. No standard
       SAP program reads it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it
@@ -19001,7 +19001,7 @@ rules:
     fail_when: '`KNA1.PSOST`.notna()'
     grain: KNA1
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: KNA1.PSOST is filled although SAP marks the field as not in use
     why_it_matters: 'The ECC data dictionary describes KNA1.PSOST as ''Street: No longer used from Release 4.6B''. No standard SAP program
       reads it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries real
@@ -19017,7 +19017,7 @@ rules:
     fail_when: '`KNKK.DBRAT`.notna()'
     grain: KNKK
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: KNKK.DBRAT is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes KNKK.DBRAT as 'do not use - replaced by DBRTG_CM'. No standard SAP program reads
       it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries real information
@@ -19322,7 +19322,7 @@ rules:
     fail_when: '`ADRC.HOME_CITY`.notna() & (`ADRC.HOME_CITY` == `ADRC.CITY1`)'
     grain: ADRC
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: Different city (ADRC.HOME_CITY) repeats the postal city
     why_it_matters: ADRC.HOME_CITY is only for a residence city that differs from the postal city CITY1. Repeating CITY1 prints the city
       twice on some address formats and adds noise to address validation.
@@ -19337,7 +19337,7 @@ rules:
     fail_when: '`ADRC.SORT2`.notna() & (`ADRC.SORT2` == `ADRC.SORT1`)'
     grain: ADRC
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: Search term 2 repeats search term 1
     why_it_matters: Search term 2 is a second, different search key. A copy of search term 1 adds nothing to searches and usually comes
       from a legacy load that filled both fields from one source column.
@@ -19352,7 +19352,7 @@ rules:
     fail_when: '`ADRC.PCODE1_EXT`.notna()'
     grain: ADRC
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: ADRC.PCODE1_EXT is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes ADRC.PCODE1_EXT as '(Not Supported)City Postal Code Extension, e.g. ZIP+4+2 Code'.
       No standard SAP program reads it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration;
@@ -19368,7 +19368,7 @@ rules:
     fail_when: '`ADRC.PCODE2_EXT`.notna()'
     grain: ADRC
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: ADRC.PCODE2_EXT is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes ADRC.PCODE2_EXT as '(Not Supported) PO Box Postal Code Extension'. No standard SAP
       program reads it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries
@@ -19384,7 +19384,7 @@ rules:
     fail_when: '`ADRC.PCODE3_EXT`.notna()'
     grain: ADRC
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: ADRC.PCODE3_EXT is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes ADRC.PCODE3_EXT as '(Not Supported) Major Customer Postal Code Extension'. No standard
       SAP program reads it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it
@@ -19400,7 +19400,7 @@ rules:
     fail_when: '`ADRC.POSTALAREA`.notna()'
     grain: ADRC
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: ADRC.POSTALAREA is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes ADRC.POSTALAREA as '(Not Supported) Post Delivery District'. No standard SAP program
       reads it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries real
@@ -19416,7 +19416,7 @@ rules:
     fail_when: '`ADRC.SORT_PHN`.notna()'
     grain: ADRC
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: ADRC.SORT_PHN is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes ADRC.SORT_PHN as '(Not Supported) Phonetic Search Sort Field'. No standard SAP program
       reads it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries real
@@ -19432,7 +19432,7 @@ rules:
     fail_when: '`ADRC.HOUSE_NUM3`.notna()'
     grain: ADRC
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: ADRC.HOUSE_NUM3 is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes ADRC.HOUSE_NUM3 as '(Not supported) House Number Range'. No standard SAP program
       reads it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries real
@@ -19448,7 +19448,7 @@ rules:
     fail_when: '`ADRC.ADDRESS_ID`.notna()'
     grain: ADRC
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: ADRC.ADDRESS_ID is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes ADRC.ADDRESS_ID as '(Not supported) Physical address ID'. No standard SAP program
       reads it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries real
@@ -19464,7 +19464,7 @@ rules:
     fail_when: '`ADRC.STREETABBR`.notna()'
     grain: ADRC
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: ADRC.STREETABBR is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes ADRC.STREETABBR as '(Not Supported) Abbreviation of Street Name'. No standard SAP
       program reads it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries
@@ -19480,7 +19480,7 @@ rules:
     fail_when: '`ADRC.ADDRORIGIN`.notna()'
     grain: ADRC
     severity: low
-    dimension: relevance
+    dimension: consistency
     message: ADRC.ADDRORIGIN is filled although SAP marks the field as not in use
     why_it_matters: The ECC data dictionary describes ADRC.ADDRORIGIN as '(Not Supported) Address Data Source (Key)'. No standard SAP
       program reads it and there is no S/4HANA target field, so a value here is legacy residue that is dropped on migration; if it carries

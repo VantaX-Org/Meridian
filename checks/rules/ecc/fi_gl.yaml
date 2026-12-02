@@ -6248,7 +6248,7 @@ rules:
     fix_map:
       __other__: Convert QSZNR to uppercase in FB02 where the field is changeable on the line item; otherwise reverse the document
         (FB08) and re-post it.
-    record_fix_template: 'BSEG {BSEG.BUKRS}/{BSEG.BELNR}/{BSEG.GJAHR}/{BSEG.BUZEI}: QSZNR ''{BSEG.QSZNR}'' contains lowercase
+    record_fix_template: 'BSEG {BSEG.BUKRS}/{BSEG.BELNR}/{BSEG.GJAHR}/{BSEG.BUZEI}: QSZNR contains lowercase
       characters.'
   - id: GL445
     field: BSEG.QBSHB
