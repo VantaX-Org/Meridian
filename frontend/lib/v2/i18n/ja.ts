@@ -16254,4 +16254,5 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Same field": "同じフィールド",
   "Minimum score (%)": "最小スコア (%)",
   "+{n} more": "他 {n} 件",
+  "Scored before, data out of date: pull again": "評価済みですがデータが古くなっています: もう一度取得してください",
 };

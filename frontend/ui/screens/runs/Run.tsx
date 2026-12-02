@@ -234,13 +234,13 @@ export function Run({ id }: { id: string }) {
   };
   const close = () => { setDlg(null); setText(""); };
 
-  if (run.isLoading) return <div className="mx-col"><JobHairline /><Skeleton lines={8} label={t("Loading the run")} /></div>;
+  if (run.isLoading) return <div className="mx-col"><JobHairline only={id} /><Skeleton lines={8} label={t("Loading the run")} /></div>;
   if (run.isError || !h) return <ErrorState heading={t("The run could not be loaded")} retryLabel={t("Try again")} onRetry={() => run.refetch()} />;
   const label = h.label || h.id;
 
   return (
     <div className="mx-col">
-      <JobHairline />
+      <JobHairline only={id} />
       <PageHeader crumbs={crumbs("runs", runTitle(h))} title={runTitle(h)} context={`${sourceLabel(h)}, ${when(h.run_at)}`} stepper={focus ? <Cycle id={id} module={focus} status={h.status} /> : undefined}
         actions={
           <span className="rn-row-actions">

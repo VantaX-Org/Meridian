@@ -6,11 +6,11 @@ import { formatDuration } from "@/lib/format";
 import { t } from "@/lib/v2/i18n";
 import { Button, Hairline } from "@/ui/kit";
 
-/** One thin line per run in flight, from /jobs/active/progress. Nothing renders when no run is live. */
-export function JobHairline() {
+/** One thin line per run in flight, from /jobs/active/progress. Nothing renders when no run is live. `only` keeps the line of that one run, so a run page never shows another run's progress. */
+export function JobHairline({ only }: { only?: string } = {}) {
   const fx = useFixture();
   const { runs } = useLiveRuns();
-  const live = runs.filter((r) => r.status === "queued" || r.status === "running").slice(0, 3);
+  const live = runs.filter((r) => (r.status === "queued" || r.status === "running") && (only === undefined || r.version_id === only)).slice(0, 3);
   return (
     <Hairline
       label={t("Runs in progress")}

@@ -16253,6 +16253,7 @@ export const en = {
   "Same field": "Same field",
   "Minimum score (%)": "Minimum score (%)",
   "+{n} more": "+{n} more",
+  "Scored before, data out of date: pull again": "Scored before, data out of date: pull again",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
