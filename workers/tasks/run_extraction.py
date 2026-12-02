@@ -280,6 +280,14 @@ def run_extraction(self, tenant_id, system_id, modules, include_config=True, syn
         if prior and prior.get("status") not in jobs.ACTIVE:
             # Cancelled while queued, or a late redelivery of a run that already finished: nothing to do.
             return {"version_id": str(version_id), "status": prior.get("status")}
+    if purpose is None and not history:
+        # One SuccessFactors read already pulls every entity set, so a download of some SF objects
+        # extracts and scores all of them: a subset left the other modules with no canonical tables
+        # and no score (run 484e1f41 scored employee_central only). The licence trims the list below.
+        from sap.extraction_plan import MODULES_BY_SYSTEM
+        sf = MODULES_BY_SYSTEM["successfactors"]
+        if any(m in sf for m in modules):
+            modules = list(dict.fromkeys([*sf, *modules]))
     if purpose is None:  # a process-discovery download is licence-checked by its L1 before it is queued
         from api.middleware.licence import licensed_modules_of
         held = licensed_modules_of(modules)
