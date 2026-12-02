@@ -16225,4 +16225,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "The system refused the sign-in. Update the credentials in the system settings.": "Das System hat die Anmeldung abgelehnt. Aktualisieren Sie die Anmeldedaten in den Systemeinstellungen.",
   "The SAP user has no authorisation for this data. Ask SAP Basis to extend its role.": "Der SAP-Benutzer hat keine Berechtigung für diese Daten. Bitten Sie SAP Basis, seine Rolle zu erweitern.",
   "The system did not answer in time. Try again, or pull fewer objects at once.": "Das System hat nicht rechtzeitig geantwortet. Versuchen Sie es erneut oder ziehen Sie weniger Objekte auf einmal.",
+  "Newest {shown} of {total} runs of {object}": "Neueste {shown} von {total} Läufen für {object}",
+  "On the ruler, 50 to 100": "Auf der Skala, 50 bis 100",
+  "{n} people with work, {late} items overdue, {w} approvals waiting": "{n} Personen mit Aufgaben, {late} überfällige Positionen, {w} offene Freigaben",
+  "Sign-in accounts": "Anmeldekonten",
 };

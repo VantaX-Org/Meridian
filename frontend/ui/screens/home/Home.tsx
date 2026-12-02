@@ -79,7 +79,9 @@ export function Home() {
 
   const strip = land.data?.status_strip;
   const s = land.data?.sentence;
-  const sentence = s ? t("{held} of {n} objects score under 85, and {crit} critical rules are over their limit.", { held: s.held_under_85, n: s.objects, crit: s.critical_over_tolerance }) : "";
+  // Object counts come from the portfolio rows only, so the sentence and the tiles never disagree; the critical count is the landscape's own.
+  const held = scored.filter((r) => (r.composite_score ?? 0) < 85).length;
+  const sentence = s && rows.length ? t("{held} of {n} objects score under 85, and {crit} critical rules are over their limit.", { held, n: rows.length, crit: s.critical_over_tolerance }) : "";
 
   const cellOf = (r: PortfolioRow) => cells.find((c) => c.system_id === r.system_id && c.module === r.module);
   const sysName = new Map((land.data?.systems ?? []).map((x) => [x.id, x.name]));
@@ -130,7 +132,7 @@ export function Home() {
         { label: t("Objects"), value: int(rows.length), href: href("/o") },
         { label: t("Scored"), value: scored.length ? int(scored.length) : null },
         { label: t("Ready"), value: scored.length ? int(scored.filter((r) => (r.composite_score ?? 0) >= 85).length) : null, note: t("Score 85 or more") },
-        { label: t("Held under 85"), value: s ? int(s.held_under_85) : null },
+        { label: t("Held under 85"), value: scored.length ? int(held) : null },
         { label: t("Critical rules over limit"), value: s ? int(s.critical_over_tolerance) : null },
         { label: t("Open work"), value: cells.length ? int(cells.reduce((n, c) => n + (c.open_work ?? 0), 0)) : null, href: href("/work") },
       ]} />
