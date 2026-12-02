@@ -554,6 +554,7 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     # built once: path_tables reads only which tables exist, and TableFrames replaces entries
     # in the dict it gets rather than changing a frame, so every rule can share these
     empties = {t: _empty(dictionary, t) for t in joinable}
+    own_cache: dict = {}  # tables off the join graph, shared the same way but kept apart from `empties`
     plans: dict[str, TablePlan] = {}
 
     def add(table: str, cols: set[str], module: str, purpose: str = "data") -> None:
@@ -588,7 +589,11 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
                 if dictionary.resolve(c) is None and c in _MOVED:
                     cols.append(_MOVED[c])
             # tables on the join path the engine will use for this rule
-            own = {t: _empty(dictionary, t) for t in set(tables_of(cols)) - joinable}
+            own = {}
+            for t in set(tables_of(cols)) - joinable:
+                if t not in own_cache:
+                    own_cache[t] = _empty(dictionary, t)
+                own[t] = own_cache[t]
             tf = TableFrames(empties | own, dictionary, module=module)
             path_tables = tf.path_tables(cols, grain=rule.get("grain")) or set(tables_of(cols))
             for t in path_tables:
