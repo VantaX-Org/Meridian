@@ -26,6 +26,7 @@
 .mx-root .mx-menu-who { display: grid; padding: var(--mx-s2); }
 .mx-root .mx-menuitem { display: block; inline-size: 100%; text-align: start; padding: var(--mx-s2); border: 0; border-radius: var(--mx-r-control); background: none; color: var(--mx-ink); font: inherit; cursor: pointer; }
 .mx-root .mx-menuitem:hover { background: var(--mx-surface-2); }
+.mx-root .mx-menuitem[data-danger] { color: var(--mx-stop); }
 .mx-root .mx-main { max-inline-size: var(--mx-page-max); margin-inline: auto; padding: var(--mx-s5) var(--mx-page-gutter) var(--mx-s6); }
 
 /* Header and buttons */

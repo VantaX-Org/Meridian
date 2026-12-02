@@ -10,7 +10,7 @@ import { runKeys, useSystemsExtended } from "@/lib/v2/runs-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import type { SAPSystemExtended } from "@/types/api";
-import { Button, Confirm, DataTable, EmptyState, ErrorState, PageHeader, Search, Skeleton, useAletheia, useAletheiaScope, useToast, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Confirm, DataTable, EmptyState, ErrorState, PageHeader, Search, Skeleton, useAletheia, useAletheiaScope, useToast, type Column } from "@/ui/kit";
 import Link from "next/link";
 import { Health, envLabel, errMsg, typeLabel, when } from "./shared";
 
@@ -75,7 +75,7 @@ export function Systems() {
         <span className="mx-links">
           <Button variant="ghost" disabled={busy === s.id} onClick={() => void test(s)}>{busy === s.id ? t("Testing") : t("Test connection")}</Button>
           <Button variant="ghost" href={href(`/s/${s.id}`)}>{t("Open")}</Button>
-          {manage ? <Button variant="ghost" onClick={() => setDrop(s)}>{t("Delete")}</Button> : null}
+          {manage ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, onClick: () => setDrop(s) }]} /> : null}
         </span>
       ),
     },

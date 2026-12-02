@@ -20,7 +20,7 @@ import { baselineRefusalOf, getSemanticTypes, putSemanticType, type SemanticColu
 import { getRunPrediction } from "@/lib/api/v2/step10";
 import { useObjectCycle, useRun, useRunsPage } from "@/lib/api/next/runs";
 import {
-  Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, Input, PageHeader, Select, Skeleton, StatTile, CycleStepper, Tabs, TrendArea,
+  ActionMenu, Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, Input, PageHeader, Select, Skeleton, StatTile, CycleStepper, Tabs, TrendArea,
   useAletheiaScope, useSheet, useToast, type Column, ExportMenu } from "@/ui/kit";
 import { answer } from "./answers";
 import { JobHairline } from "./JobHairline";
@@ -273,7 +273,7 @@ export function Run({ id }: { id: string }) {
                 <Button variant="secondary" onClick={() => sheet.open("extract-target", { run: id })}>{t("Extract target files")}</Button>
                 <Button variant="secondary" onClick={() => setDlg("archive")}>{t("Archive older runs")}</Button>
                 <Button variant="secondary" onClick={() => setDlg("restore")}>{t("Restore archived runs")}</Button>
-                <Button variant="ghost" onClick={() => { setText(""); setDlg("delete"); }}>{t("Delete this run")}</Button>
+                <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete this run"), danger: true, onClick: () => { setText(""); setDlg("delete"); } }]} />
               </div>
             </Card>
             <Steps id={id} status={h.status} />

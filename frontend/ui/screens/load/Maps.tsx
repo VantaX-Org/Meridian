@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { addFieldMapping, decideValueEntry, deleteFieldMapping, deleteValueEntry, saveValueMap, seedFieldMap, updateFieldMapping, type FieldMapping, type ValueEntry } from "@/lib/api/v2/migration";
-import { Button, Card, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Select, Tabs, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
+import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Select, Tabs, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
 import { AskButton, Gate, humanize, when, useBack } from "./common";
 import { invalidateLoad, useFieldMap, useLoadPlan, useValueMap } from "./hooks";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
@@ -37,6 +37,8 @@ export function Maps() {
   const decide = useMutation({ mutationFn: (x: { id: string; d: "approve" | "reject" }) => decideValueEntry(x.id, x.d), onSuccess: done(t("Decision saved")), onError: bad });
   const addV = useMutation({ mutationFn: () => saveValueMap(mod, vf, [{ source_value: vadd.source, target_value: vadd.target, note: vadd.note || undefined }]), onSuccess: () => { setVadd({ source: "", target: "", note: "" }); done(t("Value mapping proposed. A second person approves it."))(); }, onError: bad });
   const dropV = useMutation({ mutationFn: (id: string) => deleteValueEntry(id), onSuccess: done(t("Value deleted")), onError: bad });
+  const [ask, setAsk] = useState<{ kind: "field" | "value"; id: string; name: string } | null>(null);
+  const remove = () => { if (ask) (ask.kind === "field" ? drop : dropV).mutate(ask.id); setAsk(null); };
   const maps = fm.data?.mappings ?? [];
   const values = vm.data?.entries ?? [];
   const open = maps.filter((m) => !m.is_confirmed).length;
@@ -73,7 +75,7 @@ export function Maps() {
                     { key: "o", label: t("Origin"), render: (m) => humanize(m.origin ?? "") },
                     { key: "n", label: t("Note"), render: (m) => m.transform_note ?? "" },
                     { key: "c", label: t("Confirmed"), render: (m) => <Toggle label={t("Confirmed {f}", { f: m.source_field })} checked={m.is_confirmed} onChange={(on) => confirm.mutate({ id: m.id, on })} /> },
-                    { key: "x", label: "", render: (m) => <Button variant="ghost" onClick={() => drop.mutate(m.id)} aria-label={t("Delete mapping {f}", { f: m.source_field })}>{t("Delete")}</Button> },
+                    { key: "x", label: "", render: (m) => <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete mapping {f}", { f: m.source_field }), danger: true, onClick: () => setAsk({ kind: "field", id: m.id, name: m.source_field }) }]} /> },
                   ]}
                 />
               ) : <EmptyState heading={t("No mappings yet. Propose them from the dictionary.")} body={t("Use the dictionary to propose the mappings.")} />}
@@ -102,7 +104,7 @@ export function Maps() {
                       <>
                         {v.status === "proposed" ? <Button onClick={() => decide.mutate({ id: v.id, d: "approve" })}>{t("Approve")}</Button> : null}
                         {v.status === "proposed" ? <Button onClick={() => decide.mutate({ id: v.id, d: "reject" })}>{t("Reject")}</Button> : null}
-                        <Button variant="ghost" onClick={() => dropV.mutate(v.id)} aria-label={t("Delete value {v}", { v: v.source_value })}>{t("Delete")}</Button>
+                        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete value {v}", { v: v.source_value }), danger: true, onClick: () => setAsk({ kind: "value", id: v.id, name: v.source_value }) }]} />
                       </>
                     ) },
                   ]}
@@ -119,6 +121,9 @@ export function Maps() {
         </div>
       </Card>
       </div>
+      <Confirm danger open={!!ask} title={ask?.kind === "field" ? t("Delete this field mapping?") : t("Delete this value mapping?")} confirmLabel={t("Delete")} cancelLabel={t("Cancel")} onCancel={() => setAsk(null)} onConfirm={remove}>
+        {t("{name} is removed for everyone. This cannot be undone.", { name: ask?.name ?? "" })}
+      </Confirm>
     </>
   );
 }

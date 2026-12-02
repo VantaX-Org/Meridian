@@ -16233,4 +16233,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "The measured score moves from {a} to {b}, but the shown score stays at {n}.": "Der gemessene Score steigt von {a} auf {b}, der angezeigte Score bleibt aber bei {n}.",
   "The drafted fixes do not change the shown score of {n}.": "Die entworfenen Korrekturen ändern den angezeigten Score von {n} nicht.",
   "No fixes drafted": "Keine Korrekturen entworfen",
+  "Remove this file?": "Diese Datei entfernen?",
+  "Remove this schedule?": "Diesen Zeitplan entfernen?",
+  "{name} is removed for everyone. This cannot be undone.": "{name} wird für alle entfernt. Das kann nicht rückgängig gemacht werden.",
+  "Delete this field mapping?": "Diese Feldzuordnung löschen?",
+  "Delete this value mapping?": "Diese Wertzuordnung löschen?",
 };

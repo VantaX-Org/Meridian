@@ -16233,4 +16233,9 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "The measured score moves from {a} to {b}, but the shown score stays at {n}.": "測定スコアは {a} から {b} に変わりますが、表示スコアは {n} のままです。",
   "The drafted fixes do not change the shown score of {n}.": "作成済みの修正では表示スコア {n} は変わりません。",
   "No fixes drafted": "下書きの修正はありません",
+  "Remove this file?": "このファイルを削除しますか？",
+  "Remove this schedule?": "このスケジュールを削除しますか？",
+  "{name} is removed for everyone. This cannot be undone.": "{name} はすべてのユーザーから削除されます。元に戻せません。",
+  "Delete this field mapping?": "このフィールドマッピングを削除しますか？",
+  "Delete this value mapping?": "この値マッピングを削除しますか？",
 };

@@ -16232,6 +16232,11 @@ export const en = {
   "The measured score moves from {a} to {b}, but the shown score stays at {n}.": "The measured score moves from {a} to {b}, but the shown score stays at {n}.",
   "The drafted fixes do not change the shown score of {n}.": "The drafted fixes do not change the shown score of {n}.",
   "No fixes drafted": "No fixes drafted",
+  "Remove this file?": "Remove this file?",
+  "Remove this schedule?": "Remove this schedule?",
+  "{name} is removed for everyone. This cannot be undone.": "{name} is removed for everyone. This cannot be undone.",
+  "Delete this field mapping?": "Delete this field mapping?",
+  "Delete this value mapping?": "Delete this value mapping?",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
