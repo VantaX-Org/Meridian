@@ -26,7 +26,7 @@ export function Engine() {
       <dl className="mx-tiles">
         <StatTile label={t("State")} value={s?.live ? t("Connected") : s?.configured ? t("Not reachable") : t("Not set up")} />
         <StatTile label={t("Access token")} value={s?.token_set ? t("Set") : t("Missing")} />
-        <StatTile label={t("Licence")} value={s?.licence?.valid ? t("Valid") : s?.licence?.licensed === false ? t("None") : t("Not valid")} note={s?.licence?.expires ? t("Expires {d}", { d: day(s.licence.expires) }) : s?.licence?.reason ?? undefined} />
+        <StatTile label={t("Licence")} value={s?.licence?.valid ? t("Valid") : s?.licence?.licensed === false ? t("Not configured") : t("Not valid")} note={s?.licence?.expires ? t("Expires {d}", { d: day(s.licence.expires) }) : s?.licence?.reason ?? undefined} />
         <StatTile label={t("Tenant")} value={s?.tenant ?? ""} />
       </dl>
       {counters.length > 0 && (

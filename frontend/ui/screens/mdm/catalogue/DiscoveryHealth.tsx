@@ -102,7 +102,7 @@ export function HealthCard({ systemId }: { systemId: string }) {
                 { key: "f", label: t("Freshness"), render: (h) => FRESH[h.freshness]() },
                 { key: "r", label: t("Last run"), sort: (h) => h.last_run?.finished_at ?? "", render: (h) => when(h.last_run?.finished_at) },
                 { key: "d", label: t("Fitness drift"), align: "end", sort: (h) => h.fitness_drift ?? 0, render: (h) => drift(h.fitness_drift) },
-                { key: "s", label: t("Schedule"), render: (h) => h.schedule?.cron ?? t("None") },
+                { key: "s", label: t("Schedule"), render: (h) => h.schedule?.cron ?? t("No schedule") },
                 { key: "n", label: t("Next run"), render: (h) => (h.schedule?.active ? when(h.schedule.next_run_at) : t("n/a")) },
                 ...(can ? [{
                   key: "a", label: t("Actions"), render: (h: L1Health) => {

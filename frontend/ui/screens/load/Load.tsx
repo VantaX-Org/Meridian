@@ -68,7 +68,7 @@ export function Load() {
                     { key: "f", label: t("File"), render: (e) => e.filename },
                     { key: "r", label: t("Run"), render: (e) => <Link href={href(`/load/runs/${e.run_id}`)}>{e.run_id}</Link> },
                     { key: "n", label: t("Records"), align: "end", sort: (e) => e.record_count, render: (e) => e.record_count },
-                    { key: "w", label: t("Wave"), render: (e) => (e.wave_id ? <Link href={href(`/load/waves/${e.wave_id}`)}>{e.wave_name}</Link> : t("None")) },
+                    { key: "w", label: t("Wave"), render: (e) => (e.wave_id ? <Link href={href(`/load/waves/${e.wave_id}`)}>{e.wave_name}</Link> : t("No wave")) },
                     { key: "by", label: t("Handed over by"), render: (e) => e.exported_by_label ?? "" },
                     { key: "at", label: t("Date"), sort: (e) => e.exported_at ?? "", render: (e) => when(e.exported_at) },
                   ]}

@@ -24,7 +24,7 @@ import "./adminboard.css";
 function Extract({ id, what }: { id: string; what: "when" | "records" }) {
   const last = useSystemExtractions(id).data?.versions?.[0];
   if (what === "when") return <>{last ? when(last.run_at) : t("Never")}</>;
-  return <>{last ? formatInt(Object.values(last.records).reduce((a, b) => a + b, 0)) : t("None")}</>;
+  return <>{last ? formatInt(Object.values(last.records).reduce((a, b) => a + b, 0)) : t("No run yet")}</>;
 }
 
 function SystemActions({ s }: { s: SAPSystemExtended }) {
@@ -92,8 +92,8 @@ export function AdminBoard() {
             columns={[
               { key: "name", label: t("System"), width: 240, sort: (s) => s.name, render: (s) => <span className="ab-cell" data-testid="admin-system"><strong>{s.name}</strong><span className="mx-muted">{typeLabel(s.system_type)}, {envLabel(s.environment)}</span></span> },
               { key: "health", label: t("Health"), width: 130, sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} /> },
-              { key: "rel", label: t("Release"), width: 120, render: (s) => s.sap_release ?? t("Unknown") },
-              { key: "client", label: t("Client"), width: 90, render: (s) => s.client ?? t("None") },
+              { key: "rel", label: t("Release"), width: 120, render: (s) => s.sap_release ?? t("Not set") },
+              { key: "client", label: t("Client"), width: 90, render: (s) => s.client ?? t("Not set") },
               { key: "last", label: t("Last extract"), width: 150, render: (s) => <Extract id={s.id} what="when" /> },
               { key: "rec", label: t("Records"), width: 110, align: "end", render: (s) => <Extract id={s.id} what="records" /> },
               { key: "act", label: t("Actions"), width: 330, hideable: false, render: (s) => <SystemActions s={s} /> },
