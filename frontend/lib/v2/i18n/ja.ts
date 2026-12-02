@@ -16240,4 +16240,9 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Delete this value mapping?": "この値マッピングを削除しますか？",
   "Loading related objects": "関連オブジェクトを読み込み中",
   "Loading the findings": "検出結果を読み込み中",
+  "No rule applied": "適用されたルールなし",
+  "Single source": "単一ソース",
+  "Owns no objects": "所有オブジェクトなし",
+  "No closed tasks": "完了したタスクなし",
+  "No step waiting": "待機中のステップなし",
 };

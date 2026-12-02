@@ -49,6 +49,8 @@ describe("change request screens", () => {
     const badges = [...document.querySelectorAll(".mx-badge")];
     expect(badges.length).toBeGreaterThan(0);
     for (const b of badges) expect(b.getAttribute("data-tone")).toBeTruthy();
+    const body = document.body.textContent ?? "";
+    expect(body).not.toMatch(/\bn\/a\b/);
   });
 });
 

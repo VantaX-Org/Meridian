@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { t } from "@/lib/v2/i18n";
 
+/** An empty cell value: says what is missing in muted ink, never a bare n/a or None. */
+export const Blank = ({ children }: { children: ReactNode }) => <span className="mx-muted" data-blank="">{children}</span>;
+
 /** One sentence, one action, no illustration. */
 export function EmptyState({ heading, body, action }: { heading: string; body?: string; action?: ReactNode }) {
   return (

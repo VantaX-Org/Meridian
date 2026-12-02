@@ -35,7 +35,7 @@ export { KpiStrip, type KpiCell } from "./KpiStrip";
 export { ScoreRing } from "./ScoreRing";
 export { ScoreRuler, type RulerLabels, type RulerMark, type RulerTone } from "./ScoreRuler";
 export { SeverityStrip, type Severity, type SeverityTile } from "./SeverityStrip";
-export { ChartSkeleton, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, Skeleton } from "./states";
+export { Blank, ChartSkeleton, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, Skeleton } from "./states";
 export { ProposalChip, type RejectReason } from "./ProposalChip";
 export { ShortcutSheet, type Shortcut } from "./ShortcutSheet";
 export { StatTile } from "./StatTile";

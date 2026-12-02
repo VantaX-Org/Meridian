@@ -10,7 +10,7 @@ import { applyPromotion, promoteAnyway, revertPromotion, type PromotionBucket, t
 import { formatModuleName } from "@/lib/format";
 import { describeField } from "@/lib/v2/sap-fields";
 import type { StatusTone } from "@/lib/v2/status-vocab";
-import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheia, useAletheiaScope, type Column } from "@/ui/kit";
+import { Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheia, useAletheiaScope, type Column } from "@/ui/kit";
 import { compactCount, pct, sevLabel } from "./format";
 import { useAct, usePromotionModules, usePromotionPreview } from "./queries";
 
@@ -55,8 +55,8 @@ export function Promotion() {
     { key: "field", label: t("Field"), render: (r) => <FieldChip code={r.field} description={r.field_text || describeField(r.field) || ""} /> },
     { key: "severity", label: t("Severity"), render: (r) => sevLabel(r.severity) },
     { key: "bucket", label: t("Verdict"), render: (r) => <Badge tone={BUCKET_TONE[r.bucket]}>{bucketLabel(r.bucket)}</Badge> },
-    { key: "failing", label: t("Failing"), align: "end", render: (r) => `${compactCount(r.failing)} / ${compactCount(r.total)}` },
-    { key: "rate", label: t("Failure rate"), align: "end", render: (r) => pct(r.rate) },
+    { key: "failing", label: t("Failing"), align: "end", render: (r) => (r.total ? `${compactCount(r.failing)} / ${compactCount(r.total)}` : <Blank>{t("Not evaluated")}</Blank>) },
+    { key: "rate", label: t("Failure rate"), align: "end", render: (r) => (r.total ? pct(r.rate) : <Blank>{t("Not evaluated")}</Blank>) },
     { key: "reason", label: t("Why"), render: (r) => labelText(r.reason) },
   ];
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { listRequests, type ChangeRequest, type RequestView } from "@/lib/api/v2/requests";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
-import { Badge, Button, Chip, Code, DataTable } from "@/ui/kit";
+import { Badge, Blank, Button, Chip, Code, DataTable } from "@/ui/kit";
 import { statusOf } from "@/lib/v2/status-vocab";
 import { Async, Empty, Head, num, useRead, useScreenScope, when } from "../mdm/catalogue/shared";
 
@@ -46,10 +46,10 @@ export function RequestsScreen() {
               { key: "o", label: t("Object"), sort: (r) => r.object, render: (r) => objectText(r.object) },
               { key: "k", label: t("Type"), render: (r) => kindText(r.kind) },
               { key: "s", label: t("Status"), sort: (r) => r.status, render: (r) => <StatusBadge status={r.status} /> },
-              { key: "w", label: t("Waiting step"), render: (r) => r.waiting_step ?? t("n/a") },
+              { key: "w", label: t("Waiting step"), render: (r) => r.waiting_step ?? <Blank>{t("No step waiting")}</Blank> },
               { key: "d", label: t("Due"), sort: (r) => r.due_at ?? "", render: (r) => (r.overdue ? `${when(r.due_at)} (${t("overdue")})` : when(r.due_at)) },
-              { key: "r", label: t("Records"), align: "end", render: (r) => num(r.record_count) },
-              { key: "u", label: t("Requester"), render: (r) => r.requester_label ?? t("n/a") },
+              { key: "r", label: t("Records"), align: "end", render: (r) => (r.record_count ? num(r.record_count) : <Blank>{t("No records")}</Blank>) },
+              { key: "u", label: t("Requester"), render: (r) => r.requester_label ?? <Blank>{t("Not recorded")}</Blank> },
             ]} />
         ) : <Empty heading={t("No requests here")} body={t("Create a request to change or add master data.")} />}
       </Async>

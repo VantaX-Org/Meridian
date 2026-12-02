@@ -10,7 +10,7 @@ import { revertMergeEvent, setStewardOverrides, undoLastMerge } from "@/lib/api/
 import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useGoldenEvents, useGoldenExplain, useGoldenHistory, useGoldenRecord, useWritebackPreview, useWritebackRequests } from "@/lib/v2/mdm-queries";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Skeleton, TabPanel, Tabs, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Blank, Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Skeleton, TabPanel, Tabs, useAletheia, useAletheiaScope } from "@/ui/kit";
 import { codeText, day, pct, show, statusLabel, useAct, useHref } from "./shared";
 
 type Tab = "fields" | "sources" | "history" | "writeback" | "events";
@@ -126,8 +126,8 @@ export function GoldenRecord({ id }: { id: string }) {
                 columns={[
                   { key: "f", label: t("Field"), render: (x) => <FieldChip code={x.f} description={describeField(x.f) ?? undefined} /> },
                   { key: "v", label: t("Value"), render: (x) => show(x.v) },
-                  { key: "rule", label: t("Rule"), render: (x) => (x.rule ? labelText(x.rule) : t("n/a")) },
-                  { key: "w", label: t("Won from"), render: (x) => x.winner ? `${x.winner}${x.system ? ` (${x.system})` : ""}` : t("n/a") },
+                  { key: "rule", label: t("Rule"), render: (x) => (x.rule ? labelText(x.rule) : <Blank>{t("No rule applied")}</Blank>) },
+                  { key: "w", label: t("Won from"), render: (x) => x.winner ? `${x.winner}${x.system ? ` (${x.system})` : ""}` : <Blank>{t("Single source")}</Blank> },
                   { key: "l", label: t("Losing values"), align: "end", render: (x) => x.losers },
                   { key: "o", label: t("Steward override"), render: (x) => x.overridden ?? "" },
                 ]}

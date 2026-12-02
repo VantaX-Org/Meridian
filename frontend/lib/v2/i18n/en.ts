@@ -16239,6 +16239,11 @@ export const en = {
   "Delete this value mapping?": "Delete this value mapping?",
   "Loading related objects": "Loading related objects",
   "Loading the findings": "Loading the findings",
+  "No rule applied": "No rule applied",
+  "Single source": "Single source",
+  "Owns no objects": "Owns no objects",
+  "No closed tasks": "No closed tasks",
+  "No step waiting": "No step waiting",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

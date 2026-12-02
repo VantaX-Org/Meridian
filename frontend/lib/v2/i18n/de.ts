@@ -16240,4 +16240,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Delete this value mapping?": "Diese Wertzuordnung löschen?",
   "Loading related objects": "Verwandte Objekte werden geladen",
   "Loading the findings": "Befunde werden geladen",
+  "No rule applied": "Keine Regel angewendet",
+  "Single source": "Einzige Quelle",
+  "Owns no objects": "Besitzt keine Objekte",
+  "No closed tasks": "Keine abgeschlossenen Aufgaben",
+  "No step waiting": "Kein Schritt wartet",
 };
