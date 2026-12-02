@@ -647,7 +647,7 @@ async def score_delta(a: uuid.UUID, b: uuid.UUID, module: str = Query(..., min_l
             "cap_before": {**caps[0], "rules": named(caps[0]["rules"])},
             "cap_after": {**caps[1], "rules": named(caps[1]["rules"])},
             "records_before": recs[0], "records_after": recs[1],
-            "records_change": recs[1] - recs[0] if None not in recs else None,
+            "records_change": recs[1] - recs[0] if recs[0] is not None and recs[1] is not None else None,
             "movers": named(moved["movers"]), "new_rules": named(moved["new_rules"]),
             "removed_rules": named(moved["removed_rules"]),
             "contributions": [{**c, "description": names.get(c["check_id"] or "")} for c in d["contributions"]],
