@@ -3,15 +3,16 @@
 import { useState } from "react";
 import {
   getCauseClusters, getCleansing, getExec, getFindings, getImpact, getOverview, getOwners, getProvenCost, getTrends,
-  submitInsightFeedback, type AletheiaFinding, type ProvenCost,
+  submitInsightFeedback, type AletheiaFinding, type InsightOverview, type ProvenCost,
 } from "@/lib/api/v2/insights";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
 import { labelText } from "@/lib/v2/labels";
 import { statusBadge } from "@/lib/v2/status-vocab";
 import { useRuleText } from "@/lib/v2/sys-queries";
-import { Badge, BarList, Button, Card, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
+import { Badge, BarList, Button, Card, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, deltaOf, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
+import { signed } from "../object/format";
 import { InsightsBoard } from "./InsightsBoard";
 import { Gate, InsightsNav, Mod, Tbl, day, money, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
 
@@ -36,10 +37,10 @@ function Overview() {
         <div className="b8-stack">
           {o.narrative ? <p className="b8-narr">{o.narrative}</p> : null}
           <dl className="mx-tiles">
-            <StatTile label={t("Data quality score")} value={n1(o.dqs?.composite)} note={o.dqs?.delta === null || o.dqs?.delta === undefined ? t("First run") : t("{delta} since the last run", { delta: n1(o.dqs.delta) })} bar={o.dqs?.composite ?? 0} barTone="pass" />
-            <StatTile label={t("Blocking rules")} value={n0(o.blockers?.count)} note={o.blockers?.previous === null || o.blockers?.previous === undefined ? undefined : t("{n} on the last run", { n: n0(o.blockers.previous) })} />
+            <ScoreTile dqs={o.dqs} />
+            <StatTile label={t("Blocking rules")} value={n0(o.blockers?.count)} delta={blockerDelta(o.blockers)} note={o.blockers?.previous == null ? t("Critical rules that stop a load, first run") : t("{n} on the last run", { n: n0(o.blockers.previous) })} />
             <StatTile label={t("Fixable by Aletheia")} value={pc(o.auto_fixable?.pct)} note={t("{n} of {m} failing records", { n: n0(o.auto_fixable?.records), m: n0(o.auto_fixable?.failing_records) })} bar={o.auto_fixable?.pct ?? 0} barTone="data" />
-            <StatTile label={t("Value at risk")} value={money(o.value_at_risk?.worst_l1_amount, o.value_at_risk?.currency)} note={o.value_at_risk?.worst_l1 ? t("Worst area {l1}, {n} features blocked", { l1: o.value_at_risk.worst_l1, n: n0(o.value_at_risk.features_blocked) }) : undefined} />
+            <StatTile label={t("Value at risk")} value={money(o.value_at_risk?.worst_l1_amount, o.value_at_risk?.currency)} note={o.value_at_risk?.worst_l1 ? t("Worst area {l1}, {n} features blocked", { l1: o.value_at_risk.worst_l1, n: n0(o.value_at_risk.features_blocked) }) : t("No area carries value at risk")} />
           </dl>
           {o.dqs?.capped && o.dqs.cap_reason ? <p className="mx-muted">{o.dqs.cap_reason}</p> : null}
           <p className="mx-muted">{o.run_label ?? o.version_id}, {day(o.run_at)}</p>
@@ -231,8 +232,26 @@ function Owners() {
   );
 }
 
+type Dqs = InsightOverview["dqs"];
+/** The run's score with its change against the previous run as an arrowed delta. */
+function ScoreTile({ dqs }: { dqs: Partial<Dqs> | null | undefined }) {
+  const d = dqs?.delta;
+  return (
+    <StatTile label={t("Data quality score")} value={n1(dqs?.composite)}
+      delta={deltaOf(d, t("{delta} since the last run", { delta: d == null ? "" : signed(d) }))}
+      note={dqs?.previous == null ? t("First run, nothing to compare yet") : t("Previous run scored {n}", { n: n1(dqs.previous) })}
+      bar={dqs?.composite ?? 0} barTone="pass" />
+  );
+}
+function blockerDelta(b: InsightOverview["blockers"] | null | undefined) {
+  if (!b || b.previous == null || b.count == null) return null;
+  const c = b.count - b.previous;
+  return deltaOf(c, t("{delta} since the last run", { delta: signed(c) }), false);
+}
+
 function Exec() {
   const q = useQ("exec", getExec);
+  const head = useQ("overview", getOverview);
   const e = q.data;
   return (
     <Gate q={q} empty={!e || e.version_id === null} emptyHeading={t("No executive read yet")} emptyBody={t("It appears after the first measured run.")}>
@@ -240,8 +259,8 @@ function Exec() {
         <div className="b8-stack">
           {e.narrative ? <p className="b8-narr">{e.narrative}</p> : null}
           <dl className="mx-tiles">
-            <StatTile label={t("Data quality score")} value={n1(e.composite)} bar={e.composite ?? 0} barTone="pass" />
-            <StatTile label={t("Score ceiling")} value={n1(e.cap)} note={e.cap_reason ?? undefined} />
+            <ScoreTile dqs={{ ...head.data?.dqs, composite: e.composite }} />
+            <StatTile label={t("Score ceiling")} value={n1(e.cap)} note={e.cap_reason ?? (e.cap == null ? t("No critical rule caps the score") : t("Critical rules hold the score at this ceiling"))} />
           </dl>
           <Card title={t("What holds the score down")}><BarList label={t("Score waterfall")} items={e.waterfall.map((w) => ({ id: w.x, label: w.l1 ? `${w.l1}, ${w.x}` : w.x, value: Math.abs(w.y), display: n1(w.y) }))} /></Card>
         </div>

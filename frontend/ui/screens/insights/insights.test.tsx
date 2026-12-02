@@ -149,6 +149,15 @@ describe("insight feedback", () => {
   });
 });
 
+describe("score tile change since the last run", () => {
+  it("shows the arrowed delta and the previous score on the overview", async () => {
+    renderWithQuery(wrap(<InsightsScreen />));
+    const delta = await screen.findByText(/\+0\.5 since the last run/, {}, { timeout: 5000 });
+    expect(delta.closest(".mx-kpi-d")?.getAttribute("data-tone")).toBe("good");
+    expect(delta.closest(".mx-stat")?.textContent).toContain("Previous run scored 81.9");
+  });
+});
+
 describe("insight finding links", () => {
   it("open the object on a real /o/{system}/{module-slug} route", async () => {
     renderWithQuery(wrap(<InsightsScreen />));

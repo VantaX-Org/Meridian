@@ -38,7 +38,7 @@ export { SeverityStrip, type Severity, type SeverityTile } from "./SeverityStrip
 export { Blank, ChartSkeleton, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, RouteSkeleton, Skeleton } from "./states";
 export { ProposalChip, type RejectReason } from "./ProposalChip";
 export { ShortcutSheet, type Shortcut } from "./ShortcutSheet";
-export { StatTile } from "./StatTile";
+export { StatTile, deltaOf, type StatDelta } from "./StatTile";
 export { TabPanel, Tabs, type TabItem } from "./Tabs";
 export { TrendArea, type TrendPoint } from "./TrendArea";
 export { BandChart, type BandDatum } from "./BandChart";
