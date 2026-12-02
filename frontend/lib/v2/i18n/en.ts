@@ -16609,6 +16609,9 @@ export const en = {
   "of {n} open": "of {n} open",
   "of {n} pairs": "of {n} pairs",
   "of {n} values": "of {n} values",
+  "Records fixed and sent to SAP, all objects": "Records fixed and sent to SAP, all objects",
+  "No rule of this object had fixed records come back.": "No rule of this object had fixed records come back.",
+  "No glossary terms for this object yet.": "No glossary terms for this object yet.",
   "Open administration": "Open administration",
 } as const satisfies Record<string, string>;
 

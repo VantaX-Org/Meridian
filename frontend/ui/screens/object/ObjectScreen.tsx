@@ -105,7 +105,8 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
   const currency = rc?.currency ?? null;
   const checked = d.cell?.records_checked ?? rc?.records_checked ?? null;
   const failingRecords = d.failing.reduce((n, r) => n + r.affected_count, 0);
-  const critOver = d.failing.filter((r) => r.severity === "critical").length;
+  // A critical rule that fails within tolerance does not count: the receipt's breaches are the ones over it.
+  const critOver = rc ? breaches.length : d.failing.filter((r) => r.severity === "critical").length;
   const withProposal = hasProposal ? rows.filter((r) => r.proposal === "yes").length : null;
   const backRecords = back.data ? (back.data.rules ?? []).filter((x) => rows.some((r) => r.check_id === x.check_id)).reduce((n, x) => n + x.back, 0) : null;
   const sel = (col: string, v: string) => (grid.filters[col] ?? []).includes(v);

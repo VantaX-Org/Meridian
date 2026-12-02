@@ -16610,5 +16610,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "of {n} open": "von {n} offenen",
   "of {n} pairs": "von {n} Paaren",
   "of {n} values": "von {n} Werten",
+  "Records fixed and sent to SAP, all objects": "Behobene und an SAP gesendete Datensätze, alle Objekte",
+  "No rule of this object had fixed records come back.": "Bei keiner Regel dieses Objekts sind behobene Datensätze wieder fehlerhaft geworden.",
+  "No glossary terms for this object yet.": "Für dieses Objekt gibt es noch keine Glossarbegriffe.",
   "Open administration": "Verwaltung öffnen",
 };

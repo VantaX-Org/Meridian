@@ -5,6 +5,7 @@ import type { BatchRowApi, BatchWritebackCheck, RunCounts, RunRecord, SendResult
 // Local copy: a value import of ../batches would make a cycle through the fixture index.
 const OPEN_RUN: readonly WritebackRun["status"][] = ["queued", "running", "paused", "cancelling"];
 import rulesJson from "./rules.json";
+import libraryJson from "./library.json";
 import type { Decision, WorkGroup, WorkIssue, WorkRecordDetail, WorkSummary } from "@/lib/api/work";
 import type { RuleRow, WorkPage, WorkRow, WorkStatus } from "../types";
 import type { DecideResult, GroupResult, ImportResult, RecordLinks, SavedView, UndoResult, WorkFilters } from "../work";
@@ -38,6 +39,10 @@ interface RuleMeta {
   values: { value: string; label: string | null }[];
   total: number;
   features: [string, "blocked" | "degraded"][];
+  /** The object the rule checks; material master when absent. */
+  module?: string;
+  /** The records the rule checked; the material population when absent. */
+  population?: number;
 }
 
 // The units of measure the check table accepts: 38 of them, so the list in the inspector has more than it first shows.
@@ -70,6 +75,58 @@ const RULES: Record<string, RuleMeta> = Object.fromEntries(
   }),
 );
 const RULE_IDS = ruleRows.map((r) => r.check_id);
+
+/**
+ * SuccessFactors: the run of the SF system checks nine objects. Each gets its worst failing rules (up to four, by
+ * severity then records) from the rule library, with the picklist a steward chooses from where the field has one.
+ */
+export const SF_RUN_ID = "5f000000-0000-4000-8000-000000000001";
+const SF_SYSTEM_ID = "a1b2c3d4-0003-4000-8000-000000000003";
+export const SF_MODULES = ["employee_central", "compensation", "benefits", "payroll_integration", "performance_goals", "succession_planning", "recruiting_onboarding", "learning_management", "time_attendance"];
+type Pick = { label: string; values: [string, string][]; suggestion: string | null; invalid: string[] };
+const SF_PICKS: [RegExp, Pick][] = [
+  [/CURRENCY/, { label: "Currency", values: [["ZAR", "South African rand"], ["NAD", "Namibian dollar"], ["BWP", "Botswana pula"], ["MZN", "Mozambican metical"], ["USD", "US dollar"]], suggestion: "ZAR", invalid: ["", "RAND", "R"] }],
+  [/COUNTRY/, { label: "Country", values: [["ZAF", "South Africa"], ["NAM", "Namibia"], ["BWA", "Botswana"], ["MOZ", "Mozambique"]], suggestion: "ZAF", invalid: ["", "SA", "RSA"] }],
+  [/\.STATUS$/, { label: "Employment status", values: [["A", "Active"], ["I", "Inactive or on leave"], ["T", "Terminated"], ["S", "Suspended"], ["R", "Retired"]], suggestion: null, invalid: ["", "X", "ACT"] }],
+  [/EVENT_REASON/, { label: "Event reason", values: [["DATACHG", "Data change"], ["PAYRAISE", "Pay raise"], ["PROMO", "Promotion"], ["TRANSFER", "Transfer"]], suggestion: "DATACHG", invalid: [""] }],
+];
+const SEV_ORDER = ["critical", "high", "medium", "low", "info"];
+const titleOf = (field: string) => {
+  const c = (field.split(".")[1] ?? field).toLowerCase().replace(/_/g, " ");
+  return c.charAt(0).toUpperCase() + c.slice(1);
+};
+type LibRule = { check_id: string; module: string; name: string; field: string | null; severity: WorkRow["severity"]; dimension: string; failing: number; total: number };
+const SF_RULES: RuleMeta[] = SF_MODULES.flatMap((mod) =>
+  (libraryJson as unknown as { rules: LibRule[] }).rules
+    .filter((r) => r.module === mod && r.failing > 0 && r.field)
+    .sort((a, b) => SEV_ORDER.indexOf(a.severity) - SEV_ORDER.indexOf(b.severity) || b.failing - a.failing)
+    .slice(0, 4)
+    .map((r): RuleMeta => {
+      const field = r.field ?? "";
+      const pick = SF_PICKS.find(([re]) => re.test(field))?.[1];
+      const suggestion = pick?.suggestion ?? null;
+      return {
+        id: r.check_id,
+        message: r.name,
+        field,
+        fieldDescription: pick?.label ?? titleOf(field),
+        severity: r.severity,
+        dimension: r.dimension,
+        records: r.failing,
+        proposed: suggestion ? Math.round(r.failing * 0.4) : 0,
+        suggestion,
+        invalid: pick?.invalid ?? (r.dimension === "completeness" ? [""] : ["n/a"]),
+        values: (pick?.values ?? []).map(([value, label]) => ({ value, label })),
+        total: pick?.values.length ?? 0,
+        features: [],
+        module: mod,
+        population: r.total,
+      };
+    }),
+);
+for (const r of SF_RULES) RULES[r.id] = r;
+const isSf = (module: unknown) => typeof module === "string" && SF_MODULES.includes(module);
+const SF_PEOPLE = ["Thandi Mokoena", "Johan van Wyk", "Neo Seretse", "Ana Machava", "Pieter Shikongo", "Lerato Dlamini", "Kagiso Molefe", "Ines Cossa"];
 
 const SIGN_OFF: { by: string; note: [string, string] }[] = [
   { by: "T. Mokoena", note: ["Legacy material, blocked for use; the value is correct for the old plant", "Replaced by the new plant in wave 2; the risk is accepted until then"] },
@@ -243,6 +300,36 @@ function buildRows(): Row[] {
       base_status: "not_an_issue",
     });
   }
+  // SuccessFactors: eight employees to fix per object, keyed by user ID as the SF entities are.
+  SF_MODULES.forEach((mod, k) => {
+    const ids = SF_RULES.filter((r) => r.module === mod).map((r) => r.id);
+    for (let i = 0; ids.length && i < 8; i++) {
+      const m = RULES[ids[i % ids.length]];
+      const suggested = m.suggestion && i % 3 !== 2 ? m.suggestion : null;
+      out.push({
+        ...withDerived({
+          module: mod,
+          version_id: SF_RUN_ID,
+          record_key: `USERID=${10040 + k * 100 + i * 7}`,
+          name: SF_PEOPLE[(i + k) % SF_PEOPLE.length],
+          issues: 1,
+          severity: m.severity,
+          checks: [m.id],
+          proposed: suggested ? 1 : 0,
+          status: "to_fix",
+          due_at: null,
+          assigned_to: null,
+          assignee_email: null,
+          top_message: m.message,
+          top_field: m.field,
+          first_seen_at: "2026-10-14T05:10:00Z",
+          suggested_value: suggested,
+          value_at_risk: Math.round(400 * Math.pow(0.9, i)),
+        }),
+        base_status: "to_fix",
+      });
+    }
+  });
   return out;
 }
 
@@ -401,6 +488,8 @@ const add = (a: Delta, b: Delta, sign = 1): Delta => ({ to_fix: a.to_fix + sign 
 
 function matches(r: Row, p: Params): boolean {
   if (p.module && r.module !== p.module) return false;
+  // The ledger with no object asked for is material master's (its headline); SuccessFactors rows answer by object or rule.
+  if (!p.module && !p.check_id && isSf(r.module)) return false;
   if (p.check_id && !r.checks.includes(String(p.check_id))) return false;
   const sev = p.severity ? String(p.severity) : "";
   if (sev === "blocking" ? !(r.severity === "critical" || r.severity === "high") : sev && r.severity !== sev) return false;
@@ -460,7 +549,8 @@ function totalFor(p: Params, matched: number): number {
   }
   const c = state.counts();
   const status = p.status ? String(p.status) : "to_fix";
-  if (p.module && p.module !== MODULE) return 0;
+  // Other objects than material master answer from their sample rows: they have no headline beyond them.
+  if (p.module && p.module !== MODULE) return matched;
   if (status === "to_fix") return p.proposed === true || p.proposed === "true" ? c.proposed_flag : c.to_fix;
   if (status === "proposed") return c.waiting;
   if (status === "approved") return c.approved;
@@ -510,22 +600,40 @@ export function workSummary(p: Params): WorkSummary {
     overdue: z(1940),
     statuses: on ? { to_fix: c.to_fix, proposed: c.waiting, approved: c.approved, sent: c.sent, not_an_issue: c.exceptions } : {},
   };
-  const objects = on ? [obj] : [];
+  // SuccessFactors objects answer from their sample rows when one of them is asked for.
+  const sf = SF_MODULES.filter((m) => p.module === m).map((m) => {
+    const rows = state.rows.filter((r) => r.module === m).map((r) => state.now(r));
+    const n = (s: WorkStatus) => rows.filter((r) => r.status === s).length;
+    const open = n("to_fix") + n("proposed") + n("approved") + n("sent");
+    return {
+      module: m,
+      version_id: SF_RUN_ID,
+      records: rows.length,
+      open,
+      issues: open,
+      critical: rows.filter((r) => r.severity === "critical" && r.status !== "not_an_issue").length,
+      proposed: rows.filter((r) => r.status === "to_fix" && r.suggested_value).length,
+      overdue: 0,
+      statuses: { to_fix: n("to_fix"), proposed: n("proposed"), approved: n("approved"), sent: n("sent"), not_an_issue: n("not_an_issue") },
+    };
+  });
+  const objects = sf.length ? sf : on ? [obj] : [];
+  const top = objects[0] ?? obj;
   return {
     version_id: null,
     scope: null,
     mode: "current",
-    version_ids: [VERSION],
+    version_ids: [sf.length ? SF_RUN_ID : VERSION],
     unbuilt: [],
     built: true,
     objects,
-    totals: { records: obj.records, open: obj.open, issues: obj.issues, critical: obj.critical, proposed: obj.proposed, overdue: obj.overdue },
+    totals: { records: top.records, open: top.open, issues: top.issues, critical: top.critical, proposed: top.proposed, overdue: top.overdue },
     wave: p.wave || p.verdict ? { id: p.wave ? String(p.wave) : null, name: p.wave ? (FX_WAVES[String(p.wave)] ?? null) : null, verdict: p.verdict ? String(p.verdict) : null, objects: [{ system_id: "ecc-prd", module: MODULE }] } : null,
   };
 }
 
 export function workGroups(p: Params): { version_id: string | null; built: boolean; total: number; groups: WorkGroup[] } {
-  const order = [...RULE_IDS];
+  const order = [...RULE_IDS, ...SF_RULES.map((r) => r.id)];
   const groups: WorkGroup[] = order.map((id) => {
     const m = RULES[id];
     const done = state.accepted.has(id);
@@ -533,27 +641,33 @@ export function workGroups(p: Params): { version_id: string | null; built: boole
     const proposed = done ? 0 : m.proposed;
     return {
       check_id: id,
-      module: MODULE,
-      version_id: VERSION,
+      module: m.module ?? MODULE,
+      version_id: m.module ? SF_RUN_ID : VERSION,
       severity: m.severity,
       dimension: m.dimension,
       message: m.message,
       field: m.field,
       records,
-      population: 61816,
+      population: m.population ?? 61816,
       proposed,
       truncated: false,
       statuses: { to_fix: records - (done ? m.proposed : 0), ...(done ? { proposed: m.proposed } : {}) },
       open: records,
     };
   });
-  const filtered = groups.filter((g) => (!p.module || g.module === p.module) && (!p.proposed || g.proposed > 0));
+  // Without an object asked for, the groups are material master's, as the ledger's headline is.
+  const filtered = groups.filter((g) => (p.module ? g.module === p.module : g.module === MODULE) && (!p.proposed || g.proposed > 0));
   return { version_id: null, built: true, total: filtered.length, groups: filtered };
 }
 
 const FIELDS: Record<string, string> = { "MARA.MATNR": "MATNR", "MAKT.MAKTX": "MAKTX" };
 
 function valuesFor(row: Row, issues: IssueSpec[]): Record<string, string | null> {
+  if (isSf(row.module)) {
+    const sf: Record<string, string | null> = { USERID: row.record_key.split("=")[1] };
+    for (const i of issues) sf[i.rule.field] = i.current === "" ? null : i.current;
+    return sf;
+  }
   const matnr = row.record_key.split("|")[0].split("=")[1];
   const plant = row.record_key.split("|").find((p) => p.startsWith("WERKS="))?.split("=")[1] ?? "1000";
   const v: Record<string, string | null> = {
@@ -590,7 +704,8 @@ export function workRecord(module: string, key: string): WorkRecordDetail {
   const base = state.row(module, key);
   if (!base) fail(404, "This record does not fail any check in this run.");
   const row = state.now(base);
-  const extras = RULE_IDS.filter((r) => r !== row.checks[0] && hash(key + r) % 5 === 0).slice(0, 2);
+  const sameObject = isSf(module) ? SF_RULES.filter((r) => r.module === module).map((r) => r.id) : RULE_IDS;
+  const extras = sameObject.filter((r) => r !== row.checks[0] && hash(key + r) % 5 === 0).slice(0, 2);
   const specs: IssueSpec[] = [row.checks[0], ...extras].map((id, n) => ({ rule: RULES[id], current: n === 0 ? (row.current_value ?? "") : currentFor(id, key) }));
   const issues: WorkIssue[] = specs.map((s, n) => {
     const m = s.rule;
@@ -602,8 +717,8 @@ export function workRecord(module: string, key: string): WorkRecordDetail {
       rule: { id: `rule-${m.id}`, name: m.message, dimension: m.dimension, authority: "shipped", cost_at_risk: m.records * 330, cost_per_record: shareOf(row.value_at_risk ?? 0, specs.length, n) },
       failing: m.records,
       others_failing: m.records - 1,
-      population: 61816,
-      pass_rate: Math.round((1 - m.records / 61816) * 1000) / 10,
+      population: m.population ?? 61816,
+      pass_rate: Math.round((1 - m.records / (m.population ?? 61816)) * 1000) / 10,
       allowed_values: m.values.length ? m.values : null,
       check_id: m.id,
       severity: m.severity,
@@ -626,7 +741,7 @@ export function workRecord(module: string, key: string): WorkRecordDetail {
     };
   });
   return {
-    version_id: VERSION,
+    version_id: isSf(module) ? SF_RUN_ID : VERSION,
     module,
     record_key: key,
     name: row.name,
@@ -639,7 +754,7 @@ export function workRecord(module: string, key: string): WorkRecordDetail {
     other_runs: null,
     context: key.includes("WERKS=") ? [{ field: "T001W.LAND1", label: "Country key", value: "ZA" }, { field: "MARC.WERKS", label: "Plant", value: key.split("WERKS=")[1] }] : [],
     country: key.includes("WERKS=") ? "ZA" : null,
-    currency: "ZAR",
+    currency: isSf(module) ? null : "ZAR",
     can: { fix: true, sign_off: true, assign: true, comment: true },
   };
 }
@@ -672,11 +787,13 @@ export function recordLinks(module: string, key: string): RecordLinks {
   return {
     module,
     record_key: key,
-    run_id: VERSION,
+    run_id: detail.version_id ?? VERSION,
     failing_rules: detail.issues.map((i) => ({ check_id: i.check_id, name: i.message, severity: i.severity, dimension: i.dimension, field: i.field })),
     variants: { identity: ident, total: variants.length, items: variants },
     features: FEATURE_BECAUSE(ids),
-    provenance: { source_tables: [...tables].map(([table, fields]) => ({ table, fields })), run_id: VERSION, run_at: "2026-10-16T05:17:00Z", system_id: "ecc-prd", system_name: "ECC production", extracted_at: "2026-10-16T04:41:00Z", record_hash: hash(key).toString(16).padStart(8, "0").slice(0, 8) },
+    provenance: isSf(module)
+      ? { source_tables: [...tables].map(([table, fields]) => ({ table, fields })), run_id: SF_RUN_ID, run_at: "2026-10-14T05:10:00Z", system_id: SF_SYSTEM_ID, system_name: "SuccessFactors", extracted_at: "2026-10-14T04:40:00Z", record_hash: hash(key).toString(16).padStart(8, "0").slice(0, 8) }
+      : { source_tables: [...tables].map(([table, fields]) => ({ table, fields })), run_id: VERSION, run_at: "2026-10-16T05:17:00Z", system_id: "ecc-prd", system_name: "ECC production", extracted_at: "2026-10-16T04:41:00Z", record_hash: hash(key).toString(16).padStart(8, "0").slice(0, 8) },
     history: [...(state.history.get(rowKey(module, key)) ?? []), { check_id: ids[0], action: "assign", from_value: null, to_value: "A. Naidoo", note: null, user: "R. Govender", at: "2026-09-29T08:00:00Z" }],
   };
 }
@@ -734,7 +851,8 @@ function applyOne(d: Decision, before: Map<string, Override | null>, delta: Delt
   }
   state.overrides.set(k, next);
   const after = state.now(base);
-  const dd = deltaOf(cur, after);
+  // The headline counts are material master's; SuccessFactors rows answer from their own sample rows instead.
+  const dd = isSf(d.module) ? zero() : deltaOf(cur, after);
   (Object.keys(delta) as (keyof Delta)[]).forEach((c) => (delta[c] += dd[c]));
   return 1;
 }
@@ -775,10 +893,12 @@ export function acceptAllFixture(check: string): GroupResult {
       state.overrides.set(rowKey(r.module, r.record_key), { ...(state.overrides.get(rowKey(r.module, r.record_key)) ?? {}), status: "proposed", new_value: cur.suggested_value });
     }
     state.accepted.add(check);
-    delta.to_fix = -n;
-    delta.proposed_flag = -n;
-    delta.waiting = n;
-    state.delta = add(state.delta, delta);
+    if (!m.module) {
+      delta.to_fix = -n;
+      delta.proposed_flag = -n;
+      delta.waiting = n;
+      state.delta = add(state.delta, delta);
+    }
   }
   const id = `fx-action-${++state.seq}`;
   state.actions.set(id, { id, kind: "accept_all", before, delta, groupAccepted: n > 0 ? check : undefined, undone: false });
@@ -798,9 +918,11 @@ export function setValueFixture(check: string, body: { value: string }): GroupRe
     n++;
   }
   const delta = zero();
-  delta.to_fix = -n;
-  delta.waiting = n;
-  state.delta = add(state.delta, delta);
+  if (!m.module) {
+    delta.to_fix = -n;
+    delta.waiting = n;
+    state.delta = add(state.delta, delta);
+  }
   const id = `fx-action-${++state.seq}`;
   state.actions.set(id, { id, kind: "set_value", before, delta, undone: false });
   return { updated: n, draft_batch_id: "fx-batch", action_id: id };

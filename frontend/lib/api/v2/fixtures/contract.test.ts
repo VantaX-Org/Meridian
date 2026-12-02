@@ -260,11 +260,13 @@ describe("the live write-back fixtures answer in the API's shapes", () => {
 /* ---- rules: the same as the shipped library ---- */
 
 interface YamlRule { id: string; field?: string; severity: string; dimension: string; check_class: string; message: string; enabled?: boolean }
-const RULE_DIR = join(HERE, "..", "..", "..", "..", "..", "checks", "rules", "ecc");
 const YAML = new Map<string, YamlRule & { module: string }>();
-for (const f of readdirSync(RULE_DIR).filter((n) => n.endsWith(".yaml") && n !== "column_map.yaml")) {
-  const doc = load(readFileSync(join(RULE_DIR, f), "utf8"), { json: true }) as { module?: string; rules?: YamlRule[] } | null;
-  for (const r of doc?.rules ?? []) if (r && r.id) YAML.set(r.id, { ...r, module: doc?.module ?? "" });
+for (const system of ["ecc", "successfactors"]) {
+  const RULE_DIR = join(HERE, "..", "..", "..", "..", "..", "checks", "rules", system);
+  for (const f of readdirSync(RULE_DIR).filter((n) => n.endsWith(".yaml") && n !== "column_map.yaml")) {
+    const doc = load(readFileSync(join(RULE_DIR, f), "utf8"), { json: true }) as { module?: string; rules?: YamlRule[] } | null;
+    for (const r of doc?.rules ?? []) if (r && r.id) YAML.set(r.id, { ...r, module: doc?.module ?? "" });
+  }
 }
 const words = (s: string) => s.split(/\s+/).join(" ").trim();
 

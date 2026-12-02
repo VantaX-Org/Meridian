@@ -4,6 +4,8 @@
  * the system id is the fixture landscape's first system, record keys are synthetic numbers.
  */
 import type { VersionHead } from "@/lib/api/v2/runs";
+import type { LandscapeCell } from "@/lib/api/v2/types";
+import sfLandscapeJson from "@/lib/api/v2/fixtures/sf-landscape.json";
 import type { RoundTripResult } from "@/lib/api/v2/roundtrip";
 import type { TargetTemplate } from "@/lib/api/v2/migration";
 import type { Change, CompareRecord, CompareSetsPage, CompareSummary, MultiCompare, MultiRule, ObjectCycle, RuleChange, RunsPage, RunsQuery, SetsQuery } from "./runs";
@@ -29,6 +31,24 @@ const isPull = (n: number) => n % 4 === 1;
 const failed = (n: number) => n % 97 === 0;
 const score = (n: number) => Math.min(98, 52 + (n % 4) * 6 + Math.floor(n / 40));
 const START = Date.UTC(2025, 0, 6, 6, 0, 0);
+
+const SF_RUN = sfLandscapeJson as unknown as { system_id: string; run_id: string; run_at: string; cells: LandscapeCell[] };
+
+/** The one finished run of the SuccessFactors system (sf-landscape.json): its nine objects, scored as GET /landscape shows them. */
+export function fixtureSfHead(): VersionHead {
+  return {
+    id: SF_RUN.run_id,
+    run_at: SF_RUN.run_at,
+    label: null,
+    run_number: 1,
+    parent_version_id: null,
+    status: "complete",
+    dqs_summary: Object.fromEntries(SF_RUN.cells.map((c) => [c.module, { total_checks: c.rules_measured ?? 0, composite_score: c.score ?? 0, raw_score: c.raw_score, capped: c.capped }])),
+    metadata: { system_id: SF_RUN.system_id, trigger: "manual", baseline: false, archived: false, modules: SF_RUN.cells.map((c) => c.module) },
+    severity_counts: null,
+    system_name: "SuccessFactors",
+  };
+}
 
 function head(n: number): VersionHead {
   if (isSecond(n)) {
@@ -74,6 +94,10 @@ export function fixtureRunsPage(q: RunsQuery): RunsPage {
   const wantSecond = (!q.system_id || q.system_id === FIXTURE_SYSTEM_2) && (!q.module || q.module === FIXTURE_MODULE_2);
   if (wantFirst) all = all.concat(first);
   if (wantSecond) all = all.concat(second);
+  if (q.system_id === SF_RUN.system_id && (!q.module || SF_RUN.cells.some((c) => c.module === q.module)) && q.status !== "failed" && q.status !== "active") {
+    const versions = offset === 0 && limit > 0 ? [fixtureSfHead()] : [];
+    return { versions, total: 1, limit, offset, next_offset: null };
+  }
   const bad = (n: number) => (isSecond(n) ? n - SECOND === 7 : failed(n));
   const live = (n: number) => (isSecond(n) ? n - SECOND === FIXTURE_RUNS_2 : n === FIXTURE_RUNS);
   if (q.status === "failed") all = all.filter(bad);
@@ -86,6 +110,7 @@ export function fixtureRunsPage(q: RunsQuery): RunsPage {
 }
 
 export function fixtureRun(id: string): VersionHead | null {
+  if (id === SF_RUN.run_id) return fixtureSfHead();
   const n = numberOf(id);
   return (n >= 1 && n <= FIXTURE_RUNS) || (n > SECOND && n <= SECOND + FIXTURE_RUNS_2) ? head(n) : null;
 }

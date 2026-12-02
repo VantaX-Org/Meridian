@@ -5,6 +5,7 @@ import runsJson from "./runs.json";
 import rulesJson from "./rules.json";
 import lineageJson from "./lineage.json";
 import guardsJson from "./guards.json";
+import sfLandscapeJson from "./sf-landscape.json";
 import type { CommandGroup, CommandResult, Landscape, Receipt, RuleRow, RunList, StatusStrip, WorkPage } from "../types";
 import { moduleSlug, systemSlug } from "@/lib/v2/score";
 import { fixtureParam } from "../fixture";
@@ -83,6 +84,30 @@ import { guardDecision, NONE_STEP10, receiptPolicy, resetStep10Fixture, step10Re
  */
 export const landscapeFixture = landscapeJson as unknown as Landscape;
 const receipts = receiptsJson as unknown as Record<string, Receipt>;
+
+/** The SuccessFactors system's analysed run (sf-landscape.json, written by scripts/fixture-rules.py): its nine objects. */
+export const sfLandscape = sfLandscapeJson as unknown as { system_id: string; run_id: string; run_at: string; objects: Landscape["objects"]; cells: Landscape["cells"] };
+
+/** GET /landscape with the SuccessFactors run: its system analysed, its objects and cells beside ECC production's. */
+export function withSuccessFactors(l: Landscape): Landscape {
+  const sf = sfLandscape;
+  const records = sf.cells.reduce((n, c) => n + (c.records_checked ?? 0), 0);
+  const systems = l.systems.map((s) =>
+    s.id === sf.system_id ? { ...s, health_status: "auth_failed", state: "analysed" as const, last_extracted_at: sf.run_at, records, latest_run_id: sf.run_id } : s,
+  );
+  const cells = [...l.cells, ...sf.cells];
+  const counts = {
+    go: cells.filter((c) => c.verdict === "go").length,
+    at_risk: cells.filter((c) => c.verdict === "at-risk").length,
+    no_go: cells.filter((c) => c.verdict === "no-go").length,
+  };
+  const status_strip = {
+    ...l.status_strip,
+    records_checked: (l.status_strip.records_checked ?? 0) + records,
+    rules_measured: (l.status_strip.rules_measured ?? 0) + sf.cells.reduce((n, c) => n + (c.rules_measured ?? 0), 0),
+  };
+  return { ...l, systems, objects: [...l.objects, ...sf.objects], cells, counts, status_strip };
+}
 const work = workJson as unknown as WorkPage;
 const runs = runsJson as unknown as RunList;
 const baseRules = (rulesJson as unknown as { rules: RuleRow[] }).rules;
@@ -591,7 +616,7 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
     if (path === "/shell/counts") return { fix: 0, inbox: ap.unreadFixture().count } as T;
   }
   const out = ((): unknown => {
-    if (path === "/landscape") return withPolicyMarks(withContractMarks(withSystems(withOpenDelta(landscapeFixture))));
+    if (path === "/landscape") return withPolicyMarks(withContractMarks(withSystems(withOpenDelta(withSuccessFactors(landscapeFixture)))));
     if (path === "/status") return withSandbox(landscapeFixture.status_strip as StatusStrip);
     const receipt = /^\/objects\/([^/]+)\/receipt$/.exec(path);
     if (receipt) {
