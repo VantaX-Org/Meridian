@@ -10,7 +10,7 @@ import { fixed, whole } from "@/lib/v2/format";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t } from "@/lib/v2/i18n";
 import type { DiscoveryStats, L4 } from "@/types/process-model";
-import { BarList, Button, Card, Code, DataTable, Field, Input, Select, Sheet, Stepper, useToast } from "@/ui/kit";
+import { ActionMenu, BarList, Button, Card, Code, Confirm, DataTable, Field, Input, Select, Sheet, Stepper, useToast } from "@/ui/kit";
 import { errMsg } from "@/ui/screens/systems/shared";
 import { Async, Empty, num, useRead, when } from "./shared";
 
@@ -78,6 +78,7 @@ export function HealthCard({ systemId }: { systemId: string }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [sheet, setSheet] = useState<Schedule | "new" | null>(null);
+  const [drop, setDrop] = useState<Schedule | null>(null);
   const health = useRead(["pd", "health", systemId], () => getDiscoveryHealth(systemId), !!systemId);
   const sched = useRead(["pd", "sched", systemId], () => getSchedules(systemId), !!systemId);
   const cat = useRead(["pd", "cat", systemId], () => getCatalogue(systemId), !!systemId);
@@ -111,7 +112,7 @@ export function HealthCard({ systemId }: { systemId: string }) {
                       <span className="mx-links">
                         <Button variant="ghost" onClick={() => void act(() => patchSchedule(systemId, s.id, { active: !s.active }))}>{s.active ? t("Pause") : t("Resume")}</Button>
                         <Button variant="ghost" onClick={() => setSheet(s)}>{t("Change")}</Button>
-                        <Button variant="ghost" onClick={() => void act(() => deleteSchedule(systemId, s.id))}>{t("Remove")}</Button>
+                        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, onClick: () => setDrop(s) }]} />
                       </span>
                     ) : null;
                   },
@@ -120,6 +121,11 @@ export function HealthCard({ systemId }: { systemId: string }) {
           </div>
         ) : <Empty heading={t("No processes to watch")} />}
       </Async>
+      <Confirm open={drop !== null} danger title={t("Remove the discovery schedule of {l1}, {name}", { l1: drop?.l1 ?? "", name: names[drop?.l1 ?? ""] ?? "" })}
+        confirmLabel={t("Remove the schedule")} cancelLabel={t("Cancel")}
+        onConfirm={() => { const d = drop; setDrop(null); if (d) void act(() => deleteSchedule(systemId, d.id)); }} onCancel={() => setDrop(null)}>
+        {t("Discovery of this process stops running on its own. Past runs and models stay.")}
+      </Confirm>
       {sheet ? <ScheduleSheet key={typeof sheet === "string" ? sheet : sheet.id} systemId={systemId} free={free} edit={typeof sheet === "string" ? null : sheet} names={names} onClose={() => setSheet(null)} /> : null}
     </Card>
   );

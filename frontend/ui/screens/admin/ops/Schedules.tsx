@@ -5,7 +5,7 @@ import { createRunSchedule, deleteRunSchedule, patchRunSchedule, pauseRunSchedul
 import { useProfiles, useRunSchedule, useRunSchedules, useSyncRuns } from "@/lib/v2/admin-queries";
 import { useSystemsExtended } from "@/lib/v2/runs-queries";
 import { t, tx } from "@/lib/v2/i18n";
-import { Button, Card, Code, DataTable, EmptyState, ErrorState, Field, Input, Select, Sheet, Skeleton } from "@/ui/kit";
+import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, ErrorState, Field, Input, Select, Sheet, Skeleton } from "@/ui/kit";
 import { Row, Sec, useAct, when } from "./shared";
 
 export function Schedules() {
@@ -17,6 +17,7 @@ export function Schedules() {
   const [preset, setPreset] = useState<SchedulePreset>("daily");
   const [edit, setEdit] = useState("");
   const [look, setLook] = useState("");
+  const [drop, setDrop] = useState<RunSchedule | null>(null);
   const rows = q.data?.schedules ?? [];
   const systems = (sys.data as { id: string; name: string }[] | undefined) ?? [];
   return (
@@ -36,11 +37,16 @@ export function Schedules() {
                 <Row>
                   <Button variant="secondary" disabled={busy} onClick={() => run(() => (r.active ? pauseRunSchedule(r.id) : resumeRunSchedule(r.id)), r.active ? t("Schedule paused.") : t("Schedule resumed."))}>{r.active ? t("Pause") : t("Resume")}</Button>
                   <Button variant="ghost" onClick={() => setEdit(r.id)}>{t("Edit")}</Button>
-                  <Button variant="ghost" disabled={busy} onClick={() => run(() => deleteRunSchedule(r.id), t("Schedule removed."))}>{t("Remove")}</Button>
+                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop(r) }]} />
                 </Row>
               ) },
             ]} />
         )}
+        <Confirm open={drop !== null} danger title={t("Remove the schedule {name}", { name: drop?.name ?? drop?.id ?? "" })}
+          confirmLabel={t("Remove the schedule")} cancelLabel={t("Cancel")}
+          onConfirm={() => { const d = drop; setDrop(null); if (d) void run(() => deleteRunSchedule(d.id), t("Schedule removed.")); }} onCancel={() => setDrop(null)}>
+          {t("Extractions of {system} stop running on this schedule. Past runs stay.", { system: drop?.system_name ?? "" })}
+        </Confirm>
       </Card>
       <Card title={t("Add a schedule")}>
         <Row>

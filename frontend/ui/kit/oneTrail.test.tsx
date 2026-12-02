@@ -20,9 +20,13 @@ describe("one way back", () => {
     expect(container.querySelector(".mx-back")).toBeTruthy();
   });
 
-  it("the shell bar hides its trail and the top bar hides the locale, the page trail shows at every width", () => {
-    expect(css).toContain(".mx-root .mx-subbar > .mx-crumbs { display: none; }");
-    expect(css).toContain(".mx-root .mx-topbar .mx-locale { display: none; }");
+  it("the frame passes no shell trail or top-bar locale, the page trail shows at every width", () => {
+    const frame = readFileSync(join(__dirname, "../../app/(app)/Frame.tsx"), "utf8");
+    expect(frame).not.toMatch(/\blocale=\{/);
+    expect(frame).not.toMatch(/\bcrumbs=\{/);
+    expect(frame).not.toContain("mx-narrow-only");
+    expect(css).not.toContain(".mx-subbar > .mx-crumbs");
+    expect(css).not.toContain(".mx-topbar .mx-locale");
     expect(css).toMatch(/\.mx-root \.mx-page-crumbs \{ display: block;/);
     expect(css).not.toContain(".mx-narrow-only { display: none; }");
   });

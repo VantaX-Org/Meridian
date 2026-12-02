@@ -11,7 +11,7 @@ import { PermissionsProvider } from "@/lib/permissions";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { PATHS } from "@/lib/next/nav-defaults";
-import { Breadcrumbs, DemoBar, PageMetaDefaults, EnvBadge, Sheet, Standalone, useDocumentLang, type Crumb } from "@/ui/kit";
+import { DemoBar, PageMetaDefaults, EnvBadge, Sheet, Standalone, useDocumentLang } from "@/ui/kit";
 import { useRegisteredCommands } from "@/ui/kit/paletteContext";
 import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, SheetHost, ToastHost, useAletheia } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
@@ -105,8 +105,6 @@ function Shell({ children }: { children: ReactNode }) {
     { id: "act-status", label: t("Platform status"), group: t("Actions"), run: () => router.push("/status") },
   ];
   const chords: [string, string][] = [["g h", t("Home")], ["g o", t("Objects")], ["g c", t("Clean")], ["g l", t("Load")], ["g m", t("Monitor")], ["g r", t("Runs")], ["g u", t("Rules")], ["g k", t("Insights")], ["g a", t("Admin")], [hint, t("Jump to")], ["?", t("Keyboard shortcuts")]];
-  const here = [...sections, ...moreItems].map((s) => ({ s, p: new URL(s.href, "http://x").pathname })).filter(({ p }) => p !== "/" && (path === p || path.startsWith(p + "/"))).sort((a, b) => b.p.length - a.p.length)[0]?.s;
-  const crumbs: Crumb[] = path === "/" ? [{ label: t("Home") }] : [{ label: t("Home"), href: link("/") }, ...(here ? [{ label: here.label, href: system ? here.href : undefined }] : []), ...(system ? [{ label: system.name }] : [])];
   return (
     <>
     <AppShell
@@ -118,9 +116,7 @@ function Shell({ children }: { children: ReactNode }) {
       context={<SystemSwitcher />}
       environment={env ? <EnvBadge environment={system?.environment} title={env === "PROD" ? t("Production system") : env === "QA" ? t("Quality assurance system") : t("Development system")} /> : null}
       prod={env === "PROD"}
-      locale={<LocaleClock />}
-      menuExtra={<><div className="mx-phone-only"><SystemSwitcher /></div><div className="mx-narrow-only"><LocaleClock inMenu /></div></>}
-      crumbs={<Breadcrumbs items={crumbs} label={t("Breadcrumb")} collapsedLabel={t("Hidden levels")} />}
+      menuExtra={<><div className="mx-phone-only"><SystemSwitcher /></div><LocaleClock inMenu /></>}
       user={{ name: user?.name ?? user?.email ?? t("Demo user"), email: user?.email, meta: [session.label, ...(tenantName ? [tenantName] : [])] }}
       userMenuLabel={t("Account menu")}
       menu={menu}

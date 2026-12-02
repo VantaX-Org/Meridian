@@ -52,6 +52,16 @@ describe("change request screens", () => {
     const body = document.body.textContent ?? "";
     expect(body).not.toMatch(/\bn\/a\b/);
   });
+
+  it("summarises the view in tiles that each carry a note", async () => {
+    renderWithQuery(<AletheiaProvider><RequestsScreen /></AletheiaProvider>);
+    await screen.findAllByRole("row");
+    const tiles = document.querySelector("dl[aria-label='Request summary']");
+    expect(tiles).toBeTruthy();
+    const stats = [...tiles!.querySelectorAll(".mx-stat")];
+    expect(stats.map((s) => s.querySelector("dt")?.textContent)).toEqual(["Open requests", "Waiting for approval", "Overdue requests", "Records in open requests"]);
+    for (const s of stats) expect((s.querySelector("dd.mx-muted")?.textContent ?? "").split(" ").length).toBeGreaterThan(2);
+  });
 });
 
 describe("workflow definitions", () => {

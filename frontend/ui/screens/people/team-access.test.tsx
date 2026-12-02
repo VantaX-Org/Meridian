@@ -45,7 +45,12 @@ describe("Team roles sheet", () => {
     const spy = vi.spyOn(roles, "removeTeamGrant");
     renderWithQuery(<TeamAccessSheet />);
     const mat = await screen.findByRole("region", { name: /material master/i }, { timeout: 5000 });
-    fireEvent.click(within(mat).getAllByRole("button", { name: "Remove" })[0]);
+    expect(within(mat).queryByRole("button", { name: "Remove" })).toBeNull();
+    fireEvent.click(within(mat).getAllByRole("button", { name: "More actions" })[0]);
+    fireEvent.click(within(mat).getByRole("menuitem", { name: "Remove" }));
+    expect(spy).not.toHaveBeenCalled();
+    const ask = await screen.findByRole("alertdialog");
+    fireEvent.click(within(ask).getByRole("button", { name: "Remove from team" }));
     await waitFor(() => expect(spy).toHaveBeenCalledWith("tg-1"));
   });
 });

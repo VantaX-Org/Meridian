@@ -46,6 +46,18 @@ describe("ObjectScreen", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("That run has not finished.");
   });
 
+  it("leads with a sentence that names the score, the largest failing rule with its text and the next step", async () => {
+    renderWithQuery(screenWithChat());
+    await ready();
+    const lead = await screen.findByTestId("object-lead");
+    expect(lead.textContent).toMatch(/Material master scores \d/);
+    expect(lead.textContent).toMatch(/rules fail on|Every measured rule passes/);
+    expect(lead.textContent).toMatch(/Next, /);
+    const code = lead.querySelector("code.mx-code");
+    expect(code?.closest("a")?.getAttribute("href")).toMatch(/\/r\//);
+    expect(screen.getByTestId("lead-rule-name").textContent?.trim().length).toBeGreaterThan(0);
+  });
+
   it("turns an old as_of link into run", async () => {
     window.history.replaceState(null, "", "/o/ecc-production/material-master?fixture=1&as_of=b0500000-0000-4000-8000-000000000005");
     renderWithQuery(screenWithChat());

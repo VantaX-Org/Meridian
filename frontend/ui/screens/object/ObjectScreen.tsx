@@ -128,6 +128,7 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
   const runLabel = o.run ? t("Run {n}, {date}", { n: o.run.run_number ?? "", date: formatDate(o.run.run_at, "datetime") }) : null;
   const filterName = (col: string, v: string) => (col === "severity" ? sevLabel(v) : col === "dim" ? dimLabel(v) : col === "state" ? (v === "failing" ? t("Failing") : t("Passing")) : col === "cap" ? t("Holds the cap") : col === "proposal" ? t("Has a proposal") : col === "backf" ? t("Came back") : v);
   const ruleHref = (id: string) => href(`/r/${encodeURIComponent(id)}`);
+  const worst = d.failing.reduce<(typeof d.failing)[number] | null>((w, r) => (!w || r.affected_count > w.affected_count ? r : w), null);
 
   const panel = open ? (
     <RulePanel key={open.check_id} rule={open} siblings={shown.some((x) => x.check_id === open.check_id) ? shown : rows} d={d} side={!stacked} canAct={onLatest} fixHref={fixHref} ruleHref={ruleHref(open.check_id)} onOpen={grid.setOpen} onClose={() => grid.setOpen(null)} />
@@ -153,6 +154,15 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
         </>}
       />
       <ObjectTabNav o={o} system={system} module={module} active="overview" />
+
+      {d.now !== null ? (
+        <p className="mx-lead" data-testid="object-lead">
+          {t("{object} scores {score}", { object: o.label, score: fmt(d.now) })}{verdict ? t(", {verdict}.", { verdict: VERDICT_LABEL[verdict] }) : "."}{" "}
+          {d.failing.length ? t("{n} rules fail on {m} records.", { n: d.failing.length, m: compactCount(failingRecords) }) : t("Every measured rule passes.")}{" "}
+          {worst ? <>{t("The largest is")} <a className="mx-link" href={ruleHref(worst.check_id)}><code className="mx-code">{worst.check_id}</code></a> <span data-testid="lead-rule-name">{ruleName.get(worst.check_id) ?? ""}</span>{t(", with {n} records.", { n: compactCount(worst.affected_count) })}{" "}</> : null}
+          {d.failing.length ? (d.capped ? t("Next, fix the critical rules that hold the cap.") : t("Next, fix the proposed records and run again.")) : t("Next, keep it monitored after each run.")}
+        </p>
+      ) : null}
 
       <section className="mx-obj-hero" aria-label={t("Score")} data-testid="score-hero">
         <div className="mx-obj-hero-l">
