@@ -5,13 +5,16 @@ import { useRouter } from "next/navigation";
 import { listRequests, type ChangeRequest, type RequestView } from "@/lib/api/v2/requests";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
-import { Button, Chip, Code, DataTable } from "@/ui/kit";
+import { Badge, Button, Chip, Code, DataTable } from "@/ui/kit";
+import { statusOf } from "@/lib/v2/status-vocab";
 import { Async, Empty, Head, num, useRead, useScreenScope, when } from "../mdm/catalogue/shared";
 
 export const statusText = (s: string): string => ({
   draft: t("Draft"), submitted: t("Submitted"), in_approval: t("In approval"), approved: t("Approved"), rejected: t("Rejected"),
   creating: t("Being created"), created: t("Created"), failed: t("Failed"), cancelled: t("Cancelled"),
 } as Record<string, string>)[s] ?? s;
+/** A request status as a toned badge, the tone from the shared status vocabulary. */
+export const StatusBadge = ({ status }: { status: string }) => <Badge tone={statusOf(status).tone}>{statusText(status)}</Badge>;
 export const kindText = (k: string): string => (k === "create" ? t("New record") : k === "change" ? t("Change") : t("Mass change"));
 export const objectText = (o: string): string => ({ material: t("Material"), customer: t("Customer"), vendor: t("Vendor"), business_partner: t("Business partner") } as Record<string, string>)[o] ?? o;
 
@@ -42,7 +45,7 @@ export function RequestsScreen() {
               { key: "id", label: t("Request"), sort: (r) => r.id, render: (r) => <Code code={r.id} description={r.title ?? undefined} /> },
               { key: "o", label: t("Object"), sort: (r) => r.object, render: (r) => objectText(r.object) },
               { key: "k", label: t("Type"), render: (r) => kindText(r.kind) },
-              { key: "s", label: t("Status"), sort: (r) => r.status, render: (r) => statusText(r.status) },
+              { key: "s", label: t("Status"), sort: (r) => r.status, render: (r) => <StatusBadge status={r.status} /> },
               { key: "w", label: t("Waiting step"), render: (r) => r.waiting_step ?? t("n/a") },
               { key: "d", label: t("Due"), sort: (r) => r.due_at ?? "", render: (r) => (r.overdue ? `${when(r.due_at)} (${t("overdue")})` : when(r.due_at)) },
               { key: "r", label: t("Records"), align: "end", render: (r) => num(r.record_count) },

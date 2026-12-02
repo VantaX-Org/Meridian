@@ -9,12 +9,16 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { applyPromotion, promoteAnyway, revertPromotion, type PromotionBucket, type PromotionRule } from "@/lib/api/v2/rule-promotion";
 import { formatModuleName } from "@/lib/format";
 import { describeField } from "@/lib/v2/sap-fields";
-import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheia, useAletheiaScope, type Column } from "@/ui/kit";
+import type { StatusTone } from "@/lib/v2/status-vocab";
+import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheia, useAletheiaScope, type Column } from "@/ui/kit";
 import { compactCount, pct, sevLabel } from "./format";
 import { useAct, usePromotionModules, usePromotionPreview } from "./queries";
 
 const BUCKETS: PromotionBucket[] = ["promote", "review", "skip_unused", "needs_value_set"];
 const bucketLabel = (b: PromotionBucket) => (b === "promote" ? t("Ready to switch on") : b === "review" ? t("Needs a look") : b === "skip_unused" ? t("Field not used") : t("Needs a value set"));
+
+/** Each verdict in the status vocabulary: ready is go, a look or a missing value set is watch, an unused field is neutral. */
+export const BUCKET_TONE: Record<PromotionBucket, StatusTone> = { promote: "go", review: "watch", skip_unused: "neutral", needs_value_set: "watch" };
 
 /** Journey J5 step five: switch on the generated rules that earned it, with the evidence beside each. */
 export function Promotion() {
@@ -50,7 +54,7 @@ export function Promotion() {
     { key: "id", label: t("Rule"), render: (r) => <code className="mx-code">{r.id}</code> },
     { key: "field", label: t("Field"), render: (r) => <FieldChip code={r.field} description={r.field_text || describeField(r.field) || ""} /> },
     { key: "severity", label: t("Severity"), render: (r) => sevLabel(r.severity) },
-    { key: "bucket", label: t("Verdict"), render: (r) => bucketLabel(r.bucket) },
+    { key: "bucket", label: t("Verdict"), render: (r) => <Badge tone={BUCKET_TONE[r.bucket]}>{bucketLabel(r.bucket)}</Badge> },
     { key: "failing", label: t("Failing"), align: "end", render: (r) => `${compactCount(r.failing)} / ${compactCount(r.total)}` },
     { key: "rate", label: t("Failure rate"), align: "end", render: (r) => pct(r.rate) },
     { key: "reason", label: t("Why"), render: (r) => labelText(r.reason) },

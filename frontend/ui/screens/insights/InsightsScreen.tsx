@@ -8,7 +8,8 @@ import {
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
 import { labelText } from "@/lib/v2/labels";
-import { BarList, Button, Card, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, TrendArea, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
+import { statusBadge } from "@/lib/v2/status-vocab";
+import { Badge, BarList, Button, Card, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, TrendArea, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
 import { InsightsBoard } from "./InsightsBoard";
 import { Gate, InsightsNav, Mod, Tbl, day, money, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
@@ -146,7 +147,7 @@ function Impact() {
       <Tbl label={t("Feature impact")} rows={rows} rowKey={(r) => `${r.l1}/${r.feature}`} cols={[
         { key: "f", label: t("Feature"), render: (r) => r.feature },
         { key: "l1", label: t("Area"), render: (r) => labelText(r.l1) },
-        { key: "s", label: t("Status"), render: (r) => labelText(r.status) },
+        { key: "s", label: t("Status"), render: (r) => <Badge {...statusBadge(r.status)} /> },
         { key: "rec", label: t("Records"), end: true, render: (r) => n0(r.record_count) },
         { key: "v", label: t("Value per record"), end: true, render: (r) => money(r.value_per_record) },
         { key: "risk", label: t("Value at risk"), end: true, render: (r) => money(r.value_at_risk) },

@@ -19,6 +19,11 @@ describe("enterprise tokens", () => {
       for (const x of v) expect(x).toMatch(/^#[0-9A-F]{6}$/);
     }
   });
+  it("keeps low severity apart from the cobalt info and accent blue", () => {
+    const low = decl("--mx-sev-low"), cobalt = decl("--mx-cobalt");
+    expect(low.length).toBe(3);
+    low.forEach((v, i) => expect(v).not.toBe(cobalt[i]));
+  });
   it("keeps both dark blocks identical for chart values", () => {
     for (const n of [2, 3, 4, 5, 6]) {
       const [, a, b] = decl(`--mx-chart-${n}`);

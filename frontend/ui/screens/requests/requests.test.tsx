@@ -42,6 +42,14 @@ describe("change request screens", () => {
     renderWithQuery(<AletheiaProvider><RequestsScreen /></AletheiaProvider>);
     expect((await screen.findAllByRole("row")).length).toBeGreaterThan(1);
   });
+
+  it("shows each request status as a toned badge from the shared vocabulary", async () => {
+    renderWithQuery(<AletheiaProvider><RequestsScreen /></AletheiaProvider>);
+    await screen.findAllByRole("row");
+    const badges = [...document.querySelectorAll(".mx-badge")];
+    expect(badges.length).toBeGreaterThan(0);
+    for (const b of badges) expect(b.getAttribute("data-tone")).toBeTruthy();
+  });
 });
 
 describe("workflow definitions", () => {

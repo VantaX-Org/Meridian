@@ -7,7 +7,7 @@ import { AletheiaProvider } from "@/ui/kit";
 import { Rules } from "./Rules";
 import { Rule } from "./Rule";
 import { DryRun } from "./DryRun";
-import { Promotion } from "./Promotion";
+import { BUCKET_TONE, Promotion } from "./Promotion";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 
@@ -72,6 +72,10 @@ describe("rules screens", () => {
     renderWithQuery(withChat(<DryRun />));
     expect(await screen.findByRole("heading", { level: 1, name: "Try a rule change" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Go to promotion" })).toBeTruthy();
+  });
+
+  it("tones every promotion verdict through the status vocabulary", () => {
+    expect(BUCKET_TONE).toEqual({ promote: "go", review: "watch", skip_unused: "neutral", needs_value_set: "watch" });
   });
 
   it("the promotion page lists objects with generated rules", async () => {
