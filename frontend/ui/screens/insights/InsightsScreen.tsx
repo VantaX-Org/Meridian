@@ -8,7 +8,9 @@ import {
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
 import { labelText } from "@/lib/v2/labels";
-import { BarList, Button, Card, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, TrendArea, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
+import { statusBadge } from "@/lib/v2/status-vocab";
+import { useRuleText } from "@/lib/v2/sys-queries";
+import { Badge, BarList, Button, Card, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
 import { InsightsBoard } from "./InsightsBoard";
 import { Gate, InsightsNav, Mod, Tbl, day, money, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
@@ -110,6 +112,7 @@ function Trends() {
 
 function Cleansing() {
   const q = useQ("cleansing", getCleansing);
+  const ruleText = useRuleText();
   const c = q.data;
   return (
     <Gate q={q} empty={!c || c.steps.length === 0} emptyHeading={t("No cleansing pipeline yet")} emptyBody={t("It fills once failing records have proposed fixes.")}>
@@ -126,7 +129,7 @@ function Cleansing() {
           </Card>
           <Card title={t("By rule")}>
             <Tbl label={t("Cleansing by rule")} rows={c.by_rule} rowKey={(r) => r.check_id} cols={[
-              { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={t("Rule")} /> },
+              { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={ruleText(r.check_id)} /> },
               { key: "p", label: t("Proposed"), end: true, render: (r) => n0(r.proposed) },
               { key: "h", label: t("High confidence"), end: true, render: (r) => n0(r.high) },
               { key: "a", label: t("Applied"), end: true, render: (r) => n0(r.auto) },
@@ -140,17 +143,25 @@ function Cleansing() {
 
 function Impact() {
   const q = useQ("impact", getImpact);
+  const ruleText = useRuleText();
+  // The impact rows carry no currency; the overview reports the tenant's cost-model currency.
+  const cur = useQ("overview", getOverview).data?.value_at_risk?.currency ?? null;
   const rows = q.data?.rows ?? [];
+  const total = rows.reduce((a, r) => a + (r.value_at_risk ?? 0), 0);
+  const blocked = rows.filter((r) => r.status === "blocked").length;
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No business impact mapped")} emptyBody={t("Impact shows which features a failing rule blocks.")}>
+      <dl className="mx-tiles">
+        <StatTile label={t("Total value at risk")} value={money(total, cur)} note={t("{n} features affected, {m} blocked", { n: n0(rows.length), m: n0(blocked) })} />
+      </dl>
       <Tbl label={t("Feature impact")} rows={rows} rowKey={(r) => `${r.l1}/${r.feature}`} cols={[
         { key: "f", label: t("Feature"), render: (r) => r.feature },
         { key: "l1", label: t("Area"), render: (r) => labelText(r.l1) },
-        { key: "s", label: t("Status"), render: (r) => labelText(r.status) },
+        { key: "s", label: t("Status"), render: (r) => <Badge {...statusBadge(r.status)} /> },
         { key: "rec", label: t("Records"), end: true, render: (r) => n0(r.record_count) },
-        { key: "v", label: t("Value per record"), end: true, render: (r) => money(r.value_per_record) },
-        { key: "risk", label: t("Value at risk"), end: true, render: (r) => money(r.value_at_risk) },
-        { key: "rules", label: t("Causing rules"), render: (r) => (r.causing_rules ?? []).map((c) => (typeof c === "string" ? c : String((c as { check_id?: unknown })?.check_id ?? ""))).filter(Boolean).map((c) => <FieldChip key={c} code={c} description={t("Rule")} />) },
+        { key: "v", label: t("Value per record"), end: true, render: (r) => money(r.value_per_record, cur) },
+        { key: "risk", label: t("Value at risk"), end: true, render: (r) => money(r.value_at_risk, cur) },
+        { key: "rules", label: t("Causing rules"), render: (r) => (r.causing_rules ?? []).map((c) => (typeof c === "string" ? c : String((c as { check_id?: unknown })?.check_id ?? ""))).filter(Boolean).map((c) => <FieldChip key={c} code={c} description={ruleText(c)} />) },
       ]} />
     </Gate>
   );
@@ -158,6 +169,7 @@ function Impact() {
 
 function Cost() {
   const q = useQ("cost", getProvenCost);
+  const ruleText = useRuleText();
   const p = q.data;
   return (
     <Gate q={q} empty={!p || p.rows.length === 0} emptyHeading={t("No proven cost yet")} emptyBody={t("Proven cost counts only documents that cost money because of bad data.")}>
@@ -171,7 +183,7 @@ function Cost() {
               { key: "l1", label: t("Area"), render: (r) => r.l1 ?? t("n/a") },
               { key: "d", label: t("Documents"), end: true, render: (r) => n0(r.documents) },
               { key: "a", label: t("Amount"), end: true, render: (r) => money(r.amount, r.currency) },
-              { key: "c", label: t("Rules"), render: (r) => r.check_ids.map((c) => <FieldChip key={c} code={c} description={t("Rule")} />) },
+              { key: "c", label: t("Rules"), render: (r) => r.check_ids.map((c) => <FieldChip key={c} code={c} description={ruleText(c)} />) },
             ]} />
           </Card>
         </div>
@@ -242,8 +254,6 @@ export function InsightsScreen({ set = "findings" }: { set?: InsightSet }) {
   const [tab, setTab] = useState<TabId>(items[0].id);
   const label = items.find((i) => i.id === tab)?.label ?? "";
   const ov = useQ("overview", getOverview);
-  const chat = useAletheia();
-  const ask = <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>;
   useAletheiaScope({
     key: `insights/${tab}`,
     label: t("Asking about insights, {tab}", { tab: label }),
@@ -253,8 +263,8 @@ export function InsightsScreen({ set = "findings" }: { set?: InsightSet }) {
   return (
     <div className="b8-page">
       {set === "findings"
-        ? <PageHeader crumbs={crumbs("insights")} title={t("Insights")} context={t("What Aletheia found in your data and where it is getting worse.")} actions={<><InsightsNav here="insights" />{ask}</>} />
-        : <PageHeader crumbs={crumbs("insights", t("Cost and owners"))} title={t("Cost and owners")} context={t("What bad data costs, what cleaning saved and who owns the fix.")} actions={<><InsightsNav here="money" />{ask}</>} />}
+        ? <PageHeader crumbs={crumbs("insights")} title={t("Insights")} context={t("What Aletheia found in your data and where it is getting worse.")} actions={<InsightsNav here="insights" />} />
+        : <PageHeader crumbs={crumbs("insights", t("Cost and owners"))} title={t("Cost and owners")} context={t("What bad data costs, what cleaning saved and who owns the fix.")} actions={<InsightsNav here="money" />} />}
       {set === "findings" && <InsightsBoard />}
       <Tabs idBase="b8-ins" label={t("Insight views")} items={items} value={tab} onChange={(id) => setTab(id as TabId)} />
       <div id={`b8-ins-panel-${tab}`} role="tabpanel" aria-labelledby={`b8-ins-tab-${tab}`} className="b8-stack">

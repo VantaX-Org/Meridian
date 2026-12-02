@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, Badge, Sheet, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, Badge, Sheet, type Column } from "@/ui/kit";
 import { statusOf } from "@/lib/v2/status-vocab";
 import { Frame, day, useAct, useSectionChat } from "../common";
 import { useApiKeys, useRoles } from "@/lib/v2/admin-queries";
@@ -35,7 +35,7 @@ export function ApiKeys() {
       <span className="mx-links">
         {k.status === "active" && <Button variant="ghost" type="button" onClick={() => setEdit(k)}>{t("Edit")}</Button>}
         {k.status === "active" && <Button variant="ghost" type="button" onClick={() => setAsk({ key: k, kind: "revoke" })}>{t("Revoke")}</Button>}
-        <Button variant="ghost" type="button" onClick={() => setAsk({ key: k, kind: "delete" })}>{t("Delete")}</Button>
+        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, onClick: () => setAsk({ key: k, kind: "delete" }) }]} />
       </span>
     ) },
   ];

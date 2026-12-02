@@ -20,7 +20,7 @@ import { baselineRefusalOf, getSemanticTypes, putSemanticType, type SemanticColu
 import { getRunPrediction } from "@/lib/api/v2/step10";
 import { useObjectCycle, useRun, useRunsPage } from "@/lib/api/next/runs";
 import {
-  Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, Input, PageHeader, Select, Skeleton, StatTile, CycleStepper, Tabs, TrendArea,
+  ActionMenu, Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, Input, PageHeader, Select, Skeleton, StatTile, CycleStepper, Tabs, TrendArea,
   useAletheiaScope, useSheet, useToast, type Column, ExportMenu } from "@/ui/kit";
 import { answer } from "./answers";
 import { JobHairline } from "./JobHairline";
@@ -94,7 +94,7 @@ function Predict({ systemId, modules }: { systemId: string; modules: string[] })
           <dl className="mx-tiles">
             <StatTile label={t("Expected time")} value={secs(p.total.seconds)} note={t("Between {low} and {high}", { low: secs(p.total.seconds_low), high: secs(p.total.seconds_high) })} />
             <StatTile label={t("Records")} value={p.total.records == null ? t("n/a") : formatInt(p.total.records)} />
-            <StatTile label={t("Jobs ahead")} value={String(p.queue.waiting)} />
+            <StatTile label={t("Jobs ahead")} value={p.queue.waiting} />
           </dl>
           <div className="mx-links">{p.objects.map((o) => <span key={o.module}><FieldChip code={o.module} description={moduleText(o.module)} /> <span className="rn-num">{secs(o.seconds)}</span></span>)}</div>
         </>
@@ -234,13 +234,13 @@ export function Run({ id }: { id: string }) {
   };
   const close = () => { setDlg(null); setText(""); };
 
-  if (run.isLoading) return <div className="mx-col"><JobHairline /><Skeleton lines={8} label={t("Loading the run")} /></div>;
-  if (run.isError || !h) return <ErrorState heading={t("The run could not be loaded")} retryLabel={t("Try again")} onRetry={() => run.refetch()} />;
+  if (run.isLoading) return <div className="mx-col"><JobHairline only={id} /><Skeleton lines={8} label={t("Loading the run")} /></div>;
+  if (run.isError || !h) return <div className="mx-col"><PageHeader crumbs={crumbs("runs", t("Run {run}", { run: id }))} title={t("Run {run}", { run: id })} /><ErrorState heading={t("The run could not be loaded")} retryLabel={t("Try again")} onRetry={() => run.refetch()} /></div>;
   const label = h.label || h.id;
 
   return (
     <div className="mx-col">
-      <JobHairline />
+      <JobHairline only={id} />
       <PageHeader crumbs={crumbs("runs", runTitle(h))} title={runTitle(h)} context={`${sourceLabel(h)}, ${when(h.run_at)}`} stepper={focus ? <Cycle id={id} module={focus} status={h.status} /> : undefined}
         actions={
           <span className="rn-row-actions">
@@ -254,7 +254,7 @@ export function Run({ id }: { id: string }) {
         <StatTile label={t("Score")} value={scoreText(runScore(h))} />
         <StatTile label={t("Status")} value={<StatusPill s={h.status} />} />
         <StatTile label={t("Baseline")} value={h.metadata?.baseline ? t("Yes") : t("No")} />
-        <StatTile label={t("Objects")} value={String(modules.length)} />
+        <StatTile label={t("Objects")} value={modules.length} />
       </dl>
       <Modules list={modules} />
       <Tabs idBase="run-tab" label={t("Run sections")} value={tab} onChange={(v) => setTab(v as Tab)}
@@ -273,7 +273,7 @@ export function Run({ id }: { id: string }) {
                 <Button variant="secondary" onClick={() => sheet.open("extract-target", { run: id })}>{t("Extract target files")}</Button>
                 <Button variant="secondary" onClick={() => setDlg("archive")}>{t("Archive older runs")}</Button>
                 <Button variant="secondary" onClick={() => setDlg("restore")}>{t("Restore archived runs")}</Button>
-                <Button variant="ghost" onClick={() => { setText(""); setDlg("delete"); }}>{t("Delete this run")}</Button>
+                <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete this run"), danger: true, onClick: () => { setText(""); setDlg("delete"); } }]} />
               </div>
             </Card>
             <Steps id={id} status={h.status} />

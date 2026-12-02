@@ -6,7 +6,7 @@ import Link from "next/link";
 import { GOLDEN_PAGE, type GoldenRow } from "@/lib/api/v2/mdm";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useGoldenRecords } from "@/lib/v2/mdm-queries";
-import { Button, Card, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, Badge, Skeleton, useAletheia, useAletheiaScope, useSheet } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, Badge, Skeleton, useAletheiaScope, useSheet } from "@/ui/kit";
 import { DEFAULT_DOMAIN, DomainSelect, day, pct, statusLabel, useHref } from "./shared";
 
 export function Golden() {
@@ -14,7 +14,6 @@ export function Golden() {
   useInterfaceLang();
   const href = useHref();
   const sheet = useSheet();
-  const chat = useAletheia();
   const [domain, setDomain] = useState(DEFAULT_DOMAIN);
   const [page, setPage] = useState(1);
   const q = useGoldenRecords(domain, page);
@@ -37,7 +36,6 @@ export function Golden() {
     <PageHeader crumbs={crumbs("mdm",t("Golden records"))}
       title={t("Golden records")}
       context={t("{total} records", { total })}
-      actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>}
     />
   );
 

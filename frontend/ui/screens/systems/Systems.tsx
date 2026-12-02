@@ -10,7 +10,7 @@ import { runKeys, useSystemsExtended } from "@/lib/v2/runs-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import type { SAPSystemExtended } from "@/types/api";
-import { Button, Confirm, DataTable, EmptyState, ErrorState, PageHeader, Search, Skeleton, useAletheia, useAletheiaScope, useToast, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Confirm, DataTable, EmptyState, ErrorState, PageHeader, Search, Skeleton, useAletheiaScope, useToast, type Column } from "@/ui/kit";
 import Link from "next/link";
 import { Health, envLabel, errMsg, typeLabel, when } from "./shared";
 
@@ -22,7 +22,6 @@ export function Systems() {
   const q = useSystemsExtended();
   const qc = useQueryClient();
   const toast = useToast();
-  const chat = useAletheia();
   const me = useV2Session();
   const [find, setFind] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -68,14 +67,14 @@ export function Systems() {
     { key: "type", label: t("Type"), sort: (s) => s.system_type, render: (s) => typeLabel(s.system_type) },
     { key: "env", label: t("Environment"), render: (s) => envLabel(s.environment) },
     { key: "role", label: t("Role"), render: (s) => (s.role === "target" ? t("Target") : t("Source")) },
-    { key: "health", label: t("Health"), sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} /> },
+    { key: "health", label: t("Health"), sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} lastSync={s.last_sync_at ?? null} /> },
     { key: "sync", label: t("Last sync"), sort: (s) => s.last_sync_at ?? "", render: (s) => when(s.last_sync_at) },
     {
       key: "act", label: t("Actions"), render: (s) => (
         <span className="mx-links">
           <Button variant="ghost" disabled={busy === s.id} onClick={() => void test(s)}>{busy === s.id ? t("Testing") : t("Test connection")}</Button>
           <Button variant="ghost" href={href(`/s/${s.id}`)}>{t("Open")}</Button>
-          {manage ? <Button variant="ghost" onClick={() => setDrop(s)}>{t("Delete")}</Button> : null}
+          {manage ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, onClick: () => setDrop(s) }]} /> : null}
         </span>
       ),
     },
@@ -90,7 +89,6 @@ export function Systems() {
         title={t("Systems")}
         context={t("{n} connected", { n: systems.length })}
         actions={<>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
           {manage ? <Button variant="primary" href={href("/s/new")}>{t("Connect a system")}</Button> : null}
         </>}
       />

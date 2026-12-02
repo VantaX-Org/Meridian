@@ -8,7 +8,7 @@ import { createDataRequest, getDataRequest, getRequestFindings, listDataRequests
 import { getAssignable } from "@/lib/api/v2/triage";
 import { useWorkSummary } from "@/lib/v2/work-queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, Tabs, Toggle, useAletheia, useAletheiaScope, useStacked } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, Tabs, Toggle, useAletheiaScope, useStacked } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { day, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -94,7 +94,6 @@ function Create({ onDone }: { onDone: () => void }) {
 export function DataRequests() {
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const stacked = useStacked();
   const [tab, setTab] = useState("mine");
   const [pick, setPick] = useState<string | null>(null);
@@ -110,8 +109,7 @@ export function DataRequests() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("work", t("Data requests"))} title={t("Data requests")} context={t("Ask for values only a person knows")}
-        actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>} />
+      <PageHeader crumbs={crumbs("work", t("Data requests"))} title={t("Data requests")} context={t("Ask for values only a person knows")} />
       <Tabs idBase="mx-req" label={t("Request views")} value={tab} onChange={(v) => { setTab(v); setPick(null); }}
         items={[{ id: "mine", label: t("Asked of me") }, { id: "all", label: t("All requests") }, { id: "new", label: t("New request") }]} />
       <div id={`mx-req-panel-${tab}`} role="tabpanel" aria-labelledby={`mx-req-tab-${tab}`}>

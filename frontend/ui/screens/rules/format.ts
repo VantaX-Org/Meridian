@@ -1,4 +1,5 @@
 import { t } from "@/lib/v2/i18n";
+import { formatPct } from "@/lib/format";
 import { int } from "@/lib/v2/score";
 import { v2Locale } from "@/lib/v2/format";
 
@@ -10,7 +11,7 @@ export const compactCount = (n: number): string => (Math.abs(n) < 10_000 ? int(n
 export const sevLabel = (s: string | null | undefined): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : t("Info"));
 
 /** A 0 to 1 or 0 to 100 rate as a whole percent; the unit is guessed from the size. */
-export const pct = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : `${Math.round(n <= 1 ? n * 100 : n)}%`);
+export const pct = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : formatPct(n <= 1 ? n * 100 : n));
 
 /** Library rule ids read "rule-MM142"; the rest of the app uses the bare check id. */
 export const checkId = (id: string): string => id.replace(/^rule-/, "");

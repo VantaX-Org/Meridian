@@ -9,7 +9,7 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { runImpactDryRun, type ImpactResult } from "@/lib/api/v2/rule-impact";
 import { createDraft, dryRunDraftBody, generateDraft, publishDraftById } from "@/lib/api/v2/rulelib";
-import { BarList, Button, Card, Field, Input, PageHeader, Select, StatTile, Textarea, YamlView, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
+import { BarList, Button, Card, Field, Input, PageHeader, Select, StatTile, Textarea, YamlView, useAletheiaScope, useToast } from "@/ui/kit";
 import { compactCount, pct, SEVERITIES, sevLabel } from "./format";
 
 const NO_CHANGE = "keep";
@@ -19,7 +19,6 @@ export function DryRun() {
   const crumbs = useCrumbs();
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const toast = useToast();
   const qc = useQueryClient();
   const sp = useSearchParams();
@@ -74,7 +73,6 @@ export function DryRun() {
         actions={<>
           <Button variant="secondary" href={withFixture("/rules?view=drafts", fx)}>{t("Back to drafts")}</Button>
           <Button variant="secondary" href={withFixture("/rules/promotion", fx)}>{t("Go to promotion")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       <div className="mx-split">

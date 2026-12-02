@@ -20,7 +20,7 @@ import { moneyCompactText } from "@/lib/v2/labels";
 import { notFound, useRelated } from "@/lib/v2/roles-queries";
 import { describeField } from "@/lib/v2/sap-fields";
 import { DASH, f1, int, pct1 } from "@/lib/v2/score";
-import { Badge, Button, Card, DataTable, FieldChip, KpiStrip, Select, useToast } from "@/ui/kit";
+import { Badge, Button, Card, DataTable, FieldChip, KpiStrip, Select, Skeleton, useToast } from "@/ui/kit";
 import { objectPath } from "../object-tabs/TabFrame";
 
 /** "How {score} is made": the receipt behind the score, folded under the ring. */
@@ -94,6 +94,7 @@ export function MonitorStrip({ module }: { module: string }) {
   const fx = useFixture();
   const q = useQuery({ queryKey: ["object-monitor", fx, module], queryFn: () => getObjectMonitor(module), retry: (n, e) => !notFound(e) && n < 1, staleTime: 60_000 });
   const m = q.data;
+  if (q.isLoading) return <Card title={t("Monitor")}><Skeleton lines={2} label={t("Loading the monitor")} /></Card>;
   if (!m) return null;
   const f = FRESH[m.freshness];
   return (
@@ -121,6 +122,7 @@ export function RelatedObjects({ system, module }: { system: string; module: str
   const fx = useFixture();
   const q = useRelated(module);
   const rel = q.data;
+  if (q.isLoading) return <Card title={t("Related objects")}><Skeleton lines={3} label={t("Loading related objects")} /></Card>;
   if (!rel || !rel.related.length) return null;
   return (
     <Card title={t("Related objects")} sub={rel.fix_hint?.sentence}>
@@ -148,6 +150,7 @@ export function FindingsCard({ system, module, latest }: { system: string; modul
   const queryKey = ["object-findings", fx, module];
   const q = useQuery({ queryKey, queryFn: () => getFindings(module), staleTime: 60_000, retry: false });
   const rows = q.data?.findings ?? [];
+  if (q.isLoading) return <Card title={t("Aletheia found")}><Skeleton lines={3} label={t("Loading the findings")} /></Card>;
   if (!rows.length) return null;
   return (
     <Card title={t("Aletheia found")} sub={t("Ranked by score impact, from the latest run of each object")}>

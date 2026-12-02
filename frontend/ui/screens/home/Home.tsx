@@ -15,7 +15,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { DASH, int } from "@/lib/v2/score";
 import { relTime } from "@/lib/v2/format";
 import {
-  Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, MasterList, PageHeader, ScoreRuler, Skeleton, useAletheia, useAletheiaScope, useStacked, useToast,
+  Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, MasterList, PageHeader, ScoreRuler, Skeleton, useAletheiaScope, useStacked, useToast,
   type RulerMark, type Severity,
 } from "@/ui/kit";
 import { actionLabel, objectPath, stepLabel } from "./links";
@@ -34,7 +34,6 @@ export function Home() {
   const router = useRouter();
   const qc = useQueryClient();
   const toast = useToast();
-  const chat = useAletheia();
   const stacked = useStacked();
   const me = useCurrentUser();
   const land = useLandscape(null);
@@ -199,8 +198,6 @@ export function Home() {
           ) : <EmptyState heading={t("No system connected")} body={t("Connect a system to start.")} />}
         </Card>
       </div>
-
-      <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
       <Confirm open={ask} title={t("Pull every object?")} confirmLabel={t("Pull {n} objects", { n: rows.length })} cancelLabel={t("Cancel")} onConfirm={() => void pullAll()} onCancel={() => setAsk(false)}>
         <p>{t("Every object is read again from its system. This can take a while and is not stopped half way.")}</p>
       </Confirm>

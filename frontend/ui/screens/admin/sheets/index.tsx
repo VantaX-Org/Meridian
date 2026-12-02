@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { formatInt } from "@/lib/format";
 import { useLicence, useUpdateStatus } from "@/lib/v2/admin-queries";
 import { loadHelp, videoUrl } from "@/lib/v2/help";
 import { t } from "@/lib/v2/i18n";
@@ -18,7 +19,7 @@ function LicenceSheet() {
       <dl className="mx-tiles">
         <StatTile label={t("Status")} value={l.status} note={l.company_name} />
         <StatTile label={t("Tier")} value={l.tier ?? ""} />
-        <StatTile label={t("Seats")} value={`${l.seats_used ?? 0} / ${l.seats ?? "-"}`} />
+        <StatTile label={t("Seats")} value={`${formatInt(l.seats_used ?? 0)} / ${formatInt(l.seats)}`} />
         <StatTile label={t("Expires")} value={day(l.expiry_date)} note={l.days_remaining !== undefined ? t("{n} days left", { n: l.days_remaining }) : undefined} />
       </dl>
       <Card title={t("Licensed modules")}>

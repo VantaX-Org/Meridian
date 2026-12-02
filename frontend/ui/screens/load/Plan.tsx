@@ -4,7 +4,7 @@ import { useState } from "react";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import type { LoadObject } from "@/lib/api/v2/load-plan";
 import { Card, DataTable, DetailPanel, EmptyState, FieldChip, PageHeader, Sheet, StatTile, useAletheiaScope, useStacked } from "@/ui/kit";
-import { AskButton, Gate, Verdict, humanize, useBack } from "./common";
+import { Gate, Verdict, humanize, useBack } from "./common";
 import { useLoadPlan } from "./hooks";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
 
@@ -71,13 +71,13 @@ export function Plan() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("load", t("Load order"))} stepper={<Flow label={t("Load journey")} at={1} steps={LOAD_STEPS()} />} back={back} title={t("Load order")} context={t("Load an object only after the objects its fields point at.")} actions={<AskButton />} />
+      <PageHeader crumbs={crumbs("load", t("Load order"))} stepper={<Flow label={t("Load journey")} at={1} steps={LOAD_STEPS()} />} back={back} title={t("Load order")} context={t("Load an object only after the objects its fields point at.")} />
       <div className="mx-col">
       <dl className="mx-tiles">
-        <StatTile label={t("Objects")} value={String(objects.length)} />
-        <StatTile label={t("Steps")} value={String(plan?.steps ?? 0)} />
-        <StatTile label={t("Dependencies")} value={String(edges.length)} />
-        <StatTile label={t("Unknown objects")} value={String(plan?.unknown.length ?? 0)} />
+        <StatTile label={t("Objects")} value={objects.length} />
+        <StatTile label={t("Steps")} value={plan?.steps ?? 0} />
+        <StatTile label={t("Dependencies")} value={edges.length} />
+        <StatTile label={t("Unknown objects")} value={plan?.unknown.length ?? 0} />
       </dl>
       <div className="mx-split">
         <div className="mx-col">

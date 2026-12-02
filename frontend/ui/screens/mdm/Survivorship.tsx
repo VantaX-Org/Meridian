@@ -10,7 +10,7 @@ import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useSurvivorship } from "@/lib/v2/mdm-queries";
 import { moveBy, needsSources, RULE_TYPES, toInput, typeLabel, validateRules, type DraftRule } from "@/lib/v2/survivorship";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Badge, Skeleton, StatTile, TabPanel, Tabs, Toggle, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Badge, Skeleton, StatTile, TabPanel, Tabs, Toggle, useAletheiaScope } from "@/ui/kit";
 import { SurvivorshipSave } from "./SurvivorshipSave";
 import { DEFAULT_DOMAIN, DomainSelect, pct, useAct, useHref } from "./shared";
 
@@ -28,7 +28,6 @@ export function Survivorship() {
   useInterfaceLang();
   const href = useHref();
   const fx = useFixture();
-  const chat = useAletheia();
   const { act, busy } = useAct();
   const [domain, setDomain] = useState(DEFAULT_DOMAIN);
   const [tab, setTab] = useState<Tab>("rules");
@@ -83,10 +82,7 @@ export function Survivorship() {
       <PageHeader crumbs={crumbs("mdm",t("Survivorship"))} stepper={<Flow label={t("Master data journey")} at={2} steps={MDM_STEPS()} />}
         title={t("Survivorship")}
         context={t("{n} rules", { n: list.length })}
-        actions={<>
-          <Button variant="ghost" href={href("/mdm/golden")}>{t("Golden records")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
-        </>}
+        actions={<Button variant="ghost" href={href("/mdm/golden")}>{t("Golden records")}</Button>}
       />
       <div className="mx-col">
         <DomainSelect value={domain} onChange={setDomain} />
@@ -142,9 +138,9 @@ export function Survivorship() {
         {tab === "decisions" && (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Waiting for a steward")} value={String(picks.data?.counts.proposed ?? 0)} />
-              <StatTile label={t("Approved")} value={String(picks.data?.counts.approved ?? 0)} />
-              <StatTile label={t("Rejected")} value={String(picks.data?.counts.rejected ?? 0)} />
+              <StatTile label={t("Waiting for a steward")} value={picks.data?.counts.proposed ?? 0} />
+              <StatTile label={t("Approved")} value={picks.data?.counts.approved ?? 0} />
+              <StatTile label={t("Rejected")} value={picks.data?.counts.rejected ?? 0} />
               <StatTile label={t("Acceptance rate")} value={acc.data?.acceptance_rate == null ? t("n/a") : pct(acc.data.acceptance_rate)} />
             </dl>
             <Card title={t("Approval setting")} sub={t("When on, a proved Aletheia pick waits for a steward before it is applied.")}>

@@ -22,6 +22,12 @@ describe("ActionMenu", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
   });
+  it("marks a destructive item as danger", () => {
+    render(<ActionMenu label="More" items={[{ id: "d", label: "Delete", onClick: () => {}, danger: true }, { id: "k", label: "Keep", onClick: () => {} }]} />);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("menuitem", { name: "Delete" }).hasAttribute("data-danger")).toBe(true);
+    expect(screen.getByRole("menuitem", { name: "Keep" }).hasAttribute("data-danger")).toBe(false);
+  });
 });
 
 describe("PageHeader back link", () => {

@@ -10,7 +10,7 @@ import {
   type TargetTemplate, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { Button, Card, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, StatTile, useAletheiaScope, useToast, ExportMenu, ImportDialog } from "@/ui/kit";
-import { AskButton, Gate, humanize, when, useBack } from "./common";
+import { Gate, humanize, when, useBack } from "./common";
 import { invalidateLoad, useLoadPlan, useTemplateList } from "./hooks";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
 
@@ -60,7 +60,6 @@ export function Templates() {
             accept=".xlsx,.xlsm,.csv" fileLabel={t("Choose a template file")} hint={t("Drop the target workbook.")} target={t("PROD")}
             apply={async (f) => { await uploadTemplate(mod, f, f.name.replace(/\.[^.]+$/, "")); invalidateLoad(qc); return t("Template kept"); }} />
           <ExportMenu label={t("Download a blank template")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => downloadBlankTemplate(mod)} />
-          <AskButton />
         </>}
       />
       <div className="mx-col">
@@ -80,7 +79,7 @@ export function Templates() {
                 { key: "n", label: t("Template"), sort: (r) => r.name, render: (r) => r.name },
                 { key: "v", label: t("Version"), align: "end", sort: (r) => r.version, render: (r) => r.version },
                 { key: "f", label: t("File"), render: (r) => r.filename },
-                { key: "c", label: t("Columns matched"), align: "end", sort: (r) => r.coverage?.matched ?? -1, render: (r) => (r.coverage ? `${r.coverage.matched} / ${r.coverage.columns}` : "") },
+                { key: "c", label: t("Columns matched"), align: "end", sort: (r) => r.coverage?.matched ?? -1, render: (r) => (r.coverage ? `${formatInt(r.coverage.matched)} / ${formatInt(r.coverage.columns)}` : "") },
                 { key: "l", label: t("Last filled"), sort: (r) => r.last_fill_at ?? "", render: (r) => when(r.last_fill_at) },
               ]}
             />
@@ -118,7 +117,7 @@ export function Templates() {
           <dl className="mx-tiles">
             <StatTile label={t("Rows")} value={formatInt(report.summary.rows)} note={`${t("Ready")}: ${formatInt(report.summary.ready)}`} />
             <StatTile label={t("Held")} value={formatInt(report.summary.held)} note={`${t("Columns matched")}: ${report.summary.matched_columns} / ${report.summary.columns}`} />
-            <StatTile label={t("Mandatory columns unmapped")} value={String(report.summary.mandatory_unmapped)} />
+            <StatTile label={t("Mandatory columns unmapped")} value={report.summary.mandatory_unmapped} />
           </dl>
           <DataTable
             label={t("Held rows")}

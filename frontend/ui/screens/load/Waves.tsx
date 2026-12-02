@@ -6,8 +6,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { createWave, type MigrationWave } from "@/lib/api/v2/reports";
 import { sortWaves } from "@/lib/v2/waves";
-import { Button, Card, Chip, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Select, Sheet, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
-import { AskButton, Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
+import { Button, Card, Chip, StatTile, DataTable, EmptyState, Field, FieldChips, Input, PageHeader, Select, Sheet, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
+import { Gate, humanize, pct, useHref, Verdict, verdictLabel, when, useBack } from "./common";
 import { invalidateLoad, usePairs, useLoadPlan, useWaves } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
 
@@ -34,6 +34,8 @@ export function Waves() {
     onSuccess: () => { setOpen(false); toast(t("Wave created"), "good"); invalidateLoad(qc); },
     onError: () => toast(t("The wave could not be created"), "bad"),
   });
+  const byVerdict = (label: string) => waves.filter((w) => verdictLabel(w.last_verdict) === label).length;
+  const next = waves.find((w) => !w.signed_off_at && w.target_date);
   const ok = f.name.trim() && f.modules.length > 0 && Number(f.min) >= 0 && Number(f.min) <= 100;
 
   useAletheiaScope({
@@ -49,7 +51,16 @@ export function Waves() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("load", t("Migration waves"))} back={back} title={t("Migration waves")} context={t("Group objects into waves and track each wave to sign-off.")} actions={<><Button variant="primary" onClick={() => setOpen(true)}>{t("New wave")}</Button><AskButton /></>} />
+      <PageHeader crumbs={crumbs("load", t("Migration waves"))} back={back} title={t("Migration waves")} context={t("Group objects into waves and track each wave to sign-off.")} actions={<Button variant="primary" onClick={() => setOpen(true)}>{t("New wave")}</Button>} />
+      {waves.length ? (
+        <dl className="mx-tiles">
+          <StatTile label={t("Waves")} value={waves.length} note={t("{n} signed off", { n: waves.filter((w) => w.signed_off_at).length })} />
+          <StatTile label={t("Go")} value={byVerdict(t("Go"))} />
+          <StatTile label={t("At risk")} value={byVerdict(t("At risk"))} />
+          <StatTile label={t("No-go")} value={byVerdict(t("No-go"))} />
+          <StatTile label={t("Next target date")} value={next?.target_date ? when(next.target_date) : t("Not set")} note={next?.name} />
+        </dl>
+      ) : null}
       <Card title={t("Waves")} sub={t("{n} waves", { n: waves.length })}>
         <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the waves")}>
           {waves.length ? (
@@ -65,7 +76,7 @@ export function Waves() {
                 { key: "sc", label: t("Score"), align: "end", sort: (w) => w.last_score ?? -1, render: (w) => pct(w.last_score) },
                 { key: "tr", label: t("Trend"), render: (w) => (w.trend?.length ? <TrendArea label={t("Score trend of {wave}", { wave: w.name })} emptyLabel={t("No trend")} height={32} points={w.trend.map((v, i) => ({ axis: String(i + 1), title: String(i + 1), value: v }))} /> : t("No runs yet")) },
                 { key: "so", label: t("Signed off"), render: (w) => (w.signed_off_at ? when(w.signed_off_at) : t("No")) },
-                { key: "m", label: t("Objects"), render: (w) => w.modules.map((m) => <FieldChip key={m} code={m} description={humanize(m)} />) },
+                { key: "m", label: t("Objects"), render: (w) => <FieldChips items={w.modules.map((m) => ({ code: m, description: humanize(m) }))} /> },
               ]}
             />
           ) : <EmptyState heading={t("No wave yet")} body={t("Group the objects that load together. Start with New wave.")} />}

@@ -21,4 +21,11 @@ describe("Waves", () => {
     expect((await screen.findAllByRole("row")).length).toBeGreaterThan(0);
     expect(document.body.textContent ?? "").not.toContain(String.fromCharCode(0xb7));
   });
+  it("opens with a summary rail of waves by verdict and the next target date", async () => {
+    renderScreen(<Waves />);
+    expect(await screen.findByText("Next target date")).toBeTruthy();
+    const rail = document.querySelector(".mx-tiles")!;
+    expect(rail.textContent).toContain("No-go");
+    expect(rail.textContent).toContain("signed off");
+  });
 });

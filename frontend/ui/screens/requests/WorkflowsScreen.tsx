@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { activateDefinition, decideTask, dryRun, getFacts, getWorkflowInstance, listDefinitions, listTasks, type TaskRow, type WorkflowDefinition } from "@/lib/api/v2/requests";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Code, DataTable, DetailPanel, Field, Input, Sheet, Split, Tabs, useToast } from "@/ui/kit";
+import { Badge, Button, Card, Code, DataTable, DetailPanel, Field, Input, Sheet, Split, Tabs, useToast } from "@/ui/kit";
 import { Async, Empty, Head, num, useRead, useScreenScope, when } from "../mdm/catalogue/shared";
 import { objectText } from "./RequestsScreen";
+import { statusBadge } from "@/lib/v2/status-vocab";
 import { WorkflowEditor } from "./WorkflowEditor";
 
 function DefinitionDetail({ def, onVersion }: { def: WorkflowDefinition; onVersion: () => void }) {
@@ -65,7 +66,7 @@ function InstanceLookup() {
               <DataTable label={t("Instance tasks")} rows={d.tasks} rowKey={(x) => x.id} height={200}
                 columns={[
                   { key: "s", label: t("Step"), render: (x) => x.step_name },
-                  { key: "st", label: t("Status"), render: (x) => x.status },
+                  { key: "st", label: t("Status"), render: (x) => <Badge {...statusBadge(x.status)} /> },
                   { key: "b", label: t("Decided by"), render: (x) => x.decided_by_label ?? t("n/a") },
                   { key: "w", label: t("When"), render: (x) => when(x.decided_at) },
                 ]} />

@@ -4,8 +4,12 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { addFieldMapping, decideValueEntry, deleteFieldMapping, deleteValueEntry, saveValueMap, seedFieldMap, updateFieldMapping, type FieldMapping, type ValueEntry } from "@/lib/api/v2/migration";
-import { Button, Card, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Select, Tabs, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
-import { AskButton, Gate, humanize, when, useBack } from "./common";
+import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Select, StatTile, Tabs, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
+import { Gate, humanize, when, useBack } from "./common";
+
+/** Where a mapping came from, in words: the engine writes identity, sap_standard or steward. */
+export const originLabel = (o: string | null | undefined): string =>
+  o === "identity" ? t("Same field") : o === "sap_standard" ? t("SAP standard") : o === "steward" ? t("Steward") : o ? humanize(o) : "";
 import { invalidateLoad, useFieldMap, useLoadPlan, useValueMap } from "./hooks";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
 
@@ -37,6 +41,8 @@ export function Maps() {
   const decide = useMutation({ mutationFn: (x: { id: string; d: "approve" | "reject" }) => decideValueEntry(x.id, x.d), onSuccess: done(t("Decision saved")), onError: bad });
   const addV = useMutation({ mutationFn: () => saveValueMap(mod, vf, [{ source_value: vadd.source, target_value: vadd.target, note: vadd.note || undefined }]), onSuccess: () => { setVadd({ source: "", target: "", note: "" }); done(t("Value mapping proposed. A second person approves it."))(); }, onError: bad });
   const dropV = useMutation({ mutationFn: (id: string) => deleteValueEntry(id), onSuccess: done(t("Value deleted")), onError: bad });
+  const [ask, setAsk] = useState<{ kind: "field" | "value"; id: string; name: string } | null>(null);
+  const remove = () => { if (ask) (ask.kind === "field" ? drop : dropV).mutate(ask.id); setAsk(null); };
   const maps = fm.data?.mappings ?? [];
   const values = vm.data?.entries ?? [];
   const open = maps.filter((m) => !m.is_confirmed).length;
@@ -51,12 +57,20 @@ export function Maps() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("load", t("Field and value maps"))} stepper={<Flow label={t("Load journey")} at={2} steps={LOAD_STEPS()} />} back={back} title={t("Field and value maps")} context={t("How source fields and values become target fields and values")} actions={<><Button onClick={() => seed.mutate()} disabled={seed.isPending}>{t("Propose from the dictionary")}</Button><AskButton /></>} />
+      <PageHeader crumbs={crumbs("load", t("Field and value maps"))} stepper={<Flow label={t("Load journey")} at={2} steps={LOAD_STEPS()} />} back={back} title={t("Field and value maps")} context={t("How source fields and values become target fields and values")} actions={<Button onClick={() => seed.mutate()} disabled={seed.isPending}>{t("Propose from the dictionary")}</Button>} />
       <div className="mx-col">
       <div className="mx-links">
         <Field label={t("Object")}><Select value={mod} onChange={(e) => setPick(e.target.value)} options={(mods.length ? mods : [mod]).map((m) => ({ value: m, label: `${m} ${humanize(m)}` }))} /></Field>
         <Field label={t("Target system")}><Select value={dest} onChange={(e) => setDest(e.target.value)} options={DEST} /></Field>
       </div>
+      {maps.length || values.length ? (
+        <dl className="mx-tiles">
+          <StatTile label={t("Fields mapped")} value={maps.length} />
+          <StatTile label={t("Fields confirmed")} value={maps.filter((m) => m.is_confirmed).length} bar={maps.length ? (100 * maps.filter((m) => m.is_confirmed).length) / maps.length : 0} barTone="pass" />
+          <StatTile label={t("Values mapped")} value={values.length} />
+          <StatTile label={t("Values waiting for approval")} value={values.filter((v) => v.status === "proposed").length} />
+        </dl>
+      ) : null}
       <Card title={t("Maps")}>
         <Tabs idBase="mx-maps" label={t("Map type")} value={tab} onChange={setTab} items={[{ id: "fields", label: t("Field map"), badge: String(maps.length) }, { id: "values", label: t("Value map"), badge: String(values.length) }]} />
         <div id={`mx-maps-panel-${tab}`} role="tabpanel">
@@ -70,10 +84,10 @@ export function Maps() {
                   columns={[
                     { key: "s", label: t("Source field"), sort: (m) => m.source_field, render: (m) => <FieldChip code={m.source_field} description={m.source_def?.description ?? undefined} /> },
                     { key: "d", label: t("Target field"), sort: (m) => m.dest_field ?? "", render: (m) => (m.dest_table && m.dest_field ? <FieldChip code={`${m.dest_table}.${m.dest_field}`} description={m.target_def?.description ?? undefined} /> : t("Not migrated")) },
-                    { key: "o", label: t("Origin"), render: (m) => humanize(m.origin ?? "") },
+                    { key: "o", label: t("Origin"), render: (m) => originLabel(m.origin) },
                     { key: "n", label: t("Note"), render: (m) => m.transform_note ?? "" },
-                    { key: "c", label: t("Confirmed"), render: (m) => <Toggle label={t("Confirmed {f}", { f: m.source_field })} checked={m.is_confirmed} onChange={(on) => confirm.mutate({ id: m.id, on })} /> },
-                    { key: "x", label: "", render: (m) => <Button variant="ghost" onClick={() => drop.mutate(m.id)} aria-label={t("Delete mapping {f}", { f: m.source_field })}>{t("Delete")}</Button> },
+                    { key: "c", label: t("Confirmed"), render: (m) => <Toggle hideLabel label={t("Confirmed {f}", { f: m.source_field })} checked={m.is_confirmed} onChange={(on) => confirm.mutate({ id: m.id, on })} /> },
+                    { key: "x", label: "", render: (m) => <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete mapping {f}", { f: m.source_field }), danger: true, onClick: () => setAsk({ kind: "field", id: m.id, name: m.source_field }) }]} /> },
                   ]}
                 />
               ) : <EmptyState heading={t("No mappings yet. Propose them from the dictionary.")} body={t("Use the dictionary to propose the mappings.")} />}
@@ -102,7 +116,7 @@ export function Maps() {
                       <>
                         {v.status === "proposed" ? <Button onClick={() => decide.mutate({ id: v.id, d: "approve" })}>{t("Approve")}</Button> : null}
                         {v.status === "proposed" ? <Button onClick={() => decide.mutate({ id: v.id, d: "reject" })}>{t("Reject")}</Button> : null}
-                        <Button variant="ghost" onClick={() => dropV.mutate(v.id)} aria-label={t("Delete value {v}", { v: v.source_value })}>{t("Delete")}</Button>
+                        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete value {v}", { v: v.source_value }), danger: true, onClick: () => setAsk({ kind: "value", id: v.id, name: v.source_value }) }]} />
                       </>
                     ) },
                   ]}
@@ -119,6 +133,9 @@ export function Maps() {
         </div>
       </Card>
       </div>
+      <Confirm danger open={!!ask} title={ask?.kind === "field" ? t("Delete this field mapping?") : t("Delete this value mapping?")} confirmLabel={t("Delete")} cancelLabel={t("Cancel")} onCancel={() => setAsk(null)} onConfirm={remove}>
+        {t("{name} is removed for everyone. This cannot be undone.", { name: ask?.name ?? "" })}
+      </Confirm>
     </>
   );
 }

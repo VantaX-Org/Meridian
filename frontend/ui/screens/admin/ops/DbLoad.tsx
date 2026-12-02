@@ -100,7 +100,7 @@ export function DbLoad({ connId, connName, maxRows }: { connId: string; connName
       )}
       {done && (
         <dl className="mx-tiles">
-          <StatTile label={t("Rows loaded")} value={String(done.rows)} />
+          <StatTile label={t("Rows loaded")} value={done.rows} />
           <StatTile label={t("Version")} value={done.version_id} />
           <StatTile label={t("Checks")} value={done.status} />
           <StatTile label={t("Row cap reached")} value={done.truncated ? t("Yes") : t("No")} />

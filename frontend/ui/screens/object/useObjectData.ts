@@ -65,6 +65,8 @@ export function useObjectData(o: ObjectRun) {
       proposed,
       person: open - proposed,
       pair,
+      pairLoading: pairs.isLoading,
+      receiptLoading: receipt.isLoading,
       dims,
       receipt: receipt.data,
       capped: receipt.data?.capped ?? cell?.capped ?? false,
@@ -73,7 +75,7 @@ export function useObjectData(o: ObjectRun) {
       download: o.runId ? () => downloadCleaningWorkbook(o.runId as string, o.module) : null,
       fixPath: (seg: "proposed" | "manual", rule?: string) => `/work?module=${encodeURIComponent(o.module)}&seg=${seg}${rule ? `&rule=${encodeURIComponent(rule)}` : ""}`,
     };
-  }, [o, rules.data, rules.isLoading, rules.isError, refetchRules, receipt.data, work.data, pairs.data]);
+  }, [o, rules.data, rules.isLoading, rules.isError, refetchRules, receipt.data, receipt.isLoading, work.data, pairs.data, pairs.isLoading]);
 }
 
 export type ObjectData = ReturnType<typeof useObjectData>;

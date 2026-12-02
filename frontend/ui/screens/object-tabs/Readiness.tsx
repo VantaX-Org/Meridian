@@ -34,9 +34,9 @@ export function Readiness({ o, system, module }: { o: ObjectRun; system: string;
       <Lead tab="readiness" title={t("Waves by verdict")} sentence={t("{n} of {m} waves are ready for this object.", { n: rows.filter((r) => r.verdict === "go").length, m: rows.length })}
         bars={[{ id: "go", label: VERDICT.go(), value: rows.filter((r) => r.verdict === "go").length, tone: "good" }, { id: "at_risk", label: VERDICT.at_risk(), value: rows.filter((r) => r.verdict === "at_risk").length, tone: "warn" }, { id: "no_go", label: VERDICT.no_go(), value: rows.filter((r) => r.verdict === "no_go").length, tone: "bad" }]} />
       <dl className="mx-tiles">
-        <StatTile label={t("Waves")} value={String(rows.length)} />
-        <StatTile label={t("Ready")} value={String(rows.filter((r) => r.verdict === "go").length)} />
-        <StatTile label={t("Blockers")} value={String(rows.reduce((n, r) => n + r.blocker_count, 0))} />
+        <StatTile label={t("Waves")} value={rows.length} />
+        <StatTile label={t("Ready")} value={rows.filter((r) => r.verdict === "go").length} />
+        <StatTile label={t("Blockers")} value={rows.reduce((n, r) => n + r.blocker_count, 0)} />
       </dl>
       <Card title={t("Readiness by wave")}>
         {rows.length ? <DataTable id="object-readiness" columns={cols} rows={rows} rowKey={(r) => r.wave} label={t("Readiness by wave")} /> : <EmptyState heading={t("This object is not planned into a wave yet.")} body={t("Add the object to a wave in the load plan to see its readiness here.")} />}

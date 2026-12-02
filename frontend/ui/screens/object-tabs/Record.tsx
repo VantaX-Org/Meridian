@@ -104,8 +104,8 @@ export function Record({ o, system, module, recordKey }: { o: ObjectRun; system:
 
           <Card title={t("Post-clean monitoring")} sub={t("Did this record fail again after a fix?")}>
             <dl className="mx-tiles">
-              <StatTile label={t("Runs that failed")} value={String(runs.filter((r) => r.failing).length)} />
-              <StatTile label={t("Failed again after a fix")} value={String(back.size)} />
+              <StatTile label={t("Runs that failed")} value={runs.filter((r) => r.failing).length} />
+              <StatTile label={t("Failed again after a fix")} value={back.size} />
             </dl>
             <PostClean />
           </Card>

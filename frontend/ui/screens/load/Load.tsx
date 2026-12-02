@@ -4,7 +4,7 @@ import Link from "next/link";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useLoadHistory, useLoadRuns } from "@/lib/api/next/load";
 import { Button, Card, DataTable, EmptyState, KpiStrip, PageHeader, useAletheiaScope } from "@/ui/kit";
-import { AskButton, Gate, useHref, when } from "./common";
+import { Gate, useHref, when } from "./common";
 import { useLoadPlan } from "./hooks";
 import { LoadBoard } from "./LoadBoard";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
@@ -47,7 +47,7 @@ export function Load() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("load")} stepper={<Flow label={t("Load journey")} at={0} steps={LOAD_STEPS()} />} title={t("Load")} context={t("Move clean data into the new system, in the right order.")} actions={<><Button variant="primary" href={href("/load/plan")}>{t("Review the load order")}</Button><AskButton /></>} />
+      <PageHeader crumbs={crumbs("load")} stepper={<Flow label={t("Load journey")} at={0} steps={LOAD_STEPS()} />} title={t("Load")} context={t("Move clean data into the new system, in the right order.")} actions={<Button variant="primary" href={href("/load/plan")}>{t("Review the load order")}</Button>} />
       <LoadBoard />
       <div className="mx-col">
         <KpiStrip label={t("Load plan")} cells={[

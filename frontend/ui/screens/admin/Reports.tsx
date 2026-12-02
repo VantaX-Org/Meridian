@@ -7,7 +7,7 @@ import { formatInt } from "@/lib/format";
 import { useCatalogue, useExportOptions, useReportHistory, useScheduleOptions, useSchedules } from "@/lib/v2/admin-queries";
 import { exportRequest } from "@/lib/v2/export-centre";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Code, DataTable, EmptyState, Field, Input, Select, Sheet, Toggle, useSheet, ExportMenu } from "@/ui/kit";
+import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, Sheet, Toggle, useSheet, ExportMenu } from "@/ui/kit";
 import { Row, Sec, useAct, when } from "./ops/shared";
 
 const kb = (n: number) => `${formatInt(Math.max(1, Math.round(n / 1024)))} KB`;
@@ -28,6 +28,13 @@ export function Reports() {
   const [dataset, setDataset] = useState("");
   const [edit, setEdit] = useState("");
   const [format, setFormat] = useState<ExportFormat>("xlsx");
+  const [drop, setDrop] = useState<{ kind: "file" | "schedule"; id: string; name: string } | null>(null);
+  const remove = () => {
+    if (!drop) return;
+    const d = drop;
+    setDrop(null);
+    void (d.kind === "file" ? run(() => deleteReportFile(d.id), t("File removed.")) : run(() => deleteSchedule(d.id), t("Schedule removed.")));
+  };
   const entries = cat.data ?? [];
   const files = hist.data?.items ?? [];
   const schedules = sch.data ?? [];
@@ -64,7 +71,7 @@ export function Reports() {
               { key: "act", label: t("Actions"), render: (r) => (
                 <Row>
                   <ExportMenu label={t("Download")} disabled={busy} formats={[{ id: "file", label: r.file_name }]} onExport={() => downloadReportFile(r.id, r.file_name)} />
-                  <Button variant="ghost" disabled={busy} onClick={() => run(() => deleteReportFile(r.id), t("File removed."))}>{t("Remove")}</Button>
+                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop({ kind: "file", id: r.id, name: r.file_name }) }]} />
                 </Row>
               ) },
             ]} />
@@ -82,7 +89,7 @@ export function Reports() {
                 <Row>
                   <Button variant="secondary" disabled={busy} onClick={() => run(() => runScheduleNow(r.id), t("Queued to run now."))}>{t("Run now")}</Button>
                   {r.can_edit && <Button variant="ghost" onClick={() => setEdit(r.id)}>{t("Edit")}</Button>}
-                  <Button variant="ghost" disabled={busy} onClick={() => run(() => deleteSchedule(r.id), t("Schedule removed."))}>{t("Remove")}</Button>
+                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop({ kind: "schedule", id: r.id, name: r.name }) }]} />
                 </Row>
               ) },
             ]} />
@@ -104,6 +111,9 @@ export function Reports() {
             onClick={() => run(() => startExport(exportRequest({ dataset: ds, format, columns: [], system: "", module: "", run: "latest", severity: [], split: "none" })), t("Export queued. The file appears under Built files when it is ready."))}>{t("Start export")}</Button>
         </Row>
       </Card>
+      <Confirm danger open={!!drop} title={drop?.kind === "file" ? t("Remove this file?") : t("Remove this schedule?")} confirmLabel={t("Remove")} cancelLabel={t("Cancel")} onCancel={() => setDrop(null)} onConfirm={remove}>
+        {t("{name} is removed for everyone. This cannot be undone.", { name: drop?.name ?? "" })}
+      </Confirm>
       <Sheet open={!!edit} onClose={() => setEdit("")} label={t("Edit schedule")} closeLabel={t("Close")}>
         {schedules.filter((x) => x.id === edit).map((x) => <EditSchedule key={x.id} s={x} onDone={() => setEdit("")} />)}
       </Sheet>

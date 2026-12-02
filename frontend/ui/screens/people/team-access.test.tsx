@@ -35,7 +35,7 @@ describe("Team roles sheet", () => {
     renderWithQuery(<TeamAccessSheet />);
     const mat = await screen.findByRole("region", { name: /material master/i }, { timeout: 5000 });
     expect(within(mat).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(mat).getByText("material_master")).toBeTruthy();
+    expect(within(mat).getAllByText("Material master").length).toBeGreaterThan(0);
     const [, object, role] = screen.getAllByRole("combobox");
     fireEvent.change(object, { target: { value: "business_partner" } });
     await waitFor(() => expect(within(role).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["data_capturer"]));

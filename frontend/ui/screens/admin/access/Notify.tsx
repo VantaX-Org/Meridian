@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, Badge, Toggle, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, Badge, Toggle, type Column } from "@/ui/kit";
 import { statusOf } from "@/lib/v2/status-vocab";
 import { Frame, day, useAct, useCan, useSectionChat, useSync } from "../common";
 import { useChannels, useMyPreferences, useTenantSettings } from "@/lib/v2/admin-queries";
@@ -43,7 +43,7 @@ export function Notify() {
     { key: "act", label: "", render: (c) => (
       <span className="mx-links">
         <Button variant="ghost" type="button" onClick={() => void run(() => testChannel(c.id), t("Test sent."), [])}>{t("Send test")}</Button>
-        <Button variant="ghost" type="button" onClick={() => setAsk(c)}>{t("Delete")}</Button>
+        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, onClick: () => setAsk(c) }]} />
       </span>
     ) },
   ];
