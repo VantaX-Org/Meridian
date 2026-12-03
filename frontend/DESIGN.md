@@ -12,6 +12,30 @@ top bar with five sections (Home, Objects, Clean, Load, Monitor), a More menu an
 every screen that rises into the one chat sheet. On a phone the sections become a bottom tab bar. Light is the default;
 dark applies when `html[data-theme="dark"]` or when the system is dark and the person chose nothing.
 
+## Flowboard
+
+Flowboard (picked 2026-12-03) lays every object on the six-step clean cycle: Pull, Export to Excel, Fix, Import,
+Re-score, Load. Home is the board (one column per step, one card per object); the object page leads with a header
+that shows the DQS against the 70 and 85 gates, a status pill, the board step with one Continue action and the fields
+holding the object back; the Clean tab is a three-step stepper (export, fix, import). The mocks were drawn in Inter
+with their own palette. They map to the kit as follows, and no mock value is written into code.
+
+| Mock value | Kit token |
+|------------|-----------|
+| Inter | Geist, `--mx-font-sans` |
+| #0B6B4F (brand green, primary action, ready) | `--mx-go`, `--mx-accent` for actions |
+| #D8F0E6 (ready pill) | `--mx-go-soft` with `--mx-good-ink` |
+| #FFF1CC (held pill) | `--mx-watch-soft` with `--mx-warn-ink` |
+| #E0A526 (Excel share, watch) | `--mx-watch` |
+| #B3261E (failing, critical) | `--mx-stop` |
+| #E6E8E1 (wells, bar track) | `--mx-well` |
+| #F3F4EF (page) | `--mx-paper` |
+| #15181B (text) | `--mx-ink` |
+
+Kit classes: `.mx-fb*` for the board, `.mx-fbo*` for the object header, `.mx-fbc*` for the clean stepper, all in
+`ui/kit/kit.css`. Where the mock shows data Meridian does not hold (a score per country, workbook status per country
+owner), the screen shows an empty state that says so instead of a number.
+
 ## Orientation, process and data movement
 
 - **PageHeader** carries crumbs, title, context, a status badge, meta, actions and, where the page sits in a sequence, a
