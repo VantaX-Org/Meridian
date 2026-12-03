@@ -56,7 +56,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1005 |  |
 | EMPEMPLOYMENT | USERID | User ID | y | 32 / 32 | EC001, EC002, EC041, EC075, EC076, EC077 +26 more |  |
 | EMPEMPLOYMENT | PERSON_ID | Person ID (external) | y | 7 / 7 | EC046, EC085, EC108, EC198, EC442, EC449 +1 more |  |
-| EMPEMPLOYMENT | START_DATE | Employment start date | y | 19 / 19 | EC005, EC025, EC059, EC078, EC079, EC085 +13 more |  |
+| EMPEMPLOYMENT | START_DATE | Employment start date | y | 21 / 21 | EC005, EC007, EC025, EC044, EC059, EC078 +15 more |  |
 | EMPEMPLOYMENT | END_DATE | Employment end date | y | 13 / 13 | EC025, EC060, EC081, EC082, EC085, EC115 +7 more |  |
 | EMPEMPLOYMENT | CREATED_DATE | Created on | y | 1 / 1 | EC604 |  |
 | EMPEMPLOYMENT | LAST_MODIFIED | Job info last modified | y | 1 / 1 | EC028 |  |
