@@ -130,6 +130,41 @@ CONTEXT_COLUMNS: tuple[tuple[str, str, str], ...] = (
      "else the currency SAP customising gives its company code, plant or sales organisation. Never defaulted."),
     ("currency_source", "Currency source", "Where the currency was read from, or currency unknown."),
 )
+# Where a steward edits each SuccessFactors table: the standard Employee Central People Profile section, or the
+# Admin Center tool for foundation objects (mmbatho 2026-12-03). Standard section names only; a tenant may rename
+# them. Tables not listed get no location rather than a guess.
+_EC = "People Profile › "
+SF_LOCATIONS: dict[str, str] = {
+    "EMPEMPLOYMENT": _EC + "Employment Information › Job Information (job fields) or Employment Details",
+    "EMPJOBHIST": _EC + "Employment Information › Job Information › History",
+    "COMPINFO": _EC + "Employment Information › Compensation Information",
+    "PAYCOMPNONREC": _EC + "Employment Information › Spot Bonus / One Time Payment (non-recurring pay)",
+    "PAYMENTINFO": _EC + "Employment Information › Payment Information",
+    "EMPJOBRELATIONSHIPS": _EC + "Employment Information › Job Relationships",
+    "EMPWORKPERMIT": _EC + "Personal Information › Work Permit Info",
+    "EMPGLOBALASSIGNMENT": _EC + "Employment Information › Global Assignment Details",
+    "PERINFO": _EC + "Personal Information › Personal Information, Biographical Information or National ID",
+    "PERADDRESS": _EC + "Personal Information › Addresses",
+    "PEREMAIL": _EC + "Personal Information › Contact Information (email)",
+    "PERPHONE": _EC + "Personal Information › Contact Information (phone)",
+    "PEREMERGENCY": _EC + "Personal Information › Emergency Contacts",
+    "DEPENDENT": _EC + "Personal Information › Dependents",
+    "POSITION": "Position Org Chart, or Admin Center › Manage Data › Position",
+    "USERACCOUNT": "Admin Center › Manage Employees › Update User Information",
+}
+
+
+def sf_location(field: Optional[str]) -> Optional[str]:
+    """The SuccessFactors screen to fix a ``TABLE.FIELD`` in; Manage Organization, Pay and Job Structures for
+    foundation objects (FO*); None for any other table."""
+    table = str(field or "").split(".", 1)[0].upper()
+    if table in SF_LOCATIONS:
+        return SF_LOCATIONS[table]
+    if table.startswith("FO"):
+        return "Admin Center › Manage Organization, Pay and Job Structures"
+    return None
+
+
 _STATUS_KEYS = ("employee.status", "EMPJOBHIST.STATUS")
 _COUNTRY_KEYS = ("employee.country", "EMPJOBHIST.COUNTRY_OF_COMPANY")
 
@@ -171,7 +206,8 @@ async def record_contexts(db, tenant_id, version_id, record_keys: Iterable[str],
             {"t": str(tenant_id), "v": str(version_id), "k": missing})
         out.update({r[0]: r[1] for r in res.all()})
     need = {k: u for k in keys if (u := user_of(k))
-            and not any((out.get(k) or {}).get(s) for s in _STATUS_KEYS)}
+            and not (any((out.get(k) or {}).get(s) for s in _STATUS_KEYS)
+                     and any((out.get(k) or {}).get(c) for c in _COUNTRY_KEYS))}
     if need and version_id:
         prefixes = sorted({f"{f}={u}" for u in need.values() for f in ("USERID", "USER_ID")})
         res = await db.execute(text(
@@ -193,7 +229,7 @@ async def record_contexts(db, tenant_id, version_id, record_keys: Iterable[str],
                 fill["employee.country"] = country[0]
                 fill["employee.country_source"] = (sib.get("employee.country_source")
                                                    if country[1] == "employee.country" else "Company country (EmpJob)")
-            out[k] = {**{a: b for a, b in fill.items() if b}, **(out.get(k) or {})}
+            out[k] = {**{a: b for a, b in fill.items() if b}, **{a: b for a, b in (out.get(k) or {}).items() if b}}
     if version_id:
         prior = [k for k in keys if not out.get(k)]
         if prior:
@@ -263,6 +299,23 @@ def record_field_header(column: str) -> str:
     """``MARA.MTART (Material type)``: the technical name with its data dictionary description, where it has one."""
     label = field_label(column)
     return f"{column} ({label})" if label and label != column else column
+
+
+def record_field_of(header: object) -> Optional[str]:
+    """``COMPINFO.CURRENCY`` from a record-field heading (record_field_header), else None."""
+    import re
+
+    m = re.fullmatch(r"([A-Za-z0-9_/]+\.[A-Za-z0-9_/]+)(?: \(.*\))?", str(header or "").strip())
+    return m.group(1) if m else None
+
+
+def typed_in_record(rec: dict, field: Optional[str], current: object) -> Optional[str]:
+    """The value a steward typed into the failing field's own record column, or None when the column is missing,
+    blank or still holds what the run extracted."""
+    if not field or field not in rec:
+        return None
+    typed = rec[field]
+    return typed if typed and typed != str(current if current is not None else "").strip() else None
 
 
 def read_records(path: str, wanted: dict[str, set[str]]) -> tuple[dict[str, list[str]], dict[tuple[str, str], dict]]:

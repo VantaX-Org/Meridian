@@ -26,7 +26,7 @@ import { useObjectRun } from "./useObjectRun";
 
 const pct = (n: number | null) => (n === null ? t("n/a") : `${Math.round(n)}%`);
 
-const promptsFor = (d: ObjectData): { id: PromptId; text: string }[] => [
+export const promptsFor = (d: ObjectData): { id: PromptId; text: string }[] => [
   { id: "cap", text: d.capped && d.capLevel !== null ? t("Why is the score stuck at {cap}?", { cap: d.capLevel }) : t("Why is the score not higher?") },
   { id: "fix", text: t("What should I clean first?") },
   { id: "worst", text: t("Which rule hurts this object most?") },
@@ -154,7 +154,7 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
           {onLatest ? <Button variant="primary" href={fixHref("proposed")}>{t("Fix records")}</Button> : <span title={t("This is not the current run, so actions are off. Open the current run to act.")} data-testid="old-run"><Button variant="primary" href={o.hrefWith(`/o/${system}/${module}`, { run: latest })}>{t("Open the current run to act")}</Button></span>}
         </>}
       />
-      <ObjectTabNav o={o} system={system} module={module} active="overview" />
+      <ObjectTabNav o={o} system={system} module={module} active="analysis" />
 
       {d.now !== null ? (
         <p className="mx-lead" data-testid="object-lead">

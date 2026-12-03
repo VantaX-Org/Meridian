@@ -101,7 +101,7 @@ TARGET_OK_SQL = TEAM_CTE + """
 
 QUEUE_SQL = """
     SELECT it.id, it.batch_id, b.name AS batch_name, it.module, it.check_id, it.record_key, it.field,
-           it.current_value, it.proposed_value, it.proposal_source, it.confidence, it.assigned_to,
+           it.current_value, it.proposed_value, it.proposal_source, it.confidence, it.basis, it.assigned_to,
            u.email AS assignee_email, it.assigned_at, it.assigned_by, {mode} AS mode
       FROM remediation_items it
       JOIN remediation_batches b ON b.id = it.batch_id AND b.status = 'draft'

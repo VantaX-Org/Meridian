@@ -20,8 +20,8 @@ def policy() -> dict[str, list[dict]]:
 
 def fields_for(table: str) -> set[str]:
     """Flag fields on ``table`` itself that the extraction must read."""
-    return {x["field"].split(".", 1)[1] for xs in policy().values() for x in xs
-            if x["field"].split(".", 1)[0] == table}
+    return {f.split(".", 1)[1] for xs in policy().values() for x in xs for f in (x.get("fields") or [x["field"]])
+            if f.split(".", 1)[0] == table}
 
 
 def exclusions(rule: dict, tables: list[str], columns: list[str]) -> list[dict]:
@@ -32,8 +32,10 @@ def exclusions(rule: dict, tables: list[str], columns: list[str]) -> list[dict]:
     out = []
     for t in tables:
         for x in policy().get(t, []):
-            if x["field"] in own:
+            if any(f in own for f in (x.get("fields") or [x["field"]])):
                 continue  # never filter a rule by the flag it validates
+            if x.get("only_rules") and rule.get("id") not in x["only_rules"]:
+                continue  # an exclusion scoped to named rules (COMP251 skips global assignees)
             only = x.get("only_fields")
             if only and not any(c in only or (c.split(".", 1)[0] == t and c.split(".", 1)[1] in only) for c in own):
                 continue  # names are fields of this table; TABLE.FIELD entries reach attribute tables (ADR6)
@@ -81,6 +83,13 @@ def _stripped(frame: pd.DataFrame, col: str, norm: dict[str, pd.Series] | None) 
     return norm[col]
 
 
+def _run_date(frames) -> pd.Timestamp:
+    """The run's snapshot date (TableFrames.as_of, set by the worker), else today."""
+    from checks.base import as_of_time
+
+    return as_of_time(getattr(frames, "as_of", None)).normalize()
+
+
 def exclude(frame: pd.DataFrame, rules: list[dict], frames=None, norm: dict[str, pd.Series] | None = None
             ) -> tuple[pd.DataFrame, dict[str, int]]:
     """Drop excluded records; count each once, under its first reason. ``norm`` memoizes the
@@ -116,8 +125,19 @@ def exclude(frame: pd.DataFrame, rules: list[dict], frames=None, norm: dict[str,
                 counts[f"unverified_{x['id']}"] = int((~out).sum())  # status not extracted: cannot tell, say so
                 continue
             hit = v.isin(_status_values(x, frames))
+        elif x.get("after_run_date"):
+            # a record that only takes effect after the run date (a planned pay change, a future
+            # price) is not judged yet; it is judged on the run after it becomes current
+            d = pd.to_datetime(v.str.replace("-", "", regex=False).str[:8], format="%Y%m%d", errors="coerce")
+            hit = (d > _run_date(frames)).fillna(False).astype(bool)
+        elif x.get("values"):
+            hit = v.isin([str(a) for a in x["values"]])
         else:
-            hit = v.isin([str(a) for a in x["values"]]) if x.get("values") else v.ne("") & v.ne("00000000")
+            # every flag set: a composite entry (vendor blocked for posting AND purchasing) only
+            # excludes the record when all of its flags are set, never when one of them is
+            hit = pd.Series(True, index=frame.index)
+            for p in parts:
+                hit &= p.ne("") & p.ne("00000000")
         hit &= ~out
         if hit.any():
             counts[x["id"]] = counts.get(x["id"], 0) + int(hit.sum())

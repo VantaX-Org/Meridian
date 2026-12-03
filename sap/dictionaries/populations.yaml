@@ -12,10 +12,18 @@
 #   values       flag values that exclude; omitted = any non-blank value
 #   only_fields / only_tables
 #                the exclusion applies only to rules reading these columns
+#   only_rules   the exclusion applies only to these rule ids
 #   except_fields
 #                the exclusion does not apply to rules reading any of these
 #                columns (bare field names match on every table): a rule that
 #                judges how a record was closed must still see closed records
+#   fields       several flags judged together (field names the first of them);
+#                without values the record is excluded only when every flag is set
+#   in_table     the flag value is looked up in a status or customising table
+#                (JEST, T141, T370T, T438A); unread table = counted as unverified
+#   after_run_date
+#                the field is a valid-from date; records that start after the
+#                run's snapshot date are not judged until they become current
 #
 # A rule is never filtered by a flag it reads itself (MM013 validates
 # MARA.LVORM), and `population: all` on a rule disables every exclusion.
@@ -69,35 +77,79 @@ _no_planning_types: &no_planning_types {table: T438A, column: DISMM, where: {DIS
 _mrp_planning_fields: &mrp_planning_fields
   [MARC.DISPO, MARC.DISLS, MARC.FHORI, MARC.PERKZ, MARC.PLIFZ, MARC.MINBE, MARC.BSTMI, MARC.BSTMA, MARC.BSTFE]
 
+# Vendors blocked centrally for both posting (SPERR) and purchasing (SPERM) are out of use. One block
+# alone is not enough: a vendor blocked only for purchasing is still paid. Rules that read the deletion
+# flag, the quality block or the identity of the vendor (name, country, account group, tax numbers) still
+# see blocked vendors, because those fields decide whether the block can be lifted or the record deleted.
+_vendor_blocked: &vendor_blocked
+  {id: blocked, field: LFA1.SPERR, fields: [LFA1.SPERR, LFA1.SPERM],
+   label: "vendor blocked centrally for posting and purchasing",
+   except_fields: [LOEVM, NODEL, SPERQ, NAME1, LAND1, KTOKK, STCD1, STCD2, STCEG]}
+
+# Customers with every central block set (posting, order, delivery and billing) cannot be traded with.
+# A partial block is a business decision on a live customer, so it stays in. Identity, deletion and
+# sales-support block fields are still judged, as for vendors.
+_customer_blocked: &customer_blocked
+  {id: blocked, field: KNA1.SPERR, fields: [KNA1.SPERR, KNA1.AUFSD, KNA1.LIFSD, KNA1.FAKSD],
+   label: "customer blocked centrally for posting, orders, delivery and billing",
+   except_fields: [LOEVM, NODEL, CASSD, NAME1, LAND1, KTOKD, STCD1, STCD2, STCEG]}
+
+# A cross-plant material status counts as blocked only where the system's own T141 gives it an error
+# (B) for both purchasing and inventory management. Statuses that only warn stay in. Which statuses
+# qualify is read from T141, never hard-coded. Valuation and stock (MBEW, MARD) are not gated: blocked
+# stock is still valued and counted.
+# ponytail: MARA.MSTDE (status valid-from) is ignored, because the runner loads only the gate's own
+# fields; a status that starts in the future gates today. Add MSTDE to the gate when that matters.
+_material_blocked: &material_blocked
+  {id: blocked, field: MARA.MSTAE, label: "material status blocks purchasing and inventory management (T141)",
+   in_table: {table: T141, column: MMSTA, where: {DEINK: [B], DBEST: [B]}},
+   except_fields: [LVORM, MTART, MEINS, MATKL, MSTAE, MSTDE, MSTAV, BISMT, MMSTA, VMSTA]}
+
+# ECC HCM: employment status 0 (withdrawn) is the leaver of on-premise HR, gated like the
+# SuccessFactors leaver above. Only forward-looking pay (recurring and additional payments) is gated;
+# org assignment, personal data, bank details and IDs stay judged, because history migrates and final
+# pay is paid after leaving. PA0000 carries the status at its current record (ENDDA 99991231).
+_withdrawn: &withdrawn
+  {id: withdrawn, field: PA0000.STAT2, values: ["0"], label: "employee withdrawn (employment status 0)",
+   except_fields: [BEGDA, ENDDA, MASSN, MASSG]}
+
 tables:
   LFA1:
     - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
     - {id: one_time_account, field: LFA1.XCPDK, values: [X], label: "one-time account", only_fields: *one_time_fields}
+    - *vendor_blocked
   LFB1:
     - {id: deleted, field: LFB1.LOEVM, label: *deleted_label}
     - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
     - {id: one_time_account, field: LFA1.XCPDK, values: [X], label: "one-time account",
        only_fields: [LFA1.STCD1, LFA1.STCD2, LFA1.STCEG, LFA1.NAME2, LFA1.STRAS, LFA1.TELF1]}
+    - *vendor_blocked
   LFM1:
     - {id: deleted, field: LFM1.LOEVM, label: *deleted_label}
     - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
+    - *vendor_blocked
   LFBK:
     - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
     - {id: one_time_account, field: LFA1.XCPDK, values: [X], label: "one-time account"}
+    - *vendor_blocked
   KNA1:
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
     - {id: one_time_account, field: KNA1.XCPDK, values: [X], label: "one-time account", only_fields: *one_time_fields}
+    - *customer_blocked
   KNB1:
     - {id: deleted, field: KNB1.LOEVM, label: *deleted_label}
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
     - {id: one_time_account, field: KNA1.XCPDK, values: [X], label: "one-time account",
        only_fields: [KNA1.STCD1, KNA1.STCD2, KNA1.STCEG, KNA1.NAME2, KNA1.STRAS, KNA1.TELF1]}
+    - *customer_blocked
   KNVV:
     - {id: deleted, field: KNVV.LOEVM, label: *deleted_label}
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+    - *customer_blocked
   KNBK:
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
     - {id: one_time_account, field: KNA1.XCPDK, values: [X], label: "one-time account"}
+    - *customer_blocked
   BUT000:
     - {id: deleted, field: BUT000.XDELE, label: "flagged for archiving"}
   BUT020:  # a partner's addresses (ADRC / ADR6 rules evaluate here)
@@ -112,6 +164,7 @@ tables:
     - {id: deleted, field: BUT000.XDELE, label: "flagged for archiving"}
   MARA:
     - {id: deleted, field: MARA.LVORM, label: *deleted_label}
+    - *material_blocked
   MAKT:
     - {id: deleted, field: MARA.LVORM, label: *deleted_label}
   MARM:
@@ -121,6 +174,7 @@ tables:
     - {id: deleted, field: MARA.LVORM, label: *deleted_label}
     - {id: no_planning, field: MARC.DISMM, label: *no_planning_label, in_table: *no_planning_types,
        only_fields: *mrp_planning_fields}
+    - *material_blocked
   MDMA:  # MRP area segment: its own MRP type, same T438A procedure test
     - {id: deleted, field: MARC.LVORM, label: *deleted_label}
     - {id: deleted, field: MARA.LVORM, label: *deleted_label}
@@ -137,20 +191,25 @@ tables:
   MVKE:
     - {id: deleted, field: MVKE.LVORM, label: *deleted_label}
     - {id: deleted, field: MARA.LVORM, label: *deleted_label}
+    - *material_blocked
   MLGN:
     - {id: deleted, field: MLGN.LVORM, label: *deleted_label}
     - {id: deleted, field: MARA.LVORM, label: *deleted_label}
   LFM2:  # parent deletion flags cascade to this child table
     - {id: deleted, field: LFM1.LOEVM, label: *deleted_label}
     - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
+    - *vendor_blocked
   LFB5:
     - {id: deleted, field: LFB1.LOEVM, label: *deleted_label}
     - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
+    - *vendor_blocked
   LFBW:
     - {id: deleted, field: LFB1.LOEVM, label: *deleted_label}
     - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
+    - *vendor_blocked
   LFAS:
     - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
+    - *vendor_blocked
   KNKK:
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
   KNKA:
@@ -256,41 +315,62 @@ tables:
   # pricing: a condition record flagged for deletion is ignored by pricing
   KONH:
     - {id: deleted, field: KONP.LOEVM_KO, label: *deleted_label}
+    - {id: future_dated, field: KONH.DATAB, after_run_date: true, label: "takes effect after the run date", except_fields: [DATBI]}
   A004:
     - {id: deleted, field: KONP.LOEVM_KO, label: *deleted_label}
+    - {id: future_dated, field: A004.DATAB, after_run_date: true, label: "takes effect after the run date", except_fields: [DATBI]}
   A005:
     - {id: deleted, field: KONP.LOEVM_KO, label: *deleted_label}
+    - {id: future_dated, field: A005.DATAB, after_run_date: true, label: "takes effect after the run date", except_fields: [DATBI]}
   A304:
     - {id: deleted, field: KONP.LOEVM_KO, label: *deleted_label}
+    - {id: future_dated, field: A304.DATAB, after_run_date: true, label: "takes effect after the run date", except_fields: [DATBI]}
   A305:
     - {id: deleted, field: KONP.LOEVM_KO, label: *deleted_label}
+    - {id: future_dated, field: A305.DATAB, after_run_date: true, label: "takes effect after the run date", except_fields: [DATBI]}
   A017:
     - {id: deleted, field: KONP.LOEVM_KO, label: *deleted_label}
+    - {id: future_dated, field: A017.DATAB, after_run_date: true, label: "takes effect after the run date", except_fields: [DATBI]}
   A018:
     - {id: deleted, field: KONP.LOEVM_KO, label: *deleted_label}
+    - {id: future_dated, field: A018.DATAB, after_run_date: true, label: "takes effect after the run date", except_fields: [DATBI]}
   # HR infotypes: a locked record (SPRPS) is pending release and not yet valid for payroll
   PA0000:
     - {id: locked, field: PA0000.SPRPS, values: [X], label: "locked (not yet released)"}
+    - *withdrawn
+    - {id: future_dated, field: PA0000.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
   PA0001:
     - {id: locked, field: PA0001.SPRPS, values: [X], label: "locked (not yet released)"}
+    - {id: future_dated, field: PA0001.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
   PA0002:
     - {id: locked, field: PA0002.SPRPS, values: [X], label: "locked (not yet released)"}
+    - {id: future_dated, field: PA0002.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
   PA0006:
     - {id: locked, field: PA0006.SPRPS, values: [X], label: "locked (not yet released)"}
+    - {id: future_dated, field: PA0006.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
   PA0007:
     - {id: locked, field: PA0007.SPRPS, values: [X], label: "locked (not yet released)"}
+    - {id: future_dated, field: PA0007.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
   PA0008:
     - {id: locked, field: PA0008.SPRPS, values: [X], label: "locked (not yet released)"}
+    - {id: future_dated, field: PA0008.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
   PA0009:
     - {id: locked, field: PA0009.SPRPS, values: [X], label: "locked (not yet released)"}
+    - {id: future_dated, field: PA0009.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
   PA0014:
     - {id: locked, field: PA0014.SPRPS, values: [X], label: "locked (not yet released)"}
+    - *withdrawn
+    - {id: future_dated, field: PA0014.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
   PA0015:
     - {id: locked, field: PA0015.SPRPS, values: [X], label: "locked (not yet released)"}
+    - *withdrawn
+    - {id: future_dated, field: PA0015.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
   PA0105:
     - {id: locked, field: PA0105.SPRPS, values: [X], label: "locked (not yet released)"}
+    - {id: future_dated, field: PA0105.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
   PA0185:
     - {id: locked, field: PA0185.SPRPS, values: [X], label: "locked (not yet released)"}
+    - {id: future_dated, field: PA0185.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
   # payroll: only the current, non-voided result of a period counts (older ones were recalculated)
   HRPY_RGDIR:
     - {id: superseded, field: HRPY_RGDIR.SRTZA, values: [O, P], label: "superseded by a recalculation"}
@@ -301,10 +381,22 @@ tables:
   # bank directory: a bank flagged for deletion is not used for new bank details
   BNKA:
     - {id: deleted, field: BNKA.LOEVM, label: *deleted_label}
+  # employees on a global assignment are paid by their home employment, and contingent workers by their
+  # agency, so neither needs a compensation record on this employment (mmbatho 2026-12-03, COMP251)
+  EMPEMPLOYMENT:
+    - {id: global_assignment, field: EMPEMPLOYMENT.ASSIGNMENT_CLASS, values: [GA], only_rules: [COMP251],
+       label: "on a global assignment (paid by the home employment)"}
+    - {id: contingent, field: EMPEMPLOYMENT.IS_CONTINGENT_WORKER, values: ["true", "True", "TRUE", "X", "1"],
+       only_rules: [COMP251], label: "contingent worker (paid through the agency, no employee pay or benefits)"}
   # SuccessFactors: leavers (see _leaver above)
   COMPINFO:
     - *leaver
     - *contingent
+    # a pay record replaced by a later one is history: it migrates as it was, so only the record in
+    # force today (IS_CURRENT) is judged for pay group, currency, amount and duplicates. Rules that
+    # judge how the record was closed (end dates) still see history rows.
+    - {id: history, field: COMPINFO.IS_CURRENT, values: ["false", "False", "FALSE"],
+       label: "history record (replaced by a later one)", except_fields: [END_DATE, PAYCOMP_END_DATE]}
   PAYCOMPNONREC:
     - *leaver
     - *contingent
@@ -327,3 +419,8 @@ tables:
   BENEFITENROLLMENT:
     - *leaver
     - *contingent
+  # future-dated records (see after_run_date above): a planned change is judged once it takes effect
+  HRP1000:
+    - {id: future_dated, field: HRP1000.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}
+  HRP1001:
+    - {id: future_dated, field: HRP1001.BEGDA, after_run_date: true, label: "takes effect after the run date", except_fields: [ENDDA]}

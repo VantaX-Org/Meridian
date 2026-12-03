@@ -1,10 +1,11 @@
 """Aletheia foresight: where the composite score is heading, when it reaches the go-live target, and which runs the
 engine's world model did not expect.
 
-Two layers. The projection is deterministic and always shown: a least-squares line through the composite score of
-each run against calendar days, with its 95% prediction interval (the same maths as the predictive forecast,
-api/services/analytics_engine.py). The go-live date is the first day the line reaches the target; the earliest and
-latest dates are the first days the upper and lower edges of the band reach it. The engine layer adds what the
+Two layers. The projection is deterministic and always shown. It first looks for a structural break in the run
+trend (a new extract, a mass correction): the latest break restarts the fit window, so the forecast is built only from
+runs after it. Over that window it fits a damped-trend Holt model (ETS(A,Ad,N)) whose trend flattens out instead of
+running on forever, with a 95% prediction interval that widens with the horizon. The go-live date is the first day the
+forecast reaches the target; the earliest and latest dates are the first days the upper and lower band edges reach it. The engine layer adds what the
 Aletheia sidecar learned from the same run trend: the composite's learned normal range (POST /learn) and the runs
 its world model was surprised by (POST /model-insights). Only run-level aggregates go to the engine.
 """
@@ -17,12 +18,95 @@ from typing import Optional
 import numpy as np
 
 from api.services import aletheia_engine as engine
-from api.services.analytics_engine import _days_since_first, _interval_confidence, _prediction_interval
+from scipy.stats import f as f_dist
+
+from api.services.analytics_engine import _days_since_first, _interval_confidence
 
 HORIZON_DAYS = 365
-_METHOD = ("Least-squares line through the composite score of each run against calendar days, with a 95% prediction "
-           "interval from the fit residuals (Student t, n-2 degrees of freedom). The go-live date is the first day "
-           "the line reaches the target; earliest and latest are the first days the upper and lower band edges do.")
+BREAK_ALPHA = 0.01  # family-wise, Bonferroni over the candidate split points
+MIN_SEGMENT = 4  # runs on each side of a break; a break is only looked for from 2 * MIN_SEGMENT runs
+_METHOD = ("Structural break test first: for each split point, two separate least-squares lines against calendar days "
+           "versus one (Chow F test, 1% family-wise with a Bonferroni correction over the split points, at least 4 "
+           "runs a side); the latest significant break restarts the fit window. Over the window, a damped-trend Holt "
+           "model (ETS(A,Ad,N), smoothing and damping chosen by least one-step-ahead squared error on a fixed grid) "
+           "with a 95% prediction interval from the one-step errors. The go-live date is the first day the forecast "
+           "reaches the target; earliest and latest are the first days the upper and lower band edges do.")
+
+# Damping between 0.9 and 0.98: the range Gardner and McKenzie found to forecast well. Below 0.9 the trend is gone
+# within a handful of runs, which on a short run history would call almost every object "never reaching the target".
+_ALPHAS = np.round(np.arange(0.1, 1.0001, 0.1), 2)
+_BETAS = (0.01, 0.05, 0.1, 0.2, 0.3, 0.5)
+_PHIS = (0.9, 0.92, 0.94, 0.96, 0.98)
+_Z95 = 1.959963984540054
+
+
+def _sse_line(x: np.ndarray, y: np.ndarray) -> float:
+    a, b = np.polyfit(x, y, 1)
+    return float(np.sum((y - (a * x + b)) ** 2))
+
+
+def latest_break(days: list[float], scores: list[float]) -> int:
+    """Index of the first run after the latest structural break (0 when there is none).
+
+    Binary segmentation to the right: the best single split of the series by the Chow F statistic, F = ((SSE_one -
+    SSE_two) / 2) / (SSE_two / (n - 4)); if it is significant at BREAK_ALPHA divided by the number of split points
+    tried, the search repeats on the part after the split, so the break returned is the latest one."""
+    x, y = np.asarray(days, float), np.asarray(scores, float)
+    start = 0
+    while len(x) - start >= 2 * MIN_SEGMENT:
+        xs, ys = x[start:], y[start:]
+        n = len(xs)
+        one = _sse_line(xs, ys)
+        if one <= 1e-12 * max(1.0, float(np.sum(ys ** 2))):
+            break  # the runs already sit on one line
+        splits = range(MIN_SEGMENT, n - MIN_SEGMENT + 1)
+        two = [(_sse_line(xs[:k], ys[:k]) + _sse_line(xs[k:], ys[k:]), k) for k in splits]
+        best, k = min(two)
+        p = 0.0 if best <= 1e-12 * one else float(f_dist.sf(((one - best) / 2) / (best / (n - 4)), 2, n - 4))
+        if p >= BREAK_ALPHA / len(splits):
+            break
+        start += k
+    return start
+
+
+def holt_damped(y: list[float]) -> dict:
+    """Fit ETS(A,Ad,N) to y: level l, trend b, damping phi, smoothing alpha and beta (beta <= alpha), and sigma, the
+    root mean one-step-ahead squared error. Deterministic grid search; the first best on the grid wins ties."""
+    v = np.asarray(y, float)
+    best = None
+    for phi in _PHIS:
+        for alpha in _ALPHAS:
+            for beta in _BETAS:
+                if beta > alpha:
+                    continue
+                level, trend, sse = v[0], v[1] - v[0], 0.0
+                for obs in v[1:]:
+                    err = obs - (level + phi * trend)
+                    sse += err * err
+                    level, trend = level + phi * trend + alpha * err, phi * trend + beta * err
+                if best is None or sse < best[0] - 1e-12:
+                    best = (sse, dict(level=float(level), trend=float(trend), phi=phi, alpha=float(alpha), beta=beta))
+    sse, fit = best
+    fit["sigma"] = float(np.sqrt(sse / (len(v) - 1)))
+    return fit
+
+
+def holt_forecast(fit: dict, h: float) -> tuple[float, float, float]:
+    """Point and 95% interval h steps ahead (h may be fractional; the variance counts whole steps).
+
+    Point l + (phi + ... + phi^h) b. Variance sigma^2 (1 + sum over j < h of c_j^2), c_j = alpha + beta (phi + ... +
+    phi^j) (Hyndman et al., Forecasting with Exponential Smoothing, class 1 models). The damped sum tends to
+    phi / (1 - phi), so the point stays bounded however far out; values are clamped to 0..100 and rounded."""
+    phi, a, b = fit["phi"], fit["alpha"], fit["beta"]
+    point = fit["level"] + phi * (1 - phi ** h) / (1 - phi) * fit["trend"]
+    j = np.arange(1, max(1, int(np.ceil(h))))
+    var = fit["sigma"] ** 2 * (1 + float(np.sum((a + b * phi * (1 - phi ** j) / (1 - phi)) ** 2)))
+    half = _Z95 * np.sqrt(var)
+
+    def clamp(v: float) -> float:
+        return round(float(np.clip(v, 0, 100)), 1)
+
+    return clamp(point), clamp(point - half), clamp(point + half)
 
 
 def _stamp(v) -> Optional[datetime]:
@@ -47,13 +131,21 @@ def project(runs: list[dict], target: float) -> dict:
         return {"available": False, "reason": "undated", "evidence": evidence}
     days = _days_since_first([t for t, _ in pts])
     scores = [s for _, s in pts]
-    slope, intercept = (float(v) for v in np.polyfit(days, scores, 1))
-    last_day, last_at = days[-1], stamps[-1]
-    gaps = [b - a for a, b in zip(days, days[1:]) if b > a]
+    cut = latest_break(days, scores)
+    window = scores[cut:]
+    if cut:
+        evidence["inputs"].append(f"Break detected before run {cut + 1} ({pts[cut][0]}): the forecast uses only the "
+                                  f"{len(window)} runs from there on")
+    last_at = stamps[-1]
+    gaps = [b - a for a, b in zip(days[cut:], days[cut + 1:]) if b > a]
     step = median(gaps) if gaps else 7.0
+    fit = holt_damped(window)
+    slope = fit["phi"] * fit["trend"] / step  # score points a day at the next run
 
     def at(offset: float) -> tuple[float, float, float]:
-        return _prediction_interval(days, scores, intercept, slope, last_day + offset)
+        # ponytail: runs are treated as evenly spaced at the median gap; a state-space model with a time-varying step
+        # would honour irregular spacing exactly, if run cadence ever becomes very uneven.
+        return holt_forecast(fit, offset / step)
 
     nxt = at(step)
     first: dict[str, Optional[int]] = {"point": None, "high": None, "low": None}

@@ -38,7 +38,8 @@ _DIGITS = re.compile(r"\D")
 _DISPOSABLE_FILE = Path(__file__).resolve().parent.parent / "data" / "disposable_email_domains.txt"
 # EC PERADDRESS.COUNTRY carries ISO 3166 alpha-3; the normalisers key on alpha-2
 ISO3 = {"ZAF": "ZA", "DEU": "DE", "GBR": "GB", "USA": "US", "CAN": "CA", "AUS": "AU", "FRA": "FR", "NLD": "NL",
-        "IND": "IN", "BRA": "BR", "CHL": "CL", "PER": "PE", "SAU": "SA", "ARE": "AE"}
+        "IND": "IN", "BRA": "BR", "CHL": "CL", "PER": "PE", "SAU": "SA", "ARE": "AE", "BWA": "BW", "NAM": "NA",
+        "MOZ": "MZ"}
 
 
 @lru_cache(maxsize=1)

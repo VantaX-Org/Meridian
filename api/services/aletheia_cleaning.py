@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from api.services import aletheia_engine as engine
 from api.services import cleaning_workbook as wb
+from api.services import fix_calibration
 from api.services.fix_drafter import KEY_PREFIX, build_shape
 from api.services.pdf_reports import _all
 
@@ -74,8 +75,13 @@ def load(s: Session, tid: str, vid: str, module: str) -> Optional[dict]:
     history = [{"version_id": str(r["id"]), "label": r.get("label"),
                 "run_at": r["run_at"].isoformat() if hasattr(r.get("run_at"), "isoformat") else r.get("run_at"),
                 "rules": counts[str(r["id"])]} for r in runs]
+    try:
+        with s.begin_nested():  # a savepoint, so a schema without the origin columns leaves the session usable
+            calibration = fix_calibration.load(s, tid)
+    except Exception:  # then the rules keep their own ratings
+        calibration = {}
     return {"run": data["run"], "module": module, "findings": data["findings"], "rules": wb.rule_meta(module),
-            "values": values, "history": history, "drafts": drafts}
+            "values": values, "history": history, "drafts": drafts, "calibration": calibration}
 
 
 # ── deterministic layer (pure) ───────────────────────────────────────────────
@@ -141,7 +147,8 @@ def explain(cid: str, rule: dict, f: dict, pat: Optional[dict]) -> str:
     return out
 
 
-def suggest(cid: str, rule: dict, f: dict, values: list[str], draft: Optional[dict]) -> Optional[dict]:
+def suggest(cid: str, rule: dict, f: dict, values: list[str], draft: Optional[dict],
+            curve: Optional[list[dict]] = None) -> Optional[dict]:
     """The fix Meridian can stand behind, with confidence (0..100) and what it rests on; None when only a person
     can decide. Every figure is computed here; nothing is guessed."""
     affected = int(f.get("affected_count") or 0)
@@ -167,10 +174,12 @@ def suggest(cid: str, rule: dict, f: dict, values: list[str], draft: Optional[di
         spec = rule.get("auto_fix")
         spec = spec if isinstance(spec, dict) else {}
         label = str(spec.get("confidence") or "medium")
+        cal = fix_calibration.calibrate(curve, fix_calibration.SCORE.get(label, 0.6), label)
         return {"value": text_, "source": "rule_auto_fix", "covered": affected, "base": affected,
-                "confidence": _CONF.get(label, 60),
+                "confidence": round(100 * cal["p"]) if cal["calibrated"] else _CONF.get(label, 60),
+                "calibration": cal,
                 "evidence": f"Rule {cid} carries an automatic fix rated {label}; it applies to all {affected:,} "
-                            "failing records and is checked again on the next run."}
+                            f"failing records and is checked again on the next run. Calibration: {cal['reason']}."}
     return None
 
 
@@ -219,7 +228,7 @@ def changes(history: list[dict]) -> dict:
 
 
 def plan(findings: list[dict], rules: dict[str, dict], values: dict[str, list[str]], history: list[dict],
-         drafts: dict[str, dict]) -> dict:
+         drafts: dict[str, dict], calibration: Optional[dict] = None) -> dict:
     items = []
     for f in findings:
         cid = f["check_id"]
@@ -227,7 +236,7 @@ def plan(findings: list[dict], rules: dict[str, dict], values: dict[str, list[st
         field = f.get("field") or rule.get("field") or ""
         vals = values.get(cid) or []
         pat = pattern(vals)
-        sug = suggest(cid, rule, f, vals, drafts.get(cid))
+        sug = suggest(cid, rule, f, vals, drafts.get(cid), (calibration or {}).get("rule"))
         items.append({
             "rule": cid, "message": rule.get("message") or f.get("message") or "", "field": field,
             "field_label": wb.field_label(field), "severity": f.get("severity") or rule.get("severity") or "",
@@ -286,7 +295,8 @@ def learn(history: list[dict]) -> dict:
 
 
 def build(data: dict, use_engine: bool = True) -> dict:
-    out = plan(data["findings"], data["rules"], data["values"], data["history"], data["drafts"])
+    out = plan(data["findings"], data["rules"], data["values"], data["history"], data["drafts"],
+               data.get("calibration"))
     eng = learn(data["history"]) if use_engine else {"available": False, "reason": "not_configured", "ranges": []}
     n = len(data["history"])
     run = data["run"]

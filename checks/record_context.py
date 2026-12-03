@@ -232,6 +232,9 @@ def employee_index(frames) -> dict[str, dict[str, str]]:
     # Today's row, not the last one: a future-dated termination or transfer is not yet in effect. An
     # employee with only future rows (a hire not yet started) keeps their first future row.
     d = d[d["u"] != ""].sort_values(["_d", "_s"], kind="stable", na_position="first")
+    # A termination row often carries no company or country: keep the employee's last known one.
+    for f in ("COUNTRY_OF_COMPANY", "COMPANY", "LOCATION"):
+        d[f] = d[f].replace("", pd.NA).groupby(d["u"]).ffill().fillna("")
     now = pd.Timestamp.now(tz="UTC")
     current = d[~(d["_d"] > now)].groupby("u").tail(1)
     future = d[~d["u"].isin(current["u"])].groupby("u").head(1)

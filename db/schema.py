@@ -1197,6 +1197,9 @@ class RemediationItem(Base):
     assigned_to = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     assigned_at = Column(DateTime(timezone=True), nullable=True)
     assigned_by = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    basis = Column(Text, nullable=True)  # evidence behind the proposed value, e.g. a peer imputation (migration 189)
+    origin_source = Column(Text, nullable=True)  # proposal_source as drafted; edits leave it (migration 189)
+    origin_confidence = Column(Text, nullable=True)  # confidence as drafted; edits leave it (migration 189)
 
     __table_args__ = (UniqueConstraint("batch_id", "check_id", "record_key", name="uq_remediation_items"),
                       Index("ix_remediation_items_record", "tenant_id", "module", "record_key"))  # migration 116

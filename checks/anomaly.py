@@ -2,14 +2,16 @@
 deterministic rules do not name.
 
 After every extraction each data table gets a profile: row count and, per
-column, blank rate, distinct count and — for code-like fields — the full value
-distribution. The profile is compared with the same table's profiles from the
+column, blank rate, distinct count, for code-like fields the full value
+distribution, and for numeric fields the quantiles p1, p10 … p90, p99. The profile is compared with the same table's profiles from the
 system's previous extractions:
 
   volume           row count outside the baseline range (drop or spike)
   null_rate        blank rate above the baseline range
   new_values       code values never seen in any baseline extraction
   vanished_values  code values of the previous extraction now absent
+  distribution_shift  a numeric column's PSI against the previous profile above 0.2
+  schema_change    columns added or dropped since the previous profile
 
 Baseline range: with ≥ 3 history points the median ± Z × MAD (scaled to σ,
 with a floor so a perfectly stable history does not flag noise); with 1–2
@@ -34,6 +36,7 @@ import numpy as np
 import pandas as pd
 
 from checks.base import is_blank, record_keys
+from checks.house_rules import NUMERIC_TYPES
 from checks.profiling import _CLIENT_FIELDS, CODE_MAX_DISTINCT, CODE_MAX_LENGTH, is_sensitive
 
 CHUNK = 1_000_000
@@ -50,6 +53,10 @@ NULL_ABS = 0.10          # +10 pp blank rate vs. the previous extraction
 NULL_MIN_SPREAD = 0.01   # σ never below 1 pp
 
 _U64 = float(2 ** 64)
+LEVELS = (0.01, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 0.99)
+QUANTILE_ROWS = 1_000_000
+PSI_MAX = 0.2            # population stability index above this is a real shift (industry rule of thumb)
+PSI_FLOOR = 1e-4         # bin share floor so an empty bin does not make the PSI infinite
 
 
 # ── profile ──────────────────────────────────────────────────────────────────
@@ -68,9 +75,21 @@ def _values(part: pd.Series) -> tuple[pd.Series, int]:
     return part[~blank].astype("string").str.strip(), int(blank.sum())
 
 
-def profile_column(series: pd.Series, codes: bool) -> dict:
+def quantiles(series: pd.Series) -> Optional[dict[str, float]]:
+    """{"p1": …, "p50": …, "p99": …} at LEVELS over the numeric values, None when there are none."""
+    # ponytail: every k-th row past QUANTILE_ROWS (deterministic thinning); a t-digest if tails need exact rows
+    step = max(1, -(-len(series) // QUANTILE_ROWS))
+    x = pd.to_numeric(series.iloc[::step].astype("string").str.strip(), errors="coerce").dropna()
+    if x.empty:
+        return None
+    q = np.quantile(x.to_numpy(dtype=float), LEVELS)
+    return {f"p{round(lv * 100)}": float(v) for lv, v in zip(LEVELS, q)}
+
+
+def profile_column(series: pd.Series, codes: bool, numeric: bool = False) -> dict:
     """{blank_rate, distinct, distinct_exact, values} — ``values`` the full value
-    counts when ``codes`` and at most CODE_MAX_DISTINCT distinct, else None."""
+    counts when ``codes`` and at most CODE_MAX_DISTINCT distinct, else None.
+    A ``numeric`` column also gets ``quantiles`` (see quantiles())."""
     n = len(series)
     blank = 0
     sketch = np.empty(0, dtype=np.uint64)
@@ -87,8 +106,19 @@ def profile_column(series: pd.Series, codes: bool) -> dict:
                 counts = None
     exact = len(sketch) < KMV_K
     distinct = len(sketch) if exact else int((KMV_K - 1) / ((float(sketch[-1]) + 1) / _U64))
-    return {"blank_rate": round(blank / n, 6) if n else 0.0, "distinct": distinct, "distinct_exact": exact,
-            "values": {str(k): int(v) for k, v in counts.items()} if counts is not None else None}
+    out = {"blank_rate": round(blank / n, 6) if n else 0.0, "distinct": distinct, "distinct_exact": exact,
+           "values": {str(k): int(v) for k, v in counts.items()} if counts is not None else None}
+    if numeric:
+        out["quantiles"] = quantiles(series)
+    return out
+
+
+def numeric_like(table: str, field: str, series: pd.Series, dictionary: Any = None) -> bool:
+    """A numeric DDIC type (or a numeric dtype without a dictionary) whose figures may be summarised:
+    no quantiles of sensitive fields such as pay."""
+    f = dictionary.field(table, field) if dictionary is not None else None
+    numeric = f.type in NUMERIC_TYPES if f is not None else pd.api.types.is_numeric_dtype(series)
+    return numeric and not is_sensitive(table, field, f.data_element if f else None)
 
 
 def profile_table(df: pd.DataFrame, table: str, dictionary: Any = None) -> dict:
@@ -98,7 +128,8 @@ def profile_table(df: pd.DataFrame, table: str, dictionary: Any = None) -> dict:
         field = str(c).split(".", 1)[-1]
         if field.upper() in _CLIENT_FIELDS:
             continue
-        cols[field] = profile_column(df[c], code_like(table, field, dictionary))
+        cols[field] = profile_column(df[c], code_like(table, field, dictionary),
+                                     numeric_like(table, field, df[c], dictionary))
     return {"rows": int(len(df)), "columns": cols}
 
 
@@ -116,6 +147,23 @@ def expected_range(history: list[float], rel: float = 0.0, abs_: float = 0.0,
     last = history[-1]
     delta = max(abs(last) * rel, abs_)
     return last - delta, last + delta, "relative_change"
+
+
+def _cdf(q: dict[str, float], at: np.ndarray) -> np.ndarray:
+    """Share of rows at or below ``at``, read off a stored quantile profile by linear interpolation."""
+    xs = np.array([q[f"p{round(lv * 100)}"] for lv in LEVELS])
+    xp, idx = np.unique(xs, return_index=True)
+    levels = np.maximum.reduceat(np.array(LEVELS), idx) if len(xp) < len(xs) else np.array(LEVELS)
+    return np.interp(at, xp, levels, left=0.0, right=1.0)
+
+
+def psi(prev: dict[str, float], cur: dict[str, float]) -> float:
+    """Population stability index of ``cur`` over the bins the previous profile's quantiles cut."""
+    edges = np.unique([prev[f"p{round(lv * 100)}"] for lv in LEVELS])
+    p = np.diff(np.concatenate([[0.0], _cdf(prev, edges), [1.0]]))
+    c = np.diff(np.concatenate([[0.0], _cdf(cur, edges), [1.0]]))
+    p, c = np.maximum(p, PSI_FLOOR), np.maximum(c, PSI_FLOOR)
+    return float(np.sum((c - p) * np.log(c / p)))
 
 
 # ── detection ────────────────────────────────────────────────────────────────
@@ -183,8 +231,26 @@ def detect(table: str, current: dict, history: list[dict], df: Optional[pd.DataF
                 f"{table}: {rows:,} rows, expected {max(0, round(low)):,}–{round(high):,} "
                 f"({'drop' if rows < low else 'spike'})")
 
+    prev_cols, cur_cols = set(history[-1].get("columns", {})), set(current["columns"])
+    added, dropped = sorted(cur_cols - prev_cols), sorted(prev_cols - cur_cols)
+    if prev_cols and (added or dropped):
+        add("schema_change", None, None, None, "previous_columns", sorted(prev_cols),
+            {"added": added, "dropped": dropped}, 0, "high" if dropped else "medium", "consistency",
+            f"{table}: " + "; ".join(x for x in (f"{len(added)} column(s) added: " + ", ".join(added) if added else "",
+                                                  f"{len(dropped)} column(s) dropped: " + ", ".join(dropped)
+                                                  if dropped else "") if x))
+
     for field, cur in current["columns"].items():
         col = f"{table}.{field}"
+        prev_q = next((h["columns"][field]["quantiles"] for h in reversed(history)
+                       if (h.get("columns", {}).get(field) or {}).get("quantiles")), None)
+        if prev_q and cur.get("quantiles"):
+            shift = psi(prev_q, cur["quantiles"])
+            if shift > PSI_MAX:
+                add("distribution_shift", field, None, PSI_MAX, "psi_previous", prev_q, cur["quantiles"],
+                    0, "medium", "consistency",
+                    f"{col}: distribution moved (PSI {shift:.2f} above {PSI_MAX}); median "
+                    f"{prev_q['p50']:g} now {cur['quantiles']['p50']:g}")
         have = df is not None and col in df.columns
         show = code_like(table, field, dictionary)
         rates = [h["columns"][field]["blank_rate"] for h in history if field in h.get("columns", {})]

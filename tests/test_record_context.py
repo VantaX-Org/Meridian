@@ -214,3 +214,17 @@ def test_employee_index_ignores_future_dated_rows_until_they_take_effect():
     idx = record_context.employee_index(f)
     assert idx["u1"]["employee.status"] == "A"  # future termination not yet in effect
     assert idx["u2"]["employee.status"] == "A"  # hire not yet started: first future row
+
+
+def test_termination_row_without_country_keeps_the_last_known_country():
+    f = {"EMPJOBHIST": pd.DataFrame({
+        "EMPJOBHIST.USERID": ["u1", "u1"],
+        "EMPJOBHIST.START_DATE": ["2020-01-01", "2024-06-01"],
+        "EMPJOBHIST.SEQ_NUMBER": ["1", "1"],
+        "EMPJOBHIST.STATUS": ["A", "T"],
+        "EMPJOBHIST.COUNTRY_OF_COMPANY": ["NAM", ""],
+        "EMPJOBHIST.COMPANY": ["", ""],
+        "EMPJOBHIST.LOCATION": ["", ""]})}
+    idx = record_context.employee_index(f)
+    assert idx["u1"]["employee.status"] == "T"
+    assert idx["u1"]["employee.country"] == "NAM"

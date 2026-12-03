@@ -322,9 +322,10 @@ rules:
     - COMPINFO.USERID
     - COMPINFO.EFFECTIVE_DATE
     - COMPINFO.PAY_TYPE
+    - COMPINFO.EFFECTIVE_DATE_COMP
     severity: critical
     dimension: uniqueness
-    message: Duplicate compensation records per employee — each employee should have one active comp record
+    message: Duplicate pay component on the compensation record in force — the same pay type starts twice on the same day
     why_it_matters: Duplicate compensation records cause incorrect pay calculations, doubled bonus accruals, and compa-ratio
       calculation errors.
     rule_authority: best_practice
@@ -640,6 +641,8 @@ rules:
       __other__: Pay group '{invalid_value}' is not in FOPayGroup. Reassign via Compensation Information, or configure the missing pay group in Admin Center > Foundation Objects > Pay Group.
     record_fix_template: 'Employee {COMPINFO.USERID}: pay group ''{actual_value}'' is not in FOPayGroup.'
   - id: COMP036
+    # same key as COMP016 once COMP016 reads the component start date: one duplicate is flagged once, by COMP016
+    enabled: false
     field: COMPINFO.USERID
     check_class: uniqueness_check
     fields:

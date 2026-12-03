@@ -37,12 +37,12 @@ export function useTabChat(system: string, module: string, tab: Tab, label: stri
 const VISIBLE: Tab[] = ["records", "rules", "fixes", "trend"];
 
 /** Overview plus four sub-screens in the strip; the other seven sit under More, still links in the page. */
-export function ObjectTabNav({ o, system, module, active }: { o: ObjectRun; system: string; module: string; active: Tab | "overview" }) {
+export function ObjectTabNav({ o, system, module, active }: { o: ObjectRun; system: string; module: string; active: Tab | "overview" | "analysis" }) {
   useInterfaceLang();
   const fx = useFixture();
   const link = (sub: string) => withFixture(o.hrefWith(objectPath(system, module, sub)), fx);
   const shown = [{ id: "overview" as const, path: "", label: () => t("Overview") }, ...VISIBLE.map((id) => TABS.find((x) => x.id === id)!)];
-  const rest = TABS.filter((x) => !VISIBLE.includes(x.id));
+  const rest: { id: Tab | "analysis"; path: string; label: () => string }[] = [{ id: "analysis", path: "analysis", label: () => t("Analysis") }, ...TABS.filter((x) => !VISIBLE.includes(x.id))];
   const inMore = rest.some((x) => x.id === active);
   return (
     <nav className="mx-links mx-objtabs" aria-label={t("Object screens")}>

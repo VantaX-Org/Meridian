@@ -413,3 +413,30 @@ def test_auto_fix_proposal_passes_the_rule(rid, dirty, fixed):
         assert re.match(r["pattern"], out)
     if r.get("allowed_values"):
         assert out in r["allowed_values"]
+
+
+def test_history_pay_record_is_not_judged():
+    # mmbatho 2026-12-03: a blank pay group / salary on a replaced record was flagged; only the record in force counts
+    # u's 2020 record (history) and 2024 record (current) are both bad; v is clean so the fields count as maintained
+    pg = {"COMPINFO": ci(USERID=["u", "u", "v"], SALARY=[1000.0, 1000.0, 1000.0], PAY_GROUP=[None, None, "PG1"],
+                         IS_CURRENT=["false", "true", "true"])}
+    assert fire("COMP025", pg) == 1
+    sal = {"COMPINFO": ci(USERID=["u", "u", "v"], SALARY=[None, None, 1000.0], IS_CURRENT=["false", "true", "true"])}
+    assert fire("COMP005", sal) == 1
+
+
+def test_comp016_flags_a_real_duplicate_component_once():
+    base = dict(USERID=["u", "u", "u"], EFFECTIVE_DATE=["2024-07-01"] * 3, PAY_TYPE=["BASIC"] * 3,
+                IS_CURRENT=["true"] * 3)
+    # BASIC changed on 2025-01-01 under the same header: history of the component, not a duplicate
+    assert fire("COMP016", {"COMPINFO": ci(**base, EFFECTIVE_DATE_COMP=["2024-07-01", "2025-01-01", "2025-03-01"])}) == 0
+    assert fire("COMP016", {"COMPINFO": ci(**base, EFFECTIVE_DATE_COMP=["2024-07-01", "2024-07-01", "2025-03-01"])}) == 2
+    assert BY_ID["COMP036"].get("enabled") is False
+
+
+def test_comp251_skips_global_assignees_and_contingent_workers():
+    # mmbatho 2026-12-03: expats on a global assignment are paid by the home employment
+    tables = {"EMPEMPLOYMENT": emp(STATUS=["A", "A", "A", "A", "T"], ASSIGNMENT_CLASS=["ST", "GA", "ST", "ST", "ST"],
+                                   IS_CONTINGENT_WORKER=["false", "false", "true", "false", "false"]),
+              "COMPINFO": ci(USERID=["u4"], SALARY=[1000.0])}
+    assert fire("COMP251", tables) == 1  # u1 only: u2 global assignee, u3 contingent, u4 paid, u5 left

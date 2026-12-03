@@ -315,6 +315,18 @@ def baseline_of(rule: dict) -> str:
     return "live_config"
 
 
+def _owner_keys(rule: dict, check_cls, frames, grain: str | None) -> list[str]:
+    """Key columns of the one table whose fields the check reads, when that table is not the grain
+    (the grain came from applies_when on a child); else []."""
+    if not grain or rule.get("grain"):
+        return []
+    owners = set(tables_of(check_cls(rule).columns()))
+    if len(owners) != 1 or grain in owners:
+        return []
+    owner = owners.pop()
+    return [f"{owner}.{k}" for k in frames.dictionary.keys(owner) or []]
+
+
 def rule_columns(rule: dict) -> list[str]:
     """Every ``TABLE.FIELD`` column a rule reads (field, fields, condition, applies_when)."""
     check_cls = REGISTRY.get(rule.get("check_class", ""))
@@ -548,7 +560,7 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
         if frames.lazy and key_cols:
             # what the lazy frame held for this rule alone: the rule's columns and the grain's key,
             # not what the group's shared frame gained or the join keys; masks then copy only these
-            keep = set(cols) | set(optional) | set(key_cols)
+            keep = set(cols) | set(optional) | set(key_cols) | set(_owner_keys(rule, check_cls, frames, grain))
             frame = frame[[c for c in frame.columns if c in keep]]
         norm = frames._norm if frames.lazy and grain else None
         for field in (rule.get("applies_when") or {}) if norm is not None else ():
@@ -563,6 +575,12 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
             if excluded.get("hidden_by_field_status"):
                 return {**rule, "_skip": "field_suppressed"}, None
             return {**rule, "_skip": "not_applicable"}, None  # no records in the rule's population
+        if owner := _owner_keys(rule, check_cls, frames, grain):
+            # the check reads only a parent's fields and the grain is a child only for applies_when
+            # (an active employment, a sales org, an open item): judge each parent record once, so a
+            # person with two employments or a material in five sales orgs is not flagged five times
+            if all(k in scoped.columns for k in owner):
+                scoped, key_cols, grain = scoped.drop_duplicates(owner), owner, owner[0].partition(".")[0]
         check = check_cls(rule)
         if norm is not None and isinstance(check, CrossFieldCheck):
             check.typed_cache = norm  # typed columns reused by later rules with the same rows

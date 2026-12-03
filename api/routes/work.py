@@ -2182,7 +2182,7 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
         parts = dict(fs.split_key(r["record_key"]))
         r.update({f"key:{k}": parts.get(k) for k in keys})
         r.update(object_name=module_label(r["module"]), record_text=fs.readable_key(r["record_key"]),
-                 field_name=fs.field_label(r["field"]), sap_field=fs.sap_field(r["field"]), current_text=fs.with_meaning(r["current_value"], allowed),
+                 field_name=fs.field_label(r["field"]), sap_field=fs.sap_field(r["field"]), sf_location=fs.sf_location(r["field"]), current_text=fs.with_meaning(r["current_value"], allowed),
                  suggested_text=fs.with_meaning(r["suggested_value"], allowed), possible=fs.possible_values(allowed),
                  options=fs.options(r.get("suggested_value"), allowed), rule_text=_rule_text(r["check_id"]),
                  current_code=r["current_value"],
@@ -2199,6 +2199,9 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
                    help="The record's own codes (company, country, status, type) to pick the right value."),
         ColumnSpec(key="field_name", header="Field description"),
         ColumnSpec(key="sap_field", header="SAP field", kind="mono"),
+        *([ColumnSpec(key="sf_location", header="Where to fix in SuccessFactors",
+                      help="The standard Employee Central screen that holds the field. Your tenant may name it differently.")]
+          if any(r.get("sf_location") for r in rows) else []),
         ColumnSpec(key="rule_text", header="Rule", help="The rule's id and its own words."),
         ColumnSpec(key="message", header="Problem", help="Why this record fails the rule."),
         ColumnSpec(key="severity", header="Severity"),
@@ -2218,7 +2221,7 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
                                help="Other rules that test this field the same way; your decision closes them too."))
     cols += [
         ColumnSpec(key="new_value", header="New value", kind="raw", row_choices_key="options", editable=True,
-                   help="Pick from the drop-down (suggested value first) or type the code. A changed value turns amber."),
+                   help="Pick from the drop-down (suggested value first) or type the code. A changed value turns amber. A value typed into the failing field's own column to the right is read too."),
         ColumnSpec(key="decision", header="Decision", choices=tuple(DECISIONS), editable=True,
                    help="fix takes the suggested value; not an issue and accept risk need a Reason."),
         ColumnSpec(key="reason", header="Reason", editable=True),
@@ -2401,6 +2404,9 @@ async def import_sheet(
             col["row_check"] = header.index(fs.ROW_CHECK) if fs.ROW_CHECK in header else len(header) + 1
             if fs.ALSO_FIXES in header:
                 col["also_fixes"] = header.index(fs.ALSO_FIXES)
+            # The record's own fields (fix_sheet.record_specs) sit after the import columns; a steward who types the
+            # new value into the failing field's own column (COMPINFO.CURRENCY) means it as the New value.
+            col["rec"] = {i: f for i, h in enumerate(header) if (f := fs.record_field_of(h))}
             sheets.append((name, it, col))
     if not sheets:
         raise HTTPException(
@@ -2413,13 +2419,26 @@ async def import_sheet(
     warnings: list = []
     label: dict = {}
     sibling: set = set()  # ids of decisions copied from a merged row's "Also fixes"; skipped quietly when moot
+    in_record: dict = {}  # id -> the row's record-field cells, for rows edited in the failing field's own column
     runs = (meta or {}).get("runs") or {}
     for sheet_name, it, col in sheets:
         for n, row in enumerate(it, start=2):
             cell = lambda k: (None if k not in col or col[k] >= len(row) or row[col[k]] is None
                               else str(row[col[k]]).strip())
             new, decision, reason = cell("new_value"), (cell("decision") or "").lower(), cell("reason")
+            rec = {f: ("" if row[i] is None else str(row[i]).strip()) for i, f in col["rec"].items() if i < len(row)}
             if not new and not decision:
+                if not rec:
+                    continue
+                # no New value or Decision: an edit typed into the failing field's own column, resolved once the
+                # run says which field the row fails on and what it held (below)
+                module, record_key, check = cell("module") or "", cell("record_key") or "", cell("check_id")
+                if meta and (module not in runs or cell("row_check") != fs.row_check(key, runs[module], module, record_key, check)):
+                    continue
+                items.append(Decision(module=module, record_key=record_key, check_id=check, action="edit", value=None,
+                                      note=reason))
+                label[id(items[-1])] = f"{sheet_name} row {n}"
+                in_record[id(items[-1])] = rec
                 continue
             action = "edit" if new else DECISIONS.get(decision)
             if action is None:
@@ -2454,7 +2473,7 @@ async def import_sheet(
 
     if not items:
         return result()
-    if len(items) > MAX_IMPORT:
+    if len(items) - len(in_record) > MAX_IMPORT:
         raise HTTPException(status_code=400, detail=f"More than {MAX_IMPORT} decisions in one file; split it.")
     sel = await _rows(db, tenant, version_id, scope)
     moved = sorted({i.module for i in items if meta and id(i) not in sibling
@@ -2485,6 +2504,7 @@ async def import_sheet(
                      WHERE f.version_id = CAST(:v AS uuid) AND e->>'proposed_value' IS NOT NULL)
                 SELECT fr.module, fr.record_key, fr.check_id, f.module AS rule_module, w.scope,
                        f.details->>'field_checked' AS field, f.rule_context->'valid_values_with_labels' AS valid_values,
+                       fr.field_values ->> (f.details->>'field_checked') AS current_value,
                        COALESCE(a.value, CASE WHEN jsonb_typeof(f.value_fix_map) = 'object' THEN
                                 f.value_fix_map -> (fr.field_values ->> (f.details->>'field_checked')) ->> 'suggested_value' END)
                          AS suggested_value
@@ -2500,6 +2520,13 @@ async def import_sheet(
             kept = []
             for i in group:
                 found = failing.get((i.module, i.record_key, i.check_id))
+                if id(i) in in_record:
+                    typed = fs.typed_in_record(in_record[id(i)], found and found["field"], found and found["current_value"])
+                    if typed is None:
+                        continue  # the row's own field column is unchanged: nothing was entered for it
+                    i.value = typed
+                    warnings.append(f"{label[id(i)]}: '{typed}' read from the {found['field']} column; next time put "
+                                    "it in New value")
                 if found is None:
                     if id(i) in sibling:
                         continue

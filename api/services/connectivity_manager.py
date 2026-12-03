@@ -113,9 +113,13 @@ def _mark_current(df: pd.DataFrame, table: str, key_cols: list[str], hist_keys: 
     w = pd.DataFrame({"s": in_force, "q": pd.to_numeric(df[seq], errors="coerce") if seq in df.columns else 0,
                       "k": list(zip(*[df[c].astype("string").fillna("") for c in biz])) if biz else 0},
                      index=df.index)
-    w = w.dropna(subset=["s"]).sort_values(["s", "q"], ascending=False, kind="stable")
+    w = w.dropna(subset=["s"]).assign(q=lambda x: x["q"].fillna(-1)).sort_values(["s", "q"], ascending=False, kind="stable")
+    # every row tied with the latest one is current: a joined table (COMPINFO = compensation x pay
+    # components) has one row per pay component on the record in force, and all of them are current
+    top = w[~w["k"].duplicated()].set_index("k")[["s", "q"]]
+    t = w.join(top, on="k", rsuffix="_t")
     current = pd.Series(False, index=df.index)
-    current[w.index[~w["k"].duplicated().to_numpy()]] = True
+    current[t.index[((t["s"] == t["s_t"]) & (t["q"] == t["q_t"])).to_numpy()]] = True
     current |= s.isna()
     return df.assign(**{col: current.map({True: "true", False: "false"})})
 
