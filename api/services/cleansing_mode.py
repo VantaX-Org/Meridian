@@ -110,7 +110,7 @@ QUEUE_SQL = """
      ORDER BY it.module, it.check_id, it.record_key LIMIT :limit""".replace("{mode}", MODE_OF.format(t="it"))
 
 # Objects with fixes or a mode, how many fixes are held without a steward, and whether anyone stewards them.
-GAPS_SQL = f"""
+GAPS_SQL = """
     SELECT m.module, COALESCE((SELECT cm.mode FROM cleansing_modes cm WHERE cm.tenant_id = CAST(:tid AS uuid)
                                 AND cm.module = m.module AND cm.rule_id IS NULL), 'manual') AS mode,
            EXISTS (SELECT 1 FROM steward_assignments sa WHERE sa.tenant_id = CAST(:tid AS uuid)
