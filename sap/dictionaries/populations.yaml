@@ -12,11 +12,31 @@
 #   values       flag values that exclude; omitted = any non-blank value
 #   only_fields / only_tables
 #                the exclusion applies only to rules reading these columns
+#   except_fields
+#                the exclusion does not apply to rules reading any of these
+#                columns (bare field names match on every table): a rule that
+#                judges how a record was closed must still see closed records
 #
 # A rule is never filtered by a flag it reads itself (MM013 validates
 # MARA.LVORM), and `population: all` on a rule disables every exclusion.
 
 _deleted: &deleted_label "flagged for deletion"
+
+# SuccessFactors leavers: an employee whose employment status is T (terminated)
+# or R (retired) is not judged on forward-looking records (goals, reviews,
+# learning, succession, time, work permits, assignments, pay). Rules that judge
+# how those records were closed (end dates, expiry, payroll end, account
+# closure) still see them, and so does any rule that reads the status itself
+# (COMP140 flags a leaver whose pay was never closed). Job history, payment
+# info, pay results, completions and the user account are not gated: history
+# migrates, final pay is paid after leaving, and a leaver with an active login
+# is a finding.
+_leaver: &leaver
+  {id: leaver, field: EMPEMPLOYMENT.STATUS, values: [T, R], label: "employee has left (terminated or retired)",
+   except_fields: [END_DATE, PAYCOMP_END_DATE, PLANNED_END_DATE, EFFECTIVE_END_DATE, PLAN_END_DATE,
+                   REVIEW_END_DATE, CLASS_END_DATE, EXPIRATION_DATE, ACCOUNT_CLOSED, ACCOUNT_END_DATE,
+                   ABSENCE_END_DATE, BOOKING_END_DATE, SHEET_END_DATE, UNDETERMINED_END, PAYROLL_END_DATE,
+                   LAST_DATE_WORKED]}
 
 # name, address, communication, tax and bank data of a one-time account live on
 # the document (BSEC), not the master record
@@ -211,3 +231,26 @@ tables:
   # bank directory: a bank flagged for deletion is not used for new bank details
   BNKA:
     - {id: deleted, field: BNKA.LOEVM, label: *deleted_label}
+  # SuccessFactors: leavers (see _leaver above)
+  COMPINFO:
+    - *leaver
+  PAYCOMPNONREC:
+    - *leaver
+  GOALPLAN:
+    - *leaver
+  PMREVIEWRESULT:
+    - *leaver
+  LEARNINGASSIGNMENT:
+    - *leaver
+  SUCCESSIONCANDIDATE:
+    - *leaver
+  TIMESHEET:
+    - *leaver
+  EMPWORKPERMIT:
+    - *leaver
+  EMPGLOBALASSIGNMENT:
+    - *leaver
+  EMPJOBRELATIONSHIPS:
+    - *leaver
+  BENEFITENROLLMENT:
+    - *leaver

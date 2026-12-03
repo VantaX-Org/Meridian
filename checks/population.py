@@ -37,6 +37,9 @@ def exclusions(rule: dict, tables: list[str], columns: list[str]) -> list[dict]:
             only = x.get("only_fields")
             if only and not any(c in only or (c.split(".", 1)[0] == t and c.split(".", 1)[1] in only) for c in own):
                 continue  # names are fields of this table; TABLE.FIELD entries reach attribute tables (ADR6)
+            keep = x.get("except_fields")
+            if keep and any(c in keep or c.split(".", 1)[-1] in keep for c in own):
+                continue  # the rule judges how the record was closed, so the closed record stays in
             out.append(x)
     return out
 
