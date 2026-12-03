@@ -654,7 +654,7 @@ def test_sf_every_entity_set_is_read_raw_and_permission_gaps_do_not_fail(monkeyp
     frames: dict = {}
     stored: dict = {}
     cov = {c["table"]: c for c in cm._sf_every_entity_set(
-        conn, {"EmpJob"}, frames, sink=lambda t, df, e: stored.__setitem__(t, df))}
+        conn, {"EmpJob"}, frames, sink=lambda t, pages, e: stored.__setitem__(t, pd.concat(list(pages))))}
     assert "EmpJob" not in cov  # already read by its canonical table
     assert cov["EmailTrigger"]["status"] == "live" and list(stored["EmailTrigger"].columns) == ["EmailTrigger.code"]
     assert cov["cust_exit"]["rows"] == 1 and ("cust_exit", {"from_date": "1900-01-01"}) in conn.kwargs
