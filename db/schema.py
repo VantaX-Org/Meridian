@@ -1193,6 +1193,10 @@ class RemediationItem(Base):
     recon_status = Column(Text, nullable=True)  # fixed|still_failing after the next extraction
     recon_version = Column(UUID(as_uuid=True), nullable=True)
     updated_at = Column(DateTime(timezone=True), server_default=text("now()"))
+    # held fix handed to a member of the steward's team (migration 188)
+    assigned_to = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    assigned_at = Column(DateTime(timezone=True), nullable=True)
+    assigned_by = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
     __table_args__ = (UniqueConstraint("batch_id", "check_id", "record_key", name="uq_remediation_items"),
                       Index("ix_remediation_items_record", "tenant_id", "module", "record_key"))  # migration 116
@@ -3135,6 +3139,21 @@ class StewardAssignment(Base):
 
     __table_args__ = (UniqueConstraint("tenant_id", "module", "slice_kind", "slice_value",
                                        name="uq_steward_assignments_slice"),)
+
+
+class CleansingMode(Base):
+    """Manual or Auto cleansing per object, optionally per rule (migration 188). No row = manual."""
+    __tablename__ = "cleansing_modes"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
+    module = Column(Text, nullable=False)
+    rule_id = Column(Text, nullable=True)
+    mode = Column(Text, nullable=False)
+    set_by = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    set_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+    __table_args__ = (CheckConstraint("mode IN ('manual','auto')", name="ck_cleansing_modes_mode"),)
 
 
 # ── Step 9: certificates, drift alerts, webhooks, contract enforcement, delta extraction (migrations 106-111) ──

@@ -236,9 +236,12 @@ def store_batch(session, tenant_id: str, name: str, filter_json: str, items: lis
                          "SELECT :tid, :bid, id, CAST(:uid AS uuid), :label, 'created' "
                          "FROM remediation_items WHERE batch_id = :bid"),
                     {"tid": tenant_id, "bid": batch_id, "uid": user_id, "label": user_label})
+    from api.services import cleansing_mode  # cleansing_mode imports this module
+
     return {"id": str(batch_id), "status": "draft", "items": len(items),
             "with_proposal": sum(1 for i in items if i["proposed_value"] is not None),
-            "auto_approvable": sum(1 for i in items if auto_approvable(i))}
+            "auto_approvable": sum(1 for i in items if auto_approvable(i)),
+            **cleansing_mode.apply_mode(session, tenant_id, str(batch_id))}
 
 
 # ── export files ─────────────────────────────────────────────────────────────
