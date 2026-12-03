@@ -284,7 +284,7 @@ def record_countries(frames, anchor: str | None, fields: Iterable[str]) -> dict[
     (it counts as "unknown"); None when the run reads none of these sources."""
     fields = tuple(fields)
     keys = [_col(frames, anchor, f) for f in fields] if anchor and fields else [None]
-    if any(k is None for k in keys):
+    if anchor is None or any(k is None for k in keys):
         return None
     tuples = list(zip(*(k.tolist() for k in keys)))
     own = next((c for f in COUNTRY_FIELDS if (c := _col(frames, anchor, f)) is not None), None)
