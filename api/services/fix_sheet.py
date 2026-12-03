@@ -165,6 +165,75 @@ def sf_location(field: Optional[str]) -> Optional[str]:
     return None
 
 
+# Where a steward edits each customer master table: the ECC transaction and its standard screen tab, with the S/4
+# Business Partner equivalent (BP, role FLCU00 for company code data, FLCU01 for sales data). Standard SAP screen
+# names only; a client's screen layout may move a field. Tables not listed get no location rather than a guess.
+_XD = "XD02 (S/4: BP) › "
+_XD_GEN, _XD_CC, _XD_SA = _XD + "General data › ", _XD + "Company code data › ", "VD02 or " + _XD + "Sales area data › "
+CUSTOMER_LOCATIONS: dict[str, str] = {
+    "KNA1": _XD_GEN + "Address or Control data",
+    "KNB1": _XD_CC + "Account management or Payment transactions",
+    "KNB5": _XD_CC + "Correspondence (dunning data)",
+    "KNBW": _XD_CC + "Withholding tax",
+    "KNB4": _XD_CC + "Payment history (kept by SAP; check open items in FBL5N)",
+    "KNVV": _XD_SA + "Sales, Shipping or Billing documents",
+    "KNVP": _XD_SA + "Partner functions",
+    "KNVI": _XD_SA + "Billing documents › Taxes",
+    "KNVD": _XD_SA + "Extras › Documents (output)",
+    "KNVK": _XD_GEN + "Contact persons (S/4: BP relationship)",
+    "KNVA": _XD_GEN + "Unloading points",
+    "KNAS": _XD_GEN + "Control data › Other (EU VAT numbers)",
+    "KNBK": _XD_GEN + "Payment transactions (bank details)",
+    "TIBAN": _XD_GEN + "Payment transactions › IBAN",
+    "KNKK": "FD32 (S/4: UKM_BP) › Credit control area data",
+    "KNKA": "FD32 (S/4: UKM_BP) › Central credit data",
+    "UKMBP_CMS": "UKM_BP › Credit profile",
+    "UKMBP_CMS_SGM": "UKM_BP › Credit segment data",
+    "CVI_CUST_LINK": "BP (customer role) › run CVI synchronisation (MDS_LOAD_COCKPIT) for the unlinked customer",
+}
+# Fields whose tab differs from their table's default. Blocks and deletion flags have their own transactions.
+CUSTOMER_FIELD_LOCATIONS: dict[str, str] = {
+    **{f"KNA1.{f}": _XD_GEN + "Address" for f in
+       ("NAME1", "NAME2", "NAME3", "NAME4", "SORTL", "STRAS", "ORT01", "ORT02", "PSTLZ", "PFACH", "PSTL2", "LAND1",
+        "REGIO", "TELF1", "TELF2", "TELFX", "ADRNR", "SPRAS", "ANRED")},
+    **{f"KNA1.{f}": _XD_GEN + "Control data" for f in
+       ("STCD1", "STCD2", "STCD3", "STCD4", "STCEG", "STKZU", "STKZA", "LIFNR", "KNRZA", "BRSCH", "FISKN", "BEGRU",
+        "VBUND", "KONZS", "J_1KFTIND", "STCDT", "FITYP")},
+    **{f"KNA1.{f}": _XD_GEN + "Marketing" for f in ("NIELS", "BRAN1", "BRAN2", "KUKLA", "UMSAT", "JMZAH", "UMJAH")},
+    **{f"KNA1.{f}": "XD05 (S/4: BP › Status) › Blocked data" for f in ("SPERR", "AUFSD", "LIFSD", "FAKSD", "CASSD")},
+    **{f"KNA1.{f}": "XD06 (S/4: BP › Status) › Deletion flags" for f in ("LOEVM", "NODEL")},
+    **{f"KNB1.{f}": _XD_CC + "Payment transactions" for f in
+       ("ZTERM", "ZWELS", "XZVER", "KNRZB", "HBKID", "TOGRU", "XPORE", "ZAHLS", "XAUSZ", "XVERR")},
+    **{f"KNB1.{f}": _XD_CC + "Correspondence" for f in ("BUSAB", "XDEZV", "PERNR", "EIKTO", "ZSABE", "KVERM", "TLFXS")},
+    **{f"KNB1.{f}": "XD05 (S/4: BP › Status) › Blocked data" for f in ("SPERR",)},
+    **{f"KNB1.{f}": "XD06 (S/4: BP › Status) › Deletion flags" for f in ("LOEVM", "NODEL")},
+    **{f"KNVV.{f}": _XD_SA + "Sales" for f in
+       ("BZIRK", "VKBUR", "VKGRP", "KDGRP", "WAERS", "KALKS", "KONDA", "PLTYP", "AWAHR", "VERSG", "KURST", "PRFRE")},
+    **{f"KNVV.{f}": _XD_SA + "Shipping" for f in
+       ("VSBED", "VWERK", "LPRIO", "KZAZU", "ANTLF", "KZTLF", "PODKZ", "PODTG", "UEBTO", "UNTTO", "UEBTK", "AUTLF")},
+    **{f"KNVV.{f}": _XD_SA + "Billing documents" for f in
+       ("INCO1", "INCO2", "ZTERM", "KTGRD", "PERFK", "PERRL", "KKBER", "BOKRE", "PRAT1")},
+    **{f"KNVV.{f}": "VD05 (S/4: BP › Status) › Sales area blocks" for f in ("AUFSD", "LIFSD", "FAKSD", "CASSD")},
+    **{f"KNVV.{f}": "VD06 (S/4: BP › Status) › Deletion flags" for f in ("LOEVM",)},
+}
+_CUSTOMER_ADDRESS = {"ADRC": "Address", "ADR2": "Address › Communication (telephone)",
+                     "ADR3": "Address › Communication (fax)", "ADR6": "Address › Communication (e-mail)"}
+
+
+def customer_location(field: Optional[str], module: Optional[str] = None) -> Optional[str]:
+    """The SAP transaction and screen tab to fix a customer master ``TABLE.FIELD`` in; addresses (ADRC, ADR2, ADR3,
+    ADR6) only when the row is from the customer master, since vendors and plants share them; None otherwise."""
+    name = str(field or "").upper()
+    table = name.split(".", 1)[0]
+    if name in CUSTOMER_FIELD_LOCATIONS:
+        return CUSTOMER_FIELD_LOCATIONS[name]
+    if table in CUSTOMER_LOCATIONS:
+        return CUSTOMER_LOCATIONS[table]
+    if table in _CUSTOMER_ADDRESS and module == "sd_customer_master":
+        return _XD_GEN + _CUSTOMER_ADDRESS[table]
+    return None
+
+
 _STATUS_KEYS = ("employee.status", "EMPJOBHIST.STATUS")
 _COUNTRY_KEYS = ("employee.country", "EMPJOBHIST.COUNTRY_OF_COMPANY")
 

@@ -122,3 +122,29 @@ def test_sf_location_names_the_screen_to_fix_in():
     assert sf_location("COMPINFO.PAY_COMPONENT").endswith("Compensation Information")
     assert sf_location("FOCOMPANY.COUNTRY") == "Admin Center › Manage Organization, Pay and Job Structures"
     assert sf_location("MARA.MATNR") is None and sf_location(None) is None
+
+
+def test_customer_location_names_the_sap_transaction_and_tab():
+    # every customer row says where in SAP to fix it, like the SuccessFactors screens; fields are real DDIC fields
+    from api.services.fix_sheet import CUSTOMER_FIELD_LOCATIONS, CUSTOMER_LOCATIONS, customer_location
+    from sap.ddic import get_dictionary
+
+    assert customer_location("KNA1.STCD1") == "XD02 (S/4: BP) › General data › Control data"
+    assert customer_location("KNVP.KUNN2").endswith("Sales area data › Partner functions")
+    assert customer_location("KNKK.KLIMK").startswith("FD32")
+    assert customer_location("KNVV.AUFSD").startswith("VD05")
+    assert customer_location("ADR6.SMTP_ADDR", "sd_customer_master").endswith("Communication (e-mail)")
+    assert customer_location("ADR6.SMTP_ADDR", "accounts_payable") is None  # vendors share addresses
+    assert customer_location("MARA.MATNR") is None and customer_location(None) is None
+    ecc = get_dictionary("ecc")
+    assert [k for k in CUSTOMER_FIELD_LOCATIONS if not ecc.field(*k.split("."))] == []
+    assert [t for t in CUSTOMER_LOCATIONS if not ecc.table(t)] == []
+
+
+def test_customer_sheet_gets_where_to_fix_in_sap_column_material_does_not():
+    customer = _row("KUNNR=0000100001", module="sd_customer_master", field="KNA1.STCD1", check_id="SDCM001")
+    cols, rows = _readable([customer])
+    assert "Where to fix in SAP" in [c.header for c in cols]
+    assert rows[0]["sap_location"].endswith("Control data")
+    cols, _ = _readable([_row("MATNR=1|WERKS=3000")])
+    assert "Where to fix in SAP" not in [c.header for c in cols]

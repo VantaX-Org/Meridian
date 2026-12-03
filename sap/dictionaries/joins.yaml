@@ -49,6 +49,8 @@ edges:
   - {parent: LFA1, child: KNVK,  join: {LIFNR: LIFNR}, cardinality: many}
   # sales-area partner functions, tax classification per country, unloading points
   - {parent: KNA1, child: KNVP,  join: {KUNNR: KUNNR}, cardinality: many}
+  - {parent: KNVV, child: KNVP,  join: {KUNNR: KUNNR, VKORG: VKORG, VTWEG: VTWEG, SPART: SPART}, cardinality: many}
+  - {parent: KNVV, child: KNVD,  join: {KUNNR: KUNNR, VKORG: VKORG, VTWEG: VTWEG, SPART: SPART}, cardinality: many}
   - {parent: KNA1, child: KNVI,  join: {KUNNR: KUNNR}, cardinality: many}
   - {parent: KNA1, child: KNVA,  join: {KUNNR: KUNNR}, cardinality: many}
   # EU tax numbers, payment history, withholding tax per company code
