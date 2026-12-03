@@ -1043,6 +1043,10 @@ class ConnectivityManager:
                     wanted |= set(tables_of(rule_columns(r) + extract_target_columns(r)))
             except FileNotFoundError:
                 continue
+        # each flagged record's country, currency and active state (checks/record_context.py)
+        from checks.record_context import SF_CONTEXT_TABLES
+        if wanted:
+            wanted |= {t for t in SF_CONTEXT_TABLES if dictionary.table(t) is not None}
         # A table carrying fields learned from a target workbook is read even when no rule needs it.
         self._sf_edmx = None  # whole-service $metadata, read once per extraction when a family needs it
         wanted |= {t.name for t in dictionary.tables.values()

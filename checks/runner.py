@@ -464,7 +464,9 @@ def get_required_columns(module_name: str, include_disabled: bool = False) -> se
     cols = {c for rule in rules
             for c in rule_columns(rule) + extract_target_columns(rule)
             + auto_fix.columns(rule) + auto_fix.reference_columns(rule)}
-    return cols | {f"{t}.{f}" for t in tables_of(cols) for f in fields_for(t)}
+    tables = tables_of(cols)
+    return (cols | {f"{t}.{f}" for t in tables for f in fields_for(t)}
+            | set(record_context.status_columns(tables)))  # active / blocked state per flagged record
 
 
 def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[str]] | None = None,
@@ -634,7 +636,10 @@ def _frame_inputs(rule: dict, check_cls: type[BaseCheck], frames: TableFrames,
                                   + [c for x in excl for c in (x.get("fields") or [x["field"]])]
                                   + [c for c in [cf, *auto_fix.columns(rule)] if c]
                                   # classification codes kept per failing record (self-tune)
-                                  + [c for c in record_context.columns(rule) if c not in cols]))
+                                  + [c for c in record_context.columns(rule) if c not in cols]
+                                  # active / inactive / blocked state per failing record
+                                  + [c for c in record_context.status_columns([g] if g else tables_of(cols))
+                                     if c not in cols]))
     return cols, g, excl, optional
 
 

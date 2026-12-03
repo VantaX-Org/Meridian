@@ -20,10 +20,11 @@ def _row(key: str, module: str = "material_master", **kw) -> dict:
 def test_one_object_gets_sap_named_key_columns_and_readable_values():
     cols, rows = _readable([_row("MATNR=000000000000000101|WERKS=3000")])
     headers = [c.header for c in cols]
-    assert headers[:10] == ["Material number (MATNR)", "Plant (WERKS)", "Material name", "Country", "Country source",
-                            "Employee status code", "Employee status", "Record context", "Field description", "SAP field"]
-    assert ["Rule", "Problem"] == headers[10:12]
-    assert ["How to fix", "Why it matters", "Rule source"] == headers[13:16]
+    assert headers[:14] == ["Material number (MATNR)", "Plant (WERKS)", "Material name", "Country", "Country source",
+                            "Employee status code", "Employee status", "Active?", "Why active or inactive", "Currency",
+                            "Currency source", "Record context", "Field description", "SAP field"]
+    assert ["Rule", "Problem"] == headers[14:16]
+    assert ["How to fix", "Why it matters", "Rule source"] == headers[17:20]
     assert headers.index("Suggestion basis") == headers.index("Suggested value") + 1
     assert headers[-5:] == ["Object", "Record", "Check", "Row check", "Current code"]  # the import's headers, unchanged
     r = rows[0]

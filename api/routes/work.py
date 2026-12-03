@@ -2042,6 +2042,7 @@ async def _with_context(db: AsyncSession, tenant: Tenant, rows, version_key: str
         ctx = await fs.record_contexts(db, tenant.id, vid, [r["record_key"] for r in rs], known)
         for r in rs:
             r["context"] = ctx.get(r["record_key"]) or r.get("context")
+            fs.derived_suggestion(r)
     await fs.full_records(db, tenant.id, rows, version_key)  # every field of the record, not only the failing one
     # the values a sheet's New value drop-down offers: the rule's, else what SAP accepts for the field
     sap_ctx: dict = {}

@@ -122,21 +122,29 @@ CONTEXT_COLUMNS: tuple[tuple[str, str, str], ...] = (
      "record. SuccessFactors employee records only."),
     ("status_text", "Employee status", "The employee status code's meaning (Active, Terminated, Paid leave). "
      "Blank for a code without a known label."),
+    ("active", "Active?", "Active, Inactive, Locked, Blocked or Restricted: from the employee status, or from the record's "
+     "deletion, lock and block flags as extracted. Blank when neither was in the extract."),
+    ("status_reason", "Why active or inactive", "The flag or status the Active? column was read from, or status "
+     "unknown."),
+    ("currency", "Currency", "The record's currency: its own currency field, else its employee's company currency, "
+     "else the currency SAP customising gives its company code, plant or sales organisation. Never defaulted."),
+    ("currency_source", "Currency source", "Where the currency was read from, or currency unknown."),
 )
 _STATUS_KEYS = ("employee.status", "EMPJOBHIST.STATUS")
 _COUNTRY_KEYS = ("employee.country", "EMPJOBHIST.COUNTRY_OF_COMPANY")
 
 
 def context_specs() -> list:
-    """The four context columns as branded_xlsx ColumnSpecs, help text included."""
+    """The context columns as branded_xlsx ColumnSpecs, help text included."""
     from api.services.branded_xlsx import ColumnSpec
 
-    return [ColumnSpec(key=k, header=h, kind="mono" if k in ("country", "status_code") else "text", help=hp)
+    return [ColumnSpec(key=k, header=h, kind="mono" if k in ("country", "status_code", "currency") else "text", help=hp)
             for k, h, hp in CONTEXT_COLUMNS]
 
 
 def context_fields(context: object) -> dict:
-    """{country, country_source, status_code, status_text} of one stored record context."""
+    """{country, country_source, status_code, status_text, active, status_reason, currency, currency_source}
+    of one stored record context."""
     from checks.record_context import resolve
 
     return resolve(context)
@@ -186,7 +194,62 @@ async def record_contexts(db, tenant_id, version_id, record_keys: Iterable[str],
                 fill["employee.country_source"] = (sib.get("employee.country_source")
                                                    if country[1] == "employee.country" else "Company country (EmpJob)")
             out[k] = {**{a: b for a, b in fill.items() if b}, **(out.get(k) or {})}
+    if version_id:
+        prior = [k for k in keys if not out.get(k)]
+        if prior:
+            # A record this run stored nothing for: its context from the latest earlier run that flagged it.
+            res = await db.execute(text(
+                "SELECT DISTINCT ON (fr.record_key) fr.record_key, fr.context FROM finding_records fr "
+                "JOIN analysis_versions av ON av.id = fr.version_id "
+                "WHERE fr.tenant_id = :t AND fr.record_key = ANY(:k) AND fr.version_id <> :v "
+                "AND fr.context IS NOT NULL ORDER BY fr.record_key, av.run_at DESC NULLS LAST"),
+                {"t": str(tenant_id), "v": str(version_id), "k": prior})
+            out.update({r[0]: r[1] for r in res.all() if r[1]})
+        org = await org_lookup(db, tenant_id, version_id)
+        if org:
+            from checks.record_context import org_codes, org_fields
+
+            for k in keys:
+                ctx = out.get(k) or {}
+                fill = org_fields(org_codes(k, ctx), org)
+                if fill:
+                    out[k] = {**fill, **ctx}
     return out
+
+
+def derived_suggestion(row: dict) -> None:
+    """A blank country or currency field with no suggestion takes the value the record's context derives for it
+    (its employee's company, or its company code, plant or sales organisation in SAP customising), with that lookup
+    as the suggestion's basis. A filled field is never overwritten: a customer may bill in another currency."""
+    from checks.record_context import COUNTRY_FIELDS, CURRENCY_FIELDS, resolve
+
+    field = str(row.get("field") or "").rpartition(".")[2]
+    if row.get("suggested_value") not in (None, "") or str(row.get("current_value") or "").strip():
+        return
+    kind = "currency" if field in CURRENCY_FIELDS else "country" if field in COUNTRY_FIELDS else None
+    if not kind:
+        return
+    c = resolve(row.get("context"))
+    if c.get(kind):
+        row["suggested_value"], row["suggestion_source"] = c[kind], c[f"{kind}_source"]
+
+
+async def org_lookup(db, tenant_id, version_id) -> dict:
+    """checks.record_context.org_index of the run's system: its live T001, T001W, T001K, TVKO, T024E and T005 snapshots.
+    Empty when the run names no system or the system has none of them."""
+    import json
+
+    from sqlalchemy import text
+
+    from checks.record_context import ORG_TABLES, org_index
+
+    res = await db.execute(text(
+        "SELECT cs.config_table, cs.config_data FROM config_snapshots cs JOIN analysis_versions av "
+        "ON av.id = CAST(:v AS uuid) AND cs.system_id::text = av.metadata->>'system_id' "
+        "WHERE cs.tenant_id = :t AND cs.source = 'live' AND cs.config_table = ANY(:tables)"),
+        {"t": str(tenant_id), "v": str(version_id), "tables": list(ORG_TABLES)})
+    snaps = [(r[0], json.loads(r[1]) if isinstance(r[1], str) else r[1]) for r in res.all()]
+    return org_index(snaps) if snaps else {}
 
 
 # ── the record's own fields ─────────────────────────────────────────────────

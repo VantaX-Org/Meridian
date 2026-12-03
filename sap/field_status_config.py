@@ -68,7 +68,7 @@ CONFIG_TABLES = {
     "T006A": ["SPRAS", "MSEHI", "MSEH3"],        # CUNIT: 'PC' (EN) / 'ST' (DE) → internal 'ST'
     "TAUUM": ["SPRAS", "AUART", "AUART_SPR"],    # AUART: 'OR' (EN) → internal 'TA'
     # country settings and bank directory (checks/country_rules.py)
-    "T005": ["LAND1", "LNPLZ", "PRPLZ", "XPLZS", "LNST1", "PRST1", "LNST2", "PRST2", "LNBKN", "PRBKN", "LNBLZ", "PRBLZ"],
+    "T005": ["LAND1", "WAERS", "LNPLZ", "PRPLZ", "XPLZS", "LNST1", "PRST1", "LNST2", "PRST2", "LNBKN", "PRBKN", "LNBLZ", "PRBLZ"],
     "BNKA": ["BANKS", "BANKL"],
     # pricing condition types and HR infotype time constraints (checks/config_rules.py)
     "T685A": ["KAPPL", "KSCHL", "KNEGA", "KRECH", "KOAID"],

@@ -104,8 +104,102 @@ def test_resolve_country_order_status_label_and_unknown():
     got = r({"employee.country": "NAM", "employee.country_source": "Company country (FOCompany)",
              "employee.status": "S"})
     assert got == {"country": "NAM", "country_source": "Company country (FOCompany)",
-                   "status_code": "S", "status_text": "Suspended"}
+                   "status_code": "S", "status_text": "Suspended",
+                   "active": "Active", "status_reason": "Employee status S Suspended (EmpJob)",
+                   "currency": None, "currency_source": "currency unknown"}
     assert r({"EMPPAYCOMPRECURRING.PAY_SCALE_AREA": "BWA/01"})["country"] == "BWA"
     assert r({"EMPJOBHIST.STATUS": "Q"})["status_text"] is None  # unknown code: no invented label
     assert r(None) == {"country": None, "country_source": "country unknown",
-                       "status_code": None, "status_text": None}
+                       "status_code": None, "status_text": None,
+                       "active": None, "status_reason": "status unknown",
+                       "currency": None, "currency_source": "currency unknown"}
+
+
+def test_state_from_flags_deletion_beats_block_blank_means_active_none_means_unknown():
+    s = record_context.state
+    assert s({"LFA1.LOEVM": "X", "LFA1.SPERR": "X"})[0] == "Inactive"
+    assert s({"LFA1.LOEVM": "", "LFA1.SPERR": "X"}) == ("Blocked", "posting block (LFA1.SPERR = X)")
+    assert s({"MARA.LVORM": ""})[0] == "Active"
+    assert s({"MATNR": "1"}) == (None, "status unknown")  # no flag read: never assumed active
+    assert s({}, "T")[0] == "Inactive" and s({}, "U")[0] == "Active"
+
+
+def test_currency_from_record_field_then_employee_company():
+    r = record_context.resolve
+    assert r({"KNVV.WAERS": "ZAR", "employee.currency": "USD"})["currency"] == "ZAR"
+    got = r({"employee.currency": "BWP", "employee.currency_source": "Company currency (FOCompany)"})
+    assert (got["currency"], got["currency_source"]) == ("BWP", "Company currency (FOCompany)")
+
+
+def test_status_columns_include_header_flags_and_blocks_and_snapshot_keeps_blank_flags():
+    cols = record_context.status_columns(["LFB1"])
+    assert {"LFB1.LOEVM", "LFA1.LOEVM", "LFB1.SPERR"} <= set(cols)
+    df = pd.DataFrame({"LFA1.LAND1": ["ZA"], "LFA1.LOEVM": [None], "LFA1.SPERR": ["X"]})
+    snap = record_context.snapshot(df, {"object_type": "vendor_master", "fields": ["LFA1.LAND1"]})
+    assert snap == [{"LFA1.LAND1": "ZA", "LFA1.LOEVM": "", "LFA1.SPERR": "X"}]
+
+
+def test_org_codes_give_country_and_currency_from_sap_customising_with_source():
+    from checks import record_context as r
+
+    org = r.org_index([
+        ("T001", [{"BUKRS": "2000", "LAND1": "ZA", "WAERS": "ZAR"}, {"BUKRS": "4000", "LAND1": "BW", "WAERS": "BWP"}]),
+        ("T001W", [{"WERKS": "4001"}]), ("T001W", [{"WERKS": "4001", "LAND1": "BW", "BWKEY": "4001"}]),
+        ("T001K", [{"BWKEY": "4001", "BUKRS": "4000"}]),
+        ("TVKO", [{"VKORG": "2000", "BUKRS": "2000", "WAERS": "ZAR"}]),
+    ])
+    plant = r.resolve(r.org_fields(r.org_codes("MATNR=7|WERKS=4001", {}), org))
+    assert (plant["country"], plant["currency"]) == ("BW", "BWP")
+    assert plant["country_source"] == "Plant 4001 country (T001W)"
+    assert "T001K" in plant["currency_source"]
+    # The record's own field wins; a code missing from customising gives nothing.
+    own = r.resolve({"KNVV.WAERS": "USD", **r.org_fields({"VKORG": "2000"}, org)})
+    assert (own["currency"], own["country"]) == ("USD", "ZA")
+    assert r.org_fields({"BUKRS": "9999"}, org) == {}
+    assert r.org_codes("KUNNR=1", {"KNB1.BUKRS": "2000", "org.BUKRS": "x"}) == {"BUKRS": "2000"}
+
+
+def test_blank_currency_field_gets_derived_suggestion_filled_field_never():
+    from api.services.fix_sheet import derived_suggestion
+
+    ctx = {"org.currency": "ZAR", "org.currency_source": "Sales organisation 2000 currency (TVKO)"}
+    row = {"field": "KNVV.WAERS", "current_value": "", "suggested_value": None, "context": ctx}
+    derived_suggestion(row)
+    assert (row["suggested_value"], row["suggestion_source"]) == ("ZAR", "Sales organisation 2000 currency (TVKO)")
+    kept = {"field": "KNVV.WAERS", "current_value": "USD", "suggested_value": None, "context": ctx}
+    derived_suggestion(kept)
+    assert kept["suggested_value"] is None
+    other = {"field": "MARA.MEINS", "current_value": "", "suggested_value": None, "context": ctx}
+    derived_suggestion(other)
+    assert other["suggested_value"] is None
+
+
+def test_customer_vendor_material_and_sf_states_with_severity_order():
+    s = record_context.state
+    assert s({"KNVV.LIFSD": "01"}) == ("Blocked", "delivery block in the sales area (KNVV.LIFSD = 01)")
+    assert s({"LFB1.ZAHLS": "A"})[0] == "Blocked"
+    assert s({"MARC.MMSTA": "Z1"}) == ("Restricted", "plant-specific material status (T141) (MARC.MMSTA = Z1)")
+    assert s({"MARC.MMSTA": "Z1", "MARC.LVORM": "X"})[0] == "Inactive"  # deletion beats material status
+    assert s({"MARA.MSTAE": "", "MARA.LVORM": ""})[0] == "Active"
+    assert s({"FOCOMPANY.STATUS": "I"})[0] == "Inactive"
+    assert s({"USERACCOUNT.STATUS": "inactive"})[0] == "Inactive"  # text status, any case
+    assert s({"POSITION.EFFECTIVE_STATUS": "A"})[0] == "Active"
+    assert {"KNVV.AUFSD", "MVKE.VMSTA", "FOLOCATION.STATUS"} <= set(
+        record_context.status_columns(["KNVV", "MVKE", "FOLOCATION"]))
+
+
+def test_purchasing_org_and_country_currency_fallback():
+    from checks import record_context as r
+
+    org = r.org_index([
+        ("T001", [{"BUKRS": "2000", "LAND1": "ZA", "WAERS": "ZAR"}]),
+        ("T024E", [{"EKORG": "2000", "BUKRS": "2000"}]),
+        ("T005", [{"LAND1": "NA", "WAERS": "NAD"}, {"LAND1": "ZA", "WAERS": "ZAR"}]),
+    ])
+    po = r.org_fields(r.org_codes("LIFNR=1|EKORG=2000", {}), org)
+    assert (po["org.country"], po["org.currency"]) == ("ZA", "ZAR")
+    assert "T024E" in po["org.currency_source"]
+    # No organisation code: the record's own country gives the country currency (T005).
+    own = r.resolve({"KNA1.LAND1": "NA", **r.org_fields(r.org_codes("KUNNR=1", {"KNA1.LAND1": "NA"}), org)})
+    assert (own["country"], own["currency"], own["currency_source"]) == ("NA", "NAD", "Country NA currency (T005)")
+    assert r.org_fields({"LAND1": "XX"}, org) == {}
