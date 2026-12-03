@@ -10,7 +10,7 @@ import { cycleHints, objectPath as rowPath, stepLabel } from "@/ui/screens/home/
 import { CycleStepper, PageHeader, useAletheiaScope, type AletheiaAnswer } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 
-export type Tab = "records" | "record" | "trend" | "runs" | "fixes" | "rules" | "golden" | "glossary" | "lineage" | "profile" | "readiness" | "processes" | "design";
+export type Tab = "records" | "record" | "trend" | "runs" | "fixes" | "rules" | "golden" | "glossary" | "lineage" | "profile" | "readiness" | "processes" | "design" | "clean";
 
 /** The sub-screens of an object, in the order the strip shows them. `path` is relative to the object's own route. */
 export const TABS: { id: Tab; path: string; label: () => string }[] = [
@@ -77,14 +77,14 @@ export function TabFrame({ o, system, module, tab, title, actions, children }: {
 }) {
   useInterfaceLang();
   const fx = useFixture();
-  const active = tab === "record" ? "records" : tab === "design" ? "processes" : tab;
+  const active = tab === "record" ? "records" : tab === "design" ? "processes" : tab === "clean" ? "fixes" : tab;
   return (
     <>
       <PageHeader
         title={title}
         context={<>{o.label}{", "}{o.systemName}</>}
         crumbs={[{ label: t("Objects"), href: withFixture("/o", fx) }, { label: o.systemName }, { label: o.label, href: withFixture(o.hrefWith(objectPath(system, module), {}), fx) }, { label: title }]}
-        stepper={tab === "runs" || tab === "fixes" ? <ObjectCycle system={system} module={module} /> : undefined}
+        stepper={tab === "runs" || tab === "fixes" || tab === "clean" ? <ObjectCycle system={system} module={module} /> : undefined}
         actions={<>
           {actions}
         </>}

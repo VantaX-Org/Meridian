@@ -680,3 +680,14 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-fbo-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mx-s3); }
 .mx-root .mx-fbo-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--mx-s3); }
 .mx-root .mx-fbo-dqs { font-size: var(--mx-fs-score); line-height: 1; }
+/* Flowboard clean stepper: export, fix, import. */
+.mx-root .mx-fbc { display: grid; gap: var(--mx-s4); }
+.mx-root .mx-fbc-h { font-size: var(--mx-fs-h1); margin: 0; }
+.mx-root .mx-fbc-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mx-s4); }
+.mx-root .mx-fbc-list { list-style: none; margin: var(--mx-s3) 0; padding: 0; display: grid; gap: var(--mx-s2); }
+.mx-root .mx-fbc-list li { display: flex; justify-content: space-between; gap: var(--mx-s3); border-block-end: 1px solid var(--mx-line); padding-block-end: var(--mx-s2); }
+.mx-root .mx-fbc-n { font-variant-numeric: tabular-nums; color: var(--mx-ink-2); }
+.mx-root .mx-fbc-actions { display: flex; flex-wrap: wrap; gap: var(--mx-s2); margin-block-start: var(--mx-s3); }
+.mx-root .mx-fbc-note { margin: var(--mx-s3) 0 0; padding: var(--mx-s3); background: var(--mx-well); color: var(--mx-ink-2); font-size: var(--mx-fs-small); }
+.mx-root .mx-fbc-foot { display: flex; justify-content: space-between; gap: var(--mx-s3); }
+@media (max-width: 900px) { .mx-root .mx-fbc-two { grid-template-columns: minmax(0, 1fr); } }
