@@ -62,6 +62,25 @@ def lookup_tables() -> set[str]:
 def _status_values(x: dict, frames) -> set[str]:
     """Objects carrying a status in a status table (JEST: OBJNR with STAT I0076, INACT blank)."""
     spec = x["in_table"]
+    memo = getattr(frames, "_lookups", None)  # one decode per spec per run, not per rule
+    key = repr(spec)
+    if memo is not None and key in memo:
+        return memo[key]
+    out = _status_values_uncached(spec, frames)
+    if memo is not None:
+        memo[key] = out
+    return out
+
+
+def warm_lookups(frames) -> None:
+    """Decode every in_table lookup once (frames.prefetch calls it) so rules read none."""
+    for xs in policy().values():
+        for x in xs:
+            if x.get("in_table"):
+                _status_values(x, frames)
+
+
+def _status_values_uncached(spec: dict, frames) -> set[str]:
     t = _lookup(spec["table"], frames)
     if t is None:
         return set()

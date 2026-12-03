@@ -85,6 +85,7 @@ def calibrate(curve: Optional[list[dict]], score: float, fallback: str, min_n: i
     if n < min_n:
         return {"p": None, "low": None, "high": None, "n": n, "label": fallback, "calibrated": False,
                 "reason": f"fewer than {min_n} steward decisions ({n}); the rule's own rating of {fallback} stands"}
+    assert block is not None
     low, high = wilson(block["k"], n)
     return {"p": block["p"], "low": low, "high": high, "n": n, "label": label(block["p"]), "calibrated": True,
             "reason": f"stewards kept {block['k']:,} of {n:,} proposals scored like this one"}

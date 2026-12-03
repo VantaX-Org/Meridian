@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from statistics import median
-from typing import Optional
+from typing import Any, Optional
 
 import numpy as np
 
@@ -86,6 +86,7 @@ def holt_damped(y: list[float]) -> dict:
                     level, trend = level + phi * trend + alpha * err, phi * trend + beta * err
                 if best is None or sse < best[0] - 1e-12:
                     best = (sse, dict(level=float(level), trend=float(trend), phi=phi, alpha=float(alpha), beta=beta))
+    assert best is not None
     sse, fit = best
     fit["sigma"] = float(np.sqrt(sse / (len(v) - 1)))
     return fit
@@ -122,7 +123,7 @@ def project(runs: list[dict], target: float) -> dict:
     pts = [(r.get("run_at"), float(r["composite"])) for r in runs
            if isinstance(r.get("composite"), (int, float)) and not isinstance(r.get("composite"), bool)]
     raw_stamps = [_stamp(t) for t, _ in pts]
-    evidence = {"inputs": [f"Composite score of {len(pts)} runs"], "method": _METHOD, "confidence": 0,
+    evidence: dict[str, Any] = {"inputs": [f"Composite score of {len(pts)} runs"], "method": _METHOD, "confidence": 0,
                 "runs": len(pts), "first_run": pts[0][0] if pts else None, "last_run": pts[-1][0] if pts else None}
     if len(pts) < 3:
         return {"available": False, "reason": "too_few_runs", "evidence": evidence}
