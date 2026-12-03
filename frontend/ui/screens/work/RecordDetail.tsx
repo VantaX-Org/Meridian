@@ -40,9 +40,9 @@ export function RecordDetail({ module, recordKey, version }: { module: string; r
         {tab === "overview" ? (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Status")} value={STATUS_LABEL[d.status] ?? d.status} />
-              <StatTile label={t("Open issues")} value={d.issues.length} />
-              <StatTile label={t("Owner")} value={d.assignee_email ?? t("Not assigned")} />
+              <StatTile label={t("Status")} value={STATUS_LABEL[d.status] ?? d.status} note={t("Current state of this record")} />
+              <StatTile label={t("Open issues")} value={d.issues.length} note={t("Rule findings still open on this record")} />
+              <StatTile label={t("Owner")} value={d.assignee_email ?? t("Not assigned")} note={t("Person who fixes this record")} />
             </dl>
             <p className="mx-cap">{t("Object")} <FieldChip code={module} description={formatModuleName(module)} /></p>
             {d.events.length ? (

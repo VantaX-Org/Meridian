@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatInt } from "@/lib/format";
 import { useObjectRules } from "@/lib/v2/queries";
 import { t } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
@@ -28,7 +29,7 @@ export function Rules({ o, system, module }: { o: ObjectRun; system: string; mod
     { key: "c", label: t("Rule"), sort: (r) => r.check_id, render: (r) => <><FieldChip code={r.check_id} description={r.name} /></> },
     { key: "f", label: t("Field"), render: (r) => (r.field ? <FieldChip code={r.field} description={r.field_description ?? describeField(r.field) ?? undefined} /> : "") },
     { key: "s", label: t("Severity"), render: (r) => <span className="mx-sev" data-sev={r.severity}>{sevLabel(r.severity)}</span> },
-    { key: "a", label: t("Failing"), align: "end", sort: (r) => r.affected_count, render: (r) => <span className="mx-num">{r.affected_count} / {r.total_count}</span> },
+    { key: "a", label: t("Failing"), align: "end", sort: (r) => r.affected_count, render: (r) => <span className="mx-num">{formatInt(r.affected_count)} / {formatInt(r.total_count)}</span> },
     { key: "p", label: t("Pass rate"), align: "end", sort: (r) => r.pass_rate ?? 0, render: (r) => <span className="mx-num">{r.pass_rate === null ? "-" : `${score(r.pass_rate * (r.pass_rate <= 1 ? 100 : 1))}%`}</span> },
   ];
   const failingRules = all.filter((r) => r.affected_count > 0).length;

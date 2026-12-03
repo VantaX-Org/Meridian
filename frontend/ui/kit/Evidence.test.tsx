@@ -10,7 +10,7 @@ describe("EvidenceNote", () => {
     expect(ev.textContent).toContain("run scores; rule counts");
     expect(ev.textContent).toContain("Linear trend");
     expect(ev.textContent).toContain("82 out of 100");
-    expect(ev.textContent).toContain("2026-09-01 to 2026-10-30");
+    expect(ev.textContent).toMatch(/1 Sept? 2026 to 30 Oct 2026/);
   });
   it("says confidence is per result when the engine gives none", () => {
     render(<EvidenceNote testId="ev" ev={{ inputs: ["x"], method: "z-score", confidence: null }} />);

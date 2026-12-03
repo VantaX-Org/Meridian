@@ -40,25 +40,6 @@ rules:
     __other__: ANKB.KTOGR '{invalid_value}' is not defined in the check table T095A.KTOGR. Correct it there or add the missing
       entry.
   record_fix_template: ANKB.KTOGR points at a check table T095A.KTOGR entry that does not exist.
-- id: DXVc99108c6
-  enabled: false
-  field: ANKB.XGWGK
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Low-value asset amount and quantity check must be a value of domain XGWGK (e.g. 0, 1, 2)
-  why_it_matters: Domain XGWGK fixes the permitted values of XGWGK (Low-value asset amount and quantity check) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: XGWGK will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'ANKB.XGWGK ''{invalid_value}'' is not in domain XGWGK. Set it to one of: 0, 1, 2.'
-  record_fix_template: 'ANKB.XGWGK is {actual_value}; expected one of: 0, 1, 2.'
 - id: DXRdf39f87a
   enabled: false
   field: ANKB.INVSL
@@ -110,23 +91,6 @@ rules:
     __other__: ANKB.ALIND '{invalid_value}' is not defined in the check table T094A.WBIND. Correct it there or add the missing
       entry.
   record_fix_template: ANKB.ALIND points at a check table T094A.WBIND entry that does not exist.
-- id: DXR21b782be
-  enabled: false
-  field: ANKB.ANLGR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Group asset must exist in the check table ANLH.ANLN1
-  why_it_matters: ANLGR (Group asset) is defined in the SAP Data Dictionary with check table ANLH.ANLN1 on domain ANLN1. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ANLGR resolve it through check table ANLH.ANLN1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANKB.ANLGR '{invalid_value}' is not defined in the check table ANLH.ANLN1. Correct it there or add the missing
-      entry.
-  record_fix_template: ANKB.ANLGR points at a check table ANLH.ANLN1 entry that does not exist.
 - id: DXRa39d29e7
   enabled: false
   field: ANKB.J_1AARVKEY
@@ -159,77 +123,13 @@ rules:
   - '0'
   - '1'
   - '2'
+  valid_values_with_labels:
+    '0': Fixed value 0 of domain ANLTP
+    '1': Fixed value 1 of domain ANLTP
+    '2': Fixed value 2 of domain ANLTP
   fix_map:
     __other__: 'ANLA.ANLTP ''{invalid_value}'' is not in domain ANLTP. Set it to one of: 0, 1, 2.'
   record_fix_template: 'ANLA.ANLTP is {actual_value}; expected one of: 0, 1, 2.'
-- id: DXR582d88c8
-  enabled: false
-  field: ANLA.ORD41
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Evaluation group 1 must exist in the check table T087.ORD4X
-  why_it_matters: ORD41 (Evaluation group 1) is defined in the SAP Data Dictionary with check table T087.ORD4X on domain ORD4X.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ORD41 resolve it through check table T087.ORD4X; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLA.ORD41 '{invalid_value}' is not defined in the check table T087.ORD4X. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLA.ORD41 points at a check table T087.ORD4X entry that does not exist.
-- id: DXRc7198ea5
-  enabled: false
-  field: ANLA.ORD42
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Evaluation group 2 must exist in the check table T087.ORD4X
-  why_it_matters: ORD42 (Evaluation group 2) is defined in the SAP Data Dictionary with check table T087.ORD4X on domain ORD4X.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ORD42 resolve it through check table T087.ORD4X; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLA.ORD42 '{invalid_value}' is not defined in the check table T087.ORD4X. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLA.ORD42 points at a check table T087.ORD4X entry that does not exist.
-- id: DXRb490a270
-  enabled: false
-  field: ANLA.ORD43
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Evaluation group 3 must exist in the check table T087.ORD4X
-  why_it_matters: ORD43 (Evaluation group 3) is defined in the SAP Data Dictionary with check table T087.ORD4X on domain ORD4X.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ORD43 resolve it through check table T087.ORD4X; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLA.ORD43 '{invalid_value}' is not defined in the check table T087.ORD4X. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLA.ORD43 points at a check table T087.ORD4X entry that does not exist.
-- id: DXRe6fc36fb
-  enabled: false
-  field: ANLA.ORD44
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Evaluation group 4 must exist in the check table T087.ORD4X
-  why_it_matters: ORD44 (Evaluation group 4) is defined in the SAP Data Dictionary with check table T087.ORD4X on domain ORD4X.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ORD44 resolve it through check table T087.ORD4X; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLA.ORD44 '{invalid_value}' is not defined in the check table T087.ORD4X. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLA.ORD44 points at a check table T087.ORD4X entry that does not exist.
 - id: DXRcab54338
   enabled: false
   field: ANLA.ANLUE
@@ -247,79 +147,6 @@ rules:
     __other__: ANLA.ANLUE '{invalid_value}' is not defined in the check table T087U.ANLUE. Correct it there or add the missing
       entry.
   record_fix_template: ANLA.ANLUE points at a check table T087U.ANLUE entry that does not exist.
-- id: DXR521fa74f
-  enabled: false
-  field: ANLA.ZUAWA
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Key for sorting according to assignment numbers must exist in the check table TZUN.ZUAWA
-  why_it_matters: ZUAWA (Key for sorting according to assignment numbers) is defined in the SAP Data Dictionary with check
-    table TZUN.ZUAWA on domain ZUAWA. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ZUAWA resolve it through check table TZUN.ZUAWA; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLA.ZUAWA '{invalid_value}' is not defined in the check table TZUN.ZUAWA. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLA.ZUAWA points at a check table TZUN.ZUAWA entry that does not exist.
-- id: DXVde50f032
-  enabled: false
-  field: ANLA.ANEQK
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Historical management must be a value of domain ANEQK (e.g. 0, 1)'
-  why_it_matters: 'Domain ANEQK fixes the permitted values of ANEQK (Indicator: Historical management) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs that consume
-    the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ANEQK will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  fix_map:
-    __other__: 'ANLA.ANEQK ''{invalid_value}'' is not in domain ANEQK. Set it to one of: 0, 1.'
-  record_fix_template: 'ANLA.ANEQK is {actual_value}; expected one of: 0, 1.'
-- id: DXV2841b94d
-  enabled: false
-  field: ANLA.ANEQS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Completeness indicator for the asset must be a value of domain ANEQS (e.g. 0, 1, 2, 3, 4)
-  why_it_matters: Domain ANEQS fixes the permitted values of ANEQS (Completeness indicator for the asset) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ANEQS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  fix_map:
-    __other__: 'ANLA.ANEQS ''{invalid_value}'' is not in domain ANEQS. Set it to one of: 0, 1, 2, 3, 4.'
-  record_fix_template: 'ANLA.ANEQS is {actual_value}; expected one of: 0, 1, 2, 3, 4.'
-- id: DXRe149bc9a
-  enabled: false
-  field: ANLA.LAND1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Asset's country of origin must exist in the check table T005.LAND1
-  why_it_matters: LAND1 (Asset's country of origin) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain
-    LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LAND1 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLA.LAND1 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLA.LAND1 points at a check table T005.LAND1 entry that does not exist.
 - id: DXR00f3f094
   enabled: false
   field: ANLA.EIGKZ
@@ -405,56 +232,6 @@ rules:
     __other__: ANLA.GRUND '{invalid_value}' is not defined in the check table T098.GRUND. Correct it there or add the missing
       entry.
   record_fix_template: ANLA.GRUND points at a check table T098.GRUND entry that does not exist.
-- id: DXRa0b86e1d
-  enabled: false
-  field: ANLA.FEINS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Area unit must exist in the check table T006.MSEHI
-  why_it_matters: FEINS (Area unit) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain MEINS. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FEINS resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLA.FEINS '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLA.FEINS points at a check table T006.MSEHI entry that does not exist.
-- id: DXRe86d7bbf
-  enabled: false
-  field: ANLA.VBUND
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Company ID of trading partner must exist in the check table T880.RCOMP
-  why_it_matters: VBUND (Company ID of trading partner) is defined in the SAP Data Dictionary with check table T880.RCOMP
-    on domain RCOMP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VBUND resolve it through check table T880.RCOMP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLA.VBUND '{invalid_value}' is not defined in the check table T880.RCOMP. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLA.VBUND points at a check table T880.RCOMP entry that does not exist.
-- id: DXR00110052
-  enabled: false
-  field: ANLA.SPRAS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: SPRAS (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SPRAS resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLA.SPRAS '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLA.SPRAS points at a check table T002.SPRAS entry that does not exist.
 - id: DXRf612e8db
   enabled: false
   field: ANLA.LEAFI
@@ -472,43 +249,6 @@ rules:
     __other__: ANLA.LEAFI '{invalid_value}' is not defined in the check table LFA1.LIFNR. Correct it there or add the missing
       entry.
   record_fix_template: ANLA.LEAFI points at a check table LFA1.LIFNR entry that does not exist.
-- id: DXV2e5f11f9
-  enabled: false
-  field: ANLA.ANUPD
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Type of change to table must be a value of domain ANUPD (e.g. D, I, U)'
-  why_it_matters: 'Domain ANUPD fixes the permitted values of ANUPD (Indicator: Type of change to table) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs that consume
-    the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ANUPD will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - I
-  - U
-  fix_map:
-    __other__: 'ANLA.ANUPD ''{invalid_value}'' is not in domain ANUPD. Set it to one of: D, I, U.'
-  record_fix_template: 'ANLA.ANUPD is {actual_value}; expected one of: D, I, U.'
-- id: DXVf5d3da3f
-  enabled: false
-  field: ANLA.AIMMO
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: real estate must be a value of domain AIMMO (e.g. 0, 1)'
-  why_it_matters: 'Domain AIMMO fixes the permitted values of AIMMO (Indicator: real estate) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs that consume
-    the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: AIMMO will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  fix_map:
-    __other__: 'ANLA.AIMMO ''{invalid_value}'' is not in domain AIMMO. Set it to one of: 0, 1.'
-  record_fix_template: 'ANLA.AIMMO is {actual_value}; expected one of: 0, 1.'
 - id: DXR827aae96
   enabled: false
   field: ANLA.OBJNR
@@ -577,25 +317,6 @@ rules:
     __other__: ANLA.UMWKZ '{invalid_value}' is not defined in the check table T087K.UMWKZ. Correct it there or add the missing
       entry.
   record_fix_template: ANLA.UMWKZ points at a check table T087K.UMWKZ entry that does not exist.
-- id: DXVee82e88a
-  enabled: false
-  field: ANLA.ACT_CHANGE_PM
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Change Asset Master Record from Equipment Master must be a value of domain AAPM_ACT (e.g. 1, 2, 3)
-  why_it_matters: Domain AAPM_ACT fixes the permitted values of ACT_CHANGE_PM (Change Asset Master Record from Equipment Master)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ACT_CHANGE_PM will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'ANLA.ACT_CHANGE_PM ''{invalid_value}'' is not in domain AAPM_ACT. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'ANLA.ACT_CHANGE_PM is {actual_value}; expected one of: 1, 2, 3.'
 - id: DXR5ca48eb3
   enabled: false
   field: ANLB.FELEI
@@ -613,25 +334,6 @@ rules:
     __other__: ANLB.FELEI '{invalid_value}' is not defined in the check table T082A.FELEI. Correct it there or add the missing
       entry.
   record_fix_template: ANLB.FELEI points at a check table T082A.FELEI entry that does not exist.
-- id: DXV0ca51313
-  enabled: false
-  field: ANLB.XGWGK
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Low-value asset amount and quantity check must be a value of domain XGWGK (e.g. 0, 1, 2)
-  why_it_matters: Domain XGWGK fixes the permitted values of XGWGK (Low-value asset amount and quantity check) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: XGWGK will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'ANLB.XGWGK ''{invalid_value}'' is not in domain XGWGK. Set it to one of: 0, 1, 2.'
-  record_fix_template: 'ANLB.XGWGK is {actual_value}; expected one of: 0, 1, 2.'
 - id: DXR4c1e7de0
   enabled: false
   field: ANLB.INVSL
@@ -683,42 +385,6 @@ rules:
     __other__: ANLB.ALIND '{invalid_value}' is not defined in the check table T094A.WBIND. Correct it there or add the missing
       entry.
   record_fix_template: ANLB.ALIND points at a check table T094A.WBIND entry that does not exist.
-- id: DXV074a88bd
-  enabled: false
-  field: ANLB.ANUPD
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Type of change to table must be a value of domain ANUPD (e.g. D, I, U)'
-  why_it_matters: 'Domain ANUPD fixes the permitted values of ANUPD (Indicator: Type of change to table) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs that consume
-    the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ANUPD will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - I
-  - U
-  fix_map:
-    __other__: 'ANLB.ANUPD ''{invalid_value}'' is not in domain ANUPD. Set it to one of: D, I, U.'
-  record_fix_template: 'ANLB.ANUPD is {actual_value}; expected one of: D, I, U.'
-- id: DXR16b7bdc5
-  enabled: false
-  field: ANLB.ANLGR2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Subnumber of group asset must exist in the check table ANLA.ANLN2
-  why_it_matters: ANLGR2 (Subnumber of group asset) is defined in the SAP Data Dictionary with check table ANLA.ANLN2 on domain
-    ANLN2. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ANLGR2 resolve it through check table ANLA.ANLN2; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLB.ANLGR2 '{invalid_value}' is not defined in the check table ANLA.ANLN2. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLB.ANLGR2 points at a check table ANLA.ANLN2 entry that does not exist.
 - id: DXR4dd7e4f8
   enabled: false
   field: ANLB.J_1AARVKEY
@@ -736,42 +402,6 @@ rules:
     __other__: ANLB.J_1AARVKEY '{invalid_value}' is not defined in the check table J_1AAA2.J_1AARVKEY. Correct it there or
       add the missing entry.
   record_fix_template: ANLB.J_1AARVKEY points at a check table J_1AAA2.J_1AARVKEY entry that does not exist.
-- id: DXV61e6a61d
-  enabled: false
-  field: ANLH.ANUPD
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Type of change to table must be a value of domain ANUPD (e.g. D, I, U)'
-  why_it_matters: 'Domain ANUPD fixes the permitted values of ANUPD (Indicator: Type of change to table) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs that consume
-    the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ANUPD will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - I
-  - U
-  fix_map:
-    __other__: 'ANLH.ANUPD ''{invalid_value}'' is not in domain ANUPD. Set it to one of: D, I, U.'
-  record_fix_template: 'ANLH.ANUPD is {actual_value}; expected one of: D, I, U.'
-- id: DXR0b369e27
-  enabled: false
-  field: ANLH.FUNTN
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: First subnumber assigned must exist in the check table ANLA.ANLN2
-  why_it_matters: FUNTN (First subnumber assigned) is defined in the SAP Data Dictionary with check table ANLA.ANLN2 on domain
-    ANLN2. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FUNTN resolve it through check table ANLA.ANLN2; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLH.FUNTN '{invalid_value}' is not defined in the check table ANLA.ANLN2. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLH.FUNTN points at a check table ANLA.ANLN2 entry that does not exist.
 - id: DXR7a789d8d
   enabled: false
   field: ANLZ.GSBER
@@ -806,42 +436,6 @@ rules:
     __other__: ANLZ.IAUFN '{invalid_value}' is not defined in the check table AUFK.AUFNR. Correct it there or add the missing
       entry.
   record_fix_template: ANLZ.IAUFN points at a check table AUFK.AUFNR entry that does not exist.
-- id: DXV63f3f539
-  enabled: false
-  field: ANLZ.ANUPD
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Type of change to table must be a value of domain ANUPD (e.g. D, I, U)'
-  why_it_matters: 'Domain ANUPD fixes the permitted values of ANUPD (Indicator: Type of change to table) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs that consume
-    the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ANUPD will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - I
-  - U
-  fix_map:
-    __other__: 'ANLZ.ANUPD ''{invalid_value}'' is not in domain ANUPD. Set it to one of: D, I, U.'
-  record_fix_template: 'ANLZ.ANUPD is {actual_value}; expected one of: D, I, U.'
-- id: DXRa174002a
-  enabled: false
-  field: ANLZ.TXJCD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Tax Jurisdiction must exist in the check table TTXJ.TXJCD
-  why_it_matters: TXJCD (Tax Jurisdiction) is defined in the SAP Data Dictionary with check table TTXJ.TXJCD on domain TXJCD.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TXJCD resolve it through check table TTXJ.TXJCD; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ANLZ.TXJCD '{invalid_value}' is not defined in the check table TTXJ.TXJCD. Correct it there or add the missing
-      entry.
-  record_fix_template: ANLZ.TXJCD points at a check table TTXJ.TXJCD entry that does not exist.
 - id: DXRb1a75f8f
   enabled: false
   field: ANLZ.IPSNR

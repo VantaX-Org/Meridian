@@ -1,7 +1,9 @@
 import type { VersionHead } from "@/lib/api/v2/runs";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/v2/i18n";
+import { statusOf, type StatusTone } from "@/lib/v2/status-vocab";
 import { f1 } from "@/lib/v2/score";
+import { CYCLE_STEPS, type CycleStepId } from "@/ui/kit/CycleStepper";
 
 export const runPath = (id: string) => `/run/${id}`;
 
@@ -47,9 +49,14 @@ export function statusLabel(s: string): string {
   }
 }
 
-export const statusTone = (s: string): "good" | "bad" | "info" =>
-  ["complete", "completed", "agents_complete", "analysed", "scored"].includes(s) ? "good" : ["failed", "cancelled", "agents_failed"].includes(s) ? "bad" : "info";
+/** Run states the backend names its own way, read through the one status vocabulary. */
+const RUN_ALIAS: Record<string, string> = { complete: "completed", agents_complete: "completed", analysed: "completed", scored: "completed", agents_failed: "failed", analysing: "running", agents_running: "running", extracting: "running", extracted: "pending", profiled: "pending" };
+export const statusTone = (s: string): StatusTone => statusOf(RUN_ALIAS[s] ?? s).tone;
 
 export const when = (iso: string | number | null | undefined) => formatDate(iso, "datetime");
 
 export const isLive = (s: string) => ["running", "analysing", "active", "queued", "pending", "agents_running", "extracting"].includes(s);
+
+/** While the run is still working it cannot be past re-scoring, whatever the cycle record says. */
+export const liveStep = (step: CycleStepId | null, live: boolean): CycleStepId | null =>
+  live && step && CYCLE_STEPS.indexOf(step) > CYCLE_STEPS.indexOf("score") ? "score" : step;

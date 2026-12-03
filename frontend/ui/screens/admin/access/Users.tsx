@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, ImportDialog, Input, Select, SeverityPill, Sheet, StatTile, type Column, type ImportProblem, type ImportValidation } from "@/ui/kit";
+import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, Field, ImportDialog, Input, Select, Badge, Sheet, StatTile, type Column, type ImportProblem, type ImportValidation } from "@/ui/kit";
+import { statusOf } from "@/lib/v2/status-vocab";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Facts, Frame, day, removeBlock, useAct, useCan, useSectionChat } from "../common";
 import { refreshAdmin, useAccessRequests, useEffective, useGrantPreview, useGrants, useLicence, useRoles, useUsers } from "@/lib/v2/admin-queries";
@@ -13,10 +14,6 @@ import { STATUS_LABEL, USER_STATUSES, inviteAttention, seatsFull, seatsNearlyFul
 import { inviteAttentionText, labelText, moduleText, roleText, seatsText, userStatusText } from "@/lib/v2/labels";
 import { t, tx } from "@/lib/v2/i18n";
 import { writeClipboard } from "@/lib/browser";
-
-const SEV: Record<UserStatus, "info" | "medium" | "low" | "high" | "critical"> = {
-  invited: "info", invite_expired: "medium", active: "low", locked: "critical", suspended: "high",
-};
 
 type Ask = { kind: "remove" | "suspend" | "reactivate"; user: User } | { kind: "bulk"; action: BulkAction } | null;
 
@@ -60,7 +57,7 @@ export function Users() {
     { key: "name", label: t("Name"), sort: (u) => u.name, render: (u) => <Button variant="ghost" type="button" onClick={() => setOpen(u)}>{u.name}</Button> },
     { key: "email", label: t("Email"), sort: (u) => u.email, render: (u) => u.email },
     { key: "role", label: t("Role"), sort: (u) => u.role, render: (u) => <Code code={u.role} description={roleText(u.role)} /> },
-    { key: "status", label: t("Status"), sort: (u) => userStatus(u), render: (u) => <SeverityPill sev={SEV[userStatus(u)]} label={userStatusText(userStatus(u))} /> },
+    { key: "status", label: t("Status"), sort: (u) => userStatus(u), render: (u) => <Badge tone={statusOf(userStatus(u)).tone}>{userStatusText(userStatus(u))}</Badge> },
     { key: "last", label: t("Last sign-in"), sort: (u) => u.last_login ?? "", render: (u) => day(u.last_login) },
   ];
 
@@ -95,9 +92,9 @@ export function Users() {
       ) : undefined}
     >
       <dl className="mx-tiles">
-        <StatTile label={t("Seats")} value={seatsText(seats)} bar={seats.limit ? Math.min(100, (seats.used / seats.limit) * 100) : undefined} />
-        <StatTile label={t("People")} value={String(all.length)} />
-        <StatTile label={t("Open access requests")} value={String(openReqs.length)} />
+        <StatTile label={t("Seats")} value={seatsText(seats)} bar={seats.limit ? Math.min(100, (seats.used / seats.limit) * 100) : undefined} note={t("Seats used of the licence")} />
+        <StatTile label={t("People")} value={all.length} note={t("Everyone with a sign-in")} />
+        <StatTile label={t("Open access requests")} value={openReqs.length} note={t("Waiting for an admin decision")} />
       </dl>
       {seatsFull(seats) && <p role="alert">{t("Every seat is in use. Suspend or remove someone before inviting.")}</p>}
       {!seatsFull(seats) && seatsNearlyFull(seats) && <p>{t("Seats are nearly full.")}</p>}
@@ -224,6 +221,7 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
   const [shown, setShown] = useState<string | null>(null);
   const [copied, setCopied] = useState("");
   const [boss, setBoss] = useState<string | undefined>(undefined);
+  const [dropGrant, setDropGrant] = useState<{ id: string; role_key: string } | null>(null);
   const preview = useGrantPreview(id, role, system, module);
   const s = user ? userStatus(user) : "active";
   const pending = s === "invited" || s === "invite_expired";
@@ -235,7 +233,7 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
     { key: "role", label: t("Role"), render: (g) => <Code code={g.role_key} description={roleText(g.role_key)} /> },
     { key: "scope", label: t("Scope"), render: (g) => [g.system_id ?? t("All systems"), g.module ? moduleText(g.module) : t("All objects")].join(", ") },
     { key: "exp", label: t("Expires"), render: (g) => (g.expires_at ? day(g.expires_at) : t("Never")) },
-    { key: "act", label: "", render: (g) => editable ? <Button variant="ghost" type="button" disabled={busy} onClick={() => void run(() => removeGrant(id, g.id), t("Grant removed."), ["users"])}>{t("Remove")}</Button> : null },
+    { key: "act", label: "", render: (g) => editable ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDropGrant({ id: g.id, role_key: g.role_key }) }]} /> : null },
   ];
 
   return (
@@ -243,7 +241,7 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
       <div className="mx-col">
         <Facts items={[
           [t("Email"), user.email],
-          [t("Status"), <SeverityPill key="s" sev={SEV[s]} label={userStatusText(s)} />],
+          [t("Status"), <Badge key="s" tone={statusOf(s).tone}>{userStatusText(s)}</Badge>],
           [t("Last sign-in"), day(user.last_login)],
           [t("Effective actions"), String(eff.data?.actions.length ?? 0)],
         ]} />
@@ -263,7 +261,7 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
             {user.is_active
               ? <Button variant="ghost" type="button" onClick={() => onAsk({ kind: "suspend", user })}>{t("Suspend")}</Button>
               : <Button variant="ghost" type="button" onClick={() => onAsk({ kind: "reactivate", user })}>{t("Reactivate")}</Button>}
-            <Button variant="ghost" type="button" onClick={() => onAsk({ kind: "remove", user })}>{t("Remove")}</Button>
+            <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, onClick: () => onAsk({ kind: "remove", user }) }]} />
           </div>
         )}
         <Card title={t("Reports to")} sub={t("The person who approves this person's requests.")}>
@@ -276,6 +274,11 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
         </Card>
         <Card title={t("Grants")} sub={t("{n} grants", { n: grants.data?.length ?? 0 })}>
           {(grants.data ?? []).length === 0 ? <EmptyState heading={t("No grants")} body={t("This person holds no role yet.")} /> : <DataTable columns={cols} rows={grants.data ?? []} rowKey={(g) => g.id} label={t("Grants")} height={200} />}
+          <Confirm open={dropGrant !== null} danger title={t("Remove the {role} grant from {name}", { role: dropGrant ? `${dropGrant.role_key}, ${roleText(dropGrant.role_key)}` : "", name: user.name })}
+            confirmLabel={t("Remove the grant")} cancelLabel={t("Cancel")}
+            onConfirm={() => { const d = dropGrant; setDropGrant(null); if (d) void run(() => removeGrant(id, d.id), t("Grant removed."), ["users"]); }} onCancel={() => setDropGrant(null)}>
+            {t("This person loses the actions this role gives, unless another grant gives them too.")}
+          </Confirm>
         </Card>
         {editable && (
           <Card title={t("Add a grant")} sub={t("The preview shows what changes before you save.")}>

@@ -9,6 +9,7 @@ import type { RuleScope } from "@/lib/api/v2/object";
 import { useRuleFailuresBy, useRuleHistory } from "@/lib/v2/object-queries";
 import { compactCount, pct, sevLabel } from "./format";
 import { useRuleReads } from "./queries";
+import { formatDate } from "@/lib/format";
 
 const fieldCode = (f: string | null | undefined) => (f ? <FieldChip code={f} description={describeField(f) ?? ""} /> : <span className="mx-muted">{t("n/a")}</span>);
 
@@ -18,11 +19,11 @@ export function OverviewTab({ id, scope }: { id: string; scope: RuleScope }) {
   return (
     <div className="mx-rules-form">
       <dl className="mx-tiles">
-        <StatTile label={t("Severity")} value={sevLabel(d.severity)} />
-        <StatTile label={t("Records failing")} value={compactCount(scope.failing_records)} />
-        <StatTile label={t("Objects")} value={scope.objects.length} />
-        <StatTile label={t("Systems")} value={scope.systems.length} />
-        <StatTile label={t("Field")} value={fieldCode(d.field)} />
+        <StatTile label={t("Severity")} value={sevLabel(d.severity)} note={t("How serious a failure of this rule is")} />
+        <StatTile label={t("Records failing")} value={compactCount(scope.failing_records)} note={t("Records that fail this rule")} />
+        <StatTile label={t("Objects")} value={scope.objects.length} note={t("Objects this rule checks")} />
+        <StatTile label={t("Systems")} value={scope.systems.length} note={t("Systems this rule runs on")} />
+        <StatTile label={t("Field")} value={fieldCode(d.field)} note={t("Field this rule checks")} />
       </dl>
       <p>{d.message}</p>
       {a.rule_authority ? <p className="mx-muted">{t("Authority: {a}", { a: labelText(a.rule_authority) })}</p> : null}
@@ -76,7 +77,7 @@ export function HistoryTab({ id }: { id: string }) {
         rows={runs}
         height={320}
         columns={[
-          { key: "run_at", label: t("Run"), render: (r) => r.run_at.slice(0, 16).replace("T", " ") },
+          { key: "run_at", label: t("Run"), render: (r) => formatDate(r.run_at, "datetime") },
           { key: "affected_count", label: t("Records failing"), align: "end", render: (r) => compactCount(r.affected_count) },
           { key: "total_count", label: t("Checked"), align: "end", render: (r) => compactCount(r.total_count) },
           { key: "pass_rate", label: t("Pass rate"), align: "end", render: (r) => pct(r.pass_rate) },

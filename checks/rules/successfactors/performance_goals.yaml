@@ -1430,3 +1430,98 @@ rules:
     __blank__: Correct the plan start/end dates.
   record_fix_template: 'Plan {GOALPLAN.GOAL_PLAN_ID}: ends {GOALPLAN.PLAN_END_DATE} before it starts ({GOALPLAN.PLAN_START_DATE}).'
   id: PERF085
+- id: PERF086
+  field: GOALPLAN.IS_CURRENT
+  check_class: domain_value_check
+  allowed_values:
+  - 'true'
+  - 'false'
+  valid_values_with_labels:
+    'true': Record in force today
+    'false': History or future-dated record
+  severity: low
+  dimension: validity
+  message: Current-record flag is not true or false
+  why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+    score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+    with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+  rule_authority: best_practice
+  sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+    a historical one.
+  fix_map:
+    __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID}: current-record flag ''{actual_value}''. Re-extract or restore true/false.'
+  auto_fix:
+    steps:
+    - op: strip
+    - op: lower
+    confidence: high
+- id: PERF087
+  field: GOALPLAN.MODIFIER
+  check_class: cross_field_check
+  fail_when: '`GOALPLAN.LAST_MODIFIED`.notna() & `GOALPLAN.MODIFIER`.isna()'
+  severity: low
+  dimension: completeness
+  message: Goal was modified but the user who modified it is not recorded
+  why_it_matters: The goal audit trail records who last changed a goal and when. A change timestamp without a user means the
+    change cannot be attributed, which matters for goals tied to bonus and calibration.
+  rule_authority: best_practice
+  sap_impact: Goal changes cannot be audited or attributed during performance and bonus disputes.
+  fix_map:
+    __other__: Re-extract the goal with its modifier, or record the user who made the last change.
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID}: last modified {GOALPLAN.LAST_MODIFIED} with no modifier recorded.'
+- id: PERF088
+  field: PMREVIEWRESULT.IS_CURRENT
+  check_class: domain_value_check
+  allowed_values:
+  - 'true'
+  - 'false'
+  valid_values_with_labels:
+    'true': Record in force today
+    'false': History or future-dated record
+  severity: low
+  dimension: validity
+  message: Current-record flag is not true or false
+  why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+    score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+    with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+  rule_authority: best_practice
+  sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+    a historical one.
+  fix_map:
+    __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: current-record flag ''{actual_value}''.
+    Re-extract or restore true/false.'
+  auto_fix:
+    steps:
+    - op: strip
+    - op: lower
+    confidence: high
+- id: PERF089
+  field: PMREVIEWRESULT.FORM_TEMPLATE_TYPE
+  check_class: cross_field_check
+  fail_when: '`PMREVIEWRESULT.FORM_TEMPLATE_ID`.notna() & `PMREVIEWRESULT.FORM_TEMPLATE_TYPE`.isna()'
+  severity: low
+  dimension: completeness
+  message: Review form has a template but no template type
+  why_it_matters: Every form template has a type (for example a performance review or a 360). Reporting, calibration and rating
+    import use the type to keep performance ratings apart from 360 feedback.
+  rule_authority: best_practice
+  sap_impact: 360 feedback can be counted as a performance rating, or the form drops out of review reporting.
+  fix_map:
+    __other__: Re-extract the form with its template type from the form template.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: template {PMREVIEWRESULT.FORM_TEMPLATE_ID}
+    has no template type.'
+- id: PERF090
+  field: PMREVIEWRESULT.FORM_TITLE
+  check_class: null_check
+  severity: low
+  dimension: completeness
+  message: Review form has no title
+  why_it_matters: The form title is what employees and managers see in their inbox and in history. A form without a title
+    cannot be identified, and migrated history is unreadable.
+  rule_authority: best_practice
+  sap_impact: Users cannot find or tell apart the review form in Performance Management history.
+  fix_map:
+    __blank__: Set the form title (normally the template name and review period).
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: no title.'

@@ -6,6 +6,7 @@ import { withFixture, useFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
 import { useWorkRows } from "@/lib/v2/work-queries";
+import { useRuleText } from "@/lib/v2/sys-queries";
 import { STATUS_LABEL, alphaOut, displayKey, keyHeaders, splitKey } from "@/lib/v2/work";
 import type { WorkRow } from "@/lib/api/v2/types";
 import { Button, Card, DataTable, EmptyState, ErrorState, FieldChip, Search, Select, Skeleton, StatTile, TrendArea, type Column, SeverityPill } from "@/ui/kit";
@@ -20,6 +21,7 @@ export const recordPath = (system: string, module: string, key: string) => objec
 /** The post-clean read: records that were fixed and came back (record_history.py:282). Shown on Records and on one record. */
 export function PostClean({ rule }: { rule?: string }) {
   const q = useBackAfterClean();
+  const ruleText = useRuleText();
   if (q.isLoading) return <Skeleton lines={3} label={t("Loading post-clean monitoring")} />;
   if (q.isError || !q.data) return <EmptyState heading={t("No post-clean reading yet. Once fixes are sent to SAP, records that return are counted here.")} body={t("Send the approved fixes to SAP, then run the object again to see the records that came back.")} />;
   const d = q.data;
@@ -29,7 +31,7 @@ export function PostClean({ rule }: { rule?: string }) {
   return (
     <>
       <dl className="mx-tiles">
-        <StatTile label={t("Fixed in the last 12 weeks")} value={compactCount(fixed)} />
+        <StatTile label={t("Fixed in the last 12 weeks")} value={compactCount(fixed)} note={t("Records fixed and sent to SAP")} />
         <StatTile label={t("Came back")} value={compactCount(back)} note={fixed ? t("{n}% of those fixed", { n: Math.round((100 * back) / fixed) }) : undefined} bar={fixed ? (100 * back) / fixed : 0} barTone="data" />
       </dl>
       <TrendArea
@@ -45,7 +47,7 @@ export function PostClean({ rule }: { rule?: string }) {
           rowKey={(r) => r.check_id}
           height={200}
           columns={[
-            { key: "rule", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={r.message ?? undefined} /> },
+            { key: "rule", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={r.message ?? ruleText(r.check_id)} /> },
             { key: "fixed", label: t("Fixed"), align: "end", render: (r) => r.fixed, sort: (r) => r.fixed },
             { key: "back", label: t("Came back"), align: "end", render: (r) => r.back, sort: (r) => r.back },
           ]}

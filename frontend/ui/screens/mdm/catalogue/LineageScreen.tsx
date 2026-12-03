@@ -36,7 +36,7 @@ export function LineageScreen() {
       <Async q={model} lines={2}>
         {(m) => (
           <dl className="mx-tiles">
-            {Object.entries(m.node_counts).map(([k, v]) => <StatTile key={k} label={NODE_TEXT[k]?.() ?? k} value={num(v)} />)}
+            {Object.entries(m.node_counts).map(([k, v]) => <StatTile key={k} label={NODE_TEXT[k]?.() ?? k} value={num(v)} note={t("Nodes of this kind in the lineage model")} />)}
           </dl>
         )}
       </Async>

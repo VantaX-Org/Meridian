@@ -4,7 +4,7 @@ import Link from "next/link";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useLoadHistory, useLoadRuns } from "@/lib/api/next/load";
 import { Button, Card, DataTable, EmptyState, KpiStrip, PageHeader, useAletheiaScope } from "@/ui/kit";
-import { AskButton, Gate, useHref, when } from "./common";
+import { Gate, useHref, when } from "./common";
 import { useLoadPlan } from "./hooks";
 import { LoadBoard } from "./LoadBoard";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
@@ -47,7 +47,7 @@ export function Load() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("load")} stepper={<Flow label={t("Load journey")} at={0} steps={LOAD_STEPS()} />} title={t("Load")} context={t("Move clean data into the new system, in the right order.")} actions={<><Button variant="primary" href={href("/load/plan")}>{t("Review the load order")}</Button><AskButton /></>} />
+      <PageHeader crumbs={crumbs("load")} stepper={<Flow label={t("Load journey")} at={0} steps={LOAD_STEPS()} />} title={t("Load")} context={t("Move clean data into the new system, in the right order.")} actions={<Button variant="primary" href={href("/load/plan")}>{t("Review the load order")}</Button>} />
       <LoadBoard />
       <div className="mx-col">
         <KpiStrip label={t("Load plan")} cells={[
@@ -68,7 +68,7 @@ export function Load() {
                     { key: "f", label: t("File"), render: (e) => e.filename },
                     { key: "r", label: t("Run"), render: (e) => <Link href={href(`/load/runs/${e.run_id}`)}>{e.run_id}</Link> },
                     { key: "n", label: t("Records"), align: "end", sort: (e) => e.record_count, render: (e) => e.record_count },
-                    { key: "w", label: t("Wave"), render: (e) => (e.wave_id ? <Link href={href(`/load/waves/${e.wave_id}`)}>{e.wave_name}</Link> : t("None")) },
+                    { key: "w", label: t("Wave"), render: (e) => (e.wave_id ? <Link href={href(`/load/waves/${e.wave_id}`)}>{e.wave_name}</Link> : t("No wave")) },
                     { key: "by", label: t("Handed over by"), render: (e) => e.exported_by_label ?? "" },
                     { key: "at", label: t("Date"), sort: (e) => e.exported_at ?? "", render: (e) => when(e.exported_at) },
                   ]}

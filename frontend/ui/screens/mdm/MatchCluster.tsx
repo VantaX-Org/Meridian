@@ -8,7 +8,7 @@ import { getClusterGraph } from "@/lib/api/v2/mdm-extra";
 import type { ClusterEdge } from "@/lib/api/merge-explain";
 import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, DataTable, EmptyState, ErrorState, FieldChip, Graph, PageHeader, SeverityPill, Skeleton, StatTile, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, ErrorState, FieldChip, Graph, PageHeader, Badge, Skeleton, StatTile, useAletheiaScope } from "@/ui/kit";
 import { pct, useHref } from "./shared";
 
 /** Cluster graph: members on a circle, one line per scored pair, on the shared kit Graph. */
@@ -34,7 +34,6 @@ export function MatchCluster({ id }: { id: string }) {
   useInterfaceLang();
   const href = useHref();
   const fx = useFixture();
-  const chat = useAletheia();
   const [pick, setPick] = useState<ClusterEdge | null>(null);
   const q = useQuery({ queryKey: ["v2", "mdm", "cluster", fx, id], queryFn: () => getClusterGraph(id), staleTime: 30_000, retry: false });
   const g = q.data;
@@ -60,16 +59,15 @@ export function MatchCluster({ id }: { id: string }) {
         actions={<>
           <Button variant="ghost" href={href(`/mdm/golden/${id}`)}>{t("Golden record")}</Button>
           <Button variant="ghost" href={href("/mdm/match")}>{t("Match review")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       {q.isLoading ? <Skeleton lines={8} label={t("Loading cluster")} /> : q.isError || !g ? <ErrorState heading={t("The cluster could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /> : g.nodes.length === 0 ? <EmptyState heading={t("This record has no cluster")} body={t("Run matching to place this record in a cluster.")} /> : (
         <div className="mx-col">
           <dl className="mx-tiles">
-            <StatTile label={t("Records")} value={String(g.nodes.length)} />
-            <StatTile label={t("Scored pairs")} value={String(g.edges.length)} />
-            <StatTile label={t("Weak chains")} value={String(g.weak_chains.length)} />
-            <StatTile label={t("Auto-merge from")} value={pct(g.auto_merge)} />
+            <StatTile label={t("Records")} value={g.nodes.length} note={t("Records in this cluster")} />
+            <StatTile label={t("Scored pairs")} value={g.edges.length} note={t("Record pairs with a match score")} />
+            <StatTile label={t("Weak chains")} value={g.weak_chains.length} note={t("Links held together by a weak match")} />
+            <StatTile label={t("Auto-merge from")} value={pct(g.auto_merge)} note={t("Pairs at this score merge without review")} />
           </dl>
           <Card title={t("Cluster graph")} sub={t("Solid green lines are linked pairs. Dashed lines are scored but not linked. Red lines are do-not-match.")}>
             <ClusterGraph nodes={g.nodes} edges={g.edges} picked={shown ? `${shown.source}|${shown.target}` : null} onPick={setPick} />
@@ -85,7 +83,7 @@ export function MatchCluster({ id }: { id: string }) {
                 { key: "a", label: t("Record A"), render: (e) => <FieldChip code={e.source} /> },
                 { key: "b", label: t("Record B"), render: (e) => <FieldChip code={e.target} /> },
                 { key: "s", label: t("Score"), align: "end", sort: (e) => e.total ?? 0, render: (e) => (e.total === null ? t("n/a") : pct(e.total)) },
-                { key: "l", label: t("State"), render: (e) => <SeverityPill sev={e.constraint === "do_not_match" ? "critical" : e.linked ? "low" : "info"} label={e.constraint === "do_not_match" ? t("Do not match") : e.linked ? t("Linked") : t("Not linked")} /> },
+                { key: "l", label: t("State"), render: (e) => <Badge tone={e.constraint === "do_not_match" ? "stop" : e.linked ? "go" : "neutral"}>{e.constraint === "do_not_match" ? t("Do not match") : e.linked ? t("Linked") : t("Not linked")}</Badge> },
                 { key: "d", label: t("Steward"), render: (e) => (e.steward_decision === "accept" ? t("Accepted") : e.steward_decision === "reject" ? t("Rejected") : "") },
               ]}
             />

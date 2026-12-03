@@ -19,6 +19,12 @@ describe("status vocabulary", () => {
     expect(statusOf("suggested").tone).toBe("aletheia");
     expect(statusOf("running").tone).toBe("info");
   });
+  it("shows healthy and delivered states in the go tone, never the blue severity", () => {
+    for (const v of ["healthy", "delivered", "active", "sent", "up", "ok", "passing", "go"]) expect(statusOf(v).tone, v).toBe("go");
+    for (const v of ["unreachable", "auth_failed", "revoked", "locked", "down", "fail", "no-go"]) expect(statusOf(v).tone, v).toBe("stop");
+    for (const v of ["degraded", "at-risk", "suspended", "invite_expired", "no_backend", "warn"]) expect(statusOf(v).tone, v).toBe("watch");
+    expect(statusOf("not_tested").tone).toBe("neutral");
+  });
   it("reads an unknown value as its label in the neutral tone", () => {
     const s = statusOf("some_new_state");
     expect(s.tone).toBe("neutral");

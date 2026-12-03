@@ -10,9 +10,25 @@ import { runKeys, useSystemsExtended } from "@/lib/v2/runs-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import type { SAPSystemExtended } from "@/types/api";
-import { Button, Confirm, DataTable, EmptyState, ErrorState, PageHeader, Search, Skeleton, useAletheia, useAletheiaScope, useToast, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Confirm, DataTable, EmptyState, ErrorState, PageHeader, Search, Skeleton, StatTile, useAletheiaScope, useToast, type Column } from "@/ui/kit";
 import Link from "next/link";
-import { Health, envLabel, errMsg, typeLabel, when } from "./shared";
+import { Health, envLabel, errMsg, staleSync, typeLabel, when } from "./shared";
+
+/** Counts above the system list: how many are connected, how many answer, which need attention and when data last arrived. */
+export function SystemTiles({ systems }: { systems: SAPSystemExtended[] }) {
+  const targets = systems.filter((s) => s.role === "target").length;
+  const healthy = systems.filter((s) => s.health_status === "healthy" && !staleSync(s.health_status, s.last_sync_at)).length;
+  const attention = systems.filter((s) => (s.health_status && s.health_status !== "healthy" && s.health_status !== "unknown") || staleSync(s.health_status, s.last_sync_at));
+  const last = systems.map((s) => s.last_sync_at).filter((d): d is string => !!d).sort().at(-1) ?? null;
+  return (
+    <dl className="mx-tiles" aria-label={t("System summary")}>
+      <StatTile label={t("Connected systems")} value={systems.length} note={t("{s} sources and {t} targets", { s: systems.length - targets, t: targets })} />
+      <StatTile label={t("Healthy systems")} value={healthy} bar={systems.length ? (healthy / systems.length) * 100 : 0} barTone="pass" note={t("Answered their last connection test")} />
+      <StatTile label={t("Systems that need attention")} value={attention.length} note={attention.length ? attention.map((s) => s.name).join(", ") : t("No system is failing or behind on sync")} />
+      <StatTile label={t("Latest sync")} value={when(last)} note={t("Most recent extraction across all systems")} />
+    </dl>
+  );
+}
 
 export function Systems() {
   const crumbs = useCrumbs();
@@ -22,7 +38,6 @@ export function Systems() {
   const q = useSystemsExtended();
   const qc = useQueryClient();
   const toast = useToast();
-  const chat = useAletheia();
   const me = useV2Session();
   const [find, setFind] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -68,14 +83,14 @@ export function Systems() {
     { key: "type", label: t("Type"), sort: (s) => s.system_type, render: (s) => typeLabel(s.system_type) },
     { key: "env", label: t("Environment"), render: (s) => envLabel(s.environment) },
     { key: "role", label: t("Role"), render: (s) => (s.role === "target" ? t("Target") : t("Source")) },
-    { key: "health", label: t("Health"), sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} /> },
+    { key: "health", label: t("Health"), sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} lastSync={s.last_sync_at ?? null} /> },
     { key: "sync", label: t("Last sync"), sort: (s) => s.last_sync_at ?? "", render: (s) => when(s.last_sync_at) },
     {
       key: "act", label: t("Actions"), render: (s) => (
         <span className="mx-links">
           <Button variant="ghost" disabled={busy === s.id} onClick={() => void test(s)}>{busy === s.id ? t("Testing") : t("Test connection")}</Button>
           <Button variant="ghost" href={href(`/s/${s.id}`)}>{t("Open")}</Button>
-          {manage ? <Button variant="ghost" onClick={() => setDrop(s)}>{t("Delete")}</Button> : null}
+          {manage ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, onClick: () => setDrop(s) }]} /> : null}
         </span>
       ),
     },
@@ -90,7 +105,6 @@ export function Systems() {
         title={t("Systems")}
         context={t("{n} connected", { n: systems.length })}
         actions={<>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
           {manage ? <Button variant="primary" href={href("/s/new")}>{t("Connect a system")}</Button> : null}
         </>}
       />
@@ -98,6 +112,7 @@ export function Systems() {
         <EmptyState heading={t("No system is connected")} body={t("Connect your first SAP system to extract data and measure its quality.")} action={manage ? <Button variant="primary" href={href("/s/new")}>{t("Connect a system")}</Button> : undefined} />
       ) : (
         <div className="mx-col">
+          <SystemTiles systems={systems} />
           <Search value={find} onChange={setFind} label={t("Search systems")} clearLabel={t("Clear search")} placeholder={t("Name, host or type")} />
           <DataTable columns={cols} rows={rows} rowKey={(s) => s.id} label={t("Connected systems")} height={420} rowHeight={48} />
         </div>

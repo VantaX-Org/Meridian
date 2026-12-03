@@ -53,10 +53,10 @@ export function PlanCard() {
         <Gate q={plan} empty={(plan.data?.actions.length ?? 0) === 0} emptyHeading={t("No open work")} emptyBody={t("Nothing is waiting to be fixed.")}>
           <div className="b8-stack">
             <dl className="mx-tiles">
-              <StatTile label={t("Open actions")} value={n0(plan.data?.total_actions)} />
-              <StatTile label={t("Findings")} value={n0(basis?.findings)} />
-              <StatTile label={t("Cleaning items")} value={n0(basis?.cleaning_items)} />
-              <StatTile label={t("Exceptions")} value={n0(basis?.exceptions)} />
+              <StatTile label={t("Open actions")} value={n0(plan.data?.total_actions)} note={t("Ranked by records fixed per hour")} />
+              <StatTile label={t("Findings")} value={n0(basis?.findings)} note={t("Open findings in the plan")} />
+              <StatTile label={t("Cleaning items")} value={n0(basis?.cleaning_items)} note={t("Open cleaning items in the plan")} />
+              <StatTile label={t("Exceptions")} value={n0(basis?.exceptions)} note={t("Open exceptions in the plan")} />
             </dl>
             <BarList label={t("Records fixed per hour")} items={actions.map((a) => ({ id: a.id, label: a.title, value: a.value_per_hour, display: n1(a.value_per_hour), sev: sevOf(a.severity) }))} />
             <Tbl label={t("Ranked actions")} rows={actions} rowKey={(r) => `${r.type}/${r.id}`} cols={[

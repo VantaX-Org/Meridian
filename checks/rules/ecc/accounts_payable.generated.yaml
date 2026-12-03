@@ -6,77 +6,6 @@ module: accounts_payable
 target_state: ECC_AND_S4HANA
 generated: true
 rules:
-- id: DXV5f77dffd
-  enabled: false
-  field: LFA1.DTAMS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Report key for data medium exchange must be a value of domain DTAMS (e.g. 0, 1)
-  why_it_matters: Domain DTAMS fixes the permitted values of DTAMS (Report key for data medium exchange) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: DTAMS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  fix_map:
-    __other__: 'LFA1.DTAMS ''{invalid_value}'' is not in domain DTAMS. Set it to one of: 0, 1.'
-  record_fix_template: 'LFA1.DTAMS is {actual_value}; expected one of: 0, 1.'
-- id: DXV078a1514
-  enabled: false
-  field: LFA1.SEXKZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Key for the Sex of the Person Subject to Withholding Tax must be a value of domain SEXKZ (e.g. 1, 2)
-  why_it_matters: Domain SEXKZ fixes the permitted values of SEXKZ (Key for the Sex of the Person Subject to Withholding Tax)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SEXKZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'LFA1.SEXKZ ''{invalid_value}'' is not in domain SEXKZ. Set it to one of: 1, 2.'
-  record_fix_template: 'LFA1.SEXKZ is {actual_value}; expected one of: 1, 2.'
-- id: DXR1c2d63cd
-  enabled: false
-  field: LFA1.PLKAL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Factory calendar key must exist in the check table TFACD.IDENT
-  why_it_matters: PLKAL (Factory calendar key) is defined in the SAP Data Dictionary with check table TFACD.IDENT on domain
-    WFCID. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PLKAL resolve it through check table TFACD.IDENT; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFA1.PLKAL '{invalid_value}' is not defined in the check table TFACD.IDENT. Correct it there or add the missing
-      entry.
-  record_fix_template: LFA1.PLKAL points at a check table TFACD.IDENT entry that does not exist.
-- id: DXV61b9b051
-  enabled: false
-  field: LFA1.DUEFL
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Status of Data Transfer into Subsequent Release must be a value of domain DUEFL_BKPF (e.g. A, X)
-  why_it_matters: Domain DUEFL_BKPF fixes the permitted values of DUEFL (Status of Data Transfer into Subsequent Release)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: DUEFL will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - X
-  fix_map:
-    __other__: 'LFA1.DUEFL ''{invalid_value}'' is not in domain DUEFL_BKPF. Set it to one of: A, X.'
-  record_fix_template: 'LFA1.DUEFL is {actual_value}; expected one of: A, X.'
 - id: DXRaa404eb4
   enabled: false
   field: LFA1.LZONE
@@ -94,53 +23,6 @@ rules:
     __other__: LFA1.LZONE '{invalid_value}' is not defined in the check table TZONE.ZONE1. Correct it there or add the missing
       entry.
   record_fix_template: LFA1.LZONE points at a check table TZONE.ZONE1 entry that does not exist.
-- id: DXR02d93538
-  enabled: false
-  field: LFB1.VZSKZ
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Interest calculation indicator must exist in the check table T056.VZSKZ
-  why_it_matters: VZSKZ (Interest calculation indicator) is defined in the SAP Data Dictionary with check table T056.VZSKZ
-    on domain VZSKZ. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VZSKZ resolve it through check table T056.VZSKZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFB1.VZSKZ '{invalid_value}' is not defined in the check table T056.VZSKZ. Correct it there or add the missing
-      entry.
-  record_fix_template: LFB1.VZSKZ points at a check table T056.VZSKZ entry that does not exist.
-- id: DXVc4d26e4e
-  enabled: false
-  field: LFB1.ZINRT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Interest calculation frequency in months must be a value of domain ZINRT (e.g. 01, 02, 03, 04, 05, 06, 07, 08,
-    09, 10, 11, 12)
-  why_it_matters: Domain ZINRT fixes the permitted values of ZINRT (Interest calculation frequency in months) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ZINRT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '01'
-  - '02'
-  - '03'
-  - '04'
-  - '05'
-  - '06'
-  - '07'
-  - 08
-  - 09
-  - '10'
-  - '11'
-  - '12'
-  fix_map:
-    __other__: 'LFB1.ZINRT ''{invalid_value}'' is not in domain ZINRT. Set it to one of: 01, 02, 03, 04, 05, 06, 07, 08, 09,
-      10, 11, 12.'
-  record_fix_template: 'LFB1.ZINRT is {actual_value}; expected one of: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12.'
 - id: DXR082d518e
   enabled: false
   field: LFB1.MINDK
@@ -158,102 +40,6 @@ rules:
     __other__: LFB1.MINDK '{invalid_value}' is not defined in the check table T059M.MINDK. Correct it there or add the missing
       entry.
   record_fix_template: LFB1.MINDK points at a check table T059M.MINDK entry that does not exist.
-- id: DXRc64ecf14
-  enabled: false
-  field: LFB1.ZGRUP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Key for Payment Grouping must exist in the check table TZGR.ZGRUP
-  why_it_matters: ZGRUP (Key for Payment Grouping) is defined in the SAP Data Dictionary with check table TZGR.ZGRUP on domain
-    ZGRUP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ZGRUP resolve it through check table TZGR.ZGRUP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFB1.ZGRUP '{invalid_value}' is not defined in the check table TZGR.ZGRUP. Correct it there or add the missing
-      entry.
-  record_fix_template: LFB1.ZGRUP points at a check table TZGR.ZGRUP entry that does not exist.
-- id: DXRab8cc58e
-  enabled: false
-  field: LFB1.MGRUP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Key for dunning notice grouping must exist in the check table T047R.MGRUP
-  why_it_matters: MGRUP (Key for dunning notice grouping) is defined in the SAP Data Dictionary with check table T047R.MGRUP
-    on domain MGRUP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MGRUP resolve it through check table T047R.MGRUP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFB1.MGRUP '{invalid_value}' is not defined in the check table T047R.MGRUP. Correct it there or add the missing
-      entry.
-  record_fix_template: LFB1.MGRUP points at a check table T047R.MGRUP entry that does not exist.
-- id: DXRdc039e78
-  enabled: false
-  field: LFB1.UZAWE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Payment method supplement must exist in the check table T042F.UZAWE
-  why_it_matters: UZAWE (Payment method supplement) is defined in the SAP Data Dictionary with check table T042F.UZAWE on
-    domain UZAWE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read UZAWE resolve it through check table T042F.UZAWE; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFB1.UZAWE '{invalid_value}' is not defined in the check table T042F.UZAWE. Correct it there or add the missing
-      entry.
-  record_fix_template: LFB1.UZAWE points at a check table T042F.UZAWE entry that does not exist.
-- id: DXR1ee4ef10
-  enabled: false
-  field: LFB1.QSREC
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Vendor Recipient Type must exist in the check table T059A.QSREC
-  why_it_matters: QSREC (Vendor Recipient Type) is defined in the SAP Data Dictionary with check table T059A.QSREC on domain
-    QSREC. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read QSREC resolve it through check table T059A.QSREC; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFB1.QSREC '{invalid_value}' is not defined in the check table T059A.QSREC. Correct it there or add the missing
-      entry.
-  record_fix_template: LFB1.QSREC points at a check table T059A.QSREC entry that does not exist.
-- id: DXV8d15b95d
-  enabled: false
-  field: LFB1.QSBGR
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Authority for Exemption from Withholding Tax must be a value of domain QSBGR (e.g. 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
-    A)
-  why_it_matters: Domain QSBGR fixes the permitted values of QSBGR (Authority for Exemption from Withholding Tax) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: QSBGR will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - '9'
-  - A
-  fix_map:
-    __other__: 'LFB1.QSBGR ''{invalid_value}'' is not in domain QSBGR. Set it to one of: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, A.'
-  record_fix_template: 'LFB1.QSBGR is {actual_value}; expected one of: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, A.'
 - id: DXRbebeb66a
   enabled: false
   field: LFB1.QLAND
@@ -339,60 +125,6 @@ rules:
     __other__: LFB1.GRIDT '{invalid_value}' is not defined in the check table J_1ADTYP.J_1ADTYP. Correct it there or add the
       missing entry.
   record_fix_template: LFB1.GRIDT points at a check table J_1ADTYP.J_1ADTYP entry that does not exist.
-- id: DXRbe03d179
-  enabled: false
-  field: LFB1.XAUSZ
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Indicator for periodic account statements must exist in the check table T048K.XAUSZ
-  why_it_matters: XAUSZ (Indicator for periodic account statements) is defined in the SAP Data Dictionary with check table
-    T048K.XAUSZ on domain AUSZG. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read XAUSZ resolve it through check table T048K.XAUSZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFB1.XAUSZ '{invalid_value}' is not defined in the check table T048K.XAUSZ. Correct it there or add the missing
-      entry.
-  record_fix_template: LFB1.XAUSZ points at a check table T048K.XAUSZ entry that does not exist.
-- id: DXV56848249
-  enabled: false
-  field: LFB1.AVSND
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Send Payment Advice by XML must be a value of domain AVSND (e.g. X, Y)'
-  why_it_matters: 'Domain AVSND fixes the permitted values of AVSND (Indicator: Send Payment Advice by XML) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: AVSND will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - X
-  - Y
-  fix_map:
-    __other__: 'LFB1.AVSND ''{invalid_value}'' is not in domain AVSND. Set it to one of: X, Y.'
-  record_fix_template: 'LFB1.AVSND is {actual_value}; expected one of: X, Y.'
-- id: DXVf8fa95d2
-  enabled: false
-  field: LFB1.PREPAY_RELEVANT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Prepayment Relevance (Vendor Master) must be a value of domain WRF_PREPAY_RELEVANT (e.g. A, B, C)
-  why_it_matters: Domain WRF_PREPAY_RELEVANT fixes the permitted values of PREPAY_RELEVANT (Prepayment Relevance (Vendor Master))
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PREPAY_RELEVANT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'LFB1.PREPAY_RELEVANT ''{invalid_value}'' is not in domain WRF_PREPAY_RELEVANT. Set it to one of: A, B, C.'
-  record_fix_template: 'LFB1.PREPAY_RELEVANT is {actual_value}; expected one of: A, B, C.'
 - id: DXR4cd59ecb
   enabled: false
   field: LFB1.ASSIGN_TEST
@@ -410,26 +142,6 @@ rules:
     __other__: LFB1.ASSIGN_TEST '{invalid_value}' is not defined in the check table WRF_ASSIGN_GRP.ASSIGN_GROUP. Correct it
       there or add the missing entry.
   record_fix_template: LFB1.ASSIGN_TEST points at a check table WRF_ASSIGN_GRP.ASSIGN_GROUP entry that does not exist.
-- id: DXV4ade8338
-  enabled: false
-  field: LFBK.EBPP_BVSTATUS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Status of Bank Details in Biller Direct must be a value of domain EBPP_BVSTATUS (e.g. A, B, C, D)
-  why_it_matters: Domain EBPP_BVSTATUS fixes the permitted values of EBPP_BVSTATUS (Status of Bank Details in Biller Direct)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: EBPP_BVSTATUS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  fix_map:
-    __other__: 'LFBK.EBPP_BVSTATUS ''{invalid_value}'' is not in domain EBPP_BVSTATUS. Set it to one of: A, B, C, D.'
-  record_fix_template: 'LFBK.EBPP_BVSTATUS is {actual_value}; expected one of: A, B, C, D.'
 - id: DXR648db2ce
   enabled: false
   field: LFM1.EXPVZ
@@ -464,27 +176,6 @@ rules:
     __other__: LFM1.ZOLLA '{invalid_value}' is not defined in the check table T615.ZOLLA. Correct it there or add the missing
       entry.
   record_fix_template: LFM1.ZOLLA points at a check table T615.ZOLLA entry that does not exist.
-- id: DXV9ee2553a
-  enabled: false
-  field: LFM1.MEPRF
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Price Determination (Pricing) Date Control must be a value of domain MEPRF (e.g. 1, 2, 3, 4, 5)
-  why_it_matters: Domain MEPRF fixes the permitted values of MEPRF (Price Determination (Pricing) Date Control) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MEPRF will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  fix_map:
-    __other__: 'LFM1.MEPRF ''{invalid_value}'' is not in domain MEPRF. Set it to one of: 1, 2, 3, 4, 5.'
-  record_fix_template: 'LFM1.MEPRF is {actual_value}; expected one of: 1, 2, 3, 4, 5.'
 - id: DXRe3dc3ba6
   enabled: false
   field: LFM1.MRPPP
@@ -536,26 +227,6 @@ rules:
     __other__: LFM1.LIPRE '{invalid_value}' is not defined in the check table TWYAZ.LIPRE. Correct it there or add the missing
       entry.
   record_fix_template: LFM1.LIPRE points at a check table TWYAZ.LIPRE entry that does not exist.
-- id: DXV2a7276a4
-  enabled: false
-  field: LFM1.SKRIT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Vendor sort criterion for materials must be a value of domain SKRIT (e.g. A, B, C, D)
-  why_it_matters: Domain SKRIT fixes the permitted values of SKRIT (Vendor sort criterion for materials) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SKRIT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  fix_map:
-    __other__: 'LFM1.SKRIT ''{invalid_value}'' is not in domain SKRIT. Set it to one of: A, B, C, D.'
-  record_fix_template: 'LFM1.SKRIT is {actual_value}; expected one of: A, B, C, D.'
 - id: DXRcf6f6267
   enabled: false
   field: LFM1.BSTAE
@@ -641,23 +312,6 @@ rules:
     __other__: LFM1.PAPRF '{invalid_value}' is not defined in the check table TWVMO.PAPRF. Correct it there or add the missing
       entry.
   record_fix_template: LFM1.PAPRF points at a check table TWVMO.PAPRF entry that does not exist.
-- id: DXRc8a044b1
-  enabled: false
-  field: LFM1.VSBED
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Shipping conditions must exist in the check table TVSB.VSBED
-  why_it_matters: VSBED (Shipping conditions) is defined in the SAP Data Dictionary with check table TVSB.VSBED on domain
-    VSBED. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VSBED resolve it through check table TVSB.VSBED; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFM1.VSBED '{invalid_value}' is not defined in the check table TVSB.VSBED. Correct it there or add the missing
-      entry.
-  record_fix_template: LFM1.VSBED points at a check table TVSB.VSBED entry that does not exist.
 - id: DXR43585b21
   enabled: false
   field: LFM1.ACTIVITY_PROFIL
@@ -692,57 +346,6 @@ rules:
     __other__: LFM1.TRANSPORT_CHAIN '{invalid_value}' is not defined in the check table WRF_PSCD_TCHAINH.TC_ID. Correct it
       there or add the missing entry.
   record_fix_template: LFM1.TRANSPORT_CHAIN points at a check table WRF_PSCD_TCHAINH.TC_ID entry that does not exist.
-- id: DXR918d3cfe
-  enabled: false
-  field: LFM2.WAERS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Purchase order currency must exist in the check table TCURC.WAERS
-  why_it_matters: WAERS (Purchase order currency) is defined in the SAP Data Dictionary with check table TCURC.WAERS on domain
-    WAERS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WAERS resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFM2.WAERS '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: LFM2.WAERS points at a check table TCURC.WAERS entry that does not exist.
-- id: DXR39975826
-  enabled: false
-  field: LFM2.INCO1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Incoterms (part 1) must exist in the check table TINC.INCO1
-  why_it_matters: INCO1 (Incoterms (part 1)) is defined in the SAP Data Dictionary with check table TINC.INCO1 on domain INCO1.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read INCO1 resolve it through check table TINC.INCO1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFM2.INCO1 '{invalid_value}' is not defined in the check table TINC.INCO1. Correct it there or add the missing
-      entry.
-  record_fix_template: LFM2.INCO1 points at a check table TINC.INCO1 entry that does not exist.
-- id: DXRfab7cf9b
-  enabled: false
-  field: LFM2.KALSK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Group for Calculation Schema (Vendor) must exist in the check table TMKK.KALSK
-  why_it_matters: KALSK (Group for Calculation Schema (Vendor)) is defined in the SAP Data Dictionary with check table TMKK.KALSK
-    on domain KALSK. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KALSK resolve it through check table TMKK.KALSK; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFM2.KALSK '{invalid_value}' is not defined in the check table TMKK.KALSK. Correct it there or add the missing
-      entry.
-  record_fix_template: LFM2.KALSK points at a check table TMKK.KALSK entry that does not exist.
 - id: DXR7fa1d1a7
   enabled: false
   field: LFM2.EXPVZ
@@ -777,44 +380,6 @@ rules:
     __other__: LFM2.ZOLLA '{invalid_value}' is not defined in the check table T615.ZOLLA. Correct it there or add the missing
       entry.
   record_fix_template: LFM2.ZOLLA points at a check table T615.ZOLLA entry that does not exist.
-- id: DXVc928f8e5
-  enabled: false
-  field: LFM2.MEPRF
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Price Determination (Pricing) Date Control must be a value of domain MEPRF (e.g. 1, 2, 3, 4, 5)
-  why_it_matters: Domain MEPRF fixes the permitted values of MEPRF (Price Determination (Pricing) Date Control) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MEPRF will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  fix_map:
-    __other__: 'LFM2.MEPRF ''{invalid_value}'' is not in domain MEPRF. Set it to one of: 1, 2, 3, 4, 5.'
-  record_fix_template: 'LFM2.MEPRF is {actual_value}; expected one of: 1, 2, 3, 4, 5.'
-- id: DXR380c87e8
-  enabled: false
-  field: LFM2.EKGRP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Purchasing group must exist in the check table T024.EKGRP
-  why_it_matters: EKGRP (Purchasing group) is defined in the SAP Data Dictionary with check table T024.EKGRP on domain EKGRP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EKGRP resolve it through check table T024.EKGRP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFM2.EKGRP '{invalid_value}' is not defined in the check table T024.EKGRP. Correct it there or add the missing
-      entry.
-  record_fix_template: LFM2.EKGRP points at a check table T024.EKGRP entry that does not exist.
 - id: DXR659aeefd
   enabled: false
   field: LFM2.MRPPP
@@ -866,23 +431,6 @@ rules:
     __other__: LFM2.LIPRE '{invalid_value}' is not defined in the check table TWYAZ.LIPRE. Correct it there or add the missing
       entry.
   record_fix_template: LFM2.LIPRE points at a check table TWYAZ.LIPRE entry that does not exist.
-- id: DXR987643ec
-  enabled: false
-  field: LFM2.DISPO
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: MRP controller must exist in the check table T024D.DISPO
-  why_it_matters: DISPO (MRP controller) is defined in the SAP Data Dictionary with check table T024D.DISPO on domain DISPO.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read DISPO resolve it through check table T024D.DISPO; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LFM2.DISPO '{invalid_value}' is not defined in the check table T024D.DISPO. Correct it there or add the missing
-      entry.
-  record_fix_template: LFM2.DISPO points at a check table T024D.DISPO entry that does not exist.
 - id: DXR9861b052
   enabled: false
   field: LFM2.BSTAE

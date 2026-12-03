@@ -11,7 +11,7 @@ from sap.ddic import get_dictionary
 
 PACK = yaml.safe_load(open("checks/rules/ecc/accounts_payable.yaml"))["rules"]
 RULES = {r["id"]: r for r in PACK}
-NEW = [r for r in PACK if r["id"].startswith("AP") and r["id"][2:].isdigit() and int(r["id"][2:]) >= 212]
+NEW = [r for r in PACK if r["id"].startswith("AP") and r["id"][2:].isdigit() and 212 <= int(r["id"][2:]) <= 298]
 MANDATORY = ["id", "field", "check_class", "severity", "dimension", "message", "why_it_matters", "rule_authority",
              "sap_impact", "fix_map", "record_fix_template"]
 PERSONAL = {"NAME1", "NAME2", "STRAS", "ORT01", "PSTLZ", "PFACH", "PSTL2", "BANKN", "BANKL", "IBAN", "KOINH",

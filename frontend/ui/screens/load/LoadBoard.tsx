@@ -169,7 +169,7 @@ export function LoadBoard() {
         </>
       )}
       <Card title={t("Load plan")} sub={t("Order set by dependencies")}>
-        {plan.isLoading ? <Skeleton lines={3} label={t("Loading the load order")} /> : plan.isError ? <ErrorState heading={t("The load order could not be loaded")} retryLabel={t("Try again")} onRetry={() => void plan.refetch()} /> : objects.length === 0 ? <EmptyState heading={t("No load order yet")} body={t("Analyse an object first.")} /> : (
+        {plan.isLoading ? <Skeleton lines={3} label={t("Loading the load order")} /> : plan.isError ? <ErrorState heading={t("The load order could not be loaded")} retryLabel={t("Try again")} onRetry={() => void plan.refetch()} /> : objects.length === 0 ? <EmptyState heading={t("No load order yet")} body={t("Analyse an object first.")} action={<Button href={href("/o")}>{t("Open objects")}</Button>} /> : (
           <>
             <Stepper label={t("Load order")} current={firstOpen < 0 ? objects.length : firstOpen} steps={objects.map((o) => ({ id: o.module, label: o.label || humanize(o.module) }))} />
             <DataTable id="loadboard-5" viewMenu

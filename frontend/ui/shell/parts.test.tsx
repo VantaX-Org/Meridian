@@ -76,7 +76,8 @@ describe("top bar parts in fixture mode", () => {
 
 describe("failed-job line", () => {
   it("names the system and time, and a dismiss hides it", async () => {
-    const jobs = [{ id: "j1", kind: "extraction", status: "failed", label: "Extraction | Material master", modules: ["material_master"], error: "RFC_LOGON_FAILURE. Check the user.", started_at: 1700000000, finished_at: 1700000100, system_id: "sys1" }];
+    const now = Math.floor(Date.now() / 1000);
+    const jobs = [{ id: "j1", kind: "extraction", status: "failed", label: "Extraction | Material master", modules: ["material_master"], error: "RFC_LOGON_FAILURE. Check the user.", started_at: now - 600, finished_at: now - 500, system_id: "sys1" }];
     const rq = await import("@/lib/v2/runs-queries");
     vi.spyOn(rq, "useV2Jobs").mockReturnValue({ jobs } as unknown as ReturnType<typeof rq.useV2Jobs>);
     vi.spyOn(rq, "useSystemsExtended").mockReturnValue({ data: [{ id: "sys1", name: "Sanbox (KMZ)" }] } as unknown as ReturnType<typeof rq.useSystemsExtended>);

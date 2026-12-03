@@ -22,7 +22,7 @@ describe("remediation plan in fixture mode", () => {
     expect(await screen.findByRole("table", { name: "Sprint plan" }, { timeout: 5000 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show cost of Duplicate vendor bank details" }));
     expect(await screen.findByRole("table", { name: "Finding cost calculation" }, { timeout: 5000 })).toBeTruthy();
-    expect(screen.getAllByText("duplicate_payment").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Duplicate payment").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("table", { name: "Finding cost calculation" })).toBeNull();
     expect(container.textContent ?? "").not.toContain(dot);
@@ -33,7 +33,7 @@ describe("monitor queue and master data series in fixture mode", () => {
   it("shows the stuck stage, the capacity gap and the health series", async () => {
     const { container } = renderWithQuery(<><QueueCards /><MdmSeriesCard /></>);
     expect(await screen.findByRole("table", { name: "Queue bottlenecks" }, { timeout: 5000 })).toBeTruthy();
-    expect(screen.getByText("recommended")).toBeTruthy();
+    expect(screen.getAllByText("Recommended").length).toBeGreaterThan(0);
     expect(await screen.findByText("Steward capacity", undefined, { timeout: 5000 })).toBeTruthy();
     expect(await screen.findByText("Stewards needed", undefined, { timeout: 5000 })).toBeTruthy();
     expect(await screen.findByText("Master data health over time", undefined, { timeout: 5000 })).toBeTruthy();

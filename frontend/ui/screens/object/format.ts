@@ -1,6 +1,7 @@
 import type { VersionHead } from "@/lib/api/v2/runs";
 import { f1, int } from "@/lib/v2/score";
 import type { LandscapeCell, Verdict } from "@/lib/api/v2/types";
+import { v2Locale } from "@/lib/v2/format";
 
 /**
  * The gate verdict for the run on screen. The landscape cell describes the newest run, so its verdict is used only
@@ -11,7 +12,7 @@ export function verdictFor(cell: LandscapeCell | null, runId: string | null, now
   return now === null ? null : now >= 85 ? "go" : now >= 70 ? "at-risk" : "no-go";
 }
 
-const SHORT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+const short = () => new Intl.NumberFormat(v2Locale(), { notation: "compact", maximumFractionDigits: 1 });
 
 /** A score with one decimal, the decimal left off when it is zero ("77", "77.5"). */
 export const score = (n: number): string => {
@@ -26,7 +27,7 @@ export function signed(n: number): string {
 }
 
 /** 1234567 reads "1.2M"; below 10 000 it stays whole. */
-export const compactCount = (n: number): string => (Math.abs(n) < 10_000 ? int(n) : SHORT.format(n));
+export const compactCount = (n: number): string => (Math.abs(n) < 10_000 ? int(n) : short().format(n));
 
 /** The shown score of one object in a run (after any cap), or null when the run did not score it. */
 export function dqsOf(h: VersionHead | null | undefined, module: string): number | null {

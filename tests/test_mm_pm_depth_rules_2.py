@@ -19,12 +19,14 @@ MANDATORY = ["id", "field", "check_class", "grain", "severity", "dimension", "me
              "rule_authority", "sap_impact", "fix_map", "record_fix_template"]
 DDIC = get_dictionary("ecc6")
 RULES, NEW, MODULE = {}, [], {}
-for _mod, (_prefix, _start, _) in PACKS.items():
+for _mod, (_prefix, _start, _count) in PACKS.items():
+    # this pass owns start..start+count-1 (+1 per withdrawn id); later passes continue the sequence
+    _end = _start + _count + sum(1 for w in WITHDRAWN if w.startswith(_prefix))
     for _r in yaml.safe_load(open(f"checks/rules/ecc/{_mod}.yaml"))["rules"]:
         RULES[_r["id"]] = _r
         MODULE[_r["id"]] = _mod
         _num = _r["id"][len(_prefix):]
-        if _r["id"].startswith(_prefix) and _num.isdigit() and int(_num) >= _start:
+        if _r["id"].startswith(_prefix) and _num.isdigit() and _start <= int(_num) < _end:
             NEW.append(_r)
 SENSITIVE = re.compile(r"NAME|ORT|CITY|POST|STRAS|STCD|STCEG|BANKN|BANKL|IBAN|BKONT|PFACH|PSTL|TEL|SMTP")
 

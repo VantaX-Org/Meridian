@@ -23,23 +23,6 @@ rules:
     __other__: AFIH.ARTPR '{invalid_value}' is not defined in the check table T356A.ARTPR. Correct it there or add the missing
       entry.
   record_fix_template: AFIH.ARTPR points at a check table T356A.ARTPR entry that does not exist.
-- id: DXR45b76caf
-  enabled: false
-  field: AFIH.ANLZU
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Syst.Condition must exist in the check table T357M.ANLZU
-  why_it_matters: ANLZU (Syst.Condition) is defined in the SAP Data Dictionary with check table T357M.ANLZU on domain ANLZU.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ANLZU resolve it through check table T357M.ANLZU; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: AFIH.ANLZU '{invalid_value}' is not defined in the check table T357M.ANLZU. Correct it there or add the missing
-      entry.
-  record_fix_template: AFIH.ANLZU points at a check table T357M.ANLZU entry that does not exist.
 - id: DXR052e59da
   enabled: false
   field: AFIH.IWERK
@@ -57,43 +40,6 @@ rules:
     __other__: AFIH.IWERK '{invalid_value}' is not defined in the check table T399I.IWERK. Correct it there or add the missing
       entry.
   record_fix_template: AFIH.IWERK points at a check table T399I.IWERK entry that does not exist.
-- id: DXRc059f17c
-  enabled: false
-  field: AFIH.APGRP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Responsible planner group/department must exist in the check table T024A.FEVOR
-  why_it_matters: APGRP (Responsible planner group/department) is defined in the SAP Data Dictionary with check table T024A.FEVOR
-    on domain VAGRP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read APGRP resolve it through check table T024A.FEVOR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: AFIH.APGRP '{invalid_value}' is not defined in the check table T024A.FEVOR. Correct it there or add the missing
-      entry.
-  record_fix_template: AFIH.APGRP points at a check table T024A.FEVOR entry that does not exist.
-- id: DXVf58aed93
-  enabled: false
-  field: AFIH.PM_OBJTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Object Type of CIM Resources for Work Center must be a value of domain CR_OBJTY (e.g. A, AA, FH, H)
-  why_it_matters: Domain CR_OBJTY fixes the permitted values of PM_OBJTY (Object Type of CIM Resources for Work Center) in
-    the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by
-    the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PM_OBJTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - AA
-  - FH
-  - H
-  fix_map:
-    __other__: 'AFIH.PM_OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
-  record_fix_template: 'AFIH.PM_OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
 - id: DXR8c9e98e0
   enabled: false
   field: AFIH.KUNUM
@@ -111,23 +57,6 @@ rules:
     __other__: AFIH.KUNUM '{invalid_value}' is not defined in the check table KNA1.KUNNR. Correct it there or add the missing
       entry.
   record_fix_template: AFIH.KUNUM points at a check table KNA1.KUNNR entry that does not exist.
-- id: DXR5b32288b
-  enabled: false
-  field: AFIH.GAUEH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit for Breakdown Duration must exist in the check table T006.MSEHI
-  why_it_matters: GAUEH (Unit for Breakdown Duration) is defined in the SAP Data Dictionary with check table T006.MSEHI on
-    domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GAUEH resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: AFIH.GAUEH '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: AFIH.GAUEH points at a check table T006.MSEHI entry that does not exist.
 - id: DXRf37f846c
   enabled: false
   field: AFIH.OBKNR
@@ -145,23 +74,6 @@ rules:
     __other__: AFIH.OBKNR '{invalid_value}' is not defined in the check table SER00.OBKNR. Correct it there or add the missing
       entry.
   record_fix_template: AFIH.OBKNR points at a check table SER00.OBKNR entry that does not exist.
-- id: DXR5263342e
-  enabled: false
-  field: AFIH.REVNR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Revision of Plant Maintenance and Customer Service must exist in the check table T352R.REVNR
-  why_it_matters: REVNR (Revision of Plant Maintenance and Customer Service) is defined in the SAP Data Dictionary with check
-    table T352R.REVNR on domain REVNI. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read REVNR resolve it through check table T352R.REVNR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: AFIH.REVNR '{invalid_value}' is not defined in the check table T352R.REVNR. Correct it there or add the missing
-      entry.
-  record_fix_template: AFIH.REVNR points at a check table T352R.REVNR entry that does not exist.
 - id: DXVc25f26c5
   enabled: false
   field: AFIH.IPHAS
@@ -182,6 +94,14 @@ rules:
   - '4'
   - '5'
   - '6'
+  valid_values_with_labels:
+    '0': Fixed value 0 of domain PM_PHASE
+    '1': Fixed value 1 of domain PM_PHASE
+    '2': Fixed value 2 of domain PM_PHASE
+    '3': Fixed value 3 of domain PM_PHASE
+    '4': Fixed value 4 of domain PM_PHASE
+    '5': Fixed value 5 of domain PM_PHASE
+    '6': Fixed value 6 of domain PM_PHASE
   fix_map:
     __other__: 'AFIH.IPHAS ''{invalid_value}'' is not in domain PM_PHASE. Set it to one of: 0, 1, 2, 3, 4, 5, 6.'
   record_fix_template: 'AFIH.IPHAS is {actual_value}; expected one of: 0, 1, 2, 3, 4, 5, 6.'
@@ -202,49 +122,6 @@ rules:
     __other__: AFIH.ILART '{invalid_value}' is not defined in the check table T353I.ILART. Correct it there or add the missing
       entry.
   record_fix_template: AFIH.ILART points at a check table T353I.ILART entry that does not exist.
-- id: DXVaabb1d71
-  enabled: false
-  field: AFIH.AKKNZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Order Category Indicator Plant Maintenance must be a value of domain AKKNZ (e.g. 1, 2, 3, 4, 5, 6, 7, 8, 9)
-  why_it_matters: Domain AKKNZ fixes the permitted values of AKKNZ (Order Category Indicator Plant Maintenance) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: AKKNZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - '9'
-  fix_map:
-    __other__: 'AFIH.AKKNZ ''{invalid_value}'' is not in domain AKKNZ. Set it to one of: 1, 2, 3, 4, 5, 6, 7, 8, 9.'
-  record_fix_template: 'AFIH.AKKNZ is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7, 8, 9.'
-- id: DXVa35b9de4
-  enabled: false
-  field: AFIH.PLKNZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Maintenance order planning indicator must be a value of domain AUF_PLKNZ (e.g. 1, 2)
-  why_it_matters: Domain AUF_PLKNZ fixes the permitted values of PLKNZ (Maintenance order planning indicator) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PLKNZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'AFIH.PLKNZ ''{invalid_value}'' is not in domain AUF_PLKNZ. Set it to one of: 1, 2.'
-  record_fix_template: 'AFIH.PLKNZ is {actual_value}; expected one of: 1, 2.'
 - id: DXR65c64530
   enabled: false
   field: AFIH.SERMAT
@@ -262,40 +139,40 @@ rules:
     __other__: AFIH.SERMAT '{invalid_value}' is not defined in the check table MARA.MATNR. Correct it there or add the missing
       entry.
   record_fix_template: AFIH.SERMAT points at a check table MARA.MATNR entry that does not exist.
-- id: DXRdba26e97
+- id: DXR5d65334f
   enabled: false
-  field: AFIH.SCREENTY
+  field: CABN.AENNR
   check_class: referential_check
   severity: high
   dimension: consistency
-  message: Scenario or Subscreen Category must exist in the check table TQBT.SCREENTY
-  why_it_matters: SCREENTY (Scenario or Subscreen Category) is defined in the SAP Data Dictionary with check table TQBT.SCREENTY
-    on domain SCRTP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
+  message: Change Number must exist in the check table AENR.AENNR
+  why_it_matters: AENNR (Change Number) is defined in the SAP Data Dictionary with check table AENR.AENNR on domain AENNR.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
   rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SCREENTY resolve it through check table TQBT.SCREENTY; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: AFIH.SCREENTY '{invalid_value}' is not defined in the check table TQBT.SCREENTY. Correct it there or add the
-      missing entry.
-  record_fix_template: AFIH.SCREENTY points at a check table TQBT.SCREENTY entry that does not exist.
-- id: DXR6adc8952
-  enabled: false
-  field: EQBS.LBBSA
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Stock Type of Goods Movement (Primary Posting) must exist in the check table T156C.LBBSA
-  why_it_matters: LBBSA (Stock Type of Goods Movement (Primary Posting)) is defined in the SAP Data Dictionary with check
-    table T156C.LBBSA on domain LBBSA. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LBBSA resolve it through check table T156C.LBBSA; an unknown value leaves the record unclassified
+  sap_impact: Processes that read AENNR resolve it through check table AENR.AENNR; an unknown value leaves the record unclassified
     and can block posting, pricing or reporting.
   fix_map:
-    __other__: EQBS.LBBSA '{invalid_value}' is not defined in the check table T156C.LBBSA. Correct it there or add the missing
+    __other__: CABN.AENNR '{invalid_value}' is not defined in the check table AENR.AENNR. Correct it there or add the missing
       entry.
-  record_fix_template: EQBS.LBBSA points at a check table T156C.LBBSA entry that does not exist.
+  record_fix_template: CABN.AENNR points at a check table AENR.AENNR entry that does not exist.
+- id: DXR2bda1bc7
+  enabled: false
+  field: CABN.CLINT
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Internal Class Number must exist in the check table KLAH.CLINT
+  why_it_matters: CLINT (Internal Class Number) is defined in the SAP Data Dictionary with check table KLAH.CLINT on domain
+    CLINT. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read CLINT resolve it through check table KLAH.CLINT; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: CABN.CLINT '{invalid_value}' is not defined in the check table KLAH.CLINT. Correct it there or add the missing
+      entry.
+  record_fix_template: CABN.CLINT points at a check table KLAH.CLINT entry that does not exist.
 - id: DXRf328bd74
   enabled: false
   field: EQBS.B_WERK
@@ -346,40 +223,6 @@ rules:
     __other__: EQBS.KDAUF '{invalid_value}' is not defined in the check table VBUK.VBELN. Correct it there or add the missing
       entry.
   record_fix_template: EQBS.KDAUF points at a check table VBUK.VBELN entry that does not exist.
-- id: DXR4a8a9c53
-  enabled: false
-  field: EQUI.EQASP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language in which the piece of equipment was entered must exist in the check table T002.SPRAS
-  why_it_matters: EQASP (Language in which the piece of equipment was entered) is defined in the SAP Data Dictionary with
-    check table T002.SPRAS on domain SPRAS. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EQASP resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EQUI.EQASP '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: EQUI.EQASP points at a check table T002.SPRAS entry that does not exist.
-- id: DXR473ecf9d
-  enabled: false
-  field: EQUI.BEGRU
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Authorization Group for Technical Object must exist in the check table T370B.BEGRU
-  why_it_matters: BEGRU (Authorization Group for Technical Object) is defined in the SAP Data Dictionary with check table
-    T370B.BEGRU on domain IAUTG. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BEGRU resolve it through check table T370B.BEGRU; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EQUI.BEGRU '{invalid_value}' is not defined in the check table T370B.BEGRU. Correct it there or add the missing
-      entry.
-  record_fix_template: EQUI.BEGRU points at a check table T370B.BEGRU entry that does not exist.
 - id: DXRe59d5f2d
   enabled: false
   field: EQUI.GEWEI
@@ -516,113 +359,6 @@ rules:
     __other__: EQUI.MGANR '{invalid_value}' is not defined in the check table BGMK.MGANR. Correct it there or add the missing
       entry.
   record_fix_template: EQUI.MGANR points at a check table BGMK.MGANR entry that does not exist.
-- id: DXVa0d515ba
-  enabled: false
-  field: EQUI.BEGRUI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for authorization group field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of BEGRUI (Data origin for authorization group field) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BEGRUI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'EQUI.BEGRUI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'EQUI.BEGRUI is {actual_value}; expected one of: D, H, R.'
-- id: DXV924d7711
-  enabled: false
-  field: EQUI.S_FHM
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Equip. category relevant to production resources and tools must be a value of domain XFLAG (e.g. ., X)
-  why_it_matters: Domain XFLAG fixes the permitted values of S_FHM (Equip. category relevant to production resources and tools)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: S_FHM will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - .
-  - X
-  fix_map:
-    __other__: 'EQUI.S_FHM ''{invalid_value}'' is not in domain XFLAG. Set it to one of: ., X.'
-  record_fix_template: 'EQUI.S_FHM is {actual_value}; expected one of: ., X.'
-- id: DXVc61ee816
-  enabled: false
-  field: EQUI.BSTVP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Stock Check for Serial Numbers must be a value of domain BSTVP (e.g. 1, 2)
-  why_it_matters: Domain BSTVP fixes the permitted values of BSTVP (Stock Check for Serial Numbers) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BSTVP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'EQUI.BSTVP ''{invalid_value}'' is not in domain BSTVP. Set it to one of: 1, 2.'
-  record_fix_template: 'EQUI.BSTVP is {actual_value}; expected one of: 1, 2.'
-- id: DXR10133891
-  enabled: false
-  field: EQUI.SPARTE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Division must exist in the check table TSPA.SPART
-  why_it_matters: SPARTE (Division) is defined in the SAP Data Dictionary with check table TSPA.SPART on domain SPART. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SPARTE resolve it through check table TSPA.SPART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EQUI.SPARTE '{invalid_value}' is not defined in the check table TSPA.SPART. Correct it there or add the missing
-      entry.
-  record_fix_template: EQUI.SPARTE points at a check table TSPA.SPART entry that does not exist.
-- id: DXV10f1e68d
-  enabled: false
-  field: EQUI.ACT_CHANGE_AA
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Change Equipment Master when Changing Asset must be a value of domain AAPM_ACT (e.g. 1, 2, 3)
-  why_it_matters: Domain AAPM_ACT fixes the permitted values of ACT_CHANGE_AA (Change Equipment Master when Changing Asset)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ACT_CHANGE_AA will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'EQUI.ACT_CHANGE_AA ''{invalid_value}'' is not in domain AAPM_ACT. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'EQUI.ACT_CHANGE_AA is {actual_value}; expected one of: 1, 2, 3.'
-- id: DXRb825df61
-  enabled: false
-  field: EQUI.IUID_TYPE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Structure Type of UII must exist in the check table TIUID_TYPE.IUID_TYPE
-  why_it_matters: IUID_TYPE (Structure Type of UII) is defined in the SAP Data Dictionary with check table TIUID_TYPE.IUID_TYPE
-    on domain IUID_TYPE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read IUID_TYPE resolve it through check table TIUID_TYPE.IUID_TYPE; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EQUI.IUID_TYPE '{invalid_value}' is not defined in the check table TIUID_TYPE.IUID_TYPE. Correct it there or
-      add the missing entry.
-  record_fix_template: EQUI.IUID_TYPE points at a check table TIUID_TYPE.IUID_TYPE entry that does not exist.
 - id: DXR7ddcd476
   enabled: false
   field: EQUI.EQUI_SRTYPE
@@ -640,77 +376,6 @@ rules:
     __other__: EQUI.EQUI_SRTYPE '{invalid_value}' is not defined in the check table COCF_CU_SRTYPE.SRTYPE. Correct it there
       or add the missing entry.
   record_fix_template: EQUI.EQUI_SRTYPE points at a check table COCF_CU_SRTYPE.SRTYPE entry that does not exist.
-- id: DXRaceb0ac0
-  enabled: false
-  field: EQUI.EQUI_SNTYPE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Shift Note Type must exist in the check table TQ80.QMART
-  why_it_matters: EQUI_SNTYPE (Shift Note Type) is defined in the SAP Data Dictionary with check table TQ80.QMART on domain
-    QMART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EQUI_SNTYPE resolve it through check table TQ80.QMART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EQUI.EQUI_SNTYPE '{invalid_value}' is not defined in the check table TQ80.QMART. Correct it there or add the
-      missing entry.
-  record_fix_template: EQUI.EQUI_SNTYPE points at a check table TQ80.QMART entry that does not exist.
-- id: DXV1dd23444
-  enabled: false
-  field: EQUI.EQLB_DUTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Logbook Duty must be a value of domain XFLAG (e.g. ., X)
-  why_it_matters: Domain XFLAG fixes the permitted values of EQLB_DUTY (Logbook Duty) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: EQLB_DUTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - .
-  - X
-  fix_map:
-    __other__: 'EQUI.EQLB_DUTY ''{invalid_value}'' is not in domain XFLAG. Set it to one of: ., X.'
-  record_fix_template: 'EQUI.EQLB_DUTY is {actual_value}; expected one of: ., X.'
-- id: DXV7ff38572
-  enabled: false
-  field: EQUI.EQLB_HIDE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Hide Logbook Display must be a value of domain XFLAG (e.g. ., X)
-  why_it_matters: Domain XFLAG fixes the permitted values of EQLB_HIDE (Hide Logbook Display) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: EQLB_HIDE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - .
-  - X
-  fix_map:
-    __other__: 'EQUI.EQLB_HIDE ''{invalid_value}'' is not in domain XFLAG. Set it to one of: ., X.'
-  record_fix_template: 'EQUI.EQLB_HIDE is {actual_value}; expected one of: ., X.'
-- id: DXV580c7abc
-  enabled: false
-  field: EQUZ.IWERKI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin indicator must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of IWERKI (Data origin indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: IWERKI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'EQUZ.IWERKI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'EQUZ.IWERKI is {actual_value}; expected one of: D, H, R.'
 - id: DXRe2826d75
   enabled: false
   field: EQUZ.INGRP
@@ -728,83 +393,6 @@ rules:
     __other__: EQUZ.INGRP '{invalid_value}' is not defined in the check table T024I.INGRP. Correct it there or add the missing
       entry.
   record_fix_template: EQUZ.INGRP points at a check table T024I.INGRP entry that does not exist.
-- id: DXV78cb07d9
-  enabled: false
-  field: EQUZ.INGRPI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin indicator must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of INGRPI (Data origin indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: INGRPI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'EQUZ.INGRPI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'EQUZ.INGRPI is {actual_value}; expected one of: D, H, R.'
-- id: DXV8233bfeb
-  enabled: false
-  field: EQUZ.PM_OBJTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Object Type of CIM Resources for Work Center must be a value of domain CR_OBJTY (e.g. A, AA, FH, H)
-  why_it_matters: Domain CR_OBJTY fixes the permitted values of PM_OBJTY (Object Type of CIM Resources for Work Center) in
-    the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by
-    the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PM_OBJTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - AA
-  - FH
-  - H
-  fix_map:
-    __other__: 'EQUZ.PM_OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
-  record_fix_template: 'EQUZ.PM_OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
-- id: DXV14536225
-  enabled: false
-  field: EQUZ.GEWRKI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin indicator must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of GEWRKI (Data origin indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: GEWRKI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'EQUZ.GEWRKI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'EQUZ.GEWRKI is {actual_value}; expected one of: D, H, R.'
-- id: DXVbdc8dab3
-  enabled: false
-  field: EQUZ.TIDNRI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin indicator must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of TIDNRI (Data origin indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TIDNRI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'EQUZ.TIDNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'EQUZ.TIDNRI is {actual_value}; expected one of: D, H, R.'
 - id: DXR07f93195
   enabled: false
   field: EQUZ.KUND1
@@ -855,59 +443,6 @@ rules:
     __other__: EQUZ.KUND3 '{invalid_value}' is not defined in the check table KNA1.KUNNR. Correct it there or add the missing
       entry.
   record_fix_template: EQUZ.KUND3 points at a check table KNA1.KUNNR entry that does not exist.
-- id: DXR44d4a015
-  enabled: false
-  field: EQUZ.RBNR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Report layout must exist in the check table T352B.RBNR
-  why_it_matters: RBNR (Report layout) is defined in the SAP Data Dictionary with check table T352B.RBNR on domain RBNR. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read RBNR resolve it through check table T352B.RBNR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EQUZ.RBNR '{invalid_value}' is not defined in the check table T352B.RBNR. Correct it there or add the missing
-      entry.
-  record_fix_template: EQUZ.RBNR points at a check table T352B.RBNR entry that does not exist.
-- id: DXVaa7b4360
-  enabled: false
-  field: EQUZ.RBNR_I
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin indicator must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of RBNR_I (Data origin indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: RBNR_I will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'EQUZ.RBNR_I ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'EQUZ.RBNR_I is {actual_value}; expected one of: D, H, R.'
-- id: DXR224fc76c
-  enabled: false
-  field: IFLOT.MLANG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Primary language for object texts must exist in the check table T002.SPRAS
-  why_it_matters: MLANG (Primary language for object texts) is defined in the SAP Data Dictionary with check table T002.SPRAS
-    on domain SPRAS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MLANG resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IFLOT.MLANG '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: IFLOT.MLANG points at a check table T002.SPRAS entry that does not exist.
 - id: DXRa9d72eac
   enabled: false
   field: IFLOT.TPLKZ
@@ -925,23 +460,6 @@ rules:
     __other__: IFLOT.TPLKZ '{invalid_value}' is not defined in the check table T370S.TPLKZ. Correct it there or add the missing
       entry.
   record_fix_template: IFLOT.TPLKZ points at a check table T370S.TPLKZ entry that does not exist.
-- id: DXR60aadfac
-  enabled: false
-  field: IFLOT.BEGRU
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Authorization Group for Technical Object must exist in the check table T370B.BEGRU
-  why_it_matters: BEGRU (Authorization Group for Technical Object) is defined in the SAP Data Dictionary with check table
-    T370B.BEGRU on domain IAUTG. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BEGRU resolve it through check table T370B.BEGRU; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IFLOT.BEGRU '{invalid_value}' is not defined in the check table T370B.BEGRU. Correct it there or add the missing
-      entry.
-  record_fix_template: IFLOT.BEGRU points at a check table T370B.BEGRU entry that does not exist.
 - id: DXRe2e0bb8c
   enabled: false
   field: IFLOT.TRPNR
@@ -959,63 +477,6 @@ rules:
     __other__: IFLOT.TRPNR '{invalid_value}' is not defined in the check table IRLOT.TRPNR. Correct it there or add the missing
       entry.
   record_fix_template: IFLOT.TRPNR points at a check table IRLOT.TRPNR entry that does not exist.
-- id: DXV60985cc0
-  enabled: false
-  field: IFLOT.SUBMTI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for construction type field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of SUBMTI (Data origin for construction type field) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SUBMTI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'IFLOT.SUBMTI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'IFLOT.SUBMTI is {actual_value}; expected one of: D, H, R.'
-- id: DXV138c9907
-  enabled: false
-  field: IFLOT.IEQUII
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for equip. inst. allowed field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of IEQUII (Data origin for equip. inst. allowed field) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: IEQUII will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'IFLOT.IEQUII ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'IFLOT.IEQUII is {actual_value}; expected one of: D, H, R.'
-- id: DXV286e8bed
-  enabled: false
-  field: IFLOT.EINZLI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for authorization group field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of EINZLI (Data origin for authorization group field) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: EINZLI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'IFLOT.EINZLI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'IFLOT.EINZLI is {actual_value}; expected one of: D, H, R.'
 - id: DXRe3d56526
   enabled: false
   field: IFLOT.IWERK
@@ -1033,25 +494,6 @@ rules:
     __other__: IFLOT.IWERK '{invalid_value}' is not defined in the check table T399I.IWERK. Correct it there or add the missing
       entry.
   record_fix_template: IFLOT.IWERK points at a check table T399I.IWERK entry that does not exist.
-- id: DXVa5bfd9e8
-  enabled: false
-  field: IFLOT.IWERKI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for planning plant field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of IWERKI (Data origin for planning plant field) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: IWERKI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'IFLOT.IWERKI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'IFLOT.IWERKI is {actual_value}; expected one of: D, H, R.'
 - id: DXRfec97240
   enabled: false
   field: IFLOT.INGRP
@@ -1069,100 +511,6 @@ rules:
     __other__: IFLOT.INGRP '{invalid_value}' is not defined in the check table T024I.INGRP. Correct it there or add the missing
       entry.
   record_fix_template: IFLOT.INGRP points at a check table T024I.INGRP entry that does not exist.
-- id: DXVc739bc28
-  enabled: false
-  field: IFLOT.INGRPI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for maintenance planner group field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of INGRPI (Data origin for maintenance planner group field) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: INGRPI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'IFLOT.INGRPI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'IFLOT.INGRPI is {actual_value}; expected one of: D, H, R.'
-- id: DXVfa617864
-  enabled: false
-  field: IFLOT.PM_OBJTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Object Type of CIM Resources for Work Center must be a value of domain CR_OBJTY (e.g. A, AA, FH, H)
-  why_it_matters: Domain CR_OBJTY fixes the permitted values of PM_OBJTY (Object Type of CIM Resources for Work Center) in
-    the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by
-    the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PM_OBJTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - AA
-  - FH
-  - H
-  fix_map:
-    __other__: 'IFLOT.PM_OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
-  record_fix_template: 'IFLOT.PM_OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
-- id: DXV3f3d8c92
-  enabled: false
-  field: IFLOT.LGWIDI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data Origin for the Field 'Work Center' must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of LGWIDI (Data Origin for the Field 'Work Center') in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: LGWIDI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'IFLOT.LGWIDI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'IFLOT.LGWIDI is {actual_value}; expected one of: D, H, R.'
-- id: DXR16e73755
-  enabled: false
-  field: IFLOT.RBNR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Report layout must exist in the check table T352B.RBNR
-  why_it_matters: RBNR (Report layout) is defined in the SAP Data Dictionary with check table T352B.RBNR on domain RBNR. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read RBNR resolve it through check table T352B.RBNR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IFLOT.RBNR '{invalid_value}' is not defined in the check table T352B.RBNR. Correct it there or add the missing
-      entry.
-  record_fix_template: IFLOT.RBNR points at a check table T352B.RBNR entry that does not exist.
-- id: DXV2643bea0
-  enabled: false
-  field: IFLOT.RBNR_I
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for maintenance catalog field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of RBNR_I (Data origin for maintenance catalog field) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: RBNR_I will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'IFLOT.RBNR_I ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'IFLOT.RBNR_I is {actual_value}; expected one of: D, H, R.'
 - id: DXRe27c5a98
   enabled: false
   field: IFLOT.OBJNR
@@ -1180,41 +528,6 @@ rules:
     __other__: IFLOT.OBJNR '{invalid_value}' is not defined in the check table ONR00.OBJNR. Correct it there or add the missing
       entry.
   record_fix_template: IFLOT.OBJNR points at a check table ONR00.OBJNR entry that does not exist.
-- id: DXV5f0016e5
-  enabled: false
-  field: IFLOT.ISTYP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Object category for Industry Solutions (IS) must be a value of domain ILOM_ISTYP (e.g. C, D)
-  why_it_matters: Domain ILOM_ISTYP fixes the permitted values of ISTYP (Object category for Industry Solutions (IS)) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ISTYP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - C
-  - D
-  fix_map:
-    __other__: 'IFLOT.ISTYP ''{invalid_value}'' is not in domain ILOM_ISTYP. Set it to one of: C, D.'
-  record_fix_template: 'IFLOT.ISTYP is {actual_value}; expected one of: C, D.'
-- id: DXR595c3a5a
-  enabled: false
-  field: IFLOT.EQART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Type of Technical Object must exist in the check table T370K.EQART
-  why_it_matters: EQART (Type of Technical Object) is defined in the SAP Data Dictionary with check table T370K.EQART on domain
-    EQART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EQART resolve it through check table T370K.EQART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IFLOT.EQART '{invalid_value}' is not defined in the check table T370K.EQART. Correct it there or add the missing
-      entry.
-  record_fix_template: IFLOT.EQART points at a check table T370K.EQART entry that does not exist.
 - id: DXR03e91095
   enabled: false
   field: IFLOT.GEWEI
@@ -1249,128 +562,6 @@ rules:
     __other__: IFLOT.WAERS '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
       entry.
   record_fix_template: IFLOT.WAERS points at a check table TCURC.WAERS entry that does not exist.
-- id: DXR200e4760
-  enabled: false
-  field: IFLOT.HERLD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country of manufacture must exist in the check table T005.LAND1
-  why_it_matters: HERLD (Country of manufacture) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain
-    LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read HERLD resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IFLOT.HERLD '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: IFLOT.HERLD points at a check table T005.LAND1 entry that does not exist.
-- id: DXVa708afd2
-  enabled: false
-  field: IFLOT.FLLB_DUTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Logbook Duty must be a value of domain XFLAG (e.g. ., X)
-  why_it_matters: Domain XFLAG fixes the permitted values of FLLB_DUTY (Logbook Duty) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: FLLB_DUTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - .
-  - X
-  fix_map:
-    __other__: 'IFLOT.FLLB_DUTY ''{invalid_value}'' is not in domain XFLAG. Set it to one of: ., X.'
-  record_fix_template: 'IFLOT.FLLB_DUTY is {actual_value}; expected one of: ., X.'
-- id: DXV0964d72f
-  enabled: false
-  field: IFLOT.FLLB_HIDE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Hide Logbook Display must be a value of domain XFLAG (e.g. ., X)
-  why_it_matters: Domain XFLAG fixes the permitted values of FLLB_HIDE (Hide Logbook Display) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: FLLB_HIDE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - .
-  - X
-  fix_map:
-    __other__: 'IFLOT.FLLB_HIDE ''{invalid_value}'' is not in domain XFLAG. Set it to one of: ., X.'
-  record_fix_template: 'IFLOT.FLLB_HIDE is {actual_value}; expected one of: ., X.'
-- id: DXRe629d430
-  enabled: false
-  field: IFLOT.IFLOT_SNTYPE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Notification Type for Shift Note for Object must exist in the check table TQ80.QMART
-  why_it_matters: IFLOT_SNTYPE (Notification Type for Shift Note for Object) is defined in the SAP Data Dictionary with check
-    table TQ80.QMART on domain QMART. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read IFLOT_SNTYPE resolve it through check table TQ80.QMART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IFLOT.IFLOT_SNTYPE '{invalid_value}' is not defined in the check table TQ80.QMART. Correct it there or add
-      the missing entry.
-  record_fix_template: IFLOT.IFLOT_SNTYPE points at a check table TQ80.QMART entry that does not exist.
-- id: DXRee5b113e
-  enabled: false
-  field: IHPA.OBTYP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Object Category must exist in the check table TJ03.OBTYP
-  why_it_matters: OBTYP (Object Category) is defined in the SAP Data Dictionary with check table TJ03.OBTYP on domain J_OBTYP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read OBTYP resolve it through check table TJ03.OBTYP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IHPA.OBTYP '{invalid_value}' is not defined in the check table TJ03.OBTYP. Correct it there or add the missing
-      entry.
-  record_fix_template: IHPA.OBTYP points at a check table TJ03.OBTYP entry that does not exist.
-- id: DXV67ed1ec8
-  enabled: false
-  field: IHPA.INHER
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin indicator must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of INHER (Data origin indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: INHER will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'IHPA.INHER ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'IHPA.INHER is {actual_value}; expected one of: D, H, R.'
-- id: DXR7cbc3eda
-  enabled: false
-  field: IHPA.TZONSP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Time zone for partner must exist in the check table TTZZ.TZONE
-  why_it_matters: TZONSP (Time zone for partner) is defined in the SAP Data Dictionary with check table TTZZ.TZONE on domain
-    TZNZONE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TZONSP resolve it through check table TTZZ.TZONE; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IHPA.TZONSP '{invalid_value}' is not defined in the check table TTZZ.TZONE. Correct it there or add the missing
-      entry.
-  record_fix_template: IHPA.TZONSP points at a check table TTZZ.TZONE entry that does not exist.
 - id: DXRc7583d42
   enabled: false
   field: IHSG.PMSOG
@@ -1388,269 +579,6 @@ rules:
     __other__: IHSG.PMSOG '{invalid_value}' is not defined in the check table T357G.SOGEN. Correct it there or add the missing
       entry.
   record_fix_template: IHSG.PMSOG points at a check table T357G.SOGEN entry that does not exist.
-- id: DXVe8dab6f1
-  enabled: false
-  field: IHSG.K_AF
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Valid for Order Release must be a value of domain G_ERROR (e.g. 1, 2)'
-  why_it_matters: 'Domain G_ERROR fixes the permitted values of K_AF (Indicator: Valid for Order Release) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: K_AF will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'IHSG.K_AF ''{invalid_value}'' is not in domain G_ERROR. Set it to one of: 1, 2.'
-  record_fix_template: 'IHSG.K_AF is {actual_value}; expected one of: 1, 2.'
-- id: DXV91bbdeff
-  enabled: false
-  field: IHSG.K_AA
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Valid for Order Completion must be a value of domain G_ERROR (e.g. 1, 2)'
-  why_it_matters: 'Domain G_ERROR fixes the permitted values of K_AA (Indicator: Valid for Order Completion) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: K_AA will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'IHSG.K_AA ''{invalid_value}'' is not in domain G_ERROR. Set it to one of: 1, 2.'
-  record_fix_template: 'IHSG.K_AA is {actual_value}; expected one of: 1, 2.'
-- id: DXV14be734a
-  enabled: false
-  field: IHSG.K_OBJEKT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: For Which Object the Permit Was Created must be a value of domain G_OBJECT (e.g. 1, 2, 3, 4)'
-  why_it_matters: 'Domain G_OBJECT fixes the permitted values of K_OBJEKT (Indicator: For Which Object the Permit Was Created)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: K_OBJEKT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  fix_map:
-    __other__: 'IHSG.K_OBJEKT ''{invalid_value}'' is not in domain G_OBJECT. Set it to one of: 1, 2, 3, 4.'
-  record_fix_template: 'IHSG.K_OBJEKT is {actual_value}; expected one of: 1, 2, 3, 4.'
-- id: DXR04bc77ad
-  enabled: false
-  field: IHSG.IHASP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language in which the piece of equipment was entered must exist in the check table T002.SPRAS
-  why_it_matters: IHASP (Language in which the piece of equipment was entered) is defined in the SAP Data Dictionary with
-    check table T002.SPRAS on domain SPRAS. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read IHASP resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IHSG.IHASP '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: IHSG.IHASP points at a check table T002.SPRAS entry that does not exist.
-- id: DXV849540d8
-  enabled: false
-  field: IHSG.K_ORIGIN
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Permit Origin in Order must be a value of domain G_ORIGIN (e.g. 1, 2, 3, 4, 5, E)'
-  why_it_matters: 'Domain G_ORIGIN fixes the permitted values of K_ORIGIN (Indicator: Permit Origin in Order) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: K_ORIGIN will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - E
-  fix_map:
-    __other__: 'IHSG.K_ORIGIN ''{invalid_value}'' is not in domain G_ORIGIN. Set it to one of: 1, 2, 3, 4, 5, E.'
-  record_fix_template: 'IHSG.K_ORIGIN is {actual_value}; expected one of: 1, 2, 3, 4, 5, E.'
-- id: DXV7fd8c312
-  enabled: false
-  field: ILOA.ABCKZI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for ABC indicator field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of ABCKZI (Data origin for ABC indicator field) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ABCKZI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.ABCKZI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.ABCKZI is {actual_value}; expected one of: D, H, R.'
-- id: DXVec71b67a
-  enabled: false
-  field: ILOA.EQFNRI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for sort field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of EQFNRI (Data origin for sort field) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: EQFNRI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.EQFNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.EQFNRI is {actual_value}; expected one of: D, H, R.'
-- id: DXVa38d6bc8
-  enabled: false
-  field: ILOA.SWERKI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for maintenance plant field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of SWERKI (Data origin for maintenance plant field) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SWERKI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.SWERKI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.SWERKI is {actual_value}; expected one of: D, H, R.'
-- id: DXR30eef003
-  enabled: false
-  field: ILOA.STORT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Location of maintenance object must exist in the check table T499S.STAND
-  why_it_matters: STORT (Location of maintenance object) is defined in the SAP Data Dictionary with check table T499S.STAND
-    on domain AP_STAND. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STORT resolve it through check table T499S.STAND; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ILOA.STORT '{invalid_value}' is not defined in the check table T499S.STAND. Correct it there or add the missing
-      entry.
-  record_fix_template: ILOA.STORT points at a check table T499S.STAND entry that does not exist.
-- id: DXVd0863a06
-  enabled: false
-  field: ILOA.STORTI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for location field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of STORTI (Data origin for location field) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STORTI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.STORTI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.STORTI is {actual_value}; expected one of: D, H, R.'
-- id: DXV542de791
-  enabled: false
-  field: ILOA.MSGRPI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for room number field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of MSGRPI (Data origin for room number field) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MSGRPI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.MSGRPI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.MSGRPI is {actual_value}; expected one of: D, H, R.'
-- id: DXR7ce64033
-  enabled: false
-  field: ILOA.BEBER
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Organizational Area must exist in the check table T357.BEBER
-  why_it_matters: BEBER (Organizational Area) is defined in the SAP Data Dictionary with check table T357.BEBER on domain
-    BEBER. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BEBER resolve it through check table T357.BEBER; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ILOA.BEBER '{invalid_value}' is not defined in the check table T357.BEBER. Correct it there or add the missing
-      entry.
-  record_fix_template: ILOA.BEBER points at a check table T357.BEBER entry that does not exist.
-- id: DXV5b1d113f
-  enabled: false
-  field: ILOA.BEBERI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for company area field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of BEBERI (Data origin for company area field) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BEBERI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.BEBERI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.BEBERI is {actual_value}; expected one of: D, H, R.'
-- id: DXVafea35ac
-  enabled: false
-  field: ILOA.CR_OBJTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Object types of the CIM resource must be a value of domain CR_OBJTY (e.g. A, AA, FH, H)
-  why_it_matters: Domain CR_OBJTY fixes the permitted values of CR_OBJTY (Object types of the CIM resource) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: CR_OBJTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - AA
-  - FH
-  - H
-  fix_map:
-    __other__: 'ILOA.CR_OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
-  record_fix_template: 'ILOA.CR_OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
 - id: DXRaba02ed1
   enabled: false
   field: ILOA.PPSID
@@ -1668,156 +596,6 @@ rules:
     __other__: ILOA.PPSID '{invalid_value}' is not defined in the check table CRID.OBJID. Correct it there or add the missing
       entry.
   record_fix_template: ILOA.PPSID points at a check table CRID.OBJID entry that does not exist.
-- id: DXV4fadafeb
-  enabled: false
-  field: ILOA.PPSIDI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for PP work center field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of PPSIDI (Data origin for PP work center field) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PPSIDI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.PPSIDI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.PPSIDI is {actual_value}; expected one of: D, H, R.'
-- id: DXR63d19b8c
-  enabled: false
-  field: ILOA.GSBER
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Business Area must exist in the check table TGSB.GSBER
-  why_it_matters: GSBER (Business Area) is defined in the SAP Data Dictionary with check table TGSB.GSBER on domain GSBER.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GSBER resolve it through check table TGSB.GSBER; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ILOA.GSBER '{invalid_value}' is not defined in the check table TGSB.GSBER. Correct it there or add the missing
-      entry.
-  record_fix_template: ILOA.GSBER points at a check table TGSB.GSBER entry that does not exist.
-- id: DXVf8689230
-  enabled: false
-  field: ILOA.GSBERI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for business area field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of GSBERI (Data origin for business area field) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: GSBERI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.GSBERI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.GSBERI is {actual_value}; expected one of: D, H, R.'
-- id: DXV478908c8
-  enabled: false
-  field: ILOA.KOKRSI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for controlling area field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of KOKRSI (Data origin for controlling area field) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KOKRSI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.KOKRSI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.KOKRSI is {actual_value}; expected one of: D, H, R.'
-- id: DXV92b3498c
-  enabled: false
-  field: ILOA.KOSTLI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for cost center field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of KOSTLI (Data origin for cost center field) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KOSTLI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.KOSTLI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.KOSTLI is {actual_value}; expected one of: D, H, R.'
-- id: DXV7322d722
-  enabled: false
-  field: ILOA.PROIDI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for WBS element field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of PROIDI (Data origin for WBS element field) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PROIDI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.PROIDI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.PROIDI is {actual_value}; expected one of: D, H, R.'
-- id: DXVa5a1a99d
-  enabled: false
-  field: ILOA.BUKRSI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for company code field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of BUKRSI (Data origin for company code field) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BUKRSI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.BUKRSI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.BUKRSI is {actual_value}; expected one of: D, H, R.'
-- id: DXVd861abda
-  enabled: false
-  field: ILOA.ANLNRI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for asset main no./sub-no. fields must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of ANLNRI (Data origin for asset main no./sub-no. fields) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ANLNRI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.ANLNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.ANLNRI is {actual_value}; expected one of: D, H, R.'
 - id: DXR45ec988d
   enabled: false
   field: ILOA.ANLUN
@@ -1835,25 +613,6 @@ rules:
     __other__: ILOA.ANLUN '{invalid_value}' is not defined in the check table ANLA.ANLN2. Correct it there or add the missing
       entry.
   record_fix_template: ILOA.ANLUN points at a check table ANLA.ANLN2 entry that does not exist.
-- id: DXV03e12ce3
-  enabled: false
-  field: ILOA.ANLUNI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin indicator must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of ANLUNI (Data origin indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ANLUNI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.ANLUNI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.ANLUNI is {actual_value}; expected one of: D, H, R.'
 - id: DXRbbb78ca5
   enabled: false
   field: ILOA.DAUFN
@@ -1871,263 +630,6 @@ rules:
     __other__: ILOA.DAUFN '{invalid_value}' is not defined in the check table AUFK.AUFNR. Correct it there or add the missing
       entry.
   record_fix_template: ILOA.DAUFN points at a check table AUFK.AUFNR entry that does not exist.
-- id: DXV6c8de34c
-  enabled: false
-  field: ILOA.DAUFNI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin of standing order number field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of DAUFNI (Data origin of standing order number field) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: DAUFNI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.DAUFNI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.DAUFNI is {actual_value}; expected one of: D, H, R.'
-- id: DXVf14f3e6a
-  enabled: false
-  field: ILOA.AUFNRI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for settlement order field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of AUFNRI (Data origin for settlement order field) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: AUFNRI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.AUFNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.AUFNRI is {actual_value}; expected one of: D, H, R.'
-- id: DXV71f5ea91
-  enabled: false
-  field: ILOA.TPLNRI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for functional location field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of TPLNRI (Data origin for functional location field) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TPLNRI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.TPLNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.TPLNRI is {actual_value}; expected one of: D, H, R.'
-- id: DXRe2423a79
-  enabled: false
-  field: ILOA.VKORG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sales Organization must exist in the check table TVKO.VKORG
-  why_it_matters: VKORG (Sales Organization) is defined in the SAP Data Dictionary with check table TVKO.VKORG on domain VKORG.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VKORG resolve it through check table TVKO.VKORG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ILOA.VKORG '{invalid_value}' is not defined in the check table TVKO.VKORG. Correct it there or add the missing
-      entry.
-  record_fix_template: ILOA.VKORG points at a check table TVKO.VKORG entry that does not exist.
-- id: DXV6ae235e9
-  enabled: false
-  field: ILOA.VKORGI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for sales organization field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of VKORGI (Data origin for sales organization field) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VKORGI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.VKORGI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.VKORGI is {actual_value}; expected one of: D, H, R.'
-- id: DXRdba11203
-  enabled: false
-  field: ILOA.VTWEG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Distribution Channel must exist in the check table TVKOV.VTWEG
-  why_it_matters: VTWEG (Distribution Channel) is defined in the SAP Data Dictionary with check table TVKOV.VTWEG on domain
-    VTWEG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VTWEG resolve it through check table TVKOV.VTWEG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ILOA.VTWEG '{invalid_value}' is not defined in the check table TVKOV.VTWEG. Correct it there or add the missing
-      entry.
-  record_fix_template: ILOA.VTWEG points at a check table TVKOV.VTWEG entry that does not exist.
-- id: DXVdf311688
-  enabled: false
-  field: ILOA.VTWEGI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin of distribution channel field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of VTWEGI (Data origin of distribution channel field) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VTWEGI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.VTWEGI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.VTWEGI is {actual_value}; expected one of: D, H, R.'
-- id: DXR890709a4
-  enabled: false
-  field: ILOA.SPART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Division must exist in the check table TVTA.SPART
-  why_it_matters: SPART (Division) is defined in the SAP Data Dictionary with check table TVTA.SPART on domain SPART. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SPART resolve it through check table TVTA.SPART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ILOA.SPART '{invalid_value}' is not defined in the check table TVTA.SPART. Correct it there or add the missing
-      entry.
-  record_fix_template: ILOA.SPART points at a check table TVTA.SPART entry that does not exist.
-- id: DXV51470eb3
-  enabled: false
-  field: ILOA.SPARTI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for division field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of SPARTI (Data origin for division field) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SPARTI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.SPARTI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.SPARTI is {actual_value}; expected one of: D, H, R.'
-- id: DXVc510a080
-  enabled: false
-  field: ILOA.ADRNRI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Data origin for address field must be a value of domain INHER (e.g. D, H, R)
-  why_it_matters: Domain INHER fixes the permitted values of ADRNRI (Data origin for address field) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ADRNRI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - H
-  - R
-  fix_map:
-    __other__: 'ILOA.ADRNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
-  record_fix_template: 'ILOA.ADRNRI is {actual_value}; expected one of: D, H, R.'
-- id: DXVa828d60b
-  enabled: false
-  field: ILOA.OWNER
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Object reference indicator must be a value of domain ILOM_OWNER (e.g. 1, 2, 3, 4, 5, 6, 7)
-  why_it_matters: Domain ILOM_OWNER fixes the permitted values of OWNER (Object reference indicator) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: OWNER will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  fix_map:
-    __other__: 'ILOA.OWNER ''{invalid_value}'' is not in domain ILOM_OWNER. Set it to one of: 1, 2, 3, 4, 5, 6, 7.'
-  record_fix_template: 'ILOA.OWNER is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7.'
-- id: DXRdd689f0e
-  enabled: false
-  field: ILOA.VKBUR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sales office must exist in the check table TVKBZ.VKBUR
-  why_it_matters: VKBUR (Sales office) is defined in the SAP Data Dictionary with check table TVKBZ.VKBUR on domain VKBUR.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VKBUR resolve it through check table TVKBZ.VKBUR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ILOA.VKBUR '{invalid_value}' is not defined in the check table TVKBZ.VKBUR. Correct it there or add the missing
-      entry.
-  record_fix_template: ILOA.VKBUR points at a check table TVKBZ.VKBUR entry that does not exist.
-- id: DXR5d94833e
-  enabled: false
-  field: ILOA.VKGRP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sales group must exist in the check table TVBVK.VKGRP
-  why_it_matters: VKGRP (Sales group) is defined in the SAP Data Dictionary with check table TVBVK.VKGRP on domain VKGRP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VKGRP resolve it through check table TVBVK.VKGRP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ILOA.VKGRP '{invalid_value}' is not defined in the check table TVBVK.VKGRP. Correct it there or add the missing
-      entry.
-  record_fix_template: ILOA.VKGRP points at a check table TVBVK.VKGRP entry that does not exist.
-- id: DXRfad9b8d4
-  enabled: false
-  field: IMPTT.MLANG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: MLANG (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MLANG resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IMPTT.MLANG '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: IMPTT.MLANG points at a check table T002.SPRAS entry that does not exist.
 - id: DXR42f4a593
   enabled: false
   field: IMPTT.MPTYP
@@ -2145,23 +647,6 @@ rules:
     __other__: IMPTT.MPTYP '{invalid_value}' is not defined in the check table T370P.MPTYP. Correct it there or add the missing
       entry.
   record_fix_template: IMPTT.MPTYP points at a check table T370P.MPTYP entry that does not exist.
-- id: DXR44f13272
-  enabled: false
-  field: IMPTT.BEGRU
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Authorization Group for Technical Object must exist in the check table T370B.BEGRU
-  why_it_matters: BEGRU (Authorization Group for Technical Object) is defined in the SAP Data Dictionary with check table
-    T370B.BEGRU on domain IAUTG. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BEGRU resolve it through check table T370B.BEGRU; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IMPTT.BEGRU '{invalid_value}' is not defined in the check table T370B.BEGRU. Correct it there or add the missing
-      entry.
-  record_fix_template: IMPTT.BEGRU points at a check table T370B.BEGRU entry that does not exist.
 - id: DXV3758d8f7
   enabled: false
   field: IMPTT.LVORM
@@ -2177,6 +662,9 @@ rules:
   allowed_values:
   - '1'
   - '2'
+  valid_values_with_labels:
+    '1': Fixed value 1 of domain IMRC_DEL2
+    '2': Fixed value 2 of domain IMRC_DEL2
   fix_map:
     __other__: 'IMPTT.LVORM ''{invalid_value}'' is not in domain IMRC_DEL2. Set it to one of: 1, 2.'
   record_fix_template: 'IMPTT.LVORM is {actual_value}; expected one of: 1, 2.'
@@ -2231,52 +719,6 @@ rules:
     __other__: IMPTT.CODGR '{invalid_value}' is not defined in the check table QPGR.CODEGRUPPE. Correct it there or add the
       missing entry.
   record_fix_template: IMPTT.CODGR points at a check table QPGR.CODEGRUPPE entry that does not exist.
-- id: DXR86898aff
-  enabled: false
-  field: IMRG.MLANG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: MLANG (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MLANG resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IMRG.MLANG '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: IMRG.MLANG points at a check table T002.SPRAS entry that does not exist.
-- id: DXV21608875
-  enabled: false
-  field: IMRG.GENER
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Origin Indicator must be a value of domain IMRC_GENER (e.g. 1, 2, 3, A, C, D, I, L, M, Q, R, T)
-  why_it_matters: Domain IMRC_GENER fixes the permitted values of GENER (Origin Indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: GENER will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - A
-  - C
-  - D
-  - I
-  - L
-  - M
-  - Q
-  - R
-  - T
-  fix_map:
-    __other__: 'IMRG.GENER ''{invalid_value}'' is not in domain IMRC_GENER. Set it to one of: 1, 2, 3, A, C, D, I, L, M, Q,
-      R, T.'
-  record_fix_template: 'IMRG.GENER is {actual_value}; expected one of: 1, 2, 3, A, C, D, I, L, M, Q, R, T.'
 - id: DXR93fe3afa
   enabled: false
   field: IMRG.PRUEFLOS
@@ -2311,26 +753,6 @@ rules:
     __other__: IMRG.ROOTD '{invalid_value}' is not defined in the check table IMRG.MDOCM. Correct it there or add the missing
       entry.
   record_fix_template: IMRG.ROOTD points at a check table IMRG.MDOCM entry that does not exist.
-- id: DXV426cb579
-  enabled: false
-  field: IMRG.TOLTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: CIM Resource Object Type for Production Resources/Tools must be a value of domain CR_OBJTY (e.g. A, AA, FH, H)
-  why_it_matters: Domain CR_OBJTY fixes the permitted values of TOLTY (CIM Resource Object Type for Production Resources/Tools)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TOLTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - AA
-  - FH
-  - H
-  fix_map:
-    __other__: 'IMRG.TOLTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
-  record_fix_template: 'IMRG.TOLTY is {actual_value}; expected one of: A, AA, FH, H.'
 - id: DXRc0c83bfb
   enabled: false
   field: IMRG.TOLID
@@ -2382,23 +804,6 @@ rules:
     __other__: IMRG.RECDU '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
       entry.
   record_fix_template: IMRG.RECDU points at a check table T006.MSEHI entry that does not exist.
-- id: DXRef929625
-  enabled: false
-  field: IMRG.CODCT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type - Measurement Reading Valuation Code must exist in the check table TQ15.KATALOGART
-  why_it_matters: CODCT (Catalog Type - Measurement Reading Valuation Code) is defined in the SAP Data Dictionary with check
-    table TQ15.KATALOGART on domain QKATART. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CODCT resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: IMRG.CODCT '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add the
-      missing entry.
-  record_fix_template: IMRG.CODCT points at a check table TQ15.KATALOGART entry that does not exist.
 - id: DXRd8181458
   enabled: false
   field: IMRG.CODGR
@@ -2433,25 +838,6 @@ rules:
     __other__: IMRG.VLCOD '{invalid_value}' is not defined in the check table QPCD.CODE. Correct it there or add the missing
       entry.
   record_fix_template: IMRG.VLCOD points at a check table QPCD.CODE entry that does not exist.
-- id: DXV099ef2c9
-  enabled: false
-  field: IMRG.PREST
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Processing Status must be a value of domain IMRC_PREST (e.g. 1, 2, 7)
-  why_it_matters: Domain IMRC_PREST fixes the permitted values of PREST (Processing Status) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PREST will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '7'
-  fix_map:
-    __other__: 'IMRG.PREST ''{invalid_value}'' is not in domain IMRC_PREST. Set it to one of: 1, 2, 7.'
-  record_fix_template: 'IMRG.PREST is {actual_value}; expected one of: 1, 2, 7.'
 - id: DXRae228f4c
   enabled: false
   field: IMRG.WOOB1
@@ -2486,53 +872,6 @@ rules:
     __other__: IMRG.PROBENR '{invalid_value}' is not defined in the check table QASV.PROBENR. Correct it there or add the
       missing entry.
   record_fix_template: IMRG.PROBENR points at a check table QASV.PROBENR entry that does not exist.
-- id: DXVaa1abdb4
-  enabled: false
-  field: IMRG.MBEWERTG
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Inspection Result Valuation must be a value of domain QEEBEWERTG (e.g. A, F, R)
-  why_it_matters: Domain QEEBEWERTG fixes the permitted values of MBEWERTG (Inspection Result Valuation) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MBEWERTG will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - F
-  - R
-  fix_map:
-    __other__: 'IMRG.MBEWERTG ''{invalid_value}'' is not in domain QEEBEWERTG. Set it to one of: A, F, R.'
-  record_fix_template: 'IMRG.MBEWERTG is {actual_value}; expected one of: A, F, R.'
-- id: DXVd27faf3f
-  enabled: false
-  field: MMPT.OPERATOR
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Comparison operator for maint. package cycle duration must be a value of domain VERGL (e.g. <, <=, =, >, >=, EQ,
-    GE, GT, LE, LT)
-  why_it_matters: Domain VERGL fixes the permitted values of OPERATOR (Comparison operator for maint. package cycle duration)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: OPERATOR will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - <
-  - <=
-  - '='
-  - '>'
-  - '>='
-  - EQ
-  - GE
-  - GT
-  - LE
-  - LT
-  fix_map:
-    __other__: 'MMPT.OPERATOR ''{invalid_value}'' is not in domain VERGL. Set it to one of: <, <=, =, >, >=, EQ, GE, GT, LE,
-      LT.'
-  record_fix_template: 'MMPT.OPERATOR is {actual_value}; expected one of: <, <=, =, >, >=, EQ, GE, GT, LE, LT.'
 - id: DXR84de1998
   enabled: false
   field: MMPT.ZEIEH
@@ -2550,23 +889,6 @@ rules:
     __other__: MMPT.ZEIEH '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
       entry.
   record_fix_template: MMPT.ZEIEH points at a check table T006.MSEHI entry that does not exist.
-- id: DXR52f5c9bd
-  enabled: false
-  field: MMPT.LANGU
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Primary language for object texts must exist in the check table T002.SPRAS
-  why_it_matters: LANGU (Primary language for object texts) is defined in the SAP Data Dictionary with check table T002.SPRAS
-    on domain SPRAS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LANGU resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MMPT.LANGU '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: MMPT.LANGU points at a check table T002.SPRAS entry that does not exist.
 - id: DXR8fc6a5cc
   enabled: false
   field: MPLA.STRAT
@@ -2584,80 +906,6 @@ rules:
     __other__: MPLA.STRAT '{invalid_value}' is not defined in the check table T351.STRAT. Correct it there or add the missing
       entry.
   record_fix_template: MPLA.STRAT points at a check table T351.STRAT entry that does not exist.
-- id: DXV6af3ff03
-  enabled: false
-  field: MPLA.STICH
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Scheduling indicator must be a value of domain TERMKNZ (e.g. 1, 2, 3, 4)
-  why_it_matters: Domain TERMKNZ fixes the permitted values of STICH (Scheduling indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STICH will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  fix_map:
-    __other__: 'MPLA.STICH ''{invalid_value}'' is not in domain TERMKNZ. Set it to one of: 1, 2, 3, 4.'
-  record_fix_template: 'MPLA.STICH is {actual_value}; expected one of: 1, 2, 3, 4.'
-- id: DXV238c402d
-  enabled: false
-  field: MPLA.HORIZ_QUALIFIER
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Calculation Type of Call Horizon must be a value of domain EAM_CC_CALLHORIZON_QUALIFIER (e.g. 1, 2)
-  why_it_matters: Domain EAM_CC_CALLHORIZON_QUALIFIER fixes the permitted values of HORIZ_QUALIFIER (Calculation Type of Call
-    Horizon) in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: HORIZ_QUALIFIER will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'MPLA.HORIZ_QUALIFIER ''{invalid_value}'' is not in domain EAM_CC_CALLHORIZON_QUALIFIER. Set it to one of:
-      1, 2.'
-  record_fix_template: 'MPLA.HORIZ_QUALIFIER is {actual_value}; expected one of: 1, 2.'
-- id: DXVabf3e74d
-  enabled: false
-  field: MPLA.ANDOR
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Indicator for OR or AND link must be a value of domain RADIO (e.g. ., X)
-  why_it_matters: Domain RADIO fixes the permitted values of ANDOR (Indicator for OR or AND link) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ANDOR will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - .
-  - X
-  fix_map:
-    __other__: 'MPLA.ANDOR ''{invalid_value}'' is not in domain RADIO. Set it to one of: ., X.'
-  record_fix_template: 'MPLA.ANDOR is {actual_value}; expected one of: ., X.'
-- id: DXR4c21b63e
-  enabled: false
-  field: MPLA.BEGRU
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Authorization Group for Technical Object must exist in the check table T370B.BEGRU
-  why_it_matters: BEGRU (Authorization Group for Technical Object) is defined in the SAP Data Dictionary with check table
-    T370B.BEGRU on domain IAUTG. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BEGRU resolve it through check table T370B.BEGRU; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MPLA.BEGRU '{invalid_value}' is not defined in the check table T370B.BEGRU. Correct it there or add the missing
-      entry.
-  record_fix_template: MPLA.BEGRU points at a check table T370B.BEGRU entry that does not exist.
 - id: DXR7a5e0483
   enabled: false
   field: MPLA.MPTYP
@@ -2675,77 +923,6 @@ rules:
     __other__: MPLA.MPTYP '{invalid_value}' is not defined in the check table T399W.MPTYP. Correct it there or add the missing
       entry.
   record_fix_template: MPLA.MPTYP points at a check table T399W.MPTYP entry that does not exist.
-- id: DXR63cfe0c9
-  enabled: false
-  field: MPLA.PLAN_SORT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sort field for maintenance plans must exist in the check table T399G.PLAN_SORT
-  why_it_matters: PLAN_SORT (Sort field for maintenance plans) is defined in the SAP Data Dictionary with check table T399G.PLAN_SORT
-    on domain CHAR20. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PLAN_SORT resolve it through check table T399G.PLAN_SORT; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MPLA.PLAN_SORT '{invalid_value}' is not defined in the check table T399G.PLAN_SORT. Correct it there or add
-      the missing entry.
-  record_fix_template: MPLA.PLAN_SORT points at a check table T399G.PLAN_SORT entry that does not exist.
-- id: DXR3dd8fb9c
-  enabled: false
-  field: MPLA.FABKL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Factory calendar key must exist in the check table TFACD.IDENT
-  why_it_matters: FABKL (Factory calendar key) is defined in the SAP Data Dictionary with check table TFACD.IDENT on domain
-    WFCID. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FABKL resolve it through check table TFACD.IDENT; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MPLA.FABKL '{invalid_value}' is not defined in the check table TFACD.IDENT. Correct it there or add the missing
-      entry.
-  record_fix_template: MPLA.FABKL points at a check table TFACD.IDENT entry that does not exist.
-- id: DXV394f8fa8
-  enabled: false
-  field: MPLA.IND_MPLA_API
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Maintenance Plan Was Created/Changed by API must be a value of domain IND_API (e.g. C, CU, U)
-  why_it_matters: Domain IND_API fixes the permitted values of IND_MPLA_API (Maintenance Plan Was Created/Changed by API)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: IND_MPLA_API will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - C
-  - CU
-  - U
-  fix_map:
-    __other__: 'MPLA.IND_MPLA_API ''{invalid_value}'' is not in domain IND_API. Set it to one of: C, CU, U.'
-  record_fix_template: 'MPLA.IND_MPLA_API is {actual_value}; expected one of: C, CU, U.'
-- id: DXV606a620c
-  enabled: false
-  field: MPLA.MCP_SF
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Shift Factor for Multiple Counter Plan must be a value of domain MCP_SF (e.g. N, O)
-  why_it_matters: Domain MCP_SF fixes the permitted values of MCP_SF (Shift Factor for Multiple Counter Plan) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MCP_SF will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - N
-  - O
-  fix_map:
-    __other__: 'MPLA.MCP_SF ''{invalid_value}'' is not in domain MCP_SF. Set it to one of: N, O.'
-  record_fix_template: 'MPLA.MCP_SF is {actual_value}; expected one of: N, O.'
 - id: DXR7ff890cd
   enabled: false
   field: MPOS.WSTRA
@@ -2763,43 +940,6 @@ rules:
     __other__: MPOS.WSTRA '{invalid_value}' is not defined in the check table T351.STRAT. Correct it there or add the missing
       entry.
   record_fix_template: MPOS.WSTRA points at a check table T351.STRAT entry that does not exist.
-- id: DXR10637705
-  enabled: false
-  field: MPOS.WPGRP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Planner Group for Customer Service and Plant Maintenance must exist in the check table T024I.INGRP
-  why_it_matters: WPGRP (Planner Group for Customer Service and Plant Maintenance) is defined in the SAP Data Dictionary with
-    check table T024I.INGRP on domain INGRP. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WPGRP resolve it through check table T024I.INGRP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MPOS.WPGRP '{invalid_value}' is not defined in the check table T024I.INGRP. Correct it there or add the missing
-      entry.
-  record_fix_template: MPOS.WPGRP points at a check table T024I.INGRP entry that does not exist.
-- id: DXV20b86369
-  enabled: false
-  field: MPOS.OBJTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Object types of the CIM resource must be a value of domain CR_OBJTY (e.g. A, AA, FH, H)
-  why_it_matters: Domain CR_OBJTY fixes the permitted values of OBJTY (Object types of the CIM resource) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: OBJTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - AA
-  - FH
-  - H
-  fix_map:
-    __other__: 'MPOS.OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
-  record_fix_template: 'MPOS.OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
 - id: DXR26eb44e7
   enabled: false
   field: MPOS.IWERK
@@ -2868,23 +1008,6 @@ rules:
     __other__: MPOS.ILART '{invalid_value}' is not defined in the check table T353I.ILART. Correct it there or add the missing
       entry.
   record_fix_template: MPOS.ILART points at a check table T353I.ILART entry that does not exist.
-- id: DXRe45c0f79
-  enabled: false
-  field: MPOS.GSBER
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Business Area must exist in the check table TGSB.GSBER
-  why_it_matters: GSBER (Business Area) is defined in the SAP Data Dictionary with check table TGSB.GSBER on domain GSBER.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GSBER resolve it through check table TGSB.GSBER; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MPOS.GSBER '{invalid_value}' is not defined in the check table TGSB.GSBER. Correct it there or add the missing
-      entry.
-  record_fix_template: MPOS.GSBER points at a check table TGSB.GSBER entry that does not exist.
 - id: DXRb6f3a237
   enabled: false
   field: MPOS.OBJNR
@@ -2902,40 +1025,6 @@ rules:
     __other__: MPOS.OBJNR '{invalid_value}' is not defined in the check table ONR00.OBJNR. Correct it there or add the missing
       entry.
   record_fix_template: MPOS.OBJNR points at a check table ONR00.OBJNR entry that does not exist.
-- id: DXR7cdde5a1
-  enabled: false
-  field: MPOS.MITYP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Maintenance item category must exist in the check table T399P.MITYP
-  why_it_matters: MITYP (Maintenance item category) is defined in the SAP Data Dictionary with check table T399P.MITYP on
-    domain CHAR2. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MITYP resolve it through check table T399P.MITYP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MPOS.MITYP '{invalid_value}' is not defined in the check table T399P.MITYP. Correct it there or add the missing
-      entry.
-  record_fix_template: MPOS.MITYP points at a check table T399P.MITYP entry that does not exist.
-- id: DXR1de7fc54
-  enabled: false
-  field: MPOS.WAERS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Currency Key must exist in the check table TCURC.WAERS
-  why_it_matters: WAERS (Currency Key) is defined in the SAP Data Dictionary with check table TCURC.WAERS on domain WAERS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WAERS resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MPOS.WAERS '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: MPOS.WAERS points at a check table TCURC.WAERS entry that does not exist.
 - id: DXRedacfa0e
   enabled: false
   field: MPOS.QMNUM
@@ -2953,58 +1042,6 @@ rules:
     __other__: MPOS.QMNUM '{invalid_value}' is not defined in the check table QMEL.QMNUM. Correct it there or add the missing
       entry.
   record_fix_template: MPOS.QMNUM points at a check table QMEL.QMNUM entry that does not exist.
-- id: DXR236426d2
-  enabled: false
-  field: MPOS.QMART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Message Type must exist in the check table TQ80.QMART
-  why_it_matters: QMART (Message Type) is defined in the SAP Data Dictionary with check table TQ80.QMART on domain QMART.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read QMART resolve it through check table TQ80.QMART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MPOS.QMART '{invalid_value}' is not defined in the check table TQ80.QMART. Correct it there or add the missing
-      entry.
-  record_fix_template: MPOS.QMART points at a check table TQ80.QMART entry that does not exist.
-- id: DXR08d4f912
-  enabled: false
-  field: MPOS.PRIOK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Priority must exist in the check table T356.PRIOK
-  why_it_matters: PRIOK (Priority) is defined in the SAP Data Dictionary with check table T356.PRIOK on domain PRIOK. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PRIOK resolve it through check table T356.PRIOK; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MPOS.PRIOK '{invalid_value}' is not defined in the check table T356.PRIOK. Correct it there or add the missing
-      entry.
-  record_fix_template: MPOS.PRIOK points at a check table T356.PRIOK entry that does not exist.
-- id: DXV7fa70a2d
-  enabled: false
-  field: MPOS.IND_MPOS_API
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Maintenance Item Was Created/Changed by API must be a value of domain IND_API (e.g. C, CU, U)
-  why_it_matters: Domain IND_API fixes the permitted values of IND_MPOS_API (Maintenance Item Was Created/Changed by API)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: IND_MPOS_API will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - C
-  - CU
-  - U
-  fix_map:
-    __other__: 'MPOS.IND_MPOS_API ''{invalid_value}'' is not in domain IND_API. Set it to one of: C, CU, U.'
-  record_fix_template: 'MPOS.IND_MPOS_API is {actual_value}; expected one of: C, CU, U.'
 - id: DXReb7cc902
   enabled: false
   field: PLMZ.AENNR
@@ -3041,6 +1078,14 @@ rules:
   - P
   - S
   - T
+  valid_values_with_labels:
+    D: Fixed value D of domain STLTY
+    E: Fixed value E of domain STLTY
+    K: Fixed value K of domain STLTY
+    M: Fixed value M of domain STLTY
+    P: Fixed value P of domain STLTY
+    S: Fixed value S of domain STLTY
+    T: Fixed value T of domain STLTY
   fix_map:
     __other__: 'PLMZ.STLTY ''{invalid_value}'' is not in domain STLTY. Set it to one of: D, E, K, M, P, S, T.'
   record_fix_template: 'PLMZ.STLTY is {actual_value}; expected one of: D, E, K, M, P, S, T.'
@@ -3060,135 +1105,6 @@ rules:
     __other__: PLMZ.WERK_STL '{invalid_value}' is not defined in the check table MAST.WERKS. Correct it there or add the missing
       entry.
   record_fix_template: PLMZ.WERK_STL points at a check table MAST.WERKS entry that does not exist.
-- id: DXR226ece9a
-  enabled: false
-  field: PLMZ.ZUMEI
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit for cutting measures must exist in the check table T006.MSEHI
-  why_it_matters: ZUMEI (Unit for cutting measures) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain
-    MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ZUMEI resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMZ.ZUMEI '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: PLMZ.ZUMEI points at a check table T006.MSEHI entry that does not exist.
-- id: DXR4a48be20
-  enabled: false
-  field: PLMZ.IMEIN
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Component Unit of Measure must exist in the check table T006.MSEHI
-  why_it_matters: IMEIN (Component Unit of Measure) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain
-    MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read IMEIN resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMZ.IMEIN '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: PLMZ.IMEIN points at a check table T006.MSEHI entry that does not exist.
-- id: DXR224ceb7a
-  enabled: false
-  field: PLMZ.ZEINH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit for the time interval between relationships must exist in the check table T006.MSEHI
-  why_it_matters: ZEINH (Unit for the time interval between relationships) is defined in the SAP Data Dictionary with check
-    table T006.MSEHI on domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ZEINH resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMZ.ZEINH '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: PLMZ.ZEINH points at a check table T006.MSEHI entry that does not exist.
-- id: DXRabefd197
-  enabled: false
-  field: PLMZ.KNTTP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Account assignment category must exist in the check table T163K.KNTTP
-  why_it_matters: KNTTP (Account assignment category) is defined in the SAP Data Dictionary with check table T163K.KNTTP on
-    domain KNTTP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KNTTP resolve it through check table T163K.KNTTP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMZ.KNTTP '{invalid_value}' is not defined in the check table T163K.KNTTP. Correct it there or add the missing
-      entry.
-  record_fix_template: PLMZ.KNTTP points at a check table T163K.KNTTP entry that does not exist.
-- id: DXV85532a61
-  enabled: false
-  field: PLMZ.STLTY_W
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: BOM Category must be a value of domain STLTY (e.g. D, E, K, M, P, S, T)
-  why_it_matters: Domain STLTY fixes the permitted values of STLTY_W (BOM Category) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STLTY_W will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - E
-  - K
-  - M
-  - P
-  - S
-  - T
-  fix_map:
-    __other__: 'PLMZ.STLTY_W ''{invalid_value}'' is not in domain STLTY. Set it to one of: D, E, K, M, P, S, T.'
-  record_fix_template: 'PLMZ.STLTY_W is {actual_value}; expected one of: D, E, K, M, P, S, T.'
-- id: DXRe4a5abba
-  enabled: false
-  field: PLMZ.LGORT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Storage location storage resource must exist in the check table T001L.LGORT
-  why_it_matters: LGORT (Storage location storage resource) is defined in the SAP Data Dictionary with check table T001L.LGORT
-    on domain LGORT. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LGORT resolve it through check table T001L.LGORT; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMZ.LGORT '{invalid_value}' is not defined in the check table T001L.LGORT. Correct it there or add the missing
-      entry.
-  record_fix_template: PLMZ.LGORT points at a check table T001L.LGORT entry that does not exist.
-- id: DXV1f680153
-  enabled: false
-  field: PLMZ.PRODFLOWID
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Product Flow Indicator must be a value of domain PRDFLID (e.g. 1, 2, 3, 4, 5, 6)
-  why_it_matters: Domain PRDFLID fixes the permitted values of PRODFLOWID (Product Flow Indicator) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PRODFLOWID will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  fix_map:
-    __other__: 'PLMZ.PRODFLOWID ''{invalid_value}'' is not in domain PRDFLID. Set it to one of: 1, 2, 3, 4, 5, 6.'
-  record_fix_template: 'PLMZ.PRODFLOWID is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6.'
 - id: DXRb3d1cf9f
   enabled: false
   field: QMIH.IWERK
@@ -3239,74 +1155,6 @@ rules:
     __other__: QMIH.MAUEH '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
       entry.
   record_fix_template: QMIH.MAUEH points at a check table T006.MSEHI entry that does not exist.
-- id: DXRa8f97a9f
-  enabled: false
-  field: QMIH.AUSWK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Effect on Operation must exist in the check table T357A.AUSWK
-  why_it_matters: AUSWK (Effect on Operation) is defined in the SAP Data Dictionary with check table T357A.AUSWK on domain
-    AUSWK. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWK resolve it through check table T357A.AUSWK; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMIH.AUSWK '{invalid_value}' is not defined in the check table T357A.AUSWK. Correct it there or add the missing
-      entry.
-  record_fix_template: QMIH.AUSWK points at a check table T357A.AUSWK entry that does not exist.
-- id: DXRc32875b0
-  enabled: false
-  field: QMIH.ANLZV
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: System Condition Before Malfunction must exist in the check table T357Z.ANLAZ
-  why_it_matters: ANLZV (System Condition Before Malfunction) is defined in the SAP Data Dictionary with check table T357Z.ANLAZ
-    on domain ANLAZ. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ANLZV resolve it through check table T357Z.ANLAZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMIH.ANLZV '{invalid_value}' is not defined in the check table T357Z.ANLAZ. Correct it there or add the missing
-      entry.
-  record_fix_template: QMIH.ANLZV points at a check table T357Z.ANLAZ entry that does not exist.
-- id: DXRb27ee216
-  enabled: false
-  field: QMIH.ANLZN
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: System Condition After Malfunction must exist in the check table T357Z.ANLAZ
-  why_it_matters: ANLZN (System Condition After Malfunction) is defined in the SAP Data Dictionary with check table T357Z.ANLAZ
-    on domain ANLAZ. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ANLZN resolve it through check table T357Z.ANLAZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMIH.ANLZN '{invalid_value}' is not defined in the check table T357Z.ANLAZ. Correct it there or add the missing
-      entry.
-  record_fix_template: QMIH.ANLZN points at a check table T357Z.ANLAZ entry that does not exist.
-- id: DXR27dccc0c
-  enabled: false
-  field: QMIH.ANLZE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: System Condition After Completion of Task must exist in the check table T357Z.ANLAZ
-  why_it_matters: ANLZE (System Condition After Completion of Task) is defined in the SAP Data Dictionary with check table
-    T357Z.ANLAZ on domain ANLAZ. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ANLZE resolve it through check table T357Z.ANLAZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMIH.ANLZE '{invalid_value}' is not defined in the check table T357Z.ANLAZ. Correct it there or add the missing
-      entry.
-  record_fix_template: QMIH.ANLZE points at a check table T357Z.ANLAZ entry that does not exist.
 - id: DXR92eff046
   enabled: false
   field: QMIH.KDAUF

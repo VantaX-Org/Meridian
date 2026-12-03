@@ -16,7 +16,7 @@ import { useCompareSets, useRunsPage, type RunStatusFilter } from "@/lib/api/nex
 import type { Job } from "@/types/jobs";
 import {
   Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, PageHeader, Select, Skeleton, Tabs,
-  useAletheiaScope, useSheet, useToast, type Column, ExportMenu } from "@/ui/kit";
+  useAletheiaScope, Badge, useSheet, useToast, type Column, ExportMenu } from "@/ui/kit";
 import type { VersionHead } from "@/lib/api/v2/runs";
 import { answer } from "./answers";
 import { JobHairline } from "./JobHairline";
@@ -34,7 +34,7 @@ const FILTERS: { id: RunStatusFilter | "all"; label: () => string }[] = [
   { id: "active", label: () => t("Running") },
 ];
 
-export const StatusPill = ({ s }: { s: string }) => <span className="rn-pill" data-tone={statusTone(s)}>{statusLabel(s)}</span>;
+export const StatusPill = ({ s }: { s: string }) => <Badge tone={statusTone(s)}>{statusLabel(s)}</Badge>;
 
 export const Modules = ({ list }: { list: string[] }) => (
   <span className="rn-chips">{list.map((m) => <FieldChip key={m} code={m} description={moduleText(m)} />)}</span>
@@ -164,7 +164,7 @@ function TimelineView() {
   ], [fx]);
   if (q.isLoading) return <Skeleton lines={6} label={t("Loading the timeline")} />;
   if (q.isError) return <ErrorState heading={t("The timeline could not be loaded")} onRetry={() => void q.refetch()} retryLabel={t("Try again")} />;
-  if (!list.length) return <EmptyState heading={t("No finished run yet")} body={t("Pull the object from Home to start its first run.")} />;
+  if (!list.length) return <EmptyState heading={t("No finished run yet")} body={t("Pull the object from Home to start its first run.")} action={<Button href={withFixture("/", fx)}>{t("Go to Home")}</Button>} />;
   return <Card title={t("Timeline")} sub={t("Every finished run, newest first.")}><DataTable id="runs-timeline" viewMenu label={t("Timeline")} rows={list} rowKey={(r) => r.id} columns={columns} /></Card>;
 }
 

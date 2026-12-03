@@ -23,6 +23,10 @@ const deviationText = (d: string | null): string => {
   return d.startsWith("differs_from_standard") ? `${t("Differs from the standard")} ${d.slice("differs_from_standard".length).trim()}`.trim() : d;
 };
 
+/** SAP dictionary codes shown as text beside the table category and delivery class. */
+const CATEGORY: Record<string, () => string> = { TRANSP: () => t("Transparent table"), CLUSTER: () => t("Cluster table"), POOL: () => t("Pooled table"), VIEW: () => t("View"), INTTAB: () => t("Structure"), APPEND: () => t("Append structure") };
+const DELIVERY: Record<string, () => string> = { A: () => t("Application table, master and transaction data"), C: () => t("Customizing table, maintained by the customer"), L: () => t("Temporary data"), G: () => t("Customizing table, protected"), E: () => t("Control table, SAP and customer key areas"), S: () => t("System table, maintained by SAP"), W: () => t("System table, transported with its objects") };
+
 /** One table as discovery read it: each field against the SAP standard, and the standard fields it lacks. */
 export function TableSheet({ id, table, onClose }: { id: string; table: string | null; onClose: () => void }) {
   const fx = useFixture();
@@ -34,9 +38,9 @@ export function TableSheet({ id, table, onClose }: { id: string; table: string |
           <div className="mx-col">
             <h2 className="mx-card-t"><FieldChip code={d.table} description={d.description ?? undefined} /></h2>
             <dl className="mx-tiles">
-              <StatTile label={t("Category")} value={d.category ?? "-"} />
-              <StatTile label={t("Delivery class")} value={d.delivery_class ?? "-"} />
-              <StatTile label={t("In the SAP standard")} value={d.in_sap_standard ? t("Yes") : t("No")} />
+              <StatTile label={t("Category")} value={d.category ?? "-"} note={(d.category && CATEGORY[d.category]?.()) || t("Table category in the SAP dictionary")} />
+              <StatTile label={t("Delivery class")} value={d.delivery_class ?? "-"} note={(d.delivery_class && DELIVERY[d.delivery_class]?.()) || t("Who owns the table contents")} />
+              <StatTile label={t("In the SAP standard")} value={d.in_sap_standard ? t("Yes") : t("No")} note={t("Delivered by SAP, not a customer table")} />
               <StatTile label={t("Standard fields missing")} value={whole(d.standard_fields_missing.length)} note={d.standard_fields_missing.join(", ") || undefined} />
             </dl>
             {d.fields.length === 0 ? <EmptyState heading={t("No fields read")} body={t("Read the source design again to list this table's fields.")} /> : (

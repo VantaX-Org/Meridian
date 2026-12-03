@@ -3782,3 +3782,1504 @@ rules:
   s4_area: organisational
   s4_impact: Consolidation cannot group the company code.
   simplification_item: Organisational data
+- id: S4M151
+  field: MCHA.ERSDA
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: created On is not a valid calendar date'
+  why_it_matters: ERSDA is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Created On fail or skip the record.
+  fix_map:
+    __other__: Correct Created On to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Created On (ERSDA) fails the check: created On is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Created On fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M152
+  field: MCHA.ERNAM
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: name of Person who Created the Object is not a valid SAP user name'
+  why_it_matters: 'ERNAM holds an SAP user ID: up to 12 characters, upper case.'
+  rule_authority: s4hana_migration
+  sap_impact: Audit and authorisation reporting cannot attribute the record.
+  fix_map:
+    __other__: Correct Name of Person who Created the Object to a valid user ID.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Name of Person who Created the Object (ERNAM) fails the check: name of Person who Created the Object is not a valid SAP user name.'
+  pattern: ^[^a-z\x00-\x1f]{1,12}$
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Audit and authorisation reporting cannot attribute the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M153
+  field: MCHA.AENAM
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: name of Person Who Changed Object is not a valid SAP user name'
+  why_it_matters: 'AENAM holds an SAP user ID: up to 12 characters, upper case.'
+  rule_authority: s4hana_migration
+  sap_impact: Audit and authorisation reporting cannot attribute the record.
+  fix_map:
+    __other__: Correct Name of Person Who Changed Object to a valid user ID.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Name of Person Who Changed Object (AENAM) fails the check: name of Person Who Changed Object is not a valid SAP user name.'
+  pattern: ^[^a-z\x00-\x1f]{1,12}$
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Audit and authorisation reporting cannot attribute the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M154
+  field: MCHA.LAEDA
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: date of Last Change is not a valid calendar date'
+  why_it_matters: LAEDA is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Date of Last Change fail or skip the record.
+  fix_map:
+    __other__: Correct Date of Last Change to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Date of Last Change (LAEDA) fails the check: date of Last Change is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Date of Last Change fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M155
+  field: MCHA.VERAB
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: availability date is not a valid calendar date'
+  why_it_matters: VERAB is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Availability date fail or skip the record.
+  fix_map:
+    __other__: Correct Availability date to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Availability date (VERAB) fails the check: availability date is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Availability date fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M156
+  field: MCHA.VFDAT
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: shelf Life Expiration or Best-Before Date is not a valid calendar date'
+  why_it_matters: VFDAT is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Shelf Life Expiration or Best-Before Date fail or skip the record.
+  fix_map:
+    __other__: Correct Shelf Life Expiration or Best-Before Date to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Shelf Life Expiration or Best-Before Date (VFDAT) fails the check: shelf Life Expiration or Best-Before Date is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Shelf Life Expiration or Best-Before Date fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M157
+  field: MCHA.ZUSCH
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: batch status key contains lower-case letters or control characters'
+  why_it_matters: ZUSCH is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Batch status key miss this record.
+  fix_map:
+    __other__: Correct Batch status key to upper case without control characters.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Batch status key (ZUSCH) fails the check: batch status key contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,1}$
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Lookups and selections on Batch status key miss this record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M158
+  field: MCHA.ZUSTD
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: batch in Restricted-Use Stock is not a value of domain XFELD'
+  why_it_matters: ZUSTD carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Batch in Restricted-Use Stock take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Batch in Restricted-Use Stock to one of the domain XFELD values.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Batch in Restricted-Use Stock (ZUSTD) fails the check: batch in Restricted-Use Stock is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Programs reading Batch in Restricted-Use Stock take no branch or the wrong one for this record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M159
+  field: MCHA.ZAEDT
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: date of last status change is not a valid calendar date'
+  why_it_matters: ZAEDT is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Date of last status change fail or skip the record.
+  fix_map:
+    __other__: Correct Date of last status change to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Date of last status change (ZAEDT) fails the check: date of last status change is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Date of last status change fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M160
+  field: MCHA.LIFNR
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: vendor''s account number contains lower-case letters or control characters'
+  why_it_matters: LIFNR is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Vendor's account number miss this record.
+  fix_map:
+    __other__: Correct Vendor's account number to upper case without control characters.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Vendor''s account number (LIFNR) fails the check: vendor''s account number contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,10}$
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Lookups and selections on Vendor's account number miss this record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M161
+  field: MCHA.LICHA
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: vendor Batch Number contains lower-case letters or control characters'
+  why_it_matters: LICHA is a CHAR 15 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Vendor Batch Number miss this record.
+  fix_map:
+    __other__: Correct Vendor Batch Number to upper case without control characters.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Vendor Batch Number (LICHA) fails the check: vendor Batch Number contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,15}$
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Lookups and selections on Vendor Batch Number miss this record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M162
+  field: MCHA.BWTAR
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: valuation type contains lower-case letters or control characters'
+  why_it_matters: BWTAR is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Valuation type miss this record.
+  fix_map:
+    __other__: Correct Valuation type to upper case without control characters.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Valuation type (BWTAR) fails the check: valuation type contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,10}$
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Lookups and selections on Valuation type miss this record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M163
+  field: MCHA.LWEDT
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: date of last goods receipt is not a valid calendar date'
+  why_it_matters: LWEDT is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Date of last goods receipt fail or skip the record.
+  fix_map:
+    __other__: Correct Date of last goods receipt to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Date of last goods receipt (LWEDT) fails the check: date of last goods receipt is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Date of last goods receipt fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M164
+  field: MCHA.FVDT1
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: date for unrestricted use is not a valid calendar date'
+  why_it_matters: FVDT1 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  fix_map:
+    __other__: Correct Date for unrestricted use to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Date for unrestricted use (FVDT1) fails the check: date for unrestricted use is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M165
+  field: MCHA.FVDT2
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: date for unrestricted use is not a valid calendar date'
+  why_it_matters: FVDT2 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  fix_map:
+    __other__: Correct Date for unrestricted use to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Date for unrestricted use (FVDT2) fails the check: date for unrestricted use is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M166
+  field: MCHA.FVDT3
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: date for unrestricted use is not a valid calendar date'
+  why_it_matters: FVDT3 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  fix_map:
+    __other__: Correct Date for unrestricted use to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Date for unrestricted use (FVDT3) fails the check: date for unrestricted use is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M167
+  field: MCHA.FVDT4
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: date for unrestricted use is not a valid calendar date'
+  why_it_matters: FVDT4 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  fix_map:
+    __other__: Correct Date for unrestricted use to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Date for unrestricted use (FVDT4) fails the check: date for unrestricted use is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M168
+  field: MCHA.FVDT5
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: date for unrestricted use is not a valid calendar date'
+  why_it_matters: FVDT5 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  fix_map:
+    __other__: Correct Date for unrestricted use to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Date for unrestricted use (FVDT5) fails the check: date for unrestricted use is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M169
+  field: MCHA.FVDT6
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: date for unrestricted use is not a valid calendar date'
+  why_it_matters: FVDT6 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  fix_map:
+    __other__: Correct Date for unrestricted use to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Date for unrestricted use (FVDT6) fails the check: date for unrestricted use is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M170
+  field: MCHA.HERKL
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: 'S/4HANA readiness: country of origin of the material does not exist in T005'
+  why_it_matters: HERKL must be a key of configuration table T005 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+  rule_authority: s4hana_migration
+  sap_impact: Processing that reads Country of origin of the material fails or falls back to defaults for this record.
+  fix_map:
+    __other__: Replace Country of origin of the material with a value configured in T005, or configure the value.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Country of origin of the material (HERKL) fails the check: country of origin of the material does not exist in T005.'
+  reference_values: []
+  reference_table: T005
+  reference_field: LAND1
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Processing that reads Country of origin of the material fails or falls back to defaults for this record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M171
+  field: MCHA.HERKR
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: 'S/4HANA readiness: region of origin of material (non-preferential origin) does not exist in T005S'
+  why_it_matters: HERKR must be a key of configuration table T005S (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+  rule_authority: s4hana_migration
+  sap_impact: Processing that reads Region of origin of material (non-preferential origin) fails or falls back to defaults for this record.
+  fix_map:
+    __other__: Replace Region of origin of material (non-preferential origin) with a value configured in T005S, or configure the value.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Region of origin of material (non-preferential origin) (HERKR) fails the check: region of origin of material (non-preferential origin) does not exist in T005S.'
+  reference_values: []
+  reference_table: T005S
+  reference_field: BLAND
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Processing that reads Region of origin of material (non-preferential origin) fails or falls back to defaults for this record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M172
+  field: MCHA.MTVER
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: export/import material group contains lower-case letters or control characters'
+  why_it_matters: MTVER is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Export/import material group miss this record.
+  fix_map:
+    __other__: Correct Export/import material group to upper case without control characters.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Export/import material group (MTVER) fails the check: export/import material group contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,4}$
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Lookups and selections on Export/import material group miss this record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M173
+  field: MCHA.QNDAT
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: next Inspection Date is not a valid calendar date'
+  why_it_matters: QNDAT is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Next Inspection Date fail or skip the record.
+  fix_map:
+    __other__: Correct Next Inspection Date to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Next Inspection Date (QNDAT) fails the check: next Inspection Date is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Next Inspection Date fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M174
+  field: MCHA.HSDAT
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: date of Manufacture is not a valid calendar date'
+  why_it_matters: HSDAT is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+  rule_authority: s4hana_migration
+  sap_impact: Selections and calculations on Date of Manufacture fail or skip the record.
+  fix_map:
+    __other__: Correct Date of Manufacture to a valid date.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Date of Manufacture (HSDAT) fails the check: date of Manufacture is not a valid calendar date.'
+  format: date
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Selections and calculations on Date of Manufacture fail or skip the record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M175
+  field: MCHA.CUOBJ_BM
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: internal object no.: Batch classification is not numeric'
+  why_it_matters: 'CUOBJ_BM is NUMC 18: digits only, at most 18.'
+  rule_authority: s4hana_migration
+  sap_impact: 'Lookups and sorting on Internal object no.: Batch classification fail for this record.'
+  fix_map:
+    __other__: 'Correct Internal object no.: Batch classification to digits only.'
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Internal object no.: Batch classification (CUOBJ_BM) fails the check: internal object no.: Batch classification is not numeric.'
+  pattern: ^\d{1,18}$
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: 'Lookups and sorting on Internal object no.: Batch classification fail for this record.'
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M176
+  field: MCHA.DEACT_BM
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: batch is no longer active is not a value of domain XFELD'
+  why_it_matters: DEACT_BM carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Batch is no longer active take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Batch is no longer active to one of the domain XFELD values.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Batch is no longer active (DEACT_BM) fails the check: batch is no longer active is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Programs reading Batch is no longer active take no branch or the wrong one for this record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M177
+  field: MCHA.BATCH_TYPE
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: type of Batch is not a value of domain BATCH_TYPE'
+  why_it_matters: BATCH_TYPE carries a fixed-value domain (BATCH_TYPE); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Type of Batch take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Type of Batch to one of the domain BATCH_TYPE values.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Type of Batch (BATCH_TYPE) fails the check: type of Batch is not a value of domain BATCH_TYPE.'
+  allowed_values:
+  - '1'
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: Programs reading Type of Batch take no branch or the wrong one for this record.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+  valid_values_with_labels:
+    '1': WIP Batch
+- id: S4M178
+  field: T001K.BWMOD
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: valuation grouping code contains lower-case letters or control characters'
+  why_it_matters: BWMOD is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Valuation grouping code miss this record.
+  fix_map:
+    __other__: Correct Valuation grouping code to upper case without control characters.
+  record_fix_template: 'T001K {T001K.BWKEY}: Valuation grouping code (BWMOD) fails the check: valuation grouping code contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,4}$
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Lookups and selections on Valuation grouping code miss this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+- id: S4M179
+  field: T001K.BUKRS
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: 'S/4HANA readiness: company Code does not exist in T001'
+  why_it_matters: BUKRS must be a key of configuration table T001 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+  rule_authority: s4hana_migration
+  sap_impact: Processing that reads Company Code fails or falls back to defaults for this record.
+  fix_map:
+    __other__: Replace Company Code with a value configured in T001, or configure the value.
+  record_fix_template: 'T001K {T001K.BWKEY}: Company Code (BUKRS) fails the check: company Code does not exist in T001.'
+  reference_values: []
+  reference_table: T001
+  reference_field: BUKRS
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Processing that reads Company Code fails or falls back to defaults for this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+- id: S4M180
+  field: T001K.XBKNG
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: negative stocks in valuation area allowed is not a value of domain XFELD'
+  why_it_matters: XBKNG carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Negative stocks in valuation area allowed take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Negative stocks in valuation area allowed to one of the domain XFELD values.
+  record_fix_template: 'T001K {T001K.BWKEY}: Negative stocks in valuation area allowed (XBKNG) fails the check: negative stocks in valuation area allowed is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Programs reading Negative stocks in valuation area allowed take no branch or the wrong one for this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M181
+  field: T001K.MLBWV
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: material ledger activated in valuation area (compulsory) is not a value of domain XFELD'
+  why_it_matters: MLBWV carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Material ledger activated in valuation area (compulsory) take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Material ledger activated in valuation area (compulsory) to one of the domain XFELD values.
+  record_fix_template: 'T001K {T001K.BWKEY}: Material ledger activated in valuation area (compulsory) (MLBWV) fails the check: material ledger activated in valuation area (compulsory) is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Programs reading Material ledger activated in valuation area (compulsory) take no branch or the wrong one for this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M182
+  field: T001K.XVKBW
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: sales price valuation active is not a value of domain XFELD'
+  why_it_matters: XVKBW carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Sales price valuation active take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Sales price valuation active to one of the domain XFELD values.
+  record_fix_template: 'T001K {T001K.BWKEY}: Sales price valuation active (XVKBW) fails the check: sales price valuation active is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Programs reading Sales price valuation active take no branch or the wrong one for this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M183
+  field: T001K.ERKLAERKOM
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: explanation Facility for Material Ledger Active/Inactive is not a value of domain XFELD'
+  why_it_matters: ERKLAERKOM carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Explanation Facility for Material Ledger Active/Inactive take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Explanation Facility for Material Ledger Active/Inactive to one of the domain XFELD values.
+  record_fix_template: 'T001K {T001K.BWKEY}: Explanation Facility for Material Ledger Active/Inactive (ERKLAERKOM) fails the check: explanation Facility for Material Ledger Active/Inactive is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Programs reading Explanation Facility for Material Ledger Active/Inactive take no branch or the wrong one for this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M184
+  field: T001K.UPROF
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: retail revalution profile contains lower-case letters or control characters'
+  why_it_matters: UPROF is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Retail revalution profile miss this record.
+  fix_map:
+    __other__: Correct Retail revalution profile to upper case without control characters.
+  record_fix_template: 'T001K {T001K.BWKEY}: Retail revalution profile (UPROF) fails the check: retail revalution profile contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,4}$
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Lookups and selections on Retail revalution profile miss this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+- id: S4M185
+  field: T001K.WBPRO
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: profile for value-based inventory management contains lower-case letters or control characters'
+  why_it_matters: WBPRO is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Profile for value-based inventory management miss this record.
+  fix_map:
+    __other__: Correct Profile for value-based inventory management to upper case without control characters.
+  record_fix_template: 'T001K {T001K.BWKEY}: Profile for value-based inventory management (WBPRO) fails the check: profile for value-based inventory management contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,4}$
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Lookups and selections on Profile for value-based inventory management miss this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+- id: S4M186
+  field: T001K.MLAST
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: material Price Determination: Control is not a value of domain CK_ML_ABST'
+  why_it_matters: MLAST carries a fixed-value domain (CK_ML_ABST); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: 'Programs reading Material Price Determination: Control take no branch or the wrong one for this record.'
+  fix_map:
+    __other__: 'Set Material Price Determination: Control to one of the domain CK_ML_ABST values.'
+  record_fix_template: 'T001K {T001K.BWKEY}: Material Price Determination: Control (MLAST) fails the check: material Price Determination: Control is not a value of domain CK_ML_ABST.'
+  allowed_values:
+  - '2'
+  - '3'
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: 'Programs reading Material Price Determination: Control take no branch or the wrong one for this record.'
+  simplification_item: Material Ledger Obligatory for Material Valuation
+  valid_values_with_labels:
+    '2': Transaction-Based
+    '3': Single-/Multilevel
+- id: S4M187
+  field: T001K.MLASV
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: price Determination is Binding in Valuation Area is not a value of domain XFELD'
+  why_it_matters: MLASV carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Price Determination is Binding in Valuation Area take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Price Determination is Binding in Valuation Area to one of the domain XFELD values.
+  record_fix_template: 'T001K {T001K.BWKEY}: Price Determination is Binding in Valuation Area (MLASV) fails the check: price Determination is Binding in Valuation Area is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Programs reading Price Determination is Binding in Valuation Area take no branch or the wrong one for this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M188
+  field: T001K.BDIFP
+  check_class: cross_field_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: stock correction tolerance exceeds the field''s 3-digit capacity'
+  why_it_matters: 'BDIFP is DEC 5,2: at most 3 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+  rule_authority: s4hana_migration
+  sap_impact: Posting or saving the record with Stock correction tolerance overflows.
+  fix_map:
+    __other__: Correct Stock correction tolerance to a value that fits the field.
+  record_fix_template: 'T001K {T001K.BWKEY}: Stock correction tolerance (BDIFP) fails the check: stock correction tolerance exceeds the field''s 3-digit capacity.'
+  fail_when: '`T001K.BDIFP`.abs() >= 1e3'
+  require_populated: true
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Posting or saving the record with Stock correction tolerance overflows.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+- id: S4M189
+  field: T001K.XLBPD
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: price difference posting in GR for subcontract oder is not a value of domain XFELD'
+  why_it_matters: XLBPD carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Price difference posting in GR for subcontract oder take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Price difference posting in GR for subcontract oder to one of the domain XFELD values.
+  record_fix_template: 'T001K {T001K.BWKEY}: Price difference posting in GR for subcontract oder (XLBPD) fails the check: price difference posting in GR for subcontract oder is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Programs reading Price difference posting in GR for subcontract oder take no branch or the wrong one for this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M190
+  field: T001K.XEWRX
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: post purchase account with receipt value is not a value of domain XFELD'
+  why_it_matters: XEWRX carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Post purchase account with receipt value take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Post purchase account with receipt value to one of the domain XFELD values.
+  record_fix_template: 'T001K {T001K.BWKEY}: Post purchase account with receipt value (XEWRX) fails the check: post purchase account with receipt value is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Programs reading Post purchase account with receipt value take no branch or the wrong one for this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M191
+  field: T001K.X2FDO
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: two FI documents with purchase account is not a value of domain XFELD'
+  why_it_matters: X2FDO carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Two FI documents with purchase account take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Two FI documents with purchase account to one of the domain XFELD values.
+  record_fix_template: 'T001K {T001K.BWKEY}: Two FI documents with purchase account (X2FDO) fails the check: two FI documents with purchase account is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Programs reading Two FI documents with purchase account take no branch or the wrong one for this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M192
+  field: T001K.PRSFR
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: price release is not a value of domain PRSFRG'
+  why_it_matters: PRSFR carries a fixed-value domain (PRSFRG); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Price release take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Price release to one of the domain PRSFRG values.
+  record_fix_template: 'T001K {T001K.BWKEY}: Price release (PRSFR) fails the check: price release is not a value of domain PRSFRG.'
+  allowed_values:
+  - '1'
+  baseline: s4_target
+  s4_area: material_ledger
+  s4_impact: Programs reading Price release take no branch or the wrong one for this record.
+  simplification_item: Material Ledger Obligatory for Material Valuation
+  valid_values_with_labels:
+    '1': Dynamic price release is active
+- id: S4M193
+  field: T134.MTREF
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: reference material type contains lower-case letters or control characters'
+  why_it_matters: MTREF is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Reference material type miss this record.
+  fix_map:
+    __other__: Correct Reference material type to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Reference material type (MTREF) fails the check: reference material type contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,4}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Reference material type miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M194
+  field: T134.MBREF
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: screen reference depending on the material type contains lower-case letters or control characters'
+  why_it_matters: MBREF is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Screen reference depending on the material type miss this record.
+  fix_map:
+    __other__: Correct Screen reference depending on the material type to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Screen reference depending on the material type (MBREF) fails the check: screen reference depending on the material type contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,4}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Screen reference depending on the material type miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M195
+  field: T134.FLREF
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: field reference for material master contains lower-case letters or control characters'
+  why_it_matters: FLREF is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Field reference for material master miss this record.
+  fix_map:
+    __other__: Correct Field reference for material master to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Field reference for material master (FLREF) fails the check: field reference for material master contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,4}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Field reference for material master miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M196
+  field: T134.NUMKI
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: number range contains lower-case letters or control characters'
+  why_it_matters: NUMKI is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Number range miss this record.
+  fix_map:
+    __other__: Correct Number range to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Number range (NUMKI) fails the check: number range contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,2}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Number range miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M197
+  field: T134.NUMKE
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: number range contains lower-case letters or control characters'
+  why_it_matters: NUMKE is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Number range miss this record.
+  fix_map:
+    __other__: Correct Number range to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Number range (NUMKE) fails the check: number range contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,2}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Number range miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M198
+  field: T134.ENVOP
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: external Number Assignment Without Validation is not a value of domain XFELD'
+  why_it_matters: ENVOP carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading External Number Assignment Without Validation take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set External Number Assignment Without Validation to one of the domain XFELD values.
+  record_fix_template: 'T134 {T134.MTART}: External Number Assignment Without Validation (ENVOP) fails the check: external Number Assignment Without Validation is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading External Number Assignment Without Validation take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M199
+  field: T134.BSEXT
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: external Purchase Orders Allowed is not a value of domain BSEXT'
+  why_it_matters: BSEXT carries a fixed-value domain (BSEXT); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading External Purchase Orders Allowed take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set External Purchase Orders Allowed to one of the domain BSEXT values.
+  record_fix_template: 'T134 {T134.MTART}: External Purchase Orders Allowed (BSEXT) fails the check: external Purchase Orders Allowed is not a value of domain BSEXT.'
+  allowed_values:
+  - '0'
+  - '1'
+  - '2'
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading External Purchase Orders Allowed take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    '0': No external purchase orders allowed
+    '1': External purchase orders allowed, but warning issued
+    '2': External purchase orders allowed
+- id: S4M200
+  field: T134.BSINT
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: internal purchase orders allowed is not a value of domain BSINT'
+  why_it_matters: BSINT carries a fixed-value domain (BSINT); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Internal purchase orders allowed take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Internal purchase orders allowed to one of the domain BSINT values.
+  record_fix_template: 'T134 {T134.MTART}: Internal purchase orders allowed (BSINT) fails the check: internal purchase orders allowed is not a value of domain BSINT.'
+  allowed_values:
+  - '0'
+  - '1'
+  - '2'
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Internal purchase orders allowed take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    '0': No internal purchase orders allowed
+    '1': Internal purchase orders allowed, but warning issued
+    '2': Internal purchase orders allowed
+- id: S4M201
+  field: T134.PSTAT
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: maintenance status contains lower-case letters or control characters'
+  why_it_matters: PSTAT is a CHAR 15 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Maintenance status miss this record.
+  fix_map:
+    __other__: Correct Maintenance status to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Maintenance status (PSTAT) fails the check: maintenance status contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,15}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Maintenance status miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M202
+  field: T134.KKREF
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: account category reference contains lower-case letters or control characters'
+  why_it_matters: KKREF is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Account category reference miss this record.
+  fix_map:
+    __other__: Correct Account category reference to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Account category reference (KKREF) fails the check: account category reference contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,4}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Account category reference miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M203
+  field: T134.VPRSV
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: price control indicator is not a value of domain VPRSV'
+  why_it_matters: VPRSV carries a fixed-value domain (VPRSV); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Price control indicator take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Price control indicator to one of the domain VPRSV values.
+  record_fix_template: 'T134 {T134.MTART}: Price control indicator (VPRSV) fails the check: price control indicator is not a value of domain VPRSV.'
+  allowed_values:
+  - S
+  - V
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Price control indicator take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    S: Standard price
+    V: Moving average price/periodic unit price
+- id: S4M204
+  field: T134.KZVPR
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: price Control Mandatory is not a value of domain XFELD'
+  why_it_matters: KZVPR carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Price Control Mandatory take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Price Control Mandatory to one of the domain XFELD values.
+  record_fix_template: 'T134 {T134.MTART}: Price Control Mandatory (KZVPR) fails the check: price Control Mandatory is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Price Control Mandatory take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M205
+  field: T134.VMTPO
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: 'S/4HANA readiness: default value for material item category group does not exist in TPTM'
+  why_it_matters: VMTPO must be a key of configuration table TPTM (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+  rule_authority: s4hana_migration
+  sap_impact: Processing that reads Default value for material item category group fails or falls back to defaults for this record.
+  fix_map:
+    __other__: Replace Default value for material item category group with a value configured in TPTM, or configure the value.
+  record_fix_template: 'T134 {T134.MTART}: Default value for material item category group (VMTPO) fails the check: default value for material item category group does not exist in TPTM.'
+  reference_values: []
+  reference_table: TPTM
+  reference_field: MTPOS
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Processing that reads Default value for material item category group fails or falls back to defaults for this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M206
+  field: T134.EKALR
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: material Is Costed with Quantity Structure is not a value of domain XFELD'
+  why_it_matters: EKALR carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Material Is Costed with Quantity Structure take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Material Is Costed with Quantity Structure to one of the domain XFELD values.
+  record_fix_template: 'T134 {T134.MTART}: Material Is Costed with Quantity Structure (EKALR) fails the check: material Is Costed with Quantity Structure is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Material Is Costed with Quantity Structure take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M207
+  field: T134.KZGRP
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: grouping indicator is not a value of domain KZGRP'
+  why_it_matters: KZGRP carries a fixed-value domain (KZGRP); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Grouping indicator take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Grouping indicator to one of the domain KZGRP values.
+  record_fix_template: 'T134 {T134.MTART}: Grouping indicator (KZGRP) fails the check: grouping indicator is not a value of domain KZGRP.'
+  allowed_values:
+  - '1'
+  - '2'
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Grouping indicator take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    '1': Product group
+    '2': Free grouping
+- id: S4M208
+  field: T134.KZKFG
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: configurable Material is not a value of domain XFELD'
+  why_it_matters: KZKFG carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Configurable Material take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Configurable Material to one of the domain XFELD values.
+  record_fix_template: 'T134 {T134.MTART}: Configurable Material (KZKFG) fails the check: configurable Material is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Configurable Material take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M209
+  field: T134.BEGRU
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: authorization group in the material master contains lower-case letters or control characters'
+  why_it_matters: BEGRU is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Authorization group in the material master miss this record.
+  fix_map:
+    __other__: Correct Authorization group in the material master to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Authorization group in the material master (BEGRU) fails the check: authorization group in the material master contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,4}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Authorization group in the material master miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M210
+  field: T134.KZPRC
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: material Master Record for a Process is not a value of domain XFELD'
+  why_it_matters: KZPRC carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Material Master Record for a Process take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Material Master Record for a Process to one of the domain XFELD values.
+  record_fix_template: 'T134 {T134.MTART}: Material Master Record for a Process (KZPRC) fails the check: material Master Record for a Process is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Material Master Record for a Process take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M211
+  field: T134.KZPIP
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: pipeline Handling Mandatory is not a value of domain XFELD'
+  why_it_matters: KZPIP carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Pipeline Handling Mandatory take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Pipeline Handling Mandatory to one of the domain XFELD values.
+  record_fix_template: 'T134 {T134.MTART}: Pipeline Handling Mandatory (KZPIP) fails the check: pipeline Handling Mandatory is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Pipeline Handling Mandatory take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M212
+  field: T134.PRDRU
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: display price on cash register display and print on receipt is not a value of domain XFELD'
+  why_it_matters: PRDRU carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Display price on cash register display and print on receipt take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Display price on cash register display and print on receipt to one of the domain XFELD values.
+  record_fix_template: 'T134 {T134.MTART}: Display price on cash register display and print on receipt (PRDRU) fails the check: display price on cash register display and print on receipt is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Display price on cash register display and print on receipt take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M213
+  field: T134.ARANZ
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: display material on cash register display is not a value of domain XFELD'
+  why_it_matters: ARANZ carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Display material on cash register display take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Display material on cash register display to one of the domain XFELD values.
+  record_fix_template: 'T134 {T134.MTART}: Display material on cash register display (ARANZ) fails the check: display material on cash register display is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Display material on cash register display take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M214
+  field: T134.WMAKG
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: material type ID is not a value of domain WMAK'
+  why_it_matters: WMAKG carries a fixed-value domain (WMAK); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Material type ID take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Material type ID to one of the domain WMAK values.
+  record_fix_template: 'T134 {T134.MTART}: Material type ID (WMAKG) fails the check: material type ID is not a value of domain WMAK.'
+  allowed_values:
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  - '5'
+  - '6'
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Material type ID take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    '1': Material type for value-only materials
+    '2': Material type for empties
+    '3': Material type for catalog variants
+    '4': Material type for perishables
+    '5': Material type for additionals
+    '6': Material type for coupons
+- id: S4M215
+  field: T134.IZUST
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: initial status of a new batch is not a value of domain IZUST'
+  why_it_matters: IZUST carries a fixed-value domain (IZUST); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Initial status of a new batch take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Initial status of a new batch to one of the domain IZUST values.
+  record_fix_template: 'T134 {T134.MTART}: Initial status of a new batch (IZUST) fails the check: initial status of a new batch is not a value of domain IZUST.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Initial status of a new batch take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    X: Intitial status <not free>
+- id: S4M216
+  field: T134.ARDEL
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: time in days until a material is deleted is not numeric'
+  why_it_matters: 'ARDEL is NUMC 4: digits only, at most 4.'
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and sorting on Time in days until a material is deleted fail for this record.
+  fix_map:
+    __other__: Correct Time in days until a material is deleted to digits only.
+  record_fix_template: 'T134 {T134.MTART}: Time in days until a material is deleted (ARDEL) fails the check: time in days until a material is deleted is not numeric.'
+  pattern: ^\d{1,4}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and sorting on Time in days until a material is deleted fail for this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M217
+  field: T134.KZMPN
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: manufacturer Part is not a value of domain XFELD'
+  why_it_matters: KZMPN carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Manufacturer Part take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Manufacturer Part to one of the domain XFELD values.
+  record_fix_template: 'T134 {T134.MTART}: Manufacturer Part (KZMPN) fails the check: manufacturer Part is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Manufacturer Part take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M218
+  field: T134.MSTAE
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: 'S/4HANA readiness: cross-Plant Material Status does not exist in T141'
+  why_it_matters: MSTAE must be a key of configuration table T141 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+  rule_authority: s4hana_migration
+  sap_impact: Processing that reads Cross-Plant Material Status fails or falls back to defaults for this record.
+  fix_map:
+    __other__: Replace Cross-Plant Material Status with a value configured in T141, or configure the value.
+  record_fix_template: 'T134 {T134.MTART}: Cross-Plant Material Status (MSTAE) fails the check: cross-Plant Material Status does not exist in T141.'
+  reference_values: []
+  reference_table: T141
+  reference_field: MMSTA
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Processing that reads Cross-Plant Material Status fails or falls back to defaults for this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M219
+  field: T134.CCHIS
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: control (time) of history requirement: Material contains lower-case letters or control characters'
+  why_it_matters: CCHIS is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: 'Lookups and selections on Control (time) of history requirement: Material miss this record.'
+  fix_map:
+    __other__: 'Correct Control (time) of history requirement: Material to upper case without control characters.'
+  record_fix_template: 'T134 {T134.MTART}: Control (time) of history requirement: Material (CCHIS) fails the check: control (time) of history requirement: Material contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,1}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: 'Lookups and selections on Control (time) of history requirement: Material miss this record.'
+  simplification_item: Material Number Field Length Extension
+- id: S4M220
+  field: T134.CTYPE
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: class Type contains lower-case letters or control characters'
+  why_it_matters: CTYPE is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Class Type miss this record.
+  fix_map:
+    __other__: Correct Class Type to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Class Type (CTYPE) fails the check: class Type contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,3}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Class Type miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M221
+  field: T134.CLASS
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: class number contains lower-case letters or control characters'
+  why_it_matters: CLASS is a CHAR 18 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Class number miss this record.
+  fix_map:
+    __other__: Correct Class number to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Class number (CLASS) fails the check: class number contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,18}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Class number miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M222
+  field: T134.CHNEU
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: control: create batch (automatically/manually) is not a value of domain CHNEU'
+  why_it_matters: CHNEU carries a fixed-value domain (CHNEU); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: 'Programs reading Control: create batch (automatically/manually) take no branch or the wrong one for this record.'
+  fix_map:
+    __other__: 'Set Control: create batch (automatically/manually) to one of the domain CHNEU values.'
+  record_fix_template: 'T134 {T134.MTART}: Control: create batch (automatically/manually) (CHNEU) fails the check: control: create batch (automatically/manually) is not a value of domain CHNEU.'
+  allowed_values:
+  - A
+  - B
+  - C
+  - D
+  - E
+  - F
+  - G
+  baseline: s4_target
+  s4_area: material
+  s4_impact: 'Programs reading Control: create batch (automatically/manually) take no branch or the wrong one for this record.'
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    A: Automatic / manual and check against external number range
+    B: Automatic / manual and check in USER EXIT
+    C: Automatic / no manual creation
+    D: Manual without check
+    E: Manual and check against external number range
+    F: Manual and check in USER EXIT
+    G: No creation
+- id: S4M223
+  field: T134.VTYPE
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: version Category contains lower-case letters or control characters'
+  why_it_matters: VTYPE is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Version Category miss this record.
+  fix_map:
+    __other__: Correct Version Category to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Version Category (VTYPE) fails the check: version Category contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,10}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Version Category miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M224
+  field: T134.VNUMKI
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: number range contains lower-case letters or control characters'
+  why_it_matters: VNUMKI is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Number range miss this record.
+  fix_map:
+    __other__: Correct Number range to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Number range (VNUMKI) fails the check: number range contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,2}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Number range miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M225
+  field: T134.VNUMKE
+  check_class: regex_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: number range contains lower-case letters or control characters'
+  why_it_matters: VNUMKE is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+  rule_authority: s4hana_migration
+  sap_impact: Lookups and selections on Number range miss this record.
+  fix_map:
+    __other__: Correct Number range to upper case without control characters.
+  record_fix_template: 'T134 {T134.MTART}: Number range (VNUMKE) fails the check: number range contains lower-case letters or control characters.'
+  pattern: ^[^a-z\x00-\x1f]{1,2}$
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Lookups and selections on Number range miss this record.
+  simplification_item: Material Number Field Length Extension
+- id: S4M226
+  field: T134.KZRAC
+  check_class: domain_value_check
+  severity: low
+  dimension: validity
+  message: 'S/4HANA readiness: returnable Packaging Logistics is mandatory is not a value of domain XFELD'
+  why_it_matters: KZRAC carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+  rule_authority: s4hana_migration
+  sap_impact: Programs reading Returnable Packaging Logistics is mandatory take no branch or the wrong one for this record.
+  fix_map:
+    __other__: Set Returnable Packaging Logistics is mandatory to one of the domain XFELD values.
+  record_fix_template: 'T134 {T134.MTART}: Returnable Packaging Logistics is mandatory (KZRAC) fails the check: returnable Packaging Logistics is mandatory is not a value of domain XFELD.'
+  allowed_values:
+  - X
+  baseline: s4_target
+  s4_area: material
+  s4_impact: Programs reading Returnable Packaging Logistics is mandatory take no branch or the wrong one for this record.
+  simplification_item: Material Number Field Length Extension
+  valid_values_with_labels:
+    X: 'Yes'
+- id: S4M227
+  field: MCHA.VLCHA
+  check_class: cross_field_check
+  grain: MCHA
+  severity: low
+  dimension: consistency
+  message: "S/4HANA readiness: Original batch number (VLCHA) is populated, but SAP no longer uses this field"
+  why_it_matters: MCHA.VLCHA is flagged obsolete or deactivated in the data dictionary. No standard program reads it, so a value here is left over from an old release or a direct load. It carries no meaning and must not be mapped to the target system.
+  rule_authority: s4hana_migration
+  sap_impact: No functional impact in SAP. The value adds noise to extracts and can be mapped by mistake in a migration.
+  fix_map:
+    __other__: Leave MCHA.VLCHA out of the migration mapping. Clear it in the source only if your archiving policy requires it.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Original batch number (VLCHA) holds {actual_value}, but the field is obsolete. Do not migrate it.'
+  fail_when: '`MCHA.VLCHA`.notna() & (`MCHA.VLCHA`.astype(''string'').str.strip() != '''')'
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: The S/4HANA batch migration object has no target for this field, so the value is lost.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M228
+  field: MCHA.VLWRK
+  check_class: cross_field_check
+  grain: MCHA
+  severity: low
+  dimension: consistency
+  message: "S/4HANA readiness: Original plant (VLWRK) is populated, but SAP no longer uses this field"
+  why_it_matters: MCHA.VLWRK is flagged obsolete or deactivated in the data dictionary. No standard program reads it, so a value here is left over from an old release or a direct load. It carries no meaning and must not be mapped to the target system.
+  rule_authority: s4hana_migration
+  sap_impact: No functional impact in SAP. The value adds noise to extracts and can be mapped by mistake in a migration.
+  fix_map:
+    __other__: Leave MCHA.VLWRK out of the migration mapping. Clear it in the source only if your archiving policy requires it.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Original plant (VLWRK) holds {actual_value}, but the field is obsolete. Do not migrate it.'
+  fail_when: '`MCHA.VLWRK`.notna() & (`MCHA.VLWRK`.astype(''string'').str.strip() != '''')'
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: The S/4HANA batch migration object has no target for this field, so the value is lost.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M229
+  field: MCHA.VLMAT
+  check_class: cross_field_check
+  grain: MCHA
+  severity: low
+  dimension: consistency
+  message: "S/4HANA readiness: Original material (VLMAT) is populated, but SAP no longer uses this field"
+  why_it_matters: MCHA.VLMAT is flagged obsolete or deactivated in the data dictionary. No standard program reads it, so a value here is left over from an old release or a direct load. It carries no meaning and must not be mapped to the target system.
+  rule_authority: s4hana_migration
+  sap_impact: No functional impact in SAP. The value adds noise to extracts and can be mapped by mistake in a migration.
+  fix_map:
+    __other__: Leave MCHA.VLMAT out of the migration mapping. Clear it in the source only if your archiving policy requires it.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Original material (VLMAT) holds {actual_value}, but the field is obsolete. Do not migrate it.'
+  fail_when: '`MCHA.VLMAT`.notna() & (`MCHA.VLMAT`.astype(''string'').str.strip() != '''')'
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: The S/4HANA batch migration object has no target for this field, so the value is lost.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data
+- id: S4M230
+  field: MCHA.CHAME
+  check_class: cross_field_check
+  grain: MCHA
+  severity: low
+  dimension: consistency
+  message: "S/4HANA readiness: Unit of issue for batch (CHAME) is populated, but SAP no longer uses this field"
+  why_it_matters: MCHA.CHAME is flagged obsolete or deactivated in the data dictionary. No standard program reads it, so a value here is left over from an old release or a direct load. It carries no meaning and must not be mapped to the target system.
+  rule_authority: s4hana_migration
+  sap_impact: No functional impact in SAP. The value adds noise to extracts and can be mapped by mistake in a migration.
+  fix_map:
+    __other__: Leave MCHA.CHAME out of the migration mapping. Clear it in the source only if your archiving policy requires it.
+  record_fix_template: 'MCHA {MCHA.MATNR} / {MCHA.WERKS} / {MCHA.CHARG}: Unit of issue for batch (CHAME) holds {actual_value}, but the field is obsolete. Do not migrate it.'
+  fail_when: '`MCHA.CHAME`.notna() & (`MCHA.CHAME`.astype(''string'').str.strip() != '''')'
+  baseline: s4_target
+  s4_area: batch_serial
+  s4_impact: The S/4HANA batch migration object has no target for this field, so the value is lost.
+  simplification_item: Migration cockpit load objects for logistics master and transaction data

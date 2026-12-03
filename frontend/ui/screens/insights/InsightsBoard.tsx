@@ -14,6 +14,9 @@ import { compactCount, score, signed } from "../object/format";
 import { day, sevLabel, sevOf, useQ } from "./shared";
 import "./insightsboard.css";
 
+/** A projected pass date already behind today is a missed target, not a forecast. */
+export const missed = (iso: string, now = Date.now()): boolean => new Date(iso).getTime() < now - 24 * 3600 * 1000;
+
 const n1 = (n: number | null | undefined) => (n == null ? t("n/a") : score(n));
 const byEffect = (a: CausalRisk, b: CausalRisk) => Math.abs(b.effect ?? 0) - Math.abs(a.effect ?? 0);
 
@@ -53,7 +56,7 @@ export function InsightsBoard() {
             <dl className="mx-tiles">
               <StatTile label={t("Score now")} value={n1(p.latest)} note={p.slope_per_30d == null ? undefined : t("{n} points per 30 days", { n: signed(p.slope_per_30d) })} />
               {p.next && <StatTile label={t("Next run")} value={n1(p.next.point)} note={t("{a} to {b}", { a: n1(p.next.low), b: n1(p.next.high) })} />}
-              {gl?.projected && <StatTile label={t("Passes the target")} value={day(gl.projected)} note={t("{a} to {b}", { a: day(gl.earliest), b: day(gl.latest) })} />}
+              {gl?.projected && <StatTile label={missed(gl.projected) ? t("Missed target") : t("Passes the target")} value={day(gl.projected)} note={t("{a} to {b}", { a: day(gl.earliest), b: day(gl.latest) })} />}
             </dl>
             <EvidenceNote ev={p.evidence} testId="insights-board-evidence" />
           </div>

@@ -12,6 +12,7 @@ import type { L5, ModelSummary, ProcessModelDocument } from "@/types/process-mod
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, type Column } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { useTabChat } from "./TabFrame";
+import { formatDate } from "@/lib/format";
 
 interface ActRow { act: L5; l4: string; l4name: string }
 
@@ -121,7 +122,7 @@ export function ProcessDesign({ o, system, module }: { o: ObjectRun; system: str
     { key: "n", label: t("Model"), render: (m) => <FieldChip code={m.id} description={m.name} /> },
     { key: "s", label: t("Status"), render: (m) => m.status === "published" ? t("Published") : t("Draft") },
     { key: "v", label: t("Version"), align: "end", render: (m) => <span className="mx-num">{m.current_version}</span> },
-    { key: "u", label: t("Updated"), render: (m) => (m.updated_at ?? "").slice(0, 10) },
+    { key: "u", label: t("Updated"), render: (m) => m.updated_at ? formatDate(m.updated_at, "date") : "" },
     { key: "a", label: "", render: (m) => (
       <span className="mx-head-actions">
         <Button onClick={() => setOpen(m.id)} aria-label={t("Open {name}", { name: m.name })}>{t("Open")}</Button>
@@ -132,8 +133,8 @@ export function ProcessDesign({ o, system, module }: { o: ObjectRun; system: str
   return (
     <div className="mx-col">
       <dl className="mx-tiles">
-        <StatTile label={t("Models")} value={String(models.data?.length ?? 0)} />
-        <StatTile label={t("Reference processes for this object")} value={String(l1.length)} />
+        <StatTile label={t("Models")} value={models.data?.length ?? 0} note={t("Process models drawn for this object")} />
+        <StatTile label={t("Reference processes for this object")} value={l1.length} note={t("Level 1 processes from the reference library")} />
       </dl>
       <Card title={t("Reference processes")}>
         {l1.length ? <ul className="mx-col">{l1.map((x) => <li key={x.id}><FieldChip code={x.id} description={x.name} />{" "}<span className="mx-muted">{x.description}</span></li>)}</ul> : <EmptyState heading={t("No reference process lists this object.")} body={t("Add the object to a process in the process design to see it here.")} />}

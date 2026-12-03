@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { Flow, REQUEST_STEPS, requestFlow } from "@/ui/screens/flow";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,15 +10,16 @@ import {
   type RequestDetail,
 } from "@/lib/api/v2/requests";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Code, Confirm, DataTable, DetailPanel, Field, Input, useToast, ExportMenu } from "@/ui/kit";
+import { Badge, Button, Card, Code, Confirm, DataTable, DetailPanel, Field, Input, useToast, ExportMenu } from "@/ui/kit";
 import { Async, Empty, Head, num, useRead, useScreenScope, when } from "../mdm/catalogue/shared";
-import { kindText, objectText, statusText } from "./RequestsScreen";
+import { kindText, objectText, StatusBadge, statusText } from "./RequestsScreen";
+import { statusBadge } from "@/lib/v2/status-vocab";
 import { PrecheckView } from "./RequestNewScreen";
 
 function Overview({ d }: { d: RequestDetail }) {
   const r = d.request;
-  const rows: [string, string | null][] = [
-    [t("Object"), objectText(r.object)], [t("Type"), kindText(r.kind)], [t("Status"), statusText(r.status)], [t("Requester"), r.requester_label],
+  const rows: [string, ReactNode][] = [
+    [t("Object"), objectText(r.object)], [t("Type"), kindText(r.kind)], [t("Status"), <StatusBadge key="s" status={r.status} />], [t("Requester"), r.requester_label],
     [t("Created"), when(r.created_at)], [t("Submitted"), when(r.submitted_at)], [t("Due"), when(r.due_at)], [t("Waiting step"), r.waiting_step],
     [t("Records"), num(r.record_count)], [t("Reason"), r.reason],
   ];
@@ -61,7 +64,7 @@ function Approval({ d, id, onDone }: { d: RequestDetail; id: string; onDone: () 
         <DataTable label={t("Approval steps")} rows={tasks} rowKey={(x) => x.id} height={280}
           columns={[
             { key: "n", label: t("Step"), render: (x) => `${x.step_index + 1} ${x.step_name}` },
-            { key: "s", label: t("Status"), render: (x) => x.status },
+            { key: "s", label: t("Status"), render: (x) => <Badge {...statusBadge(x.status)} /> },
             { key: "d", label: t("Due"), render: (x) => when(x.due_at) },
             { key: "c", label: t("Decision"), render: (x) => (x.decision ? `${x.decision} ${x.decided_by_label ?? ""} ${x.comment ?? ""}` : t("n/a")) },
             { key: "a", label: "", render: (x) => (x.status === "pending" || x.status === "active" ? (
@@ -78,7 +81,7 @@ function Approval({ d, id, onDone }: { d: RequestDetail; id: string; onDone: () 
               { key: "t", label: t("When"), render: (x) => when(x.created_at) },
               { key: "a", label: t("Action"), render: (x) => x.action },
               { key: "w", label: t("By"), render: (x) => x.actor_label ?? t("n/a") },
-              { key: "f", label: t("Status change"), render: (x) => (x.to_status ? `${x.from_status ?? ""} ${x.to_status}` : t("n/a")) },
+              { key: "f", label: t("Status change"), render: (x) => (x.to_status ? (x.from_status ? t("{from} to {to}", { from: statusText(x.from_status), to: statusText(x.to_status) }) : statusText(x.to_status)) : t("No change")) },
             ]} />
         ) : <Empty heading={t("No history yet")} />}
       </Card>

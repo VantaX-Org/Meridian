@@ -23,25 +23,6 @@ rules:
     __other__: ARFCSSTATE.ARFCFNAM '{invalid_value}' is not defined in the check table TFDIR.FUNCNAME. Correct it there or
       add the missing entry.
   record_fix_template: ARFCSSTATE.ARFCFNAM points at a check table TFDIR.FUNCNAME entry that does not exist.
-- id: DXV87781de2
-  enabled: false
-  field: EDIDC.OUTMOD
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Output Mode must be a value of domain EDI_OUTMOD (e.g. 1, 2, 3, 4)
-  why_it_matters: Domain EDI_OUTMOD fixes the permitted values of OUTMOD (Output Mode) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: OUTMOD will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  fix_map:
-    __other__: 'EDIDC.OUTMOD ''{invalid_value}'' is not in domain EDI_OUTMOD. Set it to one of: 1, 2, 3, 4.'
-  record_fix_template: 'EDIDC.OUTMOD is {actual_value}; expected one of: 1, 2, 3, 4.'
 - id: DXR16948ec0
   enabled: false
   field: EDIDC.MESTYP

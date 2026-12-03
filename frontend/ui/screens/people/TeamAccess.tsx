@@ -7,7 +7,7 @@ import { formatModuleName } from "@/lib/format";
 import { t } from "@/lib/v2/i18n";
 import { roleWord } from "@/lib/v2/people";
 import { useLandscape } from "@/lib/v2/queries";
-import { Button, EmptyState, Field, Select, useToast } from "@/ui/kit";
+import { ActionMenu, Button, Confirm, EmptyState, Field, Select, useToast } from "@/ui/kit";
 import { ObjChip } from "../work/ObjChip";
 import { Gate, day, refreshV2, useQ } from "./common";
 
@@ -41,6 +41,7 @@ export function TeamAccessSheet() {
   const [who, setWho] = useState("");
   const [obj, setObj] = useState("");
   const [role, setRole] = useState<TeamRole | "">("");
+  const [gone, setGone] = useState<TeamMember | null>(null);
   const mod = obj || [...choices.keys()][0] || "";
   const roles = choices.get(mod) ?? [];
   const pick = role && roles.includes(role) ? role : roles[0];
@@ -85,7 +86,7 @@ export function TeamAccessSheet() {
                 {members.map((x) => (
                   <li key={x.grant_id} className="mx-row-end">
                     <span>{x.name ?? x.email ?? x.user_id} <span className="mx-muted">{roleWord(x.role_key)}{x.expires_at ? `, ${t("until {d}", { d: day(x.expires_at) })}` : ""}</span></span>
-                    <Button variant="ghost" disabled={drop.isPending} onClick={() => drop.mutate(x.grant_id)}>{t("Remove")}</Button>
+                    <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: drop.isPending, onClick: () => setGone(x) }]} />
                   </li>
                 ))}
               </ul>
@@ -93,6 +94,11 @@ export function TeamAccessSheet() {
           ))}</>
         )}
       </Gate>
+      <Confirm open={gone !== null} danger title={t("Remove {name} from your team", { name: gone?.name ?? gone?.email ?? gone?.user_id ?? "" })}
+        confirmLabel={t("Remove from team")} cancelLabel={t("Cancel")}
+        onConfirm={() => { const g = gone; setGone(null); if (g) drop.mutate(g.grant_id); }} onCancel={() => setGone(null)}>
+        {gone ? t("They lose the {role} role on {object}.", { role: roleWord(gone.role_key), object: `${gone.module}, ${formatModuleName(gone.module)}` }) : null}
+      </Confirm>
     </div>
   );
 }

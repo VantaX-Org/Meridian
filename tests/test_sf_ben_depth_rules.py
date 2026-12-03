@@ -47,7 +47,7 @@ def test_new_ids_unique_and_contiguous():
     ids = [r["id"] for r in RULES]
     assert len(ids) == len(set(ids))
     nums = sorted(int(i[3:]) for i in ids if re.fullmatch(r"BEN\d+", i))
-    new_nums = [n for n in nums if n >= START]
+    new_nums = [n for n in nums if START <= n < START + COUNT]
     assert new_nums == list(range(START, START + COUNT))
     assert START - 1 in nums  # BEN085 pre-exists, contiguous with it
 

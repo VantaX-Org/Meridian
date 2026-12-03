@@ -236,3 +236,58 @@ def narrative(d: dict, names: dict[str, str], label: str, generated: Optional[li
         if keep:
             return {"source": "ai", "sentences": keep, "dropped": dropped}
     return {"source": "template", "sentences": template_narrative(d, names, label), "dropped": dropped}
+
+
+# ── rule movement and the cap, as stored ─────────────────────────────────────
+
+MOVERS_N = 10
+
+
+def _rate(row: dict) -> float:
+    return round(float(row["pass_rate"]), 2)
+
+
+def _rule_row(r: dict) -> dict:
+    return {"check_id": r["check_id"], "field": r.get("field"), "dimension": r.get("dimension"), "severity": r.get("severity"),
+            "pass_rate": _rate(r), "failing": r["affected_count"], "records": r["total_count"]}
+
+
+def rule_movement(rows_a: list[dict], rows_b: list[dict], contributions: list[dict], n: int = MOVERS_N) -> dict:
+    """The ``n`` rules run in both whose pass rate (a percent) moved most, with failing records gained or lost and
+    the composite points ``decompose`` gives them; plus the rules run in one run only. Only findings rows are read."""
+    pts: dict[str, float] = {}
+    for c in contributions:
+        if c.get("check_id"):
+            pts[c["check_id"]] = pts.get(c["check_id"], 0.0) + c["points"]
+    a, b = {r["check_id"]: r for r in rows_a}, {r["check_id"]: r for r in rows_b}
+    movers = []
+    for cid in sorted(a.keys() & b.keys()):
+        ra, rb = a[cid], b[cid]
+        change = round(_rate(rb) - _rate(ra), 2)
+        if change == 0 and ra["affected_count"] == rb["affected_count"] and not pts.get(cid):
+            continue
+        movers.append({"check_id": cid, "field": rb.get("field") or ra.get("field"), "dimension": rb.get("dimension"),
+                       "severity": rb.get("severity"), "before_pass_rate": _rate(ra), "after_pass_rate": _rate(rb),
+                       "pass_rate_change": change, "before_failing": ra["affected_count"],
+                       "after_failing": rb["affected_count"], "failing_change": rb["affected_count"] - ra["affected_count"],
+                       "before_records": ra["total_count"], "after_records": rb["total_count"],
+                       "points": round(pts.get(cid, 0.0), 2)})
+    movers.sort(key=lambda m: (-abs(m["pass_rate_change"]), -abs(m["points"]), m["check_id"]))
+    return {"movers": movers[:n],
+            "new_rules": [{**_rule_row(b[c]), "points": round(pts.get(c, 0.0), 2)} for c in sorted(b.keys() - a.keys())],
+            "removed_rules": [{**_rule_row(a[c]), "points": round(pts.get(c, 0.0), 2)} for c in sorted(a.keys() - b.keys())]}
+
+
+def cap_detail(summary: dict, rows: list[dict]) -> dict:
+    """Why a run's score was capped, from its stored summary (``capped``, ``cap_reason``, ``critical_breaches`` written
+    by scoring.score_module), each breaching rule with its failing records from the run's findings (null when that
+    finding is not stored). A summary stored before tolerance gating has a reason but no per-rule breaches."""
+    by = {r["check_id"]: r for r in rows}
+    rules = []
+    for s in summary.get("critical_breaches") or []:
+        cid = str(s).split(":", 1)[0].strip()
+        r = by.get(cid)
+        rules.append({"check_id": cid, "breach": str(s), "field": r.get("field") if r else None,
+                      "failing": r["affected_count"] if r else None, "records": r["total_count"] if r else None,
+                      "pass_rate": _rate(r) if r else None})
+    return {"capped": bool(summary.get("capped")), "reason": summary.get("cap_reason"), "rules": rules}

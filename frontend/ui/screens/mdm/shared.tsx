@@ -6,6 +6,7 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import { mdmKeys } from "@/lib/v2/mdm-queries";
 import { Field, Select, useToast } from "@/ui/kit";
+import { formatDate } from "@/lib/format";
 
 export const DEFAULT_DOMAIN = "material_master";
 
@@ -35,7 +36,7 @@ export function useHref(): (path: string) => string {
 export const pct = (n: number | null | undefined, fraction = true): string =>
   n === null || n === undefined ? t("n/a") : `${Math.round(fraction ? n * 100 : n)}%`;
 
-export const day = (iso: string | null | undefined): string => (iso ? iso.slice(0, 10) : t("n/a"));
+export const day = (iso: string | null | undefined): string => (iso ? formatDate(iso, "date") : t("n/a"));
 
 export const show = (v: unknown): string => (v === null || v === undefined || v === "" ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 

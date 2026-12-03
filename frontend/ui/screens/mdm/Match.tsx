@@ -10,7 +10,7 @@ import { bulkMergePairs, clearPairConstraint, getPairConstraints, matchTuningDry
 import { describeField, describeTable } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useAcrossSystems, useConsolidationPack, useMatchCalibration, useMatchPairs } from "@/lib/v2/mdm-queries";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, useAletheia, useAletheiaScope, ExportMenu } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, useAletheiaScope, ExportMenu } from "@/ui/kit";
 import { DEFAULT_DOMAIN, DomainSelect, codeText, day, pct, useAct, useHref } from "./shared";
 
 type Tab = "review" | "clusters" | "constraints" | "tuning" | "pack";
@@ -22,13 +22,12 @@ export function Match() {
   useInterfaceLang();
   const href = useHref();
   const fx = useFixture();
-  const chat = useAletheia();
   const { act, busy } = useAct();
   const [domain, setDomain] = useState(DEFAULT_DOMAIN);
   const [tab, setTab] = useState<Tab>("review");
   const [pending, setPending] = useState<Pending>(null);
   const [reason, setReason] = useState("");
-  const [minScore, setMinScore] = useState("0.9");
+  const [minScore, setMinScore] = useState("90");
   const [open, setOpen] = useState<ReviewPair | null>(null);
   const [dry, setDry] = useState<Awaited<ReturnType<typeof matchTuningDryRun>> | null>(null);
   const pairs = useMatchPairs(domain, 50);
@@ -58,7 +57,7 @@ export function Match() {
     if (!p) return;
     if (p.kind === "merge") await act(() => mergePair(p.pair.id, { survivor: p.pair.a, overrides: {}, reason: why || t("Merged by a steward") }), t("Pair merged"));
     else if (p.kind === "dismiss") await act(() => markNotDuplicate(p.pair.id, why || t("Not a duplicate")), t("Marked as not a duplicate"));
-    else if (p.kind === "bulk") await act(() => bulkMergePairs({ min_score: Number(minScore), reason: why || t("Bulk merge by a steward"), domain }), (r) => t("{n} pairs merged", { n: r.merged }));
+    else if (p.kind === "bulk") await act(() => bulkMergePairs({ min_score: Number(minScore) / 100, reason: why || t("Bulk merge by a steward"), domain }), (r) => t("{n} pairs merged", { n: r.merged }));
     else if (p.kind === "propose") await act(() => proposeMerges(list.slice(0, 20).map((x, i) => ({ match_score_id: x.id, priority: i + 1 }))), (r) => t("{n} merge decisions queued", { n: r.created.length }));
     else if (p.kind === "clear") await act(() => clearPairConstraint(p.id, why || undefined), t("Constraint cleared"));
     else if (p.kind === "apply") await act(() => applyMatchCalibration({ domain, reason: why || t("Calibrated from steward decisions"), add_profile_rules: true }), (r) => t("{n} weights changed", { n: r.changed.length }));
@@ -73,18 +72,15 @@ export function Match() {
       <PageHeader crumbs={crumbs("mdm",t("Match review"))} stepper={<Flow label={t("Master data journey")} at={0} steps={MDM_STEPS()} />}
         title={t("Match review")}
         context={t("{n} pairs waiting", { n: pairs.data?.total ?? 0 })}
-        actions={<>
-          <Button variant="ghost" href={href("/mdm/match-rules")}>{t("Match rules")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
-        </>}
+        actions={<Button variant="ghost" href={href("/mdm/match-rules")}>{t("Match rules")}</Button>}
       />
       <div className="mx-col">
         <DomainSelect value={domain} onChange={setDomain} />
         <dl className="mx-tiles">
-          <StatTile label={t("Auto-merge band")} value={String(bands?.auto_merge ?? 0)} note={th ? t("from {s}", { s: pct(th.auto_merge) }) : undefined} />
-          <StatTile label={t("Review band")} value={String(bands?.review ?? 0)} note={th ? t("from {s}", { s: pct(th.review_floor) }) : undefined} />
-          <StatTile label={t("Low band")} value={String(bands?.low ?? 0)} />
-          <StatTile label={t("Cross-system clusters")} value={String(across.data?.clusters_total ?? 0)} />
+          <StatTile label={t("Auto-merge band")} value={bands?.auto_merge ?? 0} note={th ? t("from {s}", { s: pct(th.auto_merge) }) : undefined} />
+          <StatTile label={t("Review band")} value={bands?.review ?? 0} note={th ? t("from {s}", { s: pct(th.review_floor) }) : undefined} />
+          <StatTile label={t("Low band")} value={bands?.low ?? 0} note={th ? t("below {s}", { s: pct(th.review_floor) }) : t("Pairs too weak to review")} />
+          <StatTile label={t("Cross-system clusters")} value={across.data?.clusters_total ?? 0} note={t("Golden records linked across systems")} />
         </dl>
         <Tabs
           idBase="mdm-match"
@@ -109,8 +105,8 @@ export function Match() {
                 title={t("Pairs for review")}
                 sub={t("Select a pair to see why it scored as it did.")}
                 action={<span className="mx-links">
-                  <Field label={t("Minimum score")}><Input value={minScore} onChange={(e) => setMinScore(e.target.value)} inputMode="decimal" /></Field>
-                  <Button variant="secondary" disabled={busy || !(Number(minScore) > 0 && Number(minScore) <= 1)} onClick={() => setPending({ kind: "bulk" })}>{t("Bulk merge")}</Button>
+                  <Field label={t("Minimum score (%)")}><Input value={minScore} onChange={(e) => setMinScore(e.target.value)} inputMode="decimal" /></Field>
+                  <Button variant="secondary" disabled={busy || !(Number(minScore) > 0 && Number(minScore) <= 100)} onClick={() => setPending({ kind: "bulk" })}>{t("Bulk merge")}</Button>
                   <Button variant="secondary" disabled={busy} onClick={() => setPending({ kind: "propose" })}>{t("Propose merges")}</Button>
                 </span>}
               >
@@ -223,10 +219,10 @@ export function Match() {
             <Card title={t("Dry run")} sub={t("Show what the current settings would do to every pair. Nothing is saved.")} action={<Button variant="secondary" disabled={busy} onClick={async () => { await act(async () => { const r = await matchTuningDryRun({ domain, auto_merge: th?.auto_merge, review_floor: th?.review_floor }); setDry(r); return r; }, t("Dry run finished")); }}>{t("Run dry run")}</Button>}>
               {dry ? (
                 <dl className="mx-tiles">
-                  <StatTile label={t("Pairs newly linked")} value={String(dry.pairs_newly_linked)} />
-                  <StatTile label={t("Pairs unlinked")} value={String(dry.pairs_unlinked)} />
-                  <StatTile label={t("Clusters before")} value={String(dry.clusters_before)} />
-                  <StatTile label={t("Clusters after")} value={String(dry.clusters_after)} />
+                  <StatTile label={t("Pairs newly linked")} value={dry.pairs_newly_linked} note={t("Pairs the current settings would link")} />
+                  <StatTile label={t("Pairs unlinked")} value={dry.pairs_unlinked} note={t("Linked pairs the current settings would split")} />
+                  <StatTile label={t("Clusters before")} value={dry.clusters_before} note={t("Golden records today")} />
+                  <StatTile label={t("Clusters after")} value={dry.clusters_after} note={t("Golden records after the dry run")} />
                 </dl>
               ) : <p className="mx-muted">{t("Run the dry run to see the effect.")}</p>}
             </Card>

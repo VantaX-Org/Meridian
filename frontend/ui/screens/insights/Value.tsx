@@ -7,13 +7,12 @@ import { labelText } from "@/lib/v2/labels";
 const methodText = (m: string | null | undefined) => (m ?? "").replace(/\b(?:affected_count|count)\b/g, t("records affected"));
 import { getImpactPortfolio, getValue } from "@/lib/api/v2/analytics";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { BarList, Button, Card, PageHeader, StatTile, TrendArea, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { BarList, Card, PageHeader, StatTile, TrendArea, useAletheiaScope } from "@/ui/kit";
 import { Gate, InsightsNav, Tbl, money, n0, n1, useQ } from "./shared";
 
 export function Value() {
   const crumbs = useCrumbs();
   useInterfaceLang();
-  const chat = useAletheia();
   const val = useQ("value", getValue);
   const port = useQ("portfolio", getImpactPortfolio);
   const v = val.data;
@@ -28,15 +27,15 @@ export function Value() {
   return (
     <div className="b8-page">
       <PageHeader crumbs={crumbs("insights",t("Value"))} title={t("Value")} context={t("What the programme returns against what it costs, and how each figure is worked out.")}
-        actions={<><InsightsNav here="value" /><Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button></>} />
+        actions={<InsightsNav here="value" />} />
       <Gate q={val} empty={!v || !v.roi} emptyHeading={t("No value measured yet")} emptyBody={t("Value appears once findings are fixed and costed.")}>
         {v ? (
           <div className="b8-stack">
             <dl className="mx-tiles">
-              <StatTile label={t("Risk mitigated")} value={money(v.roi.risk_mitigated, cur)} />
-              <StatTile label={t("Subscription per year")} value={money(v.roi.subscription_annual, cur)} />
-              <StatTile label={t("Return multiple")} value={`${n1(v.roi.roi_multiple)}x`} />
-              <StatTile label={t("Payback, months")} value={n1(v.roi.payback_months)} />
+              <StatTile label={t("Risk mitigated")} value={money(v.roi.risk_mitigated, cur)} note={t("Estimated cost of the errors avoided")} />
+              <StatTile label={t("Subscription per year")} value={money(v.roi.subscription_annual, cur)} note={t("What the platform costs each year")} />
+              <StatTile label={t("Return multiple")} value={`${n1(v.roi.roi_multiple)}x`} note={t("Value returned for each unit spent")} />
+              <StatTile label={t("Payback, months")} value={n1(v.roi.payback_months)} note={t("Months until the value covers the cost")} />
             </dl>
             <Card title={t("Return over time")}>
               <TrendArea label={t("Cumulative return multiple")} emptyLabel={t("No history yet")} points={v.cost_avoidance_history.map((h) => ({ axis: h.period, title: h.period, value: h.cumulative_roi_multiple }))} />

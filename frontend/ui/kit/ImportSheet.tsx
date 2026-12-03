@@ -98,9 +98,9 @@ export function ImportSheet({ accept, fileLabel, hint, target, validate, apply, 
       {stage === "validate" && v ? (
         <>
           <dl className="mx-import-tiles">
-            <StatTile label={t("Ready")} value={v.ready} />
-            <StatTile label={t("Warnings")} value={v.warnings} />
-            <StatTile label={t("Rejected")} value={v.rejected} />
+            <StatTile label={t("Ready")} value={v.ready} note={t("Rows that pass the check")} />
+            <StatTile label={t("Warnings")} value={v.warnings} note={t("Rows that load with a warning")} />
+            <StatTile label={t("Rejected")} value={v.rejected} note={t("Rows that cannot load")} />
           </dl>
           {v.problems.length ? (
             <>

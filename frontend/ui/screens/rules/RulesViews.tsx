@@ -11,7 +11,7 @@ import { deleteDraft, dryRunDraftBody, publishDraftById } from "@/lib/api/v2/rul
 import { approveProposedRule, rejectProposedRule } from "@/lib/api/v2/match-rules";
 import { approveFix, rejectFix } from "@/lib/api/v2/fix-drafts";
 import { applyPolicyPack, unapplyPolicyPack } from "@/lib/api/v2/step10";
-import { Button, Card, Chip, DataTable, EmptyState, ErrorState, FieldChip, SeverityPill, Skeleton, StatTile, YamlView, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, FieldChip, SeverityPill, Skeleton, StatTile, YamlView, type Column } from "@/ui/kit";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, sevLabel } from "./format";
 import { DraftReview } from "./DraftReview";
@@ -36,6 +36,7 @@ export function DraftsView() {
   const [shown, setShown] = useState<string | null>(null);
   const [review, setReview] = useState<RuleDraft | null>(null);
   const [result, setResult] = useState<Record<string, string>>({});
+  const [gone, setGone] = useState<RuleDraft | null>(null);
   const dry = useAct(async (d: RuleDraft) => {
     const r = await dryRunDraftBody({ module: d.domain.replace(/^dq_rule:/, ""), rule_yaml: JSON.stringify(d.proposed_rule) });
     setResult((x) => ({ ...x, [d.id]: r.evaluated ? t("{n} of {m} records fail", { n: compactCount(r.hits), m: compactCount(r.population) }) : r.reason }));
@@ -55,7 +56,7 @@ export function DraftsView() {
         <Button variant="ghost" onClick={() => setReview(d)}>{t("Review")}</Button>
         <Button variant="ghost" disabled={dry.isPending} onClick={() => dry.mutate(d)}>{t("Try it on the data")}</Button>
         <Button variant="secondary" disabled={pub.isPending} onClick={() => pub.mutate(d.id)}>{t("Publish")}</Button>
-        <Button variant="ghost" disabled={del.isPending} onClick={() => del.mutate(d.id)}>{t("Delete")}</Button>
+        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, disabled: del.isPending, onClick: () => setGone(d) }]} />
       </span>
     ) },
   ];
@@ -66,6 +67,11 @@ export function DraftsView() {
         <>
           <DataTable columns={cols} rows={rows} rowKey={(d) => d.id} label={t("Draft rules")} />
           <DraftReview draft={review} onClose={() => setReview(null)} />
+          <Confirm open={gone !== null} danger title={t("Delete the draft rule {id}", { id: gone?.proposed_rule.id ?? gone?.id ?? "" })}
+            confirmLabel={t("Delete the draft")} cancelLabel={t("Cancel")}
+            onConfirm={() => { const g = gone; setGone(null); if (g) del.mutate(g.id); }} onCancel={() => setGone(null)}>
+            {gone?.proposed_rule.message ?? t("The draft is gone for good. Published rules are not touched.")}
+          </Confirm>
           {open ? <Card title={open.proposed_rule.id ?? open.id} sub={open.rationale ?? undefined}><YamlView label={t("Rule definition")} text={JSON.stringify(open.proposed_rule, null, 2)} /></Card> : null}
         </>
       ) : <EmptyState heading={t("No draft rules")} body={t("Write a rule or let Aletheia propose one; it waits here for review.")} action={<Button variant="primary" href={withFixture("/rules/dry-run", fx)}>{t("Write a rule")}</Button>} />}
@@ -197,10 +203,10 @@ export function CoverageView({ modules }: { modules: string[] }) {
         <Load q={sc}>
           {scenarioInfo ? (
             <dl className="mx-tiles">
-              <StatTile label={t("Required")} value={String(scenarioInfo.counts.required)} />
-              <StatTile label={t("Recommended")} value={String(scenarioInfo.counts.recommended)} />
-              <StatTile label={t("Not applicable")} value={String(scenarioInfo.counts.not_applicable)} />
-              <StatTile label={t("Blocking")} value={String(scenarioInfo.blocking)} />
+              <StatTile label={t("Required")} value={scenarioInfo.counts.required} note={t("Rules this path must pass")} />
+              <StatTile label={t("Recommended")} value={scenarioInfo.counts.recommended} note={t("Rules worth passing for this path")} />
+              <StatTile label={t("Not applicable")} value={scenarioInfo.counts.not_applicable} note={t("Rules this path skips")} />
+              <StatTile label={t("Blocking")} value={scenarioInfo.blocking} note={t("Rules that stop this path")} />
             </dl>
           ) : null}
           {scRules.length ? (
@@ -228,6 +234,7 @@ export function PacksView() {
   const q = usePacks();
   const on = useAct((id: string) => applyPolicyPack(id), () => t("Pack applied"));
   const off = useAct((id: string) => unapplyPolicyPack(id), () => t("Pack removed"));
+  const [gone, setGone] = useState<{ id: string; name: string; authority: string } | null>(null);
   const packs = q.data?.packs ?? [];
   return (
     <Load q={q}>
@@ -239,18 +246,23 @@ export function PacksView() {
               title={p.name}
               sub={p.authority}
               action={p.applied
-                ? <Button variant="ghost" disabled={off.isPending} onClick={() => off.mutate(p.id)}>{t("Remove the pack")}</Button>
+                ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove the pack"), danger: true, disabled: off.isPending, onClick: () => setGone({ id: p.id, name: p.name, authority: p.authority }) }]} />
                 : <Button variant="secondary" disabled={on.isPending} onClick={() => on.mutate(p.id)}>{t("Apply the pack")}</Button>}
             >
               <p className="mx-muted">{p.description}</p>
               <dl className="mx-tiles">
-                <StatTile label={t("Fields classified")} value={compactCount(p.coverage.fields_classified)} />
-                <StatTile label={t("Rules measured")} value={`${compactCount(p.coverage.rules_measured)} / ${compactCount(p.coverage.rules_evidencing)}`} />
-                <StatTile label={t("Failing records")} value={compactCount(p.coverage.failing_records)} />
-                <StatTile label={t("Classes breached")} value={compactCount(p.coverage.classes_breached)} />
+                <StatTile label={t("Fields classified")} value={compactCount(p.coverage.fields_classified)} note={t("Fields the pack classifies")} />
+                <StatTile label={t("Rules measured")} value={`${compactCount(p.coverage.rules_measured)} / ${compactCount(p.coverage.rules_evidencing)}`} note={t("Measured of the rules that give evidence")} />
+                <StatTile label={t("Failing records")} value={compactCount(p.coverage.failing_records)} note={t("Records failing the pack rules")} />
+                <StatTile label={t("Classes breached")} value={compactCount(p.coverage.classes_breached)} note={t("Classes with a failing rule")} />
               </dl>
             </Card>
           ))}
+          <Confirm open={gone !== null} danger title={t("Remove the pack {name}", { name: gone?.name ?? "" })}
+            confirmLabel={t("Remove the pack")} cancelLabel={t("Cancel")}
+            onConfirm={() => { const g = gone; setGone(null); if (g) off.mutate(g.id); }} onCancel={() => setGone(null)}>
+            {t("Its rules stop measuring against {authority}. You can apply the pack again later.", { authority: gone?.authority ?? "" })}
+          </Confirm>
         </div>
       ) : <EmptyState heading={t("No policy packs")} body={t("Add a policy pack to group rules for a team.")} />}
     </Load>

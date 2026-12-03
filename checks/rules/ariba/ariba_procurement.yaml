@@ -618,3 +618,16 @@ rules:
     __other__: Confirm the receipt status in Ariba and either close the order or cancel it, then
       release the commitment.
   record_fix_template: 'Purchase order {ARIBA_PO.ORDER_ID}: open since {ARIBA_PO.ORDER_DATE}.'
+- id: ARP044
+  field: ARIBA_INVOICE.INVOICE_ID
+  check_class: null_check
+  grain: ARIBA_INVOICE
+  severity: critical
+  dimension: completeness
+  message: Ariba invoice has no invoice ID
+  why_it_matters: INVOICE_ID identifies the invoice in Ariba and on the payment run. Without it the invoice cannot be matched to its purchase order, receipt or payment.
+  rule_authority: sap_hard_constraint
+  sap_impact: The invoice cannot be reconciled or paid against its purchase order.
+  fix_map:
+    __blank__: Re-extract the invoice from Ariba; a record without an ID is a connector or feed error.
+  record_fix_template: An Ariba invoice record has no invoice ID. Re-extract it from Ariba.
