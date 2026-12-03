@@ -36,8 +36,9 @@ export function Flowboard() {
       : att.data?.items[0] ? `${att.data.items[0].title}. ${att.data.items[0].detail}` : t("Nothing needs you right now.") }),
   });
 
-  if (land.isLoading || pf.isLoading) return <Skeleton lines={8} label={t("Loading the home screen")} />;
-  if (land.isError || pf.isError) return <ErrorState heading={t("The overview could not be loaded")} retryLabel={t("Try again")} onRetry={() => void Promise.all([land.refetch(), pf.refetch()])} />;
+  // The board paints from the portfolio alone; the landscape fills the KPI strip when it arrives.
+  if (pf.isLoading) return <Skeleton lines={8} label={t("Loading the home screen")} />;
+  if (pf.isError) return <ErrorState heading={t("The overview could not be loaded")} retryLabel={t("Try again")} onRetry={() => void pf.refetch()} />;
 
   const systems = land.data?.systems ?? [];
   const cells = land.data?.cells ?? [];
@@ -73,7 +74,7 @@ export function Flowboard() {
                   return (
                     <article key={r.module + r.system_id} className="mx-board-card">
                       <h3><Link href={href(objectPath(r, systems))}>{r.label}</Link></h3>
-                      <p className="mx-board-dqs"><span className="mx-num">{r.composite_score === null ? "—" : int(r.composite_score)}</span> {t("DQS")}</p>
+                      <p className="mx-board-dqs"><span className="mx-num" data-band={r.band ?? undefined}>{r.composite_score === null ? "—" : int(r.composite_score)}</span> {t("DQS")}</p>
                       <Badge tone={statusTone(s)}>{statusText(s)}</Badge>
                       <Button variant={j === 0 ? "primary" : "secondary"} href={href(c === "fix" ? `${objectPath(r, systems)}/clean` : objectPath(r, systems))}>{colAction(c)}</Button>
                     </article>
