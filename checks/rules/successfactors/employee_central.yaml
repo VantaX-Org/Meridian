@@ -15938,6 +15938,7 @@ rules:
     __other__: Correct the record in Employee Central > Work Permit Info. Re-run the extract so the flag is derived.
   record_fix_template: 'Employee {EMPWORKPERMIT.USERID}: current-record flag is not true or false.'
 - id: EC1010
+  grain: FOBUSINESSUNIT
   field: FOBUSINESSUNIT.IS_CURRENT
   check_class: regex_check
   pattern: ^(true|false)$
@@ -15953,6 +15954,7 @@ rules:
       flag is derived.
   record_fix_template: 'Business unit {FOBUSINESSUNIT.EXTERNAL_CODE}: current-record flag is not true or false.'
 - id: EC1011
+  grain: FOCOMPANY
   field: FOCOMPANY.IS_CURRENT
   check_class: regex_check
   pattern: ^(true|false)$
@@ -15968,6 +15970,7 @@ rules:
       flag is derived.
   record_fix_template: 'Legal entity {FOCOMPANY.EXTERNAL_CODE}: current-record flag is not true or false.'
 - id: EC1012
+  grain: FOCOSTCENTER
   field: FOCOSTCENTER.IS_CURRENT
   check_class: regex_check
   pattern: ^(true|false)$
@@ -15983,6 +15986,7 @@ rules:
       flag is derived.
   record_fix_template: 'Cost centre {FOCOSTCENTER.EXTERNAL_CODE}: current-record flag is not true or false.'
 - id: EC1013
+  grain: FODEPARTMENT
   field: FODEPARTMENT.IS_CURRENT
   check_class: regex_check
   pattern: ^(true|false)$
@@ -15998,6 +16002,7 @@ rules:
       flag is derived.
   record_fix_template: 'Department {FODEPARTMENT.EXTERNAL_CODE}: current-record flag is not true or false.'
 - id: EC1014
+  grain: FODIVISION
   field: FODIVISION.IS_CURRENT
   check_class: regex_check
   pattern: ^(true|false)$
@@ -16013,6 +16018,7 @@ rules:
       flag is derived.
   record_fix_template: 'Division {FODIVISION.EXTERNAL_CODE}: current-record flag is not true or false.'
 - id: EC1015
+  grain: FOEVENTREASON
   field: FOEVENTREASON.IS_CURRENT
   check_class: regex_check
   pattern: ^(true|false)$
@@ -16028,6 +16034,7 @@ rules:
       flag is derived.
   record_fix_template: 'Event reason {FOEVENTREASON.EXTERNAL_CODE}: current-record flag is not true or false.'
 - id: EC1016
+  grain: FOJOBCODE
   field: FOJOBCODE.IS_CURRENT
   check_class: regex_check
   pattern: ^(true|false)$
@@ -16043,6 +16050,7 @@ rules:
       flag is derived.
   record_fix_template: 'Job classification {FOJOBCODE.EXTERNAL_CODE}: current-record flag is not true or false.'
 - id: EC1017
+  grain: FOLOCATION
   field: FOLOCATION.IS_CURRENT
   check_class: regex_check
   pattern: ^(true|false)$
@@ -16204,6 +16212,7 @@ rules:
     __other__: Correct the record in Employee Central > Emergency Contacts. Select an existing employee.
   record_fix_template: 'Person {PEREMERGENCY.PERSON_ID}: user id {PEREMERGENCY.USER_ID} is not an existing employee.'
 - id: EC1028
+  grain: FODIVISION
   field: FODIVISION.HEAD_OF_UNIT
   check_class: exists_check
   target_table: EMPEMPLOYMENT
@@ -16220,6 +16229,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Organization, Pay and Job Structures. Select an existing employee.
   record_fix_template: 'Division {FODIVISION.EXTERNAL_CODE}: head of unit {FODIVISION.HEAD_OF_UNIT} is not an existing employee.'
 - id: EC1029
+  grain: FOBUSINESSUNIT
   field: FOBUSINESSUNIT.HEAD_OF_UNIT
   check_class: exists_check
   target_table: EMPEMPLOYMENT
@@ -16237,6 +16247,7 @@ rules:
   record_fix_template: 'Business unit {FOBUSINESSUNIT.EXTERNAL_CODE}: head of unit {FOBUSINESSUNIT.HEAD_OF_UNIT} is not an
     existing employee.'
 - id: EC1030
+  grain: FODEPARTMENT
   field: FODEPARTMENT.HEAD_OF_UNIT
   check_class: exists_check
   target_table: EMPEMPLOYMENT
@@ -16254,6 +16265,7 @@ rules:
   record_fix_template: 'Department {FODEPARTMENT.EXTERNAL_CODE}: head of unit {FODEPARTMENT.HEAD_OF_UNIT} is not an existing
     employee.'
 - id: EC1031
+  grain: FOCOSTCENTER
   field: FOCOSTCENTER.MANAGER
   check_class: exists_check
   target_table: EMPEMPLOYMENT
@@ -16271,6 +16283,7 @@ rules:
   record_fix_template: 'Cost centre {FOCOSTCENTER.EXTERNAL_CODE}: cost centre manager {FOCOSTCENTER.MANAGER} is not an existing
     employee.'
 - id: EC1032
+  grain: FOLOCATION
   field: FOLOCATION.LEGAL_ENTITY
   check_class: exists_check
   target_table: FOCOMPANY
@@ -16292,6 +16305,7 @@ rules:
   record_fix_template: 'Location {FOLOCATION.EXTERNAL_CODE}: legal entity {FOLOCATION.LEGAL_ENTITY} is not an existing active
     legal entity.'
 - id: EC1033
+  grain: FOLOCATION
   field: FOLOCATION.LOCATION_GROUP
   check_class: exists_check
   target_table: FOLOCATIONGROUP
@@ -16310,6 +16324,7 @@ rules:
   record_fix_template: 'Location {FOLOCATION.EXTERNAL_CODE}: location group {FOLOCATION.LOCATION_GROUP} is not an existing
     location group.'
 - id: EC1034
+  grain: FOLOCATION
   field: FOLOCATION.GEOZONE
   check_class: exists_check
   target_table: FOGEOZONE
@@ -16326,6 +16341,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Organization, Pay and Job Structures. Select an existing geozone.
   record_fix_template: 'Location {FOLOCATION.EXTERNAL_CODE}: geozone {FOLOCATION.GEOZONE} is not an existing geozone.'
 - id: EC1035
+  grain: FOJOBCODE
   field: FOJOBCODE.PAY_GRADE
   check_class: exists_check
   target_table: FOPAYGRADE
@@ -16343,6 +16359,7 @@ rules:
   record_fix_template: 'Job classification {FOJOBCODE.EXTERNAL_CODE}: pay grade {FOJOBCODE.PAY_GRADE} is not an existing pay
     grade.'
 - id: EC1036
+  grain: FOJOBCODE
   field: FOJOBCODE.JOB_FUNCTION
   check_class: exists_check
   target_table: FOJOBFUNCTION
@@ -16360,6 +16377,7 @@ rules:
   record_fix_template: 'Job classification {FOJOBCODE.EXTERNAL_CODE}: job function {FOJOBCODE.JOB_FUNCTION} is not an existing
     job function.'
 - id: EC1037
+  grain: FODIVISION
   field: FODIVISION.PARENT_DIVISION
   check_class: exists_check
   target_table: FODIVISION
@@ -16376,6 +16394,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Organization, Pay and Job Structures. Select an existing division.
   record_fix_template: 'Division {FODIVISION.EXTERNAL_CODE}: parent {FODIVISION.PARENT_DIVISION} is not an existing division.'
 - id: EC1038
+  grain: FODIVISION
   field: FODIVISION.PARENT_DIVISION
   check_class: cross_field_check
   severity: high
@@ -16391,6 +16410,7 @@ rules:
   record_fix_template: 'Division {FODIVISION.EXTERNAL_CODE}: parent is the object itself.'
   fail_when: '`FODIVISION.PARENT_DIVISION`.notna() & (`FODIVISION.PARENT_DIVISION` == `FODIVISION.EXTERNAL_CODE`)'
 - id: EC1039
+  grain: FOCOSTCENTER
   field: FOCOSTCENTER.PARENT
   check_class: exists_check
   target_table: FOCOSTCENTER
@@ -16407,6 +16427,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Organization, Pay and Job Structures. Select an existing cost centre.
   record_fix_template: 'Cost centre {FOCOSTCENTER.EXTERNAL_CODE}: parent {FOCOSTCENTER.PARENT} is not an existing cost centre.'
 - id: EC1040
+  grain: FOCOSTCENTER
   field: FOCOSTCENTER.PARENT
   check_class: cross_field_check
   severity: high
@@ -16422,6 +16443,7 @@ rules:
   record_fix_template: 'Cost centre {FOCOSTCENTER.EXTERNAL_CODE}: parent is the object itself.'
   fail_when: '`FOCOSTCENTER.PARENT`.notna() & (`FOCOSTCENTER.PARENT` == `FOCOSTCENTER.EXTERNAL_CODE`)'
 - id: EC1041
+  grain: FOJOBCODE
   field: FOJOBCODE.PARENT_JOB_CLASSIFICATION
   check_class: exists_check
   target_table: FOJOBCODE
@@ -16439,6 +16461,7 @@ rules:
   record_fix_template: 'Job classification {FOJOBCODE.EXTERNAL_CODE}: parent {FOJOBCODE.PARENT_JOB_CLASSIFICATION} is not
     an existing job classification.'
 - id: EC1042
+  grain: FOJOBCODE
   field: FOJOBCODE.PARENT_JOB_CLASSIFICATION
   check_class: cross_field_check
   severity: high
@@ -16454,6 +16477,7 @@ rules:
   record_fix_template: 'Job classification {FOJOBCODE.EXTERNAL_CODE}: parent is the object itself.'
   fail_when: '`FOJOBCODE.PARENT_JOB_CLASSIFICATION`.notna() & (`FOJOBCODE.PARENT_JOB_CLASSIFICATION` == `FOJOBCODE.EXTERNAL_CODE`)'
 - id: EC1043
+  grain: FOJOBCODE
   field: FOJOBCODE.STANDARD_WEEKLY_HOURS
   check_class: regex_check
   pattern: ^(([0-9]{1,2}|1[0-5][0-9]|16[0-7])([.][0-9]+)?|168([.]0+)?)$
@@ -16468,6 +16492,7 @@ rules:
       hours of the job.
   record_fix_template: 'Job classification {FOJOBCODE.EXTERNAL_CODE}: standard weekly hours is not a number from 0 to 168.'
 - id: EC1044
+  grain: FOLOCATION
   field: FOLOCATION.ZIP_CODE
   check_class: regex_check
   pattern: ^[A-Za-z0-9 -]{1,32}$
@@ -16550,6 +16575,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Positions. Re-save the position so the system writes the user ID.
   record_fix_template: 'Position {POSITION.CODE}: last modified by is not a user ID.'
 - id: EC1050
+  grain: FOCOSTCENTER
   field: FOCOSTCENTER.GL_STATEMENT_CODE
   check_class: regex_check
   pattern: ^\S{1,128}$
@@ -16564,6 +16590,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Organization, Pay and Job Structures. Enter the code without spaces.
   record_fix_template: 'Cost centre {FOCOSTCENTER.EXTERNAL_CODE}: gL statement code contains spaces or exceeds 128 characters.'
 - id: EC1051
+  grain: FOCOSTCENTER
   field: FOCOSTCENTER.EXTERNAL_OBJECT_ID
   check_class: regex_check
   pattern: ^\S{1,128}$
@@ -16579,6 +16606,7 @@ rules:
   record_fix_template: 'Cost centre {FOCOSTCENTER.EXTERNAL_CODE}: cost centre external object id (source system cost centre)
     contains spaces or exceeds 128 characters.'
 - id: EC1052
+  grain: FOJOBCODE
   field: FOJOBCODE.WORKER_COMP_CODE
   check_class: regex_check
   pattern: ^\S{1,32}$
@@ -19761,6 +19789,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Positions. Remove the control characters.
   record_fix_template: 'Position {POSITION.CODE}: right to return contains control characters.'
 - id: EC1263
+  grain: FOCOMPANY
   field: FOCOMPANY.DESCRIPTION
   check_class: regex_check
   pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$
@@ -19775,6 +19804,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Organization, Pay and Job Structures. Remove the control characters.
   record_fix_template: 'Legal entity {FOCOMPANY.EXTERNAL_CODE}: description contains control characters.'
 - id: EC1264
+  grain: FODIVISION
   field: FODIVISION.NAME
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,256}$
@@ -19790,6 +19820,7 @@ rules:
       and shorten the value to 256 characters.
   record_fix_template: 'Division {FODIVISION.EXTERNAL_CODE}: name contains control characters or exceeds 256 characters.'
 - id: EC1265
+  grain: FOBUSINESSUNIT
   field: FOBUSINESSUNIT.NAME
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,256}$
@@ -19805,6 +19836,7 @@ rules:
       and shorten the value to 256 characters.
   record_fix_template: 'Business unit {FOBUSINESSUNIT.EXTERNAL_CODE}: name contains control characters or exceeds 256 characters.'
 - id: EC1266
+  grain: FOBUSINESSUNIT
   field: FOBUSINESSUNIT.DESCRIPTION
   check_class: regex_check
   pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$
@@ -19819,6 +19851,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Organization, Pay and Job Structures. Remove the control characters.
   record_fix_template: 'Business unit {FOBUSINESSUNIT.EXTERNAL_CODE}: description contains control characters.'
 - id: EC1267
+  grain: FODEPARTMENT
   field: FODEPARTMENT.DESCRIPTION
   check_class: regex_check
   pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$
@@ -19833,6 +19866,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Organization, Pay and Job Structures. Remove the control characters.
   record_fix_template: 'Department {FODEPARTMENT.EXTERNAL_CODE}: description contains control characters.'
 - id: EC1268
+  grain: FOLOCATION
   field: FOLOCATION.CITY
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,256}$
@@ -19848,6 +19882,7 @@ rules:
       and shorten the value to 256 characters.
   record_fix_template: 'Location {FOLOCATION.EXTERNAL_CODE}: city contains control characters or exceeds 256 characters.'
 - id: EC1269
+  grain: FOLOCATION
   field: FOLOCATION.NAME
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,128}$
@@ -19863,6 +19898,7 @@ rules:
       and shorten the value to 128 characters.
   record_fix_template: 'Location {FOLOCATION.EXTERNAL_CODE}: location name contains control characters or exceeds 128 characters.'
 - id: EC1270
+  grain: FOLOCATION
   field: FOLOCATION.DESCRIPTION
   check_class: regex_check
   pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$
@@ -19877,6 +19913,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Organization, Pay and Job Structures. Remove the control characters.
   record_fix_template: 'Location {FOLOCATION.EXTERNAL_CODE}: location description contains control characters.'
 - id: EC1271
+  grain: FOLOCATION
   field: FOLOCATION.ADDRESS_LINE_1
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,256}$
@@ -19892,6 +19929,7 @@ rules:
       and shorten the value to 256 characters.
   record_fix_template: 'Location {FOLOCATION.EXTERNAL_CODE}: address line 1 contains control characters or exceeds 256 characters.'
 - id: EC1272
+  grain: FOLOCATION
   field: FOLOCATION.ADDRESS_LINE_2
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,256}$
@@ -19907,6 +19945,7 @@ rules:
       and shorten the value to 256 characters.
   record_fix_template: 'Location {FOLOCATION.EXTERNAL_CODE}: address line 2 contains control characters or exceeds 256 characters.'
 - id: EC1273
+  grain: FOLOCATION
   field: FOLOCATION.ADDRESS_LINE_3
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,256}$
@@ -19922,6 +19961,7 @@ rules:
       and shorten the value to 256 characters.
   record_fix_template: 'Location {FOLOCATION.EXTERNAL_CODE}: address line 3 contains control characters or exceeds 256 characters.'
 - id: EC1274
+  grain: FOLOCATION
   field: FOLOCATION.STATE
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,128}$
@@ -19937,6 +19977,7 @@ rules:
       and shorten the value to 128 characters.
   record_fix_template: 'Location {FOLOCATION.EXTERNAL_CODE}: region contains control characters or exceeds 128 characters.'
 - id: EC1275
+  grain: FOCOSTCENTER
   field: FOCOSTCENTER.NAME
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,128}$
@@ -19953,6 +19994,7 @@ rules:
   record_fix_template: 'Cost centre {FOCOSTCENTER.EXTERNAL_CODE}: cost centre name contains control characters or exceeds
     128 characters.'
 - id: EC1276
+  grain: FOCOSTCENTER
   field: FOCOSTCENTER.DESCRIPTION
   check_class: regex_check
   pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$
@@ -19967,6 +20009,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Organization, Pay and Job Structures. Remove the control characters.
   record_fix_template: 'Cost centre {FOCOSTCENTER.EXTERNAL_CODE}: cost centre description contains control characters.'
 - id: EC1277
+  grain: FOJOBCODE
   field: FOJOBCODE.NAME
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,256}$
@@ -19982,6 +20025,7 @@ rules:
       and shorten the value to 256 characters.
   record_fix_template: 'Job classification {FOJOBCODE.EXTERNAL_CODE}: name contains control characters or exceeds 256 characters.'
 - id: EC1278
+  grain: FOJOBCODE
   field: FOJOBCODE.DESCRIPTION
   check_class: regex_check
   pattern: ^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$
@@ -19996,6 +20040,7 @@ rules:
     __other__: Correct the record in Admin Center > Manage Organization, Pay and Job Structures. Remove the control characters.
   record_fix_template: 'Job classification {FOJOBCODE.EXTERNAL_CODE}: description contains control characters.'
 - id: EC1279
+  grain: FOJOBCODE
   field: FOJOBCODE.DEFAULT_JOB_LEVEL
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,256}$
@@ -20012,6 +20057,7 @@ rules:
   record_fix_template: 'Job classification {FOJOBCODE.EXTERNAL_CODE}: default job level contains control characters or exceeds
     256 characters.'
 - id: EC1280
+  grain: FOJOBCODE
   field: FOJOBCODE.FULLTIME_EMPLOYEE
   check_class: regex_check
   pattern: ^[^\x00-\x1f\x7f]{1,256}$
