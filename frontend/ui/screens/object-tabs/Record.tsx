@@ -107,7 +107,7 @@ export function Record({ o, system, module, recordKey }: { o: ObjectRun; system:
               <StatTile label={t("Runs that failed")} value={runs.filter((r) => r.failing).length} note={t("of {n} runs", { n: runs.length })} />
               <StatTile label={t("Failed again after a fix")} value={back.size} note={t("Runs after a fix was sent")} />
             </dl>
-            <PostClean />
+            <PostClean module={o.module} />
           </Card>
 
           <Card title={t("History across runs")} sub={t("Oldest first")}>

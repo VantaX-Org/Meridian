@@ -16610,5 +16610,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "of {n} open": "未処理 {n} 件中",
   "of {n} pairs": "{n} ペア中",
   "of {n} values": "{n} 値中",
+  "Records fixed and sent to SAP, all objects": "修正して SAP に送信したレコード（全オブジェクト）",
+  "No rule of this object had fixed records come back.": "このオブジェクトのルールで、修正後に再発したレコードはありません。",
+  "No glossary terms for this object yet.": "このオブジェクトの用語集の用語はまだありません。",
   "Open administration": "管理を開く",
 };

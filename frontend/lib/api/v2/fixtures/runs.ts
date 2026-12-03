@@ -9,10 +9,11 @@
  */
 import landscapeJson from "./landscape.json";
 import runsJson from "./runs.json";
+import sfLandscapeJson from "./sf-landscape.json";
 import { fixtureParam } from "../fixture";
 import { LIBRARY, type LibraryRule } from "./library";
 import { formatDate } from "@/lib/format";
-import { fixtureMultiCompare } from "@/lib/api/next/runs-fixture";
+import { fixtureMultiCompare, fixtureSfHead as sfHead } from "@/lib/api/next/runs-fixture";
 import type { Landscape, LandscapeCell } from "../types";
 import type { ChangeKind, CheckChange, CompareObject, CompareSide, CompareSummary, ScoreContribution, ScoreDelta, TimelineRun, VersionCompare, VersionHead } from "../runs";
 import type { Job, JobStage, JobTable } from "@/types/jobs";
@@ -25,6 +26,8 @@ const RUNS = (runsJson as unknown as { versions: { id: string; run_at: string; r
 const ECC = L.systems[0];
 const S4 = L.systems[1];
 const SF = L.systems[2];
+/** The SuccessFactors run (sf-landscape.json): one analysed run over its nine objects. */
+const SF_RUN = sfLandscapeJson as unknown as { run_id: string; run_at: string; cells: LandscapeCell[] };
 
 export const NONE = Symbol("no-runs-fixture");
 type Params = Record<string, string | number | boolean | undefined>;
@@ -194,18 +197,6 @@ const canon = (id: string): string => {
   const m = /^f0000000-0000-4000-8000-(\d{12})$/.exec(id);
   return !m || id === FAILED_RUN ? id : RUNS[Number(m[1]) % RUNS.length].id;
 };
-/** The one finished run of the SuccessFactors system, for the target workbook step. */
-const sfHead = (): VersionHead => ({
-  id: "5f000000-0000-4000-8000-000000000001",
-  run_at: "2026-10-14T05:10:00Z",
-  label: null,
-  run_number: 1,
-  parent_version_id: null,
-  status: "complete",
-  dqs_summary: null,
-  metadata: { system_id: SF.id, trigger: "manual", baseline: false, archived: false, modules: ["employee_central"] },
-  severity_counts: null,
-});
 
 function versionsPage(params: Params) {
   const includeArchived = params.include_archived === true || params.include_archived === "true";
@@ -566,7 +557,7 @@ export function objectsOf(systemId: string): { system_type: string; objects: Sys
   return {
     system_type: sys.system_type,
     objects: systemId === SF.id
-      ? ["employee_central", "compensation", "time_attendance"].map((o) => ({ object: o, tables: [], config_tables: [], scope_filters: [], date_window: [], last_download: null }))
+      ? SF_RUN.cells.map((c) => ({ object: c.module, tables: [], config_tables: [], scope_filters: [], date_window: [], last_download: { version_id: SF_RUN.run_id, at: SF_RUN.run_at, status: "complete", records: c.records_checked ?? 0 } }))
       : MODULES.map((module) => ({
           object: module,
           tables: TABLES[module] ?? [],
@@ -727,6 +718,7 @@ export function runsFixtureResponse(path: string, params: Params): unknown {
   if (ver) {
     const id = decodeURIComponent(ver[1]);
     if (id === FAILED_RUN) return failedHead();
+    if (id === SF_RUN.run_id) return sfHead();
     if (!RUNS.some((r) => r.id === id)) throw new FixtureNotFound(path);
     return head(numberOf(id));
   }
