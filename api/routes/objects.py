@@ -449,7 +449,18 @@ async def _drift_counts(db: AsyncSession, row: dict) -> Optional[dict]:
     scope = str((await db.execute(text(f"SELECT {lineage_sql()} FROM analysis_versions WHERE id = :v"),
                                   {"v": row["last_version_id"]})).scalar())
     earlier = await compare_sets.earlier_runs(db, scope, base)
-    return await compare_sets.counts(db, base, row["last_version_id"], earlier)
+    key = (str(base), str(row["last_version_id"]), tuple(sorted(earlier)))
+    if key not in _DRIFT_CACHE:
+        # Finished runs never change, so their drift is computed once; the full join over finding_records is
+        # too heavy to repeat on every home page load.
+        # ponytail: per-process dict, move to redis if several API workers each paying once hurts.
+        if len(_DRIFT_CACHE) > 512:
+            _DRIFT_CACHE.clear()
+        _DRIFT_CACHE[key] = await compare_sets.counts(db, base, row["last_version_id"], earlier)
+    return _DRIFT_CACHE[key]
+
+
+_DRIFT_CACHE: dict[tuple, dict] = {}
 
 
 class BulkStartIn(BaseModel):

@@ -15,7 +15,7 @@ import { MODULE_LABELS, moduleDescription } from "@/lib/format";
 import type { ScopeKey, SystemVersion } from "@/lib/api/system-objects";
 import { t } from "@/lib/v2/i18n";
 import { whole } from "@/lib/v2/format";
-import { Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, Toggle, TrendArea, useToast, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, Toggle, TrendArea, useToast, type Column } from "@/ui/kit";
 import { errMsg, when } from "./shared";
 
 const label = (o: string): string => MODULE_LABELS[o] ?? moduleDescription(o) ?? "";
@@ -169,7 +169,7 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
             { key: "a", label: t("Actions"), render: (p) => canManage ? (
               <span className="mx-links">
                 <Button variant="ghost" onClick={() => void act(`p${p.id}`, async () => { await updateProfile(id, p.id, { active: !p.active }); return p.active ? t("Schedule paused.") : t("Schedule resumed."); })}>{p.active ? t("Pause") : t("Resume")}</Button>
-                <Button variant="ghost" onClick={() => setDrop({ id: p.id, domain: p.domain })}>{t("Delete")}</Button>
+                <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, onClick: () => setDrop({ id: p.id, domain: p.domain }) }]} />
               </span>) : null },
           ] as Column<NonNullable<typeof profiles.data>[number]>[]} rows={profiles.data ?? []} rowKey={(p) => p.id} label={t("Schedules")} height={200} />
         )}

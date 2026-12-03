@@ -263,7 +263,7 @@ def _key(kunnr: str, belnr: str, augdt: str = "00000000", augbl: str = "", umskz
 def test_accounts_receivable_golden():
     static = yaml.safe_load(_find_module_yaml("accounts_receivable").read_text())["rules"]
     results = run_checks("accounts_receivable", _frames(), "t", reference_values=_live_config(static),
-                         extra_rules=generate("accounts_receivable", static, D))
+                         extra_rules=generate("accounts_receivable", static, D), as_of="2026-09-30")
     errors = {r.check_id: r.error for r in results if r.error}
     assert not errors, errors
     found = {r.check_id: set(r.failing_record_keys or []) for r in results if r.affected_count}

@@ -5,6 +5,7 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import { ErrorState, Skeleton } from "@/ui/kit";
+import { formatDate } from "@/lib/format";
 
 export { refreshV2 } from "@/lib/v2/queries";
 
@@ -15,7 +16,7 @@ export function useQ<T>(key: unknown[], fn: () => Promise<T>, enabled = true): U
 }
 
 /** The day of an ISO time, or a word when there is none. */
-export const day = (iso: string | null | undefined): string => (iso ? iso.slice(0, 10) : t("Never"));
+export const day = (iso: string | null | undefined): string => (iso ? formatDate(iso, "date") : t("Never"));
 
 /** Skeleton while loading, an error line when it failed, else the body. */
 export function Gate<T>({ q, label, children }: { q: UseQueryResult<T>; label: string; children: (data: T) => ReactNode }) {

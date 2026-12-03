@@ -1321,3 +1321,1605 @@ rules:
       __blank__: Correct the quant stock and reconcile receipts/issues.
     record_fix_template: 'Storage bin {LQUA.LGNUM}/{LQUA.LGPLA}: total stock {LQUA.GESME} is negative.'
     id: EWMS132
+  - id: EWMS143
+    field: /SCWM/AQUA.GUID_STOCK
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: GUID Stock Item is not hexadecimal
+    why_it_matters: 'GUID_STOCK is RAW 16: up to 32 hexadecimal characters.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Identifiers in GUID Stock Item cannot be resolved for this record.
+    fix_map:
+      __other__: Correct GUID Stock Item to a valid hexadecimal identifier.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: GUID Stock Item (GUID_STOCK) fails the check: gUID Stock Item is not hexadecimal.'
+    pattern: ^[0-9A-Fa-f]{1,32}$
+  - id: EWMS144
+    field: /SCWM/AQUA.RSRC
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Resource (Means of Transportation or User) contains lower-case letters or control characters
+    why_it_matters: RSRC is a CHAR 18 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Resource (Means of Transportation or User) miss this record.
+    fix_map:
+      __other__: Correct Resource (Means of Transportation or User) to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Resource (Means of Transportation or User) (RSRC) fails the check: resource (Means of Transportation or User) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,18}$
+  - id: EWMS145
+    field: /SCWM/AQUA.HUIDENT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Handling Unit Identification contains lower-case letters or control characters
+    why_it_matters: HUIDENT is a CHAR 20 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Handling Unit Identification miss this record.
+    fix_map:
+      __other__: Correct Handling Unit Identification to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Handling Unit Identification (HUIDENT) fails the check: handling Unit Identification contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,20}$
+  - id: EWMS146
+    field: /SCWM/AQUA.TU_NUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Internal Number of Transportation Unit contains lower-case letters or control characters
+    why_it_matters: TU_NUM is a CHAR 18 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Internal Number of Transportation Unit miss this record.
+    fix_map:
+      __other__: Correct Internal Number of Transportation Unit to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Internal Number of Transportation Unit (TU_NUM) fails the check: internal Number of Transportation Unit contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,18}$
+  - id: EWMS147
+    field: /SCWM/AQUA.FLGMOVE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: Handling Unit is Being Moved (Open HU WT) is not a value of domain XFELD'
+    why_it_matters: FLGMOVE carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: Handling Unit is Being Moved (Open HU WT) take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: Handling Unit is Being Moved (Open HU WT) to one of the domain XFELD values.'
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Indicator: Handling Unit is Being Moved (Open HU WT) (FLGMOVE) fails the check: indicator: Handling Unit is Being Moved (Open HU WT) is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: EWMS148
+    field: /SCWM/AQUA.MATID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Product is not hexadecimal
+    why_it_matters: 'MATID is RAW 16: up to 32 hexadecimal characters.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Identifiers in Product cannot be resolved for this record.
+    fix_map:
+      __other__: Correct Product to a valid hexadecimal identifier.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Product (MATID) fails the check: product is not hexadecimal.'
+    pattern: ^[0-9A-Fa-f]{1,32}$
+  - id: EWMS149
+    field: /SCWM/AQUA.BATCHID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Batch is not hexadecimal
+    why_it_matters: 'BATCHID is RAW 16: up to 32 hexadecimal characters.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Identifiers in Batch cannot be resolved for this record.
+    fix_map:
+      __other__: Correct Batch to a valid hexadecimal identifier.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Batch (BATCHID) fails the check: batch is not hexadecimal.'
+    pattern: ^[0-9A-Fa-f]{1,32}$
+  - id: EWMS150
+    field: /SCWM/AQUA.CAT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Stock Type contains lower-case letters or control characters
+    why_it_matters: CAT is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Stock Type miss this record.
+    fix_map:
+      __other__: Correct Stock Type to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Stock Type (CAT) fails the check: stock Type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: EWMS151
+    field: /SCWM/AQUA.STOCK_DOCCAT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Special Reference Stock Type contains lower-case letters or control characters
+    why_it_matters: STOCK_DOCCAT is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Special Reference Stock Type miss this record.
+    fix_map:
+      __other__: Correct Special Reference Stock Type to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Special Reference Stock Type (STOCK_DOCCAT) fails the check: special Reference Stock Type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: EWMS152
+    field: /SCWM/AQUA.STOCK_DOCNO
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Reference Document for Special Reference Stock contains lower-case letters or control characters
+    why_it_matters: STOCK_DOCNO is a CHAR 35 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Reference Document for Special Reference Stock miss this record.
+    fix_map:
+      __other__: Correct Reference Document for Special Reference Stock to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Reference Document for Special Reference Stock (STOCK_DOCNO) fails the check: reference Document for Special Reference Stock contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,35}$
+  - id: EWMS153
+    field: /SCWM/AQUA.STOCK_ITMNO
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Sales Order Item for Sales Order Stock is not numeric
+    why_it_matters: 'STOCK_ITMNO is NUMC 10: digits only, at most 10.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Sales Order Item for Sales Order Stock fail for this record.
+    fix_map:
+      __other__: Correct Sales Order Item for Sales Order Stock to digits only.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Sales Order Item for Sales Order Stock (STOCK_ITMNO) fails the check: sales Order Item for Sales Order Stock is not numeric.'
+    pattern: ^\d{1,10}$
+  - id: EWMS154
+    field: /SCWM/AQUA.DOCCAT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Doc. Category for Doc. Reference and Doc.-Related Stock contains lower-case letters or control characters
+    why_it_matters: DOCCAT is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Doc. Category for Doc. Reference and Doc.-Related Stock miss this record.
+    fix_map:
+      __other__: Correct Doc. Category for Doc. Reference and Doc.-Related Stock to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Doc. Category for Doc. Reference and Doc.-Related Stock (DOCCAT) fails the check: doc. Category for Doc. Reference and Doc.-Related Stock contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: EWMS155
+    field: /SCWM/AQUA.STOCK_USAGE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Stock Usage contains lower-case letters or control characters
+    why_it_matters: STOCK_USAGE is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Stock Usage miss this record.
+    fix_map:
+      __other__: Correct Stock Usage to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Stock Usage (STOCK_USAGE) fails the check: stock Usage contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: EWMS156
+    field: /SCWM/AQUA.OWNER
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Owner contains lower-case letters or control characters
+    why_it_matters: OWNER is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Owner miss this record.
+    fix_map:
+      __other__: Correct Owner to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Owner (OWNER) fails the check: owner contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS157
+    field: /SCWM/AQUA.OWNER_ROLE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Partner Role of Owner contains lower-case letters or control characters
+    why_it_matters: OWNER_ROLE is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Partner Role of Owner miss this record.
+    fix_map:
+      __other__: Correct Partner Role of Owner to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Partner Role of Owner (OWNER_ROLE) fails the check: partner Role of Owner contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: EWMS158
+    field: /SCWM/AQUA.ENTITLED
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Party Entitled to Dispose contains lower-case letters or control characters
+    why_it_matters: ENTITLED is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Party Entitled to Dispose miss this record.
+    fix_map:
+      __other__: Correct Party Entitled to Dispose to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Party Entitled to Dispose (ENTITLED) fails the check: party Entitled to Dispose contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS159
+    field: /SCWM/AQUA.ENTITLED_ROLE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Partner Role of Party Entitled to Dispose contains lower-case letters or control characters
+    why_it_matters: ENTITLED_ROLE is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Partner Role of Party Entitled to Dispose miss this record.
+    fix_map:
+      __other__: Correct Partner Role of Party Entitled to Dispose to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Partner Role of Party Entitled to Dispose (ENTITLED_ROLE) fails the check: partner Role of Party Entitled to Dispose contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: EWMS160
+    field: /SCWM/AQUA.STOCK_CNT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Counter for Stock Separation is not numeric
+    why_it_matters: 'STOCK_CNT is NUMC 6: digits only, at most 6.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Counter for Stock Separation fail for this record.
+    fix_map:
+      __other__: Correct Counter for Stock Separation to digits only.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Counter for Stock Separation (STOCK_CNT) fails the check: counter for Stock Separation is not numeric.'
+    pattern: ^\d{1,6}$
+  - id: EWMS161
+    field: /SCWM/AQUA.CHARG
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Batch contains lower-case letters or control characters
+    why_it_matters: CHARG is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Batch miss this record.
+    fix_map:
+      __other__: Correct Batch to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Batch (CHARG) fails the check: batch contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS162
+    field: /SCWM/AQUA.ALTME
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Alternative Unit of Measure for Stockkeeping Unit does not exist in T006
+    why_it_matters: ALTME must be a key of configuration table T006 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Alternative Unit of Measure for Stockkeeping Unit fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Alternative Unit of Measure for Stockkeeping Unit with a value configured in T006, or configure the value.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Alternative Unit of Measure for Stockkeeping Unit (ALTME) fails the check: alternative Unit of Measure for Stockkeeping Unit does not exist in T006.'
+    reference_values: []
+    reference_table: T006
+    reference_field: MSEHI
+  - id: EWMS163
+    field: /SCWM/AQUA.WDATU
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Date and Time of Goods Receipt is not a valid YYYYMMDDhhmmss timestamp
+    why_it_matters: WDATU is a DEC 15 short timestamp. Any value other than 0 or 14 digits is not a timestamp.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time-based monitoring and sequencing on Date and Time of Goods Receipt fail for this record.
+    fix_map:
+      __other__: Correct Date and Time of Goods Receipt to a valid timestamp.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Date and Time of Goods Receipt (WDATU) fails the check: date and Time of Goods Receipt is not a valid YYYYMMDDhhmmss timestamp.'
+    pattern: ^(0|\d{14})(\.0*)?$
+  - id: EWMS164
+    field: /SCWM/AQUA.INSPTYP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Inspection ID Type contains lower-case letters or control characters
+    why_it_matters: INSPTYP is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Inspection ID Type miss this record.
+    fix_map:
+      __other__: Correct Inspection ID Type to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Inspection ID Type (INSPTYP) fails the check: inspection ID Type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: EWMS165
+    field: /SCWM/AQUA.INSPID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Identification of a Quality Object is not hexadecimal
+    why_it_matters: 'INSPID is RAW 16: up to 32 hexadecimal characters.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Identifiers in Identification of a Quality Object cannot be resolved for this record.
+    fix_map:
+      __other__: Correct Identification of a Quality Object to a valid hexadecimal identifier.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Identification of a Quality Object (INSPID) fails the check: identification of a Quality Object is not hexadecimal.'
+    pattern: ^[0-9A-Fa-f]{1,32}$
+  - id: EWMS166
+    field: /SCWM/AQUA.COO
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Country/Region of Origin contains lower-case letters or control characters
+    why_it_matters: COO is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Country/Region of Origin miss this record.
+    fix_map:
+      __other__: Correct Country/Region of Origin to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Country/Region of Origin (COO) fails the check: country/Region of Origin contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: EWMS167
+    field: /SCWM/AQUA.OUTCON
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Storage Bin Improvable contains lower-case letters or control characters
+    why_it_matters: OUTCON is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Storage Bin Improvable miss this record.
+    fix_map:
+      __other__: Correct Storage Bin Improvable to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Storage Bin Improvable (OUTCON) fails the check: storage Bin Improvable contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: EWMS168
+    field: /SCWM/AQUA.SKZSI
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Blocking Indicator: Current Inventory (System) is not a value of domain XFELD'
+    why_it_matters: SKZSI carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Blocking Indicator: Current Inventory (System) take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Blocking Indicator: Current Inventory (System) to one of the domain XFELD values.'
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Blocking Indicator: Current Inventory (System) (SKZSI) fails the check: blocking Indicator: Current Inventory (System) is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: EWMS169
+    field: /SCWM/AQUA.READ_QUANTS
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Read Quants for Stock Removal is not a value of domain XFELD
+    why_it_matters: READ_QUANTS carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Read Quants for Stock Removal take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Read Quants for Stock Removal to one of the domain XFELD values.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Read Quants for Stock Removal (READ_QUANTS) fails the check: read Quants for Stock Removal is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: EWMS170
+    field: /SCWM/AQUA.BRESTR
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Batch in Restricted-Use Stock is not a value of domain XFELD
+    why_it_matters: BRESTR carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Batch in Restricted-Use Stock take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Batch in Restricted-Use Stock to one of the domain XFELD values.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Batch in Restricted-Use Stock (BRESTR) fails the check: batch in Restricted-Use Stock is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: EWMS171
+    field: /SCWM/AQUA.LOGPOS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Logical Position of Handling Unit contains lower-case letters or control characters
+    why_it_matters: LOGPOS is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Logical Position of Handling Unit miss this record.
+    fix_map:
+      __other__: Correct Logical Position of Handling Unit to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Logical Position of Handling Unit (LOGPOS) fails the check: logical Position of Handling Unit contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: EWMS172
+    field: /SCWM/AQUA.ZEUGN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Certificate Number contains lower-case letters or control characters
+    why_it_matters: ZEUGN is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Certificate Number miss this record.
+    fix_map:
+      __other__: Correct Certificate Number to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Certificate Number (ZEUGN) fails the check: certificate Number contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS173
+    field: /SCWM/AQUA.STK_SEG_LONG
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Stock Segment contains lower-case letters or control characters
+    why_it_matters: STK_SEG_LONG is a CHAR 40 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Stock Segment miss this record.
+    fix_map:
+      __other__: Correct Stock Segment to upper case without control characters.
+    record_fix_template: '/SCWM/AQUA {/SCWM/AQUA.GUID_PARENT} / {/SCWM/AQUA.GUID_STOCK}: Stock Segment (STK_SEG_LONG) fails the check: stock Segment contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,40}$
+  - id: EWMS174
+    field: /SCWM/HUHDR.HUIDENT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Handling Unit Identification contains lower-case letters or control characters
+    why_it_matters: HUIDENT is a CHAR 20 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Handling Unit Identification miss this record.
+    fix_map:
+      __other__: Correct Handling Unit Identification to upper case without control characters.
+    record_fix_template: '/SCWM/HUHDR {/SCWM/HUHDR.GUID_HU}: Handling Unit Identification (HUIDENT) fails the check: handling Unit Identification contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,20}$
+  - id: EWMS175
+    field: /SCWM/HUHDR.TOP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: Highest-Level Handling Unit contains lower-case letters or control characters'
+    why_it_matters: TOP is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: 'Lookups and selections on Indicator: Highest-Level Handling Unit miss this record.'
+    fix_map:
+      __other__: 'Correct Indicator: Highest-Level Handling Unit to upper case without control characters.'
+    record_fix_template: '/SCWM/HUHDR {/SCWM/HUHDR.GUID_HU}: Indicator: Highest-Level Handling Unit (TOP) fails the check: indicator: Highest-Level Handling Unit contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: EWMS176
+    field: /SCWM/LAGP.LGBER
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Storage Section contains lower-case letters or control characters
+    why_it_matters: LGBER is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Storage Section miss this record.
+    fix_map:
+      __other__: Correct Storage Section to upper case without control characters.
+    record_fix_template: '/SCWM/LAGP {/SCWM/LAGP.LGNUM} / {/SCWM/LAGP.LGPLA}: Storage Section (LGBER) fails the check: storage Section contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: EWMS177
+    field: /SCWM/LAGP.LPTYP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Storage Bin Type contains lower-case letters or control characters
+    why_it_matters: LPTYP is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Storage Bin Type miss this record.
+    fix_map:
+      __other__: Correct Storage Bin Type to upper case without control characters.
+    record_fix_template: '/SCWM/LAGP {/SCWM/LAGP.LGNUM} / {/SCWM/LAGP.LGPLA}: Storage Bin Type (LPTYP) fails the check: storage Bin Type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: EWMS178
+    field: /SCWM/LAGP.SKZUE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: 'Blocking Indicator: Putaway (User) contains lower-case letters or control characters'
+    why_it_matters: SKZUE is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: 'Lookups and selections on Blocking Indicator: Putaway (User) miss this record.'
+    fix_map:
+      __other__: 'Correct Blocking Indicator: Putaway (User) to upper case without control characters.'
+    record_fix_template: '/SCWM/LAGP {/SCWM/LAGP.LGNUM} / {/SCWM/LAGP.LGPLA}: Blocking Indicator: Putaway (User) (SKZUE) fails the check: blocking Indicator: Putaway (User) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: EWMS179
+    field: /SCWM/LAGP.SKZSI
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: 'Blocking Indicator: Current Inventory Active contains lower-case letters or control characters'
+    why_it_matters: SKZSI is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: 'Lookups and selections on Blocking Indicator: Current Inventory Active miss this record.'
+    fix_map:
+      __other__: 'Correct Blocking Indicator: Current Inventory Active to upper case without control characters.'
+    record_fix_template: '/SCWM/LAGP {/SCWM/LAGP.LGNUM} / {/SCWM/LAGP.LGPLA}: Blocking Indicator: Current Inventory Active (SKZSI) fails the check: blocking Indicator: Current Inventory Active contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: EWMS180
+    field: /SCWM/LAGP.UNIT_W
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Weight Unit does not exist in T006
+    why_it_matters: UNIT_W must be a key of configuration table T006 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Weight Unit fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Weight Unit with a value configured in T006, or configure the value.
+    record_fix_template: '/SCWM/LAGP {/SCWM/LAGP.LGNUM} / {/SCWM/LAGP.LGPLA}: Weight Unit (UNIT_W) fails the check: weight Unit does not exist in T006.'
+    reference_values: []
+    reference_table: T006
+    reference_field: MSEHI
+  - id: EWMS181
+    field: LAGP.PLAUF
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Section of a storage bin contains lower-case letters or control characters
+    why_it_matters: PLAUF is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Section of a storage bin miss this record.
+    fix_map:
+      __other__: Correct Section of a storage bin to upper case without control characters.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Section of a storage bin (PLAUF) fails the check: section of a storage bin contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: EWMS182
+    field: LAGP.SKZSA
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Blocking Indicator: Current Stock Removal (System) is not a value of domain XFELD'
+    why_it_matters: SKZSA carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Blocking Indicator: Current Stock Removal (System) take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Blocking Indicator: Current Stock Removal (System) to one of the domain XFELD values.'
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Blocking Indicator: Current Stock Removal (System) (SKZSA) fails the check: blocking Indicator: Current Stock Removal (System) is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: EWMS183
+    field: LAGP.SKZSE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Blocking indicator: current stock placement (system) is not a value of domain XFELD'
+    why_it_matters: SKZSE carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Blocking indicator: current stock placement (system) take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Blocking indicator: current stock placement (system) to one of the domain XFELD values.'
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Blocking indicator: current stock placement (system) (SKZSE) fails the check: blocking indicator: current stock placement (system) is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: EWMS184
+    field: LAGP.SKZSI
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Blocking indicator: current inventory (system) is not a value of domain XFELD'
+    why_it_matters: SKZSI carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Blocking indicator: current inventory (system) take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Blocking indicator: current inventory (system) to one of the domain XFELD values.'
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Blocking indicator: current inventory (system) (SKZSI) fails the check: blocking indicator: current inventory (system) is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: EWMS185
+    field: LAGP.KZDYN
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: dynamic storage bin is not a value of domain XFELD'
+    why_it_matters: KZDYN carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: dynamic storage bin take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: dynamic storage bin to one of the domain XFELD values.'
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Indicator: dynamic storage bin (KZDYN) fails the check: indicator: dynamic storage bin is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: EWMS186
+    field: LAGP.BDATU
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of last movement is not a valid calendar date
+    why_it_matters: BDATU is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of last movement fail or skip the record.
+    fix_map:
+      __other__: Correct Date of last movement to a valid date.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Date of last movement (BDATU) fails the check: date of last movement is not a valid calendar date.'
+    format: date
+  - id: EWMS187
+    field: LAGP.BZEIT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time of last movement is not a valid time
+    why_it_matters: BZEIT is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time of last movement fail for this record.
+    fix_map:
+      __other__: Correct Time of last movement to a valid time.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Time of last movement (BZEIT) fails the check: time of last movement is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: EWMS188
+    field: LAGP.BTANR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Transfer order number of last stock transfer is not numeric
+    why_it_matters: 'BTANR is NUMC 10: digits only, at most 10.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Transfer order number of last stock transfer fail for this record.
+    fix_map:
+      __other__: Correct Transfer order number of last stock transfer to digits only.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Transfer order number of last stock transfer (BTANR) fails the check: transfer order number of last stock transfer is not numeric.'
+    pattern: ^\d{1,10}$
+  - id: EWMS189
+    field: LAGP.BTAPS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Item in transfer order of last stock transfer is not numeric
+    why_it_matters: 'BTAPS is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Item in transfer order of last stock transfer fail for this record.
+    fix_map:
+      __other__: Correct Item in transfer order of last stock transfer to digits only.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Item in transfer order of last stock transfer (BTAPS) fails the check: item in transfer order of last stock transfer is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: EWMS190
+    field: LAGP.RDATU
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of last bin clearing is not a valid calendar date
+    why_it_matters: RDATU is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of last bin clearing fail or skip the record.
+    fix_map:
+      __other__: Correct Date of last bin clearing to a valid date.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Date of last bin clearing (RDATU) fails the check: date of last bin clearing is not a valid calendar date.'
+    format: date
+  - id: EWMS191
+    field: LAGP.RZEIT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time of last clearing is not a valid time
+    why_it_matters: RZEIT is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time of last clearing fail for this record.
+    fix_map:
+      __other__: Correct Time of last clearing to a valid time.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Time of last clearing (RZEIT) fails the check: time of last clearing is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: EWMS192
+    field: LAGP.IDATU
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of last inventory for this storage bin is not a valid calendar date
+    why_it_matters: IDATU is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of last inventory for this storage bin fail or skip the record.
+    fix_map:
+      __other__: Correct Date of last inventory for this storage bin to a valid date.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Date of last inventory for this storage bin (IDATU) fails the check: date of last inventory for this storage bin is not a valid calendar date.'
+    format: date
+  - id: EWMS193
+    field: LAGP.IVNUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Number of system inventory record contains lower-case letters or control characters
+    why_it_matters: IVNUM is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Number of system inventory record miss this record.
+    fix_map:
+      __other__: Correct Number of system inventory record to upper case without control characters.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Number of system inventory record (IVNUM) fails the check: number of system inventory record contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS194
+    field: LAGP.IVPOS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Item number in inventory document is not numeric
+    why_it_matters: 'IVPOS is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Item number in inventory document fail for this record.
+    fix_map:
+      __other__: Correct Item number in inventory document to digits only.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Item number in inventory document (IVPOS) fails the check: item number in inventory document is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: EWMS195
+    field: LAGP.IVIVO
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Inventory in preparation is not a value of domain XFELD
+    why_it_matters: IVIVO carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Inventory in preparation take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Inventory in preparation to one of the domain XFELD values.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Inventory in preparation (IVIVO) fails the check: inventory in preparation is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: EWMS196
+    field: LAGP.SORLP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Sort field for storage bin (cross-line storage) contains lower-case letters or control characters
+    why_it_matters: SORLP is a CHAR 6 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Sort field for storage bin (cross-line storage) miss this record.
+    fix_map:
+      __other__: Correct Sort field for storage bin (cross-line storage) to upper case without control characters.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Sort field for storage bin (cross-line storage) (SORLP) fails the check: sort field for storage bin (cross-line storage) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,6}$
+  - id: EWMS197
+    field: LAGP.BRAND
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Fire-containment section contains lower-case letters or control characters
+    why_it_matters: BRAND is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Fire-containment section miss this record.
+    fix_map:
+      __other__: Correct Fire-containment section to upper case without control characters.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Fire-containment section (BRAND) fails the check: fire-containment section contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: EWMS198
+    field: LAGP.UNAME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Last changed by is not a valid SAP user name
+    why_it_matters: 'UNAME holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct Last changed by to a valid user ID.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Last changed by (UNAME) fails the check: last changed by is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: EWMS199
+    field: LAGP.LAEDT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of last change is not a valid calendar date
+    why_it_matters: LAEDT is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of last change fail or skip the record.
+    fix_map:
+      __other__: Correct Date of last change to a valid date.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Date of last change (LAEDT) fails the check: date of last change is not a valid calendar date.'
+    format: date
+  - id: EWMS200
+    field: LAGP.LKAPV
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Total capacity of storage bin exceeds the field's 8-digit capacity
+    why_it_matters: 'LKAPV is DEC 11,3: at most 8 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Total capacity of storage bin overflows.
+    fix_map:
+      __other__: Correct Total capacity of storage bin to a value that fits the field.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Total capacity of storage bin (LKAPV) fails the check: total capacity of storage bin exceeds the field''s 8-digit capacity.'
+    fail_when: '`LAGP.LKAPV`.abs() >= 1e8'
+    require_populated: true
+  - id: EWMS201
+    field: LAGP.RKAPV
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Available capacity in storage bin exceeds the field's 8-digit capacity
+    why_it_matters: 'RKAPV is DEC 11,3: at most 8 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Available capacity in storage bin overflows.
+    fix_map:
+      __other__: Correct Available capacity in storage bin to a value that fits the field.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Available capacity in storage bin (RKAPV) fails the check: available capacity in storage bin exceeds the field''s 8-digit capacity.'
+    fail_when: '`LAGP.RKAPV`.abs() >= 1e8'
+    require_populated: true
+  - id: EWMS202
+    field: LAGP.KOBER
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Picking Area contains lower-case letters or control characters
+    why_it_matters: KOBER is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Picking Area miss this record.
+    fix_map:
+      __other__: Correct Picking Area to upper case without control characters.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Picking Area (KOBER) fails the check: picking Area contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: EWMS203
+    field: LAGP.REIHF
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Sort field for storage bin (TO items, picking) contains lower-case letters or control characters
+    why_it_matters: REIHF is a CHAR 6 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Sort field for storage bin (TO items, picking) miss this record.
+    fix_map:
+      __other__: Correct Sort field for storage bin (TO items, picking) to upper case without control characters.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Sort field for storage bin (TO items, picking) (REIHF) fails the check: sort field for storage bin (TO items, picking) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,6}$
+  - id: EWMS204
+    field: LAGP.VERIF
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Verification Field for Mobile Data Entry contains lower-case letters or control characters
+    why_it_matters: VERIF is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Verification Field for Mobile Data Entry miss this record.
+    fix_map:
+      __other__: Correct Verification Field for Mobile Data Entry to upper case without control characters.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Verification Field for Mobile Data Entry (VERIF) fails the check: verification Field for Mobile Data Entry contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS205
+    field: LAGP.LZONE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Zone contains lower-case letters or control characters
+    why_it_matters: LZONE is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Zone miss this record.
+    fix_map:
+      __other__: Correct Zone to upper case without control characters.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Zone (LZONE) fails the check: zone contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS206
+    field: LAGP.XCORD
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: X Coordinate exceeds the field's 7-digit capacity
+    why_it_matters: 'XCORD is QUAN 10,3: at most 7 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with X Coordinate overflows.
+    fix_map:
+      __other__: Correct X Coordinate to a value that fits the field.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: X Coordinate (XCORD) fails the check: x Coordinate exceeds the field''s 7-digit capacity.'
+    fail_when: '`LAGP.XCORD`.abs() >= 1e7'
+    require_populated: true
+  - id: EWMS207
+    field: LAGP.YCORD
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Y Coordinate exceeds the field's 7-digit capacity
+    why_it_matters: 'YCORD is QUAN 10,3: at most 7 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Y Coordinate overflows.
+    fix_map:
+      __other__: Correct Y Coordinate to a value that fits the field.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Y Coordinate (YCORD) fails the check: y Coordinate exceeds the field''s 7-digit capacity.'
+    fail_when: '`LAGP.YCORD`.abs() >= 1e7'
+    require_populated: true
+  - id: EWMS208
+    field: LAGP.ZCORD
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Z Coordinate exceeds the field's 7-digit capacity
+    why_it_matters: 'ZCORD is QUAN 10,3: at most 7 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Z Coordinate overflows.
+    fix_map:
+      __other__: Correct Z Coordinate to a value that fits the field.
+    record_fix_template: 'LAGP {LAGP.LGNUM} / {LAGP.LGTYP} / {LAGP.LGPLA}: Z Coordinate (ZCORD) fails the check: z Coordinate exceeds the field''s 7-digit capacity.'
+    fail_when: '`LAGP.ZCORD`.abs() >= 1e7'
+    require_populated: true
+  - id: EWMS209
+    field: LEIN.LETYP
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Storage Unit Type does not exist in T307
+    why_it_matters: LETYP must be a key of configuration table T307 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Storage Unit Type fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Storage Unit Type with a value configured in T307, or configure the value.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Storage Unit Type (LETYP) fails the check: storage Unit Type does not exist in T307.'
+    reference_values: []
+    reference_table: T307
+    reference_field: LETYP
+  - id: EWMS210
+    field: LEIN.STATU
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Status of Storage Unit is not a value of domain LEIN_STATU
+    why_it_matters: STATU carries a fixed-value domain (LEIN_STATU); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Status of Storage Unit take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Status of Storage Unit to one of the domain LEIN_STATU values.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Status of Storage Unit (STATU) fails the check: status of Storage Unit is not a value of domain LEIN_STATU.'
+    allowed_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    - '6'
+    - A
+    - B
+    - C
+    valid_values_with_labels:
+      '1': For stock transfer
+      '2': cont.stock addn
+      '3': In Stck Rmvl
+      '4': being created
+      '5': in post.change
+      '6': will be deleted
+      A: to be picked  (internal only)
+      B: being created (internal only)
+      C: in posting change (internal)
+  - id: EWMS211
+    field: LEIN.ANZQU
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Number of quants on storage unit exceeds the field's 7-digit capacity
+    why_it_matters: 'ANZQU is DEC 7,0: at most 7 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Number of quants on storage unit overflows.
+    fix_map:
+      __other__: Correct Number of quants on storage unit to a value that fits the field.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Number of quants on storage unit (ANZQU) fails the check: number of quants on storage unit exceeds the field''s 7-digit capacity.'
+    fail_when: '`LEIN.ANZQU`.abs() >= 1e7'
+    require_populated: true
+  - id: EWMS212
+    field: LEIN.BDATU
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of last movement is not a valid calendar date
+    why_it_matters: BDATU is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of last movement fail or skip the record.
+    fix_map:
+      __other__: Correct Date of last movement to a valid date.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Date of last movement (BDATU) fails the check: date of last movement is not a valid calendar date.'
+    format: date
+  - id: EWMS213
+    field: LEIN.BZEIT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time of last movement is not a valid time
+    why_it_matters: BZEIT is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time of last movement fail for this record.
+    fix_map:
+      __other__: Correct Time of last movement to a valid time.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Time of last movement (BZEIT) fails the check: time of last movement is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: EWMS214
+    field: LEIN.BTANR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Transfer order number of last stock transfer is not numeric
+    why_it_matters: 'BTANR is NUMC 10: digits only, at most 10.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Transfer order number of last stock transfer fail for this record.
+    fix_map:
+      __other__: Correct Transfer order number of last stock transfer to digits only.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Transfer order number of last stock transfer (BTANR) fails the check: transfer order number of last stock transfer is not numeric.'
+    pattern: ^\d{1,10}$
+  - id: EWMS215
+    field: LEIN.BTAPS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Item in transfer order of last stock transfer is not numeric
+    why_it_matters: 'BTAPS is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Item in transfer order of last stock transfer fail for this record.
+    fix_map:
+      __other__: Correct Item in transfer order of last stock transfer to digits only.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Item in transfer order of last stock transfer (BTAPS) fails the check: item in transfer order of last stock transfer is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: EWMS216
+    field: LEIN.MGEWI
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Weight of materials on storage unit exceeds the field's 8-digit capacity
+    why_it_matters: 'MGEWI is DEC 11,3: at most 8 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Weight of materials on storage unit overflows.
+    fix_map:
+      __other__: Correct Weight of materials on storage unit to a value that fits the field.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Weight of materials on storage unit (MGEWI) fails the check: weight of materials on storage unit exceeds the field''s 8-digit capacity.'
+    fail_when: '`LEIN.MGEWI`.abs() >= 1e8'
+    require_populated: true
+  - id: EWMS217
+    field: LEIN.GEWEI
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Weight Unit does not exist in T006
+    why_it_matters: GEWEI must be a key of configuration table T006 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Weight Unit fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Weight Unit with a value configured in T006, or configure the value.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Weight Unit (GEWEI) fails the check: weight Unit does not exist in T006.'
+    reference_values: []
+    reference_table: T006
+    reference_field: MSEHI
+  - id: EWMS218
+    field: LEIN.PLPOS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Position in storage bin contains lower-case letters or control characters
+    why_it_matters: PLPOS is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Position in storage bin miss this record.
+    fix_map:
+      __other__: Correct Position in storage bin to upper case without control characters.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Position in storage bin (PLPOS) fails the check: position in storage bin contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: EWMS219
+    field: LEIN.AOFTA
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Number of open transfer order items on storage unit exceeds the field's 5-digit capacity
+    why_it_matters: 'AOFTA is DEC 5,0: at most 5 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Number of open transfer order items on storage unit overflows.
+    fix_map:
+      __other__: Correct Number of open transfer order items on storage unit to a value that fits the field.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Number of open transfer order items on storage unit (AOFTA) fails the check: number of open transfer order items on storage unit exceeds the field''s 5-digit capacity.'
+    fail_when: '`LEIN.AOFTA`.abs() >= 1e5'
+    require_populated: true
+  - id: EWMS220
+    field: LEIN.REFNR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Group contains lower-case letters or control characters
+    why_it_matters: REFNR is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Group miss this record.
+    fix_map:
+      __other__: Correct Group to upper case without control characters.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Group (REFNR) fails the check: group contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS221
+    field: LEIN.UVTYP
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Stor.type to which rem.goods are posted after compl.st.rem. does not exist in T301
+    why_it_matters: UVTYP must be a key of configuration table T301 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Stor.type to which rem.goods are posted after compl.st.rem. fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Stor.type to which rem.goods are posted after compl.st.rem. with a value configured in T301, or configure the value.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Stor.type to which rem.goods are posted after compl.st.rem. (UVTYP) fails the check: stor.type to which rem.goods are posted after compl.st.rem. does not exist in T301.'
+    reference_values: []
+    reference_table: T301
+    reference_field: LGTYP
+  - id: EWMS222
+    field: LEIN.UVPLA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Stor.bin to which rem.goods are posted after compl.stck rem. contains lower-case letters or control characters
+    why_it_matters: UVPLA is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Stor.bin to which rem.goods are posted after compl.stck rem. miss this record.
+    fix_map:
+      __other__: Correct Stor.bin to which rem.goods are posted after compl.stck rem. to upper case without control characters.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Stor.bin to which rem.goods are posted after compl.stck rem. (UVPLA) fails the check: stor.bin to which rem.goods are posted after compl.stck rem. contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS223
+    field: LEIN.KKAPV
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Capacity usage of storage unit type exceeds the field's 8-digit capacity
+    why_it_matters: 'KKAPV is DEC 11,3: at most 8 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Capacity usage of storage unit type overflows.
+    fix_map:
+      __other__: Correct Capacity usage of storage unit type to a value that fits the field.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Capacity usage of storage unit type (KKAPV) fails the check: capacity usage of storage unit type exceeds the field''s 8-digit capacity.'
+    fail_when: '`LEIN.KKAPV`.abs() >= 1e8'
+    require_populated: true
+  - id: EWMS224
+    field: LEIN.OKAPV
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Old capacity usage of storage unit exceeds the field's 8-digit capacity
+    why_it_matters: 'OKAPV is DEC 11,3: at most 8 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Old capacity usage of storage unit overflows.
+    fix_map:
+      __other__: Correct Old capacity usage of storage unit to a value that fits the field.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Old capacity usage of storage unit (OKAPV) fails the check: old capacity usage of storage unit exceeds the field''s 8-digit capacity.'
+    fail_when: '`LEIN.OKAPV`.abs() >= 1e8'
+    require_populated: true
+  - id: EWMS225
+    field: LEIN.NPLEI
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Dest.stor.bin changeable during confirmation is not a value of domain LVS_NPLEI
+    why_it_matters: NPLEI carries a fixed-value domain (LVS_NPLEI); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Dest.stor.bin changeable during confirmation take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Dest.stor.bin changeable during confirmation to one of the domain LVS_NPLEI values.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Dest.stor.bin changeable during confirmation (NPLEI) fails the check: dest.stor.bin changeable during confirmation is not a value of domain LVS_NPLEI.'
+    allowed_values:
+    - '1'
+    valid_values_with_labels:
+      '1': Storage bin can be changed during confirmation
+  - id: EWMS226
+    field: LEIN.UVPOS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Position in transfer bin contains lower-case letters or control characters
+    why_it_matters: UVPOS is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Position in transfer bin miss this record.
+    fix_map:
+      __other__: Correct Position in transfer bin to upper case without control characters.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Position in transfer bin (UVPOS) fails the check: position in transfer bin contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: EWMS227
+    field: LEIN.UVQNR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Quant is not numeric
+    why_it_matters: 'UVQNR is NUMC 10: digits only, at most 10.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Quant fail for this record.
+    fix_map:
+      __other__: Correct Quant to digits only.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Quant (UVQNR) fails the check: quant is not numeric.'
+    pattern: ^\d{1,10}$
+  - id: EWMS228
+    field: LEIN.WETYP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Storage type where GR posting takes place contains lower-case letters or control characters
+    why_it_matters: WETYP is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Storage type where GR posting takes place miss this record.
+    fix_map:
+      __other__: Correct Storage type where GR posting takes place to upper case without control characters.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Storage type where GR posting takes place (WETYP) fails the check: storage type where GR posting takes place contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: EWMS229
+    field: LEIN.WEPLA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Storage bin where GR posting takes place contains lower-case letters or control characters
+    why_it_matters: WEPLA is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Storage bin where GR posting takes place miss this record.
+    fix_map:
+      __other__: Correct Storage bin where GR posting takes place to upper case without control characters.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Storage bin where GR posting takes place (WEPLA) fails the check: storage bin where GR posting takes place contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS230
+    field: LEIN.WESTA
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Goods Movement Status for Storage Bin is not a value of domain LEIN_WESTA
+    why_it_matters: WESTA carries a fixed-value domain (LEIN_WESTA); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Goods Movement Status for Storage Bin take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Goods Movement Status for Storage Bin to one of the domain LEIN_WESTA values.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Goods Movement Status for Storage Bin (WESTA) fails the check: goods Movement Status for Storage Bin is not a value of domain LEIN_WESTA.'
+    allowed_values:
+    - '1'
+    valid_values_with_labels:
+      '1': Goods movement posting still not complete
+  - id: EWMS231
+    field: LEIN.WEAQU
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Number of quants with missing GR posting exceeds the field's 7-digit capacity
+    why_it_matters: 'WEAQU is DEC 7,0: at most 7 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Number of quants with missing GR posting overflows.
+    fix_map:
+      __other__: Correct Number of quants with missing GR posting to a value that fits the field.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Number of quants with missing GR posting (WEAQU) fails the check: number of quants with missing GR posting exceeds the field''s 7-digit capacity.'
+    fail_when: '`LEIN.WEAQU`.abs() >= 1e7'
+    require_populated: true
+  - id: EWMS232
+    field: LEIN.VBELN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Delivery contains lower-case letters or control characters
+    why_it_matters: VBELN is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Delivery miss this record.
+    fix_map:
+      __other__: Correct Delivery to upper case without control characters.
+    record_fix_template: 'LEIN {LEIN.LENUM}: Delivery (VBELN) fails the check: delivery contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS233
+    field: LQUA.PLPOS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Position in storage bin contains lower-case letters or control characters
+    why_it_matters: PLPOS is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Position in storage bin miss this record.
+    fix_map:
+      __other__: Correct Position in storage bin to upper case without control characters.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Position in storage bin (PLPOS) fails the check: position in storage bin contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: EWMS234
+    field: LQUA.ZEUGN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Certificate Number contains lower-case letters or control characters
+    why_it_matters: ZEUGN is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Certificate Number miss this record.
+    fix_map:
+      __other__: Correct Certificate Number to upper case without control characters.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Certificate Number (ZEUGN) fails the check: certificate Number contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS235
+    field: LQUA.BDATU
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of last movement is not a valid calendar date
+    why_it_matters: BDATU is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of last movement fail or skip the record.
+    fix_map:
+      __other__: Correct Date of last movement to a valid date.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Date of last movement (BDATU) fails the check: date of last movement is not a valid calendar date.'
+    format: date
+  - id: EWMS236
+    field: LQUA.BZEIT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time of last movement is not a valid time
+    why_it_matters: BZEIT is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time of last movement fail for this record.
+    fix_map:
+      __other__: Correct Time of last movement to a valid time.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Time of last movement (BZEIT) fails the check: time of last movement is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: EWMS237
+    field: LQUA.BTANR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Document Number of Last Stock Change in Quant is not numeric
+    why_it_matters: 'BTANR is NUMC 10: digits only, at most 10.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Document Number of Last Stock Change in Quant fail for this record.
+    fix_map:
+      __other__: Correct Document Number of Last Stock Change in Quant to digits only.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Document Number of Last Stock Change in Quant (BTANR) fails the check: document Number of Last Stock Change in Quant is not numeric.'
+    pattern: ^\d{1,10}$
+  - id: EWMS238
+    field: LQUA.BTAPS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Item in transfer order of last stock transfer is not numeric
+    why_it_matters: 'BTAPS is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Item in transfer order of last stock transfer fail for this record.
+    fix_map:
+      __other__: Correct Item in transfer order of last stock transfer to digits only.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Item in transfer order of last stock transfer (BTAPS) fails the check: item in transfer order of last stock transfer is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: EWMS239
+    field: LQUA.EDATU
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of last placement into stock is not a valid calendar date
+    why_it_matters: EDATU is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of last placement into stock fail or skip the record.
+    fix_map:
+      __other__: Correct Date of last placement into stock to a valid date.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Date of last placement into stock (EDATU) fails the check: date of last placement into stock is not a valid calendar date.'
+    format: date
+  - id: EWMS240
+    field: LQUA.EZEIT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time of last placement into stock is not a valid time
+    why_it_matters: EZEIT is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time of last placement into stock fail for this record.
+    fix_map:
+      __other__: Correct Time of last placement into stock to a valid time.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Time of last placement into stock (EZEIT) fails the check: time of last placement into stock is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: EWMS241
+    field: LQUA.AZEIT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time of last stock removal is not a valid time
+    why_it_matters: AZEIT is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time of last stock removal fail for this record.
+    fix_map:
+      __other__: Correct Time of last stock removal to a valid time.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Time of last stock removal (AZEIT) fails the check: time of last stock removal is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: EWMS242
+    field: LQUA.ZDATU
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of last addition to existing stock is not a valid calendar date
+    why_it_matters: ZDATU is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of last addition to existing stock fail or skip the record.
+    fix_map:
+      __other__: Correct Date of last addition to existing stock to a valid date.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Date of last addition to existing stock (ZDATU) fails the check: date of last addition to existing stock is not a valid calendar date.'
+    format: date
+  - id: EWMS243
+    field: LQUA.WENUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Goods Receipt Number contains lower-case letters or control characters
+    why_it_matters: WENUM is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Goods Receipt Number miss this record.
+    fix_map:
+      __other__: Correct Goods Receipt Number to upper case without control characters.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Goods Receipt Number (WENUM) fails the check: goods Receipt Number contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS244
+    field: LQUA.WEPOS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Goods receipt item is not numeric
+    why_it_matters: 'WEPOS is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Goods receipt item fail for this record.
+    fix_map:
+      __other__: Correct Goods receipt item to digits only.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Goods receipt item (WEPOS) fails the check: goods receipt item is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: EWMS245
+    field: LQUA.TBNUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Transfer Requirement Number is not numeric
+    why_it_matters: 'TBNUM is NUMC 10: digits only, at most 10.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Transfer Requirement Number fail for this record.
+    fix_map:
+      __other__: Correct Transfer Requirement Number to digits only.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Transfer Requirement Number (TBNUM) fails the check: transfer Requirement Number is not numeric.'
+    pattern: ^\d{1,10}$
+  - id: EWMS246
+    field: LQUA.IVNUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Number of system inventory record contains lower-case letters or control characters
+    why_it_matters: IVNUM is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Number of system inventory record miss this record.
+    fix_map:
+      __other__: Correct Number of system inventory record to upper case without control characters.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Number of system inventory record (IVNUM) fails the check: number of system inventory record contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS247
+    field: LQUA.IVPOS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Item number in inventory document is not numeric
+    why_it_matters: 'IVPOS is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Item number in inventory document fail for this record.
+    fix_map:
+      __other__: Correct Item number in inventory document to digits only.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Item number in inventory document (IVPOS) fails the check: item number in inventory document is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: EWMS248
+    field: LQUA.BETYP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Requirement Type contains lower-case letters or control characters
+    why_it_matters: BETYP is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Requirement Type miss this record.
+    fix_map:
+      __other__: Correct Requirement Type to upper case without control characters.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Requirement Type (BETYP) fails the check: requirement Type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: EWMS249
+    field: LQUA.BENUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Requirement Number contains lower-case letters or control characters
+    why_it_matters: BENUM is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Requirement Number miss this record.
+    fix_map:
+      __other__: Correct Requirement Number to upper case without control characters.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Requirement Number (BENUM) fails the check: requirement Number contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS250
+    field: LQUA.QPLOS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Inspection Lot Number is not numeric
+    why_it_matters: 'QPLOS is NUMC 12: digits only, at most 12.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Inspection Lot Number fail for this record.
+    fix_map:
+      __other__: Correct Inspection Lot Number to digits only.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Inspection Lot Number (QPLOS) fails the check: inspection Lot Number is not numeric.'
+    pattern: ^\d{1,12}$
+  - id: EWMS251
+    field: LQUA.QKAPV
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Capacity usage of quant exceeds the field's 8-digit capacity
+    why_it_matters: 'QKAPV is DEC 11,3: at most 8 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Capacity usage of quant overflows.
+    fix_map:
+      __other__: Correct Capacity usage of quant to a value that fits the field.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Capacity usage of quant (QKAPV) fails the check: capacity usage of quant exceeds the field''s 8-digit capacity.'
+    fail_when: '`LQUA.QKAPV`.abs() >= 1e8'
+    require_populated: true
+  - id: EWMS252
+    field: LQUA.KOBER
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Picking Area contains lower-case letters or control characters
+    why_it_matters: KOBER is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Picking Area miss this record.
+    fix_map:
+      __other__: Correct Picking Area to upper case without control characters.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Picking Area (KOBER) fails the check: picking Area contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: EWMS253
+    field: LQUA.VIRGO
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Quant does not contain GR data is not a value of domain XFELD
+    why_it_matters: VIRGO carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Quant does not contain GR data take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Quant does not contain GR data to one of the domain XFELD values.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Quant does not contain GR data (VIRGO) fails the check: quant does not contain GR data is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: EWMS254
+    field: LQUA.TRAME
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Open Transfer Quantity exceeds the field's 10-digit capacity
+    why_it_matters: 'TRAME is QUAN 13,3: at most 10 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Open Transfer Quantity overflows.
+    fix_map:
+      __other__: Correct Open Transfer Quantity to a value that fits the field.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Open Transfer Quantity (TRAME) fails the check: open Transfer Quantity exceeds the field''s 10-digit capacity.'
+    fail_when: '`LQUA.TRAME`.abs() >= 1e10'
+    require_populated: true
+  - id: EWMS255
+    field: LQUA.KZHUQ
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: Quant is on a handling unit is not a value of domain XFELD'
+    why_it_matters: KZHUQ carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: Quant is on a handling unit take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: Quant is on a handling unit to one of the domain XFELD values.'
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Indicator: Quant is on a handling unit (KZHUQ) fails the check: indicator: Quant is on a handling unit is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: EWMS256
+    field: LQUA.VBELN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Delivery contains lower-case letters or control characters
+    why_it_matters: VBELN is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Delivery miss this record.
+    fix_map:
+      __other__: Correct Delivery to upper case without control characters.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Delivery (VBELN) fails the check: delivery contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: EWMS257
+    field: LQUA.POSNR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Delivery Item is not numeric
+    why_it_matters: 'POSNR is NUMC 6: digits only, at most 6.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Delivery Item fail for this record.
+    fix_map:
+      __other__: Correct Delivery Item to digits only.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Delivery Item (POSNR) fails the check: delivery Item is not numeric.'
+    pattern: ^\d{1,6}$
+  - id: EWMS258
+    field: LQUA.IDATU
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of last inventory of quant is not a valid calendar date
+    why_it_matters: IDATU is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of last inventory of quant fail or skip the record.
+    fix_map:
+      __other__: Correct Date of last inventory of quant to a valid date.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Date of last inventory of quant (IDATU) fails the check: date of last inventory of quant is not a valid calendar date.'
+    format: date
+  - id: EWMS259
+    field: LQUA.MSR_INSP_GUID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Inspection GUID is not hexadecimal
+    why_it_matters: 'MSR_INSP_GUID is RAW 16: up to 32 hexadecimal characters.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Identifiers in Inspection GUID cannot be resolved for this record.
+    fix_map:
+      __other__: Correct Inspection GUID to a valid hexadecimal identifier.
+    record_fix_template: 'LQUA {LQUA.LGNUM} / {LQUA.LQNUM}: Inspection GUID (MSR_INSP_GUID) fails the check: inspection GUID is not hexadecimal.'
+    pattern: ^[0-9A-Fa-f]{1,32}$

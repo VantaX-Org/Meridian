@@ -18,7 +18,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useLandscape, useReceipt } from "@/lib/v2/queries";
 import { systemForModule } from "@/lib/v2/score";
 import { useWorkGroups } from "@/lib/v2/work-queries";
-import { Button, Card, ChartFrame, Chip, Confirm, EmptyState, ErrorState, FieldChip, PageHeader, ScoreRuler, Skeleton, Stepper, useAletheia, useAletheiaScope, useToast, ExportMenu, ImportDialog, WeeklyChart, type Week } from "@/ui/kit";
+import { Button, Card, ChartFrame, Chip, Confirm, EmptyState, ErrorState, FieldChip, PageHeader, ScoreRuler, Skeleton, Stepper, useAletheiaScope, useToast, ExportMenu, ImportDialog, WeeklyChart, type Week } from "@/ui/kit";
 import { compactCount, score } from "../object/format";
 import { day, fieldText, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -30,7 +30,6 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   useInterfaceLang();
   const fx = useFixture();
   const crumbs = useCrumbs();
-  const chat = useAletheia();
   const run = useDo();
   const toast = useToast();
   const [approving, setApproving] = useState(false);
@@ -140,7 +139,6 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
           {chk || !head ? <Button variant="primary" disabled={!head} onClick={() => setImporting(true)}>{t("Upload cleaned file")}</Button>
             : dlMenu(t("Download workbook"))}
           <Button href={withFixture("/approvals", fx)}>{t("Approvals")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
         stepper={<Stepper label={t("Clean cycle steps")} current={step} steps={[
           { id: "pull", label: t("Pull") }, { id: "excel", label: t("Clean in Excel") },

@@ -24,9 +24,9 @@ function Radius({ runId, checkId }: { runId: string; checkId: string }) {
   return (
     <div className="mx-col">
       <div className="mx-split">
-        <StatTile label={t("Failing records")} value={whole(b.failing_records)} />
-        <StatTile label={t("Documents reached")} value={whole(counted.reduce((n, x) => n + x.documents, 0))} />
-        <StatTile label={t("Process steps touched")} value={whole(b.steps_touched.length)} />
+        <StatTile label={t("Failing records")} value={whole(b.failing_records)} note={t("Records that break this rule")} />
+        <StatTile label={t("Documents reached")} value={whole(counted.reduce((n, x) => n + x.documents, 0))} note={t("Documents that use the failing records")} />
+        <StatTile label={t("Process steps touched")} value={whole(b.steps_touched.length)} note={t("Process steps that use the failing records")} />
       </div>
       {b.keys_truncated ? <p className="mx-muted">{t("Only the first failing records are traced.")}</p> : null}
       <BarList label={t("Documents by table")} items={counted.map((x) => ({ id: x.table, label: `${x.table} ${x.label}`, value: x.documents, display: whole(x.documents) }))} />

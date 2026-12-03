@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export interface ActionMenuItem { id: string; label: string; onClick: () => void; disabled?: boolean }
+export interface ActionMenuItem { id: string; label: string; onClick: () => void; disabled?: boolean; danger?: boolean }
 
 /** A secondary button that opens a short list of actions. Escape and an outside click close it. */
 export function ActionMenu({ label, items }: { label: string; items: ActionMenuItem[] }) {
@@ -20,7 +20,7 @@ export function ActionMenu({ label, items }: { label: string; items: ActionMenuI
     <div className="mx-actionmenu" ref={ref}>
       <button type="button" className="mx-btn" data-variant="secondary" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{label}</button>
       <div className="mx-menu" role="menu" aria-label={label} hidden={!open}>
-          {items.map((m) => <button key={m.id} type="button" role="menuitem" className="mx-menuitem" disabled={m.disabled} onClick={() => { setOpen(false); m.onClick(); }}>{m.label}</button>)}
+          {items.map((m) => <button key={m.id} type="button" role="menuitem" className="mx-menuitem" data-danger={m.danger || undefined} disabled={m.disabled} onClick={() => { setOpen(false); m.onClick(); }}>{m.label}</button>)}
       </div>
     </div>
   );

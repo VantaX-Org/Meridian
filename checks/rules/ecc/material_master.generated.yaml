@@ -40,486 +40,6 @@ rules:
     __other__: AUSP.ATAW1 '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
       entry.
   record_fix_template: AUSP.ATAW1 points at a check table T006.MSEHI entry that does not exist.
-- id: DXVa60e6c06
-  enabled: false
-  field: AUSP.ATPRZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Tolerance Shown as a Percentage must be a value of domain ATXFE (e.g. *, X)'
-  why_it_matters: 'Domain ATXFE fixes the permitted values of ATPRZ (Indicator: Tolerance Shown as a Percentage) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ATPRZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'AUSP.ATPRZ ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'AUSP.ATPRZ is {actual_value}; expected one of: *, X.'
-- id: DXVffd3cbcd
-  enabled: false
-  field: AUSP.ATAUT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Classification: Author must be a value of domain ATAUT (e.g. 1, 2, 3, 4, 5, 6, 7, 8, X)'
-  why_it_matters: 'Domain ATAUT fixes the permitted values of ATAUT (Classification: Author) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs that consume
-    the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ATAUT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - X
-  fix_map:
-    __other__: 'AUSP.ATAUT ''{invalid_value}'' is not in domain ATAUT. Set it to one of: 1, 2, 3, 4, 5, 6, 7, 8, X.'
-  record_fix_template: 'AUSP.ATAUT is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7, 8, X.'
-- id: DXV6e383340
-  enabled: false
-  field: AUSP.ATVGLART
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Comparison Type for Char. Value: " " .. "7": Incl./Excl. must be a value of domain ATVGLART (e.g. 1, 2, 3, 4,
-    5, 6, 7)'
-  why_it_matters: 'Domain ATVGLART fixes the permitted values of ATVGLART (Comparison Type for Char. Value: " " .. "7": Incl./Excl.)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ATVGLART will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  fix_map:
-    __other__: 'AUSP.ATVGLART ''{invalid_value}'' is not in domain ATVGLART. Set it to one of: 1, 2, 3, 4, 5, 6, 7.'
-  record_fix_template: 'AUSP.ATVGLART is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7.'
-- id: DXV103f82a8
-  enabled: false
-  field: AUSP.TYPE_BP_GUID
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Business partner category must be a value of domain BU_TYPE (e.g. 1, 2, 3)
-  why_it_matters: Domain BU_TYPE fixes the permitted values of TYPE_BP_GUID (Business partner category) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TYPE_BP_GUID will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'AUSP.TYPE_BP_GUID ''{invalid_value}'' is not in domain BU_TYPE. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'AUSP.TYPE_BP_GUID is {actual_value}; expected one of: 1, 2, 3.'
-- id: DXVe5d54f80
-  enabled: false
-  field: CABN.ATEND
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Aggregating characteristic must be a value of domain ATXFE (e.g. *, X)
-  why_it_matters: Domain ATXFE fixes the permitted values of ATEND (Aggregating characteristic) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATEND will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATEND ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATEND is {actual_value}; expected one of: *, X.'
-- id: DXV89598f52
-  enabled: false
-  field: CABN.ATERF
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Entry Required must be a value of domain ATXFE (e.g. *, X)
-  why_it_matters: Domain ATXFE fixes the permitted values of ATERF (Entry Required) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATERF will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATERF ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATERF is {actual_value}; expected one of: *, X.'
-- id: DXV381e78ba
-  enabled: false
-  field: CABN.ATGLO
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Whether You Can Make an Entry for Ref. Chars must be a value of domain ATXFE (e.g. *, X)'
-  why_it_matters: 'Domain ATXFE fixes the permitted values of ATGLO (Indicator: Whether You Can Make an Entry for Ref. Chars)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ATGLO will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATGLO ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATGLO is {actual_value}; expected one of: *, X.'
-- id: DXV52a27f0f
-  enabled: false
-  field: CABN.ATINT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Interval Values Allowed must be a value of domain ATXFE (e.g. *, X)
-  why_it_matters: Domain ATXFE fixes the permitted values of ATINT (Interval Values Allowed) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATINT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATINT ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATINT is {actual_value}; expected one of: *, X.'
-- id: DXV1b668896
-  enabled: false
-  field: CABN.ATUNS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Entry Required in Configuration must be a value of domain ATXFE (e.g. *, X)
-  why_it_matters: Domain ATXFE fixes the permitted values of ATUNS (Entry Required in Configuration) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATUNS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATUNS ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATUNS is {actual_value}; expected one of: *, X.'
-- id: DXVdc737df0
-  enabled: false
-  field: CABN.ATSON
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Additional Values must be a value of domain ATXFE (e.g. *, X)'
-  why_it_matters: 'Domain ATXFE fixes the permitted values of ATSON (Indicator: Additional Values) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs that consume
-    the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ATSON will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATSON ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATSON is {actual_value}; expected one of: *, X.'
-- id: DXV66775789
-  enabled: false
-  field: CABN.ATWRD
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Display Allowed Values Defined in Characteristic must be a value of domain ATXFE (e.g. *, X)
-  why_it_matters: Domain ATXFE fixes the permitted values of ATWRD (Display Allowed Values Defined in Characteristic) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATWRD will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATWRD ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATWRD is {actual_value}; expected one of: *, X.'
-- id: DXV419a555a
-  enabled: false
-  field: CABN.ATFOD
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Unformatted Entry Control must be a value of domain ATXFE (e.g. *, X)
-  why_it_matters: Domain ATXFE fixes the permitted values of ATFOD (Unformatted Entry Control) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATFOD will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATFOD ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATFOD is {actual_value}; expected one of: *, X.'
-- id: DXVc704b9a6
-  enabled: false
-  field: CABN.ATHIE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Explode value hierarchy must be a value of domain ATXFE (e.g. *, X)
-  why_it_matters: Domain ATXFE fixes the permitted values of ATHIE (Explode value hierarchy) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATHIE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATHIE ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATHIE is {actual_value}; expected one of: *, X.'
-- id: DXV9c058206
-  enabled: false
-  field: CABN.ATDEX
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Exponent Display Format must be a value of domain ATDEX (e.g. 0, 1, 2, 3)
-  why_it_matters: Domain ATDEX fixes the permitted values of ATDEX (Exponent Display Format) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATDEX will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'CABN.ATDEX ''{invalid_value}'' is not in domain ATDEX. Set it to one of: 0, 1, 2, 3.'
-  record_fix_template: 'CABN.ATDEX is {actual_value}; expected one of: 0, 1, 2, 3.'
-- id: DXVb12da4d3
-  enabled: false
-  field: CABN.ATVSC
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Display Template When Assigning Values must be a value of domain ATXFE (e.g. *, X)'
-  why_it_matters: 'Domain ATXFE fixes the permitted values of ATVSC (Indicator: Display Template When Assigning Values) in
-    the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ATVSC will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATVSC ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATVSC is {actual_value}; expected one of: *, X.'
-- id: DXV2e4e6590
-  enabled: false
-  field: CABN.ATYAC
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Align Characteristic Values to the Right must be a value of domain ATXFE (e.g. *, X)'
-  why_it_matters: 'Domain ATXFE fixes the permitted values of ATYAC (Indicator: Align Characteristic Values to the Right)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ATYAC will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATYAC ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATYAC is {actual_value}; expected one of: *, X.'
-- id: DXR0302b8cd
-  enabled: false
-  field: CABN.ATMST
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Status of a characteristic must exist in the check table TCMS.ATMST
-  why_it_matters: ATMST (Status of a characteristic) is defined in the SAP Data Dictionary with check table TCMS.ATMST on
-    domain ATMST. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ATMST resolve it through check table TCMS.ATMST; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CABN.ATMST '{invalid_value}' is not defined in the check table TCMS.ATMST. Correct it there or add the missing
-      entry.
-  record_fix_template: CABN.ATMST points at a check table TCMS.ATMST entry that does not exist.
-- id: DXV0432def9
-  enabled: false
-  field: CABN.ATWSO
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Display of Allowed Values must be a value of domain ATSOR (e.g. A, D)
-  why_it_matters: Domain ATSOR fixes the permitted values of ATWSO (Display of Allowed Values) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATWSO will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - D
-  fix_map:
-    __other__: 'CABN.ATWSO ''{invalid_value}'' is not in domain ATSOR. Set it to one of: A, D.'
-  record_fix_template: 'CABN.ATWSO is {actual_value}; expected one of: A, D.'
-- id: DXV6aa6ea6c
-  enabled: false
-  field: CABN.ATBSO
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Display of values assigned to a characteristic must be a value of domain ATSOR (e.g. A, D)
-  why_it_matters: Domain ATSOR fixes the permitted values of ATBSO (Display of values assigned to a characteristic) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATBSO will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - D
-  fix_map:
-    __other__: 'CABN.ATBSO ''{invalid_value}'' is not in domain ATSOR. Set it to one of: A, D.'
-  record_fix_template: 'CABN.ATBSO is {actual_value}; expected one of: A, D.'
-- id: DXR161c82c1
-  enabled: false
-  field: CABN.AENNR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Change Number must exist in the check table AENR.AENNR
-  why_it_matters: AENNR (Change Number) is defined in the SAP Data Dictionary with check table AENR.AENNR on domain AENNR.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AENNR resolve it through check table AENR.AENNR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CABN.AENNR '{invalid_value}' is not defined in the check table AENR.AENNR. Correct it there or add the missing
-      entry.
-  record_fix_template: CABN.AENNR points at a check table AENR.AENNR entry that does not exist.
-- id: DXV84ca0fb7
-  enabled: false
-  field: CABN.ATINP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: No Entry Can be Made for Characteristic must be a value of domain ATXFE (e.g. *, X)
-  why_it_matters: Domain ATXFE fixes the permitted values of ATINP (No Entry Can be Made for Characteristic) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATINP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATINP ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATINP is {actual_value}; expected one of: *, X.'
-- id: DXV26bc8a78
-  enabled: false
-  field: CABN.ATVIE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Characteristic Not to be Displayed must be a value of domain ATXFE (e.g. *, X)
-  why_it_matters: Domain ATXFE fixes the permitted values of ATVIE (Characteristic Not to be Displayed) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATVIE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATVIE ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATVIE is {actual_value}; expected one of: *, X.'
-- id: DXV652ebf6c
-  enabled: false
-  field: CABN.ATHKA
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: display node in a value hierarchy must be a value of domain ATXFE (e.g. *, X)'
-  why_it_matters: 'Domain ATXFE fixes the permitted values of ATHKA (Indicator: display node in a value hierarchy) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the
-    programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ATHKA will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATHKA ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATHKA is {actual_value}; expected one of: *, X.'
-- id: DXVe01b73cc
-  enabled: false
-  field: CABN.ATHKO
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: nodes are selectable must be a value of domain ATXFE (e.g. *, X)'
-  why_it_matters: 'Domain ATXFE fixes the permitted values of ATHKO (Indicator: nodes are selectable) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs that consume
-    the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: ATHKO will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATHKO ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATHKO is {actual_value}; expected one of: *, X.'
-- id: DXR8dbe9419
-  enabled: false
-  field: CABN.CLINT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Internal Class Number must exist in the check table KLAH.CLINT
-  why_it_matters: CLINT (Internal Class Number) is defined in the SAP Data Dictionary with check table KLAH.CLINT on domain
-    CLINT. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CLINT resolve it through check table KLAH.CLINT; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CABN.CLINT '{invalid_value}' is not defined in the check table KLAH.CLINT. Correct it there or add the missing
-      entry.
-  record_fix_template: CABN.CLINT points at a check table KLAH.CLINT entry that does not exist.
-- id: DXVb36158ee
-  enabled: false
-  field: CABN.ATTOL
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Indicator for Allowed Tolerances must be a value of domain ATXFE (e.g. *, X)
-  why_it_matters: Domain ATXFE fixes the permitted values of ATTOL (Indicator for Allowed Tolerances) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATTOL will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '*'
-  - X
-  fix_map:
-    __other__: 'CABN.ATTOL ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
-  record_fix_template: 'CABN.ATTOL is {actual_value}; expected one of: *, X.'
 - id: DXRb4aed29d
   enabled: false
   field: CAWN.ATAWE
@@ -603,6 +123,9 @@ rules:
   allowed_values:
   - '*'
   - X
+  valid_values_with_labels:
+    '*': Fixed value * of domain ATXFE
+    X: 'Indicator: Tolerance Shown as a Percentage must be a value of domain ATXFE: set'
   fix_map:
     __other__: 'CAWN.ATPRZ ''{invalid_value}'' is not in domain ATXFE. Set it to one of: *, X.'
   record_fix_template: 'CAWN.ATPRZ is {actual_value}; expected one of: *, X.'
@@ -623,24 +146,6 @@ rules:
     __other__: CKMLHD.BWTAR '{invalid_value}' is not defined in the check table T149D.BWTAR. Correct it there or add the missing
       entry.
   record_fix_template: CKMLHD.BWTAR points at a check table T149D.BWTAR entry that does not exist.
-- id: DXV554bf8d6
-  enabled: false
-  field: CKMLHD.KZBWS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Valuation of Special Stock must be a value of domain KZBWS (e.g. A, M)
-  why_it_matters: Domain KZBWS fixes the permitted values of KZBWS (Valuation of Special Stock) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KZBWS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - M
-  fix_map:
-    __other__: 'CKMLHD.KZBWS ''{invalid_value}'' is not in domain KZBWS. Set it to one of: A, M.'
-  record_fix_template: 'CKMLHD.KZBWS is {actual_value}; expected one of: A, M.'
 - id: DXR4423ee82
   enabled: false
   field: INOB.ROBTAB
@@ -675,128 +180,6 @@ rules:
     __other__: INOB.CLINT '{invalid_value}' is not defined in the check table KLAH.CLINT. Correct it there or add the missing
       entry.
   record_fix_template: INOB.CLINT points at a check table KLAH.CLINT entry that does not exist.
-- id: DXRe1deb9eb
-  enabled: false
-  field: KLAH.MEINS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Base Unit of Measure must exist in the check table T006.MSEHI
-  why_it_matters: MEINS (Base Unit of Measure) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain
-    MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MEINS resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KLAH.MEINS '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: KLAH.MEINS points at a check table T006.MSEHI entry that does not exist.
-- id: DXR070f5e0e
-  enabled: false
-  field: KNMT.LPRIO
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Delivery priority must exist in the check table TPRIO.LPRIO
-  why_it_matters: LPRIO (Delivery priority) is defined in the SAP Data Dictionary with check table TPRIO.LPRIO on domain LPRIO.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LPRIO resolve it through check table TPRIO.LPRIO; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNMT.LPRIO '{invalid_value}' is not defined in the check table TPRIO.LPRIO. Correct it there or add the missing
-      entry.
-  record_fix_template: KNMT.LPRIO points at a check table TPRIO.LPRIO entry that does not exist.
-- id: DXR70884583
-  enabled: false
-  field: KNMT.MEINS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Base Unit of Measure must exist in the check table T006.MSEHI
-  why_it_matters: MEINS (Base Unit of Measure) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain
-    MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MEINS resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNMT.MEINS '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: KNMT.MEINS points at a check table T006.MSEHI entry that does not exist.
-- id: DXV8eaf62cd
-  enabled: false
-  field: KNMT.KZTLF
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Partial delivery at item level must be a value of domain KZTLF (e.g. A, B, C, D)
-  why_it_matters: Domain KZTLF fixes the permitted values of KZTLF (Partial delivery at item level) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KZTLF will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  fix_map:
-    __other__: 'KNMT.KZTLF ''{invalid_value}'' is not in domain KZTLF. Set it to one of: A, B, C, D.'
-  record_fix_template: 'KNMT.KZTLF is {actual_value}; expected one of: A, B, C, D.'
-- id: DXRde786f13
-  enabled: false
-  field: KNMT.RDPRF
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Rounding Profile must exist in the check table RDPR.RDPRF
-  why_it_matters: RDPRF (Rounding Profile) is defined in the SAP Data Dictionary with check table RDPR.RDPRF on domain RDPRF.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read RDPRF resolve it through check table RDPR.RDPRF; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNMT.RDPRF '{invalid_value}' is not defined in the check table RDPR.RDPRF. Correct it there or add the missing
-      entry.
-  record_fix_template: KNMT.RDPRF points at a check table RDPR.RDPRF entry that does not exist.
-- id: DXR9d74fbee
-  enabled: false
-  field: KNMT.J_1BTXSDC
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: SD tax code must exist in the check table J_1BTXSDC.TAXCODE
-  why_it_matters: J_1BTXSDC (SD tax code) is defined in the SAP Data Dictionary with check table J_1BTXSDC.TAXCODE on domain
-    J_1BTXSDC. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read J_1BTXSDC resolve it through check table J_1BTXSDC.TAXCODE; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNMT.J_1BTXSDC '{invalid_value}' is not defined in the check table J_1BTXSDC.TAXCODE. Correct it there or add
-      the missing entry.
-  record_fix_template: KNMT.J_1BTXSDC points at a check table J_1BTXSDC.TAXCODE entry that does not exist.
-- id: DXRad0dc59c
-  enabled: false
-  field: KNMT.VWPOS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Item usage must exist in the check table TVVW.VWPOS
-  why_it_matters: VWPOS (Item usage) is defined in the SAP Data Dictionary with check table TVVW.VWPOS on domain VWPOS. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VWPOS resolve it through check table TVVW.VWPOS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNMT.VWPOS '{invalid_value}' is not defined in the check table TVVW.VWPOS. Correct it there or add the missing
-      entry.
-  record_fix_template: KNMT.VWPOS points at a check table TVVW.VWPOS entry that does not exist.
 - id: DXR331e9fe2
   enabled: false
   field: MARA.WRKST
@@ -933,43 +316,6 @@ rules:
     __other__: MARA.ETIAG '{invalid_value}' is not defined in the check table TWEA.ARTGR. Correct it there or add the missing
       entry.
   record_fix_template: MARA.ETIAG points at a check table TWEA.ARTGR entry that does not exist.
-- id: DXV5eec5ca4
-  enabled: false
-  field: MARA.SPROF
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Pricing profile for variants must be a value of domain SPROF (e.g. 1, 2)
-  why_it_matters: Domain SPROF fixes the permitted values of SPROF (Pricing profile for variants) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SPROF will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'MARA.SPROF ''{invalid_value}'' is not in domain SPROF. Set it to one of: 1, 2.'
-  record_fix_template: 'MARA.SPROF is {actual_value}; expected one of: 1, 2.'
-- id: DXVd93a814d
-  enabled: false
-  field: MARA.NRFHG
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Material qualifies for discount in kind must be a value of domain NRFHG (e.g. 1, 2, 3)
-  why_it_matters: Domain NRFHG fixes the permitted values of NRFHG (Material qualifies for discount in kind) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: NRFHG will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'MARA.NRFHG ''{invalid_value}'' is not in domain NRFHG. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'MARA.NRFHG is {actual_value}; expected one of: 1, 2, 3.'
 - id: DXR13522b59
   enabled: false
   field: MARA.MFRNR
@@ -1021,25 +367,6 @@ rules:
     __other__: MARA.COMPL '{invalid_value}' is not defined in the check table TCSCP_COMP_LVL.COMP_LEVEL. Correct it there
       or add the missing entry.
   record_fix_template: MARA.COMPL points at a check table TCSCP_COMP_LVL.COMP_LEVEL entry that does not exist.
-- id: DXV5da36f82
-  enabled: false
-  field: MARA.BFLME
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Generic Material with Logistical Variants must be a value of domain BFLME (e.g. 1, 2, 3)
-  why_it_matters: Domain BFLME fixes the permitted values of BFLME (Generic Material with Logistical Variants) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BFLME will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'MARA.BFLME ''{invalid_value}'' is not in domain BFLME. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'MARA.BFLME is {actual_value}; expected one of: 1, 2, 3.'
 - id: DXRf547979f
   enabled: false
   field: MARA.LOGUNIT
@@ -1142,24 +469,6 @@ rules:
     __other__: MARA./DSD/VC_GROUP '{invalid_value}' is not defined in the check table /DSD/VC_GRP.GRP. Correct it there or
       add the missing entry.
   record_fix_template: MARA./DSD/VC_GROUP points at a check table /DSD/VC_GRP.GRP entry that does not exist.
-- id: DXV1ab12822
-  enabled: false
-  field: MARA.MCOND
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Material Condition Management must be a value of domain DFPS_MCOND (e.g. 1, 2)
-  why_it_matters: Domain DFPS_MCOND fixes the permitted values of MCOND (Material Condition Management) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MCOND will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'MARA.MCOND ''{invalid_value}'' is not in domain DFPS_MCOND. Set it to one of: 1, 2.'
-  record_fix_template: 'MARA.MCOND is {actual_value}; expected one of: 1, 2.'
 - id: DXR46e3c42e
   enabled: false
   field: MARA.BSTAT
@@ -1313,24 +622,6 @@ rules:
     __other__: MARC.BWTTY '{invalid_value}' is not defined in the check table T149C.BWTTY. Correct it there or add the missing
       entry.
   record_fix_template: MARC.BWTTY points at a check table T149C.BWTTY entry that does not exist.
-- id: DXV52dc0927
-  enabled: false
-  field: MARC.KZBED
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Indicator for Requirements Grouping must be a value of domain KZBED (e.g. 0, T)
-  why_it_matters: Domain KZBED fixes the permitted values of KZBED (Indicator for Requirements Grouping) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KZBED will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - T
-  fix_map:
-    __other__: 'MARC.KZBED ''{invalid_value}'' is not in domain KZBED. Set it to one of: 0, T.'
-  record_fix_template: 'MARC.KZBED is {actual_value}; expected one of: 0, T.'
 - id: DXRb820e6e4
   enabled: false
   field: MARC.LZEIH
@@ -1418,48 +709,16 @@ rules:
   - D
   - E
   - F
+  valid_values_with_labels:
+    A: Fixed value A of domain PREFE
+    B: Fixed value B of domain PREFE
+    C: Fixed value C of domain PREFE
+    D: Fixed value D of domain PREFE
+    E: Fixed value E of domain PREFE
+    F: Fixed value F of domain PREFE
   fix_map:
     __other__: 'MARC.PREFE ''{invalid_value}'' is not in domain PREFE. Set it to one of: A, B, C, D, E, F.'
   record_fix_template: 'MARC.PREFE is {actual_value}; expected one of: A, B, C, D, E, F.'
-- id: DXV4ebe4174
-  enabled: false
-  field: MARC.PRENC
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Exemption certificate: Indicator for legal control must be a value of domain PRENC (e.g. A, B, C)'
-  why_it_matters: 'Domain PRENC fixes the permitted values of PRENC (Exemption certificate: Indicator for legal control) in
-    the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: PRENC will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'MARC.PRENC ''{invalid_value}'' is not in domain PRENC. Set it to one of: A, B, C.'
-  record_fix_template: 'MARC.PRENC is {actual_value}; expected one of: A, B, C.'
-- id: DXV3bcdcb7f
-  enabled: false
-  field: MARC.PRENE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Vendor declaration exists must be a value of domain PRENE (e.g. A, B, C, D)'
-  why_it_matters: 'Domain PRENE fixes the permitted values of PRENE (Indicator: Vendor declaration exists) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: PRENE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  fix_map:
-    __other__: 'MARC.PRENE ''{invalid_value}'' is not in domain PRENE. Set it to one of: A, B, C, D.'
-  record_fix_template: 'MARC.PRENE is {actual_value}; expected one of: A, B, C, D.'
 - id: DXR9d60b6ad
   enabled: false
   field: MARC.SERVG
@@ -1511,26 +770,6 @@ rules:
     __other__: MARC.UMRSL '{invalid_value}' is not defined in the check table OIB01.UMRSL. Correct it there or add the missing
       entry.
   record_fix_template: MARC.UMRSL points at a check table OIB01.UMRSL entry that does not exist.
-- id: DXVa34ba125
-  enabled: false
-  field: MARC.INDUS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Material CFOP category must be a value of domain J_1BINDUS3 (e.g. 00, 01, 02, 03)
-  why_it_matters: Domain J_1BINDUS3 fixes the permitted values of INDUS (Material CFOP category) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: INDUS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '00'
-  - '01'
-  - '02'
-  - '03'
-  fix_map:
-    __other__: 'MARC.INDUS ''{invalid_value}'' is not in domain J_1BINDUS3. Set it to one of: 00, 01, 02, 03.'
-  record_fix_template: 'MARC.INDUS is {actual_value}; expected one of: 00, 01, 02, 03.'
 - id: DXR0de3128a
   enabled: false
   field: MARC.MOWNR
@@ -1599,24 +838,6 @@ rules:
     __other__: MARC.GPNUM '{invalid_value}' is not defined in the check table T609G.GPNUM. Correct it there or add the missing
       entry.
   record_fix_template: MARC.GPNUM points at a check table T609G.GPNUM entry that does not exist.
-- id: DXVa19b36e1
-  enabled: false
-  field: MARC.DPLFS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Fair share rule must be a value of domain DPLFS (e.g. A, B, X)
-  why_it_matters: Domain DPLFS fixes the permitted values of DPLFS (Fair share rule) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: DPLFS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - X
-  fix_map:
-    __other__: 'MARC.DPLFS ''{invalid_value}'' is not in domain DPLFS. Set it to one of: A, B, X.'
-  record_fix_template: 'MARC.DPLFS is {actual_value}; expected one of: A, B, X.'
 - id: DXR2301d32e
   enabled: false
   field: MARC.COMPL
@@ -1634,27 +855,6 @@ rules:
     __other__: MARC.COMPL '{invalid_value}' is not defined in the check table TCSCP_COMP_LVL.COMP_LEVEL. Correct it there
       or add the missing entry.
   record_fix_template: MARC.COMPL points at a check table TCSCP_COMP_LVL.COMP_LEVEL entry that does not exist.
-- id: DXV30f74428
-  enabled: false
-  field: MARC.ROTATION_DATE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Strategy for Putaway and Stock Removal must be a value of domain ROTATION_DATE (e.g. 1, 2, G, O, P)
-  why_it_matters: Domain ROTATION_DATE fixes the permitted values of ROTATION_DATE (Strategy for Putaway and Stock Removal)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ROTATION_DATE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - G
-  - O
-  - P
-  fix_map:
-    __other__: 'MARC.ROTATION_DATE ''{invalid_value}'' is not in domain ROTATION_DATE. Set it to one of: 1, 2, G, O, P.'
-  record_fix_template: 'MARC.ROTATION_DATE is {actual_value}; expected one of: 1, 2, G, O, P.'
 - id: DXR3b73b508
   enabled: false
   field: MARC./VSO/R_PKGRP
@@ -1723,24 +923,6 @@ rules:
     __other__: MARM.NUMTP '{invalid_value}' is not defined in the check table TNTP.NUMTP. Correct it there or add the missing
       entry.
   record_fix_template: MARM.NUMTP points at a check table TNTP.NUMTP entry that does not exist.
-- id: DXV21c59368
-  enabled: false
-  field: MARM.KZWSO
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Units of measure usage must be a value of domain KZWSO (e.g. A, B)
-  why_it_matters: Domain KZWSO fixes the permitted values of KZWSO (Units of measure usage) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KZWSO will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  fix_map:
-    __other__: 'MARM.KZWSO ''{invalid_value}'' is not in domain KZWSO. Set it to one of: A, B.'
-  record_fix_template: 'MARM.KZWSO is {actual_value}; expected one of: A, B.'
 - id: DXR38c161b2
   enabled: false
   field: MARM.MSEHI
@@ -1758,43 +940,6 @@ rules:
     __other__: MARM.MSEHI '{invalid_value}' is not defined in the check table TCHW2.MSEHI. Correct it there or add the missing
       entry.
   record_fix_template: MARM.MSEHI points at a check table TCHW2.MSEHI entry that does not exist.
-- id: DXVa5426699
-  enabled: false
-  field: MARM.BFLME_MARM
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Generic Material with Logistical Variants must be a value of domain BFLME (e.g. 1, 2, 3)
-  why_it_matters: Domain BFLME fixes the permitted values of BFLME_MARM (Generic Material with Logistical Variants) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BFLME_MARM will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'MARM.BFLME_MARM ''{invalid_value}'' is not in domain BFLME. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'MARM.BFLME_MARM is {actual_value}; expected one of: 1, 2, 3.'
-- id: DXV468a52be
-  enabled: false
-  field: MARM.TY2TQ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'EWM-CW: Category of Unit of Measure must be a value of domain DO_EWMTY2TQ (e.g. B, C)'
-  why_it_matters: 'Domain DO_EWMTY2TQ fixes the permitted values of TY2TQ (EWM-CW: Category of Unit of Measure) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: TY2TQ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - B
-  - C
-  fix_map:
-    __other__: 'MARM.TY2TQ ''{invalid_value}'' is not in domain DO_EWMTY2TQ. Set it to one of: B, C.'
-  record_fix_template: 'MARM.TY2TQ is {actual_value}; expected one of: B, C.'
 - id: DXR6529043e
   enabled: false
   field: MBEW.MYPOL
@@ -1812,277 +957,6 @@ rules:
     __other__: MBEW.MYPOL '{invalid_value}' is not defined in the check table TPOOL.MYPOOL. Correct it there or add the missing
       entry.
   record_fix_template: MBEW.MYPOL points at a check table TPOOL.MYPOOL entry that does not exist.
-- id: DXV1aadb010
-  enabled: false
-  field: MBEW.LBWST
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Val. strat. for current plan price, sales order/proj. stock must be a value of domain CK_BWST (e.g. 1, 2, 3, 4,
-    5, 6, 7, 8, 9)
-  why_it_matters: Domain CK_BWST fixes the permitted values of LBWST (Val. strat. for current plan price, sales order/proj.
-    stock) in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: LBWST will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - '9'
-  fix_map:
-    __other__: 'MBEW.LBWST ''{invalid_value}'' is not in domain CK_BWST. Set it to one of: 1, 2, 3, 4, 5, 6, 7, 8, 9.'
-  record_fix_template: 'MBEW.LBWST is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7, 8, 9.'
-- id: DXVcea22f33
-  enabled: false
-  field: MBEW.VBWST
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Valn. strategy for prev. planned price, restricted use stock must be a value of domain CK_BWST (e.g. 1, 2, 3, 4,
-    5, 6, 7, 8, 9)
-  why_it_matters: Domain CK_BWST fixes the permitted values of VBWST (Valn. strategy for prev. planned price, restricted use
-    stock) in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VBWST will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - '9'
-  fix_map:
-    __other__: 'MBEW.VBWST ''{invalid_value}'' is not in domain CK_BWST. Set it to one of: 1, 2, 3, 4, 5, 6, 7, 8, 9.'
-  record_fix_template: 'MBEW.VBWST is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7, 8, 9.'
-- id: DXVa881e25e
-  enabled: false
-  field: MBEW.FBWST
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Valn strategy for future planned price, restr. use stock must be a value of domain CK_BWST (e.g. 1, 2, 3, 4, 5,
-    6, 7, 8, 9)
-  why_it_matters: Domain CK_BWST fixes the permitted values of FBWST (Valn strategy for future planned price, restr. use stock)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: FBWST will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - '9'
-  fix_map:
-    __other__: 'MBEW.FBWST ''{invalid_value}'' is not in domain CK_BWST. Set it to one of: 1, 2, 3, 4, 5, 6, 7, 8, 9.'
-  record_fix_template: 'MBEW.FBWST is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7, 8, 9.'
-- id: DXVad461afd
-  enabled: false
-  field: MBEW.MTUSE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Usage of the material must be a value of domain J_1BMATUSE (e.g. 0, 1, 2, 3)
-  why_it_matters: Domain J_1BMATUSE fixes the permitted values of MTUSE (Usage of the material) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MTUSE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'MBEW.MTUSE ''{invalid_value}'' is not in domain J_1BMATUSE. Set it to one of: 0, 1, 2, 3.'
-  record_fix_template: 'MBEW.MTUSE is {actual_value}; expected one of: 0, 1, 2, 3.'
-- id: DXV5dfcfad6
-  enabled: false
-  field: MBEW.MTORG
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Origin of the material must be a value of domain J_1BMATORG (e.g. 0, 1, 2)
-  why_it_matters: Domain J_1BMATORG fixes the permitted values of MTORG (Origin of the material) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MTORG will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'MBEW.MTORG ''{invalid_value}'' is not in domain J_1BMATORG. Set it to one of: 0, 1, 2.'
-  record_fix_template: 'MBEW.MTORG is {actual_value}; expected one of: 0, 1, 2.'
-- id: DXR9b537bca
-  enabled: false
-  field: MCHA.VLCHA
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Original batch number (deactivated) must exist in the check table MCHA.CHARG
-  why_it_matters: VLCHA (Original batch number (deactivated)) is defined in the SAP Data Dictionary with check table MCHA.CHARG
-    on domain CHARG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VLCHA resolve it through check table MCHA.CHARG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHA.VLCHA '{invalid_value}' is not defined in the check table MCHA.CHARG. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHA.VLCHA points at a check table MCHA.CHARG entry that does not exist.
-- id: DXR7ecf5df5
-  enabled: false
-  field: MCHA.VLWRK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Original plant  (deactivated) must exist in the check table MARC.WERKS
-  why_it_matters: VLWRK (Original plant  (deactivated)) is defined in the SAP Data Dictionary with check table MARC.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VLWRK resolve it through check table MARC.WERKS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHA.VLWRK '{invalid_value}' is not defined in the check table MARC.WERKS. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHA.VLWRK points at a check table MARC.WERKS entry that does not exist.
-- id: DXRfbbe0389
-  enabled: false
-  field: MCHA.VLMAT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Original material    (deactivated) must exist in the check table MARA.MATNR
-  why_it_matters: VLMAT (Original material    (deactivated)) is defined in the SAP Data Dictionary with check table MARA.MATNR
-    on domain MATNR. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VLMAT resolve it through check table MARA.MATNR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHA.VLMAT '{invalid_value}' is not defined in the check table MARA.MATNR. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHA.VLMAT points at a check table MARA.MATNR entry that does not exist.
-- id: DXR4e998de5
-  enabled: false
-  field: MCHA.BWTAR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Valuation type must exist in the check table MBEW.BWTAR
-  why_it_matters: BWTAR (Valuation type) is defined in the SAP Data Dictionary with check table MBEW.BWTAR on domain BWTAR.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BWTAR resolve it through check table MBEW.BWTAR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHA.BWTAR '{invalid_value}' is not defined in the check table MBEW.BWTAR. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHA.BWTAR points at a check table MBEW.BWTAR entry that does not exist.
-- id: DXRf13eee15
-  enabled: false
-  field: MCHA.HERKL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country of origin of the material must exist in the check table T005.LAND1
-  why_it_matters: HERKL (Country of origin of the material) is defined in the SAP Data Dictionary with check table T005.LAND1
-    on domain LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read HERKL resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHA.HERKL '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHA.HERKL points at a check table T005.LAND1 entry that does not exist.
-- id: DXRf42776ca
-  enabled: false
-  field: MCHA.HERKR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Region of origin of material (non-preferential origin) must exist in the check table T005S.BLAND
-  why_it_matters: HERKR (Region of origin of material (non-preferential origin)) is defined in the SAP Data Dictionary with
-    check table T005S.BLAND on domain REGIO. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read HERKR resolve it through check table T005S.BLAND; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHA.HERKR '{invalid_value}' is not defined in the check table T005S.BLAND. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHA.HERKR points at a check table T005S.BLAND entry that does not exist.
-- id: DXR985568c5
-  enabled: false
-  field: MCHA.MTVER
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Export/import material group must exist in the check table TVFM.MTVER
-  why_it_matters: MTVER (Export/import material group) is defined in the SAP Data Dictionary with check table TVFM.MTVER on
-    domain MTVER. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MTVER resolve it through check table TVFM.MTVER; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHA.MTVER '{invalid_value}' is not defined in the check table TVFM.MTVER. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHA.MTVER points at a check table TVFM.MTVER entry that does not exist.
-- id: DXV73e99b2f
-  enabled: false
-  field: MCHB.SPERC
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Physical inventory blocking indicator must be a value of domain SPERR (e.g. A, X)
-  why_it_matters: Domain SPERR fixes the permitted values of SPERC (Physical inventory blocking indicator) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SPERC will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - X
-  fix_map:
-    __other__: 'MCHB.SPERC ''{invalid_value}'' is not in domain SPERR. Set it to one of: A, X.'
-  record_fix_template: 'MCHB.SPERC is {actual_value}; expected one of: A, X.'
-- id: DXR5d64dd1c
-  enabled: false
-  field: MCHB.HERKL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country of origin of the material must exist in the check table T005.LAND1
-  why_it_matters: HERKL (Country of origin of the material) is defined in the SAP Data Dictionary with check table T005.LAND1
-    on domain LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read HERKL resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHB.HERKL '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHB.HERKL points at a check table T005.LAND1 entry that does not exist.
 - id: DXR6bb703cf
   enabled: false
   field: MDMA.WERKS
@@ -2253,24 +1127,6 @@ rules:
     __other__: MKAL.MDV02 '{invalid_value}' is not defined in the check table T437P.PLAN_ID. Correct it there or add the missing
       entry.
   record_fix_template: MKAL.MDV02 points at a check table T437P.PLAN_ID entry that does not exist.
-- id: DXV7ee783f8
-  enabled: false
-  field: MKAL.RGEKZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: backflush for RS header must be a value of domain CO_RGEKZ (e.g. 1, 2)'
-  why_it_matters: 'Domain CO_RGEKZ fixes the permitted values of RGEKZ (Indicator: backflush for RS header) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: RGEKZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'MKAL.RGEKZ ''{invalid_value}'' is not in domain CO_RGEKZ. Set it to one of: 1, 2.'
-  record_fix_template: 'MKAL.RGEKZ is {actual_value}; expected one of: 1, 2.'
 - id: DXR5be0d531
   enabled: false
   field: MKAL.PLTYG
@@ -2338,6 +1194,10 @@ rules:
   - '1'
   - '2'
   - '3'
+  valid_values_with_labels:
+    '1': Fixed value 1 of domain PRFG
+    '2': Fixed value 2 of domain PRFG
+    '3': Fixed value 3 of domain PRFG
   fix_map:
     __other__: 'MKAL.PRFG_F ''{invalid_value}'' is not in domain PRFG. Set it to one of: 1, 2, 3.'
   record_fix_template: 'MKAL.PRFG_F is {actual_value}; expected one of: 1, 2, 3.'
@@ -2357,6 +1217,10 @@ rules:
   - '1'
   - '2'
   - '3'
+  valid_values_with_labels:
+    '1': Fixed value 1 of domain PRFG
+    '2': Fixed value 2 of domain PRFG
+    '3': Fixed value 3 of domain PRFG
   fix_map:
     __other__: 'MKAL.PRFG_R ''{invalid_value}'' is not in domain PRFG. Set it to one of: 1, 2, 3.'
   record_fix_template: 'MKAL.PRFG_R is {actual_value}; expected one of: 1, 2, 3.'
@@ -2376,6 +1240,10 @@ rules:
   - '1'
   - '2'
   - '3'
+  valid_values_with_labels:
+    '1': Fixed value 1 of domain PRFG
+    '2': Fixed value 2 of domain PRFG
+    '3': Fixed value 3 of domain PRFG
   fix_map:
     __other__: 'MKAL.PRFG_G ''{invalid_value}'' is not in domain PRFG. Set it to one of: 1, 2, 3.'
   record_fix_template: 'MKAL.PRFG_G is {actual_value}; expected one of: 1, 2, 3.'
@@ -2395,6 +1263,10 @@ rules:
   - '1'
   - '2'
   - '3'
+  valid_values_with_labels:
+    '1': Fixed value 1 of domain PRFG
+    '2': Fixed value 2 of domain PRFG
+    '3': Fixed value 3 of domain PRFG
   fix_map:
     __other__: 'MKAL.PRFG_S ''{invalid_value}'' is not in domain PRFG. Set it to one of: 1, 2, 3.'
   record_fix_template: 'MKAL.PRFG_S is {actual_value}; expected one of: 1, 2, 3.'
@@ -2534,25 +1406,6 @@ rules:
     __other__: MVKE.LSTVZ '{invalid_value}' is not defined in the check table TWLV.LSTFL. Correct it there or add the missing
       entry.
   record_fix_template: MVKE.LSTVZ points at a check table TWLV.LSTFL entry that does not exist.
-- id: DXV68b4e633
-  enabled: false
-  field: MVKE.MATKC
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Competition characterization of a material must be a value of domain MATKC (e.g. A, B, C)
-  why_it_matters: Domain MATKC fixes the permitted values of MATKC (Competition characterization of a material) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MATKC will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'MVKE.MATKC ''{invalid_value}'' is not in domain MATKC. Set it to one of: A, B, C.'
-  record_fix_template: 'MVKE.MATKC is {actual_value}; expected one of: A, B, C.'
 - id: DXR63e3901b
   enabled: false
   field: MVKE./BEV1/EMLGRP
@@ -2907,6 +1760,11 @@ rules:
   - AA
   - FH
   - H
+  valid_values_with_labels:
+    A: Fixed value A of domain CR_OBJTY
+    AA: Fixed value AA of domain CR_OBJTY
+    FH: Fixed value FH of domain CR_OBJTY
+    H: Fixed value H of domain CR_OBJTY
   fix_map:
     __other__: 'PLKOD.ARBTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
   record_fix_template: 'PLKOD.ARBTY is {actual_value}; expected one of: A, AA, FH, H.'
@@ -2925,6 +1783,10 @@ rules:
   - '0'
   - '1'
   - '2'
+  valid_values_with_labels:
+    '0': Fixed value 0 of domain C2_PRTYP
+    '1': Fixed value 1 of domain C2_PRTYP
+    '2': Fixed value 2 of domain C2_PRTYP
   fix_map:
     __other__: 'PLKOD.PRTYP ''{invalid_value}'' is not in domain C2_PRTYP. Set it to one of: 0, 1, 2.'
   record_fix_template: 'PLKOD.PRTYP is {actual_value}; expected one of: 0, 1, 2.'
@@ -2979,6 +1841,11 @@ rules:
   - '2'
   - '3'
   - '9'
+  valid_values_with_labels:
+    '1': Fixed value 1 of domain FLG_CAPO
+    '2': Fixed value 2 of domain FLG_CAPO
+    '3': Fixed value 3 of domain FLG_CAPO
+    '9': Fixed value 9 of domain FLG_CAPO
   fix_map:
     __other__: 'PLKOD.FLG_CAPO ''{invalid_value}'' is not in domain FLG_CAPO. Set it to one of: 1, 2, 3, 9.'
   record_fix_template: 'PLKOD.FLG_CAPO is {actual_value}; expected one of: 1, 2, 3, 9.'
@@ -3001,6 +1868,14 @@ rules:
   - P
   - S
   - T
+  valid_values_with_labels:
+    D: Fixed value D of domain STLTY
+    E: Fixed value E of domain STLTY
+    K: Fixed value K of domain STLTY
+    M: Fixed value M of domain STLTY
+    P: Fixed value P of domain STLTY
+    S: Fixed value S of domain STLTY
+    T: Fixed value T of domain STLTY
   fix_map:
     __other__: 'PLKOD.STLTY ''{invalid_value}'' is not in domain STLTY. Set it to one of: D, E, K, M, P, S, T.'
   record_fix_template: 'PLKOD.STLTY is {actual_value}; expected one of: D, E, K, M, P, S, T.'
@@ -3040,6 +1915,12 @@ rules:
   - '2'
   - '3'
   - '4'
+  valid_values_with_labels:
+    '0': Fixed value 0 of domain QPPKZTLZU
+    '1': Fixed value 1 of domain QPPKZTLZU
+    '2': Fixed value 2 of domain QPPKZTLZU
+    '3': Fixed value 3 of domain QPPKZTLZU
+    '4': Fixed value 4 of domain QPPKZTLZU
   fix_map:
     __other__: 'PLKOD.PPKZTLZU ''{invalid_value}'' is not in domain QPPKZTLZU. Set it to one of: 0, 1, 2, 3, 4.'
   record_fix_template: 'PLKOD.PPKZTLZU is {actual_value}; expected one of: 0, 1, 2, 3, 4.'
@@ -3058,6 +1939,10 @@ rules:
   - '1'
   - '2'
   - '3'
+  valid_values_with_labels:
+    '1': Fixed value 1 of domain R_CHRULE
+    '2': Fixed value 2 of domain R_CHRULE
+    '3': Fixed value 3 of domain R_CHRULE
   fix_map:
     __other__: 'PLKOD.CHRULE ''{invalid_value}'' is not in domain R_CHRULE. Set it to one of: 1, 2, 3.'
   record_fix_template: 'PLKOD.CHRULE is {actual_value}; expected one of: 1, 2, 3.'

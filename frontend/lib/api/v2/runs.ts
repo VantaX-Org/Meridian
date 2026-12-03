@@ -194,11 +194,19 @@ export interface ScoreContribution {
 }
 
 /** GET /runs/{a}/vs/{b}/score-delta: why one object's score moved, in points per rule, with a verified narrative. */
+export interface ScoreCap {
+  capped: boolean;
+  reason: string | null;
+  rules: { check_id: string; breach: string; field: string | null; failing: number | null; records: number | null; pass_rate: number | null }[];
+}
+
 export interface ScoreDelta {
   module: string;
   label: string;
   before: number;
   after: number;
+  cap_before?: ScoreCap;
+  cap_after?: ScoreCap;
   delta: number;
   contributions: ScoreContribution[];
   by_dimension: { dimension: string; points: number }[];

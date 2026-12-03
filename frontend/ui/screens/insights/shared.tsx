@@ -1,6 +1,7 @@
 "use client";
 import "./insights.css";
-import { fixed } from "@/lib/v2/format";
+import { formatPct } from "@/lib/format";
+import { fixed, v2Locale, whole } from "@/lib/v2/format";
 
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -8,6 +9,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
 import { Button, EmptyState, ErrorState, FieldChip, Skeleton, type Severity } from "@/ui/kit";
+import { formatDate } from "@/lib/format";
 
 /** One read, keyed with the fixture flag so ?fixture=1 never shares a cache with live data. */
 export function useQ<T>(key: string, fn: () => Promise<T>, extra: unknown[] = [], enabled = true) {
@@ -15,15 +17,15 @@ export function useQ<T>(key: string, fn: () => Promise<T>, extra: unknown[] = []
   return useQuery({ queryKey: ["b8", key, fixture, ...extra], queryFn: fn, enabled });
 }
 
-export const n0 = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : new Intl.NumberFormat("en").format(Math.round(n)));
+export const n0 = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : whole(Math.round(n)));
 export const n1 = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : fixed(Math.round(n * 10) / 10, 1));
-export const pc = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : `${Math.round(n)}%`);
+export const pc = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : formatPct(n));
 export const money = (n: number | null | undefined, cur?: string | null): string => {
   if (n === null || n === undefined) return t("n/a");
-  const v = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+  const v = new Intl.NumberFormat(v2Locale(), { notation: "compact", maximumFractionDigits: 1 }).format(n);
   return cur ? `${cur} ${v}` : v;
 };
-export const day = (iso: string | null | undefined): string => (iso ? iso.slice(0, 10) : t("n/a"));
+export const day = (iso: string | null | undefined): string => (iso ? formatDate(iso, "date") : t("n/a"));
 
 const SEV = new Set(["critical", "high", "medium", "low", "info"]);
 export const sevOf = (s: string | null | undefined): Severity => (s && SEV.has(s) ? (s as Severity) : "info");

@@ -4,6 +4,7 @@ import type { Evidence } from "@/lib/api/v2/aletheia-engine";
 import { whole } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import { useEffect } from "react";
+import { formatDate } from "@/lib/format";
 
 /** The licensed Aletheia mark, served unaltered (docs/diligence/licences.md section 6). */
 export function AletheiaMarkImg() {
@@ -16,7 +17,7 @@ export function AletheiaMark() {
   return <span className="mx-aletheia-tag"><AletheiaMarkImg />{t("Aletheia")}</span>;
 }
 
-const date = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : t("n/a"));
+const date = (iso: string | null | undefined) => (iso ? formatDate(iso, "date") : t("n/a"));
 
 /** What an engine result was computed from, how, how sure it is and which runs it used. */
 export function EvidenceNote({ ev, testId }: { ev: Evidence; testId?: string }) {

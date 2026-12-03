@@ -74,9 +74,9 @@ export function Material360({ matnr }: { matnr: string }) {
   return (
     <div className="mx-col" data-testid="material-360">
       <dl className="mx-tiles">
-        <StatTile label={t("Rules failing")} value={String(rulesFailing)} note={fin.data ? t("of {n} rules", { n: fin.data.rules_total }) : undefined} />
-        <StatTile label={t("Views missing")} value={String(missing)} note={t("across {n} org levels", { n: m.levels_total })} />
-        <StatTile label={t("Plants phasing out")} value={String(m.phasing.phasing_out)} note={t("of {n} plants", { n: m.phasing.plants })} />
+        <StatTile label={t("Rules failing")} value={rulesFailing} note={fin.data ? t("of {n} rules", { n: fin.data.rules_total }) : undefined} />
+        <StatTile label={t("Views missing")} value={missing} note={t("across {n} org levels", { n: m.levels_total })} />
+        <StatTile label={t("Plants phasing out")} value={m.phasing.phasing_out} note={t("of {n} plants", { n: m.phasing.plants })} />
       </dl>
 
       <Card title={t("Views by level")} sub={m.expected_known ? t("Each view the material type needs, at each org level") : t("The material type's expected views are not configured, so every view is shown")}>

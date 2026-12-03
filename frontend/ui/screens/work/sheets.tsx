@@ -85,10 +85,10 @@ function WhatIf() {
       {sim && isDone(sim) ? (
         <>
           <dl className="mx-tiles">
-            <StatTile label={t("Score now")} value={fixed(sim.dqs.overall.before ?? 0, 1)} />
-            <StatTile label={t("Score after")} value={fixed(sim.dqs.overall.after ?? 0, 1)} />
-            <StatTile label={t("Change")} value={fixed(sim.dqs.overall.delta ?? 0, 1)} />
-            <StatTile label={t("Records fixed")} value={String(sim.records.resolved)} />
+            <StatTile label={t("Score now")} value={fixed(sim.dqs.overall.before ?? 0, 1)} note={t("Quality score of this version")} />
+            <StatTile label={t("Score after")} value={fixed(sim.dqs.overall.after ?? 0, 1)} note={t("If every proposed fix is applied")} />
+            <StatTile label={t("Change")} value={fixed(sim.dqs.overall.delta ?? 0, 1)} note={t("Points gained by the fixes")} />
+            <StatTile label={t("Records fixed")} value={sim.records.resolved} note={t("Failing records the fixes resolve")} />
           </dl>
           {sim.side_effects.length ? <p>{t("{n} rules would get worse.", { n: sim.side_effects.length })}</p> : null}
         </>

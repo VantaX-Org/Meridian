@@ -868,3 +868,1793 @@ rules:
     fix_map:
       __other__: Review and correct the document category.
     record_fix_template: 'Shipment {VTTK.TKNUM}: category {actual_value}.'
+  - id: TM051
+    field: TVRO.TDVZTD
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Transportation lead time in calendar days exceeds the field's 11-digit capacity
+    why_it_matters: 'TDVZTD is DEC 11,0: at most 11 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Transportation lead time in calendar days overflows.
+    fix_map:
+      __other__: Correct Transportation lead time in calendar days to a value that fits the field.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Transportation lead time in calendar days (TDVZTD) fails the check: transportation lead time in calendar days exceeds the field''s 11-digit capacity.'
+    fail_when: '`TVRO.TDVZTD`.abs() >= 1e11'
+    require_populated: true
+  - id: TM052
+    field: TVRO.TDVZND
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Transportation lead time in hours/minutes work time exceeds the field's 11-digit capacity
+    why_it_matters: 'TDVZND is DEC 11,0: at most 11 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Transportation lead time in hours/minutes work time overflows.
+    fix_map:
+      __other__: Correct Transportation lead time in hours/minutes work time to a value that fits the field.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Transportation lead time in hours/minutes work time (TDVZND) fails the check: transportation lead time in hours/minutes work time exceeds the field''s 11-digit capacity.'
+    fail_when: '`TVRO.TDVZND`.abs() >= 1e11'
+    require_populated: true
+  - id: TM053
+    field: TVRO.SPFBK
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Factory calendar key does not exist in TFACD
+    why_it_matters: SPFBK must be a key of configuration table TFACD (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Factory calendar key fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Factory calendar key with a value configured in TFACD, or configure the value.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Factory calendar key (SPFBK) fails the check: factory calendar key does not exist in TFACD.'
+    reference_values: []
+    reference_table: TFACD
+    reference_field: IDENT
+  - id: TM054
+    field: TVRO.EXPVZ
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Mode of Transport for Foreign Trade contains lower-case letters or control characters
+    why_it_matters: EXPVZ is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Mode of Transport for Foreign Trade miss this record.
+    fix_map:
+      __other__: Correct Mode of Transport for Foreign Trade to upper case without control characters.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Mode of Transport for Foreign Trade (EXPVZ) fails the check: mode of Transport for Foreign Trade contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: TM055
+    field: TVRO.TDIIX
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Relevance for transportation ID is not a value of domain XFELD
+    why_it_matters: TDIIX carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Relevance for transportation ID take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Relevance for transportation ID to one of the domain XFELD values.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Relevance for transportation ID (TDIIX) fails the check: relevance for transportation ID is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: TM056
+    field: TVRO.SPZST
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Working time from sales view contains lower-case letters or control characters
+    why_it_matters: SPZST is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Working time from sales view miss this record.
+    fix_map:
+      __other__: Correct Working time from sales view to upper case without control characters.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Working time from sales view (SPZST) fails the check: working time from sales view contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: TM057
+    field: TVRO.FAHZTD
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Travel duration as actual time (hours/minutes) exceeds the field's 11-digit capacity
+    why_it_matters: 'FAHZTD is DEC 11,0: at most 11 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Travel duration as actual time (hours/minutes) overflows.
+    fix_map:
+      __other__: Correct Travel duration as actual time (hours/minutes) to a value that fits the field.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Travel duration as actual time (hours/minutes) (FAHZTD) fails the check: travel duration as actual time (hours/minutes) exceeds the field''s 11-digit capacity.'
+    fail_when: '`TVRO.FAHZTD`.abs() >= 1e11'
+    require_populated: true
+  - id: TM058
+    field: TVRO.VSART
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Shipping type does not exist in T173
+    why_it_matters: VSART must be a key of configuration table T173 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Shipping type fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Shipping type with a value configured in T173, or configure the value.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Shipping type (VSART) fails the check: shipping type does not exist in T173.'
+    reference_values: []
+    reference_table: T173
+    reference_field: VSART
+  - id: TM059
+    field: TVRO.VSAVL
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Shipping type of preliminary leg does not exist in T173
+    why_it_matters: VSAVL must be a key of configuration table T173 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Shipping type of preliminary leg fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Shipping type of preliminary leg with a value configured in T173, or configure the value.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Shipping type of preliminary leg (VSAVL) fails the check: shipping type of preliminary leg does not exist in T173.'
+    reference_values: []
+    reference_table: T173
+    reference_field: VSART
+  - id: TM060
+    field: TVRO.VSANL
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Shipping type of subsequent leg does not exist in T173
+    why_it_matters: VSANL must be a key of configuration table T173 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Shipping type of subsequent leg fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Shipping type of subsequent leg with a value configured in T173, or configure the value.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Shipping type of subsequent leg (VSANL) fails the check: shipping type of subsequent leg does not exist in T173.'
+    reference_values: []
+    reference_table: T173
+    reference_field: VSART
+  - id: TM061
+    field: TVRO.ROUTID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Route identification contains lower-case letters or control characters
+    why_it_matters: ROUTID is a CHAR 100 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Route identification miss this record.
+    fix_map:
+      __other__: Correct Route identification to upper case without control characters.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Route identification (ROUTID) fails the check: route identification contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,100}$
+  - id: TM062
+    field: TVRO.TCTAB
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Take Table for Transit Countries into Account is not a value of domain X
+    why_it_matters: TCTAB carries a fixed-value domain (X); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Take Table for Transit Countries into Account take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Take Table for Transit Countries into Account to one of the domain X values.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Take Table for Transit Countries into Account (TCTAB) fails the check: take Table for Transit Countries into Account is not a value of domain X.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: TM063
+    field: TVRO.ALLOWED_TWGT
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Allowed total weight of shipment is negative
+    why_it_matters: ALLOWED_TWGT is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Allowed total weight of shipment are wrong.
+    fix_map:
+      __other__: Correct Allowed total weight of shipment to the unsigned quantity.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Allowed total weight of shipment (ALLOWED_TWGT) fails the check: allowed total weight of shipment is negative.'
+    fail_when: '`TVRO.ALLOWED_TWGT` < 0'
+    require_populated: true
+  - id: TM064
+    field: TVRO.ALLOWED_UOM
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Unit of Measurement for Allowed Total Weight of Shipment does not exist in T006
+    why_it_matters: ALLOWED_UOM must be a key of configuration table T006 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Unit of Measurement for Allowed Total Weight of Shipment fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Unit of Measurement for Allowed Total Weight of Shipment with a value configured in T006, or configure the value.
+    record_fix_template: 'TVRO {TVRO.ROUTE}: Unit of Measurement for Allowed Total Weight of Shipment (ALLOWED_UOM) fails the check: unit of Measurement for Allowed Total Weight of Shipment does not exist in T006.'
+    reference_values: []
+    reference_table: T006
+    reference_field: MSEHI
+  - id: TM065
+    field: VTTK.ERNAM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of Person who Created the Object is not a valid SAP user name
+    why_it_matters: 'ERNAM holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct Name of Person who Created the Object to a valid user ID.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Name of Person who Created the Object (ERNAM) fails the check: name of Person who Created the Object is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: TM066
+    field: VTTK.ERZET
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Entry time is not a valid time
+    why_it_matters: ERZET is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Entry time fail for this record.
+    fix_map:
+      __other__: Correct Entry time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Entry time (ERZET) fails the check: entry time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM067
+    field: VTTK.AENAM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of Person Who Changed Object is not a valid SAP user name
+    why_it_matters: 'AENAM holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct Name of Person Who Changed Object to a valid user ID.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Name of Person Who Changed Object (AENAM) fails the check: name of Person Who Changed Object is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: TM068
+    field: VTTK.AEZET
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time last change was made is not a valid time
+    why_it_matters: AEZET is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time last change was made fail for this record.
+    fix_map:
+      __other__: Correct Time last change was made to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Time last change was made (AEZET) fails the check: time last change was made is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM069
+    field: VTTK.STERM
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Leg determination is not a value of domain STERM
+    why_it_matters: STERM carries a fixed-value domain (STERM); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Leg determination take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Leg determination to one of the domain STERM values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Leg determination (STERM) fails the check: leg determination is not a value of domain STERM.'
+    allowed_values:
+    - '0'
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    valid_values_with_labels:
+      '0': '0: Only determine assignment of deliveries to stages'
+      '1': '1: Legs determined according to departure point & itinerary'
+      '2': '2: Prelim.leg per loading point, subsqnt leg per ship-to pty'
+      '3': '3: Determine preliminary and subsequent leg by delivery note'
+      '4': '4: As 1, but ship. type for prel. and subs. legs changeable'
+  - id: TM070
+    field: VTTK.ABWST
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Processing control is not a value of domain ABWST
+    why_it_matters: ABWST carries a fixed-value domain (ABWST); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Processing control take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Processing control to one of the domain ABWST values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Processing control (ABWST) fails the check: processing control is not a value of domain ABWST.'
+    allowed_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    valid_values_with_labels:
+      '1': Individual shipment using one mode of transport
+      '2': Individual shipment using several modes of transport
+      '3': Collective shipment using one mode of transport
+      '4': Collective shipment using several modes of transport
+  - id: TM071
+    field: VTTK.BFART
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Service level is not a value of domain BFART
+    why_it_matters: BFART carries a fixed-value domain (BFART); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Service level take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Service level to one of the domain BFART values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Service level (BFART) fails the check: service level is not a value of domain BFART.'
+    allowed_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    valid_values_with_labels:
+      '1': Load
+      '2': General cargo
+      '3': Groupage
+      '4': Express
+  - id: TM072
+    field: VTTK.VSAVL
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Shipping type of preliminary leg does not exist in T173
+    why_it_matters: VSAVL must be a key of configuration table T173 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Shipping type of preliminary leg fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Shipping type of preliminary leg with a value configured in T173, or configure the value.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Shipping type of preliminary leg (VSAVL) fails the check: shipping type of preliminary leg does not exist in T173.'
+    reference_values: []
+    reference_table: T173
+    reference_field: VSART
+  - id: TM073
+    field: VTTK.VSANL
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Shipping type of subsequent leg does not exist in T173
+    why_it_matters: VSANL must be a key of configuration table T173 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Shipping type of subsequent leg fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Shipping type of subsequent leg with a value configured in T173, or configure the value.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Shipping type of subsequent leg (VSANL) fails the check: shipping type of subsequent leg does not exist in T173.'
+    reference_values: []
+    reference_table: T173
+    reference_field: VSART
+  - id: TM074
+    field: VTTK.LAUFK
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Leg Indicator is not a value of domain LAUFK
+    why_it_matters: LAUFK carries a fixed-value domain (LAUFK); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Leg Indicator take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Leg Indicator to one of the domain LAUFK values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Leg Indicator (LAUFK) fails the check: leg Indicator is not a value of domain LAUFK.'
+    allowed_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    valid_values_with_labels:
+      '1': Preliminary leg
+      '2': Main leg
+      '3': Subsequent leg
+      '4': Direct leg
+      '5': Return leg
+  - id: TM075
+    field: VTTK.VSBED
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Shipping conditions does not exist in TVSB
+    why_it_matters: VSBED must be a key of configuration table TVSB (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Shipping conditions fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Shipping conditions with a value configured in TVSB, or configure the value.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Shipping conditions (VSBED) fails the check: shipping conditions does not exist in TVSB.'
+    reference_values: []
+    reference_table: TVSB
+    reference_field: VSBED
+  - id: TM076
+    field: VTTK.EXTI1
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: External identification 1 contains control characters or is too long
+    why_it_matters: EXTI1 is free text of at most 20 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using External identification 1 break for this record.
+    fix_map:
+      __other__: Remove control characters from External identification 1.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: External identification 1 (EXTI1) fails the check: external identification 1 contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,20}$
+  - id: TM077
+    field: VTTK.EXTI2
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: External identification 2 contains control characters or is too long
+    why_it_matters: EXTI2 is free text of at most 20 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using External identification 2 break for this record.
+    fix_map:
+      __other__: Remove control characters from External identification 2.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: External identification 2 (EXTI2) fails the check: external identification 2 contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,20}$
+  - id: TM078
+    field: VTTK.TPBEZ
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Description of Shipment contains control characters or is too long
+    why_it_matters: TPBEZ is free text of at most 20 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Description of Shipment break for this record.
+    fix_map:
+      __other__: Remove control characters from Description of Shipment.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Description of Shipment (TPBEZ) fails the check: description of Shipment contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,20}$
+  - id: TM079
+    field: VTTK.UZDIS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Scheduling end time is not a valid time
+    why_it_matters: UZDIS is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Scheduling end time fail for this record.
+    fix_map:
+      __other__: Correct Scheduling end time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Scheduling end time (UZDIS) fails the check: scheduling end time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM080
+    field: VTTK.DPREG
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Planned date of check-in is not a valid calendar date
+    why_it_matters: DPREG is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Planned date of check-in fail or skip the record.
+    fix_map:
+      __other__: Correct Planned date of check-in to a valid date.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Planned date of check-in (DPREG) fails the check: planned date of check-in is not a valid calendar date.'
+    format: date
+  - id: TM081
+    field: VTTK.UPREG
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Planned check-in time is not a valid time
+    why_it_matters: UPREG is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Planned check-in time fail for this record.
+    fix_map:
+      __other__: Correct Planned check-in time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Planned check-in time (UPREG) fails the check: planned check-in time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM082
+    field: VTTK.UAREG
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Current time of check-in is not a valid time
+    why_it_matters: UAREG is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Current time of check-in fail for this record.
+    fix_map:
+      __other__: Correct Current time of check-in to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Current time of check-in (UAREG) fails the check: current time of check-in is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM083
+    field: VTTK.UPLBG
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Planned loading start time is not a valid time
+    why_it_matters: UPLBG is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Planned loading start time fail for this record.
+    fix_map:
+      __other__: Correct Planned loading start time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Planned loading start time (UPLBG) fails the check: planned loading start time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM084
+    field: VTTK.UALBG
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Actual loading start time is not a valid time
+    why_it_matters: UALBG is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Actual loading start time fail for this record.
+    fix_map:
+      __other__: Correct Actual loading start time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Actual loading start time (UALBG) fails the check: actual loading start time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM085
+    field: VTTK.UPLEN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Planned loading end time is not a valid time
+    why_it_matters: UPLEN is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Planned loading end time fail for this record.
+    fix_map:
+      __other__: Correct Planned loading end time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Planned loading end time (UPLEN) fails the check: planned loading end time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM086
+    field: VTTK.UALEN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Actual loading end time is not a valid time
+    why_it_matters: UALEN is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Actual loading end time fail for this record.
+    fix_map:
+      __other__: Correct Actual loading end time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Actual loading end time (UALEN) fails the check: actual loading end time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM087
+    field: VTTK.DPABF
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Planned date for shipment completion is not a valid calendar date
+    why_it_matters: DPABF is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Planned date for shipment completion fail or skip the record.
+    fix_map:
+      __other__: Correct Planned date for shipment completion to a valid date.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Planned date for shipment completion (DPABF) fails the check: planned date for shipment completion is not a valid calendar date.'
+    format: date
+  - id: TM088
+    field: VTTK.UPABF
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Planned time for processing is not a valid time
+    why_it_matters: UPABF is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Planned time for processing fail for this record.
+    fix_map:
+      __other__: Correct Planned time for processing to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Planned time for processing (UPABF) fails the check: planned time for processing is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM089
+    field: VTTK.UZABF
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time of transportation processing is not a valid time
+    why_it_matters: UZABF is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time of transportation processing fail for this record.
+    fix_map:
+      __other__: Correct Time of transportation processing to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Time of transportation processing (UZABF) fails the check: time of transportation processing is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM090
+    field: VTTK.UPTBG
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Planned transport start time is not a valid time
+    why_it_matters: UPTBG is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Planned transport start time fail for this record.
+    fix_map:
+      __other__: Correct Planned transport start time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Planned transport start time (UPTBG) fails the check: planned transport start time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM091
+    field: VTTK.UATBG
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Actual transport start time is not a valid time
+    why_it_matters: UATBG is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Actual transport start time fail for this record.
+    fix_map:
+      __other__: Correct Actual transport start time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Actual transport start time (UATBG) fails the check: actual transport start time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM092
+    field: VTTK.UPTEN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Planned transport end time is not a valid time
+    why_it_matters: UPTEN is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Planned transport end time fail for this record.
+    fix_map:
+      __other__: Correct Planned transport end time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Planned transport end time (UPTEN) fails the check: planned transport end time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM093
+    field: VTTK.UATEN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Actual shipment end time is not a valid time
+    why_it_matters: UATEN is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Actual shipment end time fail for this record.
+    fix_map:
+      __other__: Correct Actual shipment end time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Actual shipment end time (UATEN) fails the check: actual shipment end time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM094
+    field: VTTK.TERNR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Order Number contains lower-case letters or control characters
+    why_it_matters: TERNR is a CHAR 12 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Order Number miss this record.
+    fix_map:
+      __other__: Correct Order Number to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Order Number (TERNR) fails the check: order Number contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: TM095
+    field: VTTK.PKSTK
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Shipment Contains Handling Units is not a value of domain XFELD
+    why_it_matters: PKSTK carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Shipment Contains Handling Units take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Shipment Contains Handling Units to one of the domain XFELD values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Shipment Contains Handling Units (PKSTK) fails the check: shipment Contains Handling Units is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: TM096
+    field: VTTK.DTMEG
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Unit of Weight for Transportation Planning does not exist in T006
+    why_it_matters: DTMEG must be a key of configuration table T006 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Unit of Weight for Transportation Planning fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Unit of Weight for Transportation Planning with a value configured in T006, or configure the value.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Unit of Weight for Transportation Planning (DTMEG) fails the check: unit of Weight for Transportation Planning does not exist in T006.'
+    reference_values: []
+    reference_table: T006
+    reference_field: MSEHI
+  - id: TM097
+    field: VTTK.DTMEV
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Volume Unit for Transportation Planning does not exist in T006
+    why_it_matters: DTMEV must be a key of configuration table T006 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Volume Unit for Transportation Planning fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Volume Unit for Transportation Planning with a value configured in T006, or configure the value.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Volume Unit for Transportation Planning (DTMEV) fails the check: volume Unit for Transportation Planning does not exist in T006.'
+    reference_values: []
+    reference_table: T006
+    reference_field: MSEHI
+  - id: TM098
+    field: VTTK.STAFO
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Update group for statistics update contains lower-case letters or control characters
+    why_it_matters: STAFO is a CHAR 6 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Update group for statistics update miss this record.
+    fix_map:
+      __other__: Correct Update group for statistics update to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Update group for statistics update (STAFO) fails the check: update group for statistics update contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,6}$
+  - id: TM099
+    field: VTTK.FBSTA
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Status of shipment costs calculation is not a value of domain FBSTA
+    why_it_matters: FBSTA carries a fixed-value domain (FBSTA); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Status of shipment costs calculation take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Status of shipment costs calculation to one of the domain FBSTA values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Status of shipment costs calculation (FBSTA) fails the check: status of shipment costs calculation is not a value of domain FBSTA.'
+    allowed_values:
+    - A
+    - B
+    - C
+    valid_values_with_labels:
+      A: Not Processed
+      B: Partially Processed
+      C: Completely Processed
+  - id: TM100
+    field: VTTK.FBGST
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Overall status of calculation of shipment costs for shipment is not a value of domain FBGST
+    why_it_matters: FBGST carries a fixed-value domain (FBGST); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Overall status of calculation of shipment costs for shipment take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Overall status of calculation of shipment costs for shipment to one of the domain FBGST values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Overall status of calculation of shipment costs for shipment (FBGST) fails the check: overall status of calculation of shipment costs for shipment is not a value of domain FBGST.'
+    allowed_values:
+    - A
+    - B
+    - C
+    valid_values_with_labels:
+      A: Not Processed
+      B: Partially Processed
+      C: Completely Processed
+  - id: TM101
+    field: VTTK.ARSTA
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Status of shipment costs settlement is not a value of domain ARSTA
+    why_it_matters: ARSTA carries a fixed-value domain (ARSTA); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Status of shipment costs settlement take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Status of shipment costs settlement to one of the domain ARSTA values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Status of shipment costs settlement (ARSTA) fails the check: status of shipment costs settlement is not a value of domain ARSTA.'
+    allowed_values:
+    - A
+    - B
+    - C
+    valid_values_with_labels:
+      A: Not Processed
+      B: Partially Processed
+      C: Completely Processed
+  - id: TM102
+    field: VTTK.ARGST
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Total status of shipment costs settlement for shipment is not a value of domain ARGST
+    why_it_matters: ARGST carries a fixed-value domain (ARGST); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Total status of shipment costs settlement for shipment take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Total status of shipment costs settlement for shipment to one of the domain ARGST values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Total status of shipment costs settlement for shipment (ARGST) fails the check: total status of shipment costs settlement for shipment is not a value of domain ARGST.'
+    allowed_values:
+    - A
+    - B
+    - C
+    valid_values_with_labels:
+      A: Not Processed
+      B: Partially Processed
+      C: Completely Processed
+  - id: TM103
+    field: VTTK.STERM_DONE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Leg determination complete is not a value of domain STERM_DONE
+    why_it_matters: STERM_DONE carries a fixed-value domain (STERM_DONE); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Leg determination complete take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Leg determination complete to one of the domain STERM_DONE values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Leg determination complete (STERM_DONE) fails the check: leg determination complete is not a value of domain STERM_DONE.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: Leg determination executed
+  - id: TM104
+    field: VTTK.VSE_FRK
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Handling Unit Data are Referred in Shipment Cost Document is not a value of domain VSE_FRK
+    why_it_matters: VSE_FRK carries a fixed-value domain (VSE_FRK); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Handling Unit Data are Referred in Shipment Cost Document take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Handling Unit Data are Referred in Shipment Cost Document to one of the domain VSE_FRK values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Handling Unit Data are Referred in Shipment Cost Document (VSE_FRK) fails the check: handling Unit Data are Referred in Shipment Cost Document is not a value of domain VSE_FRK.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: TM105
+    field: VTTK.KKALSM
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Pricing procedure in shipment header does not exist in T683
+    why_it_matters: KKALSM must be a key of configuration table T683 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Pricing procedure in shipment header fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Pricing procedure in shipment header with a value configured in T683, or configure the value.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Pricing procedure in shipment header (KKALSM) fails the check: pricing procedure in shipment header does not exist in T683.'
+    reference_values: []
+    reference_table: T683
+    reference_field: KALSM
+  - id: TM106
+    field: VTTK.SDABW
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Special Processing Indicator contains lower-case letters or control characters
+    why_it_matters: SDABW is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Special Processing Indicator miss this record.
+    fix_map:
+      __other__: Correct Special Processing Indicator to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Special Processing Indicator (SDABW) fails the check: special Processing Indicator contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: TM107
+    field: VTTK.FRKRL
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Shipment costs relevance is not a value of domain FRKRL
+    why_it_matters: FRKRL carries a fixed-value domain (FRKRL); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Shipment costs relevance take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Shipment costs relevance to one of the domain FRKRL values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Shipment costs relevance (FRKRL) fails the check: shipment costs relevance is not a value of domain FRKRL.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: Relevant for freight costs
+  - id: TM108
+    field: VTTK.GESZTD
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Planned total time of transportation (in days) exceeds the field's 11-digit capacity
+    why_it_matters: 'GESZTD is DEC 11,0: at most 11 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Planned total time of transportation (in days) overflows.
+    fix_map:
+      __other__: Correct Planned total time of transportation (in days) to a value that fits the field.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Planned total time of transportation (in days) (GESZTD) fails the check: planned total time of transportation (in days) exceeds the field''s 11-digit capacity.'
+    fail_when: '`VTTK.GESZTD`.abs() >= 1e11'
+    require_populated: true
+  - id: TM109
+    field: VTTK.FAHZTD
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Planned duration of transportation (in hours:minutes) exceeds the field's 11-digit capacity
+    why_it_matters: 'FAHZTD is DEC 11,0: at most 11 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Planned duration of transportation (in hours:minutes) overflows.
+    fix_map:
+      __other__: Correct Planned duration of transportation (in hours:minutes) to a value that fits the field.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Planned duration of transportation (in hours:minutes) (FAHZTD) fails the check: planned duration of transportation (in hours:minutes) exceeds the field''s 11-digit capacity.'
+    fail_when: '`VTTK.FAHZTD`.abs() >= 1e11'
+    require_populated: true
+  - id: TM110
+    field: VTTK.GESZTDA
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Actual total time of shipment (in days) exceeds the field's 11-digit capacity
+    why_it_matters: 'GESZTDA is DEC 11,0: at most 11 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Actual total time of shipment (in days) overflows.
+    fix_map:
+      __other__: Correct Actual total time of shipment (in days) to a value that fits the field.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Actual total time of shipment (in days) (GESZTDA) fails the check: actual total time of shipment (in days) exceeds the field''s 11-digit capacity.'
+    fail_when: '`VTTK.GESZTDA`.abs() >= 1e11'
+    require_populated: true
+  - id: TM111
+    field: VTTK.FAHZTDA
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Actual time needed for transporation (in hours:minutes) exceeds the field's 11-digit capacity
+    why_it_matters: 'FAHZTDA is DEC 11,0: at most 11 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Actual time needed for transporation (in hours:minutes) overflows.
+    fix_map:
+      __other__: Correct Actual time needed for transporation (in hours:minutes) to a value that fits the field.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Actual time needed for transporation (in hours:minutes) (FAHZTDA) fails the check: actual time needed for transporation (in hours:minutes) exceeds the field''s 11-digit capacity.'
+    fail_when: '`VTTK.FAHZTDA`.abs() >= 1e11'
+    require_populated: true
+  - id: TM112
+    field: VTTK.ROCPY_DONE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Route copied from delivery is not a value of domain ROCPY_DONE
+    why_it_matters: ROCPY_DONE carries a fixed-value domain (ROCPY_DONE); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Route copied from delivery take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Route copied from delivery to one of the domain ROCPY_DONE values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Route copied from delivery (ROCPY_DONE) fails the check: route copied from delivery is not a value of domain ROCPY_DONE.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: Route copied from delivery
+  - id: TM113
+    field: VTTK.HANDLE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Globally unique identifier (linked to time segment, etc) contains control characters or is too long
+    why_it_matters: HANDLE is free text of at most 22 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Globally unique identifier (linked to time segment, etc) break for this record.
+    fix_map:
+      __other__: Remove control characters from Globally unique identifier (linked to time segment, etc).
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Globally unique identifier (linked to time segment, etc) (HANDLE) fails the check: globally unique identifier (linked to time segment, etc) contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,22}$
+  - id: TM114
+    field: VTTK.TSEGFL
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Time segment exists is not a value of domain FLAG
+    why_it_matters: TSEGFL carries a fixed-value domain (FLAG); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Time segment exists take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Time segment exists to one of the domain FLAG values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Time segment exists (TSEGFL) fails the check: time segment exists is not a value of domain FLAG.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: Flag set. Event has occurred.
+  - id: TM115
+    field: VTTK.TSEGTP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time segment event group shipment header contains lower-case letters or control characters
+    why_it_matters: TSEGTP is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Time segment event group shipment header miss this record.
+    fix_map:
+      __other__: Correct Time segment event group shipment header to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Time segment event group shipment header (TSEGTP) fails the check: time segment event group shipment header contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: TM116
+    field: VTTK.ADD01
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Suppl. 1 contains lower-case letters or control characters
+    why_it_matters: ADD01 is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Suppl. 1 miss this record.
+    fix_map:
+      __other__: Correct Suppl. 1 to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Suppl. 1 (ADD01) fails the check: suppl. 1 contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: TM117
+    field: VTTK.ADD02
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Suppl. 2 contains lower-case letters or control characters
+    why_it_matters: ADD02 is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Suppl. 2 miss this record.
+    fix_map:
+      __other__: Correct Suppl. 2 to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Suppl. 2 (ADD02) fails the check: suppl. 2 contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: TM118
+    field: VTTK.ADD03
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Suppl. 3 contains lower-case letters or control characters
+    why_it_matters: ADD03 is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Suppl. 3 miss this record.
+    fix_map:
+      __other__: Correct Suppl. 3 to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Suppl. 3 (ADD03) fails the check: suppl. 3 contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: TM119
+    field: VTTK.ADD04
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Suppl. 4 contains lower-case letters or control characters
+    why_it_matters: ADD04 is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Suppl. 4 miss this record.
+    fix_map:
+      __other__: Correct Suppl. 4 to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Suppl. 4 (ADD04) fails the check: suppl. 4 contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: TM120
+    field: VTTK.TEXT1
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Addit.text 1 contains control characters or is too long
+    why_it_matters: TEXT1 is free text of at most 40 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Addit.text 1 break for this record.
+    fix_map:
+      __other__: Remove control characters from Addit.text 1.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Addit.text 1 (TEXT1) fails the check: addit.text 1 contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,40}$
+  - id: TM121
+    field: VTTK.TEXT2
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Addit.text 2 contains control characters or is too long
+    why_it_matters: TEXT2 is free text of at most 40 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Addit.text 2 break for this record.
+    fix_map:
+      __other__: Remove control characters from Addit.text 2.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Addit.text 2 (TEXT2) fails the check: addit.text 2 contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,40}$
+  - id: TM122
+    field: VTTK.TEXT3
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Addit.text 3 contains control characters or is too long
+    why_it_matters: TEXT3 is free text of at most 40 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Addit.text 3 break for this record.
+    fix_map:
+      __other__: Remove control characters from Addit.text 3.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Addit.text 3 (TEXT3) fails the check: addit.text 3 contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,40}$
+  - id: TM123
+    field: VTTK.TEXT4
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Addit.text 4 contains control characters or is too long
+    why_it_matters: TEXT4 is free text of at most 40 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Addit.text 4 break for this record.
+    fix_map:
+      __other__: Remove control characters from Addit.text 4.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Addit.text 4 (TEXT4) fails the check: addit.text 4 contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,40}$
+  - id: TM124
+    field: VTTK.PROLI
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Dangerous Goods Management Profile in SD Documents contains lower-case letters or control characters
+    why_it_matters: PROLI is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Dangerous Goods Management Profile in SD Documents miss this record.
+    fix_map:
+      __other__: Correct Dangerous Goods Management Profile in SD Documents to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Dangerous Goods Management Profile in SD Documents (PROLI) fails the check: dangerous Goods Management Profile in SD Documents contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: TM125
+    field: VTTK.DGTLOCK
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Block Indicator for Dangerous Goods is not a value of domain X
+    why_it_matters: DGTLOCK carries a fixed-value domain (X); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Block Indicator for Dangerous Goods take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Block Indicator for Dangerous Goods to one of the domain X values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Block Indicator for Dangerous Goods (DGTLOCK) fails the check: block Indicator for Dangerous Goods is not a value of domain X.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: TM126
+    field: VTTK.DGMDDAT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Selection date dangerous goods master data is not a valid calendar date
+    why_it_matters: DGMDDAT is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Selection date dangerous goods master data fail or skip the record.
+    fix_map:
+      __other__: Correct Selection date dangerous goods master data to a valid date.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Selection date dangerous goods master data (DGMDDAT) fails the check: selection date dangerous goods master data is not a valid calendar date.'
+    format: date
+  - id: TM127
+    field: VTTK.CONT_DG
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: Document contains dangerous goods is not a value of domain X'
+    why_it_matters: CONT_DG carries a fixed-value domain (X); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: Document contains dangerous goods take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: Document contains dangerous goods to one of the domain X values.'
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Indicator: Document contains dangerous goods (CONT_DG) fails the check: indicator: Document contains dangerous goods is not a value of domain X.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: TM128
+    field: VTTK.WARZTD
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Planned waiting time of shipment (in hours:minutes) exceeds the field's 11-digit capacity
+    why_it_matters: 'WARZTD is DEC 11,0: at most 11 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Planned waiting time of shipment (in hours:minutes) overflows.
+    fix_map:
+      __other__: Correct Planned waiting time of shipment (in hours:minutes) to a value that fits the field.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Planned waiting time of shipment (in hours:minutes) (WARZTD) fails the check: planned waiting time of shipment (in hours:minutes) exceeds the field''s 11-digit capacity.'
+    fail_when: '`VTTK.WARZTD`.abs() >= 1e11'
+    require_populated: true
+  - id: TM129
+    field: VTTK.WARZTDA
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Current waiting time of shipment (in hours:minutes) exceeds the field's 11-digit capacity
+    why_it_matters: 'WARZTDA is DEC 11,0: at most 11 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Current waiting time of shipment (in hours:minutes) overflows.
+    fix_map:
+      __other__: Correct Current waiting time of shipment (in hours:minutes) to a value that fits the field.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Current waiting time of shipment (in hours:minutes) (WARZTDA) fails the check: current waiting time of shipment (in hours:minutes) exceeds the field''s 11-digit capacity.'
+    fail_when: '`VTTK.WARZTDA`.abs() >= 1e11'
+    require_populated: true
+  - id: TM130
+    field: VTTK.AULWE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Route Schedule contains lower-case letters or control characters
+    why_it_matters: AULWE is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Route Schedule miss this record.
+    fix_map:
+      __other__: Correct Route Schedule to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Route Schedule (AULWE) fails the check: route Schedule contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: TM131
+    field: VTTK.TNDRST
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Tender Status is not a value of domain TNDRST
+    why_it_matters: TNDRST carries a fixed-value domain (TNDRST); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Tender Status take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Tender Status to one of the domain TNDRST values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Tender Status (TNDRST) fails the check: tender Status is not a value of domain TNDRST.'
+    allowed_values:
+    - AC
+    - AW
+    - CF
+    - CN
+    - EX
+    - NW
+    - RJ
+    valid_values_with_labels:
+      AC: Accepted by forwarding agent
+      AW: Accepted by forwarding agent with conditions
+      CF: Confirmed by shipper
+      CN: Offer canceled
+      EX: Exception triggered by forwarding agent
+      NW: New offer from shipper
+      RJ: Rejected by forwarding agent
+  - id: TM132
+    field: VTTK.TNDRRC
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Acceptance Condition/Rejection Reason is not a value of domain TNDRRC
+    why_it_matters: TNDRRC carries a fixed-value domain (TNDRRC); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Acceptance Condition/Rejection Reason take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Acceptance Condition/Rejection Reason to one of the domain TNDRRC values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Acceptance Condition/Rejection Reason (TNDRRC) fails the check: acceptance Condition/Rejection Reason is not a value of domain TNDRRC.'
+    allowed_values:
+    - DL
+    - SE
+    valid_values_with_labels:
+      DL: Delays
+      SE: Shortage of Equipment
+  - id: TM133
+    field: VTTK.TNDR_TEXT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Tendering Text contains control characters or is too long
+    why_it_matters: TNDR_TEXT is free text of at most 80 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Tendering Text break for this record.
+    fix_map:
+      __other__: Remove control characters from Tendering Text.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Tendering Text (TNDR_TEXT) fails the check: tendering Text contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,80}$
+  - id: TM134
+    field: VTTK.TNDRDAT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of tender status is not a valid calendar date
+    why_it_matters: TNDRDAT is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of tender status fail or skip the record.
+    fix_map:
+      __other__: Correct Date of tender status to a valid date.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Date of tender status (TNDRDAT) fails the check: date of tender status is not a valid calendar date.'
+    format: date
+  - id: TM135
+    field: VTTK.TNDRZET
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time of tender status is not a valid time
+    why_it_matters: TNDRZET is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time of tender status fail for this record.
+    fix_map:
+      __other__: Correct Time of tender status to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Time of tender status (TNDRZET) fails the check: time of tender status is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM136
+    field: VTTK.TNDR_MAXP
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Maximum Price for Shipment exceeds the field's 13-digit capacity
+    why_it_matters: 'TNDR_MAXP is CURR 15,2: at most 13 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Maximum Price for Shipment overflows.
+    fix_map:
+      __other__: Correct Maximum Price for Shipment to a value that fits the field.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Maximum Price for Shipment (TNDR_MAXP) fails the check: maximum Price for Shipment exceeds the field''s 13-digit capacity.'
+    fail_when: '`VTTK.TNDR_MAXP`.abs() >= 1e13'
+    require_populated: true
+  - id: TM137
+    field: VTTK.TNDR_MAXC
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Currency of Maximum Price does not exist in TCURC
+    why_it_matters: TNDR_MAXC must be a key of configuration table TCURC (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Currency of Maximum Price fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Currency of Maximum Price with a value configured in TCURC, or configure the value.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Currency of Maximum Price (TNDR_MAXC) fails the check: currency of Maximum Price does not exist in TCURC.'
+    reference_values: []
+    reference_table: TCURC
+    reference_field: WAERS
+  - id: TM138
+    field: VTTK.TNDR_ACTP
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Actual Shipment Costs for Shipment exceeds the field's 13-digit capacity
+    why_it_matters: 'TNDR_ACTP is CURR 15,2: at most 13 integer digits. A larger magnitude cannot be stored in SAP and shows a conversion or unit error in the source.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Posting or saving the record with Actual Shipment Costs for Shipment overflows.
+    fix_map:
+      __other__: Correct Actual Shipment Costs for Shipment to a value that fits the field.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Actual Shipment Costs for Shipment (TNDR_ACTP) fails the check: actual Shipment Costs for Shipment exceeds the field''s 13-digit capacity.'
+    fail_when: '`VTTK.TNDR_ACTP`.abs() >= 1e13'
+    require_populated: true
+  - id: TM139
+    field: VTTK.TNDR_ACTC
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Currency of Actual Shipment Costs does not exist in TCURC
+    why_it_matters: TNDR_ACTC must be a key of configuration table TCURC (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Currency of Actual Shipment Costs fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Currency of Actual Shipment Costs with a value configured in TCURC, or configure the value.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Currency of Actual Shipment Costs (TNDR_ACTC) fails the check: currency of Actual Shipment Costs does not exist in TCURC.'
+    reference_values: []
+    reference_table: TCURC
+    reference_field: WAERS
+  - id: TM140
+    field: VTTK.TNDR_CARR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Forwarding Agent Who Accepted the Shipment contains control characters or is too long
+    why_it_matters: TNDR_CARR is free text of at most 10 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Forwarding Agent Who Accepted the Shipment break for this record.
+    fix_map:
+      __other__: Remove control characters from Forwarding Agent Who Accepted the Shipment.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Forwarding Agent Who Accepted the Shipment (TNDR_CARR) fails the check: forwarding Agent Who Accepted the Shipment contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,10}$
+  - id: TM141
+    field: VTTK.TNDR_CRNM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of Carrier Who Accepted the Shipment contains control characters or is too long
+    why_it_matters: TNDR_CRNM is free text of at most 35 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Name of Carrier Who Accepted the Shipment break for this record.
+    fix_map:
+      __other__: Remove control characters from Name of Carrier Who Accepted the Shipment.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Name of Carrier Who Accepted the Shipment (TNDR_CRNM) fails the check: name of Carrier Who Accepted the Shipment contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,35}$
+  - id: TM142
+    field: VTTK.TNDR_TRKID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Forwarding Agent Tracking ID contains control characters or is too long
+    why_it_matters: TNDR_TRKID is free text of at most 35 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Forwarding Agent Tracking ID break for this record.
+    fix_map:
+      __other__: Remove control characters from Forwarding Agent Tracking ID.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Forwarding Agent Tracking ID (TNDR_TRKID) fails the check: forwarding Agent Tracking ID contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,35}$
+  - id: TM143
+    field: VTTK.TNDR_EXPD
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date on Which Offer Expires is not a valid calendar date
+    why_it_matters: TNDR_EXPD is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date on Which Offer Expires fail or skip the record.
+    fix_map:
+      __other__: Correct Date on Which Offer Expires to a valid date.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Date on Which Offer Expires (TNDR_EXPD) fails the check: date on Which Offer Expires is not a valid calendar date.'
+    format: date
+  - id: TM144
+    field: VTTK.TNDR_EXPT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time at Which Quotation Expires is not a valid time
+    why_it_matters: TNDR_EXPT is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time at Which Quotation Expires fail for this record.
+    fix_map:
+      __other__: Correct Time at Which Quotation Expires to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Time at Which Quotation Expires (TNDR_EXPT) fails the check: time at Which Quotation Expires is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM145
+    field: VTTK.TNDR_ERPD
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Earliest Pickup Date is not a valid calendar date
+    why_it_matters: TNDR_ERPD is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Earliest Pickup Date fail or skip the record.
+    fix_map:
+      __other__: Correct Earliest Pickup Date to a valid date.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Earliest Pickup Date (TNDR_ERPD) fails the check: earliest Pickup Date is not a valid calendar date.'
+    format: date
+  - id: TM146
+    field: VTTK.TNDR_ERPT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Earliest Pickup Time is not a valid time
+    why_it_matters: TNDR_ERPT is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Earliest Pickup Time fail for this record.
+    fix_map:
+      __other__: Correct Earliest Pickup Time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Earliest Pickup Time (TNDR_ERPT) fails the check: earliest Pickup Time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM147
+    field: VTTK.TNDR_LTPD
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Latest Pickup Date is not a valid calendar date
+    why_it_matters: TNDR_LTPD is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Latest Pickup Date fail or skip the record.
+    fix_map:
+      __other__: Correct Latest Pickup Date to a valid date.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Latest Pickup Date (TNDR_LTPD) fails the check: latest Pickup Date is not a valid calendar date.'
+    format: date
+  - id: TM148
+    field: VTTK.TNDR_LTPT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Latest Pickup Time is not a valid time
+    why_it_matters: TNDR_LTPT is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Latest Pickup Time fail for this record.
+    fix_map:
+      __other__: Correct Latest Pickup Time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Latest Pickup Time (TNDR_LTPT) fails the check: latest Pickup Time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM149
+    field: VTTK.TNDR_ERDD
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Earliest Delivery Date is not a valid calendar date
+    why_it_matters: TNDR_ERDD is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Earliest Delivery Date fail or skip the record.
+    fix_map:
+      __other__: Correct Earliest Delivery Date to a valid date.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Earliest Delivery Date (TNDR_ERDD) fails the check: earliest Delivery Date is not a valid calendar date.'
+    format: date
+  - id: TM150
+    field: VTTK.TNDR_ERDT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Earliest Delivery Time is not a valid time
+    why_it_matters: TNDR_ERDT is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Earliest Delivery Time fail for this record.
+    fix_map:
+      __other__: Correct Earliest Delivery Time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Earliest Delivery Time (TNDR_ERDT) fails the check: earliest Delivery Time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM151
+    field: VTTK.TNDR_LTDD
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Latest Delivery Date is not a valid calendar date
+    why_it_matters: TNDR_LTDD is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Latest Delivery Date fail or skip the record.
+    fix_map:
+      __other__: Correct Latest Delivery Date to a valid date.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Latest Delivery Date (TNDR_LTDD) fails the check: latest Delivery Date is not a valid calendar date.'
+    format: date
+  - id: TM152
+    field: VTTK.TNDR_LTDT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Latest Delivery Time is not a valid time
+    why_it_matters: TNDR_LTDT is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Latest Delivery Time fail for this record.
+    fix_map:
+      __other__: Correct Latest Delivery Time to a valid time.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Latest Delivery Time (TNDR_LTDT) fails the check: latest Delivery Time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM153
+    field: VTTK.TNDR_LDLG
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Length of Loading Platform is negative
+    why_it_matters: TNDR_LDLG is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Length of Loading Platform are wrong.
+    fix_map:
+      __other__: Correct Length of Loading Platform to the unsigned quantity.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Length of Loading Platform (TNDR_LDLG) fails the check: length of Loading Platform is negative.'
+    fail_when: '`VTTK.TNDR_LDLG` < 0'
+    require_populated: true
+  - id: TM154
+    field: VTTK.TNDR_LDLU
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Unit of Measure for Load Length does not exist in T006
+    why_it_matters: TNDR_LDLU must be a key of configuration table T006 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Unit of Measure for Load Length fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Unit of Measure for Load Length with a value configured in T006, or configure the value.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Unit of Measure for Load Length (TNDR_LDLU) fails the check: unit of Measure for Load Length does not exist in T006.'
+    reference_values: []
+    reference_table: T006
+    reference_field: MSEHI
+  - id: TM155
+    field: VTTK.KZHULFR
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: HUs Relevant for Delivery Item Generation is not a value of domain KZHULFR'
+    why_it_matters: KZHULFR carries a fixed-value domain (KZHULFR); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: HUs Relevant for Delivery Item Generation take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: HUs Relevant for Delivery Item Generation to one of the domain KZHULFR values.'
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Indicator: HUs Relevant for Delivery Item Generation (KZHULFR) fails the check: indicator: HUs Relevant for Delivery Item Generation is not a value of domain KZHULFR.'
+    allowed_values:
+    - X
+    - Y
+    valid_values_with_labels:
+      X: HUs are relevant, but no delivery items have been generated
+      Y: HUs relevant. Del.items have been generated at least once
+  - id: TM156
+    field: VTTK.ALLOWED_TWGT
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Allowed total weight of shipment is negative
+    why_it_matters: ALLOWED_TWGT is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Allowed total weight of shipment are wrong.
+    fix_map:
+      __other__: Correct Allowed total weight of shipment to the unsigned quantity.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Allowed total weight of shipment (ALLOWED_TWGT) fails the check: allowed total weight of shipment is negative.'
+    fail_when: '`VTTK.ALLOWED_TWGT` < 0'
+    require_populated: true
+  - id: TM157
+    field: VTTK.VLSTK
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Distribution Status (Decentralized Warehouse Processing) is not a value of domain VLSTK
+    why_it_matters: VLSTK carries a fixed-value domain (VLSTK); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Distribution Status (Decentralized Warehouse Processing) take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Distribution Status (Decentralized Warehouse Processing) to one of the domain VLSTK values.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Distribution Status (Decentralized Warehouse Processing) (VLSTK) fails the check: distribution Status (Decentralized Warehouse Processing) is not a value of domain VLSTK.'
+    allowed_values:
+    - A
+    - B
+    - C
+    valid_values_with_labels:
+      A: Relevant
+      B: Distributed
+      C: Confirmed
+  - id: TM158
+    field: VTTK.VERURSYS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: 'Shipment Distribution: Original System contains lower-case letters or control characters'
+    why_it_matters: VERURSYS is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: 'Lookups and selections on Shipment Distribution: Original System miss this record.'
+    fix_map:
+      __other__: 'Correct Shipment Distribution: Original System to upper case without control characters.'
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Shipment Distribution: Original System (VERURSYS) fails the check: shipment Distribution: Original System contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: TM159
+    field: VTTK.CM_IDENT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Identification Number for Continuous Moves contains lower-case letters or control characters
+    why_it_matters: CM_IDENT is a CHAR 12 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Identification Number for Continuous Moves miss this record.
+    fix_map:
+      __other__: Correct Identification Number for Continuous Moves to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Identification Number for Continuous Moves (CM_IDENT) fails the check: identification Number for Continuous Moves contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: TM160
+    field: VTTK.CM_SEQUENCE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Sequence of Transports in Connecting Traffice is not numeric
+    why_it_matters: 'CM_SEQUENCE is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Sequence of Transports in Connecting Traffice fail for this record.
+    fix_map:
+      __other__: Correct Sequence of Transports in Connecting Traffice to digits only.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Sequence of Transports in Connecting Traffice (CM_SEQUENCE) fails the check: sequence of Transports in Connecting Traffice is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: TM161
+    field: VTTK.EXT_FREIGHT_ORD
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: External Freight Order ID contains lower-case letters or control characters
+    why_it_matters: EXT_FREIGHT_ORD is a CHAR 20 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on External Freight Order ID miss this record.
+    fix_map:
+      __other__: Correct External Freight Order ID to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: External Freight Order ID (EXT_FREIGHT_ORD) fails the check: external Freight Order ID contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,20}$
+  - id: TM162
+    field: VTTK.EXT_TM_SYS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Key Name of Business System contains control characters or is too long
+    why_it_matters: EXT_TM_SYS is free text of at most 60 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Key Name of Business System break for this record.
+    fix_map:
+      __other__: Remove control characters from Key Name of Business System.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Key Name of Business System (EXT_TM_SYS) fails the check: key Name of Business System contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,60}$
+  - id: TM163
+    field: VTTK./BEV1/RPFAR1
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Driver 1 contains lower-case letters or control characters
+    why_it_matters: /BEV1/RPFAR1 is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Driver 1 miss this record.
+    fix_map:
+      __other__: Correct Driver 1 to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Driver 1 (/BEV1/RPFAR1) fails the check: driver 1 contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: TM164
+    field: VTTK./BEV1/RPFAR2
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Driver 2 contains lower-case letters or control characters
+    why_it_matters: /BEV1/RPFAR2 is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Driver 2 miss this record.
+    fix_map:
+      __other__: Correct Driver 2 to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Driver 2 (/BEV1/RPFAR2) fails the check: driver 2 contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: TM165
+    field: VTTK./BEV1/RPMOWA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Vehicle contains lower-case letters or control characters
+    why_it_matters: /BEV1/RPMOWA is a CHAR 18 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Vehicle miss this record.
+    fix_map:
+      __other__: Correct Vehicle to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Vehicle (/BEV1/RPMOWA) fails the check: vehicle contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,18}$
+  - id: TM166
+    field: VTTK./BEV1/RPANHAE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Trailer contains lower-case letters or control characters
+    why_it_matters: /BEV1/RPANHAE is a CHAR 18 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Trailer miss this record.
+    fix_map:
+      __other__: Correct Trailer to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Trailer (/BEV1/RPANHAE) fails the check: trailer contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,18}$
+  - id: TM167
+    field: VTTK./BEV1/RPFLGNR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Loading Sequence Number in the Tour is not numeric
+    why_it_matters: '/BEV1/RPFLGNR is NUMC 5: digits only, at most 5.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Loading Sequence Number in the Tour fail for this record.
+    fix_map:
+      __other__: Correct Loading Sequence Number in the Tour to digits only.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Loading Sequence Number in the Tour (/BEV1/RPFLGNR) fails the check: loading Sequence Number in the Tour is not numeric.'
+    pattern: ^\d{1,5}$
+  - id: TM168
+    field: VTTK./VSO/R_STATUS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Status of Vehicle Space Optimization contains lower-case letters or control characters
+    why_it_matters: /VSO/R_STATUS is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Status of Vehicle Space Optimization miss this record.
+    fix_map:
+      __other__: Correct Status of Vehicle Space Optimization to upper case without control characters.
+    record_fix_template: 'VTTK {VTTK.TKNUM}: Status of Vehicle Space Optimization (/VSO/R_STATUS) fails the check: status of Vehicle Space Optimization contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: TM169
+    field: VTTP.TPRFO
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Itinerary of shipment items is not numeric
+    why_it_matters: 'TPRFO is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Itinerary of shipment items fail for this record.
+    fix_map:
+      __other__: Correct Itinerary of shipment items to digits only.
+    record_fix_template: 'VTTP {VTTP.TKNUM} / {VTTP.TPNUM}: Itinerary of shipment items (TPRFO) fails the check: itinerary of shipment items is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: TM170
+    field: VTTP.ERNAM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of Person who Created the Object is not a valid SAP user name
+    why_it_matters: 'ERNAM holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct Name of Person who Created the Object to a valid user ID.
+    record_fix_template: 'VTTP {VTTP.TKNUM} / {VTTP.TPNUM}: Name of Person who Created the Object (ERNAM) fails the check: name of Person who Created the Object is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: TM171
+    field: VTTP.ERDAT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date on which the record was created is not a valid calendar date
+    why_it_matters: ERDAT is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date on which the record was created fail or skip the record.
+    fix_map:
+      __other__: Correct Date on which the record was created to a valid date.
+    record_fix_template: 'VTTP {VTTP.TKNUM} / {VTTP.TPNUM}: Date on which the record was created (ERDAT) fails the check: date on which the record was created is not a valid calendar date.'
+    format: date
+  - id: TM172
+    field: VTTP.ERZET
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Entry time is not a valid time
+    why_it_matters: ERZET is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Entry time fail for this record.
+    fix_map:
+      __other__: Correct Entry time to a valid time.
+    record_fix_template: 'VTTP {VTTP.TKNUM} / {VTTP.TPNUM}: Entry time (ERZET) fails the check: entry time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: TM173
+    field: VTTP.PKSTA
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: There are Packed Deliveries Dependent on Shipping is not a value of domain XFELD
+    why_it_matters: PKSTA carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading There are Packed Deliveries Dependent on Shipping take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set There are Packed Deliveries Dependent on Shipping to one of the domain XFELD values.
+    record_fix_template: 'VTTP {VTTP.TKNUM} / {VTTP.TPNUM}: There are Packed Deliveries Dependent on Shipping (PKSTA) fails the check: there are Packed Deliveries Dependent on Shipping is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: TM174
+    field: VTTP.KZHULFG
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'Indicator: Delivery Items for HUs Generated is not a value of domain XFELD'
+    why_it_matters: KZHULFG carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading Indicator: Delivery Items for HUs Generated take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set Indicator: Delivery Items for HUs Generated to one of the domain XFELD values.'
+    record_fix_template: 'VTTP {VTTP.TKNUM} / {VTTP.TPNUM}: Indicator: Delivery Items for HUs Generated (KZHULFG) fails the check: indicator: Delivery Items for HUs Generated is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'

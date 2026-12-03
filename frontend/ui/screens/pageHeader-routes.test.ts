@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Enterprise elevation 3: every page under app/(app) renders the one PageHeader with its trail (crumbs). Follows each
- * page's imports into ui/screens. A page that only redirects, the kit gallery and the public share page are exempt.
+ * page's imports into ui/screens. A page that only redirects, the kit gallery and the public share and status pages (own brand line, no shell) are exempt.
  */
 const ROOT = join(__dirname, "..", "..");
-const EXEMPT = [/^app\/\(app\)\/kit\//, /^app\/\(app\)\/share\//];
+const EXEMPT = [/^app\/\(app\)\/kit\//, /^app\/\(app\)\/share\//, /^app\/\(app\)\/status\//];
 
 function pages(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

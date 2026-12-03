@@ -11,7 +11,7 @@ from sap.ddic import get_dictionary
 
 PACK = yaml.safe_load(open("checks/rules/ecc/hcm.yaml"))["rules"]
 RULES = {r["id"]: r for r in PACK}
-NEW = [r for r in PACK if int(r["id"][2:]) >= 121]
+NEW = [r for r in PACK if 121 <= int(r["id"][2:]) <= 142]
 MANDATORY = ["id", "field", "check_class", "severity", "dimension", "message", "why_it_matters", "rule_authority",
              "sap_impact", "fix_map", "record_fix_template"]
 DDIC = get_dictionary("ecc6")

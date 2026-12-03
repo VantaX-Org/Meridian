@@ -4,7 +4,7 @@ import { useCrumbs } from "@/ui/screens/flow";
 import { getStewardMetrics } from "@/lib/api/v2/stewardship";
 import { t } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
-import { BarList, Button, Card, DataTable, EmptyState, PageHeader, StatTile, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { BarList, Card, DataTable, EmptyState, PageHeader, StatTile, useAletheiaScope } from "@/ui/kit";
 import { Gate, useQ } from "./common";
 import { StewardQueue } from "./StewardQueue";
 
@@ -14,7 +14,6 @@ const word = labelText;
 export function Stewardship() {
   const crumbs = useCrumbs();
   const q = useQ(["stewardship-metrics"], () => getStewardMetrics());
-  const chat = useAletheia();
   const d = q.data;
   useAletheiaScope({
     key: "stewardship",
@@ -28,15 +27,15 @@ export function Stewardship() {
   });
   return (
     <>
-      <PageHeader crumbs={crumbs("people",t("Stewardship"))} title={t("Stewardship")} context={t("Backlog, SLA and who is carrying it")} actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>} />
+      <PageHeader crumbs={crumbs("people",t("Stewardship"))} title={t("Stewardship")} context={t("Backlog, SLA and who is carrying it")} />
       <Gate q={q} label={t("Loading stewardship")}>
         {(m) => (
           <div className="mx-col">
             <dl className="mx-tiles">
-              <StatTile label={t("Backlog")} value={m.backlog_total} />
-              <StatTile label={t("Overdue")} value={m.overdue_count} />
-              <StatTile label={t("SLA compliance")} value={pct(m.sla_compliance_rate)} />
-              <StatTile label={t("AI acceptance")} value={pct(m.ai_acceptance_rate)} />
+              <StatTile label={t("Backlog")} value={m.backlog_total} note={t("Open stewardship tasks")} />
+              <StatTile label={t("Overdue")} value={m.overdue_count} note={t("Past their SLA due date")} />
+              <StatTile label={t("SLA compliance")} value={pct(m.sla_compliance_rate)} note={t("Tasks closed within their SLA")} />
+              <StatTile label={t("AI acceptance")} value={pct(m.ai_acceptance_rate)} note={t("AI suggestions stewards accepted")} />
             </dl>
             <Card title={t("By status")}>
               {Object.keys(m.items_by_status).length === 0 ? <EmptyState heading={t("No items")} body={t("Nothing waits here. Choose another view.")} /> : (

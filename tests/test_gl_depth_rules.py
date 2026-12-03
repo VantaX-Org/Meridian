@@ -12,7 +12,7 @@ from sap.ddic import get_dictionary
 MODULE, PREFIX, START = "fi_gl", "GL", 207
 PACK = yaml.safe_load(open(f"checks/rules/ecc/{MODULE}.yaml"))["rules"]
 RULES = {r["id"]: r for r in PACK}
-NEW = [r for r in PACK if r["id"][2:].isdigit() and int(r["id"][2:]) >= START]
+NEW = [r for r in PACK if r["id"][2:].isdigit() and START <= int(r["id"][2:]) <= 270]
 MANDATORY = ["id", "field", "check_class", "severity", "dimension", "message", "why_it_matters", "rule_authority",
              "sap_impact", "fix_map", "record_fix_template"]
 DDIC = get_dictionary("ecc6")

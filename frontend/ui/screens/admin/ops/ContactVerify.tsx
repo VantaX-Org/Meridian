@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { formatInt } from "@/lib/format";
 import { putContactVerification } from "@/lib/api/v2/step9";
 import { refreshStep9, useContactVerification } from "@/lib/v2/step9-queries";
 import { t } from "@/lib/v2/i18n";
@@ -21,8 +22,8 @@ export function ContactVerify() {
     <Sec title={t("Contact verification")} scope="contact-verify" q={[q]} context={t("{n} rules", { n: rules.length })}
       facts={[t("{n} contact values fail a check.", { n: bad })]}>
       <dl className="mx-tiles">
-        <StatTile label={t("Rules")} value={String(rules.length)} />
-        <StatTile label={t("Failing values")} value={String(bad)} />
+        <StatTile label={t("Rules")} value={rules.length} note={t("Rules that check contact values")} />
+        <StatTile label={t("Failing values")} value={bad} note={t("Contact values that fail a check")} />
       </dl>
       <Card title={t("Mail server lookup")} sub={t("When on, an email domain is also checked for a mail server. Only the domain is looked up, never the address.")}>
         <Toggle label={t("Check the mail server of each email domain")} checked={mx} onChange={save} />
@@ -34,7 +35,7 @@ export function ContactVerify() {
               { key: "rule", label: t("Rule"), render: (r) => <Code code={r.check_id} description={r.message} /> },
               { key: "module", label: t("Object"), render: (r) => r.module },
               { key: "field", label: t("Field"), render: (r) => r.field ? <Code code={r.field} /> : "" },
-              { key: "affected", label: t("Failing"), align: "end", render: (r) => `${r.affected} / ${r.total}`, sort: (r) => r.affected },
+              { key: "affected", label: t("Failing"), align: "end", render: (r) => `${formatInt(r.affected)} / ${formatInt(r.total)}`, sort: (r) => r.affected },
               { key: "fixes", label: t("Fixes made"), align: "end", render: (r) => String(r.fixes) },
             ]} />
         )}

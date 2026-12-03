@@ -59,10 +59,14 @@ describe("themeBootScript", () => {
     expect(document.documentElement.dataset.theme).toBe("light");
   });
 
-  it("gives light for system and for a value it does not know", () => {
+  it("leaves data-theme unset for Follow the device, so the tokens follow the system", () => {
+    document.documentElement.dataset.theme = "light";
     window.localStorage.setItem("meridian:theme", "system");
     boot();
-    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it("gives light for a value it does not know", () => {
     window.localStorage.setItem("meridian:theme", "sepia");
     boot();
     expect(document.documentElement.dataset.theme).toBe(DEFAULT_THEME);

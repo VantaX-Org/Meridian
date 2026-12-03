@@ -426,7 +426,12 @@ def _checktab_rule(field: Field, desc: str) -> dict:
     }
 
 
+_LABELS_FILE = Path(__file__).with_name("ddic_value_labels.yaml")
+_LABELS: dict[str, dict[str, str]] = yaml.safe_load(_LABELS_FILE.read_text(encoding="utf-8")) or {}
+
+
 def _domain_rule(field: Field, desc: str, values: list[str]) -> dict:
+    labels = {v: _LABELS[field.qualified][v] for v in values if v in _LABELS.get(field.qualified, {})}
     shown = ", ".join(values[:12]) + (" ..." if len(values) > 12 else "")
     why = (f"Domain {field.domain or 'n/a'} fixes the permitted values of {field.name} ({desc}) in the SAP "
            f"Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read "
@@ -439,6 +444,7 @@ def _domain_rule(field: Field, desc: str, values: list[str]) -> dict:
         "rule_authority": "sap_hard_constraint",
         "sap_impact": f"{field.name} will not evaluate correctly wherever SAP branches on its value.",
         "allowed_values": values,
+        **({"valid_values_with_labels": labels} if labels else {}),
         "fix_map": {"__other__": f"{field.qualified}{_ph(field, chr(39) + '{invalid_value}' + chr(39))} "
                                  f"is not in domain {field.domain or 'n/a'}. Set it to one of: {shown}."},
         "record_fix_template": f"{field.qualified}{_ph(field, 'is {actual_value};')} expected one of: {shown}.",

@@ -709,3 +709,599 @@ rules:
         stock is gone, or refresh the shelf-life and status data if it is still in use.
     record_fix_template: 'Material {MCH1.MATNR} batch {MCH1.CHARG}: master record unchanged for over two
       years.'
+  - id: BATCH043
+    field: MCH1.ERNAM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of Person who Created the Object is not a valid SAP user name
+    why_it_matters: 'ERNAM holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct Name of Person who Created the Object to a valid user ID.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Name of Person who Created the Object (ERNAM) fails the check: name of Person who Created the Object is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: BATCH044
+    field: MCH1.AENAM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of Person Who Changed Object is not a valid SAP user name
+    why_it_matters: 'AENAM holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct Name of Person Who Changed Object to a valid user ID.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Name of Person Who Changed Object (AENAM) fails the check: name of Person Who Changed Object is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: BATCH045
+    field: MCH1.LAEDA
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of Last Change is not a valid calendar date
+    why_it_matters: LAEDA is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of Last Change fail or skip the record.
+    fix_map:
+      __other__: Correct Date of Last Change to a valid date.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Date of Last Change (LAEDA) fails the check: date of Last Change is not a valid calendar date.'
+    format: date
+  - id: BATCH046
+    field: MCH1.ZUSCH
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Batch status key contains lower-case letters or control characters
+    why_it_matters: ZUSCH is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Batch status key miss this record.
+    fix_map:
+      __other__: Correct Batch status key to upper case without control characters.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Batch status key (ZUSCH) fails the check: batch status key contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: BATCH047
+    field: MCH1.ZAEDT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of last status change is not a valid calendar date
+    why_it_matters: ZAEDT is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of last status change fail or skip the record.
+    fix_map:
+      __other__: Correct Date of last status change to a valid date.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Date of last status change (ZAEDT) fails the check: date of last status change is not a valid calendar date.'
+    format: date
+  - id: BATCH048
+    field: MCH1.LICHA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Vendor Batch Number contains lower-case letters or control characters
+    why_it_matters: LICHA is a CHAR 15 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Vendor Batch Number miss this record.
+    fix_map:
+      __other__: Correct Vendor Batch Number to upper case without control characters.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Vendor Batch Number (LICHA) fails the check: vendor Batch Number contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,15}$
+  - id: BATCH049
+    field: MCH1.FVDT1
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date for unrestricted use is not a valid calendar date
+    why_it_matters: FVDT1 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+    fix_map:
+      __other__: Correct Date for unrestricted use to a valid date.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Date for unrestricted use (FVDT1) fails the check: date for unrestricted use is not a valid calendar date.'
+    format: date
+  - id: BATCH050
+    field: MCH1.FVDT2
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date for unrestricted use is not a valid calendar date
+    why_it_matters: FVDT2 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+    fix_map:
+      __other__: Correct Date for unrestricted use to a valid date.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Date for unrestricted use (FVDT2) fails the check: date for unrestricted use is not a valid calendar date.'
+    format: date
+  - id: BATCH051
+    field: MCH1.FVDT3
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date for unrestricted use is not a valid calendar date
+    why_it_matters: FVDT3 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+    fix_map:
+      __other__: Correct Date for unrestricted use to a valid date.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Date for unrestricted use (FVDT3) fails the check: date for unrestricted use is not a valid calendar date.'
+    format: date
+  - id: BATCH052
+    field: MCH1.FVDT4
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date for unrestricted use is not a valid calendar date
+    why_it_matters: FVDT4 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+    fix_map:
+      __other__: Correct Date for unrestricted use to a valid date.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Date for unrestricted use (FVDT4) fails the check: date for unrestricted use is not a valid calendar date.'
+    format: date
+  - id: BATCH053
+    field: MCH1.FVDT5
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date for unrestricted use is not a valid calendar date
+    why_it_matters: FVDT5 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+    fix_map:
+      __other__: Correct Date for unrestricted use to a valid date.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Date for unrestricted use (FVDT5) fails the check: date for unrestricted use is not a valid calendar date.'
+    format: date
+  - id: BATCH054
+    field: MCH1.FVDT6
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date for unrestricted use is not a valid calendar date
+    why_it_matters: FVDT6 is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date for unrestricted use fail or skip the record.
+    fix_map:
+      __other__: Correct Date for unrestricted use to a valid date.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Date for unrestricted use (FVDT6) fails the check: date for unrestricted use is not a valid calendar date.'
+    format: date
+  - id: BATCH055
+    field: MCH1.HERKR
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Region of origin of material (non-preferential origin) does not exist in T005S
+    why_it_matters: HERKR must be a key of configuration table T005S (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Region of origin of material (non-preferential origin) fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Region of origin of material (non-preferential origin) with a value configured in T005S, or configure the value.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Region of origin of material (non-preferential origin) (HERKR) fails the check: region of origin of material (non-preferential origin) does not exist in T005S.'
+    reference_values: []
+    reference_table: T005S
+    reference_field: BLAND
+  - id: BATCH056
+    field: MCH1.MTVER
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Export/import material group contains lower-case letters or control characters
+    why_it_matters: MTVER is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Export/import material group miss this record.
+    fix_map:
+      __other__: Correct Export/import material group to upper case without control characters.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Export/import material group (MTVER) fails the check: export/import material group contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: BATCH057
+    field: MCH1.DEACT_BM
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Batch is no longer active is not a value of domain XFELD
+    why_it_matters: DEACT_BM carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Batch is no longer active take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Batch is no longer active to one of the domain XFELD values.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Batch is no longer active (DEACT_BM) fails the check: batch is no longer active is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: BATCH058
+    field: MCH1.BATCH_TYPE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Type of Batch is not a value of domain BATCH_TYPE
+    why_it_matters: BATCH_TYPE carries a fixed-value domain (BATCH_TYPE); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Type of Batch take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Type of Batch to one of the domain BATCH_TYPE values.
+    record_fix_template: 'MCH1 {MCH1.MATNR} / {MCH1.CHARG}: Type of Batch (BATCH_TYPE) fails the check: type of Batch is not a value of domain BATCH_TYPE.'
+    allowed_values:
+    - '1'
+    valid_values_with_labels:
+      '1': WIP Batch
+  - id: BATCH059
+    field: MCHB.CHARG
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Batch Number contains lower-case letters or control characters
+    why_it_matters: CHARG is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Batch Number miss this record.
+    fix_map:
+      __other__: Correct Batch Number to upper case without control characters.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Batch Number (CHARG) fails the check: batch Number contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: BATCH060
+    field: MCHB.LVORM
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Deletion Flag for All Data on a Batch Stock is not a value of domain XFELD
+    why_it_matters: LVORM carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Deletion Flag for All Data on a Batch Stock take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Deletion Flag for All Data on a Batch Stock to one of the domain XFELD values.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Deletion Flag for All Data on a Batch Stock (LVORM) fails the check: deletion Flag for All Data on a Batch Stock is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'
+  - id: BATCH061
+    field: MCHB.ERSDA
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Created On is not a valid calendar date
+    why_it_matters: ERSDA is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Created On fail or skip the record.
+    fix_map:
+      __other__: Correct Created On to a valid date.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Created On (ERSDA) fails the check: created On is not a valid calendar date.'
+    format: date
+  - id: BATCH062
+    field: MCHB.ERNAM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of Person who Created the Object is not a valid SAP user name
+    why_it_matters: 'ERNAM holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct Name of Person who Created the Object to a valid user ID.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Name of Person who Created the Object (ERNAM) fails the check: name of Person who Created the Object is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: BATCH063
+    field: MCHB.LAEDA
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of Last Change is not a valid calendar date
+    why_it_matters: LAEDA is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of Last Change fail or skip the record.
+    fix_map:
+      __other__: Correct Date of Last Change to a valid date.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Date of Last Change (LAEDA) fails the check: date of Last Change is not a valid calendar date.'
+    format: date
+  - id: BATCH064
+    field: MCHB.AENAM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of Person Who Changed Object is not a valid SAP user name
+    why_it_matters: 'AENAM holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct Name of Person Who Changed Object to a valid user ID.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Name of Person Who Changed Object (AENAM) fails the check: name of Person Who Changed Object is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: BATCH065
+    field: MCHB.LFGJA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Fiscal Year of Current Period is not numeric
+    why_it_matters: 'LFGJA is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Fiscal Year of Current Period fail for this record.
+    fix_map:
+      __other__: Correct Fiscal Year of Current Period to digits only.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Fiscal Year of Current Period (LFGJA) fails the check: fiscal Year of Current Period is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: BATCH066
+    field: MCHB.LFMON
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Current period (posting period) is not numeric
+    why_it_matters: 'LFMON is NUMC 2: digits only, at most 2.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Current period (posting period) fail for this record.
+    fix_map:
+      __other__: Correct Current period (posting period) to digits only.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Current period (posting period) (LFMON) fails the check: current period (posting period) is not numeric.'
+    pattern: ^\d{1,2}$
+  - id: BATCH067
+    field: MCHB.CUMLM
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Stock in transfer (from one storage location to another) is negative
+    why_it_matters: CUMLM is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Stock in transfer (from one storage location to another) are wrong.
+    fix_map:
+      __other__: Correct Stock in transfer (from one storage location to another) to the unsigned quantity.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Stock in transfer (from one storage location to another) (CUMLM) fails the check: stock in transfer (from one storage location to another) is negative.'
+    fail_when: '`MCHB.CUMLM` < 0'
+    require_populated: true
+  - id: BATCH068
+    field: MCHB.CEINM
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Total Stock of All Restricted Batches is negative
+    why_it_matters: CEINM is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Total Stock of All Restricted Batches are wrong.
+    fix_map:
+      __other__: Correct Total Stock of All Restricted Batches to the unsigned quantity.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Total Stock of All Restricted Batches (CEINM) fails the check: total Stock of All Restricted Batches is negative.'
+    fail_when: '`MCHB.CEINM` < 0'
+    require_populated: true
+  - id: BATCH069
+    field: MCHB.CVMLA
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Valuated unrestricted-use stock in previous period is negative
+    why_it_matters: CVMLA is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Valuated unrestricted-use stock in previous period are wrong.
+    fix_map:
+      __other__: Correct Valuated unrestricted-use stock in previous period to the unsigned quantity.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Valuated unrestricted-use stock in previous period (CVMLA) fails the check: valuated unrestricted-use stock in previous period is negative.'
+    fail_when: '`MCHB.CVMLA` < 0'
+    require_populated: true
+  - id: BATCH070
+    field: MCHB.CVMUM
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Stock in transfer, previous period is negative
+    why_it_matters: CVMUM is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Stock in transfer, previous period are wrong.
+    fix_map:
+      __other__: Correct Stock in transfer, previous period to the unsigned quantity.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Stock in transfer, previous period (CVMUM) fails the check: stock in transfer, previous period is negative.'
+    fail_when: '`MCHB.CVMUM` < 0'
+    require_populated: true
+  - id: BATCH071
+    field: MCHB.CVMIN
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Stock in quality inspection from previous period is negative
+    why_it_matters: CVMIN is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Stock in quality inspection from previous period are wrong.
+    fix_map:
+      __other__: Correct Stock in quality inspection from previous period to the unsigned quantity.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Stock in quality inspection from previous period (CVMIN) fails the check: stock in quality inspection from previous period is negative.'
+    fail_when: '`MCHB.CVMIN` < 0'
+    require_populated: true
+  - id: BATCH072
+    field: MCHB.CVMEI
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Restricted-use stock in previous period is negative
+    why_it_matters: CVMEI is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Restricted-use stock in previous period are wrong.
+    fix_map:
+      __other__: Correct Restricted-use stock in previous period to the unsigned quantity.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Restricted-use stock in previous period (CVMEI) fails the check: restricted-use stock in previous period is negative.'
+    fail_when: '`MCHB.CVMEI` < 0'
+    require_populated: true
+  - id: BATCH073
+    field: MCHB.CVMSP
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Blocked stock of previous period is negative
+    why_it_matters: CVMSP is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Blocked stock of previous period are wrong.
+    fix_map:
+      __other__: Correct Blocked stock of previous period to the unsigned quantity.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Blocked stock of previous period (CVMSP) fails the check: blocked stock of previous period is negative.'
+    fail_when: '`MCHB.CVMSP` < 0'
+    require_populated: true
+  - id: BATCH074
+    field: MCHB.CVMRE
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Blocked stock returns, previous period is negative
+    why_it_matters: CVMRE is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Blocked stock returns, previous period are wrong.
+    fix_map:
+      __other__: Correct Blocked stock returns, previous period to the unsigned quantity.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Blocked stock returns, previous period (CVMRE) fails the check: blocked stock returns, previous period is negative.'
+    fail_when: '`MCHB.CVMRE` < 0'
+    require_populated: true
+  - id: BATCH075
+    field: MCHB.KZICL
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Physical inventory indicator for whse stock in current year contains lower-case letters or control characters
+    why_it_matters: KZICL is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Physical inventory indicator for whse stock in current year miss this record.
+    fix_map:
+      __other__: Correct Physical inventory indicator for whse stock in current year to upper case without control characters.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Physical inventory indicator for whse stock in current year (KZICL) fails the check: physical inventory indicator for whse stock in current year contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: BATCH076
+    field: MCHB.KZICQ
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Phys. inventory ind. f. stock in qual. insp. in current year contains lower-case letters or control characters
+    why_it_matters: KZICQ is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Phys. inventory ind. f. stock in qual. insp. in current year miss this record.
+    fix_map:
+      __other__: Correct Phys. inventory ind. f. stock in qual. insp. in current year to upper case without control characters.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Phys. inventory ind. f. stock in qual. insp. in current year (KZICQ) fails the check: phys. inventory ind. f. stock in qual. insp. in current year contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: BATCH077
+    field: MCHB.KZICE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Physical inventory indicator for restricted-use stock contains lower-case letters or control characters
+    why_it_matters: KZICE is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Physical inventory indicator for restricted-use stock miss this record.
+    fix_map:
+      __other__: Correct Physical inventory indicator for restricted-use stock to upper case without control characters.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Physical inventory indicator for restricted-use stock (KZICE) fails the check: physical inventory indicator for restricted-use stock contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: BATCH078
+    field: MCHB.KZICS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Physical inventory indicator for blocked stock contains lower-case letters or control characters
+    why_it_matters: KZICS is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Physical inventory indicator for blocked stock miss this record.
+    fix_map:
+      __other__: Correct Physical inventory indicator for blocked stock to upper case without control characters.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Physical inventory indicator for blocked stock (KZICS) fails the check: physical inventory indicator for blocked stock contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: BATCH079
+    field: MCHB.KZVCL
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Physical inventory indicator for stock in previous year contains lower-case letters or control characters
+    why_it_matters: KZVCL is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Physical inventory indicator for stock in previous year miss this record.
+    fix_map:
+      __other__: Correct Physical inventory indicator for stock in previous year to upper case without control characters.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Physical inventory indicator for stock in previous year (KZVCL) fails the check: physical inventory indicator for stock in previous year contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: BATCH080
+    field: MCHB.KZVCQ
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Phys. inventory ind. f. stock in qual. insp. in prev. period contains lower-case letters or control characters
+    why_it_matters: KZVCQ is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Phys. inventory ind. f. stock in qual. insp. in prev. period miss this record.
+    fix_map:
+      __other__: Correct Phys. inventory ind. f. stock in qual. insp. in prev. period to upper case without control characters.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Phys. inventory ind. f. stock in qual. insp. in prev. period (KZVCQ) fails the check: phys. inventory ind. f. stock in qual. insp. in prev. period contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: BATCH081
+    field: MCHB.KZVCE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Physical inventory ind. for restricted-use stock, prev.pd contains lower-case letters or control characters
+    why_it_matters: KZVCE is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Physical inventory ind. for restricted-use stock, prev.pd miss this record.
+    fix_map:
+      __other__: Correct Physical inventory ind. for restricted-use stock, prev.pd to upper case without control characters.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Physical inventory ind. for restricted-use stock, prev.pd (KZVCE) fails the check: physical inventory ind. for restricted-use stock, prev.pd contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: BATCH082
+    field: MCHB.KZVCS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Phys. inventory indicator for blocked stock in prev. period contains lower-case letters or control characters
+    why_it_matters: KZVCS is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Phys. inventory indicator for blocked stock in prev. period miss this record.
+    fix_map:
+      __other__: Correct Phys. inventory indicator for blocked stock in prev. period to upper case without control characters.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Phys. inventory indicator for blocked stock in prev. period (KZVCS) fails the check: phys. inventory indicator for blocked stock in prev. period contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: BATCH083
+    field: MCHB.HERKL
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Country of origin of the material does not exist in T005
+    why_it_matters: HERKL must be a key of configuration table T005 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Country of origin of the material fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Country of origin of the material with a value configured in T005, or configure the value.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Country of origin of the material (HERKL) fails the check: country of origin of the material does not exist in T005.'
+    reference_values: []
+    reference_table: T005
+    reference_field: LAND1
+  - id: BATCH084
+    field: MCHB.CHDLL
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date of last physical inventory for unrestricted-use stock is not a valid calendar date
+    why_it_matters: CHDLL is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date of last physical inventory for unrestricted-use stock fail or skip the record.
+    fix_map:
+      __other__: Correct Date of last physical inventory for unrestricted-use stock to a valid date.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Date of last physical inventory for unrestricted-use stock (CHDLL) fails the check: date of last physical inventory for unrestricted-use stock is not a valid calendar date.'
+    format: date
+  - id: BATCH085
+    field: MCHB.CHJIN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Fiscal year of current physical inventory indicator is not numeric
+    why_it_matters: 'CHJIN is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Fiscal year of current physical inventory indicator fail for this record.
+    fix_map:
+      __other__: Correct Fiscal year of current physical inventory indicator to digits only.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: Fiscal year of current physical inventory indicator (CHJIN) fails the check: fiscal year of current physical inventory indicator is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: BATCH086
+    field: MCHB.CHRUE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: MCHBH rec. already exists for per. before last of MCHB per. is not a value of domain XFELD
+    why_it_matters: CHRUE carries a fixed-value domain (XFELD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading MCHBH rec. already exists for per. before last of MCHB per. take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set MCHBH rec. already exists for per. before last of MCHB per. to one of the domain XFELD values.
+    record_fix_template: 'MCHB {MCHB.MATNR} / {MCHB.WERKS} / {MCHB.LGORT}: MCHBH rec. already exists for per. before last of MCHB per. (CHRUE) fails the check: mCHBH rec. already exists for per. before last of MCHB per. is not a value of domain XFELD.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'Yes'

@@ -61,8 +61,9 @@ describe("Load mutations surface failure", () => {
   it("Pairs removes a pair after confirm, and toasts when the delete fails", async () => {
     deletePair.mockRejectedValue(new Error("boom"));
     renderScreen(<ToastHost><Pairs /></ToastHost>);
-    fireEvent.click((await screen.findAllByRole("button", { name: "Remove" }))[0]);
-    fireEvent.click(screen.getAllByRole("button", { name: "Remove" }).slice(-1)[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "More actions" }))[0]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(await screen.findByText("The pair could not be deleted")).toBeTruthy();
     expect(deletePair).toHaveBeenCalledTimes(1);
   });

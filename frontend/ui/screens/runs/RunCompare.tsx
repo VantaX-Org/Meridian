@@ -58,7 +58,7 @@ export function RunCompare({ a, b, runs, objects }: { a: string; b: string; runs
       <PageHeader crumbs={crumbs("runs", t("Compare runs"))} stepper={<CleanCycle at="compare" />} title={t("Compare runs")} context={`${ra.data ? runTitle(ra.data) : a} ${t("with")} ${rb.data ? runTitle(rb.data) : b}`}
         actions={<span className="rn-row-actions"><Button variant="secondary" href={href(runPath(a))}>{t("Open first run")}</Button><Button variant="secondary" href={href(runPath(b))}>{t("Open second run")}</Button></span>} />
       <CompareBoard a={a} b={b} module={objects?.[0] ?? (ra.data ? modulesOf(ra.data)[0] ?? null : null)} />
-      <dl className="mx-tiles">{CHANGES.map((c) => <StatTile key={c} label={changeText(c)} value={String(s.totals[c] ?? 0)} />)}</dl>
+      <dl className="mx-tiles">{CHANGES.map((c) => <StatTile key={c} label={changeText(c)} value={s.totals[c] ?? 0} note={t("Records, first run to second")} />)}</dl>
       <Card title={t("Rules that changed")} sub={t("Pick a rule to see its records.")}>
         <div className="rn-filters">
           <Chip selected={!change} onClick={() => setChange("")}>{t("All changes")}</Chip>

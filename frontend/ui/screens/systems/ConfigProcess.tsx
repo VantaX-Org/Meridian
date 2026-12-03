@@ -22,12 +22,12 @@ function ProcessDetail({ id }: { id: string }) {
       {(p) => (
         <div className="mx-col">
           <dl className="mx-tiles">
-            <StatTile label={t("Status")} value={(STATUS[p.status] ?? (() => p.status))()} />
-            <StatTile label={t("Completeness")} value={`${Math.round(p.completeness_score * 100)}%`} />
-            <StatTile label={t("Volume")} value={whole(p.total_volume)} />
-            <StatTile label={t("Exception rate")} value={`${fixed(p.exception_rate * 100, 1)}%`} />
-            <StatTile label={t("Cycle days")} value={p.avg_cycle_days == null ? "-" : fixed(p.avg_cycle_days, 1)} />
-            <StatTile label={t("Bottleneck")} value={p.bottleneck_step ?? "-"} />
+            <StatTile label={t("Status")} value={(STATUS[p.status] ?? (() => p.status))()} note={t("In the latest read")} />
+            <StatTile label={t("Completeness")} value={`${Math.round(p.completeness_score * 100)}%`} note={t("Share of expected steps found")} />
+            <StatTile label={t("Volume")} value={whole(p.total_volume)} note={t("Items through the process")} />
+            <StatTile label={t("Exception rate")} value={`${fixed(p.exception_rate * 100, 1)}%`} note={t("Items that leave the standard path")} />
+            <StatTile label={t("Cycle days")} value={p.avg_cycle_days == null ? "-" : fixed(p.avg_cycle_days, 1)} note={t("Average from first step to last")} />
+            <StatTile label={t("Bottleneck")} value={p.bottleneck_step ?? "-"} note={t("of {n} steps", { n: p.steps.length })} />
           </dl>
           {p.steps.length === 0 ? <EmptyState heading={t("No steps")} body={t("This process has no steps in the latest read.")} /> : (
             <>

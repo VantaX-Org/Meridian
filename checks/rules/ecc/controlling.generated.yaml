@@ -23,57 +23,6 @@ rules:
     __other__: CEPC.VERAK_USER '{invalid_value}' is not defined in the check table USR02.BNAME. Correct it there or add the
       missing entry.
   record_fix_template: CEPC.VERAK_USER points at a check table USR02.BNAME entry that does not exist.
-- id: DXR98be31ff
-  enabled: false
-  field: CEPC.LAND1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country Key must exist in the check table T005.LAND1
-  why_it_matters: LAND1 (Country Key) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LAND1 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CEPC.LAND1 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: CEPC.LAND1 points at a check table T005.LAND1 entry that does not exist.
-- id: DXR97a5e684
-  enabled: false
-  field: CEPC.SPRAS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: SPRAS (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SPRAS resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CEPC.SPRAS '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: CEPC.SPRAS points at a check table T002.SPRAS entry that does not exist.
-- id: DXR99a1c61f
-  enabled: false
-  field: CEPC.VNAME
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Joint venture must exist in the check table T8JV.VNAME
-  why_it_matters: VNAME (Joint venture) is defined in the SAP Data Dictionary with check table T8JV.VNAME on domain JV_NAME.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VNAME resolve it through check table T8JV.VNAME; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CEPC.VNAME '{invalid_value}' is not defined in the check table T8JV.VNAME. Correct it there or add the missing
-      entry.
-  record_fix_template: CEPC.VNAME points at a check table T8JV.VNAME entry that does not exist.
 - id: DXRa06bc0c8
   enabled: false
   field: CEPC.RECID
@@ -108,40 +57,6 @@ rules:
     __other__: CEPC.ETYPE '{invalid_value}' is not defined in the check table T8JE.ETYPE. Correct it there or add the missing
       entry.
   record_fix_template: CEPC.ETYPE points at a check table T8JE.ETYPE entry that does not exist.
-- id: DXRbbb9e3ef
-  enabled: false
-  field: CEPC.TXJCD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Tax Jurisdiction must exist in the check table TTXJ.TXJCD
-  why_it_matters: TXJCD (Tax Jurisdiction) is defined in the SAP Data Dictionary with check table TTXJ.TXJCD on domain TXJCD.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TXJCD resolve it through check table TTXJ.TXJCD; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CEPC.TXJCD '{invalid_value}' is not defined in the check table TTXJ.TXJCD. Correct it there or add the missing
-      entry.
-  record_fix_template: CEPC.TXJCD points at a check table TTXJ.TXJCD entry that does not exist.
-- id: DXR8432b70c
-  enabled: false
-  field: CEPC.REGIO
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Region (State, Province, County) must exist in the check table T005S.BLAND
-  why_it_matters: REGIO (Region (State, Province, County)) is defined in the SAP Data Dictionary with check table T005S.BLAND
-    on domain REGIO. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read REGIO resolve it through check table T005S.BLAND; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CEPC.REGIO '{invalid_value}' is not defined in the check table T005S.BLAND. Correct it there or add the missing
-      entry.
-  record_fix_template: CEPC.REGIO points at a check table T005S.BLAND entry that does not exist.
 - id: DXR6cb99bf6
   enabled: false
   field: CEPC.KVEWE
@@ -176,23 +91,6 @@ rules:
     __other__: CEPC.KAPPL '{invalid_value}' is not defined in the check table T681A.KAPPL. Correct it there or add the missing
       entry.
   record_fix_template: CEPC.KAPPL points at a check table T681A.KAPPL entry that does not exist.
-- id: DXR51781475
-  enabled: false
-  field: CEPC.KALSM
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Procedure (Pricing, Output Control, Acct. Det., Costing,...) must exist in the check table T683.KALSM
-  why_it_matters: KALSM (Procedure (Pricing, Output Control, Acct. Det., Costing,...)) is defined in the SAP Data Dictionary
-    with check table T683.KALSM on domain KALSM. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KALSM resolve it through check table T683.KALSM; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CEPC.KALSM '{invalid_value}' is not defined in the check table T683.KALSM. Correct it there or add the missing
-      entry.
-  record_fix_template: CEPC.KALSM points at a check table T683.KALSM entry that does not exist.
 - id: DXRb8853f64
   enabled: false
   field: CEPC.LOGSYSTEM
@@ -278,57 +176,6 @@ rules:
     __other__: CSKB.RECID '{invalid_value}' is not defined in the check table T8JJ.RECID. Correct it there or add the missing
       entry.
   record_fix_template: CSKB.RECID points at a check table T8JJ.RECID entry that does not exist.
-- id: DXRd7a5c857
-  enabled: false
-  field: CSKS.KALSM
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Costing Sheet must exist in the check table T683.KALSM
-  why_it_matters: KALSM (Costing Sheet) is defined in the SAP Data Dictionary with check table T683.KALSM on domain KALSM.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KALSM resolve it through check table T683.KALSM; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CSKS.KALSM '{invalid_value}' is not defined in the check table T683.KALSM. Correct it there or add the missing
-      entry.
-  record_fix_template: CSKS.KALSM points at a check table T683.KALSM entry that does not exist.
-- id: DXR759d77e0
-  enabled: false
-  field: CSKS.REGIO
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Region (State, Province, County) must exist in the check table T005S.BLAND
-  why_it_matters: REGIO (Region (State, Province, County)) is defined in the SAP Data Dictionary with check table T005S.BLAND
-    on domain REGIO. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read REGIO resolve it through check table T005S.BLAND; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CSKS.REGIO '{invalid_value}' is not defined in the check table T005S.BLAND. Correct it there or add the missing
-      entry.
-  record_fix_template: CSKS.REGIO points at a check table T005S.BLAND entry that does not exist.
-- id: DXR7a8acef5
-  enabled: false
-  field: CSKS.SPRAS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: SPRAS (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SPRAS resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CSKS.SPRAS '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: CSKS.SPRAS points at a check table T002.SPRAS entry that does not exist.
 - id: DXR352f89b8
   enabled: false
   field: CSKS.OBJNR
@@ -363,44 +210,6 @@ rules:
     __other__: CSKS.LOGSYSTEM '{invalid_value}' is not defined in the check table TBDLS.LOGSYS. Correct it there or add the
       missing entry.
   record_fix_template: CSKS.LOGSYSTEM points at a check table TBDLS.LOGSYS entry that does not exist.
-- id: DXVae255d3f
-  enabled: false
-  field: CSLA.LATYPI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Variant Activity Type Category for Actual Postings must be a value of domain LATYPI (e.g. 1, 2, 3, 4, 5)
-  why_it_matters: Domain LATYPI fixes the permitted values of LATYPI (Variant Activity Type Category for Actual Postings)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: LATYPI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  fix_map:
-    __other__: 'CSLA.LATYPI ''{invalid_value}'' is not in domain LATYPI. Set it to one of: 1, 2, 3, 4, 5.'
-  record_fix_template: 'CSLA.LATYPI is {actual_value}; expected one of: 1, 2, 3, 4, 5.'
-- id: DXR88515228
-  enabled: false
-  field: CSLA.AUSEH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Output Unit must exist in the check table T006.MSEHI
-  why_it_matters: AUSEH (Output Unit) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain MEINS. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSEH resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: CSLA.AUSEH '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: CSLA.AUSEH points at a check table T006.MSEHI entry that does not exist.
 - id: DXR73ca1d27
   enabled: false
   field: CSLA.TARKZ

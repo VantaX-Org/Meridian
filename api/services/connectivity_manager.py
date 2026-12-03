@@ -100,7 +100,8 @@ def _mark_current(df: pd.DataFrame, table: str, key_cols: list[str], hist_keys: 
     table key without its date and sequence columns) the current row is the latest start on or before
     today, highest seqNumber on a tie. SF effective dating is gapless, so that is the row whose
     effectiveEndDate is 9999-12-31 or covers today. A key with only future rows has no current row.
-    Undated tables and undated rows are current. Rules and DQS score the current row; the move loads all."""
+    Undated tables and undated rows are current. The flag is a column for rules, fills and views to use;
+    the run itself scores every row and the move loads all."""
     col = f"{table}.IS_CURRENT"
     starts = [c for c in dict.fromkeys(hist_keys + [f"{table}.{n}" for n in _START_NAMES]) if c in df.columns]
     if not len(df) or not starts:
@@ -1129,7 +1130,7 @@ class ConnectivityManager:
                 keys = entity_keys(self._sf_edmx, ent) if self._sf_edmx else None
                 return history_props(keys, model[0] if isinstance(model, tuple) else set(props))
 
-            def read_one(ent: str, props: dict[str, list[str]], related: bool):
+            def read_one(ent: str, props: dict[str, list[str]], related: bool, secondary: bool):
                 """One entity set as table columns: (frame or None, names it cannot give, status)."""
                 model = model_of(ent)
                 every = {n for names in props.values() for n in names}
@@ -1167,6 +1168,13 @@ class ConnectivityManager:
                 hprops = dated_props(ent, props)
                 if hprops:  # full history: every record ever held, its date key always read
                     history, asof = FULL_HISTORY, "startDate" in hprops and not base
+                # an effective-dated secondary entity of a current-only table (EmpJob in EMPEMPLOYMENT) is read with
+                # every record, so a key with none in force today (a future hire) joins its earliest future record.
+                # startDate + seqNumber marks job-style effective dating; EmployeeTime and the like carry startDate only.
+                pending = (secondary and not date_keys and not hprops and model is not None
+                           and {"startDate", "seqNumber"} <= set(model[0]))
+                if pending:
+                    history = {"from_date": "1900-01-01"}
                 # merge keys only when several entities feed the table (FO objects and Position carry neither)
                 join = [p for p in ("userId", "personIdExternal") if p not in props
                         and (model is None or p in model[0])] if len(by_entity) > 1 else []
@@ -1181,7 +1189,7 @@ class ConnectivityManager:
                         try:
                             df = connector.read_entity_set(
                                 ent, select=sorted(set(sel.values()) | set(join) | lang | set(hprops)
-                                                   | ({"startDate"} if asof else set())),
+                                                   | ({"startDate"} if asof or pending else set())),
                                 **history,
                                 **({"expand": expand} if expand else {}))
                             break
@@ -1230,6 +1238,8 @@ class ConnectivityManager:
                 out.attrs["history_keys"] = hcols
                 if dated or (asof and "startDate" in df.columns):
                     out["__asof"] = pd.to_datetime(out[dated] if dated else df["startDate"], errors="coerce")
+                if pending and "startDate" in df.columns:
+                    out["__start"] = pd.to_datetime(df["startDate"], errors="coerce")
                 if related:  # the related person's own id meets the relationship's relatedPersonIdExternal
                     out = out.drop(columns=["__userId"], errors="ignore").rename(
                         columns={"__personIdExternal": "__relatedPersonIdExternal"})
@@ -1246,7 +1256,7 @@ class ConnectivityManager:
                 members = self._sf_family(connector, ent.rstrip("*")) if ent.endswith("*") else [ent]
                 outs, gone = [], None
                 for member in members:
-                    out, missing, status = read_one(member, props, related)
+                    out, missing, status = read_one(member, props, related, merged is not None)
                     # a per-country set carries its country in its name (PerGlobalInfoBRA), not as a property
                     if ent.endswith("*") and out is not None and "COUNTRY" in missing and "COUNTRY" in t.fields:
                         out[f"{table}.COUNTRY"] = member[len(ent) - 1:]
@@ -1280,6 +1290,13 @@ class ConnectivityManager:
                     out = out.drop(columns=[c for c in out.columns if c in merged.columns and not c.startswith("__")])
                     if on and "__asof" in merged.columns and "__asof" in out.columns:
                         merged = _asof_join(merged, out, on)
+                    elif on and "__start" in out.columns and "__asof" not in merged.columns:
+                        # the record in force today, else the earliest future one; highest seqNumber on a tie
+                        seq = f"{table}.SEQ_NUMBER"
+                        if seq in out.columns:
+                            out = out.iloc[pd.to_numeric(out[seq], errors="coerce").fillna(-1).argsort(kind="stable")]
+                        merged = _asof_join(merged.assign(__asof=pd.Timestamp.today().normalize()),
+                                            out.rename(columns={"__start": "__asof"}), on).drop(columns="__asof")
                     else:
                         # First row per key wins (PerNationalId, PerEmail), primary record first when the table maps isPrimary.
                         out = _primary_first(out, f"{table}.IS_PRIMARY")

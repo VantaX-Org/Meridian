@@ -188,7 +188,7 @@ def sample_regex_overflow(pattern: str) -> str | None:
             elif op in (sre_constants.MAX_REPEAT, sre_constants.MIN_REPEAT):
                 lo, hi, sub = av
                 n = max(lo, 1 if hi and hi >= 1 else 0)
-                if not bumped and hi is not None and hi < 2**32:
+                if not bumped and hi is not None and hi < sre_constants.MAXREPEAT:
                     bumped.append(True)
                     n = hi + 1  # one more than the pattern allows
                 out.append(gen(sub) * n)
@@ -233,7 +233,7 @@ def _kind(dictionary, col: str) -> str:
 
 _PLACEMENT_SAMPLES = {"misplaced": ["ap@example.co.za", "www.acme.com", "0115551234", "GB82WEST12345698765432", "Acme"], "placeholder": ["N/A", "Acme"],
                       "swap": ["2196", "JOHANNESBURG"], "status_text": ["DO NOT USE", "Acme"],
-                      "date_range": ["20991231", "20200101"], "change_before_create": ["20200101", "20210101"],
+                      "date_range": ["20991231", "19650101", "20200101"], "change_before_create": ["20200101", "20210101"],
                       "vat_checksum": ["DE136695977", "DE136695976", "AU", "51824753557", "51824753556"]}
 # a valid and a wrong-check-digit specimen per (country, tax-number field) of the tax_checkdigit family
 _TAX_ID_SAMPLES = {k: [k[0], *v] for k, v in {
@@ -315,7 +315,7 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
     for a, b in re.findall(r"`([^`]+)`\s*(?:==|!=|<=|>=|<|>)\s*`([^`]+)`", expr):
         paired.setdefault(a, []).append(f"@={b}")
         paired.setdefault(b, []).append(f"@={a}")
-    numbers = re.findall(r"(?<![\w.`])(-?\d+(?:\.\d+)?)(?![\w`])", expr)
+    numbers = re.findall(r"(?<![\w.`])(-?\d+(?:\.\d+)?(?:e\d+)?)(?![\w`])", expr)
     # a literal boundary alone (e.g. "-1" in `X` < -1) never satisfies a strict </>: offer values
     # just past each boundary, and the midpoint between adjacent boundaries (e.g. 0 and 1 -> 0.5)
     # for an open interval like `0 < X < 1`. Digits inside a quoted string (e.g. an embedded regex
@@ -323,7 +323,7 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
     # they flood the per-column candidate cap and evict the probe values other rules rely on
     # (asset_accounting AA204/AA214).
     _n = sorted(set(float(x) for x in re.findall(
-        r"(?<![\w.`])(-?\d+(?:\.\d+)?)(?![\w`])", re.sub(r"'[^']*'|\"[^\"]*\"", "", expr))))
+        r"(?<![\w.`])(-?\d+(?:\.\d+)?(?:e\d+)?)(?![\w`])", re.sub(r"'[^']*'|\"[^\"]*\"", "", expr))))
 
     def _fmt(v: float) -> str:
         return str(int(v)) if v == int(v) else str(round(v, 3))
@@ -381,6 +381,8 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
             vals += [str(v) for v in (rule.get("reference_values") or [])][:4]
             if rule.get("format"):
                 vals += [_FORMAT_SAMPLES.get(str(rule["format"]).lower(), "")]
+                # an impossible calendar date (month 13) so a date-format rule has a failing record
+                vals += ["20251301"] if str(rule["format"]).lower() == "date" else []
             if rule.get("_live_value"):
                 vals.insert(0, rule["_live_value"])
             overflow = None
@@ -389,6 +391,12 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
                 vals += [s] if s is not None else []
                 bad = sample_regex_violation(rule["pattern"])
                 vals += [bad] if bad is not None else []
+                # a negated class with no lookahead (^[^a-z]+$ case rule, ^[^\x00-\x1f]*$ control
+                # characters): sample_regex_violation only embeds lookaheads, so probe the usual
+                # rejected content directly
+                if bad is None and s is not None:
+                    vals += next(([p] for p in (s.lower(), f"{s}\x01{s}")
+                                  if not re.match(rule["pattern"], p)), [])
                 overflow = sample_regex_overflow(rule["pattern"])
             f = dictionary.resolve(c)
             vals += sorted(f.allowed_values())[:3] if f is not None and f.allowed_values() else []

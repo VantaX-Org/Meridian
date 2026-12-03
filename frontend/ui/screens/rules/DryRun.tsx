@@ -9,7 +9,7 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { runImpactDryRun, type ImpactResult } from "@/lib/api/v2/rule-impact";
 import { createDraft, dryRunDraftBody, generateDraft, publishDraftById } from "@/lib/api/v2/rulelib";
-import { BarList, Button, Card, Field, Input, PageHeader, Select, StatTile, Textarea, YamlView, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
+import { BarList, Button, Card, Field, Input, PageHeader, Select, StatTile, Textarea, YamlView, useAletheiaScope, useToast } from "@/ui/kit";
 import { compactCount, pct, SEVERITIES, sevLabel } from "./format";
 
 const NO_CHANGE = "keep";
@@ -19,7 +19,6 @@ export function DryRun() {
   const crumbs = useCrumbs();
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const toast = useToast();
   const qc = useQueryClient();
   const sp = useSearchParams();
@@ -74,7 +73,6 @@ export function DryRun() {
         actions={<>
           <Button variant="secondary" href={withFixture("/rules?view=drafts", fx)}>{t("Back to drafts")}</Button>
           <Button variant="secondary" href={withFixture("/rules/promotion", fx)}>{t("Go to promotion")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       <div className="mx-split">
@@ -93,7 +91,7 @@ export function DryRun() {
                 <div className="mx-col">
                   <dl className="mx-tiles">
                     <StatTile label={t("Records failing")} value={compactCount(r.records_failing ?? 0)} note={t("of {n} checked", { n: compactCount(r.records_evaluated ?? 0) })} />
-                    <StatTile label={t("Failure rate")} value={pct(r.failure_rate)} />
+                    <StatTile label={t("Failure rate")} value={pct(r.failure_rate)} note={t("Share of checked records that fail")} />
                     {r.dqs && r.dqs.before != null && r.dqs.after != null ? <StatTile label={t("Quality score")} value={`${Math.round(r.dqs.before)} / ${Math.round(r.dqs.after)}`} note={t("before and after")} /> : null}
                     {r.delta ? <StatTile label={t("Newly failing")} value={compactCount(r.delta.newly_failing)} note={t("{n} newly passing", { n: compactCount(r.delta.newly_passing) })} /> : null}
                   </dl>
@@ -123,7 +121,7 @@ export function DryRun() {
               d.evaluated ? (
                 <dl className="mx-tiles">
                   <StatTile label={t("Records failing")} value={compactCount(d.hits)} note={t("of {n} checked", { n: compactCount(d.population) })} />
-                  <StatTile label={t("Pass rate")} value={pct(d.pass_rate)} />
+                  <StatTile label={t("Pass rate")} value={pct(d.pass_rate)} note={t("of {n} checked", { n: compactCount(d.population) })} />
                 </dl>
               ) : <p className="mx-muted">{d.reason}</p>
             ) : null}

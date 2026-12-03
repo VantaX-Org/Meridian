@@ -24,12 +24,12 @@ export function Select({ options, ...rest }: { options: { value: string; label: 
   return <select {...rest} className="mx-input">{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
 }
 
-/** An on/off switch with its label. */
-export function Toggle({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+/** An on/off switch with its label. `hideLabel` keeps the label for screen readers only, for a switch under a column header. */
+export function Toggle({ label, checked, onChange, disabled, hideLabel }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; hideLabel?: boolean }) {
   return (
     <label className="mx-toggle">
       <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span>{label}</span>
+      <span className={hideLabel ? "mx-sr" : undefined}>{label}</span>
     </label>
   );
 }

@@ -514,7 +514,7 @@
     }
   ],
   "sentence": {
-    "held_under_85": 11,
+    "held_under_85": 12,
     "objects": 15,
     "critical_over_tolerance": 30,
     "release_if_fixed": [

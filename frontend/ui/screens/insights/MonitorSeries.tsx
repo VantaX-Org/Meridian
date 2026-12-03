@@ -41,11 +41,11 @@ export function QueueCards() {
           {cap ? (
             <div className="b8-stack">
               <dl className="mx-tiles">
-                <StatTile label={t("Stewards now")} value={n0(cap.current)} />
-                <StatTile label={t("Stewards needed")} value={n0(cap.needed)} />
-                <StatTile label={t("Surplus or deficit")} value={cap.surplus_deficit === null ? t("n/a") : (cap.surplus_deficit > 0 ? "+" : "") + n0(cap.surplus_deficit)} />
-                <StatTile label={t("Inflow a day")} value={n0(cap.daily_inflow)} />
-                <StatTile label={t("Items per steward a day")} value={n0(cap.per_steward)} />
+                <StatTile label={t("Stewards now")} value={n0(cap.current)} note={t("Stewards recorded on the queue")} />
+                <StatTile label={t("Stewards needed")} value={n0(cap.needed)} note={t("Stewards needed to keep pace with the inflow")} />
+                <StatTile label={t("Surplus or deficit")} value={cap.surplus_deficit === null ? t("n/a") : (cap.surplus_deficit > 0 ? "+" : "") + n0(cap.surplus_deficit)} note={t("Stewards now less stewards needed")} />
+                <StatTile label={t("Inflow a day")} value={n0(cap.daily_inflow)} note={t("New queue items a day")} />
+                <StatTile label={t("Items per steward a day")} value={n0(cap.per_steward)} note={t("Items one steward closes a day")} />
               </dl>
               {cap.reason ? <p className="mx-muted">{cap.reason === "no_inflow" ? t("No inflow is recorded, so the need cannot be worked out.") : t("No steward is recorded, so the pace per steward cannot be worked out.")}</p> : null}
             </div>
@@ -71,8 +71,8 @@ export function MdmSeriesCard() {
         <div className="b8-stack">
           <dl className="mx-tiles">
             <StatTile label={t("Health score")} value={n1(last?.mdm_health_score)} note={day(last?.snapshot_date)} />
-            <StatTile label={t("Backlog")} value={n0(last?.backlog_count)} />
-            {last?.ai_projected_score != null ? <StatTile label={t("Projected score")} value={n1(last.ai_projected_score)} /> : null}
+            <StatTile label={t("Backlog")} value={n0(last?.backlog_count)} note={t("Tasks waiting for a steward")} />
+            {last?.ai_projected_score != null ? <StatTile label={t("Projected score")} value={n1(last.ai_projected_score)} note={t("Projected from the score trend")} /> : null}
           </dl>
           <TrendArea label={t("Master data health score")} emptyLabel={t("No history")}
             points={rows.filter((r) => r.mdm_health_score !== null).map((r) => ({ axis: day(r.snapshot_date), title: day(r.snapshot_date), value: r.mdm_health_score ?? 0 }))} />

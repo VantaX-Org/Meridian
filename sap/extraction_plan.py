@@ -546,6 +546,7 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     from checks.config_rules import fields_for as config_fields
     from checks.country_rules import fields_for as country_fields
     from checks.value_placement import fields_for as placement_fields
+    from checks import auto_fix
     from checks.runner import extract_target_columns, module_rules, rule_columns
 
     edges, _ = _graph()
@@ -553,6 +554,7 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     # built once: path_tables reads only which tables exist, and TableFrames replaces entries
     # in the dict it gets rather than changing a frame, so every rule can share these
     empties = {t: _empty(dictionary, t) for t in joinable}
+    own_cache: dict = {}  # tables off the join graph, shared the same way but kept apart from `empties`
     plans: dict[str, TablePlan] = {}
 
     def add(table: str, cols: set[str], module: str, purpose: str = "data") -> None:
@@ -587,7 +589,11 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
                 if dictionary.resolve(c) is None and c in _MOVED:
                     cols.append(_MOVED[c])
             # tables on the join path the engine will use for this rule
-            own = {t: _empty(dictionary, t) for t in set(tables_of(cols)) - joinable}
+            own = {}
+            for t in set(tables_of(cols)) - joinable:
+                if t not in own_cache:
+                    own_cache[t] = _empty(dictionary, t)
+                own[t] = own_cache[t]
             tf = TableFrames(empties | own, dictionary, module=module)
             path_tables = tf.path_tables(cols, grain=rule.get("grain")) or set(tables_of(cols))
             for t in path_tables:
@@ -595,6 +601,12 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
             # the master table a reference must exist in (read in full)
             for c in extract_target_columns(rule):
                 add(c.split(".", 1)[0], {c.split(".", 1)[1]}, module)
+            # auto_fix guard/copy/lookup columns and the reference table a lookup reads
+            # (LFM1.PLIFZ, T134.VMTPO): without them the proposed fix has nothing to read
+            for c in auto_fix.columns(rule) + auto_fix.reference_columns(rule):
+                t = c.split(".", 1)[0]
+                add(t, {c.split(".", 1)[1]}, module,
+                    purpose="config" if _is_config_table(dictionary, t) else "data")
             # configuration tables holding the allowed values
             if rule.get("check_class") in ("domain_value_check", "referential_check") and rule.get("field"):
                 f = dictionary.resolve(rule["field"])
@@ -681,15 +693,22 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     # the org hierarchy behind every org key read: a plant, valuation area, sales org or
     # purchasing org only names its company code through these small customizing tables,
     # so without them no record can be sliced or reported by company code
-    for _ in range(2):  # T001K's BUKRS then pulls in T001
+    # repeated until nothing changes: WERKS -> T001W -> T001K (BWKEY) -> T001 (BUKRS) is three
+    # hops, and T001W's VKORG -> TVKO -> T001 is three more; a fixed two passes stopped at
+    # T001K/TVKO and left T001 out of every plant-only module (batch, EWM, WM, business partner)
+    changed = True
+    while changed:
+        changed = False
         for t, p in list(plans.items()):
             for key, (ot, org_cols) in ORG_CONTEXT.items():
-                if key in p.fields and ot != t and dictionary.table(ot) is not None:
+                if (key in p.fields or key in p.keys) and ot != t and dictionary.table(ot) is not None:
                     have = {c for c in org_cols if dictionary.field(ot, c) is not None}
                     q = plans.setdefault(ot, TablePlan(table=ot, keys=list(dictionary.keys(ot)), purpose="config",
                                                        modules=set(p.modules)))
-                    q.fields |= have
-                    q.modules |= p.modules
+                    if not (have <= q.fields and p.modules <= q.modules):
+                        q.fields |= have
+                        q.modules |= p.modules
+                        changed = True
 
     # the check table of every field read: the DDIC conformance check value-checks each one
     # against the live configuration, which exists only once some extraction has read it

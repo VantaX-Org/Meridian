@@ -35,8 +35,8 @@ export function ConfigTab({ id }: { id: string }) {
         {l ? (
           <dl className="mx-tiles">
             <StatTile label={t("Status")} value={l.status} note={when(l.finished_at ?? l.created_at)} />
-            <StatTile label={t("Areas read")} value={`${whole(l.areas_loaded)} / ${whole(l.areas_total)}`} />
-            <StatTile label={t("Objects")} value={whole(l.objects.length)} />
+            <StatTile label={t("Areas read")} value={`${whole(l.areas_loaded)} / ${whole(l.areas_total)}`} note={t("Configuration areas read from this system")} />
+            <StatTile label={t("Objects")} value={whole(l.objects.length)} note={t("Objects this configuration covers")} />
           </dl>
         ) : <p className="mx-muted">{t("The configuration has not been read yet.")}</p>}
       </Card>

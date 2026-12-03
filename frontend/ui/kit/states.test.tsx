@@ -1,8 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ChartSkeleton, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, Skeleton } from "./states";
+import { Blank, ChartSkeleton, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, Skeleton } from "./states";
 
 describe("states", () => {
+  it("a blank cell says what is missing in muted ink", () => {
+    render(<Blank>Not set</Blank>);
+    const el = screen.getByText("Not set");
+    expect(el.className).toContain("mx-muted");
+  });
   it("empty state shows heading and body", () => {
     render(<EmptyState heading="No rule fails" body="Nothing to fix" />);
     expect(screen.getByRole("status").textContent).toContain("No rule fails");

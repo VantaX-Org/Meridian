@@ -8,7 +8,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { getMigrationRuns, releaseFor, startMigration, type MigrationMode, type MigrationRun } from "@/lib/api/v2/migration";
 import { Button, Card, Chip, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, Sheet, useAletheiaScope, useToast } from "@/ui/kit";
-import { AskButton, Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
+import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
 import { invalidateLoad, useLoadPlan, usePairs } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
 
@@ -52,7 +52,7 @@ export function MigrationRuns() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("load", t("Migration runs"))} back={back} title={t("Migration runs")} context={t("Each run measures how much of the source data can load into the target.")} actions={<><Button variant="primary" onClick={() => setOpen(true)}>{t("Start a run")}</Button><AskButton /></>} />
+      <PageHeader crumbs={crumbs("load", t("Migration runs"))} back={back} title={t("Migration runs")} context={t("Each run measures how much of the source data can load into the target.")} actions={<Button variant="primary" onClick={() => setOpen(true)}>{t("Start a run")}</Button>} />
       <Card title={t("Runs")} sub={t("{n} runs", { n: runs.length })}>
         <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the runs")}>
           {runs.length ? (

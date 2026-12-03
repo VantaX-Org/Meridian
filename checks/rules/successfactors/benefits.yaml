@@ -1621,3 +1621,179 @@ rules:
     fix_map:
       __other__: 'Verify the dependent''s date of birth and the employee''s date of death via Admin Center > Benefits.'
     record_fix_template: 'Dependent of {DEPENDENT.PERSON_ID}: child born {DEPENDENT.DEPENDENT_BIRTH}, more than 300 days after the employee''s recorded date of death. Verify both dates.'
+  - id: BEN103
+    field: BENEFITENROLLMENT.IS_CURRENT
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Record in force today
+      'false': History or future-dated record
+    severity: low
+    dimension: validity
+    message: Current-record flag is not true or false
+    why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+      score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+      with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+    rule_authority: best_practice
+    sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+      a historical one.
+    fix_map:
+      __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+    record_fix_template: 'Employee {BENEFITENROLLMENT.USERID}: enrolment in plan {BENEFITENROLLMENT.PLAN_ID} has current-record
+      flag ''{actual_value}''. Re-extract or restore true/false.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: BEN104
+    field: DEPENDENT.IS_CURRENT
+    check_class: cross_field_check
+    fail_when: (`DEPENDENT.IS_CURRENT`.str.lower() == 'true') & (`DEPENDENT.END_DATE` < @today) & (`DEPENDENT.IS_ACCOMPANYING_DEPENDENT`.str.lower()
+      == 'true')
+    severity: medium
+    dimension: consistency
+    message: Ended dependent relationship is still marked as an accompanying dependent
+    why_it_matters: The accompanying-dependent flag tells global assignment and relocation processes which family members travel
+      with the employee. On the latest relationship record, an end date in the past means the relationship has ended, so the
+      person can no longer accompany the employee. Only the record in force is checked, so ended history rows do not raise findings.
+    rule_authority: best_practice
+    sap_impact: Assignment allowances, visas, housing and schooling benefits are still planned for a former dependent.
+    fix_map:
+      __other__: Clear the accompanying-dependent flag on the ended relationship, or correct the end date if the relationship
+        is still active.
+    record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: relationship ended
+      {DEPENDENT.END_DATE} but is still marked accompanying. Clear the flag or correct the date.'
+  - id: BEN105
+    field: DEPENDENT.IS_ADDRESS_SAME_AS_PERSON
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Address same as employee
+      'false': Not address same as employee
+    severity: low
+    dimension: validity
+    message: Address same as employee flag is not true or false
+    why_it_matters: isAddressSameAsPerson on the person relationship decides whether the dependent inherits the employee's address.
+      Any value other than true or false leaves the dependent without a resolvable address.
+    rule_authority: best_practice
+    sap_impact: Carrier feeds and benefit correspondence go out without an address for the dependent.
+    fix_map:
+      __other__: Set the address same as employee flag to true or false.
+    record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: address-same-as-employee
+      flag ''{actual_value}'' is not true/false. Correct it.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: BEN106
+    field: DEPENDENT.FIRST_NAME
+    check_class: null_check
+    severity: medium
+    dimension: completeness
+    message: Dependent has no first name
+    why_it_matters: Benefit carriers, medical aid schemes and retirement funds identify dependents by full name. A dependent
+      without a first name cannot be registered or matched to a claim.
+    rule_authority: best_practice
+    sap_impact: Carrier enrolment files reject the dependent; beneficiary payouts are delayed.
+    fix_map:
+      __blank__: Maintain the dependent's first name in Personal Information for the related person.
+    record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: first name is missing.
+      Maintain it.'
+  - id: BEN107
+    field: DEPENDENT.LAST_NAME
+    check_class: null_check
+    severity: medium
+    dimension: completeness
+    message: Dependent has no last name
+    why_it_matters: Benefit carriers, medical aid schemes and retirement funds identify dependents by full name. A dependent
+      without a last name cannot be registered or matched to a claim.
+    rule_authority: best_practice
+    sap_impact: Carrier enrolment files reject the dependent; beneficiary payouts are delayed.
+    fix_map:
+      __blank__: Maintain the dependent's last name in Personal Information for the related person.
+    record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: last name is missing.
+      Maintain it.'
+  - id: BEN108
+    field: DEPENDENT.GENDER
+    check_class: domain_value_check
+    allowed_values:
+    - M
+    - F
+    - O
+    - U
+    valid_values_with_labels:
+      M: Male
+      F: Female
+      O: Other / Non-binary
+      U: Undeclared / Prefer not to say
+    severity: low
+    dimension: validity
+    message: 'Dependent gender must be a valid code: M, F, O or U'
+    why_it_matters: The dependent's gender comes from the same PerPersonal gender field as the employee's (see EC021). Medical
+      aid and insurance carriers use it to register the dependent; an invalid code is rejected.
+    rule_authority: best_practice
+    sap_impact: Carrier enrolment files reject the dependent record.
+    fix_map:
+      __other__: Set the dependent's gender to M, F, O or U in Personal Information for the related person.
+    record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: gender ''{actual_value}''
+      is invalid. Set M/F/O/U.'
+  - id: BEN109
+    field: DEPENDENT.NATIONAL_ID_COUNTRY
+    check_class: cross_field_check
+    fail_when: '`DEPENDENT.NATIONAL_ID`.notna() & `DEPENDENT.NATIONAL_ID_COUNTRY`.isna()'
+    severity: medium
+    dimension: completeness
+    message: Dependent national ID is recorded without the issuing country
+    why_it_matters: Every PerNationalId record is keyed by country and card type. Without the country the ID format cannot be
+      validated and carriers cannot use it (mirrors the employee check in Employee Central).
+    rule_authority: best_practice
+    sap_impact: Medical aid and fund registrations that need the dependent's ID cannot validate it.
+    fix_map:
+      __other__: Set the issuing country on the dependent's national ID record.
+    record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: national ID has no
+      issuing country. Maintain it.'
+  - id: BEN110
+    field: DEPENDENT.NATIONAL_ID_CARD_TYPE
+    check_class: cross_field_check
+    fail_when: '`DEPENDENT.NATIONAL_ID`.notna() & `DEPENDENT.NATIONAL_ID_CARD_TYPE`.isna()'
+    severity: medium
+    dimension: completeness
+    message: Dependent national ID is recorded without a card type
+    why_it_matters: PerNationalId is keyed by country and card type; the card type says which document the number comes from
+      (for example ID number or passport). Without it the record cannot be loaded or validated.
+    rule_authority: sap_hard_constraint
+    sap_impact: The national ID record is rejected on import; the number is not available to carriers.
+    fix_map:
+      __other__: Set the card type on the dependent's national ID record.
+    record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: national ID has no
+      card type. Maintain it.'
+  - id: BEN111
+    field: DEPENDENT.NATIONAL_ID
+    check_class: regex_check
+    pattern: ^\d{13}$
+    applies_when:
+      DEPENDENT.NATIONAL_ID_COUNTRY:
+      - ZAF
+    severity: medium
+    dimension: validity
+    message: Dependent's South African ID number is not 13 digits
+    why_it_matters: A South African ID number has exactly 13 digits (YYMMDD, sequence, citizenship, check digit), with no spaces
+      or letters. Medical schemes register dependents by ID number.
+    rule_authority: sap_hard_constraint
+    sap_impact: Medical scheme and fund registrations for the dependent are rejected.
+    fix_map:
+      __other__: Correct the dependent's ID number from their ID document (digits only).
+    record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: South African ID number
+      is not 13 digits. Correct the record.'
+    auto_fix:
+      steps:
+      - op: regex_replace
+        pattern: '[\s-]'
+        repl: ''
+      confidence: medium

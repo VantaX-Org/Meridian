@@ -9,7 +9,7 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { statusBadge } from "@/lib/v2/status-vocab";
 import {
-  Badge, Button, Card, ChartFrame, ExportMenu, ChartSkeleton, DimensionBars, DqsPair, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, KpiStrip, PageHeader, RunLines, ScoreRuler,
+  Badge, Button, Card, ChartFrame, ExportMenu, ChartSkeleton, DimensionBars, DqsPair, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, KpiStrip, PageHeader, RunLines, ScoreRuler, Skeleton,
   SeverityStrip, Sheet, useAletheia, useAletheiaScope, useStacked, type KpiCell, type Severity,
 } from "@/ui/kit";
 import { usePaletteContext } from "@/ui/kit/paletteContext";
@@ -128,6 +128,7 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
   const runLabel = o.run ? t("Run {n}, {date}", { n: o.run.run_number ?? "", date: formatDate(o.run.run_at, "datetime") }) : null;
   const filterName = (col: string, v: string) => (col === "severity" ? sevLabel(v) : col === "dim" ? dimLabel(v) : col === "state" ? (v === "failing" ? t("Failing") : t("Passing")) : col === "cap" ? t("Holds the cap") : col === "proposal" ? t("Has a proposal") : col === "backf" ? t("Came back") : v);
   const ruleHref = (id: string) => href(`/r/${encodeURIComponent(id)}`);
+  const worst = d.failing.reduce<(typeof d.failing)[number] | null>((w, r) => (!w || r.affected_count > w.affected_count ? r : w), null);
 
   const panel = open ? (
     <RulePanel key={open.check_id} rule={open} siblings={shown.some((x) => x.check_id === open.check_id) ? shown : rows} d={d} side={!stacked} canAct={onLatest} fixHref={fixHref} ruleHref={ruleHref(open.check_id)} onOpen={grid.setOpen} onClose={() => grid.setOpen(null)} />
@@ -150,10 +151,18 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
           <ExportMenu label={t("Download workbook")} disabled={!d.download} summary={d.download ? t("The cleaning workbook for this object in this run, every failing record with its fix columns.") : t("No run yet")}
             formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => (d.download ? d.download() : Promise.reject(new Error(t("No run yet"))))} />
           {onLatest ? <Button variant="primary" href={fixHref("proposed")}>{t("Fix records")}</Button> : <span title={t("This is not the current run, so actions are off. Open the current run to act.")} data-testid="old-run"><Button variant="primary" href={o.hrefWith(`/o/${system}/${module}`, { run: latest })}>{t("Open the current run to act")}</Button></span>}
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       <ObjectTabNav o={o} system={system} module={module} active="overview" />
+
+      {d.now !== null ? (
+        <p className="mx-lead" data-testid="object-lead">
+          {t("{object} scores {score}", { object: o.label, score: fmt(d.now) })}{verdict ? t(", {verdict}.", { verdict: VERDICT_LABEL[verdict] }) : "."}{" "}
+          {d.failing.length ? t("{n} rules fail on {m} records.", { n: d.failing.length, m: compactCount(failingRecords) }) : t("Every measured rule passes.")}{" "}
+          {worst ? <>{t("The largest is")} <a className="mx-link" href={ruleHref(worst.check_id)}><code className="mx-code">{worst.check_id}</code></a> <span data-testid="lead-rule-name">{ruleName.get(worst.check_id) ?? ""}</span>{t(", with {n} records.", { n: compactCount(worst.affected_count) })}{" "}</> : null}
+          {d.failing.length ? (d.capped ? t("Next, fix the critical rules that hold the cap.") : t("Next, fix the proposed records and run again.")) : t("Next, keep it monitored after each run.")}
+        </p>
+      ) : null}
 
       <section className="mx-obj-hero" aria-label={t("Score")} data-testid="score-hero">
         <div className="mx-obj-hero-l">
@@ -254,12 +263,12 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
       ) : null}
       <div className="mx-split">
         <div className="mx-col">
-          <Card title={t("Score receipt")}><ScoreReceipt receipt={d.receipt} /></Card>
+          <Card title={t("Score receipt")}>{d.receiptLoading ? <Skeleton lines={3} label={t("Loading the score receipt")} /> : <ScoreReceipt receipt={d.receipt} />}</Card>
           <MonitorStrip module={o.module} />
         </div>
         <div className="mx-col">
           <Card title={t("Source and target")}>
-            {pairScores && d.pair ? (
+            {d.pairLoading ? <Skeleton lines={4} label={t("Loading the source and target")} /> : pairScores && d.pair ? (
               <>
                 <p>{t("{source} to {target}", { source: d.pair.source.name, target: d.pair.target.name })}</p>
                 <DqsPair naLabel={na} rows={[

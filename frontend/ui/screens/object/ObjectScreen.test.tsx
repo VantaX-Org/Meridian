@@ -3,13 +3,16 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import AletheiaPanel from "@/ui/kit/AletheiaPanel";
-import { AletheiaProvider } from "@/ui/kit";
+import { AletheiaProvider, useAletheia } from "@/ui/kit";
+/** Stands in for the shell dock launcher, which owns Ask Aletheia. */
+const Dock = () => { const chat = useAletheia(); return <button type="button" onClick={() => chat.setOpen(true)}>Open dock</button>; };
 import { ObjectScreen } from "./ObjectScreen";
 
 const labels = { title: "Aletheia", scope: "All objects", close: "Close", inputLabel: "Ask a question", send: "Send", evidence: "Evidence", suggestionsLabel: "Suggested questions", threadLabel: "Conversation" };
 const screenWithChat = () => (
   <AletheiaProvider>
     <ObjectScreen system="ecc-production" module="material-master" />
+    <Dock />
     <AletheiaPanel labels={labels} />
   </AletheiaProvider>
 );
@@ -41,6 +44,18 @@ describe("ObjectScreen", () => {
     await waitFor(() => expect((screen.getAllByRole("button", { name: "Export" }).pop() as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getAllByRole("button", { name: "Export" }).pop()!);
     expect((await screen.findByRole("alert")).textContent).toBe("That run has not finished.");
+  });
+
+  it("leads with a sentence that names the score, the largest failing rule with its text and the next step", async () => {
+    renderWithQuery(screenWithChat());
+    await ready();
+    const lead = await screen.findByTestId("object-lead");
+    expect(lead.textContent).toMatch(/Material master scores \d/);
+    expect(lead.textContent).toMatch(/rules fail on|Every measured rule passes/);
+    expect(lead.textContent).toMatch(/Next, /);
+    const code = lead.querySelector("code.mx-code");
+    expect(code?.closest("a")?.getAttribute("href")).toMatch(/\/r\//);
+    expect(screen.getByTestId("lead-rule-name").textContent?.trim().length).toBeGreaterThan(0);
   });
 
   it("turns an old as_of link into run", async () => {
@@ -126,7 +141,7 @@ describe("ObjectScreen", () => {
   it("opens the Aletheia chat scoped to this object and answers with evidence", async () => {
     renderWithQuery(screenWithChat());
     await ready();
-    await waitFor(() => { fireEvent.click(screen.getByRole("button", { name: "Ask Aletheia" })); expect(screen.getByRole("dialog")).toBeTruthy(); });
+    await waitFor(() => { fireEvent.click(screen.getByRole("button", { name: "Open dock" })); expect(screen.getByRole("dialog")).toBeTruthy(); });
     expect(within(screen.getByRole("dialog")).getAllByText(/^Asking about /).length).toBeGreaterThan(0);
     await waitFor(() => {
       fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Which rule hurts this object most?" }));

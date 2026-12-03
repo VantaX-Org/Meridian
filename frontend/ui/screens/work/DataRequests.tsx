@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { displayKey } from "@/lib/v2/work";
 import { useQuery } from "@tanstack/react-query";
-import { useFixture } from "@/lib/api/v2/fixture";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { createDataRequest, getDataRequest, getRequestFindings, listDataRequests, submitDataRequest, type RequestItem, type RequestSummary } from "@/lib/api/v2/data-requests";
 import { getAssignable } from "@/lib/api/v2/triage";
 import { useWorkSummary } from "@/lib/v2/work-queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, Tabs, Toggle, useAletheia, useAletheiaScope, useStacked } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, Tabs, Toggle, useAletheiaScope, useStacked } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { day, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -94,7 +94,6 @@ function Create({ onDone }: { onDone: () => void }) {
 export function DataRequests() {
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const stacked = useStacked();
   const [tab, setTab] = useState("mine");
   const [pick, setPick] = useState<string | null>(null);
@@ -110,8 +109,7 @@ export function DataRequests() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("work", t("Data requests"))} title={t("Data requests")} context={t("Ask for values only a person knows")}
-        actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>} />
+      <PageHeader crumbs={crumbs("work", t("Data requests"))} title={t("Data requests")} context={t("Ask for values only a person knows")} />
       <Tabs idBase="mx-req" label={t("Request views")} value={tab} onChange={(v) => { setTab(v); setPick(null); }}
         items={[{ id: "mine", label: t("Asked of me") }, { id: "all", label: t("All requests") }, { id: "new", label: t("New request") }]} />
       <div id={`mx-req-panel-${tab}`} role="tabpanel" aria-labelledby={`mx-req-tab-${tab}`}>
@@ -119,7 +117,7 @@ export function DataRequests() {
           <div className="mx-split">
             <div className="mx-col">
               <Card title={t("Requests")} sub={t("{n} in total", { n: rows.length })}>
-                {q.isLoading ? <Skeleton lines={5} label={t("Loading requests")} /> : q.isError ? <ErrorState heading={t("Requests could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /> : !rows.length ? <EmptyState heading={t("No requests here")} body={t("Choose another filter, or send a data request from the work queue.")} /> : (
+                {q.isLoading ? <Skeleton lines={5} label={t("Loading requests")} /> : q.isError ? <ErrorState heading={t("Requests could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /> : !rows.length ? <EmptyState heading={t("No requests here")} body={t("Choose another filter, or send a data request from the work queue.")} action={<Button href={withFixture("/work", fx)}>{t("Open the work queue")}</Button>} /> : (
                   <DataTable label={t("Requests")} rows={rows} rowKey={(r: RequestSummary) => r.id} selected={pick} onSelect={(r) => setPick(r.id)}
                     columns={[
                       { key: "o", label: t("Object"), render: (r) => <ObjChip code={r.module} />, sort: (r) => r.module },

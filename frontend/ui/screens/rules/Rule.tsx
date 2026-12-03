@@ -65,7 +65,6 @@ export function Rule({ id: raw }: { id: string }) {
         actions={<>
           <Button variant="primary" href={href(cyclePath)}>{t("Open in clean cycle")}</Button>
           <Button variant="secondary" href={href(`/rules/dry-run?rule=${encodeURIComponent(id)}${s.module ? `&module=${encodeURIComponent(s.module)}` : ""}`)}>{t("Try a change")}</Button>
-                    <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       <RuleBoard id={id} scope={s} />
