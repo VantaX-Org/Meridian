@@ -276,6 +276,7 @@ class TableFrames:
         self.flat = flat
         self.unsplittable = unsplittable or set()
         self.module = module
+        self.as_of: str | None = None  # the run date population gates compare against
         self.reset_caches()
         self.incomplete: set[str] = set()  # tables the extraction could not read completely
         self.partial: set[str] = set()  # tables read by window or scope (not every record)
@@ -357,6 +358,7 @@ class TableFrames:
         self._norm = _ByteLRU(budget)  # stripped string columns (population.exclude, applies_when)
         self._idx: dict[str, np.ndarray | None] = {}  # joined table -> its row per grain row (-1: none)
         self._rk: dict[str, list[str]] = {}  # joined table -> its join keys (held trimmed, as _join adds them)
+        self._lookups: dict[str, set[str]] = {}  # population in_table spec -> its status values
         self._grain: str | None = None
         self._index: pd.Index | None = None
 
@@ -370,6 +372,7 @@ class TableFrames:
         self._norm.clear()
         self._idx.clear()
         self._rk.clear()
+        self._lookups.clear()
         self._grain = self._index = None
 
     @property
@@ -418,6 +421,8 @@ class TableFrames:
                       and (pt := self.path_tables([c], grain)) is not None and pt <= set(self.frames))
         if self.lazy and cols and grain in self.frames:
             self.frame_for(cols, grain=grain)
+            from checks import population
+            population.warm_lookups(self)
 
     def frame_for(self, columns: list[str], grain: str | None = None, optional: list[str] | None = None
                   ) -> Optional[tuple[pd.DataFrame, str | None, list[str]]]:

@@ -106,7 +106,7 @@ def profile_column(series: pd.Series, codes: bool, numeric: bool = False) -> dic
                 counts = None
     exact = len(sketch) < KMV_K
     distinct = len(sketch) if exact else int((KMV_K - 1) / ((float(sketch[-1]) + 1) / _U64))
-    out = {"blank_rate": round(blank / n, 6) if n else 0.0, "distinct": distinct, "distinct_exact": exact,
+    out: dict[str, Any] = {"blank_rate": round(blank / n, 6) if n else 0.0, "distinct": distinct, "distinct_exact": exact,
            "values": {str(k): int(v) for k, v in counts.items()} if counts is not None else None}
     if numeric:
         out["quantiles"] = quantiles(series)
