@@ -119,11 +119,13 @@ class ShiftCounts(BaseModel):
     blank: Optional[int] = None
     blank_pct: Optional[float] = None
     distinct: Optional[int] = None
+    psi: Optional[float] = None  # distribution_shift: Population Stability Index against the run before
 
 
 class ShiftCode(BaseModel):
     value: str
     count: int
+    previous_count: Optional[int] = None  # distribution_shift only
 
 
 class ShiftOut(BaseModel):
@@ -135,7 +137,7 @@ class ShiftOut(BaseModel):
     module: str
     field: str  # TABLE.FIELD
     field_description: Optional[str] = None
-    kind: Literal["null_spike", "unexpected_code"]
+    kind: Literal["null_spike", "unexpected_code", "distribution_shift"]
     severity: Literal["critical", "high", "medium", "low"]
     current: ShiftCounts
     previous: ShiftCounts
@@ -146,7 +148,7 @@ class ShiftOut(BaseModel):
 @router.get("/shifts", response_model=list[ShiftOut], dependencies=[Depends(require_permission("view"))])
 async def shifts(version_id: Optional[uuid.UUID] = None, limit: int = Query(200, ge=1, le=1000),
                  db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> list[ShiftOut]:
-    """Null spikes and unexpected codes found by comparing a run's field profile with earlier runs (aggregates only).
+    """Null spikes, unexpected codes and code-mix drift (PSI) found by comparing a run's field profile with earlier runs (aggregates only).
 
     Without ``version_id``: each object's most recent run that has any."""
     await _rls(db, tenant)
@@ -173,7 +175,7 @@ async def shifts(version_id: Optional[uuid.UUID] = None, limit: int = Query(200,
 class ShiftIn(BaseModel):
     table: str = Field(min_length=1, max_length=64)
     field: str = Field(min_length=1, max_length=64)  # the field alone, not TABLE.FIELD
-    kind: Literal["null_spike", "unexpected_code"]
+    kind: Literal["null_spike", "unexpected_code", "distribution_shift"]
     version_id: Optional[uuid.UUID] = None  # default: the shift of the latest run
 
 

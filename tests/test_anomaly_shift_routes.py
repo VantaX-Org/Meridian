@@ -140,7 +140,7 @@ def test_get_shifts_shapes_rows_and_is_tenant_scoped(monkeypatch):
     r = _client(monkeypatch, db, tenant).get("/api/v1/aletheia/anomaly-rules/shifts", headers=ADMIN)
     assert r.status_code == 200, r.text
     (s,) = r.json()
-    assert s["field"] == "LFA1.LAND1" and s["kind"] == "unexpected_code" and s["codes"] == [{"value": "XX", "count": 10}]
+    assert s["field"] == "LFA1.LAND1" and s["kind"] == "unexpected_code" and s["codes"] == [{"value": "XX", "count": 10, "previous_count": None}]
     assert s["run_number"] == 12 and s["current"]["distinct"] == 3 and s["previous"]["blank"] is None
     assert [p["tid"] for q, p in db.sql if "FROM field_shift_anomalies" in q] == [str(tenant.id)]
 

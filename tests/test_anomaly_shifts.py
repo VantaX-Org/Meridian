@@ -55,6 +55,31 @@ def test_codes_are_not_judged_when_the_earlier_list_was_cut_or_masked():
     assert kinds(stats(masked=True), stats(codes={"A": 1})) == {}
 
 
+def test_psi_matches_the_textbook_formula():
+    assert sh.psi({"A": 50, "B": 50}, {"A": 50, "B": 50}) == 0
+    # (0.9 - 0.5) ln(0.9/0.5) + (0.1 - 0.5) ln(0.1/0.5) = 0.2351 + 0.6438
+    assert round(sh.psi({"A": 90, "B": 10}, {"A": 50, "B": 50}), 4) == 0.8789
+
+
+def test_distribution_shift_flags_a_moved_code_mix():
+    s = kinds(stats(codes={"A": 900, "B": 100}), stats(codes={"A": 500, "B": 500}))["distribution_shift"]
+    assert s["severity"] == "high" and s["psi"] == 0.8789
+    assert s["codes"][0] == {"value": "A", "count": 900, "previous_count": 500}
+    assert kinds(stats(codes={"A": 750, "B": 250}), stats(codes={"A": 500, "B": 500}))["distribution_shift"][
+        "severity"] == "medium"  # PSI 0.27
+    assert "distribution_shift" not in kinds(stats(codes={"A": 700, "B": 300}), stats(codes={"A": 500, "B": 500}))
+
+
+def test_distribution_shift_ignores_new_codes_and_cut_lists():
+    # D is new: unexpected_code reports it, and the shared codes A and B keep their mix
+    k = kinds(stats(codes={"A": 450, "B": 450, "D": 100}), stats(codes={"A": 500, "B": 500}))
+    assert set(k) == {"unexpected_code"}
+    cut = stats(codes={"A": 500, "B": 500})
+    cut["distinct"] = 40
+    assert kinds(stats(codes={"A": 900, "B": 100}), cut) == {}
+    assert sh.shift_rule("distribution_shift", "KNA1.KTOKD", "high", None)[0] is None
+
+
 def _fill(c, t, v, run_at, blank, codes):
     c.execute(text("INSERT INTO analysis_versions (id, tenant_id, status, run_at, metadata, dqs_summary) VALUES "
                    "(:v, :t, 'complete', :at, CAST(:m AS jsonb), '{}'::jsonb)"),

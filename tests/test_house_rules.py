@@ -139,3 +139,36 @@ def test_mine_frame_skips_sensitive_and_identifier_columns():
     props = hr.mine_frame([df], get_dictionary("s4hana"), ["MARA.MATNR"])
     assert all("STCD1" not in (p.determinant or "") + p.field for p in props)
     assert all(p.determinant != "MARA.MATNR" for p in props)
+
+
+def test_required_and_unique_rules_thresholds():
+    assert hr.required_rule("MARA.GROES", 970, 1000).violations == 30
+    assert hr.required_rule("MARA.GROES", 1000, 1000) is None            # always filled: nothing to flag
+    assert hr.required_rule("MARA.GROES", 900, 1000) is None             # 90% filled: not a house rule
+    assert hr.required_rule("MARA.GROES", 99, 100) is None               # too few rows
+    vals = Counter({f"OLD-{i}": 1 for i in range(1960)} | {"DUP-1": 20, "DUP-2": 20})
+    p = hr.unique_rule("MARA.BISMT", vals)
+    assert p is not None and p.kind == "unique" and p.violations == 40
+    assert p.body == {"check_class": "uniqueness_check", "field": "MARA.BISMT", "grain": "MARA",
+                      "dimension": "uniqueness", "message": p.body["message"]}
+    assert abs(p.confidence - 1960 / 2000) < 1e-9
+    assert hr.unique_rule("MARA.BISMT", Counter({f"OLD-{i}": 1 for i in range(2000)})) is None
+
+
+def test_mine_frame_learns_required_and_unique_over_chunks():
+    df = _materials()
+    i = np.arange(len(df))
+    groes = np.array([f"{v} MM" for v in i], dtype=object)
+    groes[::40] = ""                                     # 97.5% filled
+    bismt = np.array([f"OLD-{v}" for v in i], dtype=object)
+    bismt[4000:4040] = "OLD-DUP"                         # 40 rows share one value: 99.2% unique
+    df["MARA.GROES"], df["MARA.BISMT"] = groes, bismt
+    d = get_dictionary("s4hana")
+    whole = hr.mine_frame([df], d, ["MARA.MATNR"])
+    parts = hr.mine_frame((df.iloc[s:s + 700] for s in range(0, len(df), 700)), d, ["MARA.MATNR"])
+    assert whole == parts
+    req = next(p for p in whole if p.kind == "required" and p.field == "MARA.GROES")
+    assert req.violations == 125 and req.body["check_class"] == "null_check" and req.sample_keys
+    uniq = next(p for p in whole if p.kind == "unique" and p.field == "MARA.BISMT")
+    assert uniq.violations == 40 and uniq.sample_keys
+    assert not any(p.kind in ("required", "unique") and p.field in ("MARA.MATNR", "MARC.BESKZ") for p in whole)
