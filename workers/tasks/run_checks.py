@@ -834,6 +834,15 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
 
         fails: dict[str, dict[str, set]] = {}  # module -> rule -> failing keys, for cause clusters
 
+        def countries(tracker) -> dict | None:
+            """The driving object's record countries, for the clean-record by_country figure (best effort)."""
+            try:
+                return record_context.record_countries(frames, tracker.anchor, tracker.fields)
+            except Exception as e:
+                reraise_soft_limit(e)
+                logger.warning(f"record countries of {tracker.anchor} not read: {e}")
+                return None
+
         def fold(check_id: str, field: str, keys: Iterable[str]) -> None:
             for col in rule_fields.get(check_id) or ([field] if field and "." in field else []):
                 reported.setdefault(col, set()).update(keys)
@@ -951,7 +960,7 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             module_dqs = score_all_modules(lifecycle.for_scoring(results, sup_rules, sup_records), tenant_weights,
                                            {module_name: skips[module_name]})[module_name].model_dump()
             if module_name in trackers:
-                module_dqs.update(trackers[module_name].result())
+                module_dqs.update(trackers[module_name].result(countries(trackers[module_name])))
             entry = {"checks": {r.check_id: [r.grain, r.field] for r in results}, "skips": skips[module_name],
                      "outliers": module_outliers, "dqs": module_dqs,
                      "lost": sorted(lost & {r.check_id for r in results})}
@@ -1080,10 +1089,10 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         dqs_summary = {mod: result.model_dump() for mod, result in dqs_results.items()}
         for mod, tracker in trackers.items():
             if mod in dqs_summary:
-                dqs_summary[mod].update(tracker.result())
+                dqs_summary[mod].update(tracker.result(countries(tracker)))
         for mod, entry in resumed.items():  # clean records of a resumed module: as its checkpoint stored them
             if mod in dqs_summary:
-                dqs_summary[mod].update({k: entry["dqs"].get(k) for k in ("clean_record_pct", "clean_records")
+                dqs_summary[mod].update({k: entry["dqs"].get(k) for k in ("clean_record_pct", "clean_records", "by_country")
                                          if k in entry["dqs"]})
 
         # Step 9: findings of the post-passes (every module's were stored at its checkpoint)

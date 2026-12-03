@@ -23,6 +23,7 @@ dates, IDs or personal data:
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Iterable
 
 import pandas as pd
 
@@ -269,6 +270,34 @@ def employee_index(frames) -> dict[str, dict[str, str]]:
         if e:
             out[r.u] = e
     return out
+
+
+def record_countries(frames, anchor: str | None, fields: Iterable[str]) -> dict[tuple, set[str]] | None:
+    """Country of every driving-object record, by its key tuple (CleanRecords' key fields): the
+    record's own country field (KNA1.LAND1), else its employee's company country (employee_index,
+    by USERID), else the country of each plant it is extended to (MARC.WERKS -> T001W.LAND1), so a
+    material in plants of two countries is in both. A record the run gives no country is left out
+    (it counts as "unknown"); None when the run reads none of these sources."""
+    fields = tuple(fields)
+    keys = [_col(frames, anchor, f) for f in fields] if anchor and fields else [None]
+    if any(k is None for k in keys):
+        return None
+    tuples = list(zip(*(k.tolist() for k in keys)))
+    own = next((c for f in COUNTRY_FIELDS if (c := _col(frames, anchor, f)) is not None), None)
+    if own is not None:
+        return {t: {c} for t, c in zip(tuples, own.tolist()) if c}
+    if "USERID" in fields and (idx := employee_index(frames)):
+        i = fields.index("USERID")
+        return {t: {idx[t[i]]["employee.country"]} for t in tuples if idx.get(t[i], {}).get("employee.country")}
+    marc = [_col(frames, "MARC", f) for f in ("MATNR", "WERKS")] + [_col(frames, "T001W", f) for f in ("WERKS", "LAND1")]
+    if fields == ("MATNR",) and all(c is not None for c in marc):
+        plant = {w: c for w, c in zip(marc[2], marc[3]) if w and c}
+        out: dict[tuple, set[str]] = {}
+        for m, w in zip(marc[0], marc[1]):
+            if plant.get(w):
+                out.setdefault((m,), set()).add(plant[w])
+        return out
+    return None
 
 
 def person_users(frames) -> dict[str, str]:
