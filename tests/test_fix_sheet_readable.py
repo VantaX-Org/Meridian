@@ -26,7 +26,7 @@ def test_one_object_gets_sap_named_key_columns_and_readable_values():
     assert ["Rule", "Problem"] == headers[14:16]
     assert ["How to fix", "Why it matters", "Rule source"] == headers[17:20]
     assert headers.index("Suggestion basis") == headers.index("Suggested value") + 1
-    assert headers[-5:] == ["Object", "Record", "Check", "Row check", "Current code"]  # the import's headers, unchanged
+    assert headers[-6:] == ["Object", "Record", "Check", "Row check", "Current code", "Also fixes"]  # the import's headers, unchanged
     r = rows[0]
     assert (r["key:MATNR"], r["key:WERKS"]) == ("000000000000000101", "3000")
     assert (r["field_name"], r["sap_field"]) == ("Base unit of measure", "MARA-MEINS")
@@ -109,6 +109,7 @@ def test_full_record_fields_follow_the_import_columns():
     exact-header columns stay unchanged before them."""
     cols, rows = _readable([_row("MATNR=1|WERKS=3000", **{"rec:MARA.MTART": "HAWA", "rec:MARA.MEINS": "ST"})])
     headers = [c.header for c in cols]
-    assert headers[-7:] == ["Object", "Record", "Check", "Row check", "Current code", "MARA.MTART (Material type)",
+    assert headers[-8:] == ["Object", "Record", "Check", "Row check", "Current code", "Also fixes",
+                            "MARA.MTART (Material type)",
                             "MARA.MEINS (Base unit of measure)"]
     assert rows[0]["rec:MARA.MTART"] == "HAWA"  # a field the failing MEINS rule does not read

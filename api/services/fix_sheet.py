@@ -385,6 +385,8 @@ async def full_records(db, tenant_id, rows: list[dict], version_key: str, grain_
 META_SHEET = "_meridian"
 META_FORMAT = 1
 ROW_CHECK = "Row check"
+# Hidden column on a row that stands for other checks with the same logic on the same field: "<module>|<check>;...#mac".
+ALSO_FIXES = "Also fixes"
 # The columns the import reads; the schema hash covers them in sheet order, so a removed or renamed one is caught.
 IMPORT_HEADERS = ("New value", "Decision", "Reason", "Object", "Record", "Check", ROW_CHECK)
 
@@ -399,6 +401,23 @@ def _mac(key: bytes, text: str) -> str:
 def row_check(key: bytes, run: object, module: object, record_key: object, check_id: object) -> str:
     """A row's signature over its run and ids: a changed Object, Record or Check no longer matches."""
     return _mac(key, f"row|{run}|{module}|{record_key}|{check_id}")[:20]
+
+
+def also_fixes(key: bytes, row_sig: str, siblings: list[tuple[str, str]]) -> str:
+    """The hidden Also fixes cell: the sibling (module, check) pairs, signed over the row's own Row check."""
+    body = ";".join(f"{m}|{c}" for m, c in siblings)
+    return f"{body}#{_mac(key, f'sib|{row_sig}|{body}')[:20]}" if body else ""
+
+
+def read_also_fixes(key: bytes, row_sig: str, cell: object) -> Optional[list[tuple[str, str]]]:
+    """The sibling pairs of a signed Also fixes cell, [] when empty, None when the cell was changed."""
+    text = str(cell or "").strip()
+    if not text:
+        return []
+    body, _, mac = text.rpartition("#")
+    if not body or mac != _mac(key, f"sib|{row_sig}|{body}")[:20]:
+        return None
+    return [tuple(x.split("|", 1)) for x in body.split(";")]  # type: ignore[misc]
 
 
 def schema_hash(headers: Iterable[object]) -> str:
