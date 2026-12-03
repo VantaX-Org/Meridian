@@ -78,3 +78,10 @@ def test_gate_fields_exist_in_ddic():
                       *(f"{spec['table']}.{c}" for c in [spec.get("column"), *(spec.get("where") or {})] if spec)]:
                 t, col = f.split(".", 1)
                 assert f'"{col}"' in (_DDIC / f"{t}.json").read_text(), f
+
+
+def test_rule_judging_a_parent_flag_keeps_the_records_that_carry_it():
+    # SDCM246 flags output records of customers marked for deletion: the deletion cascade must not hide them
+    rule = {"id": "SDCM246", "target_table": "KNA1", "target_when": {"LOEVM": "X"}}
+    assert not [x for x in exclusions(rule, ["KNVD"], ["KNVD.KUNNR"]) if x["id"] == "deleted"]
+    assert [x for x in exclusions({}, ["KNVD"], ["KNVD.KUNNR"]) if x["id"] == "deleted"]

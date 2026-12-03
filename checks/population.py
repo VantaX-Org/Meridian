@@ -29,6 +29,8 @@ def exclusions(rule: dict, tables: list[str], columns: list[str]) -> list[dict]:
     if rule.get("population") == "all":
         return []
     own = set(columns)
+    tt = rule.get("target_table")
+    own |= {f"{tt}.{f}" if tt and "." not in f else f for f in (rule.get("target_when") or {})}
     out = []
     for t in tables:
         for x in policy().get(t, []):
