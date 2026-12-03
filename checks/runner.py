@@ -324,7 +324,10 @@ def _owner_keys(rule: dict, check_cls, frames, grain: str | None) -> list[str]:
     if len(owners) != 1 or grain in owners:
         return []
     owner = owners.pop()
-    return [f"{owner}.{k}" for k in frames.dictionary.keys(owner) or []]
+    keys = frames.dictionary.keys(owner) or []
+    if len(keys) >= len(frames.dictionary.keys(grain) or []):
+        return []  # a text or sibling table (SKAT, EQKT keyed by SPRAS too), not a parent: keep the grain
+    return [f"{owner}.{k}" for k in keys]
 
 
 def rule_columns(rule: dict) -> list[str]:
@@ -535,6 +538,8 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
                 return rule, None  # the child table is not in the extract
             rule = stats
         cols, g, excl, optional = _frame_inputs(rule, check_cls, frames, suppressed)
+        # the state flags a failing record keeps: the same tables the lazy frame decodes them from
+        rule = {**rule, "_status_tables": [g] if g else tables_of(cols)}
         cf = (rule.get("_cost") or {}).get("field")
         # parent-table flags (LFA1.LOEVM for an LFB1 rule), the cost field (EKPO.NETWR) and auto_fix
         # inputs join at the same grain, in one build; else cost falls back to severity and
@@ -558,8 +563,9 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
             return rule, None  # a table/field this rule needs is not in the extract
         frame, grain, key_cols = built
         if frames.lazy and key_cols:
-            # what the lazy frame held for this rule alone: the rule's columns and the grain's key,
-            # not what the group's shared frame gained or the join keys; masks then copy only these
+            # what the frame holds for this rule alone: the rule's columns and the grain's key, not what
+            # the group's shared frame gained or the join keys, so lazy and eager runs give the same
+            # record context; masks then copy only these
             keep = set(cols) | set(optional) | set(key_cols) | set(_owner_keys(rule, check_cls, frames, grain))
             frame = frame[[c for c in frame.columns if c in keep]]
         norm = frames._norm if frames.lazy and grain else None
@@ -657,7 +663,9 @@ def _frame_inputs(rule: dict, check_cls: type[BaseCheck], frames: TableFrames,
                                   + [c for c in record_context.columns(rule) if c not in cols]
                                   # active / inactive / blocked state per failing record
                                   + [c for c in record_context.status_columns([g] if g else tables_of(cols))
-                                     if c not in cols]))
+                                     if c not in cols]
+                                  # the owner's keys, so a lazy frame can re-grain to it like an eager one
+                                  + [c for c in _owner_keys(rule, check_cls, frames, g) if c not in cols]))
     return cols, g, excl, optional
 
 
