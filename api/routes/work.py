@@ -19,7 +19,7 @@ import logging
 import re
 import uuid
 from functools import lru_cache
-from typing import Literal, NamedTuple, Optional
+from typing import Any, Literal, NamedTuple, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
@@ -2151,7 +2151,7 @@ def _merge_duplicates(rows, key: bytes = b"") -> list[dict]:
                 seen[k] = r
             out.append(r)
             continue
-        if _SEVERITY_RANK.get(r.get("severity"), 9) < _SEVERITY_RANK.get(win.get("severity"), 9):
+        if _SEVERITY_RANK.get(str(r.get("severity")), 9) < _SEVERITY_RANK.get(str(win.get("severity")), 9):
             out[out.index(win)] = r
             seen[k] = r
             sibs[id(r)] = sibs.pop(id(win), []) + [win]
@@ -2396,7 +2396,7 @@ async def import_sheet(
     for name in wb.sheetnames:
         it = wb[name].iter_rows(values_only=True)
         header = [str(h or "").strip() for h in next(it, ())]
-        col = {key: header.index(h) for key, h in _SHEET_COLUMNS if h in header}
+        col: dict[str, Any] = {key: header.index(h) for key, h in _SHEET_COLUMNS if h in header}
         if required <= set(col):
             if meta and fs.schema_hash(header) != meta.get("schema"):
                 raise HTTPException(status_code=422, detail=f"Sheet '{name}': the import columns were moved, renamed "
@@ -2525,7 +2525,7 @@ async def import_sheet(
                     if typed is None:
                         continue  # the row's own field column is unchanged: nothing was entered for it
                     i.value = typed
-                    warnings.append(f"{label[id(i)]}: '{typed}' read from the {found['field']} column; next time put "
+                    warnings.append(f"{label[id(i)]}: '{typed}' read from the {(found or {}).get('field')} column; next time put "
                                     "it in New value")
                 if found is None:
                     if id(i) in sibling:

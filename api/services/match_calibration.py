@@ -51,7 +51,7 @@ def em_estimate(agree: np.ndarray, present: np.ndarray, labels: Optional[np.ndar
         lm = np.log(p) + (a * np.log(m) + (present - a) * np.log1p(-m)).sum(1)
         lu = np.log1p(-p) + (a * np.log(u) + (present - a) * np.log1p(-u)).sum(1)
         g = 1.0 / (1.0 + np.exp(np.clip(lu - lm, -700, 700)))
-        if fixed is not None:
+        if fixed is not None and labels is not None:
             g[fixed] = labels[fixed]
         m_new = (g[:, None] * a).sum(0) / np.maximum((g[:, None] * present).sum(0), _EPS)
         u_new = ((1 - g)[:, None] * a).sum(0) / np.maximum(((1 - g)[:, None] * present).sum(0), _EPS)
@@ -95,10 +95,10 @@ def calibrate(rules: list[dict], pairs: list[dict], min_decisions: int = MIN_DEC
               "text": f"learned from {len(decided)} decisions"}
     if not ready and fields and len(pairs) >= MIN_EM_PAIRS:
         sims = [similarities(p) for p in pairs]
-        thr = [x["threshold"] for x in fields]
+        thrs = [x["threshold"] for x in fields]
         present = np.array([[s.get(x["field"]) is not None for x in fields] for s in sims], float)
-        agree = np.array([[(s.get(x["field"]) or 0) >= t for x, t in zip(fields, thr)] for s in sims], float)
-        lab = np.array([{"accept": 1.0, "reject": 0.0}.get(p.get("steward_decision"), np.nan) for p in pairs])
+        agree = np.array([[(s.get(x["field"]) or 0) >= t for x, t in zip(fields, thrs)] for s in sims], float)
+        lab = np.array([{"accept": 1.0, "reject": 0.0}.get(str(p.get("steward_decision")), np.nan) for p in pairs])
         seeded = len(decided) > 0
         m, u, prev, _ = em_estimate(agree, present, lab if seeded else None,
                                     np.array([x["m"] for x in fields]) if seeded else None,
