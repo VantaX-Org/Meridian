@@ -86,6 +86,10 @@ edges:
   - {parent: MARA, child: MLAN, join: {MATNR: MATNR}, cardinality: many}
   - {parent: MARC, child: MKAL, join: {MATNR: MATNR, WERKS: WERKS}, cardinality: many}
   - {parent: MARC, child: MAPL, join: {MATNR: MATNR, WERKS: WERKS}, cardinality: many}
+  # material type and valuation class above the material (OMSK: the valuation class must carry the
+  # account category reference of its material type)
+  - {parent: T134, child: MARA, join: {MTART: MTART}, cardinality: many}
+  - {parent: T025, child: MBEW, join: {BKLAS: BKLAS}, cardinality: many}
 
   # ── Batches ────────────────────────────────────────────────────────────
   - {parent: MARA, child: MCH1, join: {MATNR: MATNR}, cardinality: many}
