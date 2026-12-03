@@ -28,7 +28,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterator, Optional
 
 import httpx
 import pandas as pd
@@ -226,6 +226,27 @@ class SuccessFactorsConnector(CloudSAPConnector):
         Raises:
             SAPConnectorError: on HTTP or parsing errors.
         """
+        all_records: list[dict[str, Any]] = []
+        for page in self.iter_entity_set(entity_set, select, filter_expr, top, from_date, expand, to_date, on_page):
+            all_records.extend(page)
+        logger.info(
+            "SuccessFactors: read %d records from %s", len(all_records), entity_set,
+        )
+        return pd.DataFrame(all_records) if all_records else pd.DataFrame()
+
+    def iter_entity_set(
+        self,
+        entity_set: str,
+        select: list[str] | None = None,
+        filter_expr: str | None = None,
+        top: int = 0,
+        from_date: str | None = None,
+        expand: list[str] | None = None,
+        to_date: str | None = None,
+        on_page: Callable[[list[dict[str, Any]]], None] | None = None,
+    ) -> Iterator[list[dict[str, Any]]]:
+        """``read_entity_set`` one server page at a time (same arguments): each page's records are
+        yielded as they arrive, so a caller writing them out holds one page, not the whole set."""
         self._ensure_connected()
         assert self._client is not None  # for type checker
 
@@ -247,7 +268,6 @@ class SuccessFactorsConnector(CloudSAPConnector):
         # so an unlimited read relies on server-driven pages (1000 rows each)
 
         url = f"/odata/v2/{entity_set}"
-        all_records: list[dict[str, Any]] = []
         remaining = top if top > 0 else float("inf")
 
         while url and remaining > 0:
@@ -282,7 +302,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
             if on_page is not None:
                 on_page(results)
             rows_to_take = len(results) if top <= 0 else min(len(results), remaining)
-            all_records.extend(results[:rows_to_take])
+            yield results[:rows_to_take]
             remaining -= rows_to_take
 
             # Server-driven pagination via __next
@@ -296,11 +316,6 @@ class SuccessFactorsConnector(CloudSAPConnector):
                 params = None  # pagination URL includes all params; {} would make httpx drop its query
             else:
                 url = None  # type: ignore[assignment]
-
-        logger.info(
-            "SuccessFactors: read %d records from %s", len(all_records), entity_set,
-        )
-        return pd.DataFrame(all_records) if all_records else pd.DataFrame()
 
     # ------------------------------------------------------------------
     # Module-level reading
