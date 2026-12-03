@@ -674,3 +674,9 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-fb-spark line[data-gate="85"] { stroke: var(--mx-go); }
 .mx-root .mx-fb-card .mx-home-pill { align-self: flex-start; }
 .mx-root .mx-fb-empty { margin: 0; padding: var(--mx-s3); border: 1px dashed var(--mx-line-strong); border-radius: var(--mx-r-card); color: var(--mx-ink-3); font-size: var(--mx-fs-small); }
+
+/* Flowboard object header: big DQS against the gates, status pill and one Continue action. */
+.mx-root .mx-fbo { display: grid; gap: var(--mx-s4); margin-block-end: var(--mx-s5); }
+.mx-root .mx-fbo-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mx-s3); }
+.mx-root .mx-fbo-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--mx-s3); }
+.mx-root .mx-fbo-dqs { font-size: var(--mx-fs-score); line-height: 1; }

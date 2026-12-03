@@ -21,6 +21,7 @@ import { FindingsCard, MonitorStrip, RelatedObjects, ScoreReceipt } from "./Obje
 import { compactCount, dqsOf, score as fmt, signed, verdictFor } from "./format";
 import { ActiveFilters, GRID_KEY, RuleGrid, buildRules, dimLabel, sevLabel, visibleRules } from "./RuleGrid";
 import { RulePanel } from "./RulePanel";
+import { FlowObject } from "./FlowObject";
 import { useObjectData, type ObjectData } from "./useObjectData";
 import { useObjectRun } from "./useObjectRun";
 
@@ -155,6 +156,7 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
         </>}
       />
       <ObjectTabNav o={o} system={system} module={module} active="overview" />
+      <FlowObject o={o} d={d} system={system} module={module} href={href} />
 
       {d.now !== null ? (
         <p className="mx-lead" data-testid="object-lead">

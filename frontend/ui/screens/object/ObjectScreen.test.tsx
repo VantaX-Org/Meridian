@@ -155,3 +155,41 @@ describe("ObjectScreen", () => {
     await ready();
   });
 });
+
+describe("ObjectScreen Flowboard header", () => {
+  const flow = async () => { await screen.findByTestId("score-hero"); return screen.findByTestId("flow-object"); };
+
+  it("shows the big DQS with its gates, a status pill and a Continue action for the board step", async () => {
+    renderWithQuery(screenWithChat());
+    const box = await flow();
+    expect(within(box).getByText("DQS, gates at 70 and 85")).toBeTruthy();
+    expect(box.querySelector(".mx-home-pill")?.textContent).toMatch(/^(Ready, 85 or more|Held under 85|Not scored yet)$/);
+    expect(await within(box).findByText(/^Continue: (Pull|Export to Excel|Fix|Import|Re-score|Load)$/)).toBeTruthy();
+  });
+
+  it("places the object on the six-step board", async () => {
+    renderWithQuery(screenWithChat());
+    const box = await flow();
+    await within(box).findByText(/^Continue: /);
+    for (const s of ["Pull", "Export to Excel", "Fix", "Import", "Re-score", "Load"]) expect(within(box).getAllByText(s).length).toBeGreaterThan(0);
+  });
+
+  it("says plainly that no per-country score exists rather than inventing one", async () => {
+    renderWithQuery(screenWithChat());
+    const box = await flow();
+    expect(within(box).getByText("No score per country yet")).toBeTruthy();
+  });
+
+  it("lists the fields holding the object back with field and rule text and a fix route", async () => {
+    renderWithQuery(screenWithChat());
+    const box = await flow();
+    const table = await within(box).findByRole("group", { name: "Fields holding this object back" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows.slice(0, 5)) {
+      expect(r.querySelectorAll("code.mx-code").length).toBe(2);
+      expect(r.textContent).toMatch(/Auto-clean|Excel/);
+    }
+    expect(within(box).getByRole("button", { name: "Export to Excel" })).toBeTruthy();
+  });
+});

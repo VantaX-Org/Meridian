@@ -16630,6 +16630,16 @@ export const en = {
   "{a} ready, {b} held, {c} not scored": "{a} ready, {b} held, {c} not scored",
   "No licensed object yet": "No licensed object yet",
   "Connect a system and pull an object to put it on the board.": "Connect a system and pull an object to put it on the board.",
+  "Auto-clean": "Auto-clean",
+  "Object at a glance": "Object at a glance",
+  "DQS, gates at 70 and 85": "DQS, gates at 70 and 85",
+  "Continue: {step}": "Continue: {step}",
+  "DQS by country": "DQS by country",
+  "No score per country yet": "No score per country yet",
+  "Meridian does not yet score each country on its own for this object.": "Meridian does not yet score each country on its own for this object.",
+  "{n} rules, {m} records": "{n} rules, {m} records",
+  "Fields holding this object back": "Fields holding this object back",
+  "Nothing holds this object back": "Nothing holds this object back",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
