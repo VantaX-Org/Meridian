@@ -33,8 +33,8 @@ export function Delta({ planId, onBack }: { planId: string; onBack: () => void }
           <>
             <dl className="mx-tiles">
               <StatTile label={t("Status")} value={labelText(r.status)} note={r.dry_run ? t("Dry run, nothing written") : undefined} />
-              <StatTile label={t("Loaded")} value={num(all.reduce((a, s) => a + s.ok, 0))} />
-              <StatTile label={t("Failed")} value={num(all.reduce((a, s) => a + s.failed, 0))} />
+              <StatTile label={t("Loaded")} value={num(all.reduce((a, s) => a + s.ok, 0))} note={t("Rows changed since {d}", { d: since })} />
+              <StatTile label={t("Failed")} value={num(all.reduce((a, s) => a + s.failed, 0))} note={t("Rows the target refused")} />
             </dl>
             <WaveProgress waves={r.waves} planned={{}} label={t("Progress by wave")} />
           </>

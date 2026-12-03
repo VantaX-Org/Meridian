@@ -154,7 +154,7 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
           <dl className="mx-tiles">
             <StatTile label={t("Rows")} value={formatInt(report.summary.rows)} note={`${t("Ready")}: ${formatInt(report.summary.ready)}`} />
             <StatTile label={t("Held")} value={formatInt(report.summary.held)} note={`${t("Columns matched")}: ${report.summary.matched_columns} / ${report.summary.columns}`} />
-            <StatTile label={t("Mandatory columns unmapped")} value={String(report.summary.mandatory_unmapped)} note={`${t("Sheets filled")}: ${report.summary.filled_sheets} / ${report.summary.sheets}`} />
+            <StatTile label={t("Mandatory columns unmapped")} value={report.summary.mandatory_unmapped} note={`${t("Sheets filled")}: ${report.summary.filled_sheets} / ${report.summary.sheets}`} />
           </dl>
           <DataTable
             label={t("Workbook sheets")}

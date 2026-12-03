@@ -7,7 +7,7 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { testSystemConnection } from "@/lib/api/v2/runs";
 import { runKeys, useSystemsExtended } from "@/lib/v2/runs-queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Tabs, useAletheia, useAletheiaScope, useTab, useToast } from "@/ui/kit";
+import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Tabs, useAletheiaScope, useTab, useToast } from "@/ui/kit";
 import { ConfigTab } from "./ConfigTab";
 import { ConnectionTab } from "./ConnectionTab";
 import { CustomTab } from "./CustomTab";
@@ -27,7 +27,6 @@ export function System({ id }: { id: string }) {
   const q = useSystemsExtended();
   const qc = useQueryClient();
   const toast = useToast();
-  const chat = useAletheia();
   const [tab, setTab] = useTab(TABS, "extractions");
   const [busy, setBusy] = useState(false);
   const sys = q.data?.find((s) => s.id === id);
@@ -62,9 +61,8 @@ export function System({ id }: { id: string }) {
         title={sys.name}
         context={`${typeLabel(sys.system_type)} - ${envLabel(sys.environment)}`}
         actions={<>
-          <Health value={sys.health_status} />
+          <Health value={sys.health_status} lastSync={sys.last_sync_at ?? null} />
           <Button variant="secondary" disabled={busy} onClick={() => void test()}>{busy ? t("Testing") : t("Test connection")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
           <Button variant="ghost" href={href("/s")}>{t("All systems")}</Button>
         </>}
       />

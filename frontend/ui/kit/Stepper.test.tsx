@@ -43,4 +43,9 @@ describe("Stepper", () => {
     expect(screen.getAllByText(/Re-score/).length).toBeGreaterThan(0);
     expect(document.querySelector('li[data-state="error"]')).not.toBeNull();
   });
+  it("CycleStepper with no known step marks no step current or done", () => {
+    render(<CycleStepper label="Unknown" step={null} labels={{ pull: "Pull", clean: "Clean", upload: "Upload", score: "Re-score", compare: "Compare" }} />);
+    const items = screen.getAllByRole("list", { name: "Unknown" })[0].querySelectorAll("li");
+    expect([...items].map((li) => li.dataset.state)).toEqual(["todo", "todo", "todo", "todo", "todo"]);
+  });
 });

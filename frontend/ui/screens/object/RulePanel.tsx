@@ -37,7 +37,7 @@ export function RulePanel({ rule, siblings, d, side, canAct, fixHref, ruleHref, 
       {tab === "overview" ? (
         <dl className="mx-tiles">
           <StatTile label={t("Failing records")} value={int(rule.affected_count)} note={t("of {n} checked", { n: compactCount(rule.total_count) })} />
-          <StatTile label={t("Pass rate")} value={rule.pass_rate === null ? DASH : `${Math.round(rule.pass_rate)}%`} bar={rule.pass_rate ?? 0} barTone="pass" />
+          <StatTile label={t("Pass rate")} value={rule.pass_rate === null ? DASH : `${Math.round(rule.pass_rate)}%`} bar={rule.pass_rate ?? 0} barTone="pass" note={t("Checked records that pass this rule")} />
           <StatTile label={t("Field")} value={rule.field ? <FieldChip code={rule.field} description={desc} /> : DASH} note={rule.field && !desc ? t("Description not in the API") : undefined} />
           <StatTile label={t("Sample failing records")} value={DASH} note={t("Not in the API yet")} />
         </dl>
@@ -46,8 +46,8 @@ export function RulePanel({ rule, siblings, d, side, canAct, fixHref, ruleHref, 
         g ? (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Fix proposed")} value={compactCount(prop)} bar={g.open ? (100 * prop) / g.open : 0} barTone="pass" />
-              <StatTile label={t("Needs a person")} value={compactCount(g.open - prop)} bar={g.open ? (100 * (g.open - prop)) / g.open : 0} barTone="data" />
+              <StatTile label={t("Fix proposed")} value={compactCount(prop)} bar={g.open ? (100 * prop) / g.open : 0} barTone="pass" note={t("of {n} open", { n: compactCount(g.open) })} />
+              <StatTile label={t("Needs a person")} value={compactCount(g.open - prop)} bar={g.open ? (100 * (g.open - prop)) / g.open : 0} barTone="data" note={t("of {n} open", { n: compactCount(g.open) })} />
             </dl>
             {canAct ? (
               <div className="mx-links">

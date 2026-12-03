@@ -40,23 +40,6 @@ rules:
     __other__: MCH1.VLMAT '{invalid_value}' is not defined in the check table MARA.MATNR. Correct it there or add the missing
       entry.
   record_fix_template: MCH1.VLMAT points at a check table MARA.MATNR entry that does not exist.
-- id: DXRf78e1ffa
-  enabled: false
-  field: MCH1.HERKR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Region of origin of material (non-preferential origin) must exist in the check table T005S.BLAND
-  why_it_matters: HERKR (Region of origin of material (non-preferential origin)) is defined in the SAP Data Dictionary with
-    check table T005S.BLAND on domain REGIO. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read HERKR resolve it through check table T005S.BLAND; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCH1.HERKR '{invalid_value}' is not defined in the check table T005S.BLAND. Correct it there or add the missing
-      entry.
-  record_fix_template: MCH1.HERKR points at a check table T005S.BLAND entry that does not exist.
 - id: DXR8e2e4127
   enabled: false
   field: MCH1.MTVER
@@ -74,3 +57,21 @@ rules:
     __other__: MCH1.MTVER '{invalid_value}' is not defined in the check table TVFM.MTVER. Correct it there or add the missing
       entry.
   record_fix_template: MCH1.MTVER points at a check table TVFM.MTVER entry that does not exist.
+- id: DXVbee242d9
+  enabled: false
+  field: MCHB.SPERC
+  check_class: domain_value_check
+  severity: medium
+  dimension: validity
+  message: Physical inventory blocking indicator must be a value of domain SPERR (e.g. A, X)
+  why_it_matters: Domain SPERR fixes the permitted values of SPERC (Physical inventory blocking indicator) in the SAP Data
+    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
+    that consume the field.
+  rule_authority: sap_hard_constraint
+  sap_impact: SPERC will not evaluate correctly wherever SAP branches on its value.
+  allowed_values:
+  - A
+  - X
+  fix_map:
+    __other__: 'MCHB.SPERC ''{invalid_value}'' is not in domain SPERR. Set it to one of: A, X.'
+  record_fix_template: 'MCHB.SPERC is {actual_value}; expected one of: A, X.'

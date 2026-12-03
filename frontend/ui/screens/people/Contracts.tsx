@@ -8,7 +8,7 @@ import { getContractBreaches, getContractCompliance } from "@/lib/api/v2/step9";
 import { relTime } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
-import { Button, Card, Chip, DataTable, EmptyState, Field, Input, PageHeader, Split, StatTile, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
+import { Button, Card, Chip, DataTable, EmptyState, Field, Input, PageHeader, Split, StatTile, useAletheiaScope, useToast } from "@/ui/kit";
 import { CommentsPanel } from "./Comments";
 import { Gate, day, refreshV2, useQ } from "./common";
 import { ContractEditor, ObjectContractFlow, TermsEditor } from "./ContractTerms";
@@ -64,10 +64,10 @@ function ContractDetailPane({ id }: { id: string }) {
             <h2 className="mx-card-t">{c.name}</h2>
             {c.description ? <p className="mx-muted">{c.description}</p> : null}
             <dl className="mx-tiles">
-              <StatTile label={t("Status")} value={status(c.status)} />
-              <StatTile label={t("Version")} value={c.version} />
+              <StatTile label={t("Status")} value={status(c.status)} note={t("Lifecycle state of the contract")} />
+              <StatTile label={t("Version")} value={c.version} note={t("Version in force")} />
               <StatTile label={t("Compliant")} value={c.latest_compliant === null ? t("Not checked") : c.latest_compliant ? t("Yes") : t("No")} note={c.last_checked ? relTime(c.last_checked) : undefined} />
-              <StatTile label={t("Checks")} value={d.checks} />
+              <StatTile label={t("Checks")} value={d.checks} note={t("Compliance checks run on this contract")} />
             </dl>
             <p>{t("Producer")}: {c.producer}. {t("Consumer")}: {c.consumer}.</p>
             <div className="mx-head-actions">
@@ -128,7 +128,6 @@ function ContractDetailPane({ id }: { id: string }) {
 export function Contracts() {
   const crumbs = useCrumbs();
   const q = useQ(["contracts"], () => listContracts());
-  const chat = useAletheia();
   const [sel, setSel] = useState<string | null>(null);
   const [adding, setAdding] = useState<"" | "plain" | "object">("");
   const [filter, setFilter] = useState("all");
@@ -172,7 +171,6 @@ export function Contracts() {
       <PageHeader crumbs={crumbs("people",t("Data contracts"))} title={t("Data contracts")} context={t("What producers promise and consumers rely on")} actions={<>
         <Button variant="secondary" onClick={() => setAdding("object")}>{t("New contract for an object")}</Button>
         <Button variant="primary" onClick={() => setAdding("plain")}>{t("New contract")}</Button>
-        <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
       </>} />
       <Split left={left} right={right} leftLabel={t("Contracts")} rightLabel={t("Contract detail")} />
     </>

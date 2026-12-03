@@ -395,6 +395,7 @@ def status_markers(s: pd.Series) -> pd.Series:
 
 # ── generation ───────────────────────────────────────────────────────────
 _FORMAT_CLASSES = ("regex_check", "format_check", "domain_value_check")
+_PLACEHOLDER_ONLY = r"^(?![\W_]+$)"
 
 # the SAP flags that make "DO NOT USE" in a name consistent (the record is blocked)
 BLOCK_FIELDS = {
@@ -446,10 +447,17 @@ def generate(module: str, static_rules: list[dict], dictionary) -> list[dict]:
 
     cols = [c for r in static_rules for c in rule_columns(r)]
     tables = tables_of(cols)
-    formatted = {r.get("field") for r in static_rules if r.get("check_class") in _FORMAT_CLASSES}
+    fmt = [r for r in static_rules if r.get("check_class") in _FORMAT_CLASSES]
+    # a placeholder-only regex ("not just punctuation or N/A") replaces PH, not VP: misplaced data still needs its finding
+    placeholder = {r.get("field") for r in fmt if str(r.get("pattern", "")).startswith(_PLACEHOLDER_ONLY)}
+    formatted = {r.get("field") for r in fmt} - placeholder
+    # hand rules that already judge a future date or a change before creation: the generated DT/DO rule steps back
+    future = {r.get("field") for r in static_rules if "is in the future" in str(r.get("message", ""))}
+    ordered = {str(r.get("field", "")).split(".")[0] for r in static_rules
+               if "before the creation date" in str(r.get("message", ""))}
     rules: list[dict] = []
     for t in tables:
-        rules += table_rules(module, t, dictionary, formatted)
+        rules += table_rules(module, t, dictionary, formatted, placeholder, future, ordered)
     return rules
 
 
@@ -470,8 +478,11 @@ def rule_name(check_id: str, dictionary) -> str | None:
     return next((r["message"] for r in table_rules("", table, dictionary) if r["id"] == check_id), None)
 
 
-def table_rules(module: str, t: str, dictionary, formatted: set | frozenset = frozenset()) -> list[dict]:
-    """The rules generated for one table (``generate`` per table): fields in ``formatted`` get no VP/PH rule."""
+def table_rules(module: str, t: str, dictionary, formatted: set | frozenset = frozenset(),
+                placeholder: set | frozenset = frozenset(), future: set | frozenset = frozenset(),
+                ordered: set | frozenset = frozenset()) -> list[dict]:
+    """The rules generated for one table (``generate`` per table): fields in ``formatted`` get no VP/PH rule,
+    fields in ``placeholder`` (already judged by a placeholder-only regex) get no PH rule."""
     rules: list[dict] = []
     base = {"module": module, "check_class": "value_placement_check", "rule_authority": "generated_value_placement"}
     tdef = dictionary.table(t)
@@ -488,7 +499,7 @@ def table_rules(module: str, t: str, dictionary, formatted: set | frozenset = fr
                               "why_it_matters": "Data in the wrong field is invisible to every process that reads "
                                                 "the right one: dunning e-mails, payment files, tax reports and "
                                                 "duplicate checks miss it."})
-            if kind in PLACEHOLDER_KINDS:
+            if kind in PLACEHOLDER_KINDS and col not in placeholder:
                 rules.append({**base, "id": f"PH-{t}-{f.name}", "family": "placeholder", "field": col, "kind": kind,
                               "severity": "medium", "dimension": "completeness",
                               "message": f"{label} ({col}) holds a placeholder instead of real data",
@@ -500,11 +511,12 @@ def table_rules(module: str, t: str, dictionary, formatted: set | frozenset = fr
             what = "Creation date" if col in created else "Change date"
             rules.append({**base, "id": f"DT-{t}-{col.split('.')[1]}", "family": "date_range", "field": col,
                           "severity": "medium", "dimension": "validity",
-                          "message": f"{what} ({col}) is before 1970 or in the future",
+                          **({"floor_only": True} if col in future else {}),
+                          "message": f"{what} ({col}) is before 1970" + ("" if col in future else " or in the future"),
                           "why_it_matters": "A record cannot be created or changed in the future or before the "
                                             "system existed: the date was loaded wrongly, and every age, aging and "
                                             "audit report built on it is wrong."})
-        if created and changed:
+        if created and changed and t not in ordered:
             rules.append({**base, "id": f"DO-{t}", "family": "change_before_create", "field": changed[0],
                           "fields": [created[0], changed[0]], "severity": "low", "dimension": "consistency",
                           "message": f"{t} record was last changed before it was created ({changed[0]} < {created[0]})",

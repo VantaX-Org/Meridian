@@ -10,7 +10,7 @@ import { useNextSteps, usePeople } from "@/lib/v2/approvals-queries";
 import { relTime } from "@/lib/v2/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { objectsLine, roleWord, slaMet, slaWord, sortPeople } from "@/lib/v2/people";
-import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, useToast, PageHeader } from "@/ui/kit";
+import { Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, useAletheiaScope, useSheet, useToast, PageHeader } from "@/ui/kit";
 import { Gate, day, refreshV2, useQ } from "./common";
 import { useTeamOptions } from "./TeamAccess";
 
@@ -65,7 +65,6 @@ export function People() {
   const qc = useQueryClient();
   const toast = useToast();
   const sheet = useSheet();
-  const chat = useAletheia();
   const people = usePeople();
   const next = useNextSteps();
   const team = useTeamOptions();
@@ -100,22 +99,21 @@ export function People() {
     <>
       <PageHeader crumbs={crumbs("people")}
         title={t("People")}
-        context={t("{n} people, {late} items overdue, {w} approvals waiting", { n: list.length, late, w: waiting })}
+        context={t("{n} people with work, {late} items overdue, {w} approvals waiting", { n: list.length, late, w: waiting })}
         actions={<>
           <Button variant="primary" onClick={() => open("invite")}>{t("Invite a person")}</Button>
           <Button variant="secondary" onClick={() => open("balance")}>{t("Balance the work")}</Button>
           <Button variant="secondary" onClick={() => open("delegations")}>{t("Delegations")}</Button>
           {team.data?.scopes.length ? <Button variant="secondary" onClick={() => open("team-roles")}>{t("Team roles")}</Button> : null}
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       <nav className="mx-links" aria-label={t("People and governance")}>
         {SECTIONS.map((s) => <Button key={s.href} variant="secondary" href={withFixture(s.href, fx)}>{s.label()}</Button>)}
       </nav>
       <dl className="mx-tiles">
-        <StatTile label={t("People")} value={list.length} />
-        <StatTile label={t("Overdue")} value={late} />
-        <StatTile label={t("Approvals waiting")} value={waiting} />
+        <StatTile label={t("People")} value={list.length} note={t("People in this list")} />
+        <StatTile label={t("Overdue")} value={late} note={t("Overdue items across everyone")} />
+        <StatTile label={t("Approvals waiting")} value={waiting} note={t("Approvals waiting across everyone")} />
       </dl>
       <Card title={t("Everyone")} sub={t("The first row is you. Select a row for the person.")}>
         {rows.length === 0 ? <EmptyState heading={t("No people yet")} body={t("Invite the first person.")} /> : (
@@ -126,11 +124,11 @@ export function People() {
             onSelect={(p) => open("person", p)}
             columns={[
               { key: "name", label: t("Person"), sort: (p) => p.name, render: (p) => <span>{p.name}{p.is_me ? ` (${t("you")})` : ""} <span className="mx-muted">{roleWord(p.role)}</span></span> },
-              { key: "objects", label: t("Objects"), render: (p) => (p.objects_owned.length ? <span>{p.objects_owned.slice(0, 2).map((o) => <FieldChip key={o.module} code={o.module} description={o.label} />)} <span className="mx-muted">{objectsLine(p)}</span></span> : <span className="mx-muted">{t("None")}</span>) },
+              { key: "objects", label: t("Objects"), render: (p) => (p.objects_owned.length ? <span>{p.objects_owned.slice(0, 2).map((o) => <FieldChip key={o.module} code={o.module} description={o.label} />)} <span className="mx-muted">{objectsLine(p)}</span></span> : <Blank>{t("Owns no objects")}</Blank>) },
               { key: "open", label: t("Open"), align: "end", sort: (p) => p.open_work, render: (p) => p.open_work },
               { key: "appr", label: t("Approvals"), align: "end", sort: (p) => p.approvals_waiting, render: (p) => p.approvals_waiting },
               { key: "late", label: t("Overdue"), align: "end", sort: (p) => p.overdue, render: (p) => (p.overdue > 0 && !p.is_me ? <Button variant="ghost" onClick={(e) => { e.stopPropagation(); remind.mutate(p.id); }}>{t("Remind {n}", { n: p.overdue })}</Button> : p.overdue) },
-              { key: "sla", label: t("SLA met"), align: "end", sort: (p) => slaMet(p) ?? -1, render: (p) => (slaMet(p) === null ? t("n/a") : `${slaMet(p)}%${p.sla_hours ? `, ${slaWord(p.sla_hours)}` : ""}`) },
+              { key: "sla", label: t("SLA met"), align: "end", sort: (p) => slaMet(p) ?? -1, render: (p) => (slaMet(p) === null ? <Blank>{t("No closed tasks")}</Blank> : `${slaMet(p)}%${p.sla_hours ? `, ${slaWord(p.sla_hours)}` : ""}`) },
               { key: "br", label: t("Breaches"), align: "end", sort: (p) => p.breaches_this_month, render: (p) => p.breaches_this_month },
               { key: "last", label: t("Last action"), sort: (p) => p.last_action_at ?? "", render: (p) => (p.last_action_at ? relTime(p.last_action_at) : t("Never")) },
             ]}

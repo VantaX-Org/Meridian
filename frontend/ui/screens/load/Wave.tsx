@@ -8,7 +8,7 @@ import { gapText } from "@/lib/v2/labels";
 import { deleteWave, downloadWaveReport, draftBlockerFixBatch, runWave, signOffWave, updateWave } from "@/lib/api/v2/reports";
 import type { WaveBlocker, WaveObject } from "@/types/api";
 import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, StatTile, TrendArea, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
-import { AskButton, Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
+import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
 import { invalidateLoad, useCockpit } from "./hooks";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
 
@@ -62,14 +62,13 @@ export function Wave({ id }: { id: string }) {
           <ActionMenu label={t("More actions")} items={[
             { id: "del", label: t("Delete wave"), onClick: () => setConfirm(true) },
           ]} />
-          <AskButton />
         </>}
       />
       <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the wave")}>
         {c ? (
           <div className="mx-col">
             <dl className="mx-tiles">
-              <StatTile label={t("Verdict")} value={<Verdict v={c.verdict} />} />
+              <StatTile label={t("Verdict")} value={<Verdict v={c.verdict} />} note={t("Whether this wave can load")} />
               <StatTile label={t("Readiness score")} value={pct(c.score)} note={`${t("Threshold")}: ${pct(c.threshold)}`} />
               <StatTile label={t("Records")} value={formatInt(c.records_total)} note={`${t("Blocked")}: ${formatInt(c.records_blocked)}`} />
               <StatTile label={t("Signed off")} value={c.wave.signed_off_at ? when(c.wave.signed_off_at) : t("No")} note={c.wave.signed_off_at || c.verdict === "go" ? undefined : t("Sign-off opens when the verdict is Go")} />

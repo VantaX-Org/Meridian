@@ -27,6 +27,7 @@
 .mx-root .mx-fixstrip-k { color: var(--mx-ink-2); font-size: var(--mx-fs-micro); }
 .mx-root .mx-fixstrip-nums b { font-size: 2.25rem; font-weight: var(--mx-w-label); line-height: 1.05; }
 .mx-root .mx-fixstrip-proj { color: var(--mx-violet-ink); }
+.mx-root .mx-fixstrip-none { font-size: var(--mx-fs-small); line-height: 2.4rem; }
 .mx-root .mx-fixstrip-ruler { display: grid; gap: var(--mx-s1); min-width: 0; }
 .mx-root .mx-fixstrip-legend { display: flex; gap: var(--mx-s4); margin: 0; padding: 0; list-style: none; font-size: var(--mx-fs-micro); color: var(--mx-ink-2); }
 .mx-root .mx-fixstrip-legend li { display: inline-flex; align-items: center; gap: var(--mx-s1); }
@@ -34,7 +35,7 @@
 .mx-root .mx-fixstrip-held { margin: 0; max-inline-size: 22rem; font-size: var(--mx-fs-small); color: var(--mx-ink-2); }
 .mx-root .mx-fixstrip-act { display: grid; justify-items: end; gap: var(--mx-s1); }
 .mx-root .mx-fixstrip-hint { font-size: var(--mx-fs-micro); color: var(--mx-ink-3); }
-.mx-root .mx-fixrail { display: grid; gap: var(--mx-s2); align-content: start; max-block-size: calc(100dvh - 15rem); overflow-y: auto; }
+.mx-root .mx-fixrail { display: grid; gap: var(--mx-s2); align-content: start; max-block-size: calc(100dvh - 15rem - var(--mx-dock-clear)); overflow-y: auto; }
 .mx-root .mx-fixrail-t { margin: 0; font-size: var(--mx-fs-small); font-weight: var(--mx-w-label); color: var(--mx-ink-2); }
 .mx-root .mx-fixrail-l { display: grid; gap: var(--mx-s1); margin: 0; padding: 0; list-style: none; }
 .mx-root .mx-fixrule { display: grid; gap: var(--mx-s1); width: 100%; padding: var(--mx-s2) var(--mx-s3); text-align: start; border: 1px solid transparent; border-radius: var(--mx-r-control); background: transparent; color: var(--mx-ink); cursor: pointer; font: inherit; }

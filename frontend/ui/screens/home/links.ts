@@ -15,6 +15,11 @@ export const STEPS: CycleStep[] = [...CYCLE_STEPS];
 export const stepLabel = (s: CycleStep | "ready" | null): string =>
   s === "pull" ? t("Pull") : s === "clean" ? t("Clean") : s === "upload" ? t("Upload") : s === "score" ? t("Score") : s === "compare" ? t("Compare") : s === "ready" ? t("Ready to load") : t("Not started");
 
+/** A scored object sent back to pull because its data went stale: say so on the pull step, so a finished run does not look unstarted. */
+export function cycleHints(row: Pick<PortfolioRow, "step" | "composite_score">): Partial<Record<CycleStep, string>> | undefined {
+  return row.step === "pull" && row.composite_score != null ? { pull: t("Scored before, data out of date: pull again") } : undefined;
+}
+
 export const readinessLabel = (r: PortfolioRow["readiness"]): string => (r === "pass" ? t("Ready") : r === "warn" ? t("Close") : r === "fail" ? t("Not ready") : t("n/a"));
 
 export const actionLabel = (row: PortfolioRow): string => stepLabel(actionOf(row));

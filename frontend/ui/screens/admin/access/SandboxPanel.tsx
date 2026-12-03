@@ -61,8 +61,8 @@ export function SandboxPanel() {
             <Stepper label={t("Sandbox steps")} current={s.sandbox ? 1 : 0} steps={[{ id: "enter", label: t("Switch it on") }, { id: "work", label: t("Work on the copy") }, { id: "exit", label: t("Switch it off") }]} />
             <dl className="mx-tiles">
               <StatTile label={t("Sandbox mode")} value={s.sandbox ? t("On") : t("Off")} note={s.sandbox && s.since ? t("Since {when} by {who}", { when: relTime(s.since), who: s.by ?? "" }) : undefined} />
-              <StatTile label={t("Sandbox runs")} value={String(s.runs.length)} />
-              <StatTile label={t("Deliveries held back")} value={whole(s.skipped_deliveries)} />
+              <StatTile label={t("Sandbox runs")} value={s.runs.length} note={t("Test runs kept apart from live data")} />
+              <StatTile label={t("Deliveries held back")} value={whole(s.skipped_deliveries)} note={t("Messages the sandbox did not send")} />
             </dl>
             {s.sandbox ? (
               <div className="mx-row">

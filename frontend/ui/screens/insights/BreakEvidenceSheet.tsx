@@ -23,9 +23,9 @@ function Body({ id }: { id: string }) {
         <div className="b8-stack">
           <Card title={t("Spread of the baseline")} sub={e.basis === "runs" ? t("From the values of the baseline runs.") : t("The runs could not be read, so the stored band gives the spread and the score is a lower bound.")}>
             <dl className="b8-seg">
-              <StatTile label={t("Seen")} value={n1(e.observed)} />
-              <StatTile label={t("Median")} value={n1(e.median)} />
-              <StatTile label={t("Scaled spread")} value={n1(e.scaled_mad)} />
+              <StatTile label={t("Seen")} value={n1(e.observed)} note={t("Value in this run")} />
+              <StatTile label={t("Median")} value={n1(e.median)} note={t("Middle value of the baseline")} />
+              <StatTile label={t("Scaled spread")} value={n1(e.scaled_mad)} note={t("Typical distance from the median")} />
               <StatTile label={t("Score")} value={n1(e.z)} note={t("A break starts at {z}", { z: n1(e.z_threshold) })} />
             </dl>
             {e.floored ? <p>{t("The minimum spread widened the band beyond what the runs alone give.")}</p> : null}

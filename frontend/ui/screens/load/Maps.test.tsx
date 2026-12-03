@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { renderScreen } from "./test-utils";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { Maps } from "./Maps";
@@ -20,5 +20,19 @@ describe("Maps", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Field and value maps" })).toBeTruthy();
     expect((await screen.findAllByRole("row")).length).toBeGreaterThan(0);
     expect(document.body.textContent ?? "").not.toContain(String.fromCharCode(0xb7));
+  });
+  it("opens with a summary rail of mapped and confirmed fields", async () => {
+    renderScreen(<Maps />);
+    expect(await screen.findByText("Fields confirmed")).toBeTruthy();
+    expect(screen.getByText("Values waiting for approval")).toBeTruthy();
+  });
+  it("asks before deleting a mapping from the row menu", async () => {
+    renderScreen(<Maps />);
+    const more = await screen.findAllByRole("button", { name: "More actions" });
+    fireEvent.click(more[0]);
+    fireEvent.click(screen.getAllByRole("menuitem").find((m) => m.hasAttribute("data-danger"))!);
+    expect(await screen.findByRole("alertdialog", { name: "Delete this field mapping?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 });

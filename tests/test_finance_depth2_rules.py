@@ -17,6 +17,8 @@ from sap.ddic import get_dictionary
 DDIC = get_dictionary("ecc6")
 # module -> (id prefix, first new numeric id)
 PACKS = {"fi_gl": ("GL", 227), "controlling": ("CO", 60), "asset_accounting": ("AA", 221), "banking_tax": ("BKT", 95)}
+# last id of this batch, so later batches are not counted here
+LAST = {"fi_gl": 270, "controlling": 127, "asset_accounting": 262, "banking_tax": 108}
 S4_IDS = {"S4-CE-PRIMARY-BS", "S4-CE-GL-DELETED", "S4-CE-NO-COMPANY-CODE", "S4-CO-PRCTR-SEGMENT",
           "S4-CO-ORDER-PRCTR", "S4-AA-CLASS-KTOGR"}
 MANDATORY = ["id", "field", "check_class", "severity", "dimension", "message", "why_it_matters", "rule_authority",
@@ -32,7 +34,7 @@ def _is_new(module: str, rule: dict) -> bool:
     rid = rule["id"]
     if rid in S4_IDS:
         return True
-    return rid.startswith(prefix) and rid[len(prefix):].isdigit() and int(rid[len(prefix):]) >= start
+    return rid.startswith(prefix) and rid[len(prefix):].isdigit() and start <= int(rid[len(prefix):]) <= LAST[module]
 
 
 NEW = [(m, r) for m, rs in PACK.items() for r in rs if _is_new(m, r)]

@@ -256,7 +256,7 @@ def test_fi_gl_golden():
         "GL018": {"BUKRS=1000|SAKNR=0000196000"},                 # 'X' is not a reconciliation account type
         "GL017": {"BUKRS=1000|SAKNR=0000430000"},                 # field status group missing
         "VP-SKAT-TXT50": {"KTOPL=INT|SAKNR=0000113300"},          # telephone number in the long text
-        "DT-SKB1-ERDAT": {"BUKRS=1000|SAKNR=0000481000"},         # created in 2091
+        "GL748": {"BUKRS=1000|SAKNR=0000481000"},         # created in 2091
         "XP2P003": {"BUKRS=1000|BELNR=1900000102|GJAHR=2026|BUZEI=002"},  # tax code missing
         "XFI001": {"BUKRS=1000|BELNR=0100000045|GJAHR=2026|BUZEI=001"},   # debits != credits
         "GL058": {"BUKRS=1000|BELNR=0100000045|GJAHR=2026|BUZEI=001",     # also unbalanced in WRBTR

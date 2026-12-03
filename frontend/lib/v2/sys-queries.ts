@@ -24,6 +24,7 @@ import { getModel, getReferenceModel, listModels, listVersions } from "@/lib/api
 import { getSurvivorship } from "@/lib/api/v2/mdm";
 import { useLandscape } from "@/lib/v2/queries";
 import { moduleSlug, systemSlug } from "@/lib/v2/score";
+import { t } from "@/lib/v2/i18n";
 
 /** Query keys of the step 6b reads. Every key starts with "v2" and carries the fixture flag, like the other v2 keys. */
 export const sysKeys = {
@@ -114,6 +115,21 @@ export function useZReport(enabled = true) {
 export function useRuleList() {
   const f = useFixture();
   return useQuery({ queryKey: sysKeys.rules(f), queryFn: getRuleList, staleTime: 30_000 });
+}
+/**
+ * The text of each rule by its check id, read from the rules library (GET /rules names a rule "MM142: text").
+ * Returns a lookup that falls back to a plain sentence for a rule the library does not hold, such as a generated one.
+ */
+export function useRuleText(): (checkId: string) => string {
+  const q = useRuleList();
+  const map = new Map<string, string>();
+  for (const r of q.data?.rules ?? []) {
+    const i = r.name.indexOf(":");
+    const id = i > 0 ? r.name.slice(0, i).trim() : r.id.replace(/^rule-/, "");
+    const text = (i > 0 ? r.name.slice(i + 1).trim() : "") || r.description || "";
+    if (id && text && !map.has(id)) map.set(id, text);
+  }
+  return (checkId: string) => map.get(checkId) ?? t("Generated rule {id}, its text is not in the rules library", { id: checkId });
 }
 export function useModuleRules(module: string, enabled: boolean) {
   const f = useFixture();

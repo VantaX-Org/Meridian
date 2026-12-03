@@ -1349,3 +1349,1185 @@ rules:
         BD87, or set it to status 68 (no further processing) if the message is obsolete.
     record_fix_template: 'IDoc {EDIDC.DOCNUM}: control status {EDIDC.STATUS} has no matching status
       record.'
+  - id: IDH054
+    field: ARFCSSTATE.ARFCIPID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Host ID (IP ID) contains lower-case letters or control characters
+    why_it_matters: ARFCIPID is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Host ID (IP ID) miss this record.
+    fix_map:
+      __other__: Correct Host ID (IP ID) to upper case without control characters.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: Host ID (IP ID) (ARFCIPID) fails the check: host ID (IP ID) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH055
+    field: ARFCSSTATE.ARFCPID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Process ID contains lower-case letters or control characters
+    why_it_matters: ARFCPID is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Process ID miss this record.
+    fix_map:
+      __other__: Correct Process ID to upper case without control characters.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: Process ID (ARFCPID) fails the check: process ID contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: IDH056
+    field: ARFCSSTATE.ARFCTIME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time Stamp contains lower-case letters or control characters
+    why_it_matters: ARFCTIME is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Time Stamp miss this record.
+    fix_map:
+      __other__: Correct Time Stamp to upper case without control characters.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: Time Stamp (ARFCTIME) fails the check: time Stamp contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH057
+    field: ARFCSSTATE.ARFCTIDCNT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Transaction ID (LUW -> COMMIT WORK) contains lower-case letters or control characters
+    why_it_matters: ARFCTIDCNT is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Transaction ID (LUW -> COMMIT WORK) miss this record.
+    fix_map:
+      __other__: Correct Transaction ID (LUW -> COMMIT WORK) to upper case without control characters.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: Transaction ID (LUW -> COMMIT WORK) (ARFCTIDCNT) fails the check: transaction ID (LUW -> COMMIT WORK) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: IDH058
+    field: ARFCSSTATE.ARFCLUWCNT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Counter within a transaction (LUW) contains lower-case letters or control characters
+    why_it_matters: ARFCLUWCNT is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Counter within a transaction (LUW) miss this record.
+    fix_map:
+      __other__: Correct Counter within a transaction (LUW) to upper case without control characters.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: Counter within a transaction (LUW) (ARFCLUWCNT) fails the check: counter within a transaction (LUW) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH059
+    field: ARFCSSTATE.ARFCRETURN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Reply expected contains lower-case letters or control characters
+    why_it_matters: ARFCRETURN is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Reply expected miss this record.
+    fix_map:
+      __other__: Correct Reply expected to upper case without control characters.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: Reply expected (ARFCRETURN) fails the check: reply expected contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: IDH060
+    field: ARFCSSTATE.ARFCUSER
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: User Name is not a valid SAP user name
+    why_it_matters: 'ARFCUSER holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct User Name to a valid user ID.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: User Name (ARFCUSER) fails the check: user Name is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: IDH061
+    field: ARFCSSTATE.ARFCRETRYS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: No. of attempts is not numeric
+    why_it_matters: 'ARFCRETRYS is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on No. of attempts fail for this record.
+    fix_map:
+      __other__: Correct No. of attempts to digits only.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: No. of attempts (ARFCRETRYS) fails the check: no. of attempts is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: IDH062
+    field: ARFCSSTATE.ARFCTCODE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Transaction Code contains lower-case letters or control characters
+    why_it_matters: ARFCTCODE is a CHAR 20 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Transaction Code miss this record.
+    fix_map:
+      __other__: Correct Transaction Code to upper case without control characters.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: Transaction Code (ARFCTCODE) fails the check: transaction Code contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,20}$
+  - id: IDH063
+    field: ARFCSSTATE.ARFCRHOST
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: RFCCHAR8 contains lower-case letters or control characters
+    why_it_matters: ARFCRHOST is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on RFCCHAR8 miss this record.
+    fix_map:
+      __other__: Correct RFCCHAR8 to upper case without control characters.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: RFCCHAR8 (ARFCRHOST) fails the check: rFCCHAR8 contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH064
+    field: ARFCSSTATE.ARFCRESERV
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Horizontal Line contains lower-case letters or control characters
+    why_it_matters: ARFCRESERV is a CHAR 255 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Horizontal Line miss this record.
+    fix_map:
+      __other__: Correct Horizontal Line to upper case without control characters.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: Horizontal Line (ARFCRESERV) fails the check: horizontal Line contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,255}$
+  - id: IDH065
+    field: ARFCSSTATE.HASH
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: HASH for tRFC/qRFC is not hexadecimal
+    why_it_matters: 'HASH is RAW 40: up to 80 hexadecimal characters.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Identifiers in HASH for tRFC/qRFC cannot be resolved for this record.
+    fix_map:
+      __other__: Correct HASH for tRFC/qRFC to a valid hexadecimal identifier.
+    record_fix_template: 'ARFCSSTATE {ARFCSSTATE.ARFCIPID} / {ARFCSSTATE.ARFCPID} / {ARFCSSTATE.ARFCTIME}: HASH for tRFC/qRFC (HASH) fails the check: hASH for tRFC/qRFC is not hexadecimal.'
+    pattern: ^[0-9A-Fa-f]{1,80}$
+  - id: IDH066
+    field: EDIDC.DOCREL
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: SAP Release for IDoc contains lower-case letters or control characters
+    why_it_matters: DOCREL is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on SAP Release for IDoc miss this record.
+    fix_map:
+      __other__: Correct SAP Release for IDoc to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: SAP Release for IDoc (DOCREL) fails the check: sAP Release for IDoc contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: IDH067
+    field: EDIDC.DOCTYP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: IDoc Type contains lower-case letters or control characters
+    why_it_matters: DOCTYP is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on IDoc Type miss this record.
+    fix_map:
+      __other__: Correct IDoc Type to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: IDoc Type (DOCTYP) fails the check: iDoc Type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH068
+    field: EDIDC.RCVSAD
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Recipient address (SADR) contains lower-case letters or control characters
+    why_it_matters: RCVSAD is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Recipient address (SADR) miss this record.
+    fix_map:
+      __other__: Correct Recipient address (SADR) to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Recipient address (SADR) (RCVSAD) fails the check: recipient address (SADR) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: IDH069
+    field: EDIDC.RCVSMN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: SADR client (recipient) is not a three-digit client
+    why_it_matters: 'RCVSMN is a CLNT field: always three digits.'
+    rule_authority: sap_hard_constraint
+    sap_impact: The record cannot be attributed to a client.
+    fix_map:
+      __other__: Correct SADR client (recipient) to a valid client.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: SADR client (recipient) (RCVSMN) fails the check: sADR client (recipient) is not a three-digit client.'
+    pattern: ^\d{3}$
+  - id: IDH070
+    field: EDIDC.RCVSNA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: SADR flag for international recipient address contains lower-case letters or control characters
+    why_it_matters: RCVSNA is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on SADR flag for international recipient address miss this record.
+    fix_map:
+      __other__: Correct SADR flag for international recipient address to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: SADR flag for international recipient address (RCVSNA) fails the check: sADR flag for international recipient address contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: IDH071
+    field: EDIDC.RCVSCA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Communication type (SADR) of recipient contains lower-case letters or control characters
+    why_it_matters: RCVSCA is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Communication type (SADR) of recipient miss this record.
+    fix_map:
+      __other__: Correct Communication type (SADR) of recipient to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Communication type (SADR) of recipient (RCVSCA) fails the check: communication type (SADR) of recipient contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: IDH072
+    field: EDIDC.RCVSDF
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: SADR default flag for recipient address contains lower-case letters or control characters
+    why_it_matters: RCVSDF is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on SADR default flag for recipient address miss this record.
+    fix_map:
+      __other__: Correct SADR default flag for recipient address to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: SADR default flag for recipient address (RCVSDF) fails the check: sADR default flag for recipient address contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: IDH073
+    field: EDIDC.RCVSLF
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Sequential Number of Recipient Address (SADR) contains lower-case letters or control characters
+    why_it_matters: RCVSLF is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Sequential Number of Recipient Address (SADR) miss this record.
+    fix_map:
+      __other__: Correct Sequential Number of Recipient Address (SADR) to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Sequential Number of Recipient Address (SADR) (RCVSLF) fails the check: sequential Number of Recipient Address (SADR) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: IDH074
+    field: EDIDC.RCVLAD
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Logical address of recipient contains lower-case letters or control characters
+    why_it_matters: RCVLAD is a CHAR 70 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Logical address of recipient miss this record.
+    fix_map:
+      __other__: Correct Logical address of recipient to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Logical address of recipient (RCVLAD) fails the check: logical address of recipient contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,70}$
+  - id: IDH075
+    field: EDIDC.STD
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: EDI Standard contains lower-case letters or control characters
+    why_it_matters: STD is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on EDI Standard miss this record.
+    fix_map:
+      __other__: Correct EDI Standard to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: EDI Standard (STD) fails the check: eDI Standard contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: IDH076
+    field: EDIDC.STDVRS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Version of EDI standard contains lower-case letters or control characters
+    why_it_matters: STDVRS is a CHAR 6 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Version of EDI standard miss this record.
+    fix_map:
+      __other__: Correct Version of EDI standard to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Version of EDI standard (STDVRS) fails the check: version of EDI standard contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,6}$
+  - id: IDH077
+    field: EDIDC.STDMES
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: EDI message type contains lower-case letters or control characters
+    why_it_matters: STDMES is a CHAR 6 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on EDI message type miss this record.
+    fix_map:
+      __other__: Correct EDI message type to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: EDI message type (STDMES) fails the check: eDI message type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,6}$
+  - id: IDH078
+    field: EDIDC.MESCOD
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Logical Message Variant contains lower-case letters or control characters
+    why_it_matters: MESCOD is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Logical Message Variant miss this record.
+    fix_map:
+      __other__: Correct Logical Message Variant to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Logical Message Variant (MESCOD) fails the check: logical Message Variant contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: IDH079
+    field: EDIDC.MESFCT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Logical message function contains lower-case letters or control characters
+    why_it_matters: MESFCT is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Logical message function miss this record.
+    fix_map:
+      __other__: Correct Logical message function to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Logical message function (MESFCT) fails the check: logical message function contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: IDH080
+    field: EDIDC.OUTMOD
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Output Mode is not a value of domain EDI_OUTMOD
+    why_it_matters: OUTMOD carries a fixed-value domain (EDI_OUTMOD); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Output Mode take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Output Mode to one of the domain EDI_OUTMOD values.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Output Mode (OUTMOD) fails the check: output Mode is not a value of domain EDI_OUTMOD.'
+    allowed_values:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    valid_values_with_labels:
+      '1': Transfer IDoc immediately and start external subsystem
+      '2': Transfer IDoc immediately
+      '3': Collect IDocs, transfer and start external subsystem
+      '4': Collect IDocs and transfer
+  - id: IDH081
+    field: EDIDC.SNDSAD
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Sender address (SADR) contains lower-case letters or control characters
+    why_it_matters: SNDSAD is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Sender address (SADR) miss this record.
+    fix_map:
+      __other__: Correct Sender address (SADR) to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Sender address (SADR) (SNDSAD) fails the check: sender address (SADR) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: IDH082
+    field: EDIDC.SNDSMN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: SADR client (sender) is not a three-digit client
+    why_it_matters: 'SNDSMN is a CLNT field: always three digits.'
+    rule_authority: sap_hard_constraint
+    sap_impact: The record cannot be attributed to a client.
+    fix_map:
+      __other__: Correct SADR client (sender) to a valid client.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: SADR client (sender) (SNDSMN) fails the check: sADR client (sender) is not a three-digit client.'
+    pattern: ^\d{3}$
+  - id: IDH083
+    field: EDIDC.SNDSNA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: SADR flag for international sender address contains lower-case letters or control characters
+    why_it_matters: SNDSNA is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on SADR flag for international sender address miss this record.
+    fix_map:
+      __other__: Correct SADR flag for international sender address to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: SADR flag for international sender address (SNDSNA) fails the check: sADR flag for international sender address contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: IDH084
+    field: EDIDC.SNDSCA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Communication type (SADR) of sender contains lower-case letters or control characters
+    why_it_matters: SNDSCA is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Communication type (SADR) of sender miss this record.
+    fix_map:
+      __other__: Correct Communication type (SADR) of sender to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Communication type (SADR) of sender (SNDSCA) fails the check: communication type (SADR) of sender contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: IDH085
+    field: EDIDC.SNDSDF
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: SADR default flag for sender address contains lower-case letters or control characters
+    why_it_matters: SNDSDF is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on SADR default flag for sender address miss this record.
+    fix_map:
+      __other__: Correct SADR default flag for sender address to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: SADR default flag for sender address (SNDSDF) fails the check: sADR default flag for sender address contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: IDH086
+    field: EDIDC.SNDSLF
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Sequential Number of the Sender Address (SADR) contains lower-case letters or control characters
+    why_it_matters: SNDSLF is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Sequential Number of the Sender Address (SADR) miss this record.
+    fix_map:
+      __other__: Correct Sequential Number of the Sender Address (SADR) to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Sequential Number of the Sender Address (SADR) (SNDSLF) fails the check: sequential Number of the Sender Address (SADR) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: IDH087
+    field: EDIDC.SNDLAD
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Logical address of sender contains lower-case letters or control characters
+    why_it_matters: SNDLAD is a CHAR 70 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Logical address of sender miss this record.
+    fix_map:
+      __other__: Correct Logical address of sender to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Logical address of sender (SNDLAD) fails the check: logical address of sender contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,70}$
+  - id: IDH088
+    field: EDIDC.REFINT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Reference to interchange file contains control characters or is too long
+    why_it_matters: REFINT is free text of at most 14 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Reference to interchange file break for this record.
+    fix_map:
+      __other__: Remove control characters from Reference to interchange file.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Reference to interchange file (REFINT) fails the check: reference to interchange file contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,14}$
+  - id: IDH089
+    field: EDIDC.REFGRP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Reference to message group contains control characters or is too long
+    why_it_matters: REFGRP is free text of at most 14 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Reference to message group break for this record.
+    fix_map:
+      __other__: Remove control characters from Reference to message group.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Reference to message group (REFGRP) fails the check: reference to message group contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,14}$
+  - id: IDH090
+    field: EDIDC.REFMES
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Reference to message contains control characters or is too long
+    why_it_matters: REFMES is free text of at most 14 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Reference to message break for this record.
+    fix_map:
+      __other__: Remove control characters from Reference to message.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Reference to message (REFMES) fails the check: reference to message contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,14}$
+  - id: IDH091
+    field: EDIDC.ARCKEY
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: EDI archive key contains control characters or is too long
+    why_it_matters: ARCKEY is free text of at most 70 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using EDI archive key break for this record.
+    fix_map:
+      __other__: Remove control characters from EDI archive key.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: EDI archive key (ARCKEY) fails the check: eDI archive key contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,70}$
+  - id: IDH092
+    field: EDIDC.CIMTYP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Extension contains lower-case letters or control characters
+    why_it_matters: CIMTYP is a CHAR 30 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Extension miss this record.
+    fix_map:
+      __other__: Correct Extension to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Extension (CIMTYP) fails the check: extension contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,30}$
+  - id: IDH093
+    field: EDIDC.RCVPFC
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Partner Function of Receiver contains lower-case letters or control characters
+    why_it_matters: RCVPFC is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Partner Function of Receiver miss this record.
+    fix_map:
+      __other__: Correct Partner Function of Receiver to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Partner Function of Receiver (RCVPFC) fails the check: partner Function of Receiver contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: IDH094
+    field: EDIDC.SNDPFC
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Partner Function of Sender contains lower-case letters or control characters
+    why_it_matters: SNDPFC is a CHAR 2 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Partner Function of Sender miss this record.
+    fix_map:
+      __other__: Correct Partner Function of Sender to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Partner Function of Sender (SNDPFC) fails the check: partner Function of Sender contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,2}$
+  - id: IDH095
+    field: EDIDC.SERIAL
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Serialization field contains lower-case letters or control characters
+    why_it_matters: SERIAL is a CHAR 20 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Serialization field miss this record.
+    fix_map:
+      __other__: Correct Serialization field to upper case without control characters.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Serialization field (SERIAL) fails the check: serialization field contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,20}$
+  - id: IDH096
+    field: EDIDC.EXPRSS
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Overriding in inbound processing is not a value of domain EDI_EXPRSS
+    why_it_matters: EXPRSS carries a fixed-value domain (EDI_EXPRSS); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Overriding in inbound processing take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Overriding in inbound processing to one of the domain EDI_EXPRSS values.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Overriding in inbound processing (EXPRSS) fails the check: overriding in inbound processing is not a value of domain EDI_EXPRSS.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: Overriding
+  - id: IDH097
+    field: EDIDC.MAXSEGNUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Number of data records is not numeric
+    why_it_matters: 'MAXSEGNUM is NUMC 6: digits only, at most 6.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Number of data records fail for this record.
+    fix_map:
+      __other__: Correct Number of data records to digits only.
+    record_fix_template: 'EDIDC {EDIDC.DOCNUM}: Number of data records (MAXSEGNUM) fails the check: number of data records is not numeric.'
+    pattern: ^\d{1,6}$
+  - id: IDH098
+    field: EDIDS.COUNTR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: IDoc status counter is not numeric
+    why_it_matters: 'COUNTR is NUMC 16: digits only, at most 16.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on IDoc status counter fail for this record.
+    fix_map:
+      __other__: Correct IDoc status counter to digits only.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: IDoc status counter (COUNTR) fails the check: iDoc status counter is not numeric.'
+    pattern: ^\d{1,16}$
+  - id: IDH099
+    field: EDIDS.CREDAT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Date status record was created is not a valid calendar date
+    why_it_matters: CREDAT is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Date status record was created fail or skip the record.
+    fix_map:
+      __other__: Correct Date status record was created to a valid date.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Date status record was created (CREDAT) fails the check: date status record was created is not a valid calendar date.'
+    format: date
+  - id: IDH100
+    field: EDIDS.CRETIM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time status record was created is not a valid time
+    why_it_matters: CRETIM is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on Time status record was created fail for this record.
+    fix_map:
+      __other__: Correct Time status record was created to a valid time.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Time status record was created (CRETIM) fails the check: time status record was created is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: IDH101
+    field: EDIDS.UNAME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: User name is not a valid SAP user name
+    why_it_matters: 'UNAME holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct User name to a valid user ID.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: User name (UNAME) fails the check: user name is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: IDH102
+    field: EDIDS.REPID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Program Name contains lower-case letters or control characters
+    why_it_matters: REPID is a CHAR 30 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Program Name miss this record.
+    fix_map:
+      __other__: Correct Program Name to upper case without control characters.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Program Name (REPID) fails the check: program Name contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,30}$
+  - id: IDH103
+    field: EDIDS.ROUTID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of subroutine (routine, function module) contains lower-case letters or control characters
+    why_it_matters: ROUTID is a CHAR 30 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Name of subroutine (routine, function module) miss this record.
+    fix_map:
+      __other__: Correct Name of subroutine (routine, function module) to upper case without control characters.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Name of subroutine (routine, function module) (ROUTID) fails the check: name of subroutine (routine, function module) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,30}$
+  - id: IDH104
+    field: EDIDS.STACOD
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Status code contains lower-case letters or control characters
+    why_it_matters: STACOD is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Status code miss this record.
+    fix_map:
+      __other__: Correct Status code to upper case without control characters.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Status code (STACOD) fails the check: status code contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH105
+    field: EDIDS.SEGNUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Number of SAP segment is not numeric
+    why_it_matters: 'SEGNUM is NUMC 6: digits only, at most 6.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Number of SAP segment fail for this record.
+    fix_map:
+      __other__: Correct Number of SAP segment to digits only.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Number of SAP segment (SEGNUM) fails the check: number of SAP segment is not numeric.'
+    pattern: ^\d{1,6}$
+  - id: IDH106
+    field: EDIDS.SEGFLD
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Field Name in SAP Segment contains lower-case letters or control characters
+    why_it_matters: SEGFLD is a CHAR 30 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Field Name in SAP Segment miss this record.
+    fix_map:
+      __other__: Correct Field Name in SAP Segment to upper case without control characters.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Field Name in SAP Segment (SEGFLD) fails the check: field Name in SAP Segment contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,30}$
+  - id: IDH107
+    field: EDIDS.STAPA1
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Parameter 1 contains control characters or is too long
+    why_it_matters: STAPA1 is free text of at most 50 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Parameter 1 break for this record.
+    fix_map:
+      __other__: Remove control characters from Parameter 1.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Parameter 1 (STAPA1) fails the check: parameter 1 contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,50}$
+  - id: IDH108
+    field: EDIDS.STAPA2
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Parameter 2 contains control characters or is too long
+    why_it_matters: STAPA2 is free text of at most 50 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Parameter 2 break for this record.
+    fix_map:
+      __other__: Remove control characters from Parameter 2.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Parameter 2 (STAPA2) fails the check: parameter 2 contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,50}$
+  - id: IDH109
+    field: EDIDS.STAPA3
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Parameter 3 contains control characters or is too long
+    why_it_matters: STAPA3 is free text of at most 50 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Parameter 3 break for this record.
+    fix_map:
+      __other__: Remove control characters from Parameter 3.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Parameter 3 (STAPA3) fails the check: parameter 3 contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,50}$
+  - id: IDH110
+    field: EDIDS.STAPA4
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Parameter 4 contains control characters or is too long
+    why_it_matters: STAPA4 is free text of at most 50 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Parameter 4 break for this record.
+    fix_map:
+      __other__: Remove control characters from Parameter 4.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Parameter 4 (STAPA4) fails the check: parameter 4 contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,50}$
+  - id: IDH111
+    field: EDIDS.STAMQU
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Status message qualifier contains lower-case letters or control characters
+    why_it_matters: STAMQU is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Status message qualifier miss this record.
+    fix_map:
+      __other__: Correct Status message qualifier to upper case without control characters.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Status message qualifier (STAMQU) fails the check: status message qualifier contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: IDH112
+    field: EDIDS.STAMNO
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Status message number is not numeric
+    why_it_matters: 'STAMNO is NUMC 3: digits only, at most 3.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Status message number fail for this record.
+    fix_map:
+      __other__: Correct Status message number to digits only.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Status message number (STAMNO) fails the check: status message number is not numeric.'
+    pattern: ^\d{1,3}$
+  - id: IDH113
+    field: EDIDS.TID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Transaction ID contains lower-case letters or control characters
+    why_it_matters: TID is a CHAR 24 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Transaction ID miss this record.
+    fix_map:
+      __other__: Correct Transaction ID to upper case without control characters.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Transaction ID (TID) fails the check: transaction ID contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,24}$
+  - id: IDH114
+    field: EDIDS.APPL_LOG
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Application Log contains lower-case letters or control characters
+    why_it_matters: APPL_LOG is a CHAR 20 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Application Log miss this record.
+    fix_map:
+      __other__: Correct Application Log to upper case without control characters.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Application Log (APPL_LOG) fails the check: application Log contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,20}$
+  - id: IDH115
+    field: EDIDS._DATAAGING
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Data Filter Value for Data Aging is not a valid calendar date
+    why_it_matters: _DATAAGING is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on Data Filter Value for Data Aging fail or skip the record.
+    fix_map:
+      __other__: Correct Data Filter Value for Data Aging to a valid date.
+    record_fix_template: 'EDIDS {EDIDS.DOCNUM} / {EDIDS.LOGDAT} / {EDIDS.LOGTIM}: Data Filter Value for Data Aging (_DATAAGING) fails the check: data Filter Value for Data Aging is not a valid calendar date.'
+    format: date
+  - id: IDH116
+    field: TRFCQIN.ARFCIPID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Host ID (IP ID) contains lower-case letters or control characters
+    why_it_matters: ARFCIPID is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Host ID (IP ID) miss this record.
+    fix_map:
+      __other__: Correct Host ID (IP ID) to upper case without control characters.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Host ID (IP ID) (ARFCIPID) fails the check: host ID (IP ID) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH117
+    field: TRFCQIN.ARFCPID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Process ID contains lower-case letters or control characters
+    why_it_matters: ARFCPID is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Process ID miss this record.
+    fix_map:
+      __other__: Correct Process ID to upper case without control characters.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Process ID (ARFCPID) fails the check: process ID contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: IDH118
+    field: TRFCQIN.ARFCTIME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time Stamp contains lower-case letters or control characters
+    why_it_matters: ARFCTIME is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Time Stamp miss this record.
+    fix_map:
+      __other__: Correct Time Stamp to upper case without control characters.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Time Stamp (ARFCTIME) fails the check: time Stamp contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH119
+    field: TRFCQIN.ARFCTIDCNT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Transaction ID (LUW -> COMMIT WORK) contains lower-case letters or control characters
+    why_it_matters: ARFCTIDCNT is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Transaction ID (LUW -> COMMIT WORK) miss this record.
+    fix_map:
+      __other__: Correct Transaction ID (LUW -> COMMIT WORK) to upper case without control characters.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Transaction ID (LUW -> COMMIT WORK) (ARFCTIDCNT) fails the check: transaction ID (LUW -> COMMIT WORK) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: IDH120
+    field: TRFCQIN.QNAME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of tRFC Queue contains lower-case letters or control characters
+    why_it_matters: QNAME is a CHAR 24 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Name of tRFC Queue miss this record.
+    fix_map:
+      __other__: Correct Name of tRFC Queue to upper case without control characters.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Name of tRFC Queue (QNAME) fails the check: name of tRFC Queue contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,24}$
+  - id: IDH121
+    field: TRFCQIN.QCOUNT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Counter for serialized tRFC is not numeric
+    why_it_matters: 'QCOUNT is NUMC 24: digits only, at most 24.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Counter for serialized tRFC fail for this record.
+    fix_map:
+      __other__: Correct Counter for serialized tRFC to digits only.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Counter for serialized tRFC (QCOUNT) fails the check: counter for serialized tRFC is not numeric.'
+    pattern: ^\d{1,24}$
+  - id: IDH122
+    field: TRFCQIN.HPQNAME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of tRFC Queue contains lower-case letters or control characters
+    why_it_matters: HPQNAME is a CHAR 24 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Name of tRFC Queue miss this record.
+    fix_map:
+      __other__: Correct Name of tRFC Queue to upper case without control characters.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Name of tRFC Queue (HPQNAME) fails the check: name of tRFC Queue contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,24}$
+  - id: IDH123
+    field: TRFCQIN.DEST
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Logical Destination (Specified in Function Call) contains control characters or is too long
+    why_it_matters: DEST is free text of at most 32 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Logical Destination (Specified in Function Call) break for this record.
+    fix_map:
+      __other__: Remove control characters from Logical Destination (Specified in Function Call).
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Logical Destination (Specified in Function Call) (DEST) fails the check: logical Destination (Specified in Function Call) contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,32}$
+  - id: IDH124
+    field: TRFCQIN.NOSEND
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: CHAR01 data element for SYST contains lower-case letters or control characters
+    why_it_matters: NOSEND is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on CHAR01 data element for SYST miss this record.
+    fix_map:
+      __other__: Correct CHAR01 data element for SYST to upper case without control characters.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: CHAR01 data element for SYST (NOSEND) fails the check: cHAR01 data element for SYST contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: IDH125
+    field: TRFCQIN.QLOCKCNT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Counter for serialized tRFC is not numeric
+    why_it_matters: 'QLOCKCNT is NUMC 24: digits only, at most 24.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Counter for serialized tRFC fail for this record.
+    fix_map:
+      __other__: Correct Counter for serialized tRFC to digits only.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Counter for serialized tRFC (QLOCKCNT) fails the check: counter for serialized tRFC is not numeric.'
+    pattern: ^\d{1,24}$
+  - id: IDH126
+    field: TRFCQIN.QRFCUSER
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: User Name is not a valid SAP user name
+    why_it_matters: 'QRFCUSER holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct User Name to a valid user ID.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: User Name (QRFCUSER) fails the check: user Name is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: IDH127
+    field: TRFCQIN.ORGTID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Character field of length 24 contains lower-case letters or control characters
+    why_it_matters: ORGTID is a CHAR 24 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Character field of length 24 miss this record.
+    fix_map:
+      __other__: Correct Character field of length 24 to upper case without control characters.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Character field of length 24 (ORGTID) fails the check: character field of length 24 contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,24}$
+  - id: IDH128
+    field: TRFCQIN.QLUWCNT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Counter within a transaction (LUW) contains lower-case letters or control characters
+    why_it_matters: QLUWCNT is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Counter within a transaction (LUW) miss this record.
+    fix_map:
+      __other__: Correct Counter within a transaction (LUW) to upper case without control characters.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Counter within a transaction (LUW) (QLUWCNT) fails the check: counter within a transaction (LUW) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH129
+    field: TRFCQIN.BATCHPLA
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Internal Data Element contains lower-case letters or control characters
+    why_it_matters: BATCHPLA is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Internal Data Element miss this record.
+    fix_map:
+      __other__: Correct Internal Data Element to upper case without control characters.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: Internal Data Element (BATCHPLA) fails the check: internal Data Element contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: IDH130
+    field: TRFCQIN.RETRYDATE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: System Date is not a valid calendar date
+    why_it_matters: RETRYDATE is a DATS field. A value that is not a real YYYYMMDD date breaks date arithmetic, validity selections and period logic.
+    rule_authority: sap_hard_constraint
+    sap_impact: Selections and calculations on System Date fail or skip the record.
+    fix_map:
+      __other__: Correct System Date to a valid date.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: System Date (RETRYDATE) fails the check: system Date is not a valid calendar date.'
+    format: date
+  - id: IDH131
+    field: TRFCQIN.RETRYTIME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: System Time is not a valid time
+    why_it_matters: RETRYTIME is a TIMS field (HHMMSS). A value outside 00:00:00-23:59:59 cannot be converted.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time calculations on System Time fail for this record.
+    fix_map:
+      __other__: Correct System Time to a valid time.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: System Time (RETRYTIME) fails the check: system Time is not a valid time.'
+    pattern: ^([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d$
+  - id: IDH132
+    field: TRFCQIN.QMAILED
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: CHAR01 data element for SYST contains lower-case letters or control characters
+    why_it_matters: QMAILED is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on CHAR01 data element for SYST miss this record.
+    fix_map:
+      __other__: Correct CHAR01 data element for SYST to upper case without control characters.
+    record_fix_template: 'TRFCQIN {TRFCQIN.ARFCIPID} / {TRFCQIN.ARFCPID} / {TRFCQIN.ARFCTIME}: CHAR01 data element for SYST (QMAILED) fails the check: cHAR01 data element for SYST contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+  - id: IDH133
+    field: TRFCQOUT.ARFCIPID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Host ID (IP ID) contains lower-case letters or control characters
+    why_it_matters: ARFCIPID is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Host ID (IP ID) miss this record.
+    fix_map:
+      __other__: Correct Host ID (IP ID) to upper case without control characters.
+    record_fix_template: 'TRFCQOUT {TRFCQOUT.ARFCIPID} / {TRFCQOUT.ARFCPID} / {TRFCQOUT.ARFCTIME}: Host ID (IP ID) (ARFCIPID) fails the check: host ID (IP ID) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH134
+    field: TRFCQOUT.ARFCPID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Process ID contains lower-case letters or control characters
+    why_it_matters: ARFCPID is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Process ID miss this record.
+    fix_map:
+      __other__: Correct Process ID to upper case without control characters.
+    record_fix_template: 'TRFCQOUT {TRFCQOUT.ARFCIPID} / {TRFCQOUT.ARFCPID} / {TRFCQOUT.ARFCTIME}: Process ID (ARFCPID) fails the check: process ID contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: IDH135
+    field: TRFCQOUT.ARFCTIME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time Stamp contains lower-case letters or control characters
+    why_it_matters: ARFCTIME is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Time Stamp miss this record.
+    fix_map:
+      __other__: Correct Time Stamp to upper case without control characters.
+    record_fix_template: 'TRFCQOUT {TRFCQOUT.ARFCIPID} / {TRFCQOUT.ARFCPID} / {TRFCQOUT.ARFCTIME}: Time Stamp (ARFCTIME) fails the check: time Stamp contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH136
+    field: TRFCQOUT.ARFCTIDCNT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Transaction ID (LUW -> COMMIT WORK) contains lower-case letters or control characters
+    why_it_matters: ARFCTIDCNT is a CHAR 4 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Transaction ID (LUW -> COMMIT WORK) miss this record.
+    fix_map:
+      __other__: Correct Transaction ID (LUW -> COMMIT WORK) to upper case without control characters.
+    record_fix_template: 'TRFCQOUT {TRFCQOUT.ARFCIPID} / {TRFCQOUT.ARFCPID} / {TRFCQOUT.ARFCTIME}: Transaction ID (LUW -> COMMIT WORK) (ARFCTIDCNT) fails the check: transaction ID (LUW -> COMMIT WORK) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,4}$
+  - id: IDH137
+    field: TRFCQOUT.QNAME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of tRFC Queue contains lower-case letters or control characters
+    why_it_matters: QNAME is a CHAR 24 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Name of tRFC Queue miss this record.
+    fix_map:
+      __other__: Correct Name of tRFC Queue to upper case without control characters.
+    record_fix_template: 'TRFCQOUT {TRFCQOUT.ARFCIPID} / {TRFCQOUT.ARFCPID} / {TRFCQOUT.ARFCTIME}: Name of tRFC Queue (QNAME) fails the check: name of tRFC Queue contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,24}$
+  - id: IDH138
+    field: TRFCQOUT.QCOUNT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Counter for serialized tRFC is not numeric
+    why_it_matters: 'QCOUNT is NUMC 24: digits only, at most 24.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Counter for serialized tRFC fail for this record.
+    fix_map:
+      __other__: Correct Counter for serialized tRFC to digits only.
+    record_fix_template: 'TRFCQOUT {TRFCQOUT.ARFCIPID} / {TRFCQOUT.ARFCPID} / {TRFCQOUT.ARFCTIME}: Counter for serialized tRFC (QCOUNT) fails the check: counter for serialized tRFC is not numeric.'
+    pattern: ^\d{1,24}$
+  - id: IDH139
+    field: TRFCQOUT.HPQNAME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Name of tRFC Queue contains lower-case letters or control characters
+    why_it_matters: HPQNAME is a CHAR 24 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Name of tRFC Queue miss this record.
+    fix_map:
+      __other__: Correct Name of tRFC Queue to upper case without control characters.
+    record_fix_template: 'TRFCQOUT {TRFCQOUT.ARFCIPID} / {TRFCQOUT.ARFCPID} / {TRFCQOUT.ARFCTIME}: Name of tRFC Queue (HPQNAME) fails the check: name of tRFC Queue contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,24}$
+  - id: IDH140
+    field: TRFCQOUT.QLOCKCNT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Counter for serialized tRFC is not numeric
+    why_it_matters: 'QLOCKCNT is NUMC 24: digits only, at most 24.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Counter for serialized tRFC fail for this record.
+    fix_map:
+      __other__: Correct Counter for serialized tRFC to digits only.
+    record_fix_template: 'TRFCQOUT {TRFCQOUT.ARFCIPID} / {TRFCQOUT.ARFCPID} / {TRFCQOUT.ARFCTIME}: Counter for serialized tRFC (QLOCKCNT) fails the check: counter for serialized tRFC is not numeric.'
+    pattern: ^\d{1,24}$
+  - id: IDH141
+    field: TRFCQOUT.QRFCUSER
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: User Name is not a valid SAP user name
+    why_it_matters: 'QRFCUSER holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct User Name to a valid user ID.
+    record_fix_template: 'TRFCQOUT {TRFCQOUT.ARFCIPID} / {TRFCQOUT.ARFCPID} / {TRFCQOUT.ARFCTIME}: User Name (QRFCUSER) fails the check: user Name is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: IDH142
+    field: TRFCQOUT.QLUWCNT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Counter within a transaction (LUW) contains lower-case letters or control characters
+    why_it_matters: QLUWCNT is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Counter within a transaction (LUW) miss this record.
+    fix_map:
+      __other__: Correct Counter within a transaction (LUW) to upper case without control characters.
+    record_fix_template: 'TRFCQOUT {TRFCQOUT.ARFCIPID} / {TRFCQOUT.ARFCPID} / {TRFCQOUT.ARFCTIME}: Counter within a transaction (LUW) (QLUWCNT) fails the check: counter within a transaction (LUW) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: IDH143
+    field: TRFCQOUT.QMAILED
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: CHAR01 data element for SYST contains lower-case letters or control characters
+    why_it_matters: QMAILED is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on CHAR01 data element for SYST miss this record.
+    fix_map:
+      __other__: Correct CHAR01 data element for SYST to upper case without control characters.
+    record_fix_template: 'TRFCQOUT {TRFCQOUT.ARFCIPID} / {TRFCQOUT.ARFCPID} / {TRFCQOUT.ARFCTIME}: CHAR01 data element for SYST (QMAILED) fails the check: cHAR01 data element for SYST contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$

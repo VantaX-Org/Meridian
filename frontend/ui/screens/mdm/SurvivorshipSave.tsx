@@ -39,9 +39,9 @@ function Body({ domain, rules, removed, busy, onClose, onSave }: Omit<Props, "op
       <Stepper label={t("Rule steps")} current={1} steps={[{ id: "edit", label: t("Edit") }, { id: "preview", label: t("Preview") }, { id: "save", label: t("Save") }]} />
       <Card title={t("What would change")} sub={t("{a} of {b} golden records checked for {obj}", { a: formatInt(p.clusters_scanned), b: formatInt(p.clusters_total), obj: domainLabel(domain) })}>
         <dl className="mx-rules-row">
-          <StatTile label={t("Records that change")} value={formatInt(p.records_changed)} />
-          <StatTile label={t("Values that change")} value={formatInt(p.values_changed)} />
-          <StatTile label={t("New values that fail the dictionary")} value={formatInt(p.invalid_values)} />
+          <StatTile label={t("Records that change")} value={formatInt(p.records_changed)} note={t("of {n} checked", { n: formatInt(p.clusters_scanned) })} />
+          <StatTile label={t("Values that change")} value={formatInt(p.values_changed)} note={t("Field values the new rules rewrite")} />
+          <StatTile label={t("New values that fail the dictionary")} value={formatInt(p.invalid_values)} note={t("Checked against the value dictionary")} />
         </dl>
         {p.capped ? <p className="mx-muted">{t("Only the first {n} records were checked.", { n: formatInt(p.cap) })}</p> : null}
       </Card>

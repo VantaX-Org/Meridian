@@ -171,7 +171,7 @@ def _cleared(lifnr: str, belnr: str, augdt: str, augbl: str) -> str:
 def test_accounts_payable_golden():
     static = yaml.safe_load(_find_module_yaml("accounts_payable").read_text())["rules"]
     results = run_checks("accounts_payable", _frames(), "t", reference_values=_live_config(static),
-                         extra_rules=generate("accounts_payable", static, D))
+                         extra_rules=generate("accounts_payable", static, D), as_of="2026-09-30")
     errors = {r.check_id: r.error for r in results if r.error}
     assert not errors, errors
     found = {r.check_id: set(r.failing_record_keys or []) for r in results if r.affected_count}

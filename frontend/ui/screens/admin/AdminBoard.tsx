@@ -13,7 +13,7 @@ import { useAudit, useLicence, useRunSchedules, useUpdateStatus, useUsers } from
 import { runKeys, useSystemExtractions, useSystemsExtended } from "@/lib/v2/runs-queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText, moduleText, roleText } from "@/lib/v2/labels";
-import { Button, Card, DataTable, EmptyState, KpiStrip, Skeleton, useSheet, useToast } from "@/ui/kit";
+import { Blank, Button, Card, DataTable, EmptyState, KpiStrip, Skeleton, useSheet, useToast } from "@/ui/kit";
 import { Health, envLabel, errMsg, typeLabel, when } from "../systems/shared";
 import { Flow } from "@/ui/screens/flow";
 import { day, useCan } from "./common";
@@ -23,8 +23,8 @@ import "./adminboard.css";
 /** Last extract for one system. Two cells read the same query, so it is fetched once. */
 function Extract({ id, what }: { id: string; what: "when" | "records" }) {
   const last = useSystemExtractions(id).data?.versions?.[0];
-  if (what === "when") return <>{last ? when(last.run_at) : t("Never")}</>;
-  return <>{last ? formatInt(Object.values(last.records).reduce((a, b) => a + b, 0)) : t("None")}</>;
+  if (what === "when") return <>{last ? when(last.run_at) : <Blank>{t("Never")}</Blank>}</>;
+  return <>{last ? formatInt(Object.values(last.records).reduce((a, b) => a + b, 0)) : <Blank>{t("No run yet")}</Blank>}</>;
 }
 
 function SystemActions({ s }: { s: SAPSystemExtended }) {
@@ -77,11 +77,11 @@ export function AdminBoard() {
         { label: t("Seats used"), value: lic ? String(lic.seats_used ?? 0) : null, note: lic?.seats ? t("of {n}", { n: lic.seats }) : undefined, href: href("/admin/licence") },
         { label: t("Next run"), value: next ? day(next) : null, href: href("/admin/schedules") },
         { label: t("Version"), value: update.data?.current_version ?? null, note: update.data?.update_available ? t("{v} is available", { v: update.data.latest_version }) : undefined, href: href("/admin/system") },
-        { label: t("People"), value: users.isLoading ? null : String(people.length), note: t("{n, plural, one {# role in use} other {# roles in use}}", { n: byRole.length }), href: href("/admin/users") },
+        { label: t("Sign-in accounts"), value: users.isLoading ? null : String(people.length), note: t("{n, plural, one {# role in use} other {# roles in use}}", { n: byRole.length }), href: href("/admin/users") },
       ]} />
       <Card title={t("Systems")} sub={t("{n, plural, one {# system} other {# systems}}", { n: list.length })}
         action={<Button variant="primary" href={href("/s/new")}>{t("Add a system")}</Button>}>
-        {systems.isLoading ? <Skeleton lines={3} label={t("Loading the systems")} /> : list.length === 0 ? <EmptyState heading={t("No system is connected yet")} body={t("Connect a system to start analysing it.")} /> : (
+        {systems.isLoading ? <Skeleton lines={3} label={t("Loading the systems")} /> : list.length === 0 ? <EmptyState heading={t("No system is connected yet")} body={t("Connect a system to start analysing it.")} action={<Button href={href("/s/new")}>{t("Connect a system")}</Button>} /> : (
           <DataTable<SAPSystemExtended>
             id="admin-systems"
             label={t("Systems")}
@@ -91,9 +91,9 @@ export function AdminBoard() {
             rowHeight={52}
             columns={[
               { key: "name", label: t("System"), width: 240, sort: (s) => s.name, render: (s) => <span className="ab-cell" data-testid="admin-system"><strong>{s.name}</strong><span className="mx-muted">{typeLabel(s.system_type)}, {envLabel(s.environment)}</span></span> },
-              { key: "health", label: t("Health"), width: 130, sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} /> },
-              { key: "rel", label: t("Release"), width: 120, render: (s) => s.sap_release ?? t("Unknown") },
-              { key: "client", label: t("Client"), width: 90, render: (s) => s.client ?? t("None") },
+              { key: "health", label: t("Health"), width: 130, sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} lastSync={s.last_sync_at ?? null} /> },
+              { key: "rel", label: t("Release"), width: 120, render: (s) => s.sap_release || <Blank>{t("Not set")}</Blank> },
+              { key: "client", label: t("Client"), width: 90, render: (s) => s.client || <Blank>{t("Not set")}</Blank> },
               { key: "last", label: t("Last extract"), width: 150, render: (s) => <Extract id={s.id} what="when" /> },
               { key: "rec", label: t("Records"), width: 110, align: "end", render: (s) => <Extract id={s.id} what="records" /> },
               { key: "act", label: t("Actions"), width: 330, hideable: false, render: (s) => <SystemActions s={s} /> },

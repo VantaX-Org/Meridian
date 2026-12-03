@@ -8,8 +8,9 @@ import { dqsOf, score, signed } from "@/ui/screens/object/format";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { sevLabel } from "./Records";
 import { useTabChat } from "./TabFrame";
+import { formatDate } from "@/lib/format";
 
-const day = (s: string | null) => (s ? s.slice(0, 10) : "");
+const day = (s: string | null) => (s ? formatDate(s, "date") : "");
 
 /** Data quality score over the object's runs, and what changed against the run before. */
 export function Trend({ o, system, module }: { o: ObjectRun; system: string; module: string }) {
@@ -45,9 +46,9 @@ export function Trend({ o, system, module }: { o: ObjectRun; system: string; mod
   return (
     <div className="mx-col">
       <dl className="mx-tiles">
-        <StatTile label={t("Score now")} value={now === null ? "-" : score(now)} />
+        <StatTile label={t("Score now")} value={now === null ? "-" : score(now)} note={t("Latest run")} />
         <StatTile label={t("Run before")} value={was === null ? "-" : score(was)} note={now !== null && was !== null ? signed(now - was) : undefined} />
-        <StatTile label={t("Runs in the trend")} value={String(runs.length)} />
+        <StatTile label={t("Runs in the trend")} value={runs.length} note={t("Finished runs of this object")} />
       </dl>
       <Card title={t("Score by run")}>
         <TrendArea

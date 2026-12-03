@@ -12,7 +12,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { CHIPS, exportQueryOf, readState, viewFilters, type ChipId, type LedgerState } from "@/lib/v2/work";
 import { useWorkGroups, useWorkViews } from "@/lib/v2/work-queries";
 import {
-  ActionMenu, Button, Chip, Confirm, CycleStepper, EmptyState, ErrorState, ExportMenu, Field, ImportDialog, Input, Sheet, ShortcutSheet, Skeleton, Toggle,
+  ActionMenu, Button, Chip, Confirm, CycleStepper, EmptyState, ErrorState, ExportMenu, Field, ImportDialog, Input, PageHeader, Sheet, ShortcutSheet, Skeleton, Toggle,
   useSheet,
 } from "@/ui/kit";
 import { useAletheiaScope } from "@/ui/kit/aletheia";
@@ -25,6 +25,7 @@ import { Exceptions } from "../Exceptions";
 import { SimulateSheet } from "../SimulateSheet";
 import { Triage } from "../Triage";
 import { useDo } from "../shared";
+import { useCrumbs } from "@/ui/screens/flow";
 import { acceptable, FixGrid } from "./FixGrid";
 import { LoadFileDialog } from "./LoadFileDialog";
 import { RuleRail } from "./RuleRail";
@@ -46,6 +47,7 @@ const FILTER_TOOL: Record<string, string> = { proposed: "cleaning", approvals: "
 
 export function FixScreen({ scope }: { scope?: string }) {
   useInterfaceLang();
+  const crumbs = useCrumbs();
   const params = useSearchParams();
   const [state, setState] = useState<LedgerState>(() => { const s = readState(new URLSearchParams(params.toString())); const base = scope ? { ...s, module: scope } : s; return base.chip === "tofix" && !base.seg ? { ...base, chip: null } : base; });
   const [tool, setTool] = useState<Tool | null>(() => { const o = params.get("open") ?? FILTER_TOOL[params.get("filter") ?? ""]; return TOOLS.includes(o as Tool) ? (o as Tool) : null; });
@@ -170,18 +172,22 @@ export function FixScreen({ scope }: { scope?: string }) {
     </div>
   );
 
+  const where = `${system ? `${system.name} / ` : ""}${mod ? formatModuleName(mod) : t("All objects")}${runNo !== null ? `, ${t("Run {n}", { n: runNo })}${runAt ? `, ${formatDate(runAt)}` : ""}` : ""}`;
+  const cycle = <CycleStepper label={t("Cycle steps")} step="clean" labels={{ pull: t("Pull"), clean: t("Clean"), upload: t("Upload"), score: t("Re-score"), compare: t("Compare") }} />;
+  const boardBtn = <Button variant="ghost" aria-expanded={board} aria-controls="fix-board" onClick={() => setBoard((v) => !v)}>{board ? t("Hide the clean board") : t("Show the clean board")}</Button>;
+
   return (
     <div className="mx-fix" data-testid="fix-screen">
-      <div className="mx-fixrun">
-        <div className="mx-fixrun-l" data-testid="run-line">
-          <span>{system?.name ?? ""}</span>{system ? <span aria-hidden="true"> / </span> : null}
-          <strong>{mod ? formatModuleName(mod) : t("All objects")}</strong><span aria-hidden="true"> / </span><h1 className="mx-fixrun-h">{t("Fix records")}</h1>
-          {runNo !== null ? <span className="mx-muted">{" "}{t("Run {n}", { n: runNo })}{runAt ? `, ${formatDate(runAt)}` : ""}</span> : null}
+      {scope ? (
+        // Inside an object screen the tab frame holds the page title; this row only places the run.
+        <div className="mx-fixrun">
+          <p className="mx-fixrun-l" data-testid="run-line">{where}</p>
+          {cycle}{boardBtn}{toolbar}
         </div>
-        <CycleStepper label={t("Cycle steps")} step="clean" labels={{ pull: t("Pull"), clean: t("Clean"), upload: t("Upload"), score: t("Re-score"), compare: t("Compare") }} />
-        <Button variant="ghost" aria-expanded={board} aria-controls="fix-board" onClick={() => setBoard((v) => !v)}>{board ? t("Hide the clean board") : t("Show the clean board")}</Button>
-        {toolbar}
-      </div>
+      ) : (
+        <PageHeader crumbs={crumbs("work", t("Fix records"))} title={t("Fix records")} context={<span data-testid="run-line">{where}</span>} stepper={cycle}
+          actions={<>{boardBtn}{toolbar}</>} />
+      )}
       {board ? <div id="fix-board"><h2 className="mx-h2">{t("Clean cycle")}</h2><CleanBoard module={state.module} onReview={(id) => pickRule(id)} /></div> : null}
       <ScoreStrip module={mod} drafts={drafts} fullRules={fullRules} onCreate={() => setLoad(true)} />
       <div className="mx-fixlayout">
@@ -201,7 +207,7 @@ export function FixScreen({ scope }: { scope?: string }) {
       </div>
       <LoadFileDialog open={load} onClose={() => setLoad(false)} count={drafts.length} batchId={batchId} />
       <Sheet open={tool !== null} onClose={() => { setTool(null); dropOpenParam(); }} label={tool ? TOOL_LABEL[tool]() : ""} closeLabel={t("Close")}>
-        {tool === "cleaning" ? <CleaningQueue /> : tool === "approvals" ? <Approvals /> : tool === "triage" ? <Triage /> : tool === "exceptions" ? <Exceptions /> : null}
+        {tool === "cleaning" ? <CleaningQueue /> : tool === "approvals" ? <Approvals /> : tool === "triage" ? <Triage inSheet /> : tool === "exceptions" ? <Exceptions /> : null}
       </Sheet>
       <Confirm open={naming} title={t("Name this view")} confirmLabel={t("Save this view")} cancelLabel={t("Cancel")} onConfirm={saveView} onCancel={() => { setNaming(false); setViewName(""); }}>
         <Field label={t("View name")}><Input value={viewName} onChange={(e) => setViewName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveView(); }} /></Field>

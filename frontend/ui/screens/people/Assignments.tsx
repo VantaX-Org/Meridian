@@ -7,7 +7,7 @@ import { applyTemplate, getStewardAssignments, getTemplate, getTemplateGaps, put
 import { getAssignable, type AssignableUser } from "@/lib/api/v2/triage";
 import { t } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
-import { Button, Card, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, Sheet, StatTile, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, Sheet, StatTile, useAletheiaScope, useToast } from "@/ui/kit";
 import { errorSentence } from "@/lib/api/v2/client";
 import { personLabel } from "@/ui/screens/work/shared";
 import { Gate, refreshV2, useQ } from "./common";
@@ -82,7 +82,6 @@ export function Assignments() {
   const crumbs = useCrumbs();
   const qc = useQueryClient();
   const toast = useToast();
-  const chat = useAletheia();
   const gaps = useQ(["gaps"], () => getTemplateGaps());
   const asg = useQ(["steward-assignments"], () => getStewardAssignments());
   const tpl = useQ(["assignment-template"], () => getTemplate());
@@ -107,10 +106,7 @@ export function Assignments() {
   const changes = plan ? plan.totals.add + plan.totals.change : 0;
   return (
     <>
-      <PageHeader crumbs={crumbs("people",t("Assignments"))} title={t("Assignments")} context={t("Who owns and stewards each object")} actions={<>
-        <Button variant="secondary" disabled={preview.isPending} onClick={() => preview.mutate()}>{t("Preview the template")}</Button>
-        <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
-      </>} />
+      <PageHeader crumbs={crumbs("people",t("Assignments"))} title={t("Assignments")} context={t("Who owns and stewards each object")} actions={<Button variant="secondary" disabled={preview.isPending} onClick={() => preview.mutate()}>{t("Preview the template")}</Button>} />
       <div className="mx-col">
         {plan ? (
           <Card title={t("Template preview")} sub={t("{n} changes would be made", { n: changes })}
@@ -119,9 +115,9 @@ export function Assignments() {
           </Card>
         ) : null}
         <dl className="mx-tiles">
-          <StatTile label={t("Objects checked")} value={gaps.data?.objects ?? 0} />
-          <StatTile label={t("Open gaps")} value={open} />
-          <StatTile label={t("Steward assignments")} value={asg.data?.assignments.length ?? 0} />
+          <StatTile label={t("Objects checked")} value={gaps.data?.objects ?? 0} note={t("Objects checked for an owner and steward")} />
+          <StatTile label={t("Open gaps")} value={open} note={t("Roles with nobody assigned")} />
+          <StatTile label={t("Steward assignments")} value={asg.data?.assignments.length ?? 0} note={t("People assigned to an object")} />
         </dl>
         <Card title={t("Gaps")} sub={t("Objects with no owner or no steward")}>
           <Gate q={gaps} label={t("Loading gaps")}>

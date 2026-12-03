@@ -10,7 +10,7 @@ import { approveBlock, BATCH_STATUS_LABEL, sentLine, trailOf, type BatchRow } fr
 import { useAssignable, useBatchEvents, useBatches } from "@/lib/v2/approvals-queries";
 import { whole } from "@/lib/v2/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, useAletheia, useAletheiaScope, useStacked } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, useAletheiaScope, useStacked } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { ExportPanel, RunRecords } from "./BatchSend";
 import { day, useDo, writebackOutcome } from "./shared";
@@ -112,10 +112,10 @@ function RunPanel({ id }: { id: string }) {
   return (
     <>
       <dl className="mx-tiles">
-        <StatTile label={t("Sent")} value={whole(r.counts.committed)} />
-        <StatTile label={t("Failed")} value={whole(r.counts.failed)} />
-        <StatTile label={t("Waiting")} value={whole(r.counts.pending)} />
-        <StatTile label={t("Needs a check")} value={whole(r.counts.needs_check)} />
+        <StatTile label={t("Sent")} value={whole(r.counts.committed)} note={t("Changes written to SAP")} />
+        <StatTile label={t("Failed")} value={whole(r.counts.failed)} note={t("Changes SAP refused")} />
+        <StatTile label={t("Waiting")} value={whole(r.counts.pending)} note={t("Changes not sent yet")} />
+        <StatTile label={t("Needs a check")} value={whole(r.counts.needs_check)} note={t("Changes to confirm in SAP")} />
       </dl>
       {r.pause_reason ? <p>{r.pause_reason}</p> : null}
       {r.errors.map((e) => <p key={e} className="mx-muted">{e}</p>)}
@@ -203,7 +203,6 @@ function Send() {
 /** Approvals: remediation batches to approve or send back, and the write-back to SAP. */
 export function Approvals() {
   useInterfaceLang();
-  const chat = useAletheia();
   const bq = useBatches();
   const [tab, setTab] = useState("batches");
   useAletheiaScope({
@@ -216,8 +215,7 @@ export function Approvals() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("work", t("Approvals"))} stepper={<Flow label={t("Approval")} at={1} steps={[t("Proposed"), t("Reviewed"), t("Approved"), t("Sent to SAP")]} />} title={t("Approvals")} context={t("Four eyes before anything reaches SAP")}
-        actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>} />
+      <PageHeader crumbs={crumbs("work", t("Approvals"))} stepper={<Flow label={t("Approval")} at={1} steps={[t("Proposed"), t("Reviewed"), t("Approved"), t("Sent to SAP")]} />} title={t("Approvals")} context={t("Four eyes before anything reaches SAP")} />
       <Tabs idBase="mx-apr" label={t("Approval views")} value={tab} onChange={setTab}
         items={[{ id: "batches", label: t("Batches") }, { id: "send", label: t("Send to SAP") }]} />
       <div id={`mx-apr-panel-${tab}`} role="tabpanel" aria-labelledby={`mx-apr-tab-${tab}`}>{tab === "batches" ? <Batches /> : <Send />}</div>

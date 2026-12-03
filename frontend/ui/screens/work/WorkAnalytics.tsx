@@ -1,17 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { formatPct } from "@/lib/format";
 import { getOperational } from "@/lib/api/v2/analytics";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { getBurndown, getProposalQuality, getRecurrence, getRootCauses, getRuleFeedback, getRunChange, getThroughput, getTimeToFix } from "@/lib/api/v2/work-analytics";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { fixed, whole } from "@/lib/v2/format";
-import { BarList, Button, Card, DataTable, EmptyState, FieldChip, PageHeader, Skeleton, StatTile, TrendArea, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { BarList, Card, DataTable, EmptyState, FieldChip, PageHeader, Skeleton, StatTile, TrendArea, useAletheiaScope } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { day } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
 
-const pct = (n: number | null | undefined) => (n == null ? "-" : `${fixed(n, 0)}%`);
+const pct = (n: number | null | undefined) => (n == null ? "-" : formatPct(n));
 
 function Wait({ q, children }: { q: { isLoading: boolean; isError: boolean }; children: React.ReactNode }) {
   if (q.isLoading) return <Skeleton lines={4} label={t("Loading")} />;
@@ -23,7 +24,6 @@ function Wait({ q, children }: { q: { isLoading: boolean; isError: boolean }; ch
 export function WorkAnalytics() {
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const k = (n: string) => ["v2", "work-analytics", n, fx];
   const burn = useQuery({ queryKey: k("burn"), queryFn: getBurndown, retry: false });
   const change = useQuery({ queryKey: k("change"), queryFn: getRunChange, retry: false });
@@ -49,16 +49,15 @@ export function WorkAnalytics() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("work", t("Work analytics"))} title={t("Work analytics")} context={t("Pace, causes and quality of the fixing")}
-        actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>} />
+      <PageHeader crumbs={crumbs("work", t("Work analytics"))} title={t("Work analytics")} context={t("Pace, causes and quality of the fixing")} />
       <Wait q={burn}>
         {b ? (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Open now")} value={whole(b.open_now)} />
-              <StatTile label={t("Fixed in 7 days")} value={whole(b.fixed_7d)} />
-              <StatTile label={t("Per day")} value={fixed(b.pace_per_day, 1)} />
-              <StatTile label={t("Projected finish")} value={b.projected_finish ? day(b.projected_finish) : "-"} />
+              <StatTile label={t("Open now")} value={whole(b.open_now)} note={t("Issues still to fix")} />
+              <StatTile label={t("Fixed in 7 days")} value={whole(b.fixed_7d)} note={t("Issues closed in the last week")} />
+              <StatTile label={t("Per day")} value={fixed(b.pace_per_day, 1)} note={t("Average issues fixed each day")} />
+              <StatTile label={t("Projected finish")} value={b.projected_finish ? day(b.projected_finish) : "-"} note={t("When open issues reach zero at this pace")} />
             </dl>
             <Card title={t("Open issues over time")}>
               <TrendArea label={t("Open issues per day")} emptyLabel={t("No history yet")} points={b.days.map((d) => ({ axis: day(d.day), title: day(d.day), value: d.open }))} />
@@ -71,9 +70,9 @@ export function WorkAnalytics() {
           {o ? (
             <div className="mx-col" data-testid="cleaning-pace">
               <dl className="mx-tiles">
-                <StatTile label={t("Cleaned per day")} value={fixed(o.throughput, 1)} />
+                <StatTile label={t("Cleaned per day")} value={fixed(o.throughput, 1)} note={t("Average records the engine cleans each day")} />
                 <StatTile label={t("Cleaned")} value={whole(o.total_processed)} note={t("of {n} found", { n: whole(o.total_detected) })} />
-                <StatTile label={t("In flight")} value={whole(o.items_in_flight)} />
+                <StatTile label={t("In flight")} value={whole(o.items_in_flight)} note={t("Fixes started but not finished")} />
                 <StatTile label={t("Hours to repair")} value={fixed(o.mttr_hours, 1)} note={t("Mean")} />
               </dl>
               <BarList label={t("Cleaning outcome rates")} max={100} items={[

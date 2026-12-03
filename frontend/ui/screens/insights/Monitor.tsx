@@ -14,7 +14,7 @@ import { getObjectsMonitor } from "@/lib/api/v2/run-ops";
 import { getDriftAlerts, getObjectContracts } from "@/lib/api/v2/step9";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
-import { BarList, Button, Card, EmptyState, FieldChip, PageHeader, Select, SeverityPill, StatTile, Tabs, TrendArea, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
+import { BarList, Button, Card, EmptyState, FieldChip, PageHeader, Select, SeverityPill, StatTile, Tabs, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
 import { MonitorBoard } from "./MonitorBoard";
 import { BreakEvidenceSheet } from "./BreakEvidenceSheet";
 import { Gate, InsightsNav, Mod, Tbl, day, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
@@ -96,7 +96,7 @@ function SinceClean() {
                 <StatTile label={t("Score before")} value={n1(i.baseline.dqs)} note={day(i.baseline.run_at)} />
                 <StatTile label={t("Score now")} value={n1(i.latest.dqs)} note={day(i.latest.run_at)} />
                 <StatTile label={t("Resolved")} value={i.monitor ? n0(i.monitor.resolved_records) : "-"} note={i.monitor?.batch_id ? t("Clean {id}", { id: i.monitor.batch_id }) : undefined} />
-                <StatTile label={t("New failing records")} value={i.monitor ? n0(i.monitor.new_records) : "-"} />
+                <StatTile label={t("New failing records")} value={i.monitor ? n0(i.monitor.new_records) : "-"} note={t("Passed before the clean, fail now")} />
               </dl>
               {i.monitor && i.monitor.regressed_checks.length > 0 ? (
                 <Tbl label={t("Rules that got worse")} rows={i.monitor.regressed_checks} rowKey={(r) => r.check_id} cols={[
@@ -270,10 +270,10 @@ function Gatev() {
       {f ? (
         <div className="b8-stack">
           <dl className="mx-tiles">
-            <StatTile label={t("Calls in 24 hours")} value={n0(f.calls_24h)} />
-            <StatTile label={t("Calls in 7 days")} value={n0(f.calls_7d)} />
+            <StatTile label={t("Calls in 24 hours")} value={n0(f.calls_24h)} note={t("Record checks at the gate")} />
+            <StatTile label={t("Calls in 7 days")} value={n0(f.calls_7d)} note={t("Record checks at the gate")} />
             <StatTile label={t("Held for review")} value={n0(f.holds?.held)} note={t("{n} written", { n: n0(f.holds?.written) })} />
-            <StatTile label={t("Blocks at severity")} value={sevLabel(f.block_severity)} />
+            <StatTile label={t("Blocks at severity")} value={sevLabel(f.block_severity)} note={t("Findings at this level stop a record")} />
           </dl>
           <div className="b8-grid">
             <Card title={t("Top blocking rules")}>
@@ -315,7 +315,6 @@ function Schedule() {
 
 export function Monitor({ set = "changes" }: { set?: MonitorSet }) {
   useInterfaceLang();
-  const chat = useAletheia();
   const sp = useSearchParams();
   const router = useRouter();
   const asked: View | null = sp.get("open") === "schedule" ? "schedule" : VIEWS.includes(sp.get("view") as View) ? (sp.get("view") as View) : null;
@@ -336,7 +335,7 @@ export function Monitor({ set = "changes" }: { set?: MonitorSet }) {
     <div className="b8-page">
       <PageHeader crumbs={crumbs("monitor")} title={set === "changes" ? t("Monitor") : t("Controls")}
         context={set === "changes" ? t("What changed, what came back and what is drifting, after every run.") : t("The configuration, contracts, load gate and schedules that guard each run.")}
-        actions={<><InsightsNav here={set === "changes" ? "monitor" : "controls"} /><Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button></>} />
+        actions={<InsightsNav here={set === "changes" ? "monitor" : "controls"} />} />
       <Tabs idBase="b8-mon" label={t("Monitor views")} items={items} value={view} onChange={(id) => setView(id as View)} />
       {set === "changes" ? <MonitorBoard /> : null}
       <div id={`b8-mon-panel-${view}`} role="tabpanel" aria-labelledby={`b8-mon-tab-${view}`} className="b8-stack">

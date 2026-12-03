@@ -1,7 +1,7 @@
 /**
- * Fixture for GET /objects/portfolio and POST /objects/portfolio/start: 100 objects over the fixture's systems, five
- * runs each (500 runs), so the portfolio screens page, sort and filter on the "server" as they do live. Numbers come
- * from a fixed formula of the row index, never random, so tests and screenshots are stable. No names of people.
+ * Fixture for GET /objects/portfolio and POST /objects/portfolio/start: one row per landscape cell, so the portfolio,
+ * the landscape sentence and the object list count the same objects with the same scores. Steps follow each row's
+ * score and freshness; trends and movement come from a fixed formula of the row index, never random, so tests and screenshots are stable. No names of people.
  */
 import landscapeJson from "./landscape.json";
 import type { Landscape } from "../types";
@@ -10,43 +10,41 @@ import type { CycleStep, PortfolioRow } from "@/lib/api/next/portfolio";
 export const NONE_PORTFOLIO = Symbol("no-portfolio-fixture");
 type Params = Record<string, string | number | boolean | undefined>;
 
-const SYSTEMS = (landscapeJson as unknown as Landscape).systems;
-const OBJECTS = [
-  "material_master", "business_partner", "accounts_payable", "accounts_receivable", "fi_gl", "asset_accounting",
-  "cost_center", "profit_center", "bill_of_materials", "routing", "work_center", "equipment", "functional_location",
-  "purchase_info_record", "source_list", "pricing_condition", "sales_order", "purchase_order", "batch", "storage_bin",
-  "warehouse_product", "bank_master", "employee_central", "position", "org_unit", "cost_element", "internal_order",
-  "wbs_element", "maintenance_plan", "task_list", "characteristic", "class", "customer_material_info", "inspection_plan",
-];
+const CELLS = (landscapeJson as unknown as Landscape).cells;
 const OWNERS = ["Data office", "Finance data team", "Supply chain data team", null];
-const STEPS: CycleStep[] = ["pull", "clean", "upload", "score", "compare"];
 const NOW = Date.parse("2026-11-12T08:00:00Z");
 const DAY = 86_400_000;
 const hex = (n: number, w: number) => n.toString(16).padStart(w, "0");
 
+/** Where the object sits in the clean cycle, read from its scored run rather than cycled by row:
+ *  never scored or stale data means pull again, below the 85 gate means fix records, at or over it means compare. */
+export function stepFor(score: number | null | undefined, stale: boolean): CycleStep {
+  if (score == null || stale) return "pull";
+  return score >= 85 ? "compare" : "clean";
+}
+
 function build(): PortfolioRow[] {
   const rows: PortfolioRow[] = [];
-  for (let i = 0; i < 100; i++) {
-    const sys = SYSTEMS[i % SYSTEMS.length];
-    const mod = OBJECTS[Math.floor(i / SYSTEMS.length) % OBJECTS.length];
-    const base = 52 + ((i * 37) % 44);
-    const trend = [0, 1, 2, 3, 4].map((k) => Math.min(99, base - 8 + k * 2 + ((i + k) % 3)));
-    const score = trend[4];
-    const step = STEPS[i % STEPS.length];
+  CELLS.forEach((cell, i) => {
+    const mod = cell.module;
+    const score = cell.score ?? 0;
+    const trend = [4, 3, 2, 1, 0].map((k) => (k ? Math.max(0, Math.min(99, score - k * 2 - ((i + k) % 3))) : score));
+    const stale = (i * 5) % 40 > 30;
+    const step = stepFor(cell.score, stale);
     const runAt = new Date(NOW - ((i * 5) % 40) * DAY).toISOString();
     rows.push({
       module: mod,
       label: mod.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()),
       version_id: `f0000000-0000-4000-8000-${hex(i, 12)}`,
       run_at: runAt,
-      system_id: sys.id,
-      composite_score: score,
-      raw_score: Math.max(0, score - 3),
-      measured_score: score,
-      capped: i % 11 === 0,
+      system_id: cell.system_id,
+      composite_score: cell.score,
+      raw_score: cell.raw_score ?? cell.score,
+      measured_score: cell.raw_score ?? cell.score,
+      capped: Boolean(cell.capped),
       readiness: score >= 85 ? "pass" : score >= 70 ? "warn" : "fail",
       step,
-      cycle: { number: 1 + (i % 4), step, since: new Date(NOW - (i % 9) * DAY).toISOString(), parent_run: step === "pull" ? null : `f0000000-0000-4000-8001-${hex(i, 12)}`, downloaded_at: step === "upload" ? runAt : null, downloaded_by: null },
+      cycle: { number: 1 + (i % 4), step, since: new Date(NOW - (i % 9) * DAY).toISOString(), parent_run: step === "pull" ? null : `f0000000-0000-4000-8001-${hex(i, 12)}`, downloaded_at: null, downloaded_by: null },
       run_number: 5,
       owner: OWNERS[i % OWNERS.length],
       trend,
@@ -54,9 +52,9 @@ function build(): PortfolioRow[] {
       new_issues: (i * 13) % 47,
       regressed: (i * 7) % 11,
       resolved: (i * 17) % 61,
-      freshness: (i * 5) % 40 > 30 ? "stale" : "fresh",
+      freshness: stale ? "stale" : "fresh",
     });
-  }
+  });
   return rows;
 }
 

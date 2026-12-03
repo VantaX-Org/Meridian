@@ -7,7 +7,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { approveProposedRule, BANDS, createMatchRule, deleteMatchRule, listMatchRules, listProposedRules, MATCH_TYPES, rejectProposedRule, simulateMatchRules, updateMatchRule, type MatchRule, type MatchSimulation, type MatchType, type ProposedRule } from "@/lib/api/v2/match-rules";
 import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, Toggle, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, Toggle, useAletheiaScope } from "@/ui/kit";
 import { DEFAULT_DOMAIN, DomainSelect, pct, useAct, useHref } from "./shared";
 
 const typeLabel = (m: MatchType) =>
@@ -18,7 +18,6 @@ export function MatchRules() {
   useInterfaceLang();
   const href = useHref();
   const fx = useFixture();
-  const chat = useAletheia();
   const { act, busy } = useAct();
   const [domain, setDomain] = useState(DEFAULT_DOMAIN);
   const [field, setField] = useState("");
@@ -51,10 +50,7 @@ export function MatchRules() {
       <PageHeader crumbs={crumbs("mdm",t("Match rules"))}
         title={t("Match rules")}
         context={t("{n} rules", { n: mine.length })}
-        actions={<>
-          <Button variant="ghost" href={href("/mdm/match")}>{t("Match review")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
-        </>}
+        actions={<Button variant="ghost" href={href("/mdm/match")}>{t("Match review")}</Button>}
       />
       <div className="mx-col">
         <DomainSelect value={domain} onChange={setDomain} />
@@ -98,10 +94,10 @@ export function MatchRules() {
         >
           {sim ? (
             <dl className="mx-tiles">
-              <StatTile label={t("Pairs scored")} value={String(sim.total_pairs)} />
-              <StatTile label={t("Would auto-merge")} value={String(sim.auto_merge_count)} />
-              <StatTile label={t("Would auto-dismiss")} value={String(sim.auto_dismiss_count)} />
-              <StatTile label={t("Left for stewards")} value={String(sim.queue_count)} />
+              <StatTile label={t("Pairs scored")} value={sim.total_pairs} note={t("Pending pairs scored with the active rules")} />
+              <StatTile label={t("Would auto-merge")} value={sim.auto_merge_count} note={t("of {n} pairs", { n: String(sim.total_pairs) })} />
+              <StatTile label={t("Would auto-dismiss")} value={sim.auto_dismiss_count} note={t("of {n} pairs", { n: String(sim.total_pairs) })} />
+              <StatTile label={t("Left for stewards")} value={sim.queue_count} note={t("of {n} pairs", { n: String(sim.total_pairs) })} />
             </dl>
           ) : <p className="mx-muted">{t("Run the simulation to see how the rules would sort the pairs.")}</p>}
         </Card>

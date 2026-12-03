@@ -1458,3 +1458,30 @@ rules:
         employee to the DURATION recording variant in Job Information.'
     record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: clock-time entry of {TIMESHEET.HOURS} h has no start
       or end time.'
+  - id: TIME091
+    field: TIMESHEET.IS_CURRENT
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Record in force today
+      'false': History or future-dated record
+    severity: low
+    dimension: validity
+    message: Current-record flag is not true or false
+    why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+      score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+      with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+    rule_authority: best_practice
+    sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+      a historical one.
+    fix_map:
+      __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: current-record flag ''{actual_value}''. Re-extract
+      or restore true/false.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high

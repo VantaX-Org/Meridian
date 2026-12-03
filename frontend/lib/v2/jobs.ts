@@ -72,6 +72,23 @@ export function openFailures(jobs: readonly Job[]): Job[] {
     .sort((a, b) => (b.finished_at ?? b.started_at) - (a.finished_at ?? a.started_at));
 }
 
+/** A failure older than this leaves the strip under the nav; it stays in the jobs list, the inbox and on the system's row. */
+export const STRIP_WINDOW_SECONDS = 24 * 60 * 60;
+
+/** The failure for the strip under the nav: the newest open failure of the last 24 hours that this person has not dismissed. */
+export function stripFailure(jobs: readonly Job[], dismissed: readonly string[], nowSeconds = Math.floor(Date.now() / 1000)): Job | undefined {
+  return openFailures(jobs).find((j) => !dismissed.includes(j.id) && (j.finished_at ?? j.started_at) >= nowSeconds - STRIP_WINDOW_SECONDS);
+}
+
+/** The reason a job failed in plain words: refused sign-ins, missing authorisations and timeouts say what to do; never a raw HTTP code. */
+export function plainFailure(error: string | null | undefined): string {
+  if (!error) return "";
+  if (/\b401\b|refused credentials|unauthori[sz]ed|invalid_client|invalid credentials/i.test(error)) return t("The system refused the sign-in. Update the credentials in the system settings.");
+  if (/\b403\b|forbidden|no authori[sz]ation|not authori[sz]ed/i.test(error)) return t("The SAP user has no authorisation for this data. Ask SAP Basis to extend its role.");
+  if (/timed? ?out|\b504\b|\b408\b/i.test(error)) return t("The system did not answer in time. Try again, or pull fewer objects at once.");
+  return firstSentence(error.replace(/\s*\(?HTTP \d{3}\)?/gi, "").replace(/\s+\./g, "."));
+}
+
 /** How one table of an extraction was read, as the job line and the Basis home say it. */
 export function readPathLabel(table: JobTable): string {
   if (table.path === "odp") return table.provider ? t("ODP, {provider}", { provider: table.provider }) : t("ODP");

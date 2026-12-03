@@ -4,11 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { getMyDeliveries, sendTestNotification } from "@/lib/api/v2/admin";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, DataTable, SeverityPill, useSheet } from "@/ui/kit";
+import { Button, Card, DataTable, Badge, useSheet } from "@/ui/kit";
+import { statusOf } from "@/lib/v2/status-vocab";
 import { PrefsForm } from "./PrefsForm";
 import { Row, Sec, useAct, when } from "./ops/shared";
 
-const SEV = { sent: "low", failed: "critical" } as Record<string, "low" | "critical" | "medium">;
 // Delivery codes from api/services/user_notifications.py, shown as words.
 const KIND: Record<string, () => string> = { critical: () => t("Critical finding"), digest: () => t("Digest"), test: () => t("Test") };
 const CHANNEL: Record<string, () => string> = { email: () => t("Email"), in_app: () => t("In app") };
@@ -32,7 +32,7 @@ export function Me() {
           <DataTable label={t("Notification log")} rows={rows} rowKey={(r) => r.id} height={280}
             columns={[
               { key: "kind", label: t("Kind"), render: (r) => `${word(KIND, r.kind)} (${word(CHANNEL, r.channel)})` },
-              { key: "status", label: t("Status"), render: (r) => <SeverityPill sev={SEV[r.status] ?? "medium"} label={word(STATUS, r.status)} /> },
+              { key: "status", label: t("Status"), render: (r) => <Badge tone={statusOf(r.status).tone}>{word(STATUS, r.status)}</Badge> },
               { key: "err", label: t("Detail"), render: (r) => r.error ?? "" },
               { key: "at", label: t("Sent"), render: (r) => when(r.created_at) },
             ]} />

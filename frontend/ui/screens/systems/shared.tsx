@@ -4,12 +4,11 @@ import type { ReactNode } from "react";
 import { t } from "@/lib/v2/i18n";
 import { relTime } from "@/lib/v2/format";
 import type { SAPSystemExtended } from "@/types/api";
-import { EmptyState, ErrorState, SeverityPill, Skeleton, type Severity } from "@/ui/kit";
+import { Badge, EmptyState, ErrorState, Skeleton } from "@/ui/kit";
+import { statusOf } from "@/lib/v2/status-vocab";
 
 export const healthLabel = (h: string | undefined | null): string =>
   h === "healthy" ? t("Healthy") : h === "degraded" ? t("Degraded") : h === "unreachable" ? t("Unreachable") : h === "auth_failed" ? t("Sign-in failed") : t("Not tested");
-
-const healthSev = (h: string | undefined | null): Severity => (h === "healthy" ? "low" : h === "degraded" ? "medium" : h === "unreachable" || h === "auth_failed" ? "critical" : "info");
 
 export const typeLabel = (s: string): string =>
   s === "ecc" ? t("SAP ECC") : s === "s4hana_onprem" ? t("SAP S/4HANA on premise") : s === "s4hana_cloud" ? t("SAP S/4HANA Cloud") : s === "successfactors" ? t("SAP SuccessFactors")
@@ -21,9 +20,16 @@ export const when = (iso: string | null | undefined): string => (iso ? relTime(i
 
 export const sysName = (s: Pick<SAPSystemExtended, "name" | "environment">): string => `${s.name} (${s.environment})`;
 
-/** A dot and the word, so health never rests on colour alone. */
-export function Health({ value }: { value: string | undefined | null }): ReactNode {
-  return <SeverityPill sev={healthSev(value)} label={healthLabel(value)} />;
+const WEEK_MS = 7 * 24 * 3600 * 1000;
+
+/** True when a healthy connection has not synced in seven days, or never: the link works but the data is going stale. */
+export const staleSync = (value: string | undefined | null, lastSync: string | null | undefined, now = Date.now()): boolean =>
+  value === "healthy" && (!lastSync || now - new Date(lastSync).getTime() > WEEK_MS);
+
+/** A dot and the word, so health never rests on colour alone. A healthy system with no sync in seven days shows as a watch. */
+export function Health({ value, lastSync }: { value: string | undefined | null; lastSync?: string | null }): ReactNode {
+  if (lastSync !== undefined && staleSync(value, lastSync)) return <Badge tone="watch">{t("Healthy, no sync in 7 days")}</Badge>;
+  return <Badge tone={statusOf(value ?? "not_tested").tone}>{healthLabel(value)}</Badge>;
 }
 
 export const errMsg = (e: unknown): string => (e instanceof Error && e.message ? e.message : t("Something went wrong. Try again."));

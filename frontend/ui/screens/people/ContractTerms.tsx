@@ -6,6 +6,7 @@ import { createObjectContract, setEnforcement, type ContractBreachList, type Con
 import { updateContract, type Contract } from "@/lib/api/v2/roles";
 import { useLandscape } from "@/lib/v2/queries";
 import { t } from "@/lib/v2/i18n";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { Button, Card, Confirm, EmptyState, ErrorState, Field, Input, Select, Skeleton, Stepper, Toggle, useToast } from "@/ui/kit";
 import { refreshV2 } from "./common";
 
@@ -143,6 +144,7 @@ export function ContractEditor({ c }: { c: Contract }) {
 
 /** A new contract for one object, in three steps: pick the object, set the limits, review. */
 export function ObjectContractFlow({ onDone }: { onDone: () => void }) {
+  const fx = useFixture();
   const qc = useQueryClient();
   const toast = useToast();
   const land = useLandscape(null);
@@ -165,7 +167,7 @@ export function ObjectContractFlow({ onDone }: { onDone: () => void }) {
     <Card title={t("New contract for an object")}>
       <div className="mx-col">
         <Stepper steps={steps} current={step} label={t("Contract steps")} />
-        {land.isPending ? <Skeleton lines={4} label={t("Loading objects")} /> : land.isError ? <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => void land.refetch()} /> : objects.length === 0 ? <EmptyState heading={t("No objects")} body={t("Connect a system to list its objects.")} /> : step === 0 ? (
+        {land.isPending ? <Skeleton lines={4} label={t("Loading objects")} /> : land.isError ? <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => void land.refetch()} /> : objects.length === 0 ? <EmptyState heading={t("No objects")} body={t("Connect a system to list its objects.")} action={<Button href={withFixture("/s/new", fx)}>{t("Connect a system")}</Button>} /> : step === 0 ? (
           <Field label={t("Object")} hint={t("The data the contract covers")}>
             <Select value={module} onChange={(e) => { setModule(e.target.value); if (!name.trim()) setName(t("{object} quality", { object: objects.find((o) => o.module === e.target.value)?.label ?? "" })); }} options={[{ value: "", label: t("Choose an object") }, ...objects.map((o) => ({ value: o.module, label: o.label }))]} />
           </Field>
