@@ -203,3 +203,14 @@ def test_purchasing_org_and_country_currency_fallback():
     own = r.resolve({"KNA1.LAND1": "NA", **r.org_fields(r.org_codes("KUNNR=1", {"KNA1.LAND1": "NA"}), org)})
     assert (own["country"], own["currency"], own["currency_source"]) == ("NA", "NAD", "Country NA currency (T005)")
     assert r.org_fields({"LAND1": "XX"}, org) == {}
+
+
+def test_employee_index_ignores_future_dated_rows_until_they_take_effect():
+    f = {"EMPJOBHIST": pd.DataFrame({
+        "EMPJOBHIST.USERID": ["u1", "u1", "u2", "u2"],
+        "EMPJOBHIST.START_DATE": ["2020-01-01", "2999-01-01", "2998-01-01", "2999-01-01"],
+        "EMPJOBHIST.SEQ_NUMBER": ["1", "1", "1", "1"],
+        "EMPJOBHIST.STATUS": ["A", "T", "A", "T"]})}
+    idx = record_context.employee_index(f)
+    assert idx["u1"]["employee.status"] == "A"  # future termination not yet in effect
+    assert idx["u2"]["employee.status"] == "A"  # hire not yet started: first future row

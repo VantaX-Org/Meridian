@@ -229,7 +229,13 @@ def employee_index(frames) -> dict[str, dict[str, str]]:
         d[f] = s.to_numpy() if s is not None else ""
     d["_d"] = pd.to_datetime(d["START_DATE"].where(d["START_DATE"] != ""), errors="coerce", utc=True)
     d["_s"] = pd.to_numeric(d["SEQ_NUMBER"].where(d["SEQ_NUMBER"] != ""), errors="coerce")
-    latest = d[d["u"] != ""].sort_values(["_d", "_s"], kind="stable", na_position="first").groupby("u").tail(1)
+    # Today's row, not the last one: a future-dated termination or transfer is not yet in effect. An
+    # employee with only future rows (a hire not yet started) keeps their first future row.
+    d = d[d["u"] != ""].sort_values(["_d", "_s"], kind="stable", na_position="first")
+    now = pd.Timestamp.now(tz="UTC")
+    current = d[~(d["_d"] > now)].groupby("u").tail(1)
+    future = d[~d["u"].isin(current["u"])].groupby("u").head(1)
+    latest = pd.concat([current, future])
 
     def lookup(table: str, key: str, value: str) -> dict[str, str]:
         k, v = _col(frames, table, key), _col(frames, table, value)
