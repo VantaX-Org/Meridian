@@ -2168,16 +2168,16 @@ rules:
   - id: COMP140
     field: COMPINFO.SALARY
     check_class: cross_field_check
-    fail_when: (`POSITION.VACANT`.str.lower() == 'true') and (`COMPINFO.SALARY` > 0) and (`COMPINFO.PAYCOMP_END_DATE`.isna() | (`COMPINFO.PAYCOMP_END_DATE` >= '9999-01-01'))
+    fail_when: (`POSITION.VACANT`.str.lower() == 'true') and (`COMPINFO.SALARY` > 0) and (`COMPINFO.PAYCOMP_END_DATE`.isna() | (`COMPINFO.PAYCOMP_END_DATE` >= '9999-01-01')) and `EMPEMPLOYMENT.STATUS`.isin(['T','R']) and `EMPEMPLOYMENT.PAYROLL_END_DATE`.isna()
     severity: high
     dimension: consistency
-    message: Position is vacant but still carries an active, paid compensation record
-    why_it_matters: A vacant position should have no incumbent being paid against it; a positive salary on a vacant position's employee record is a contradiction.
+    message: Employee has left and the position is vacant, but pay is still open with no payroll end date
+    why_it_matters: SuccessFactors does not end recurring pay on termination; without a payroll end date the leaver can keep being paid. Active employees on a position flagged vacant are a stale vacancy flag (position rule), not a pay problem, so they are not flagged here.
     rule_authority: sap_hard_constraint
     sap_impact: Headcount and budget reporting double-counts the position as both vacant and filled.
     fix_map:
-      __other__: Correct the position's vacant flag, or end the compensation record if the position is genuinely vacant.
-    record_fix_template: 'Employee {COMPINFO.USERID}: holds a positive salary on a position marked vacant. Correct the vacancy flag or the compensation record.'
+      __other__: Set the payroll end date on the employment record, or end the recurring pay component at the termination date.
+    record_fix_template: 'Employee {COMPINFO.USERID}: has left, but recurring pay is still open on the vacated position. Set the payroll end date or end the pay component at the termination date.'
 
   - id: COMP141
     field: COMPINFO.SALARY
@@ -2432,16 +2432,16 @@ rules:
   - id: COMP160
     field: PAYCOMPNONREC.VALUE
     check_class: cross_field_check
-    fail_when: (`POSITION.VACANT`.str.lower() == 'true') and (`PAYCOMPNONREC.VALUE` > 0)
+    fail_when: (`POSITION.VACANT`.str.lower() == 'true') and (`PAYCOMPNONREC.VALUE` > 0) and `EMPEMPLOYMENT.STATUS`.isin(['T','R']) and `EMPEMPLOYMENT.PAYROLL_END_DATE`.isna()
     severity: high
     dimension: consistency
-    message: Position is vacant but still receives an active non-recurring payment
-    why_it_matters: A vacant position should have no incumbent being paid against it; a positive non-recurring payment on a vacant position's employee record is a contradiction.
+    message: Employee has left and the position is vacant, but a non-recurring payment is due with no payroll end date
+    why_it_matters: A payment to a leaver needs a payroll end date so payroll treats it as a final payment. Active employees on a position flagged vacant are a stale vacancy flag (position rule), not a pay problem, so they are not flagged here.
     rule_authority: sap_hard_constraint
     sap_impact: Headcount and budget reporting double-counts the position as both vacant and filled.
     fix_map:
-      __other__: Correct the position's vacant flag, or confirm the employee genuinely occupies the position.
-    record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: receives a non-recurring payment on a position marked vacant. Correct the vacancy flag or the payment.'
+      __other__: Set the payroll end date on the employment record so the payment runs as a final payment, or cancel the payment.
+    record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: has left and receives a non-recurring payment with no payroll end date. Set the payroll end date or cancel the payment.'
     applies_when:
       PAYCOMPNONREC.PAY_DATE:
         within_days: 365
