@@ -119,6 +119,6 @@ def test_sf_location_names_the_screen_to_fix_in():
     # mmbatho 2026-12-03: stewards asked where in SuccessFactors each flagged field lives
     from api.services.fix_sheet import sf_location
 
-    assert sf_location("COMPINFO.PAY_COMPONENT").endswith("Compensation Information")
-    assert sf_location("FOCOMPANY.COUNTRY") == "Admin Center › Manage Organization, Pay and Job Structures"
+    assert sf_location("COMPINFO.PAY_COMPONENT").startswith("People Profile › Employment Information › Compensation Information")
+    assert sf_location("FOCOMPANY.COUNTRY").startswith("Admin Center › Manage Organization, Pay and Job Structures")
     assert sf_location("MARA.MATNR") is None and sf_location(None) is None
