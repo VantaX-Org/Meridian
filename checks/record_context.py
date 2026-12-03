@@ -165,7 +165,11 @@ def snapshot(failing_df: pd.DataFrame, rule: dict) -> list[dict]:
     """{column: code} per failing row, parallel to the failing keys; blanks left out, except a
     state flag (status_flags), whose blank is the evidence that the record is active."""
     cols = [c for c in columns(rule) if c in failing_df.columns][:MAX_FIELDS]
-    flags = [c for c in status_flags() if c in failing_df.columns and c not in cols]
+    # only the rule's own tables' flags (run_rule sets _status_tables): an eager frame holds every
+    # joined table, a lazy one only these, and both must keep the same context
+    tables = rule.get("_status_tables")
+    allowed = set(status_columns(tables)) if tables is not None else set(status_flags())
+    flags = [c for c in status_flags() if c in allowed and c in failing_df.columns and c not in cols]
     if not cols and not flags:
         return [{} for _ in range(len(failing_df))]
     vals = failing_df[cols + flags].astype("string").fillna("")

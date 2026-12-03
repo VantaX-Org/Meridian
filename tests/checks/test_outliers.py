@@ -75,3 +75,13 @@ def test_multivariate_outlier_caught_with_drivers():
     mv = res["OUT-MV-MARA"]
     assert mv["outliers"] == 1 and mv["top"][0]["record_key"] == "MATNR=M0042"
     assert set(mv["top"][0]["drivers"]) == {"MARA.BRGEW", "MARA.NTGEW"}
+
+
+def test_multivariate_runs_when_the_unit_column_was_not_extracted():
+    # CI full-stack E2E 2026-12-03: KeyError 'MARA.GEWEI' when the extract has weights but no weight unit
+    n = 2000
+    rng = np.random.default_rng(11)
+    gross = 10 ** rng.normal(1, 0.5, n)
+    mara = pd.DataFrame({"MARA.MATNR": [f"M{i:04d}" for i in range(n)], "MARA.BRGEW": [f"{v:.3f}" for v in gross],
+                         "MARA.NTGEW": [f"{v * 0.9:.3f}" for v in gross], "MARA.MATKL": ["G"] * n})
+    find("material_master", TableFrames({"MARA": mara}, D, module="material_master"))
