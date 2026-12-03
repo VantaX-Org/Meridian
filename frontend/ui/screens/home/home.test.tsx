@@ -22,9 +22,9 @@ afterEach(() => undo());
 describe("Home", () => {
   it("shows the header, the lowest scoring objects and the attention list", async () => {
     wrap(<Home />);
-    expect(await screen.findByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening)/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Where every object is in the clean cycle" })).toBeTruthy();
     expect(await screen.findByRole("group", { name: "Score of every object against the gates" })).toBeTruthy();
-    expect(await screen.findByRole("group", { name: "Next action per object" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Clean cycle board" })).toBeTruthy();
     expect(await screen.findByRole("list", { name: "Attention items" })).toBeTruthy();
   });
 
@@ -46,12 +46,36 @@ describe("Home", () => {
 });
 
 describe("Home order", () => {
-  it("puts attention above the objects table and keeps the header meta and a 6 cell strip", async () => {
+  it("puts the board above the attention list and keeps the breadcrumb", async () => {
     wrap(<Home />);
+    const board = await screen.findByRole("region", { name: "Clean cycle board" });
     const attention = await screen.findByRole("list", { name: "Attention items" });
-    const table = await screen.findByRole("group", { name: "Next action per object" });
-    expect(attention.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(board.compareDocumentPosition(attention) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("navigation", { name: /breadcrumb/i })).toBeTruthy();
+  });
+});
+
+describe("Home board", () => {
+  it("has six columns in cycle order and one card per object, each with one action", async () => {
+    wrap(<Home />);
+    const board = await screen.findByRole("region", { name: "Clean cycle board" });
+    const cols = within(board).getAllByRole("group");
+    expect(cols.map((c) => c.getAttribute("aria-label")?.split(",")[0])).toEqual(["Pull", "Export to Excel", "Fix", "Import", "Re-score", "Load"]);
+    const cards = await within(board).findAllByTestId("board-card");
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      const actions = card.querySelectorAll("[data-variant]");
+      expect(actions.length).toBe(1);
+      expect(card.querySelector(".mx-home-pill")?.textContent).toMatch(/^(Ready, 85 or more|Held under 85|Not scored yet)$/);
+    }
+  });
+
+  it("counts objects in licensed scope with a ready, held, not scored split", async () => {
+    wrap(<Home />);
+    const board = await screen.findByRole("region", { name: "Clean cycle board" });
+    const n = within(board).getAllByTestId("board-card").length;
+    expect(await screen.findByText(`${n} objects in licensed scope`)).toBeTruthy();
+    expect(screen.getByRole("img", { name: /^\d+ ready, \d+ held under 85, \d+ not scored$/ })).toBeTruthy();
   });
 });
 

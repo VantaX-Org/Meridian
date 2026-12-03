@@ -16613,6 +16613,23 @@ export const en = {
   "No rule of this object had fixed records come back.": "No rule of this object had fixed records come back.",
   "No glossary terms for this object yet.": "No glossary terms for this object yet.",
   "Open administration": "Open administration",
+  "Ready, 85 or more": "Ready, 85 or more",
+  "Open fixes": "Open fixes",
+  "{object} queued for a new pull.": "{object} queued for a new pull.",
+  "Workbook for {object} downloaded.": "Workbook for {object} downloaded.",
+  "The workbook could not be downloaded.": "The workbook could not be downloaded.",
+  "Clean cycle board": "Clean cycle board",
+  "{step}, {n} objects": "{step}, {n} objects",
+  "No object on this step.": "No object on this step.",
+  "Where every object is in the clean cycle": "Where every object is in the clean cycle",
+  "Each column is a step. Move an object right until it loads.": "Each column is a step. Move an object right until it loads.",
+  "Latest run checked {r} records against {n} rules.": "Latest run checked {r} records against {n} rules.",
+  "open work items": "open work items",
+  "{n} objects in licensed scope": "{n} objects in licensed scope",
+  "{a} ready, {b} held under 85, {c} not scored": "{a} ready, {b} held under 85, {c} not scored",
+  "{a} ready, {b} held, {c} not scored": "{a} ready, {b} held, {c} not scored",
+  "No licensed object yet": "No licensed object yet",
+  "Connect a system and pull an object to put it on the board.": "Connect a system and pull an object to put it on the board.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

@@ -9,16 +9,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCurrentUser } from "@/context/auth-context";
 import { getAttention } from "@/lib/api/v2/attention";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
-import { startObjects, usePortfolio, type PortfolioRow } from "@/lib/api/next/portfolio";
+import { startObjects, usePortfolio } from "@/lib/api/next/portfolio";
 import { useLandscape } from "@/lib/v2/queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { DASH, int } from "@/lib/v2/score";
 import { relTime } from "@/lib/v2/format";
 import {
-  Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, MasterList, PageHeader, ScoreRuler, Skeleton, useAletheiaScope, useStacked, useToast,
+  Button, Card, Confirm, EmptyState, ErrorState, MasterList, PageHeader, ScoreRuler, Skeleton, useAletheiaScope, useStacked, useToast,
   type RulerMark, type Severity,
 } from "@/ui/kit";
-import { actionLabel, objectPath, stepLabel } from "./links";
+import { objectPath } from "./links";
+import { FlowBoard } from "./FlowBoard";
 
 const sevLabel = (s: string): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : t("Info"));
 const toneOf = (n: number | null): "go" | "watch" | "stop" => (n === null ? "stop" : n >= 85 ? "go" : n >= 70 ? "watch" : "stop");
@@ -27,7 +28,7 @@ const greeting = (): string => { const h = new Date().getHours(); return h < 12 
 const RULER_ROWS = 12;
 const MOVED_ROWS = 8;
 
-/** The first screen: where every object stands against the gates, what moved, and what needs a person. */
+/** The first screen, the Flowboard: one column per clean-cycle step, one card per object, then what needs a person and what moved. */
 export function Home() {
   useInterfaceLang();
   const fx = useFixture();
@@ -82,7 +83,6 @@ export function Home() {
   const held = scored.filter((r) => (r.composite_score ?? 0) < 85).length;
   const sentence = s && rows.length ? t("{held} of {n} objects score under 85, and {crit} critical rules are over their limit.", { held, n: rows.length, crit: s.critical_over_tolerance }) : "";
 
-  const cellOf = (r: PortfolioRow) => cells.find((c) => c.system_id === r.system_id && c.module === r.module);
   const sysName = new Map((land.data?.systems ?? []).map((x) => [x.id, x.name]));
   const ranked = [...scored].sort((a, b) => (a.composite_score ?? 0) - (b.composite_score ?? 0));
   const marks: RulerMark[] = (allMarks ? ranked : ranked.slice(0, RULER_ROWS)).map((r) => ({
@@ -109,32 +109,46 @@ export function Home() {
     countLabel: i.action_label,
   }));
 
+  const ready = scored.length - held;
+  const none = rows.length - scored.length;
+  const openWork = cells.reduce((n, c) => n + (c.open_work ?? 0), 0);
   return (
     <div className="mx-home">
       <PageHeader
-        title={me?.name ? t("{greeting}, {name}", { greeting: greeting(), name: me.name.split(" ")[0] }) : greeting()}
+        title={t("Where every object is in the clean cycle")}
         crumbs={[{ label: t("Home") }]}
         meta={[
+          me?.name ? t("{greeting}, {name}", { greeting: greeting(), name: me.name.split(" ")[0] }) : null,
           strip?.run_at ? t("Last run {when}", { when: formatDate(strip.run_at, "datetime") }) : null,
-          strip?.records_checked != null ? t("{n} records checked", { n: int(strip.records_checked) }) : null,
-          strip?.rules_measured != null ? t("{n} rules measured", { n: int(strip.rules_measured) }) : null,
           strip?.licence_valid_to ? t("Licence valid to {d}", { d: formatDate(strip.licence_valid_to, "date") }) : null,
         ]}
         actions={<>
-          <Button variant="primary" onClick={() => setAsk(true)} disabled={!rows.length || busy}>{t("Pull every object")}</Button>
+          <Button variant="secondary" onClick={() => setAsk(true)} disabled={!rows.length || busy}>{t("Pull every object")}</Button>
           <Button variant="secondary" href={href("/o")}>{t("All objects")}</Button>
         </>}
       />
-      {sentence ? <p className="mx-home-sub">{sentence}</p> : null}
+      <p className="mx-home-sub">
+        {t("Each column is a step. Move an object right until it loads.")}{" "}
+        {strip?.records_checked != null && strip?.rules_measured != null ? t("Latest run checked {r} records against {n} rules.", { r: int(strip.records_checked), n: int(strip.rules_measured) }) : null}
+        {sentence ? ` ${sentence}` : null}
+      </p>
 
-      <KpiStrip label={t("Portfolio at a glance")} cells={[
-        { label: t("Objects"), value: int(rows.length), href: href("/o") },
-        { label: t("Scored"), value: scored.length ? int(scored.length) : null },
-        { label: t("Ready"), value: scored.length ? int(scored.filter((r) => (r.composite_score ?? 0) >= 85).length) : null, note: t("Score 85 or more") },
-        { label: t("Held under 85"), value: scored.length ? int(held) : null },
-        { label: t("Critical rules over limit"), value: s ? int(s.critical_over_tolerance) : null },
-        { label: t("Open work"), value: cells.length ? int(cells.reduce((n, c) => n + (c.open_work ?? 0), 0)) : null, href: href("/work") },
-      ]} />
+      <div className="mx-fb-kpis">
+        <div className="mx-fb-kpi"><span className="mx-fb-kpi-n" data-tone={s && s.critical_over_tolerance ? "stop" : undefined}>{s ? int(s.critical_over_tolerance) : DASH}</span><span className="mx-fb-kpi-l">{t("critical rules failing")}</span></div>
+        <Link className="mx-fb-kpi" href={href("/work")}><span className="mx-fb-kpi-n">{cells.length ? int(openWork) : DASH}</span><span className="mx-fb-kpi-l">{t("open work items")}</span></Link>
+        <div className="mx-fb-kpi mx-fb-kpi-wide">
+          <span className="mx-fb-kpi-l">{t("{n} objects in licensed scope", { n: rows.length })}</span>
+          <span className="mx-fb-stack" role="img" aria-label={t("{a} ready, {b} held under 85, {c} not scored", { a: ready, b: held, c: none })}>
+            {ready ? <i data-tone="go" style={{ flexGrow: ready }} /> : null}
+            {held ? <i data-tone="watch" style={{ flexGrow: held }} /> : null}
+            {none ? <i data-tone="none" style={{ flexGrow: none }} /> : null}
+          </span>
+          <span className="mx-fb-kpi-l">{t("{a} ready, {b} held, {c} not scored", { a: ready, b: held, c: none })}</span>
+        </div>
+      </div>
+
+      {rows.length ? <FlowBoard rows={rows} systems={systems} sysName={sysName} href={href} />
+        : <EmptyState heading={t("No licensed object yet")} body={t("Connect a system and pull an object to put it on the board.")} action={<Button href={href("/s/new")}>{t("Connect a system")}</Button>} />}
 
       <Card title={t("Needs your attention")} sub={att.data ? t("{n} items, most urgent first", { n: items.length }) : undefined}>
         {att.isError ? <ErrorState heading={t("The list could not be loaded")} retryLabel={t("Try again")} onRetry={() => void att.refetch()} />
@@ -147,24 +161,6 @@ export function Home() {
         {marks.length ? <ScoreRuler marks={marks} labels={labels} ariaLabel={t("Score of every object against the gates")} from={stacked ? 50 : 0} /> : <EmptyState heading={t("No objects have run yet")} body={t("Pull an object to see its score here.")} action={<Button href={href("/o")}>{t("Open objects")}</Button>} />}
       </Card>
 
-      {rows.length ? (
-        <DataTable<PortfolioRow>
-          id="home-objects"
-          label={t("Next action per object")}
-          rows={rows}
-          rowKey={(r) => r.module + r.system_id}
-          height={360}
-          columns={[
-            { key: "label", label: t("Object"), sort: (r) => r.label, render: (r) => <><Link href={href(objectPath(r, systems))}><strong>{r.label}</strong></Link> <FieldChip code={r.module} description={r.label} /></> },
-            { key: "system", label: t("System"), sort: (r) => (r.system_id && sysName.get(r.system_id)) || "", render: (r) => (r.system_id && sysName.get(r.system_id)) || DASH },
-            { key: "score", label: t("Score"), align: "end", sort: (r) => r.composite_score ?? -1, render: (r) => <span className="mx-num">{r.composite_score === null ? DASH : int(r.composite_score)}</span> },
-            { key: "measured", label: t("Measured"), align: "end", defaultHidden: true, sort: (r) => r.measured_score ?? -1, render: (r) => <span className="mx-num">{r.measured_score === null ? DASH : int(r.measured_score)}</span> },
-            { key: "step", label: t("Cycle step"), sort: (r) => r.step ?? "", render: (r) => stepLabel(r.step ?? "pull") },
-            { key: "open", label: t("Open work"), align: "end", sort: (r) => cellOf(r)?.open_work ?? -1, render: (r) => <span className="mx-num">{cellOf(r) ? int(cellOf(r)?.open_work ?? 0) : DASH}</span> },
-            { key: "next", label: t("Next action"), render: (r) => <Button variant="secondary" href={href(objectPath(r, systems))}>{actionLabel(r)}</Button> },
-          ]}
-        />
-      ) : null}
 
       <div className="mx-home-panels">
         <Card title={t("What moved since the last run")} sub={t("Resolved issues against new and regressed ones, per object.")}>
