@@ -15,9 +15,10 @@ def frame(table, **cols):
 
 def tables():
     return {
-        "EMPEMPLOYMENT": frame("EMPEMPLOYMENT", USERID=["u1", "u2", "u3"], STATUS=["A", "T", "R"]),
-        "COMPINFO": frame("COMPINFO", USERID=["u1", "u2", "u3"], PAY_GROUP=[None, None, None],
-                          END_DATE=[None, None, None]),
+        "EMPEMPLOYMENT": frame("EMPEMPLOYMENT", USERID=["u1", "u2", "u3", "u4"], STATUS=["A", "T", "R", "A"],
+                                  IS_CONTINGENT_WORKER=["false", "false", "false", "true"]),
+        "COMPINFO": frame("COMPINFO", USERID=["u1", "u2", "u3", "u4"], PAY_GROUP=[None] * 4,
+                          END_DATE=[None] * 4),
     }
 
 
@@ -36,11 +37,17 @@ def test_leavers_skipped_on_forward_looking_field():
     res = run(null_rule("COMPINFO.PAY_GROUP"))
     assert res.affected_count == 1
     assert (res.details or {}).get("population_excluded", {}).get("leaver") == 2
+    assert res.details["population_excluded"].get("contingent") == 1
 
 
 def test_closure_rule_still_sees_leavers():
-    assert run(null_rule("COMPINFO.END_DATE")).affected_count == 3
+    assert run(null_rule("COMPINFO.END_DATE")).affected_count == 3  # contingent row still excluded: it does not read the flag
+
+
+def test_contingent_rule_reads_flag_ungated():
+    res = run(null_rule("EMPEMPLOYMENT.IS_CONTINGENT_WORKER"))
+    assert "contingent" not in (res.details or {}).get("population_excluded", {})
 
 
 def test_population_all_disables_gate():
-    assert run({**null_rule("COMPINFO.PAY_GROUP"), "population": "all"}).affected_count == 3
+    assert run({**null_rule("COMPINFO.PAY_GROUP"), "population": "all"}).affected_count == 4

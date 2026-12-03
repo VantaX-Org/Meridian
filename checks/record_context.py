@@ -374,7 +374,7 @@ def state(context: dict, employee_status: str | None = None) -> tuple[str | None
 ORG_TABLES = ("T001", "T001W", "T001K", "TVKO", "T024E", "T005")
 
 
-def org_index(snapshots) -> dict[str, dict[str, str]]:
+def org_index(snapshots) -> dict[str, dict[str, dict]]:
     """{"BUKRS": {code: ...}, ...} lookups from (config_table, rows) pairs; rows of the same table
     from several snapshots merge, the fullest row of a code winning."""
     rows: dict[str, dict[str, dict]] = {}

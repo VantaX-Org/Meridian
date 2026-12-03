@@ -38,6 +38,11 @@ _leaver: &leaver
                    ABSENCE_END_DATE, BOOKING_END_DATE, SHEET_END_DATE, UNDETERMINED_END, PAYROLL_END_DATE,
                    LAST_DATE_WORKED]}
 
+# SuccessFactors contingent workers are paid through their agency, so employee pay and benefit rules do not apply
+_contingent: &contingent
+  {id: contingent, field: EMPEMPLOYMENT.IS_CONTINGENT_WORKER, values: ["true", "True", "TRUE", "X", "1"],
+   label: "contingent worker (paid through the agency, no employee pay or benefits)"}
+
 # name, address, communication, tax and bank data of a one-time account live on
 # the document (BSEC), not the master record
 _one_time_fields: &one_time_fields
@@ -55,6 +60,14 @@ _customer_category: &customer_category {table: T370T, column: EQTYP, where: {REF
 _maintenance_planning_fields: &maintenance_planning_fields
   [EQUZ.IWERK, EQUZ.INGRP, EQUZ.GEWRK, EQUZ.WERGW, EQUZ.TIDNR, EQUZ.RBNR, ILOA.SWERK, ILOA.KOSTL, ILOA.GSBER, ILOA.ABCKZ, ILOA.ANLNR,
    ILOA.ANLUN, ILOA.BEBER, ILOA.ARBPL]
+
+# MRP types whose procedure is "no planning" (T438A.DISVF = N, standard ND and any customer copy).
+# The MRP run never plans these materials, so the planning parameters below are not judged on them.
+# Which MRP types count is read from the system's own T438A, never hard-coded.
+_no_planning_label: &no_planning_label "MRP type with no planning (T438A procedure N)"
+_no_planning_types: &no_planning_types {table: T438A, column: DISMM, where: {DISVF: [N]}}
+_mrp_planning_fields: &mrp_planning_fields
+  [MARC.DISPO, MARC.DISLS, MARC.FHORI, MARC.PERKZ, MARC.PLIFZ, MARC.MINBE, MARC.BSTMI, MARC.BSTMA, MARC.BSTFE]
 
 tables:
   LFA1:
@@ -106,6 +119,13 @@ tables:
   MARC:
     - {id: deleted, field: MARC.LVORM, label: *deleted_label}
     - {id: deleted, field: MARA.LVORM, label: *deleted_label}
+    - {id: no_planning, field: MARC.DISMM, label: *no_planning_label, in_table: *no_planning_types,
+       only_fields: *mrp_planning_fields}
+  MDMA:  # MRP area segment: its own MRP type, same T438A procedure test
+    - {id: deleted, field: MARC.LVORM, label: *deleted_label}
+    - {id: deleted, field: MARA.LVORM, label: *deleted_label}
+    - {id: no_planning, field: MDMA.DISMM, label: *no_planning_label, in_table: *no_planning_types,
+       only_fields: [MDMA.DISPO, MDMA.DISLS]}
   MARD:
     - {id: deleted, field: MARD.LVORM, label: *deleted_label}
     - {id: deleted, field: MARC.LVORM, label: *deleted_label}
@@ -234,8 +254,10 @@ tables:
   # SuccessFactors: leavers (see _leaver above)
   COMPINFO:
     - *leaver
+    - *contingent
   PAYCOMPNONREC:
     - *leaver
+    - *contingent
   GOALPLAN:
     - *leaver
   PMREVIEWRESULT:
@@ -254,3 +276,4 @@ tables:
     - *leaver
   BENEFITENROLLMENT:
     - *leaver
+    - *contingent

@@ -211,9 +211,9 @@ async def record_contexts(db, tenant_id, version_id, record_keys: Iterable[str],
 
             for k in keys:
                 ctx = out.get(k) or {}
-                fill = org_fields(org_codes(k, ctx), org)
-                if fill:
-                    out[k] = {**fill, **ctx}
+                org_fill = org_fields(org_codes(k, ctx), org)
+                if org_fill:
+                    out[k] = {**org_fill, **ctx}
     return out
 
 
