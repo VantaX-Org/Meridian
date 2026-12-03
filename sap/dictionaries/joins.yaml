@@ -28,6 +28,9 @@ edges:
   - {parent: SKB1, child: T012K, join: {BUKRS: BUKRS, HKONT: SAKNR}, cardinality: many}
   - {parent: LFA1, child: LFBK,  join: {LIFNR: LIFNR}, cardinality: one}
   - {parent: LFA1, child: LFM1,  join: {LIFNR: LIFNR}, cardinality: many}
+  # purchasing data below the purchasing organisation (sub-range, plant) and EU tax numbers
+  - {parent: LFM1, child: LFM2,  join: {LIFNR: LIFNR, EKORG: EKORG}, cardinality: many}
+  - {parent: LFA1, child: LFAS,  join: {LIFNR: LIFNR}, cardinality: many}
   - {parent: LFA1, child: ADRC,  join: {ADDRNUMBER: ADRNR}, cardinality: one}
   - {parent: LFA1, child: ADR6,  join: {ADDRNUMBER: ADRNR}, cardinality: one, prefer: {FLGDEFAULT: "X"}}
 
@@ -48,6 +51,10 @@ edges:
   - {parent: KNA1, child: KNVP,  join: {KUNNR: KUNNR}, cardinality: many}
   - {parent: KNA1, child: KNVI,  join: {KUNNR: KUNNR}, cardinality: many}
   - {parent: KNA1, child: KNVA,  join: {KUNNR: KUNNR}, cardinality: many}
+  # EU tax numbers, payment history, withholding tax per company code
+  - {parent: KNA1, child: KNAS,  join: {KUNNR: KUNNR}, cardinality: many}
+  - {parent: KNB1, child: KNB4,  join: {KUNNR: KUNNR, BUKRS: BUKRS}, cardinality: one}
+  - {parent: KNB1, child: KNBW,  join: {KUNNR: KUNNR, BUKRS: BUKRS}, cardinality: many}
 
   # ── Business partner ───────────────────────────────────────────────────
   - {parent: BUT000, child: BUT020, join: {PARTNER: PARTNER}, cardinality: one}
@@ -75,6 +82,10 @@ edges:
   - {parent: MARA, child: MLGN, join: {MATNR: MATNR}, cardinality: many}
   - {parent: MLGN, child: MLGT, join: {MATNR: MATNR, LGNUM: LGNUM}, cardinality: many}
   - {parent: MARA, child: MEAN, join: {MATNR: MATNR}, cardinality: many}
+  # tax classification per country, production versions and routing allocation per plant
+  - {parent: MARA, child: MLAN, join: {MATNR: MATNR}, cardinality: many}
+  - {parent: MARC, child: MKAL, join: {MATNR: MATNR, WERKS: WERKS}, cardinality: many}
+  - {parent: MARC, child: MAPL, join: {MATNR: MATNR, WERKS: WERKS}, cardinality: many}
 
   # ── Batches ────────────────────────────────────────────────────────────
   - {parent: MARA, child: MCH1, join: {MATNR: MATNR}, cardinality: many}

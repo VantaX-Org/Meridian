@@ -140,6 +140,56 @@ tables:
   MLGN:
     - {id: deleted, field: MLGN.LVORM, label: *deleted_label}
     - {id: deleted, field: MARA.LVORM, label: *deleted_label}
+  LFM2:  # parent deletion flags cascade to this child table
+    - {id: deleted, field: LFM1.LOEVM, label: *deleted_label}
+    - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
+  LFB5:
+    - {id: deleted, field: LFB1.LOEVM, label: *deleted_label}
+    - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
+  LFBW:
+    - {id: deleted, field: LFB1.LOEVM, label: *deleted_label}
+    - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
+  LFAS:
+    - {id: deleted, field: LFA1.LOEVM, label: *deleted_label}
+  KNKK:
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+  KNKA:
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+  KNVD:
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+  KNVP:
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+  KNVI:
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+  KNVA:
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+  KNVK:
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+  KNAS:
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+  KNB5:
+    - {id: deleted, field: KNB1.LOEVM, label: *deleted_label}
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+  KNB4:
+    - {id: deleted, field: KNB1.LOEVM, label: *deleted_label}
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+  KNBW:
+    - {id: deleted, field: KNB1.LOEVM, label: *deleted_label}
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+  KNMT:
+    - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+    - {id: deleted, field: MARA.LVORM, label: *deleted_label}
+  MLAN:
+    - {id: deleted, field: MARA.LVORM, label: *deleted_label}
+  MKAL:
+    - {id: deleted, field: MARC.LVORM, label: *deleted_label}
+    - {id: deleted, field: MARA.LVORM, label: *deleted_label}
+  MAPL:
+    - {id: deleted, field: MARC.LVORM, label: *deleted_label}
+    - {id: deleted, field: MARA.LVORM, label: *deleted_label}
+  MLGT:
+    - {id: deleted, field: MLGN.LVORM, label: *deleted_label}
+    - {id: deleted, field: MARA.LVORM, label: *deleted_label}
   MCH1:
     - {id: deleted, field: MCH1.LVORM, label: *deleted_label}
   MCHA:
