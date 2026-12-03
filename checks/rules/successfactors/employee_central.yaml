@@ -82,6 +82,9 @@ rules:
 - id: EC007
   field: EMPEMPLOYMENT.COMPANY
   check_class: null_check
+  applies_when:
+    EMPEMPLOYMENT.START_DATE:
+      older_than_days: -1
   severity: critical
   dimension: completeness
   message: Company code is mandatory — links employee to legal entity
@@ -703,6 +706,9 @@ rules:
 - id: EC044
   field: EMPEMPLOYMENT.STATUS
   check_class: null_check
+  applies_when:
+    EMPEMPLOYMENT.START_DATE:
+      older_than_days: -1
   severity: critical
   dimension: completeness
   message: Employment status (EMPEMPLOYMENT.STATUS) is mandatory
@@ -2653,6 +2659,7 @@ rules:
   record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: cost centre does not fit a cost centre of at most 10 characters
     (KOSTL) of the SAP target field. Correct in Employee Central.'
 - id: EC111
+  grain: FOCOMPANY
   field: FOCOMPANY.EXTERNAL_CODE
   check_class: regex_check
   pattern: ^[A-Za-z0-9]{1,4}$
@@ -2670,6 +2677,7 @@ rules:
   record_fix_template: 'Legal entity {FOCOMPANY.EXTERNAL_CODE}: legal entity code does not fit a company code of
     at most 4 characters (BUKRS) of the SAP target field. Correct in Employee Central.'
 - id: EC112
+  grain: FODEPARTMENT
   field: FODEPARTMENT.EXTERNAL_CODE
   check_class: regex_check
   pattern: ^\d{1,8}$
@@ -2687,6 +2695,7 @@ rules:
   record_fix_template: 'Department {FODEPARTMENT.EXTERNAL_CODE}: department code does not fit an 8-digit object
     ID (HRP1000.OBJID) of the SAP target field. Correct in Employee Central.'
 - id: EC113
+  grain: FODEPARTMENT
   field: FODEPARTMENT.COST_CENTER
   check_class: regex_check
   pattern: ^[A-Za-z0-9]{1,10}$
@@ -6558,6 +6567,7 @@ rules:
   record_fix_template: 'Employee {EMPJOBRELATIONSHIPS.USERID}: related user is the employee themselves.'
   id: EC323
 - field: FOBUSINESSUNIT.EXTERNAL_CODE
+  grain: FOBUSINESSUNIT
   check_class: null_check
   severity: critical
   dimension: completeness
@@ -6570,6 +6580,7 @@ rules:
   record_fix_template: Business unit record has no external code.
   id: EC324
 - field: FOBUSINESSUNIT.STATUS
+  grain: FOBUSINESSUNIT
   check_class: null_check
   severity: medium
   dimension: completeness
@@ -6582,6 +6593,7 @@ rules:
   record_fix_template: '{FOBUSINESSUNIT.EXTERNAL_CODE}: business unit has no status.'
   id: EC325
 - field: FOBUSINESSUNIT.EXTERNAL_CODE
+  grain: FOBUSINESSUNIT
   check_class: uniqueness_check
   fields:
   - FOBUSINESSUNIT.EXTERNAL_CODE
@@ -6598,6 +6610,7 @@ rules:
   record_fix_template: '{FOBUSINESSUNIT.EXTERNAL_CODE} appears more than once in the business unit extract.'
   id: EC326
 - field: FODIVISION.EXTERNAL_CODE
+  grain: FODIVISION
   check_class: null_check
   severity: critical
   dimension: completeness
@@ -6610,6 +6623,7 @@ rules:
   record_fix_template: Division record has no external code.
   id: EC327
 - field: FODIVISION.STATUS
+  grain: FODIVISION
   check_class: null_check
   severity: medium
   dimension: completeness
@@ -6622,6 +6636,7 @@ rules:
   record_fix_template: '{FODIVISION.EXTERNAL_CODE}: division has no status.'
   id: EC328
 - field: FODIVISION.EXTERNAL_CODE
+  grain: FODIVISION
   check_class: uniqueness_check
   fields:
   - FODIVISION.EXTERNAL_CODE
@@ -6638,6 +6653,7 @@ rules:
   record_fix_template: '{FODIVISION.EXTERNAL_CODE} appears more than once in the division extract.'
   id: EC329
 - field: FODEPARTMENT.EXTERNAL_CODE
+  grain: FODEPARTMENT
   check_class: null_check
   severity: critical
   dimension: completeness
@@ -6651,6 +6667,7 @@ rules:
   record_fix_template: Department record has no external code.
   id: EC330
 - field: FODEPARTMENT.STATUS
+  grain: FODEPARTMENT
   check_class: null_check
   severity: medium
   dimension: completeness
@@ -6663,6 +6680,7 @@ rules:
   record_fix_template: Department {FODEPARTMENT.EXTERNAL_CODE} has no status.
   id: EC331
 - field: FODEPARTMENT.EXTERNAL_CODE
+  grain: FODEPARTMENT
   check_class: uniqueness_check
   fields:
   - FODEPARTMENT.EXTERNAL_CODE
@@ -6678,6 +6696,7 @@ rules:
   record_fix_template: Department {FODEPARTMENT.EXTERNAL_CODE} appears more than once in the extract.
   id: EC332
 - field: FODEPARTMENT.COST_CENTER
+  grain: FODEPARTMENT
   check_class: exists_check
   target_table: FOCOSTCENTER
   target_fields:
@@ -6700,6 +6719,7 @@ rules:
     is not active.'
   id: EC333
 - field: FOLOCATION.EXTERNAL_CODE
+  grain: FOLOCATION
   check_class: null_check
   severity: critical
   dimension: completeness
@@ -6713,6 +6733,7 @@ rules:
   record_fix_template: Location record has no external code.
   id: EC334
 - field: FOLOCATION.STATUS
+  grain: FOLOCATION
   check_class: null_check
   severity: medium
   dimension: completeness
@@ -6725,6 +6746,7 @@ rules:
   record_fix_template: Location {FOLOCATION.EXTERNAL_CODE} has no status.
   id: EC335
 - field: FOLOCATION.EXTERNAL_CODE
+  grain: FOLOCATION
   check_class: uniqueness_check
   fields:
   - FOLOCATION.EXTERNAL_CODE
@@ -6740,6 +6762,7 @@ rules:
   record_fix_template: Location {FOLOCATION.EXTERNAL_CODE} appears more than once in the extract.
   id: EC336
 - field: FOLOCATION.STANDARD_HOURS
+  grain: FOLOCATION
   check_class: cross_field_check
   fail_when: '`FOLOCATION.STANDARD_HOURS`.notna() & ((`FOLOCATION.STANDARD_HOURS` <= 0) | (`FOLOCATION.STANDARD_HOURS`
     > 168))'
@@ -6754,6 +6777,7 @@ rules:
   record_fix_template: 'Location {FOLOCATION.EXTERNAL_CODE}: standard hours are {FOLOCATION.STANDARD_HOURS}.'
   id: EC337
 - field: FOJOBCODE.EXTERNAL_CODE
+  grain: FOJOBCODE
   check_class: null_check
   severity: critical
   dimension: completeness
@@ -6767,6 +6791,7 @@ rules:
   record_fix_template: Job classification record has no external code.
   id: EC338
 - field: FOJOBCODE.STATUS
+  grain: FOJOBCODE
   check_class: null_check
   severity: medium
   dimension: completeness
@@ -6779,6 +6804,7 @@ rules:
   record_fix_template: Job classification {FOJOBCODE.EXTERNAL_CODE} has no status.
   id: EC339
 - field: FOJOBCODE.EXTERNAL_CODE
+  grain: FOJOBCODE
   check_class: uniqueness_check
   fields:
   - FOJOBCODE.EXTERNAL_CODE
@@ -6795,6 +6821,7 @@ rules:
   record_fix_template: Job classification {FOJOBCODE.EXTERNAL_CODE} appears more than once in the extract.
   id: EC340
 - field: FOCOSTCENTER.EXTERNAL_CODE
+  grain: FOCOSTCENTER
   check_class: null_check
   severity: critical
   dimension: completeness
@@ -6808,6 +6835,7 @@ rules:
   record_fix_template: Cost centre record has no external code.
   id: EC341
 - field: FOCOSTCENTER.STATUS
+  grain: FOCOSTCENTER
   check_class: null_check
   severity: medium
   dimension: completeness
@@ -6820,6 +6848,7 @@ rules:
   record_fix_template: Cost centre {FOCOSTCENTER.EXTERNAL_CODE} has no status.
   id: EC342
 - field: FOCOSTCENTER.EXTERNAL_CODE
+  grain: FOCOSTCENTER
   check_class: uniqueness_check
   fields:
   - FOCOSTCENTER.EXTERNAL_CODE
@@ -6835,6 +6864,7 @@ rules:
   record_fix_template: Cost centre {FOCOSTCENTER.EXTERNAL_CODE} appears more than once in the extract.
   id: EC343
 - field: FOCOSTCENTER.LEGAL_ENTITY
+  grain: FOCOSTCENTER
   check_class: exists_check
   target_table: FOCOMPANY
   target_fields:
@@ -6857,6 +6887,7 @@ rules:
     active.'
   id: EC344
 - field: FOEVENTREASON.EXTERNAL_CODE
+  grain: FOEVENTREASON
   check_class: null_check
   severity: critical
   dimension: completeness
@@ -6869,6 +6900,7 @@ rules:
   record_fix_template: Event reason record has no external code.
   id: EC345
 - field: FOEVENTREASON.EVENT
+  grain: FOEVENTREASON
   check_class: null_check
   severity: medium
   dimension: completeness
@@ -6882,6 +6914,7 @@ rules:
   record_fix_template: Event reason {FOEVENTREASON.EXTERNAL_CODE} has no parent event.
   id: EC346
 - field: FOEVENTREASON.EXTERNAL_CODE
+  grain: FOEVENTREASON
   check_class: uniqueness_check
   fields:
   - FOEVENTREASON.EXTERNAL_CODE
@@ -6898,6 +6931,7 @@ rules:
   record_fix_template: Event reason {FOEVENTREASON.EXTERNAL_CODE} appears more than once in the extract.
   id: EC347
 - field: FOCOMPANY.STATUS
+  grain: FOCOMPANY
   check_class: null_check
   severity: medium
   dimension: completeness
@@ -6910,6 +6944,7 @@ rules:
   record_fix_template: Legal entity {FOCOMPANY.EXTERNAL_CODE} has no status.
   id: EC348
 - field: FOCOMPANY.EXTERNAL_CODE
+  grain: FOCOMPANY
   check_class: uniqueness_check
   fields:
   - FOCOMPANY.EXTERNAL_CODE
@@ -6926,6 +6961,7 @@ rules:
   record_fix_template: Legal entity {FOCOMPANY.EXTERNAL_CODE} appears more than once in the extract.
   id: EC349
 - field: FOCOMPANY.CURRENCY
+  grain: FOCOMPANY
   check_class: regex_check
   pattern: ^[A-Z]{3}$
   severity: medium
@@ -6946,6 +6982,7 @@ rules:
     code.'
   id: EC350
 - field: FOCOMPANY.COUNTRY
+  grain: FOCOMPANY
   check_class: regex_check
   pattern: ^[A-Z]{3}$
   severity: medium
@@ -8040,6 +8077,7 @@ rules:
   record_fix_template: Position {POSITION.CODE} is active but has no location.
   id: EC417
 - field: FOCOMPANY.EXTERNAL_CODE
+  grain: FOCOMPANY
   check_class: null_check
   severity: critical
   dimension: completeness
@@ -8053,6 +8091,7 @@ rules:
   record_fix_template: Legal entity record has no external code.
   id: EC418
 - field: FOEVENTREASON.STATUS
+  grain: FOEVENTREASON
   check_class: null_check
   severity: low
   dimension: completeness
@@ -8065,6 +8104,7 @@ rules:
   record_fix_template: Event reason {FOEVENTREASON.EXTERNAL_CODE} has no status.
   id: EC419
 - field: FOLOCATION.TIMEZONE
+  grain: FOLOCATION
   check_class: null_check
   severity: low
   dimension: completeness
@@ -8081,6 +8121,7 @@ rules:
   record_fix_template: Location {FOLOCATION.EXTERNAL_CODE} is active but has no time zone.
   id: EC420
 - field: FOJOBCODE.IS_FULLTIME
+  grain: FOJOBCODE
   check_class: null_check
   severity: low
   dimension: completeness
@@ -8098,6 +8139,7 @@ rules:
   record_fix_template: Job classification {FOJOBCODE.EXTERNAL_CODE} is active but has no full-time indicator.
   id: EC421
 - field: FOJOBCODE.EMPLOYEE_CLASS
+  grain: FOJOBCODE
   check_class: null_check
   severity: low
   dimension: completeness
@@ -8114,6 +8156,7 @@ rules:
   record_fix_template: Job classification {FOJOBCODE.EXTERNAL_CODE} is active but has no employee class.
   id: EC422
 - field: FOJOBCODE.REGULAR_TEMP
+  grain: FOJOBCODE
   check_class: null_check
   severity: low
   dimension: completeness
@@ -12610,6 +12653,7 @@ rules:
     __blank__: Provide a value for COUNTRY in the FOCorporateAddressDEFLT import file.
   record_fix_template: 'FOCorporateAddressDEFLT {FOCORPORATEADDRESSDEFLT.EXTERNAL_CODE}: COUNTRY is missing.'
 - id: EC675
+  grain: FOBUSINESSUNIT
   field: FOBUSINESSUNIT.EFFECTIVE_START_DATE
   check_class: null_check
   severity: critical
@@ -12623,6 +12667,7 @@ rules:
     __blank__: Provide a value for EFFECTIVE_START_DATE in the FOBusinessUnit import file.
   record_fix_template: 'FOBusinessUnit {FOBUSINESSUNIT.EXTERNAL_CODE}: EFFECTIVE_START_DATE is missing.'
 - id: EC676
+  grain: FOCOMPANY
   field: FOCOMPANY.EFFECTIVE_START_DATE
   check_class: null_check
   severity: critical
@@ -12636,6 +12681,7 @@ rules:
     __blank__: Provide a value for EFFECTIVE_START_DATE in the FOCompany import file.
   record_fix_template: 'FOCompany {FOCOMPANY.EXTERNAL_CODE}: EFFECTIVE_START_DATE is missing.'
 - id: EC677
+  grain: FODEPARTMENT
   field: FODEPARTMENT.EFFECTIVE_START_DATE
   check_class: null_check
   severity: critical
@@ -12649,6 +12695,7 @@ rules:
     __blank__: Provide a value for EFFECTIVE_START_DATE in the FODepartment import file.
   record_fix_template: 'FODepartment {FODEPARTMENT.EXTERNAL_CODE}: EFFECTIVE_START_DATE is missing.'
 - id: EC678
+  grain: FODIVISION
   field: FODIVISION.EFFECTIVE_START_DATE
   check_class: null_check
   severity: critical
@@ -12662,6 +12709,7 @@ rules:
     __blank__: Provide a value for EFFECTIVE_START_DATE in the FODivision import file.
   record_fix_template: 'FODivision {FODIVISION.EXTERNAL_CODE}: EFFECTIVE_START_DATE is missing.'
 - id: EC679
+  grain: FOJOBCODE
   field: FOJOBCODE.EFFECTIVE_START_DATE
   check_class: null_check
   severity: critical
@@ -13198,6 +13246,7 @@ rules:
   record_fix_template: 'Job classification {FO_JOB_CLASS_LOCAL.EXTERNAL_CODE} ({FO_JOB_CLASS_LOCAL.COUNTRY}): local
     record active, parent not active.'
 - id: EC713
+  grain: FODEPARTMENT
   field: FODEPARTMENT.NAME
   check_class: null_check
   severity: medium
@@ -13211,6 +13260,7 @@ rules:
     __blank__: Maintain the department name in Manage Organization, Pay and Job Structures.
   record_fix_template: 'FODepartment {FODEPARTMENT.EXTERNAL_CODE}: NAME is missing.'
 - id: EC714
+  grain: FOCOMPANY
   field: FOCOMPANY.NAME
   check_class: null_check
   severity: high
@@ -13238,6 +13288,7 @@ rules:
   record_fix_template: 'Position {POSITION.CODE}: parent position is the position itself.'
   fail_when: '`POSITION.PARENT_POSITION`.notna() & (`POSITION.PARENT_POSITION` == `POSITION.CODE`)'
 - id: EC716
+  grain: FODEPARTMENT
   field: FODEPARTMENT.PARENT_DEPARTMENT
   check_class: cross_field_check
   severity: high
