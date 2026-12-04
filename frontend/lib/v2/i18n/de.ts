@@ -16708,4 +16708,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Apply auto-clean?": "Automatische Bereinigung anwenden?",
   "Meridian accepts every proposed value for {n} rules. The values go into your draft fix batch for approval.": "Meridian übernimmt jeden vorgeschlagenen Wert für {n} Regeln. Die Werte kommen zur Freigabe in Ihren Entwurfs-Korrekturstapel.",
   "Changes the auto-clean makes": "Änderungen durch die automatische Bereinigung",
+  "No country": "Kein Land",
+  "{n} records, {m} failing": "{n} Datensätze, {m} fehlerhaft",
+  "Clean records by country": "Saubere Datensätze nach Land",
+  "This run has no country on its records. The ruler shows the whole object.": "Die Datensätze dieses Laufs haben kein Land. Das Lineal zeigt das ganze Objekt.",
 };

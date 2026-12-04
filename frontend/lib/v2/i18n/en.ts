@@ -16707,6 +16707,10 @@ export const en = {
   "Apply auto-clean?": "Apply auto-clean?",
   "Meridian accepts every proposed value for {n} rules. The values go into your draft fix batch for approval.": "Meridian accepts every proposed value for {n} rules. The values go into your draft fix batch for approval.",
   "Changes the auto-clean makes": "Changes the auto-clean makes",
+  "No country": "No country",
+  "{n} records, {m} failing": "{n} records, {m} failing",
+  "Clean records by country": "Clean records by country",
+  "This run has no country on its records. The ruler shows the whole object.": "This run has no country on its records. The ruler shows the whole object.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

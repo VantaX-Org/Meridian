@@ -19,7 +19,11 @@ describe("ObjectFlowboard", () => {
     expect(await screen.findByText("Fields holding this object back", { selector: "h2, h3" })).toBeTruthy();
     for (const s of ["Pull", "Export to Excel", "Fix", "Import", "Re-score", "Load"]) expect(screen.getAllByText(s).length).toBeGreaterThan(0);
     expect(screen.getByText("DQS by country")).toBeTruthy();
-    expect(screen.getByTestId("country-gap")).toBeTruthy();
+    // Fixture runs carry by_country as the API sends it: a list, one bar per country with the gate tone.
+    const gates = await screen.findAllByTestId("country-gate");
+    expect(gates.map((g) => g.textContent?.slice(0, 3))).toEqual(["ZAF", "NAM", "BWA", "MOZ"]);
+    expect(gates.every((g) => ["go", "watch", "stop"].includes(g.dataset.tone ?? ""))).toBe(true);
+    expect(screen.queryByTestId("country-gap")).toBeNull();
     const fix = await screen.findByRole("link", { name: "Continue: Fix" });
     expect(fix.getAttribute("href")).toContain("/clean");
     expect(screen.getByRole("link", { name: "Full analysis" }).getAttribute("href")).toContain("/analysis");

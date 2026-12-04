@@ -16708,4 +16708,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Apply auto-clean?": "自動クレンジングを適用しますか？",
   "Meridian accepts every proposed value for {n} rules. The values go into your draft fix batch for approval.": "Meridian は {n} 件のルールの提案値をすべて受け入れます。値は承認のため、修正バッチの下書きに入ります。",
   "Changes the auto-clean makes": "自動クレンジングによる変更",
+  "No country": "国なし",
+  "{n} records, {m} failing": "{n} 件のレコード、うち {m} 件が不合格",
+  "Clean records by country": "国別のクリーンなレコード",
+  "This run has no country on its records. The ruler shows the whole object.": "この実行のレコードには国がありません。ルーラーはオブジェクト全体を示します。",
 };
