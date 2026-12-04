@@ -121,7 +121,7 @@ def sample_regex_violation(pattern: str) -> str | None:
                 out.append(_in(av))
             elif op in (sre_constants.MAX_REPEAT, sre_constants.MIN_REPEAT):
                 lo, hi, sub = av
-                out.append(gen(sub) * max(lo, 1 if hi and hi >= 1 else 0))
+                out.append(gen(sub) * max(lo, 0 if minimal else 1 if hi and hi >= 1 else 0))
             elif op is sre_constants.SUBPATTERN:
                 out.append(gen(av[-1]))
             elif op is sre_constants.BRANCH:
@@ -155,13 +155,19 @@ def sample_regex_violation(pattern: str) -> str | None:
                 return {"CATEGORY_DIGIT": "1", "CATEGORY_WORD": "A", "CATEGORY_SPACE": " "}.get(name, "A")
         return "A"
 
-    try:
-        s = gen(tree)
-    except Exception:
-        return None
-    if hit and not s.strip():
-        s = f"A{s}A"  # whitespace-only violation reads as blank; pad so it stays populated
-    return s if hit and not re.match(pattern, s) else None
+    # a second try with optional repeats left empty: ".*" as "A" glued to a \b-bounded word
+    # (e.g. (?!.*\b(OBSOLETE)\b)) would keep the word from matching the lookahead
+    for minimal in (False, True):
+        hit.clear()
+        try:
+            s = gen(tree)
+        except Exception:
+            return None
+        if hit and not s.strip():
+            s = f"A{s}A"  # whitespace-only violation reads as blank; pad so it stays populated
+        if hit and not re.match(pattern, s):
+            return s
+    return None
 
 
 def sample_regex_overflow(pattern: str) -> str | None:
@@ -408,6 +414,7 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
             if "gt" in aw:
                 vals.append(str(float(aw["gt"]) + 1))
             in_scope = {"date": TODAY, "num": "1", "timestamp": TODAY + "000000"}.get(_kind(dictionary, c), "X")
+            in_scope = "99991231" if aw.get("open_ended") else in_scope  # TODAY is a closed end date
             vals += [""] if aw.get("blank") else ["N0"] if "not_in" in aw else [in_scope]  # inside the scope
             vals += [f"{p}1" for p in (aw.get("startswith") or [])[:2]]
             if "older_than_days" in aw or "within_days" in aw:
@@ -597,7 +604,11 @@ def prove(rule: dict, dictionary) -> tuple[str, str]:
         i, f = rule["id_field"], rule["field"]
         rows = [{i: "H1", f: "H2"}, {i: "H3", f: "H1"}, {i: "H2", f: "H1"}]
         same = {k: "P1" for k in [rule.get("scope_field")] + list(rule.get("id_qualifiers") or []) + list(rule.get("parent_qualifiers") or []) if k}
+        # inside the rule's scope, or applies_when filters every proof row out
+        same = {**{c: cand[c][0] for c in cand if c in (rule.get("applies_when") or {})}, **same}
         rows = [{**r, **same} for r in rows]
+        # the node ids may be join keys too (KNVH.KUNNR to KNA1): keep them unsuffixed so the links hold
+        rule = {**rule, "_live_value": {"H1", "H2", "H3"} | {f"C{k}" for k in range(int(rule.get("max_depth") or 0) + 3)}}
         if rule.get("max_depth") is not None:
             # a loop plus a long chain: the loop pair fails, so does the head of the chain (expected: 8 in scope)
             n = int(rule["max_depth"]) + 2
