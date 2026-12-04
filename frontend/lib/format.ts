@@ -278,6 +278,7 @@ const CHECK_CLASS_LABELS: Record<string, string> = {
   hierarchy_check: "Hierarchy loop",
   count_per_parent_check: "Count per parent",
   all_children_check: "Parent matches all children",
+  extension_delta: "Extension delta",
   char_set_check: "Allowed characters",
   contact_check: "Email, phone or postcode verification",
 };

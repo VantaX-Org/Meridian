@@ -1015,3 +1015,32 @@ async def export_object(module: str, run: uuid.UUID = Query(..., alias="run"),
         ],
     )
     return xlsx_response(data, xlsx_filename(f"object-{module}", str(run)))
+
+
+@router.get("/{module}/extensions", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def get_object_extensions(module: str, run: uuid.UUID = Query(..., alias="run"),
+                                record: Optional[str] = Query(None, max_length=64),
+                                db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    """Extension deltas of one run: fields where a record's plants, valuation areas, company codes or sales
+    areas disagree, evaluated by the module's extension_delta rules on the run's extracted dataset."""
+    from starlette.concurrency import run_in_threadpool
+    from api.routes.rule_authoring import _dictionary
+    from api.services import extensions
+
+    if module not in extensions.MODULES:
+        raise HTTPException(404, f"{_label(module)} has no extensions to compare.")
+    await _rls(db, tenant)
+    await require_object(db, tenant.id, module)
+    row = (await db.execute(text("SELECT id, metadata FROM analysis_versions WHERE id = :v AND tenant_id = :t"),
+                            {"v": str(run), "t": str(tenant.id)})).fetchone()
+    path = (row[1] or {}).get("dataset_path") if row else None
+    if not path:
+        raise HTTPException(409, f"This run holds no extracted dataset for {_label(module)}.")
+    d = await _dictionary(db, row[1])
+
+    def load() -> dict:
+        from workers.dataset import load_dataset
+        frames = load_dataset(path, d, [module], tables=extensions.MODULES[module])[0]
+        return extensions.build(frames, module, record.strip() if record else None)
+
+    return {**(await run_in_threadpool(load)), "version_id": str(run)}
