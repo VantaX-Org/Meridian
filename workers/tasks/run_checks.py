@@ -738,7 +738,7 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                     "WHERE source IN ('mined', 'custom') AND enabled AND module = ANY(:m) ORDER BY name"),
                     {"m": list(modules)})]
         # misplaced values, placeholders, swaps, dead-in-text records (checks/value_placement.py)
-        from checks import config_rules, country_rules, value_placement
+        from checks import config_rules, country_rules, field_fitness, value_placement
         from checks.runner import _find_module_yaml
         # overlay modules (S/4HANA readiness) re-judge tables other modules own:
         # no generated rules, profiling, cleaning, mining or golden records of their own
@@ -757,6 +757,7 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             except FileNotFoundError:
                 continue
             vp_rules += value_placement.generate(m, static, dictionary)
+            vp_rules += field_fitness.generate(m, static, dictionary)  # MU- misuse / TR- target readiness
             vp_rules += country_rules.generate(m, static, fs_config, dictionary)  # T005 / BNKA
             vp_rules += config_rules.generate(m, fs_config, dictionary)  # T685A / T582A
             if cv_setting.get("mx"):
