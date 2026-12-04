@@ -45,12 +45,34 @@ const TOOL_LABEL: Record<Tool, () => string> = { cleaning: () => t("Cleaning que
 /** Old work-ledger links (?filter=) open the matching tool sheet. */
 const FILTER_TOOL: Record<string, string> = { proposed: "cleaning", approvals: "approvals", triage: "triage", exceptions: "exceptions" };
 
+const stateFrom = (qs: string, scope?: string): LedgerState => {
+  const s = readState(new URLSearchParams(qs));
+  const base = scope ? { ...s, module: scope } : s;
+  return base.chip === "tofix" && !base.seg ? { ...base, chip: null } : base;
+};
+const toolFrom = (qs: string): Tool | null => {
+  const p = new URLSearchParams(qs);
+  const o = p.get("open") ?? FILTER_TOOL[p.get("filter") ?? ""];
+  return TOOLS.includes(o as Tool) ? (o as Tool) : null;
+};
+
 export function FixScreen({ scope }: { scope?: string }) {
   useInterfaceLang();
   const crumbs = useCrumbs();
   const params = useSearchParams();
-  const [state, setState] = useState<LedgerState>(() => { const s = readState(new URLSearchParams(params.toString())); const base = scope ? { ...s, module: scope } : s; return base.chip === "tofix" && !base.seg ? { ...base, chip: null } : base; });
-  const [tool, setTool] = useState<Tool | null>(() => { const o = params.get("open") ?? FILTER_TOOL[params.get("filter") ?? ""]; return TOOLS.includes(o as Tool) ? (o as Tool) : null; });
+  const qs = params.toString();
+  const [state, setState] = useState<LedgerState>(() => stateFrom(qs, scope));
+  const [tool, setTool] = useState<Tool | null>(() => toolFrom(qs));
+  // Another object picked resets the screen to what the address asks for; a newly asked tool opens. The shell
+  // trimming `open` from the address never closes a sheet the user has open.
+  const objKey = `${scope ?? ""}|${params.get("module") ?? ""}`;
+  const askedTool = toolFrom(qs);
+  const [seen, setSeen] = useState({ objKey, askedTool });
+  if (seen.objKey !== objKey || seen.askedTool !== askedTool) {
+    setSeen({ objKey, askedTool });
+    if (seen.objKey !== objKey) setState(stateFrom(qs, scope));
+    if (askedTool && askedTool !== seen.askedTool) setTool(askedTool);
+  }
   const [board, setBoard] = useState(false);
   const [load, setLoad] = useState(false);
   const [sim, setSim] = useState(false);

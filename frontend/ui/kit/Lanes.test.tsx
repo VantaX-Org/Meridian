@@ -35,4 +35,12 @@ describe("Lanes", () => {
     render(<Lanes label="Load plan" lanes={[{ ...lanes[1] }]} emptyLane="-" />);
     expect(screen.queryByRole("img")).toBeNull();
   });
+  it("turns the title into a toggle when the card picks on the page", () => {
+    let picked = 0;
+    render(<Lanes label="Rules" lanes={[{ id: "a", label: "High", tone: "watch", cards: [{ id: "r", title: "MM001, Weight blank", selected: true, onSelect: () => { picked++; } }] }]} emptyLane="-" />);
+    const b = screen.getByRole("button", { name: "MM001, Weight blank" });
+    expect(b.getAttribute("aria-pressed")).toBe("true");
+    b.click();
+    expect(picked).toBe(1);
+  });
 });

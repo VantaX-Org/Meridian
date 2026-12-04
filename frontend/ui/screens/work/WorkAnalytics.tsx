@@ -3,12 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { formatPct } from "@/lib/format";
 import { getOperational } from "@/lib/api/v2/analytics";
-import { useFixture } from "@/lib/api/v2/fixture";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { getBurndown, getProposalQuality, getRecurrence, getRootCauses, getRuleFeedback, getRunChange, getThroughput, getTimeToFix } from "@/lib/api/v2/work-analytics";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { fixed, whole } from "@/lib/v2/format";
-import { BarList, Card, DataTable, EmptyState, FieldChip, PageHeader, Skeleton, StatTile, TrendArea, useAletheiaScope } from "@/ui/kit";
+import { BarList, Card, DataTable, EmptyState, FieldChip, Lanes, PageHeader, Skeleton, StatTile, TrendArea, useAletheiaScope } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
+import { workAnalyticsLanes } from "./workAnalyticsLanes";
 import { day } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
 
@@ -85,6 +86,11 @@ export function WorkAnalytics() {
           ) : null}
         </Wait>
       </Card>
+      {change.data?.objects.length ? (
+        <Card title={t("Objects since the last run")} sub={t("Objects by what changed")}>
+          <Lanes label={t("Objects since the last run")} lanes={workAnalyticsLanes(change.data.objects, (p) => withFixture(p, fx))} emptyLane={t("Nothing here")} />
+        </Card>
+      ) : null}
       <div className="mx-split">
         <div className="mx-col">
           <Card title={t("Since the last run")} sub={t("New, fixed and still failing, by object")}>
