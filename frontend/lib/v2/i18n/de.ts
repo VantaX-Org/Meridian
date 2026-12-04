@@ -14912,6 +14912,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "{run} moved the score most: {change} points.": "{run} hat den Wert am stärksten bewegt: {change} Punkte.",
   "The export did not work. Try again.": "Der Export hat nicht geklappt. Versuchen Sie es erneut.",
   "Runs of one object": "Läufe eines Objekts",
+  "Score by country": "Score nach Land",
   "Export run {n}": "Lauf {n} exportieren",
   "Start a run to see this object on the ruler.": "Starten Sie einen Lauf, um dieses Objekt auf der Skala zu sehen.",
   "On the ruler, 55 to 80": "Auf der Skala, 55 bis 80",

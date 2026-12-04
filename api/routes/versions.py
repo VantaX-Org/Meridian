@@ -12,6 +12,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
+from api.routes.objects import _version_summary
 from api.services import jobs
 from api.services.extract_target import ExtractTargetOut, TemplateFillOut
 from api.services.paging import order_by, page_meta
@@ -855,7 +856,11 @@ async def get_version(
     if not version:
         raise HTTPException(status_code=404, detail="Version not found")
 
-    return _version_to_response(version)
+    out = _version_to_response(version)
+    if version.dqs_summary:
+        # each module gains band, dimension_bands and banded by_country rows (tenant quality_thresholds)
+        out.dqs_summary, _ = await _version_summary(db, tenant, str(vid))
+    return out
 
 
 @router.patch("/versions/{version_id}", response_model=VersionResponse, dependencies=[Depends(require_permission("analyse", scope=scope_from_path))])

@@ -33,7 +33,7 @@ from api.routes import sync_trigger
 from api.routes.sync_trigger import module_label
 from api.services.rbac import Scope, export_scopes, require_permission, scope_from_path, scopes_cover
 from api.services.scoring import (DEFAULT_THRESHOLDS, critical_over_tolerance, effective_weights,
-                                  scoring_config, tier)
+                                  resolve_thresholds, scoring_config, tier, with_bands)
 from api.services.version_status import FINISHED
 from api.services.cost_model_meta import CostModelOut, meta_of as cost_model_meta
 from api.services.not_found import require_object
@@ -72,6 +72,8 @@ class ObjectSummaryOut(BaseModel):
     dimension_scores: dict[str, float] = {}
     # where the object stands in the clean cycle (api/services/cycle_state.py); None when the run has no lineage
     cycle: Optional[dict] = None
+    band: Optional[str] = None                # target | warning | critical: composite_score vs the overall thresholds
+    dimension_bands: dict[str, str] = {}      # dimension -> target | warning | critical, for measured dimensions
 
 
 class ObjectsListOut(BaseModel):
@@ -102,7 +104,9 @@ async def _resolve_run(db: AsyncSession, tenant: Tenant, run: str) -> Optional[s
 
 
 async def _version_summary(db: AsyncSession, tenant: Tenant, run_id: str) -> tuple[dict, dict]:
-    """(dqs_summary of the run, tenant scoring thresholds); 404 when the run is not this tenant's."""
+    """(dqs_summary of the run, tenant scoring thresholds); 404 when the run is not this tenant's.
+    Each module's summary carries ``band``, ``dimension_bands`` and banded ``by_country`` rows against the
+    tenant's quality_thresholds (module row, else '*', else the composite thresholds)."""
     version = (await db.execute(text(
         "SELECT dqs_summary FROM analysis_versions WHERE id = :v AND tenant_id = :t"
     ), {"v": run_id, "t": str(tenant.id)})).fetchone()
@@ -110,7 +114,13 @@ async def _version_summary(db: AsyncSession, tenant: Tenant, run_id: str) -> tup
         raise HTTPException(404, "Run not found")
     raw_scoring = (await db.execute(text("SELECT dqs_weights FROM tenants WHERE id = :t"),
                                     {"t": str(tenant.id)})).scalar() or {}
-    return version[0] or {}, scoring_config(raw_scoring)["thresholds"]
+    thresholds = scoring_config(raw_scoring)["thresholds"]
+    rows = [dict(r) for r in (await db.execute(text(
+        "SELECT module, dimension, target, warning, critical FROM quality_thresholds WHERE tenant_id = :t"
+    ), {"t": str(tenant.id)})).mappings().all()]
+    summary = {m: with_bands(s, resolve_thresholds(rows, m, thresholds)) if isinstance(s, dict) else s
+               for m, s in (version[0] or {}).items()}
+    return summary, thresholds
 
 
 def _worst_dimension(mod_summary: dict) -> Optional[str]:
@@ -250,6 +260,9 @@ async def list_objects(run: str = Query(..., alias="run"),
             "owner": owners.get(module),
             "dimension_scores": _measured_dimensions(mod_summary),
             "cycle": cycles.get(module),
+            "band": mod_summary.get("band"),
+            "dimension_bands": {d: b for d, b in (mod_summary.get("dimension_bands") or {}).items()
+                                if d in _measured_dimensions(mod_summary)},
         })
     if sort != "module":
         objects = sort_by_measured(objects, descending=sort == "-measured")
@@ -642,6 +655,11 @@ class ObjectDetailOut(BaseModel):
     breaches: list[str] = []                 # check_ids of the critical rules over tolerance (codes for cap_reason)
     dimension_scores: dict[str, float]
     rules: list[ObjectRuleOut]
+    band: Optional[str] = None                # target | warning | critical: composite_score vs the overall thresholds
+    dimension_bands: dict[str, str] = {}      # dimension -> band, for measured dimensions
+    # clean-record share of the driving object per country (worker-computed; None on runs before it or when
+    # the object has no country source); rows: country, records, failing_records, score, band
+    by_country: Optional[list[dict]] = None
 
 
 @router.get("/{module}", response_model=ObjectDetailOut, dependencies=[Depends(require_permission("view", scope=scope_from_path))])
@@ -676,6 +694,10 @@ async def get_object(module: str, run: uuid.UUID = Query(..., alias="run"),
         "measured_score": measured_of(mod_summary),
         "dimension_scores": {d: v for d, v in (mod_summary.get("dimension_scores") or {}).items()
                              if (mod_summary.get("dimension_coverage") or {}).get(d) != 0},  # coverage 0: not measured
+        "band": mod_summary.get("band"),
+        "dimension_bands": {d: b for d, b in (mod_summary.get("dimension_bands") or {}).items()
+                            if (mod_summary.get("dimension_coverage") or {}).get(d) != 0},
+        "by_country": mod_summary.get("by_country"),
         "rules": [
             {"check_id": r[0], "severity": r[1], "dimension": r[2], "affected_count": r[3],
              "total_count": r[4], "pass_rate": float(r[5]) if r[5] is not None else None}

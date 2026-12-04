@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { exportRuns } from "@/lib/api/v2/run-ops";
 import { useRunsInfinite } from "@/lib/api/next/runs";
-import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { currentTag, t, useInterfaceLang } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
 import { useLandscape, useReceipt } from "@/lib/v2/queries";
 import { useTimeline } from "@/lib/v2/runs-queries";
@@ -23,6 +23,29 @@ import { formatDate } from "@/lib/format";
 
 const LO = 50, HI = 100;
 const pos = (n: number) => `${Math.min(100, Math.max(0, ((n - LO) / (HI - LO)) * 100))}%`;
+
+// ponytail: ISO 3 to 2 for the SuccessFactors countries only; Intl names 2-letter codes, others show the code alone.
+const ISO2: Record<string, string> = { ZAF: "ZA", NAM: "NA", BWA: "BW", MOZ: "MZ", ZMB: "ZM", ZWE: "ZW", COD: "CD", GHA: "GH" };
+function countryName(code: string): string {
+  try { return new Intl.DisplayNames([currentTag()], { type: "region" }).of(ISO2[code] ?? code) ?? code; } catch { return code; }
+}
+
+/** A run's score per country, when the API sends by_country; nothing otherwise. */
+export function ByCountry({ data }: { data?: Record<string, { composite_score: number | null; records?: number }> | null }) {
+  const rows = Object.entries(data ?? {});
+  if (!rows.length) return null;
+  return (
+    <div className="rn-country" data-testid="runs-by-country">
+      <h3>{t("Score by country")}</h3>
+      <ul>
+        {rows.map(([c, v]) => {
+          const name = countryName(c);
+          return <li key={c}><span>{name === c ? c : `${c} ${name}`}</span><span className="mx-num">{v.composite_score === null ? "—" : score(v.composite_score)}</span></li>;
+        })}
+      </ul>
+    </div>
+  );
+}
 
 /** One run's place on the 50 to 100 stretch of the ruler: the 70 gate, the measured tick and the shown dot. */
 export function MiniRuler({ shown, measured, name }: { shown: number; measured: number; name: string }) {
@@ -130,6 +153,7 @@ export function RunsBoard() {
           {cover !== null && <StatTile label={t("Coverage")} value={`${score(cover <= 1 ? cover * 100 : cover)}%`} note={t("Share of the object the run covered")} />}
         </dl>
       )}
+      {head && <ByCountry data={head.dqs_summary?.[mod ?? ""]?.by_country} />}
     </section>
   );
 }
