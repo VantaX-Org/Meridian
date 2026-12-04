@@ -10,6 +10,7 @@ import logging
 from typing import Any
 
 import pandas as pd
+from pandas.api import types as ptypes
 
 logger = logging.getLogger("meridian.ai_sync_quality")
 
@@ -116,6 +117,28 @@ def compute_sync_quality(
             "severity": "info",
         })
 
+    # 5. Retyped columns: the value type a column arrives in changed (an OData property moved from
+    # Edm.String to Edm.Decimal, a date that now arrives as text). Checks and load templates read by
+    # type, so this is a breaking schema change. Baselines from before kinds were stored are skipped.
+    for col, was in sorted((baseline.get("kinds") or {}).items()):
+        now = current_stats["kinds"].get(col)
+        if now and was != "empty" and now != "empty" and now != was:
+            penalties.append(0.1)
+            anomaly_flags.append({
+                "type": "retyped_column",
+                "detail": f"Column '{col}' changed type from {was} to {now}",
+                "column": col, "previous_kind": was, "kind": now,
+                "severity": "high",
+            })
+
+    # 6. Numeric distribution drift: PSI of this batch over the baseline's deciles. Informational, as
+    # for categorical drift: a shifted salary or quantity mix is a signal to look, not a failure.
+    for col, base in sorted((baseline.get("quantiles") or {}).items()):
+        shift = _numeric_shift(df[col], base) if col in df.columns else None
+        if shift:
+            anomaly_flags.append({"type": "numeric_distribution_shift", "column": col, **shift,
+                                  "detail": f"Column '{col}' value distribution shifted (PSI {shift['psi']})"})
+
     # Compute final score
     total_penalty = min(sum(penalties), 1.0)
     quality_score = round(1.0 - total_penalty, 3)
@@ -131,20 +154,69 @@ def build_baseline(df: pd.DataFrame) -> dict[str, Any]:
     stats = _compute_batch_stats(df)
     stats["row_count"] = len(df)
     stats["columns"] = list(df.columns)
+    # Decile cuts per numeric column, with the baseline's own count per bin (exact even when cuts tie).
+    stats["quantiles"] = {}
+    for col, kind in stats["kinds"].items():
+        vals = df[col].dropna()
+        if kind == "number" and len(vals) >= MIN_NUMERIC_ROWS:
+            cuts = sorted(set(float(q) for q in vals.astype(float).quantile([i / 10 for i in range(1, 10)])))
+            if len(cuts) >= 2:  # a near-constant column has no distribution to drift
+                stats["quantiles"][col] = {"cuts": cuts, "counts": _bin_counts(vals, cuts)}
     return stats
 
 
+MIN_NUMERIC_ROWS = 50
+
+
+def _bin_counts(vals: pd.Series, cuts: list[float]) -> list[int]:
+    binned = pd.cut(vals.astype(float), [float("-inf"), *cuts, float("inf")], labels=False)
+    counts = binned.value_counts()
+    return [int(counts.get(i, 0)) for i in range(len(cuts) + 1)]
+
+
+def _kind(s: pd.Series) -> str:
+    """Coarse value type of a column: number, datetime, bool, text, or empty when no value is filled."""
+    if s.isna().all():
+        return "empty"
+    if ptypes.is_bool_dtype(s):
+        return "bool"
+    if ptypes.is_numeric_dtype(s):
+        return "number"
+    if ptypes.is_datetime64_any_dtype(s):
+        return "datetime"
+    return "text"
+
+
+def _numeric_shift(s: pd.Series, base: dict[str, list]) -> dict[str, Any] | None:
+    """PSI of a numeric column binned on the baseline's decile cuts against the baseline's count per bin.
+    Returns PSI, severity, cuts and both bin counts as evidence; None when stable or too few values."""
+    from api.services.anomaly_shifts import PSI_HIGH, PSI_SHIFT, psi
+
+    vals = pd.to_numeric(s, errors="coerce").dropna()
+    if len(vals) < MIN_NUMERIC_ROWS:
+        return None
+    now = _bin_counts(vals, base["cuts"])
+    score = psi({str(i): n for i, n in enumerate(now)}, {str(i): n for i, n in enumerate(base["counts"])})
+    if score < PSI_SHIFT:
+        return None
+    return {"psi": round(score, 4), "severity": "high" if score >= PSI_HIGH else "medium",
+            "baseline_cuts": base["cuts"], "baseline_bin_counts": base["counts"], "bin_counts": now}
+
+
 def _compute_batch_stats(df: pd.DataFrame) -> dict[str, Any]:
-    """Compute null rates and cardinality for all columns."""
+    """Compute null rates, cardinality and value kind for all columns."""
     row_count = len(df)
     null_rates: dict[str, float] = {}
     cardinality: dict[str, int] = {}
+    kinds: dict[str, str] = {}
 
     for col in df.columns:
         null_rates[col] = float(df[col].isna().sum() / row_count) if row_count > 0 else 0.0
         cardinality[col] = int(df[col].nunique())
+        kinds[col] = _kind(df[col])
 
     return {
         "null_rates": null_rates,
         "cardinality": cardinality,
+        "kinds": kinds,
     }

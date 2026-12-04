@@ -221,6 +221,17 @@ class CrossCluster(BaseModel):
     best: float
     merged: bool
     pair_ids: list[str]
+    # Evidence for a transitive group: its weakest scored link, and how many member pairs were never
+    # compared directly (joined only through another member). A chained group deserves a closer look.
+    weakest: float = 0.0
+    unscored_links: int = 0
+
+
+class ClusterResponse(BaseModel):
+    domain: str
+    pairs: int
+    clusters: list[CrossCluster]
+    clusters_total: int
 
 
 class SystemPairCount(BaseModel):
@@ -601,9 +612,11 @@ def cross_system_clusters(pairs: list[dict], heads: dict[str, str]) -> tuple[lis
     by: dict[tuple, dict] = {}
     for p in pairs:
         root = find((p["sources"][0].get("system_id"), p["sources"][0]["key"]))
-        g = groups.setdefault(root, {"pairs": 0, "best": 0.0, "pair_ids": []})
+        g = groups.setdefault(root, {"pairs": 0, "best": 0.0, "weakest": 1.0, "pair_ids": [], "_links": set()})
         g["pairs"] += 1
         g["best"] = max(g["best"], p["total"])
+        g["weakest"] = min(g["weakest"], p["total"])
+        g["_links"].add(frozenset((src.get("system_id"), src["key"]) for src in p["sources"]))
         g["pair_ids"].append(p["id"])
         a, b = sorted((src.get("system_name") or src.get("system_id") or "") for src in p["sources"])
         c = by.setdefault((a, b), {"a": a, "b": b, "pairs": 0, "open": 0, "merged": 0})
@@ -619,7 +632,9 @@ def cross_system_clusters(pairs: list[dict], heads: dict[str, str]) -> tuple[lis
     for root, g in groups.items():
         ms = sorted(members[root], key=lambda m: (m["system_name"] or "", m["key"]))
         golden = {m["golden_record_id"] for m in ms}
-        clusters.append({"id": f"{ms[0]['system_id']}:{ms[0]['key']}", "members": ms, **g,
+        g["unscored_links"] = len(ms) * (len(ms) - 1) // 2 - len(g.pop("_links"))
+        cid = f"{ms[0]['system_id']}:{ms[0]['key']}" if ms[0]["system_id"] else ms[0]["key"]
+        clusters.append({"id": cid, "members": ms, **g,
                          "merged": len(golden) == 1 and None not in golden})
     clusters.sort(key=lambda c: (-len(c["members"]), -c["best"], c["id"]))
     return clusters, sorted(by.values(), key=lambda c: -c["pairs"])
@@ -654,6 +669,32 @@ async def list_cross_system_clusters(domain: str = Query(..., min_length=1, max_
     clusters, by = cross_system_clusters(pairs, heads)
     return CrossSystemResponse(domain=domain, pairs=len(pairs), by_systems=[SystemPairCount(**c) for c in by],
                                clusters=[CrossCluster(**c) for c in clusters[:limit]], clusters_total=len(clusters))
+
+
+@router.get("/match-scores/clusters", response_model=ClusterResponse)
+async def list_match_clusters(domain: str = Query(..., min_length=1, max_length=100),
+                              limit: int = Query(50, ge=1, le=500),
+                              _: str = Depends(require_permission("view")),
+                              db: AsyncSession = Depends(get_db),
+                              tenant: Tenant = Depends(get_tenant)) -> ClusterResponse:
+    """Open duplicate pairs of one object grouped into transitive clusters, so three records of one person
+    or customer are one decision, not three pair decisions. Review and auto-merge bands only; rejected,
+    do-not-match and already-merged pairs are left out. Each cluster carries its pair ids (the evidence), its
+    best and weakest link score and the member pairs that were never scored directly."""
+    tid = await _rls(db, tenant)
+    rows = (await db.execute(text(
+        f"SELECT * FROM ({_REVIEW_PAIRS.format(where='')}) q WHERE band <> 'low' ORDER BY total DESC, id LIMIT :n"),
+        {**_review_params(tid, domain, None, None, False), "n": _CROSS_LIMIT})).all()
+    pairs = [{"id": str(r.id), "total": float(r.total), "open": True, "same_cluster": False,
+              "sources": [{"key": r.a}, {"key": r.b}]} for r in rows]
+    keys = sorted({r.a for r in rows} | {r.b for r in rows})
+    heads = {k: str(h) for k, h in (await db.execute(text(
+        "SELECT sap_object_key, COALESCE(merged_into, id) FROM master_records "
+        "WHERE tenant_id = :tid AND domain = :d AND sap_object_key = ANY(:keys)"),
+        {"tid": tid, "d": domain, "keys": keys})).all()} if keys else {}
+    clusters, _ = cross_system_clusters(pairs, heads)
+    return ClusterResponse(domain=domain, pairs=len(pairs), clusters=[CrossCluster(**c) for c in clusters[:limit]],
+                           clusters_total=len(clusters))
 
 
 async def _pair_row(db: AsyncSession, tid: str, score_id: uuid.UUID) -> Any:

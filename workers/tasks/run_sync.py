@@ -127,8 +127,9 @@ def run_sync(self, profile_id: str, tenant_id: str, trigger: str = "scheduled", 
 
     with Session(engine) as session:
         session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
-        # Establish the baseline on the first run
-        if ai_baseline is None:
+        # Establish the baseline on the first run; a baseline from before column kinds and numeric
+        # quantiles were stored is refreshed once so retype and distribution drift work from the next run.
+        if ai_baseline is None or "kinds" not in ai_baseline:
             session.execute(
                 text("UPDATE sync_profiles SET ai_anomaly_baseline = CAST(:baseline AS jsonb) WHERE id = :pid"),
                 {"baseline": json.dumps(build_baseline(anchor)), "pid": profile_id},
