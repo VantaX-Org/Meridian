@@ -4,6 +4,11 @@ An administrator (admin or platform_admin, through users.role or an unscoped gra
 sees only the objects assigned to them: a steward assignment (as steward or deputy, any slice) or a module-scoped
 role grant (the analyst object assignment, made on the admin Users screen). A user with neither sees no object.
 
+A manager (manager, programme_lead) or auditor additionally READS every object except SuccessFactors (category
+"successfactors" in the rule catalogue: HR data stays with the users assigned to it; owner decision 2026-12-04).
+That read is view only: write actions (anything outside rbac's read actions) need an assigned object, see
+write_denied, which rbac.require_permission and require_scope call.
+
 ObjectScopeMiddleware is the one choke point. On every /api/ request of a scoped user it
   * answers 403 when the path, the query or a JSON body names an object outside the user's set
     (a module id, a "module:..." record key, or a rule check id, which belongs to exactly one object);
@@ -30,12 +35,14 @@ _ITEM_KEYS = ("module", "object_type", "domain", "object", "module_id", "module_
 # Query parameters that name an object.
 _QUERY_KEYS = _ITEM_KEYS + ("modules",)
 _ADMIN_ROLES = ("admin", "platform_admin")
+# Read every object but SuccessFactors without an assignment (rbac role keys; programme_lead is the manager persona).
+_READER_ROLES = ("manager", "programme_lead", "auditor")
 _TTL_S = 10.0
 _MAX_BODY = 1 << 20
 
 # ponytail: a per-process TTL cache keyed by (tenant, user); an assignment change applies within _TTL_S seconds
 # (no invalidation hook). Move to a shared cache with explicit invalidation if seconds matter.
-_cache: dict[tuple[str, str], tuple[float, Optional[frozenset[str]]]] = {}
+_cache: dict[tuple[str, str], tuple[float, Optional[tuple[frozenset[str], frozenset[str]]]]] = {}
 
 
 @lru_cache(maxsize=1)
@@ -43,6 +50,14 @@ def known_modules() -> frozenset[str]:
     from api.services.tenant_seed import rule_catalogue
 
     return frozenset(r["module"] for r in rule_catalogue())
+
+
+@lru_cache(maxsize=1)
+def sf_modules() -> frozenset[str]:
+    """The SuccessFactors objects: never readable through the manager/auditor role, only by assignment."""
+    from api.services.tenant_seed import rule_catalogue
+
+    return frozenset(r["module"] for r in rule_catalogue() if r["category"] == "successfactors")
 
 
 @lru_cache(maxsize=1)
@@ -66,10 +81,17 @@ def module_of(value: object) -> Optional[str]:
 
 
 async def allowed_modules(tenant_id: str, user_id: str) -> Optional[frozenset[str]]:
-    """None for an administrator (every object), else the set of objects assigned to the user (maybe empty).
+    """None for an administrator (every object), else the set of objects the user may read (maybe empty).
 
     None too for a user row that does not exist: LocalAuthMiddleware already refuses a session of an unknown
     user, so this only happens in route tests that stub authentication."""
+    acc = await access_sets(tenant_id, user_id)
+    return None if acc is None else acc[0]
+
+
+async def access_sets(tenant_id: str, user_id: str) -> Optional[tuple[frozenset[str], frozenset[str]]]:
+    """None for an administrator, else (read, write): write is the assigned objects; read adds every object but
+    SuccessFactors for a manager or auditor (users.role or an unscoped grant)."""
     key = (tenant_id, user_id)
     hit = _cache.get(key)
     now = time.monotonic()
@@ -77,25 +99,42 @@ async def allowed_modules(tenant_id: str, user_id: str) -> Optional[frozenset[st
         return hit[1]
     from api.deps import async_session_factory
 
-    p = {"t": tenant_id, "u": user_id, "admin": list(_ADMIN_ROLES)}
+    p = {"t": tenant_id, "u": user_id, "admin": list(_ADMIN_ROLES), "reader": list(_READER_ROLES)}
+    has_role = ("(u.role = ANY(:{k}) OR EXISTS (SELECT 1 FROM user_role_scopes g WHERE g.tenant_id = u.tenant_id "
+                "AND g.user_id = u.id AND g.system_id IS NULL AND g.module IS NULL AND g.role_key = ANY(:{k}) "
+                "AND (g.expires_at IS NULL OR g.expires_at > now())))")
+    out: Optional[tuple[frozenset[str], frozenset[str]]]
     async with async_session_factory() as db, db.begin():
         await db.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tenant_id})
         row = (await db.execute(text(
-            "SELECT u.role = ANY(:admin) OR EXISTS (SELECT 1 FROM user_role_scopes g WHERE g.tenant_id = u.tenant_id "
-            "AND g.user_id = u.id AND g.system_id IS NULL AND g.module IS NULL AND g.role_key = ANY(:admin) "
-            "AND (g.expires_at IS NULL OR g.expires_at > now())) FROM users u WHERE u.id = :u AND u.tenant_id = :t"),
-            p)).fetchone()
+            f"SELECT {has_role.format(k='admin')}, {has_role.format(k='reader')} "
+            "FROM users u WHERE u.id = :u AND u.tenant_id = :t"), p)).fetchone()
         if row is None or row[0]:
-            out: Optional[frozenset[str]] = None
+            out = None
         else:
             mods = (await db.execute(text(
                 "SELECT module FROM steward_assignments WHERE tenant_id = :t "
                 "AND (steward_user_id = :u OR deputy_user_id = :u) "
                 "UNION SELECT module FROM user_role_scopes WHERE tenant_id = :t AND user_id = :u "
                 "AND module IS NOT NULL AND (expires_at IS NULL OR expires_at > now())"), p)).fetchall()
-            out = frozenset(m[0] for m in mods if m[0])
+            write = frozenset(m[0] for m in mods if m[0])
+            out = ((known_modules() - sf_modules()) | write if row[1] else write, write)
     _cache[key] = (now + _TTL_S, out)
     return out
+
+
+def write_denied(request: Request, action: str, module: Optional[str] = None) -> bool:
+    """True when a write `action` touches an object the caller only reads (a manager or auditor's unassigned
+    object), or when a caller who reads without any assignment tries any write at all."""
+    from api.services.rbac import READ_ACTIONS
+
+    write = getattr(request.state, "object_write_scope", None)
+    if write is None or action in READ_ACTIONS:
+        return False
+    if not write and getattr(request.state, "object_scope", None):
+        return True
+    named = list(getattr(request.state, "object_named", ())) + ([module] if module else [])
+    return any(m not in write for m in named)
 
 
 def objects_for_request(request: Request) -> Optional[frozenset[str]]:
@@ -119,6 +158,16 @@ def require_object(request: Request, module: Optional[str]) -> None:
         raise HTTPException(status_code=403, detail={
             "detail": "This object is not assigned to you. Ask an administrator for access.",
             "error": "object_not_assigned", "request_access": True})
+
+
+def require_writable(request: Request, action: str, module: Optional[str] = None) -> None:
+    """403 object_not_assigned when write_denied: read-only access never carries a write or fix action."""
+    from fastapi import HTTPException
+
+    if write_denied(request, action, module):
+        raise HTTPException(status_code=403, detail={
+            "detail": "You can view this object but not change it. Ask an administrator to assign it to you.",
+            "error": "object_not_assigned", "action": action, "request_access": True})
 
 
 # ── the JSON filter ───────────────────────────────────────────────────────────
@@ -206,9 +255,10 @@ class ObjectScopeMiddleware:
             uuid.UUID(str(uid))
         except ValueError:
             return await self.app(scope, receive, send)
-        allowed = await allowed_modules(str(tid), str(uid))
-        if allowed is None:
+        acc = await access_sets(str(tid), str(uid))
+        if acc is None:
             return await self.app(scope, receive, send)
+        allowed, st.object_write_scope = acc
         st.object_scope = allowed
         lic = getattr(st, "licensed_modules", None)
         st.licensed_modules = sorted(allowed if lic is None or "*" in lic else set(lic) & allowed)
@@ -239,6 +289,7 @@ class ObjectScopeMiddleware:
                 return {"type": "http.request", "body": raw, "more_body": False}
         if any(m not in allowed for m in named):
             return await forbidden()(scope, receive, send)
+        st.object_named = tuple(named)
         names_own = bool(named)
 
         start: dict = {}

@@ -25,6 +25,7 @@ CUST = "sd_customer_master"
 CUST_CHECK = next(r["rid"] for r in __import__("api.services.tenant_seed", fromlist=["x"]).rule_catalogue()
                   if r["module"] == CUST)
 H = {"Authorization": "Bearer test-token"}
+SF = "employee_central"
 
 
 @pytest.fixture(scope="module")
@@ -56,6 +57,13 @@ def world(owner):
                        "VALUES (:t, 'material_master', 'plant', '3000', :u, 'manual')"), {"t": tid, "u": s["bob"]})
         c.execute(text("INSERT INTO user_role_scopes (tenant_id, user_id, module, role_key) VALUES (:t, :u, :m, 'analyst')"),
                   {"t": tid, "u": s["dan"], "m": CUST})
+        # managers and auditors: Max (manager) and Aud (auditor) unassigned, Pia (programme_lead) assigned to SF
+        for key, role in (("max", "manager"), ("aud", "auditor"), ("pia", "programme_lead")):
+            s[key] = str(uuid.uuid4())
+            c.execute(text("INSERT INTO users (id, tenant_id, email, name, role) VALUES (:u, :t, :e, :n, :r)"),
+                      {"u": s[key], "t": tid, "e": f"{key}-{tid[:8]}@example.com", "n": key.title(), "r": role})
+        c.execute(text("INSERT INTO steward_assignments (tenant_id, module, slice_kind, slice_value, steward_user_id, source) "
+                       "VALUES (:t, :m, 'none', '', :u, 'manual')"), {"t": tid, "m": SF, "u": s["pia"]})
     s["eve"] = eve
     return s
 
@@ -187,3 +195,69 @@ def test_filter_json_and_module_of():
                    "modules": ["material_master"]}
     with pytest.raises(object_access._Deny):
         object_access.filter_json({"module": CUST, "score": 1}, allowed)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("who,role", [("max", "manager"), ("aud", "auditor")])
+async def test_unassigned_manager_or_auditor_reads_all_but_successfactors(world, monkeypatch, who, role):
+    tid, run = world["tid"], world["run"]
+    c = await _client(monkeypatch, tid, world[who], role)
+    async with c:
+        read = await object_access.allowed_modules(tid, world[who])
+        assert {CUST, "material_master"} <= read and not (read & object_access.sf_modules())
+        for mod in (CUST, "material_master"):
+            r = await c.get("/api/v1/findings", params={"version_id": run, "module": mod}, headers=H)
+            assert r.status_code == 200, (mod, r.text[:200])
+        r = await c.get(f"/api/v1/findings/rules/{CUST_CHECK}/records", params={"version_id": run}, headers=H)
+        assert r.status_code == 200, r.text[:200]
+        r = await c.get("/api/v1/findings", params={"version_id": run, "limit": 200}, headers=H)
+        assert r.status_code == 200 and {CUST, "material_master"} <= _modules(r.json())
+        for path, params in (("/api/v1/findings", {"version_id": run, "module": SF}),
+                             (f"/api/v1/objects/{SF}", {}), (f"/api/v1/objects/{SF}/export", {})):
+            assert (await c.get(path, params=params, headers=H)).status_code in (403, 404), path
+        r = await c.post("/api/v1/assistant/ask", json={"question": "why?", "module": SF}, headers=H)
+        assert r.status_code == 403, r.text
+
+
+@pytest.mark.anyio
+async def test_unassigned_manager_cannot_write(world, monkeypatch):
+    tid = world["tid"]
+    c = await _client(monkeypatch, tid, world["max"], "manager")
+    async with c:
+        r = await c.post("/api/v1/migration/templates/material_master", headers=H,
+                         files={"file": ("t.xlsx", b"x", "application/octet-stream")})
+        assert r.status_code == 403 and r.json()["detail"]["error"] == "object_not_assigned", r.text[:200]
+
+
+@pytest.mark.anyio
+async def test_manager_assigned_to_sf_reads_and_writes_sf(world, monkeypatch):
+    tid, run = world["tid"], world["run"]
+    c = await _client(monkeypatch, tid, world["pia"], "programme_lead")
+    async with c:
+        acc = await object_access.access_sets(tid, world["pia"])
+        assert acc is not None and SF in acc[0] and acc[1] == {SF}
+        assert not (acc[0] & (object_access.sf_modules() - {SF}))
+        r = await c.get("/api/v1/findings", params={"version_id": run, "module": SF}, headers=H)
+        assert r.status_code == 200, r.text[:200]
+        r = await c.post(f"/api/v1/migration/templates/{SF}", headers=H,
+                         files={"file": ("t.xlsx", b"x", "application/octet-stream")})
+        assert r.status_code != 403, r.text[:200]  # past the write guard (the bad file is refused later)
+        r = await c.post("/api/v1/migration/templates/material_master", headers=H,
+                         files={"file": ("t.xlsx", b"x", "application/octet-stream")})
+        assert r.status_code == 403, r.text[:200]  # material is read only for her
+
+
+def test_write_denied_rules():
+    from types import SimpleNamespace
+
+    def req(read, write, named=()):
+        return SimpleNamespace(state=SimpleNamespace(object_scope=read, object_write_scope=write, object_named=named))
+    reader = frozenset({CUST, "material_master"})
+    assert object_access.write_denied(req(reader, frozenset()), "apply")
+    assert not object_access.write_denied(req(reader, frozenset()), "view")
+    assert not object_access.write_denied(req(reader, frozenset()), "export")
+    assert object_access.write_denied(req(reader | {SF}, frozenset({SF}), (CUST,)), "apply")
+    assert not object_access.write_denied(req(reader | {SF}, frozenset({SF}), (SF,)), "apply")
+    assert not object_access.write_denied(req(frozenset({CUST}), frozenset({CUST}), (CUST,)), "apply")  # steward
+    assert not object_access.write_denied(SimpleNamespace(state=SimpleNamespace()), "apply")  # admin
+    assert "employee_central" in object_access.sf_modules() and CUST not in object_access.sf_modules()

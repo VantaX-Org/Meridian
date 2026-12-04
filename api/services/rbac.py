@@ -43,6 +43,9 @@ from api.deps import Tenant, get_db, get_tenant
 #   viewer       read-only
 
 _READ = {"view", "mdm.read", "view_ai_confidence"}
+# Actions that change nothing: a manager or auditor may use them on an object they read but are not assigned to
+# (api/services/object_access.py write_denied).
+READ_ACTIONS: frozenset[str] = frozenset(_READ | {"export", "export_process", "view_audit"})
 
 PERMISSIONS: dict[str, set[str]] = {
     "admin": _READ | {
@@ -576,9 +579,12 @@ async def require_scope(request: Request, db: AsyncSession, tenant: Tenant, acti
         ok = has_permission(role, action)
     else:
         ok = await _grants_allow(await user_grants(db, tenant.id, uid, role), action, scope, tenant.id, db)
+    from api.services.object_access import write_denied
+
     objects = getattr(request.state, "object_scope", None)
-    if objects is not None and scope.module and scope.module not in objects:
-        ok = False  # an object not assigned to the caller (api/services/object_access.py)
+    if (objects is not None and scope.module and scope.module not in objects) or write_denied(
+            request, action, scope.module):
+        ok = False  # an object not assigned to the caller, or only readable (api/services/object_access.py)
     if not ok:
         raise HTTPException(status_code=403, detail={"detail": "forbidden", "resource": None, "action": action,
                                                      "request_access": True})
@@ -679,6 +685,9 @@ def require_permission(
         req_scope = scope(request) if scope else None
         if scope is scope_from_path and not dev and uid:  # the only resolver that reads a request
             req_scope = await _resolve_scope(request, db, tenant.id, req_scope)
+        from api.services.object_access import require_writable
+
+        require_writable(request, action, req_scope.module if req_scope else None)
 
         if req_scope is None:
             if has_permission(role, action):
