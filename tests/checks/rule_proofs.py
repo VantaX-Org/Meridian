@@ -596,14 +596,13 @@ def prove(rule: dict, dictionary) -> tuple[str, str]:
         # A and B report to each other, C reports to A (expected: 3 in scope, 2 failing)
         i, f = rule["id_field"], rule["field"]
         rows = [{i: "H1", f: "H2"}, {i: "H3", f: "H1"}, {i: "H2", f: "H1"}]
-        if rule.get("scope_field"):
-            rows = [{**r, rule["scope_field"]: "P1"} for r in rows]
+        same = {k: "P1" for k in [rule.get("scope_field")] + list(rule.get("id_qualifiers") or []) + list(rule.get("parent_qualifiers") or []) if k}
+        rows = [{**r, **same} for r in rows]
         if rule.get("max_depth") is not None:
             # a loop plus a long chain: the loop pair fails, so does the head of the chain (expected: 8 in scope)
             n = int(rule["max_depth"]) + 2
             chain = [{i: f"C{k}", f: f"C{k + 1}"} for k in range(n)]
-            if rule.get("scope_field"):
-                chain = [{**r, rule["scope_field"]: "P1"} for r in chain]
+            chain = [{**r, **same} for r in chain]
             return _verify(rule, dictionary, rows + chain, (3 + n, 2 + 2), live)
         return _verify(rule, dictionary, rows, (3, 2), live)
     if rule.get("check_class") == "group_sum_check":

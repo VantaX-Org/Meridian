@@ -53,7 +53,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNA1 | KUNNR | Customer Number | y | 38 / 37 | SDCM001, SDCM002, SDCM022, SDCM024, SDCM051, SDCM055 +32 more |  |
+| KNA1 | KUNNR | Customer Number | y | 39 / 38 | SDCM001, SDCM002, SDCM022, SDCM024, SDCM051, SDCM055 +33 more |  |
 | KNA1 | LAND1 | Country Key | y | 81 / 81 | SDCM005, SDCM050, SDCM1007, SDCM1008, SDCM1279, SDCM300 +75 more |  |
 | KNA1 | NAME1 | Name 1 | y | 15 / 15 | SDCM003, SDCM1279, SDCM1280, SDCM1281, SDCM1285, SDCM381 +9 more |  |
 | KNA1 | NAME2 | Name 2 | y | 4 / 4 | SDCM1186, SDCM1286, SDCM414, SDCM438 |  |
@@ -92,7 +92,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNA1 | LIFNR | Account Number of Vendor or Creditor | y | 3 / 3 | SDCM055, SDCM761, SDCM812 |  |
 | KNA1 | LIFSD | Central delivery block for the customer | y | 3 / 3 | SDCM210, SDCM741, SDCM763 |  |
 | KNA1 | LOCCO | City Coordinates | y | 1 / 1 | SDCM952 |  |
-| KNA1 | LOEVM | Central Deletion Flag for Master Record | y | 26 / 25 | SDCM051, SDCM1279, SDCM1280, SDCM1281, SDCM1285, SDCM1286 +20 more |  |
+| KNA1 | LOEVM | Central Deletion Flag for Master Record | y | 35 / 34 | SDCM051, SDCM1279, SDCM1280, SDCM1281, SDCM1285, SDCM1286 +29 more |  |
 | KNA1 | NAME3 | Name 3 | y | 2 / 2 | SDCM1287, SDCM872 |  |
 | KNA1 | NAME4 | Name 4 | y | 2 / 2 | SDCM1288, SDCM873 |  |
 | KNA1 | NIELS | Nielsen ID | y | 1 / 1 | SDCM1099 |  |
@@ -371,14 +371,14 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNVV | KUNNR | Customer Number | y | 29 / 28 | SDCM1262, SDCM1263, SDCM1264, SDCM1265, SDCM1266, SDCM1267 +23 more |  |
-| KNVV | VKORG | Sales Organization | y | 30 / 29 | SDCM026, SDCM1262, SDCM1263, SDCM1264, SDCM1265, SDCM1266 +24 more |  |
-| KNVV | VTWEG | Distribution Channel | y | 14 / 13 | SDCM027, SDCM205, SDCM233, SDCM245, SDCM700, SDCM701 +8 more |  |
-| KNVV | SPART | Division | y | 12 / 11 | SDCM028, SDCM205, SDCM233, SDCM245, SDCM700, SDCM701 +6 more |  |
+| KNVV | KUNNR | Customer Number | y | 33 / 32 | SDCM1262, SDCM1263, SDCM1264, SDCM1265, SDCM1266, SDCM1267 +27 more |  |
+| KNVV | VKORG | Sales Organization | y | 34 / 33 | SDCM026, SDCM1262, SDCM1263, SDCM1264, SDCM1265, SDCM1266 +28 more |  |
+| KNVV | VTWEG | Distribution Channel | y | 18 / 17 | SDCM027, SDCM1291, SDCM1292, SDCM1293, SDCM1294, SDCM205 +12 more |  |
+| KNVV | SPART | Division | y | 16 / 15 | SDCM028, SDCM1291, SDCM1292, SDCM1293, SDCM1294, SDCM205 +10 more |  |
 | KNVV | ERNAM | Name of Person who Created the Object | y | 1 / 1 | SDCM706 |  |
 | KNVV | ERDAT | Date on which the record was created | y | 3 / 3 | SDCM100, SDCM707, SDCM708 |  |
 | KNVV | BEGRU | Authorization Group | y | 1 / 1 | SDCM947 |  |
-| KNVV | LOEVM | Deletion flag for customer (sales level) | y | 24 / 24 | SDCM047, SDCM1262, SDCM1263, SDCM1264, SDCM1265, SDCM1266 +18 more |  |
+| KNVV | LOEVM | Deletion flag for customer (sales level) | y | 26 / 26 | SDCM047, SDCM1262, SDCM1263, SDCM1264, SDCM1265, SDCM1266 +20 more |  |
 | KNVV | VERSG | Customer Statistics Group | y | 3 / 3 | SDCM019, SDCM035, SDCM1273 |  |
 | KNVV | AUFSD | Customer order block (sales area) | y | 6 / 6 | SDCM044, SDCM207, SDCM209, SDCM212, SDCM743, SDCM827 |  |
 | KNVV | KALKS | Pricing procedure assigned to this customer | y | 3 / 3 | SDCM013, SDCM029, SDCM1266 |  |
@@ -535,8 +535,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNVK | PARNR | Number of contact person | y | 4 / 4 | SDCM1282, SDCM230, SDCM454, SDCM455 |  |
-| KNVK | KUNNR | Customer Number | y | 4 / 4 | SDCM1282, SDCM234, SDCM456, SDCM457 |  |
+| KNVK | PARNR | Number of contact person | y | 5 / 5 | SDCM1282, SDCM1298, SDCM230, SDCM454, SDCM455 |  |
+| KNVK | KUNNR | Customer Number | y | 5 / 5 | SDCM1282, SDCM1298, SDCM234, SDCM456, SDCM457 |  |
 | KNVK | NAMEV | First name | y | 3 / 3 | SDCM1282, SDCM451, SDCM457 |  |
 | KNVK | NAME1 | Name 1 | y | 4 / 4 | SDCM1282, SDCM457, SDCM458, SDCM459 |  |
 | KNVK | ORT01 | City | y | 1 / 1 | SDCM982 |  |
@@ -893,8 +893,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| CVI_CUST_LINK | PARTNER_GUID | Business Partner GUID | y | 1 / 1 | SDCM761 |  |
-| CVI_CUST_LINK | CUSTOMER | Customer Number | y | 2 / 2 | SDCM1247, SDCM761 |  |
+| CVI_CUST_LINK | PARTNER_GUID | Business Partner GUID | y | 2 / 2 | SDCM1298, SDCM761 |  |
+| CVI_CUST_LINK | CUSTOMER | Customer Number | y | 3 / 3 | SDCM1247, SDCM1298, SDCM761 |  |
 | CVI_CUST_LINK | CRUSER | User who created the object | y | 1 / 1 | SDCM1239 |  |
 | CVI_CUST_LINK | CRDAT | Date on which the object was created | y | 3 / 3 | SDCM1239, SDCM1240, SDCM1241 |  |
 | CVI_CUST_LINK | CRTIM | Time at which the object was created | y | 1 / 1 | SDCM1241 |  |

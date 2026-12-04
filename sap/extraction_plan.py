@@ -79,7 +79,7 @@ OBJECT_TABLES: dict[str, tuple[str, ...]] = {
     "material_master": ("MARA", "MAKT", "MARM", "MEAN", "MARC", "MARD", "MBEW", "MVKE", "MLAN", "MLGN",
                         "MLGT", "MDMA", "QMAT", "MCH1", "MCHA"),
     "sd_customer_master": ("KNA1", "KNB1", "KNVV", "KNVP", "KNVI", "KNVK", "KNBK", "KNB5", "KNBW", "KNVA",
-                           "KNVD", "KNAS", "KNKA", "KNKK", "ADRC", "ADR2", "ADR3", "ADR6"),
+                           "KNVD", "KNAS", "KNKA", "KNKK", "KNVH", "ADRC", "ADR2", "ADR3", "ADR6"),
 }
 DISCOVERY_CONFIG = {"TVAK": {"AUART"}, "T156": {"BWART"}, "TVLK": {"LFART"}, "TVFK": {"FKART"}}
 _DISCOVERY_TRIGGER = {"sd_sales_orders", "mm_purchasing", "accounts_payable", "accounts_receivable", "fi_gl"}
