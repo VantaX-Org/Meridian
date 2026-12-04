@@ -364,7 +364,8 @@ The exit criterion is 0 open defects of any severity, so every severity blocks. 
 | 6 | 1348 | 124 | 0 | 0 |
 | 7 | 1718 | 79 | 0 | 0 |
 | **Shards 0 to 7** | **13915** | **940** | **1** | **4** |
-| Rule proofs | still running when this plan was first committed; see the next commit | | | |
+| Rule proofs (`tests/checks/test_rule_proofs.py`) | 20479 | 0 | 0 | 0 |
+| **Run 1 total** | **34394** | **940** | **1** | **4** |
 
 The one failure, `test_backup_script.py::test_encrypts_env_with_a_passphrase_file`, was environmental: gpg-agent could not open its socket in the sandbox. It is fixed below and now skips there with an explicit reason; it passes in CI.
 
@@ -389,7 +390,7 @@ Before the fixes below: 776 cases, 770 passed, 3 failed, 3 skipped, 1 deselected
 - The 3 failures were one real defect, an order dependency on the shared login rate limiter (`429 rate_limited`, `auth_login`): `test_session_cookie_csrf_pg::test_me_heals_a_missing_csrf_cookie`, `test_session_revocation_pg::test_change_password_revokes_old_sessions_and_keeps_the_caller` and `test_session_revocation_pg::test_password_reset_revokes_sessions`.
 - The 3 skips (`redis-server not installed` twice, `no local Redis on 6399` once) also skipped in CI, so those tests ran nowhere. That is a defect against the exit criterion.
 
-After the fixes: the four login-heavy `_pg` files pass together (27 passed) and the two Redis files pass (7 passed, 0 skipped). The full rerun of all 145 files was still running when this plan was first committed; see the next commit.
+After the fixes: the four login-heavy `_pg` files pass together (27 passed) and the two Redis files pass (7 passed, 0 skipped). The full rerun of all 145 files (every `_pg` file, including `tests/process_discovery/`, plus `test_rls_integration.py`) gives 785 passed, 0 failed, 0 skipped and 1 deselected (`perf`).
 
 **Fixed in this change.**
 
