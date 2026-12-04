@@ -125,10 +125,10 @@ CASES = {
                           CLINT=["1", "1"], STATU=["1", "2"])},
     "MM1179": mara(LAEDA=[_day(-100), _day(-2500)], LVORM=["", ""], MSTAE=["", ""]),
     # ERSA (spare parts) expects KKREF 0005; BAD carries a raw-material class (KKREF 0001)
-    "MM1489": {**mara(MTART=["ERSA", "ERSA"]), **marc(), **mbew(BKLAS=["3040", "3000"]),
+    "MM1508": {**mara(MTART=["ERSA", "ERSA"]), **marc(), **mbew(BKLAS=["3040", "3000"]),
                "T134": _f("T134", MTART=["ERSA"], KKREF=["0005"]),
                "T025": _f("T025", BKLAS=["3040", "3000"], KKREF=["0005", "0001"])},
-    "MM1490": mbew(LVORM=["X", "X"], LBKUM=["0", "12"], SALK3=["0", "480"]),
+    "MM1509": mbew(LVORM=["X", "X"], LBKUM=["0", "12"], SALK3=["0", "480"]),
 }
 
 

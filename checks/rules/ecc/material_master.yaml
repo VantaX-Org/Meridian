@@ -23937,7 +23937,7 @@ rules:
       realign the open stock value with the controller.'
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: {MBEW.LBKUM} units valued {MBEW.SALK3} with no profit
     center.'
-- id: MM1489
+- id: MM1508
   field: MBEW.BKLAS
   grain: MBEW
   check_class: cross_field_check
@@ -23959,7 +23959,7 @@ rules:
       decides, or correct the OMSK assignment if the material type is the error.'
   record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: valuation class {MBEW.BKLAS} has account
     category reference {T025.KKREF}, material type {MARA.MTART} expects {T134.KKREF}.'
-- id: MM1490
+- id: MM1509
   field: MBEW.LVORM
   grain: MBEW
   check_class: cross_field_check

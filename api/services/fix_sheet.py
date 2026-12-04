@@ -66,6 +66,10 @@ def field_label(field: Optional[str]) -> Optional[str]:
         desc = get_field_description(table, name)
         if desc and desc != field:
             return desc
+        from sap.ddic import get_dictionary  # canonical views (SuccessFactors, Concur, Ariba) describe their fields
+        f = get_dictionary().field(table.upper(), name.upper())
+        if f and f.description:
+            return f.description
     return key_label(name) if name in _KEY_LABELS else field
 
 
@@ -159,10 +163,15 @@ def sf_location(field: Optional[str]) -> Optional[str]:
     foundation objects (FO*); None for any other table."""
     table = str(field or "").split(".", 1)[0].upper()
     if table in SF_LOCATIONS:
-        return SF_LOCATIONS[table]
-    if table.startswith("FO"):
-        return "Admin Center › Manage Organization, Pay and Job Structures"
-    return None
+        where = SF_LOCATIONS[table]
+    elif table.startswith("FO"):
+        where = "Admin Center › Manage Organization, Pay and Job Structures"
+    else:
+        return None
+    label = field_label(field) if "." in str(field) else None
+    # name the field itself: a steward on the profile looks for "Extension", not PERPHONE.EXTENSION (mmbatho 2026-12-03)
+    return f"{where} › field \"{label}\" (open the record's edit dialog if the field is not on the summary view)" \
+        if label and label != field else where
 
 
 # Where a steward edits each customer master table: the ECC transaction and its standard screen tab, with the S/4
