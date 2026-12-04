@@ -183,9 +183,20 @@ Already covered elsewhere, so not repeated: the account group to Business Partne
 
 Fields asked for in the review that do not exist in the dictionary, so no rule was written for them: KNB1.MAHNA (the dunning procedure lives in KNB5.MAHNA), KNVV.INCO2_L and KNVV.INCOV (Incoterms 2010 location fields, not in the extracted ECC tables), and KNA1.CVP_XBLCK. Check tables that are not in the dictionary: TVKOS, TPAKD, TPAER, KNVH, TVLV, KNEX, TFKTAXNUMTYPE, TVKN, TVST, TVSWZ, TBRC, TVGRP, TVKBZ, TVKGR, T151T, TKUPA, T047B, T040A, TVSAK, TVZBT, T691F, TVIP, T687, TVV1 and TVV2.
 
-Gaps left for batch 4:
+Gaps left for batch 4 were handled in batch 4 (below), except those listed there.
 
-- A missing KNB1 extension for the company code of a sales organisation the customer is extended to. This needs a two-hop join (KNVV to TVKO.BUKRS to KNB1) that the engine cannot express.
-- Payer and bill-to consistency across sales areas in KNVP. Multiple payers with a partner counter (PARZA) are legitimate, so a majority rule would raise false positives.
-- Business partner number against the NRIV interval of its grouping, and CVI links for contact persons (BUT050 against KNVK).
-- Customer hierarchy (KNVH) checks, which need KNVH in the dictionary and the extraction.
+## Batch 4: sales area company code, repeated partners and wrong-purpose text (SDCM1283-SDCM1289)
+
+Batch 4 adds 7 rules. Tests are in `tests/test_customer_depth_rules_r5.py`.
+
+- **Sales area without company code (SDCM1283):** an `exists_check` from KNVV (customer, sales organisation) to KNB1 joined to TVKO on BUKRS. It replaces the two-hop join batch 3 judged inexpressible. Sales areas and company code records flagged for deletion are skipped.
+- **Repeated partner (SDCM1284):** the same partner in the same function and sales area on two KNVP rows that differ only in the PARZA counter. Both rows are flagged.
+- **Wrong-purpose text (SDCM1285-SDCM1289):** names 1 to 4 and the search term (KNA1) containing DO NOT USE, OBSOLETE, DUPLICATE, BLOCKED and similar, on customers that are neither blocked (SPERR) nor flagged for deletion (LOEVM). Already handled records are skipped, because the flag is then real.
+
+Already covered, so not repeated: partner existence, blocked partners, payer, bill-to, ship-to and sold-to checks (SDCM051-054, SDCM200-205, SDCM228-233, SDCM741-745), and the PARZA counter format (SDCM1016). Mandatory partner functions per sales area are covered by those rules and by TVTA/TPAER-driven config that is not in the dictionary.
+
+Gaps left for batch 5:
+
+- Customer hierarchy (KNVH) cycles, missing nodes and validity dates: KNVH is not in the dictionary or extraction, so no rule can be written without adding the table.
+- Customer number against the NRIV interval of its account group (T077D.NUMKR): T077D and NRIV are in the dictionary but not in the sd_customer_master extraction, so the rule cannot be fed. Needs both tables added to OBJECT_TABLES and a number-range interval check.
+- BUT050 relationships against KNVK contacts (CVI readiness): BUT050 is not in the sd_customer_master extraction and no BUT050-KNVK join edge exists. Business partner pack only checks BUT050 on its own.

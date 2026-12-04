@@ -20461,3 +20461,130 @@ rules:
         persons.
     record_fix_template: 'Customer {KNVK.KUNNR}, contact {KNVK.PARNR}: nearly matches another contact of the
       same customer.'
+  - id: SDCM1283
+    field: KNVV.VKORG
+    check_class: exists_check
+    grain: KNVV
+    fields: [KNVV.KUNNR, KNVV.VKORG]
+    target_table: KNB1
+    target_join: {table: TVKO, keys: [BUKRS]}
+    target_fields: [KUNNR, TVKO.VKORG]
+    target_when:
+      LOEVM:
+        blank: true
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+    severity: high
+    dimension: consistency
+    message: Sales area customer has no company code record in the company code that owns the sales organisation
+    why_it_matters: A sales area is financially settled in the company code assigned to its sales organisation (TVKO-BUKRS). Without a KNB1 record there, billing documents cannot post to accounts receivable.
+    rule_authority: best_practice
+    sap_impact: Billing for this sales area fails in the accounting interface; in S/4HANA the customer role FLCU00 is missing for that company code.
+    fix_map:
+      __other__: Extend the customer to the company code of the sales organisation in XD01/XD02 > Company code data, or remove the sales area.
+    record_fix_template: 'Customer {KNVV.KUNNR}: sales organisation {KNVV.VKORG} has no active company code record in its owning company code.'
+  - id: SDCM1284
+    field: KNVP.KUNN2
+    check_class: uniqueness_check
+    grain: KNVP
+    fields: [KNVP.KUNNR, KNVP.VKORG, KNVP.VTWEG, KNVP.SPART, KNVP.PARVW, KNVP.KUNN2]
+    severity: low
+    dimension: uniqueness
+    message: Same partner assigned twice to the same partner function in one sales area (only the PARZA counter differs)
+    why_it_matters: Two rows with the same function and partner add nothing but ambiguity; document partner determination may pick either and CVI creates duplicate relationships.
+    rule_authority: best_practice
+    sap_impact: Partner determination is ambiguous; duplicate partner relations are migrated to S/4HANA.
+    fix_map:
+      __other__: Delete the repeated partner row in XD02 > Sales area > Partner functions.
+    record_fix_template: 'Customer {KNVP.KUNNR}, sales area {KNVP.VKORG}/{KNVP.VTWEG}/{KNVP.SPART}: partner {KNVP.KUNN2} repeated for function {KNVP.PARVW}.'
+  - id: SDCM1285
+    field: KNA1.NAME1
+    check_class: regex_check
+    pattern: '(?i)^(?!.*\b(DO NOT USE|DONT USE|OBSOLETE|DUPLICATE|DUPL|BLOCKED|TO BE DELETED|DELETE ME)\b)'
+    applies_when:
+      KNA1.LOEVM:
+        blank: true
+      KNA1.SPERR:
+        blank: true
+    severity: medium
+    dimension: validity
+    message: 'Customer name 1 says the record is not to be used, but it is neither blocked nor flagged for deletion'
+    why_it_matters: Text such as DO NOT USE or OBSOLETE is a manual workaround for a block that was never set. Users and migration tools only honour the real flags, so the customer stays usable and is migrated as live master data.
+    rule_authority: best_practice
+    sap_impact: The customer can still be posted to and is migrated to S/4HANA as an active Business Partner.
+    fix_map:
+      __other__: Set the central posting block or deletion flag in XD05/XD06, or correct the text if the customer is in use.
+    record_fix_template: 'Customer {KNA1.KUNNR}: name 1 reads as not-to-be-used but the record is not blocked or flagged for deletion.'
+  - id: SDCM1286
+    field: KNA1.NAME2
+    check_class: regex_check
+    pattern: '(?i)^(?!.*\b(DO NOT USE|DONT USE|OBSOLETE|DUPLICATE|DUPL|BLOCKED|TO BE DELETED|DELETE ME)\b)'
+    applies_when:
+      KNA1.LOEVM:
+        blank: true
+      KNA1.SPERR:
+        blank: true
+    severity: medium
+    dimension: validity
+    message: 'Customer name 2 says the record is not to be used, but it is neither blocked nor flagged for deletion'
+    why_it_matters: Text such as DO NOT USE or OBSOLETE is a manual workaround for a block that was never set. Users and migration tools only honour the real flags, so the customer stays usable and is migrated as live master data.
+    rule_authority: best_practice
+    sap_impact: The customer can still be posted to and is migrated to S/4HANA as an active Business Partner.
+    fix_map:
+      __other__: Set the central posting block or deletion flag in XD05/XD06, or correct the text if the customer is in use.
+    record_fix_template: 'Customer {KNA1.KUNNR}: name 2 reads as not-to-be-used but the record is not blocked or flagged for deletion.'
+  - id: SDCM1287
+    field: KNA1.NAME3
+    check_class: regex_check
+    pattern: '(?i)^(?!.*\b(DO NOT USE|DONT USE|OBSOLETE|DUPLICATE|DUPL|BLOCKED|TO BE DELETED|DELETE ME)\b)'
+    applies_when:
+      KNA1.LOEVM:
+        blank: true
+      KNA1.SPERR:
+        blank: true
+    severity: medium
+    dimension: validity
+    message: 'Customer name 3 says the record is not to be used, but it is neither blocked nor flagged for deletion'
+    why_it_matters: Text such as DO NOT USE or OBSOLETE is a manual workaround for a block that was never set. Users and migration tools only honour the real flags, so the customer stays usable and is migrated as live master data.
+    rule_authority: best_practice
+    sap_impact: The customer can still be posted to and is migrated to S/4HANA as an active Business Partner.
+    fix_map:
+      __other__: Set the central posting block or deletion flag in XD05/XD06, or correct the text if the customer is in use.
+    record_fix_template: 'Customer {KNA1.KUNNR}: name 3 reads as not-to-be-used but the record is not blocked or flagged for deletion.'
+  - id: SDCM1288
+    field: KNA1.NAME4
+    check_class: regex_check
+    pattern: '(?i)^(?!.*\b(DO NOT USE|DONT USE|OBSOLETE|DUPLICATE|DUPL|BLOCKED|TO BE DELETED|DELETE ME)\b)'
+    applies_when:
+      KNA1.LOEVM:
+        blank: true
+      KNA1.SPERR:
+        blank: true
+    severity: medium
+    dimension: validity
+    message: 'Customer name 4 says the record is not to be used, but it is neither blocked nor flagged for deletion'
+    why_it_matters: Text such as DO NOT USE or OBSOLETE is a manual workaround for a block that was never set. Users and migration tools only honour the real flags, so the customer stays usable and is migrated as live master data.
+    rule_authority: best_practice
+    sap_impact: The customer can still be posted to and is migrated to S/4HANA as an active Business Partner.
+    fix_map:
+      __other__: Set the central posting block or deletion flag in XD05/XD06, or correct the text if the customer is in use.
+    record_fix_template: 'Customer {KNA1.KUNNR}: name 4 reads as not-to-be-used but the record is not blocked or flagged for deletion.'
+  - id: SDCM1289
+    field: KNA1.SORTL
+    check_class: regex_check
+    pattern: '(?i)^(?!.*\b(DO NOT USE|DONT USE|OBSOLETE|DUPLICATE|DUPL|BLOCKED|TO BE DELETED|DELETE ME)\b)'
+    applies_when:
+      KNA1.LOEVM:
+        blank: true
+      KNA1.SPERR:
+        blank: true
+    severity: medium
+    dimension: validity
+    message: 'Customer search term says the record is not to be used, but it is neither blocked nor flagged for deletion'
+    why_it_matters: Text such as DO NOT USE or OBSOLETE is a manual workaround for a block that was never set. Users and migration tools only honour the real flags, so the customer stays usable and is migrated as live master data.
+    rule_authority: best_practice
+    sap_impact: The customer can still be posted to and is migrated to S/4HANA as an active Business Partner.
+    fix_map:
+      __other__: Set the central posting block or deletion flag in XD05/XD06, or correct the text if the customer is in use.
+    record_fix_template: 'Customer {KNA1.KUNNR}: search term reads as not-to-be-used but the record is not blocked or flagged for deletion.'
