@@ -28,7 +28,7 @@ def _filled(s: pd.Series) -> pd.Series:
 
 def _usage(frame: pd.DataFrame, col: str) -> dict:
     filled = _filled(frame[col])
-    out = {"rows": len(frame), "filled": int(filled.sum()),
+    out: dict[str, object] = {"rows": len(frame), "filled": int(filled.sum()),
            "fill_rate": round(float(filled.mean()), 4) if len(frame) else 0.0,
            "distinct": int(frame.loc[filled, col].astype("string").str.strip().nunique())}
     used_by = {}
