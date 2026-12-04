@@ -25,8 +25,9 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
-import yaml
+import yaml  # type: ignore[import-untyped]
 
 from sap.custom_namespace import is_custom_field
 
@@ -84,7 +85,7 @@ def unfed_mandatory(dictionary) -> dict[str, str]:
             if t not in mapped and dictionary.field(*t.split(".")) is None}
 
 
-def _targets(t: str, f, target) -> list[tuple[str, object]]:
+def _targets(t: str, f, target) -> list[tuple[str, Any]]:
     """(target TABLE.FIELD, target Field) the source field loads into, value-mapped targets left out: their value
     is translated by a steward's map, so the source value's length and set say nothing about the loaded one."""
     mappings, no_target, _ = _migration()
@@ -247,7 +248,8 @@ def workbook_rules(book, dictionary, module: str = "") -> list[dict]:
 
     base = {"module": module, "check_class": "field_fitness_check", "rule_authority": "generated_field_fitness",
             "severity": "high"}
-    rules, seen = [], set()
+    rules: list[dict] = []
+    seen: set[tuple[str, ...]] = set()
     for sheet in book.sheets:
         cols = {c.header: c for c in sheet.columns}
         for table, hits in _matched(sheet, dictionary).items():
