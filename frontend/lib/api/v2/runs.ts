@@ -134,7 +134,9 @@ export interface VersionHead {
   run_number?: number | null;
   parent_version_id?: string | null;
   status: string;
-  dqs_summary: Record<string, { total_checks?: number; composite_score?: number | null; raw_score?: number | null; capped?: boolean }> | null;
+  dqs_summary: Record<string, { total_checks?: number; composite_score?: number | null; raw_score?: number | null; capped?: boolean;
+    /** The score per country of the records (ISO code), when the API sends it; older APIs leave it out. */
+    by_country?: Record<string, { composite_score: number | null; records?: number }> }> | null;
   metadata: { system_id?: string; trigger?: string; baseline?: boolean; archived?: boolean; modules?: string[]; source?: string; upload_id?: string; file_name?: string; filename?: string; module_rows?: Record<string, number>;
     /** Tables read only up to the row cap (MERIDIAN_EXTRACT_MAX_ROWS) or with a capped slice: the scores cover part of them. */
     truncated_tables?: string[];

@@ -1802,7 +1802,7 @@
         "weight": 0.25,
         "score": 77,
         "points": 19.3,
-        "rules_measured": 7,
+        "rules_measured": 4,
         "records_checked": 28886,
         "coverage": 0.982
       },
@@ -1813,7 +1813,7 @@
         "weight": 0.25,
         "score": 77,
         "points": 19.3,
-        "rules_measured": 3,
+        "rules_measured": 4,
         "records_checked": 28768,
         "coverage": 0.978
       },
@@ -1824,7 +1824,7 @@
         "weight": 0.2,
         "score": 78,
         "points": 15.6,
-        "rules_measured": 11,
+        "rules_measured": 14,
         "records_checked": 28474,
         "coverage": 0.968
       },
@@ -1835,7 +1835,7 @@
         "weight": 0.1,
         "score": 83,
         "points": 8.3,
-        "rules_measured": 3,
+        "rules_measured": 4,
         "records_checked": 29150,
         "coverage": 0.991
       },
@@ -1857,7 +1857,7 @@
         "weight": 0.1,
         "score": 74,
         "points": 7.4,
-        "rules_measured": 13,
+        "rules_measured": 11,
         "records_checked": 28238,
         "coverage": 0.96
       }

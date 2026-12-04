@@ -21,5 +21,35 @@ describe("Flowboard", () => {
     const links = board.querySelectorAll("article h3 a[href^='/o/']");
     expect(links.length).toBeGreaterThan(0);
     expect(board.querySelectorAll("article").length).toBe(links.length);
+    expect([...links].map((a) => a.textContent)).toContain("FI general ledger");
+  });
+
+  it("leaves scores uncoloured while the API sends no band", async () => {
+    renderWithQuery(<AletheiaProvider><ToastHost><Flowboard /></ToastHost></AletheiaProvider>);
+    const board = await screen.findByRole("list", { name: "Objects by clean cycle step" });
+    expect(board.querySelectorAll(".mx-num[data-band]").length).toBe(0);
+  });
+
+  it("colours each score by its band when the API sends one", async () => {
+    const pf = await import("@/lib/api/next/portfolio");
+    const real = pf.usePortfolio;
+    const spy = vi.spyOn(pf, "usePortfolio").mockImplementation((q, all) => {
+      const r = real(q, all);
+      return { ...r, data: r.data && { ...r.data, objects: r.data.objects.map((o) => ({ ...o, band: "critical" as const })) } } as typeof r;
+    });
+    try {
+      renderWithQuery(<AletheiaProvider><ToastHost><Flowboard /></ToastHost></AletheiaProvider>);
+      const board = await screen.findByRole("list", { name: "Objects by clean cycle step" });
+      expect(board.querySelectorAll(".mx-num[data-band='critical']").length).toBeGreaterThan(0);
+    } finally { spy.mockRestore(); }
+  });
+
+  it("paints the board from the portfolio without waiting for the landscape", async () => {
+    const queries = await import("@/lib/v2/queries");
+    const spy = vi.spyOn(queries, "useLandscape").mockReturnValue({ isLoading: true, isError: false, data: undefined } as unknown as ReturnType<typeof queries.useLandscape>);
+    try {
+      renderWithQuery(<AletheiaProvider><ToastHost><Flowboard /></ToastHost></AletheiaProvider>);
+      expect(await screen.findByRole("list", { name: "Objects by clean cycle step" })).toBeTruthy();
+    } finally { spy.mockRestore(); }
   });
 });

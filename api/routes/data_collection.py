@@ -4,15 +4,22 @@ GET  /api/v1/data-requests/findings   the object's findings a request can cover;
 POST /api/v1/data-requests            create a request for chosen findings: one item per failing record and field
 GET  /api/v1/data-requests            requests with progress; mine=true lists the signed-in owner's
 GET  /api/v1/data-requests/{id}       one request with its form rows (owner or a user who may assign)
-POST /api/v1/data-requests/{id}/submit  the owner's values, each checked then queued as a proposal in cleaning_queue
+POST /api/v1/data-requests/{id}/submit  the owner's values, each checked then sent for approval
+GET  /api/v1/data-requests/{id}/status  progress counts and the state of every item
 
-Approval and apply stay in the cleaning queue (POST /cleaning/approve, /cleaning/apply, four-eyes, audited);
-progress is read from those proposals. Allowed values come from the rule's own list, else the SAP domain's fixed
+On create the request is routed to the steward for the data type (api/services/cleansing_mode.py STEWARD_OF:
+issue assignee, rule owner, steward assignment by slice, object owner); a steward role sees only the requests
+routed to it or created by it. On submit a value is checked against the field (allowed values, length), then the
+same rule is run again on the staged record (the failing record's context plus the value). For an object with a
+change request workflow (material, customer, vendor, business partner) the value opens a change request and is
+submitted into that workflow; for other objects it is a cleaning_queue proposal (POST /cleaning/approve,
+/cleaning/apply, four-eyes, audited). Progress is read from the change request or the proposal. Allowed values come from the rule's own list, else the SAP domain's fixed
 values; length from the SAP field. Where neither is known the value is not checked beyond being non-blank.
 """
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from datetime import date, datetime, timezone
 from typing import Literal, Optional
@@ -29,13 +36,17 @@ from api.routes.record_issues import _rls
 from api.routes.work import _allowed_values, _shipped_rule
 from api.services import fix_sheet as fs
 from api.services.notifications import create_notification
-from api.services.rbac import current_user_id, has_permission, require_permission
+from api.services.cleansing_mode import STEWARD_OF
+from api.services.rbac import PERSONA_ALIAS, current_user_id, has_permission, require_permission
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/data-requests", tags=["data-collection"])
 
 MAX_RECORDS = 500
 MAX_ALLOWED_SHOWN = 50
-_STATE_SQL = ("CASE WHEN i.queue_id IS NULL THEN 'open' WHEN q.status IN ('detected', 'recommended') THEN 'submitted' "
+_STATE_SQL = ("CASE WHEN cr.status IN ('approved', 'creating', 'created') THEN 'approved' "
+              "WHEN cr.status IN ('rejected', 'cancelled') THEN 'rejected' WHEN cr.status IS NOT NULL THEN 'submitted' "
+              "WHEN i.queue_id IS NULL THEN 'open' WHEN q.status IN ('detected', 'recommended') THEN 'submitted' "
               "WHEN q.status IN ('approved', 'applied') THEN 'approved' ELSE 'rejected' END")
 
 
@@ -69,6 +80,7 @@ class RequestSummary(BaseModel):
     module: str
     owner_id: str
     owner_name: Optional[str] = None
+    steward_id: Optional[str] = None
     due_date: str
     note: str
     created_at: str
@@ -94,6 +106,7 @@ class RequestItem(BaseModel):
     current_value: Optional[str] = None
     new_value: Optional[str] = None
     state: Literal["open", "submitted", "approved", "rejected"]
+    change_request_id: Optional[str] = None
     max_length: Optional[int] = None
     allowed_values: Optional[list[AllowedValue]] = None
 
@@ -109,6 +122,18 @@ class Value(BaseModel):
 
 class SubmitBody(BaseModel):
     values: list[Value] = Field(..., min_length=1, max_length=MAX_RECORDS)
+
+
+class ItemState(BaseModel):
+    id: str
+    record_key: str
+    field: str
+    state: Literal["open", "submitted", "approved", "rejected"]
+    change_request_id: Optional[str] = None
+
+
+class RequestStatus(RequestSummary):
+    items: list[ItemState]
 
 
 class ItemError(BaseModel):
@@ -159,14 +184,15 @@ def _status(total: int, approved: int, open_: int, rejected: int) -> str:
 
 def _summary(r) -> dict:
     return {"id": str(r["id"]), "version_id": str(r["version_id"]), "module": r["module"], "owner_id": str(r["owner_id"]),
-            "owner_name": r["owner_name"], "due_date": r["due_date"].isoformat(), "note": r["note"],
+            "owner_name": r["owner_name"],
+            "steward_id": str(r["steward_id"]) if r.get("steward_id") else None, "due_date": r["due_date"].isoformat(), "note": r["note"],
             "created_at": r["created_at"].isoformat(), "total": r["total"], "open": r["open"],
             "submitted": r["submitted"], "approved": r["approved"], "rejected": r["rejected"],
             "status": _status(r["total"], r["approved"], r["open"], r["rejected"])}
 
 
 _LIST = f"""
-SELECT r.id, r.version_id, r.module, r.owner_id, r.due_date, r.note, r.created_at, u.name AS owner_name,
+SELECT r.id, r.version_id, r.module, r.owner_id, r.steward_id, r.created_by, r.due_date, r.note, r.created_at, u.name AS owner_name,
        count(i.id)::int AS total,
        (count(*) FILTER (WHERE {_STATE_SQL} = 'open' AND i.id IS NOT NULL))::int AS open,
        (count(*) FILTER (WHERE {_STATE_SQL} = 'submitted'))::int AS submitted,
@@ -176,9 +202,29 @@ SELECT r.id, r.version_id, r.module, r.owner_id, r.due_date, r.note, r.created_a
   LEFT JOIN users u ON u.id = r.owner_id AND u.tenant_id = r.tenant_id
   LEFT JOIN data_request_items i ON i.request_id = r.id AND i.tenant_id = r.tenant_id
   LEFT JOIN cleaning_queue q ON q.id = i.queue_id AND q.tenant_id = r.tenant_id
- WHERE r.tenant_id = :t AND (CAST(:owner AS uuid) IS NULL OR r.owner_id = CAST(:owner AS uuid))
+  LEFT JOIN change_requests cr ON cr.id = i.change_request_id AND cr.tenant_id = r.tenant_id
+ WHERE r.tenant_id = :t
+   AND (CAST(:mine AS uuid) IS NULL OR r.owner_id = CAST(:mine AS uuid) OR r.steward_id = CAST(:mine AS uuid))
+   AND (CAST(:scope AS uuid) IS NULL OR r.steward_id = CAST(:scope AS uuid) OR r.created_by = CAST(:scope AS uuid))
    AND (CAST(:rid AS uuid) IS NULL OR r.id = CAST(:rid AS uuid))
  GROUP BY r.id, u.name ORDER BY r.due_date, r.created_at DESC LIMIT 200"""
+
+
+_STEWARD = f"""
+SELECT st FROM (SELECT {STEWARD_OF.format(t="x")} AS st
+  FROM (SELECT CAST(:t AS uuid) AS tenant_id, CAST(NULL AS uuid) AS issue_id, CAST(:m AS text) AS module,
+               u.check_id, u.record_key
+          FROM unnest(CAST(:c AS text[]), CAST(:k AS text[])) AS u(check_id, record_key)) x) y
+ WHERE st IS NOT NULL GROUP BY st ORDER BY count(*) DESC, st LIMIT 1"""
+
+
+def _scoped(role: str) -> bool:
+    """A steward sees only its own requests; a manager or admin who may assign sees all."""
+    return PERSONA_ALIAS.get(role, role) == "steward"
+
+
+def _params(t: str, mine=None, scope=None, rid=None) -> dict:
+    return {"t": t, "mine": mine, "scope": scope, "rid": rid}
 
 
 async def _version(db: AsyncSession, tenant: Tenant, version_id: Optional[uuid.UUID], module: str) -> Optional[str]:
@@ -235,11 +281,16 @@ async def create_request(body: CreateBody, request: Request, db: AsyncSession = 
     if not rows:
         raise HTTPException(status_code=422, detail="The chosen findings have no failing records with a field")
     rid = str(uuid.uuid4())
+    me = current_user_id(request)
+    # ponytail: one steward per request (the one most of its records route to); split per steward if that matters
+    steward = (await db.execute(text(_STEWARD), {"t": t, "m": body.module, "c": [r["check_id"] for r in rows],
+                                                 "k": [r["record_key"] for r in rows]})).scalar() or me
     await db.execute(text("""
-        INSERT INTO data_requests (id, tenant_id, version_id, module, owner_id, created_by, due_date, note)
-        VALUES (CAST(:id AS uuid), CAST(:t AS uuid), CAST(:v AS uuid), :m, CAST(:o AS uuid), CAST(:by AS uuid), :due, :note)"""),
-        {"id": rid, "t": t, "v": vid, "m": body.module, "o": str(body.owner_id), "by": current_user_id(request),
-         "due": body.due_date, "note": body.note})
+        INSERT INTO data_requests (id, tenant_id, version_id, module, owner_id, steward_id, created_by, due_date, note)
+        VALUES (CAST(:id AS uuid), CAST(:t AS uuid), CAST(:v AS uuid), :m, CAST(:o AS uuid), CAST(:s AS uuid),
+                CAST(:by AS uuid), :due, :note)"""),
+        {"id": rid, "t": t, "v": vid, "m": body.module, "o": str(body.owner_id), "s": str(steward) if steward else None,
+         "by": me, "due": body.due_date, "note": body.note})
     seen: set[tuple[str, str]] = set()
     items = []
     for r in rows:
@@ -256,8 +307,11 @@ async def create_request(body: CreateBody, request: Request, db: AsyncSession = 
         VALUES (CAST(:id AS uuid), CAST(:t AS uuid), CAST(:r AS uuid), :c, :k, :f, :cur)"""), items)
     await create_notification(t, str(body.owner_id), "assignment", f"Data request: {body.module}",
                               body.note[:200], "/data-requests", db)
+    if steward and str(steward) != str(me):
+        await create_notification(t, str(steward), "assignment", f"Data request routed to you: {body.module}",
+                                  body.note[:200], "/data-requests", db)
     await db.commit()
-    head = (await db.execute(text(_LIST), {"t": t, "owner": None, "rid": rid})).mappings().first()
+    head = (await db.execute(text(_LIST), _params(t, rid=rid))).mappings().first()
     return RequestSummary(**_summary(head))
 
 
@@ -268,27 +322,32 @@ async def list_requests(request: Request, mine: bool = False, db: AsyncSession =
     if not mine and not has_permission(role, "assign"):
         raise HTTPException(status_code=403, detail="Only a steward sees every request")
     await _rls(db, tenant)
-    owner = current_user_id(request) if mine else None
-    if mine and not owner:
+    me = current_user_id(request)
+    if not me and (mine or _scoped(role)):
         return []
-    rows = (await db.execute(text(_LIST), {"t": str(tenant.id), "owner": owner, "rid": None})).mappings().all()
+    rows = (await db.execute(text(_LIST), _params(str(tenant.id), mine=me if mine else None,
+                                                  scope=me if _scoped(role) else None))).mappings().all()
     return [RequestSummary(**_summary(r)) for r in rows]
 
 
 async def _load(db: AsyncSession, tenant: Tenant, request: Request, role: str, rid: uuid.UUID) -> RequestDetail:
     await _rls(db, tenant)
     t = str(tenant.id)
-    head = (await db.execute(text(_LIST), {"t": t, "owner": None, "rid": str(rid)})).mappings().first()
+    head = (await db.execute(text(_LIST), _params(t, rid=str(rid)))).mappings().first()
     if head is None:
         raise HTTPException(status_code=404, detail="No such request")
-    if str(head["owner_id"]) != str(current_user_id(request)) and not has_permission(role, "assign"):
-        raise HTTPException(status_code=403, detail="This request belongs to another owner")
+    me = str(current_user_id(request))
+    own = me in {str(head["owner_id"]), str(head.get("steward_id")), str(head.get("created_by"))}
+    if not own and (not has_permission(role, "assign") or _scoped(role)):
+        raise HTTPException(status_code=403, detail="This request belongs to another owner or steward")
     rows = (await db.execute(text(f"""
         SELECT i.id, i.check_id, i.record_key, i.field, i.current_value, i.new_value, {_STATE_SQL} AS state,
+               i.change_request_id,
                COALESCE(NULLIF(f.rule_context->'valid_values_with_labels', 'null'::jsonb),
                         NULLIF(f.rule_context->'valid_values', 'null'::jsonb)) AS valid_values
           FROM data_request_items i
           LEFT JOIN cleaning_queue q ON q.id = i.queue_id AND q.tenant_id = i.tenant_id
+          LEFT JOIN change_requests cr ON cr.id = i.change_request_id AND cr.tenant_id = i.tenant_id
           LEFT JOIN findings f ON f.tenant_id = i.tenant_id AND f.version_id = CAST(:v AS uuid) AND f.check_id = i.check_id
          WHERE i.tenant_id = :t AND i.request_id = CAST(:r AS uuid) ORDER BY i.check_id, i.record_key"""),
         {"t": t, "v": str(head["version_id"]), "r": str(rid)})).mappings().all()
@@ -298,7 +357,8 @@ async def _load(db: AsyncSession, tenant: Tenant, request: Request, role: str, r
         items.append(RequestItem(
             id=str(r["id"]), check_id=r["check_id"], record_key=r["record_key"], field=r["field"],
             field_label=fs.field_label(r["field"]), current_value=r["current_value"], new_value=r["new_value"],
-            state=r["state"], max_length=length,
+            state=r["state"], change_request_id=str(r["change_request_id"]) if r.get("change_request_id") else None,
+            max_length=length,
             allowed_values=[AllowedValue(**a) for a in allowed[:MAX_ALLOWED_SHOWN]] if allowed else None))
     return RequestDetail(**_summary(head), items=items)
 
@@ -310,15 +370,34 @@ async def get_request(request_id: uuid.UUID, request: Request, db: AsyncSession 
     return await _load(db, tenant, request, role, request_id)
 
 
+@router.get("/{request_id}/status", response_model=RequestStatus)
+async def request_status(request_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db),
+                         tenant: Tenant = Depends(get_tenant),
+                         role: str = Depends(require_permission("view"))) -> RequestStatus:
+    """Progress counts and the state of each item, read from its change request or cleaning queue proposal."""
+    d = await _load(db, tenant, request, role, request_id)
+    return RequestStatus(**d.model_dump(exclude={"items"}),
+                         items=[ItemState(id=i.id, record_key=i.record_key, field=i.field, state=i.state,
+                                          change_request_id=i.change_request_id) for i in d.items])
+
+
 @router.post("/{request_id}/submit", response_model=SubmitOut)
 async def submit_values(request_id: uuid.UUID, body: SubmitBody, request: Request, db: AsyncSession = Depends(get_db),
                         tenant: Tenant = Depends(get_tenant),
                         role: str = Depends(require_permission("view"))) -> SubmitOut:
-    """The owner's values become cleaning_queue proposals (status detected) for a steward to approve and apply."""
+    """Each value is checked against the field, then the same rule runs again on the staged record. For an object
+    with a change request workflow the value opens a change request and enters approval; otherwise it becomes a
+    cleaning_queue proposal (status detected) for a steward to approve and apply."""
+    import api.routes.change_requests as cr_routes
+    import api.services.change_requests as crs
+    from sap.bapi_create import MODULE_OF
+
     detail = await _load(db, tenant, request, role, request_id)
     if str(detail.owner_id) != str(current_user_id(request)):
         raise HTTPException(status_code=403, detail="Only the owner fills this request")
     t = str(tenant.id)
+    obj = {m: o for o, m in MODULE_OF.items()}.get(detail.module)
+    gov = None
     by_id = {i.id: i for i in detail.items}
     errors: list[ItemError] = []
     done = 0
@@ -336,8 +415,43 @@ async def submit_values(request_id: uuid.UUID, body: SubmitBody, request: Reques
             errors.append(ItemError(item_id=item.id, error=why))
             continue
         value = v.value.strip()
-        qid = str(uuid.uuid4())
         before, after = {item.field: item.current_value}, {item.field: value}
+        ctx = (await db.execute(text("""
+            SELECT context FROM finding_records WHERE tenant_id = :t AND version_id = CAST(:v AS uuid)
+               AND check_id = :c AND record_key = :k LIMIT 1"""),
+            {"t": t, "v": detail.version_id, "c": item.check_id, "k": item.record_key})).scalar() or {}
+        staged = {k: val for k, val in ctx.items() if "." in k and not isinstance(val, (dict, list))} \
+            if isinstance(ctx, dict) else {}
+        staged[item.field] = value
+        if obj:
+            try:
+                gov = gov or await db.run_sync(crs.governance)
+                res = crs.rule_results(t, obj, staged, item.record_key, gov[0], gov[1])
+            except Exception as e:  # noqa: BLE001  ponytail: a rule that cannot run on one record does not block
+                logger.warning("data request re-check skipped for %s: %s", item.check_id, type(e).__name__)
+                res = {"failures": []}
+            short = item.field.rpartition(".")[2]
+            still = next((f for f in res["failures"] if f["check_id"] == item.check_id
+                          and (f["field"] or "").rpartition(".")[2] in (short, "")), None)
+            if still:
+                errors.append(ItemError(item_id=item.id, error=f"Still fails {item.check_id}: {still['message']}"))
+                continue
+            try:
+                async with db.begin_nested():
+                    cr = await cr_routes.draft_request(cr_routes.RequestCreate(
+                        kind="change", object=obj, object_key=item.record_key,
+                        title=f"Data request {request_id}: {item.field}"[:200], payload=after), request, db, tenant)
+                    await cr_routes.start_approval(uuid.UUID(cr["id"]), request, db, tenant)
+                    await db.execute(text("""
+                        UPDATE data_request_items SET new_value = :n, staged_record = CAST(:s AS jsonb),
+                               change_request_id = CAST(:cr AS uuid), submitted_at = now()
+                         WHERE id = CAST(:i AS uuid) AND tenant_id = CAST(:t AS uuid)"""),
+                        {"n": value, "s": json.dumps(staged, default=str), "cr": cr["id"], "i": item.id, "t": t})
+                done += 1  # the change request keeps its own audit trail (crs.transition)
+                continue
+            except Exception as e:  # noqa: BLE001  the change request refused it: fall back to the cleaning queue
+                logger.warning("data request change request not opened for %s: %s", item.record_key, type(e).__name__)
+        qid = str(uuid.uuid4())
         await db.execute(text("""
             INSERT INTO cleaning_queue (id, tenant_id, object_type, record_key, status, priority, record_data_before,
                 record_data_after, version_id, check_id, field)
@@ -346,9 +460,10 @@ async def submit_values(request_id: uuid.UUID, body: SubmitBody, request: Reques
             {"id": qid, "t": t, "obj": detail.module, "k": item.record_key, "b": json.dumps(before),
              "a": json.dumps(after), "v": detail.version_id, "c": item.check_id, "f": item.field})
         await db.execute(text("""
-            UPDATE data_request_items SET new_value = :n, queue_id = CAST(:q AS uuid), submitted_at = now()
+            UPDATE data_request_items SET new_value = :n, queue_id = CAST(:q AS uuid), staged_record = CAST(:s AS jsonb),
+                   submitted_at = now()
              WHERE id = CAST(:i AS uuid) AND tenant_id = CAST(:t AS uuid)"""),
-            {"n": value, "q": qid, "i": item.id, "t": t})
+            {"n": value, "q": qid, "s": json.dumps(staged, default=str), "i": item.id, "t": t})
         await _create_audit(db, tenant.id, qid, "proposed", item.record_key, detail.module,
                             data_before=before, data_after=after,
                             metadata={"source": "data_request", "request_id": str(request_id)})

@@ -160,6 +160,27 @@ def resolve_thresholds(rows: list[dict], module: str, fallback: dict | None = No
     return picked
 
 
+def quality_band(score: float | None, thresholds: dict | None = None) -> str | None:
+    """target | warning | critical for a score against one dimension's bands; None when there is no score."""
+    if score is None:
+        return None
+    t = thresholds_of(thresholds)
+    return "target" if score >= t["target"] else "warning" if score >= t["warning"] else "critical"
+
+
+def with_bands(mod_summary: dict, bands: dict) -> dict:
+    """A module's dqs_summary with ``band`` (composite vs overall), ``dimension_bands`` and a band on each
+    ``by_country`` row (vs overall). ``bands`` is resolve_thresholds() output. The input is not changed."""
+    out = dict(mod_summary or {})
+    overall = bands.get("overall")
+    out["band"] = quality_band(out.get("composite_score"), overall)
+    out["dimension_bands"] = {d: quality_band(v, bands.get(d, overall))
+                              for d, v in (out.get("dimension_scores") or {}).items() if v is not None}
+    if out.get("by_country"):
+        out["by_country"] = [{**r, "band": quality_band(r.get("score"), overall)} for r in out["by_country"]]
+    return out
+
+
 def impact(affected: int | float | None, severity: str | None) -> int:
     """Rule impact = failing records x severity weight (unknown severity weighs 1)."""
     return int(affected or 0) * SEV_WEIGHT.get(severity or "", 1)
@@ -409,11 +430,32 @@ class CleanRecords:
                 return
             self.failing.update(new)
 
-    def result(self) -> dict:
+    def result(self, countries: dict[tuple, set[str]] | None = None) -> dict:
+        """``countries``: checks.record_context.record_countries of the driving object, for by_country."""
         failing = len(self.failing) if self.failing is not None else None
         pct = (round(max(0, self.records - failing) / self.records * 100, 2)
                if not self.reason and failing is not None else None)
-        return {"clean_record_pct": pct,
+        return {"clean_record_pct": pct, "by_country": self.by_country(countries) if failing is not None
+                and not self.reason else None,
                 "clean_records": {"driving_object": self.anchor, "records": self.records,
                                   "failing_records": failing if not self.reason else None,
                                   "unattributed_rules": sorted(set(self.unattributed)), "reason": self.reason}}
+
+    def by_country(self, countries: dict[tuple, set[str]] | None) -> list[dict] | None:
+        """Clean records per country: [{country, records, failing_records, score}], score the
+        country's clean-record %. Records the run gives no country are "unknown", never guessed;
+        a record in several countries (a material's plants) counts in each."""
+        if countries is None:
+            return None
+        records: dict[str, int] = {}
+        for cs in countries.values():
+            for c in cs:
+                records[c] = records.get(c, 0) + 1
+        bad: dict[str, int] = {}
+        for t in self.failing or ():
+            for c in countries.get(t) or ("unknown",):
+                bad[c] = bad.get(c, 0) + 1
+        records["unknown"] = max(self.records - len(countries), bad.get("unknown", 0))
+        return [{"country": c, "records": n, "failing_records": bad.get(c, 0),
+                 "score": round(max(0, n - bad.get(c, 0)) / n * 100, 2)}
+                for c, n in sorted(records.items(), key=lambda x: (x[0] == "unknown", -x[1])) if n]
