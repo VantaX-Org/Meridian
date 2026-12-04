@@ -22,6 +22,7 @@ Target readiness (TR):
 
 from __future__ import annotations
 
+from typing import Any, Sequence
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -264,7 +265,7 @@ def workbook_rules(book, dictionary, module: str = "") -> list[dict]:
                 wants_req = (c.mandatory and not per_country) or (per_country and req_tokens and country_col)
                 if wants_req and ("REQ", col) not in seen and not f.key:
                     seen.add(("REQ", col))
-                    rule = {**base, "id": f"TR-{table}-{f.name}-REQ-WB", "family": "tr_mandatory", "field": col,
+                    rule: dict[str, Any] = {**base, "id": f"TR-{table}-{f.name}-REQ-WB", "family": "tr_mandatory", "field": col,
                             "fields": [col], "dimension": "completeness", "target_field": f"{sheet.name}.{header}",
                             "message": f"{_label(f)} ({col}) is blank but the target workbook requires {header}",
                             "basis": f"{where} is mandatory"}
@@ -273,7 +274,7 @@ def workbook_rules(book, dictionary, module: str = "") -> list[dict]:
                                     basis=f"{where} is mandatory for {', '.join(t for t in req_tokens if len(t) == 3)}"
                                           f" (row country from {country_col})")
                     rules.append(rule)
-                fit = {}
+                fit: dict[str, Any] = {}
                 if c.max_length and (not f.length or c.max_length < f.length):
                     fit["target_length"] = c.max_length
                 values = book.picklists.get(c.picklist.casefold()) if c.picklist else None
@@ -300,7 +301,7 @@ def workbook_rules(book, dictionary, module: str = "") -> list[dict]:
     return rules
 
 
-def dedupe(rules: list[dict], static_rules: list[dict] = ()) -> list[dict]:
+def dedupe(rules: list[dict], static_rules: Sequence[dict] = ()) -> list[dict]:
     """Blame each blank mandatory field once. A workbook REQ-WB rule goes when an unconditional null_check or a
     TR-REQ rule already flags the field on every record. A TR-REQ (or REQ-WB) rule whose field this system's
     field status marks required for some groups (FS-*-REQ, e.g. KNB1.AKONT per account group) skips the

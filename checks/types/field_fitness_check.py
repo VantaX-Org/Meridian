@@ -54,6 +54,7 @@ class FieldFitnessCheck(BaseCheck):
             return None
         if family == "tr_mandatory":
             if r.get("country_mandatory"):  # mandatory only on rows of the countries the workbook lists
+                assert countries is not None  # country_mandatory rules always carry country_field
                 bound = countries.isin(set(r["country_mandatory"]))
                 return Evaluation(bound, bound & ~filled, details)
             return Evaluation(pd.Series(True, index=df.index), ~filled, details)
@@ -62,6 +63,7 @@ class FieldFitnessCheck(BaseCheck):
             if r.get("country_values"):  # each row checks against its own country's picklist
                 vals = s.str.casefold() if r.get("casefold") else s
                 out = pd.Series(False, index=df.index)
+                assert countries is not None  # country_values rules always carry country_field
                 for token, allowed in r["country_values"].items():
                     out |= filled & countries.eq(token) & ~vals.isin(set(allowed))
                 details["not_in_target_values"] = int(out.sum())
