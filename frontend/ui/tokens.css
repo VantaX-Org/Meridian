@@ -7,22 +7,22 @@
  */
 
 .mx-root {
-  --mx-paper: #F4F5F7;
+  --mx-paper: #F6F7F9;
   --mx-sheet: #FFFFFF;
-  --mx-well: #ECEEF2;
-  --mx-line: #E1E4EA;
-  --mx-line-strong: #C5CAD3;
-  --mx-ink: #0F1115;
-  --mx-ink-2: #474D58;
-  --mx-ink-3: #5E6572;
-  --mx-cobalt: #1D4FE0;
-  --mx-cobalt-soft: #E7EDFF;
-  --mx-go: #157A47;
-  --mx-go-soft: #E3F3EA;
-  --mx-watch: #A86200;
-  --mx-watch-soft: #FBEFD9;
-  --mx-stop: #C4281F;
-  --mx-stop-soft: #FBE6E4;
+  --mx-well: #F0F2F5;
+  --mx-line: #E1E5EB;
+  --mx-line-strong: #C9D0DA;
+  --mx-ink: #0E1726;
+  --mx-ink-2: #3A4554;
+  --mx-ink-3: #556070;
+  --mx-cobalt: #1F4FD8;
+  --mx-cobalt-soft: #F3F6FE;
+  --mx-go: #0B7A53;
+  --mx-go-soft: #E6F4EE;
+  --mx-watch: #8A5200;
+  --mx-watch-soft: #FFF6E0;
+  --mx-stop: #B42318;
+  --mx-stop-soft: #FBEDEC;
   --mx-sev-critical: #C4281F;
   --mx-sev-high: #B84308;
   --mx-sev-medium: #8A6400;
@@ -49,6 +49,27 @@
   --mx-good-ink: #11603A;
   --mx-warn-ink: #7A4500;
   --mx-bad-ink: #A61F1F;
+  --mx-faint: #8B95A3;
+  --mx-row-line: #EEF0F3;
+  --mx-track: #E9ECF0;
+  --mx-chip-fill: #F0F2F5;
+  --mx-primary-light: #9DB2EC;
+  --mx-primary-edge: #D5DFF7;
+  --mx-primary-dark: #163BA6;
+  --mx-between-bar: #B26A00;
+  --mx-panel: #0E1726;
+  --mx-panel-rule: #243044;
+  --mx-on-panel: #FFFFFF;
+  --mx-mark-ink: #0E1726;
+  --mx-mark-blue: #1F4FD8;
+  --mx-panel-blue: #7C9BF5;
+  --mx-heatd-1: #EEF2FB;
+  --mx-heatd-2: #D5DFF7;
+  --mx-heatd-3: #A9BDEF;
+  --mx-heatd-4: #4A6FD9;
+  --mx-heatd-5: #17389C;
+  --mx-heatd-on-low: #0E1726;
+  --mx-heatd-on-high: #FFFFFF;
   --mx-bg: var(--mx-paper);
   --mx-surface: var(--mx-sheet);
   --mx-surface-2: var(--mx-well);
@@ -123,9 +144,10 @@
   --mx-w-heading: 600;
 
   --mx-dur-instant: 80ms;
-  --mx-dur: 140ms;
-  --mx-dur-panel: 220ms;
-  --mx-dur-value: 600ms;
+  --mx-dur-move: 240ms;
+  --mx-dur: 120ms;
+  --mx-dur-panel: 200ms;
+  --mx-dur-value: 400ms;
   --mx-ease: cubic-bezier(0.2, 0, 0, 1);
   --mx-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --mx-ease-value: cubic-bezier(0.3, 0, 0.2, 1);
@@ -187,6 +209,27 @@ html[data-theme="dark"] .mx-root {
   --mx-good-ink: #7BDDAA;
   --mx-warn-ink: #F6C478;
   --mx-bad-ink: #FF9A9A;
+  --mx-faint: #6F7787;
+  --mx-row-line: #22252F;
+  --mx-track: #262938;
+  --mx-chip-fill: #1D1F29;
+  --mx-primary-light: #4A5F9E;
+  --mx-primary-edge: #2C3A6E;
+  --mx-primary-dark: #A9BDEF;
+  --mx-between-bar: #E5A63A;
+  --mx-panel: #0A0F1A;
+  --mx-panel-rule: #243044;
+  --mx-on-panel: #F1F2F6;
+  --mx-mark-ink: #FFFFFF;
+  --mx-mark-blue: #7C9BF5;
+  --mx-panel-blue: #7C9BF5;
+  --mx-heatd-1: #1C2340;
+  --mx-heatd-2: #26346B;
+  --mx-heatd-3: #3350A8;
+  --mx-heatd-4: #5B80E6;
+  --mx-heatd-5: #A9BDEF;
+  --mx-heatd-on-low: #F1F2F6;
+  --mx-heatd-on-high: #0C0D12;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -238,6 +281,27 @@ html[data-theme="dark"] .mx-root {
     --mx-good-ink: #7BDDAA;
     --mx-warn-ink: #F6C478;
     --mx-bad-ink: #FF9A9A;
+    --mx-faint: #6F7787;
+    --mx-row-line: #22252F;
+    --mx-track: #262938;
+    --mx-chip-fill: #1D1F29;
+    --mx-primary-light: #4A5F9E;
+    --mx-primary-edge: #2C3A6E;
+    --mx-primary-dark: #A9BDEF;
+    --mx-between-bar: #E5A63A;
+    --mx-panel: #0A0F1A;
+    --mx-panel-rule: #243044;
+    --mx-on-panel: #F1F2F6;
+    --mx-mark-ink: #FFFFFF;
+    --mx-mark-blue: #7C9BF5;
+    --mx-panel-blue: #7C9BF5;
+    --mx-heatd-1: #1C2340;
+    --mx-heatd-2: #26346B;
+    --mx-heatd-3: #3350A8;
+    --mx-heatd-4: #5B80E6;
+    --mx-heatd-5: #A9BDEF;
+    --mx-heatd-on-low: #F1F2F6;
+    --mx-heatd-on-high: #0C0D12;
   }
 }
 
@@ -270,8 +334,12 @@ html[data-theme="dark"] .mx-root {
 @keyframes mx-rise { from { transform: translateY(var(--mx-s4)); opacity: 0; } to { transform: none; opacity: 1; } }
 /* Ruler markers glide to a new score. --mx-dur-value is 0ms under reduced motion, so no extra entry is needed. */
 .mx-root .mx-ruler-mk { transition: transform var(--mx-dur-value) var(--mx-ease-value); }
+.mx-root .mx-cg-fill { transition: inline-size var(--mx-dur-value) var(--mx-ease-value); }
+/* D motion: a card moves between cycle columns in 240ms; hover is 120ms (--mx-dur). */
+.mx-root .mx-ocard { transition: transform var(--mx-dur-move) var(--mx-ease), border-color var(--mx-dur) var(--mx-ease); }
+.mx-root .mx-ocard[data-moved="true"] { animation: mx-rise var(--mx-dur-move) var(--mx-ease); }
 
 @media (prefers-reduced-motion: reduce) {
-  .mx-root { --mx-dur-instant: 0ms; --mx-dur: 0ms; --mx-dur-panel: 0ms; --mx-dur-value: 0ms; }
+  .mx-root { --mx-dur-instant: 0ms; --mx-dur: 0ms; --mx-dur-panel: 0ms; --mx-dur-value: 0ms; --mx-dur-move: 0ms; }
   .mx-root .mx-btn, .mx-root .mx-row, .mx-root .mx-tab, .mx-root .mx-bar > span, .mx-root .mx-chip-btn, .mx-root .mx-skel, .mx-root .mx-sheet, .mx-root .mx-detail[data-side] { transition: none; animation: none; }
 }
