@@ -261,3 +261,4 @@ def test_write_denied_rules():
     assert not object_access.write_denied(req(frozenset({CUST}), frozenset({CUST}), (CUST,)), "apply")  # steward
     assert not object_access.write_denied(SimpleNamespace(state=SimpleNamespace()), "apply")  # admin
     assert "employee_central" in object_access.sf_modules() and CUST not in object_access.sf_modules()
+    assert "hcm" in object_access.sf_modules()

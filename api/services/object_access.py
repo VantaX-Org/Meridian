@@ -4,8 +4,9 @@ An administrator (admin or platform_admin, through users.role or an unscoped gra
 sees only the objects assigned to them: a steward assignment (as steward or deputy, any slice) or a module-scoped
 role grant (the analyst object assignment, made on the admin Users screen). A user with neither sees no object.
 
-A manager (manager, programme_lead) or auditor additionally READS every object except SuccessFactors (category
-"successfactors" in the rule catalogue: HR data stays with the users assigned to it; owner decision 2026-12-04).
+A manager (manager, programme_lead) or auditor additionally READS every object except HR data: SuccessFactors
+(category "successfactors" in the rule catalogue) and ECC HCM ("hcm"). HR data stays with the users assigned to it
+(owner decision 2026-12-04).
 That read is view only: write actions (anything outside rbac's read actions) need an assigned object, see
 write_denied, which rbac.require_permission and require_scope call.
 
@@ -54,10 +55,11 @@ def known_modules() -> frozenset[str]:
 
 @lru_cache(maxsize=1)
 def sf_modules() -> frozenset[str]:
-    """The SuccessFactors objects: never readable through the manager/auditor role, only by assignment."""
+    """The HR objects (SuccessFactors plus ECC HCM): never readable through the manager/auditor role, only by
+    assignment."""
     from api.services.tenant_seed import rule_catalogue
 
-    return frozenset(r["module"] for r in rule_catalogue() if r["category"] == "successfactors")
+    return frozenset(r["module"] for r in rule_catalogue() if r["category"] == "successfactors") | {"hcm"}
 
 
 @lru_cache(maxsize=1)
