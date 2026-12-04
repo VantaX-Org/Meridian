@@ -230,7 +230,7 @@
 @media (max-width: 48rem) { .mx-root .mx-stepper-wrap > .mx-stepper { display: none; } .mx-root .mx-stepper-fold { display: block; } }
 .mx-root .mx-chip-btn[data-selected="true"] { background: var(--mx-accent-soft); border-color: var(--mx-accent); }
 .mx-root .mx-chip-n { margin-inline-start: var(--mx-s2); color: var(--mx-ink-3); }
-.mx-root .mx-field { display: grid; gap: var(--mx-s1); }
+.mx-root .mx-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mx-s1); }
 .mx-root .mx-field-l { font-size: var(--mx-fs-small); font-weight: var(--mx-w-label); }
 .mx-root .mx-field-e { color: var(--mx-bad); font-size: var(--mx-fs-small); }
 .mx-root .mx-toggle { display: inline-flex; align-items: center; gap: var(--mx-s2); cursor: pointer; }
