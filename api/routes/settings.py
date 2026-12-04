@@ -12,7 +12,7 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.deps import get_db, get_tenant, Tenant as TenantDep
+from api.deps import display_tenant_name, get_db, get_tenant, Tenant as TenantDep
 from api.config import settings as app_settings
 from api.services.scoring import (DEFAULT_THRESHOLDS, THRESHOLD_DIMENSIONS, resolve_thresholds,
                                   scoring_config)
@@ -151,7 +151,7 @@ async def _settings_document(db: AsyncSession, tenant: TenantDep) -> TenantSetti
     stored_cap = dqs_weights_raw.get("cap_rule") if isinstance(dqs_weights_raw.get("cap_rule"), dict) else {}
 
     return TenantSettingsResponse(
-        name=row[0],
+        name=display_tenant_name(row[0]),
         licensed_modules=row[1] or [],
         dqs_weights=DimensionWeights(**dqs_weights_raw) if dqs_weights_raw and "completeness" in dqs_weights_raw else None,
         alert_thresholds=AlertThresholds(**{k: v for k, v in row[3].items() if k != "planner"}) if row[3] else None,

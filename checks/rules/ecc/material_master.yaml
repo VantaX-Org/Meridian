@@ -23937,3 +23937,45 @@ rules:
       realign the open stock value with the controller.'
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: {MBEW.LBKUM} units valued {MBEW.SALK3} with no profit
     center.'
+- id: MM1489
+  field: MBEW.BKLAS
+  grain: MBEW
+  check_class: cross_field_check
+  fail_when: '`MBEW.BKLAS`.notna() & `T025.KKREF`.notna() & `T134.KKREF`.notna() & (`T025.KKREF` != `T134.KKREF`)'
+  severity: high
+  dimension: consistency
+  message: Valuation class is not allowed for the material type (account category reference differs)
+  why_it_matters: SAP only allows a valuation class whose account category reference (T025-KKREF) is the one assigned
+    to the material type (T134-KKREF, OMSK). MM181 proves the class exists; this rule proves it fits the material type.
+    A mismatch comes from a material type change (MMAM), a class copied by LSMW or a direct table load, and every later
+    MM02 save on the accounting view stops with "valuation class not allowed for material type".
+  rule_authority: sap_hard_constraint
+  sap_impact: Goods movements post to the G/L accounts of another material category (for example spare parts stock to
+    the raw-material account), the balance sheet split by OBYC is wrong, and MM02 cannot save the accounting view until
+    the class is corrected.
+  fix_map:
+    __other__: 'Pick a valuation class whose account category reference matches the material type (OMSK) and set it
+      in MM02 > Accounting 1. With stock or open orders, change it through MR21/period close as the controller
+      decides, or correct the OMSK assignment if the material type is the error.'
+  record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: valuation class {MBEW.BKLAS} has account
+    category reference {T025.KKREF}, material type {MARA.MTART} expects {T134.KKREF}.'
+- id: MM1490
+  field: MBEW.LVORM
+  grain: MBEW
+  check_class: cross_field_check
+  fail_when: '`MBEW.LVORM`.notna() & ((`MBEW.LBKUM` > 0) | (`MBEW.SALK3` > 0))'
+  severity: high
+  dimension: consistency
+  message: Valuation segment is flagged for deletion but still carries stock or stock value
+  why_it_matters: A deletion flag on the valuation view (MM06) says the material is finished in that valuation area,
+    but the balance sheet still holds its quantity or value. Archiving (MM_MATNR) refuses the segment, and the value
+    sits on the stock account with no active master behind it. Deletion with stock at plant and storage location
+    level has its own rules; this one covers the valuation segment itself, including split valuation.
+  rule_authority: sap_hard_constraint
+  sap_impact: The material cannot be archived, inventory value stays on the balance sheet for a deleted master, and a
+    migration either loads stock against a deleted material or drops value that the ledger still shows.
+  fix_map:
+    __other__: 'Either remove the deletion flag (MM06) and keep managing the stock, or scrap, transfer or sell the
+      remaining quantity (MIGO/MB1A) and clear residual value (MR21/MR22) before the flag stays.'
+  record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: flagged for deletion with {MBEW.LBKUM} units
+    valued {MBEW.SALK3}.'

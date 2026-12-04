@@ -149,6 +149,80 @@ async def get_run_steps(version_id: uuid.UUID, db: AsyncSession = Depends(get_db
     }
 
 
+CLUSTER_RECORD_CAP = 200_000  # ponytail: newest failing rows only past this; page by module if runs grow
+
+
+class Basis(BaseModel):
+    text: str
+    basis: str
+
+
+class CauseCluster(BaseModel):
+    size: int
+    rule_ids: list[str]
+    shared_records: int
+    jaccard: float
+    shared_cause: Optional[Basis] = None
+    suggested_fix: Optional[Basis] = None
+    sample_record_keys: list[str]
+
+
+class CauseClustersOut(BaseModel):
+    version_id: str
+    records_read: int
+    truncated: bool
+    clusters: list[CauseCluster]
+
+
+@router.get("/{version_id}/cause-clusters", response_model=CauseClustersOut,
+            dependencies=[Depends(require_permission("view"))])
+async def get_cause_clusters(version_id: uuid.UUID, threshold: float = Query(0.8, ge=0.5, le=1.0),
+                             db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
+    """Rules whose failing records overlap (checks/cause_clusters.rule_clusters), each with the attribute value
+    most of its records share (from finding_records.context) and the run's own remediation text for its largest
+    rule. Counts, rule ids and a few record keys only: no field values leave the server."""
+    from collections import Counter
+
+    from checks.cause_clusters import SEGMENT_COLUMNS, rule_clusters
+
+    await _rls(db, tenant)
+    p = {"v": str(version_id), "t": str(tenant.id)}
+    if not (await db.execute(text("SELECT 1 FROM analysis_versions WHERE id = :v AND tenant_id = :t"), p)).fetchone():
+        raise HTTPException(404, "Run not found")
+    rows = (await db.execute(text(
+        "SELECT check_id, record_key, context FROM finding_records WHERE version_id = :v AND tenant_id = :t "
+        "LIMIT :n"), {**p, "n": CLUSTER_RECORD_CAP + 1})).fetchall()
+    truncated = len(rows) > CLUSTER_RECORD_CAP
+    rows = rows[:CLUSTER_RECORD_CAP]
+    failing: dict[str, set] = {}
+    attrs: dict[str, dict] = {}
+    for check_id, key, ctx in rows:
+        failing.setdefault(check_id, set()).add(key)
+        if isinstance(ctx, dict) and key not in attrs:
+            attrs[key] = {k.rpartition(".")[2]: v for k, v in ctx.items()
+                          if k.rpartition(".")[2] in SEGMENT_COLUMNS and v not in (None, "")}
+    clusters = rule_clusters(failing, threshold=threshold)
+    fixes = dict((await db.execute(text(
+        "SELECT check_id, remediation_text FROM findings WHERE version_id = :v AND tenant_id = :t "
+        "AND check_id = ANY(CAST(:c AS text[])) AND remediation_text IS NOT NULL"),
+        {**p, "c": sorted({r for c in clusters for r in c["rules"]})})).fetchall()) if clusters else {}
+    out = []
+    for c in clusters:
+        records = set().union(*(failing[r] for r in c["rules"]))
+        votes = Counter((col, str(v)) for k in records for col, v in attrs.get(k, {}).items())
+        cause = None
+        if votes:
+            (col, val), n = votes.most_common(1)[0]
+            if n * 2 > len(records):  # only a value most of the cluster shares is a cause
+                cause = Basis(text=f"{col} = {val}", basis=f"{n} of {len(records)} failing records share {col} = {val}")
+        top = max(c["rules"], key=lambda r: (len(failing[r]), r))
+        fix = Basis(text=fixes[top], basis=f"Remediation of rule {top} in this run") if fixes.get(top) else None
+        out.append(CauseCluster(size=c["records"], rule_ids=c["rules"], shared_records=c["shared_records"],
+                                jaccard=c["jaccard"], shared_cause=cause, suggested_fix=fix,
+                                sample_record_keys=sorted(records)[:5]))
+    return CauseClustersOut(version_id=str(version_id), records_read=len(rows), truncated=truncated, clusters=out)
+
+
 _RUN_STEPS_EXPORT_COLUMNS = [
     ColumnSpec("step_number", "Step", kind="int"),
     ColumnSpec("step_name", "Step name"),

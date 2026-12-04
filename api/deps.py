@@ -91,6 +91,21 @@ def _is_public_path(path: str) -> bool:
 
 # tenants.name per tenant id, read once a minute at most; a renamed tenant shows within the TTL.
 _TENANT_NAME_TTL_S = 60.0
+
+# Seeded placeholder names (api/main.py first run): shown only in development.
+_PLACEHOLDER_NAMES = frozenset({"dev tenant", "tenant", ""})
+
+
+def display_tenant_name(stored: str | None) -> str:
+    """The tenant name to show: the stored tenants.name, unless it is a seeded placeholder ("Dev Tenant",
+    "Tenant") outside development; then the licence's company_name, else empty, so the interface shows no name
+    rather than a development label."""
+    name = (stored or "").strip()
+    if settings.env == "development" or name.lower() not in _PLACEHOLDER_NAMES:
+        return name
+    from api.middleware.licence import get_cached_manifest  # deferred: licence imports this module
+
+    return str(get_cached_manifest().get("company_name") or "").strip()
 _tenant_names: dict[uuid.UUID, tuple[str, float]] = {}
 
 
@@ -101,7 +116,7 @@ async def _tenant_name(tenant_id: uuid.UUID) -> str:
     hit = _tenant_names.get(tenant_id)
     if hit and hit[1] > now:
         return hit[0]
-    name = "Dev Tenant" if tenant_id == DEV_TENANT_ID else "Tenant"
+    name = ""
     try:
         async with async_session_factory() as session:
             row = (await session.execute(text("SELECT name FROM tenants WHERE id = :t"),
@@ -110,6 +125,7 @@ async def _tenant_name(tenant_id: uuid.UUID) -> str:
                 name = str(row)
     except Exception:  # noqa: BLE001 - a name is cosmetic: never fail a request over it
         pass
+    name = display_tenant_name(name) or ("Dev Tenant" if settings.env == "development" else "")
     _tenant_names[tenant_id] = (name, now + _TENANT_NAME_TTL_S)
     return name
 
