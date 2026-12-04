@@ -42,7 +42,7 @@ The engine repository also holds forecasting, causal discovery, golden records, 
 ## Foresight, the surface added here
 
 - Route: `GET /api/v1/aletheia/foresight`, permission `view` (`api/routes/aletheia_engine.py`).
-- Deterministic layer (`api/services/aletheia_foresight.py`): a least-squares line through the composite score of each run against calendar days, with a 95% prediction interval; the go-live date is the first day the line reaches the tenant's target, and the earliest and latest dates are the first days the band edges reach it. It answers with the engine off.
+- Deterministic layer (`api/services/aletheia_foresight.py`): a structural break test (Chow F test, latest significant break restarts the fit window), then a damped-trend Holt forecast of the composite score with a 95% prediction interval; the go-live date is the first day the forecast reaches the tenant's target, and the earliest and latest dates are the first days the band edges reach it. It answers with the engine off.
 - Engine layer: the composite's learned normal range (`/learn`) and the runs the world model did not expect (`/model-insights`), each with the measure that diverged, what the model expected and what was observed. Sent: the run-trend series only. Cached ten minutes; 30-second timeout.
 - Screen: evidence panel (inputs, method, confidence) under each result, the Aletheia mark on the engine section, and an empty state naming the reason when the engine cannot be used (too few runs, not configured, unreachable, no token, licence invalid, engine error).
 - Tests: `tests/test_aletheia_foresight.py` (5) and `frontend/design/v2/__tests__/AletheiaForesight.test.tsx` (3).

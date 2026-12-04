@@ -58,6 +58,7 @@ export { SeverityStrip as SegBar } from "./SeverityStrip";
 export { TrendArea as AreaSpark } from "./TrendArea";
 export { FieldChip as Code } from "./FieldChip";
 export { Badge } from "./Badge";
+export { Lanes, type Lane, type LaneCard } from "./Lanes";
 export { Standalone, useDocumentLang } from "./Standalone";
 export { DemoBar } from "./DemoBar";
 export { CodeView, DiffView } from "./CodeView";

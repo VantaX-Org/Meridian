@@ -66,6 +66,10 @@ def field_label(field: Optional[str]) -> Optional[str]:
         desc = get_field_description(table, name)
         if desc and desc != field:
             return desc
+        from sap.ddic import get_dictionary  # canonical views (SuccessFactors, Concur, Ariba) describe their fields
+        f = get_dictionary().field(table.upper(), name.upper())
+        if f and f.description:
+            return f.description
     return key_label(name) if name in _KEY_LABELS else field
 
 
@@ -122,21 +126,69 @@ CONTEXT_COLUMNS: tuple[tuple[str, str, str], ...] = (
      "record. SuccessFactors employee records only."),
     ("status_text", "Employee status", "The employee status code's meaning (Active, Terminated, Paid leave). "
      "Blank for a code without a known label."),
+    ("active", "Active?", "Active, Inactive, Locked, Blocked or Restricted: from the employee status, or from the record's "
+     "deletion, lock and block flags as extracted. Blank when neither was in the extract."),
+    ("status_reason", "Why active or inactive", "The flag or status the Active? column was read from, or status "
+     "unknown."),
+    ("currency", "Currency", "The record's currency: its own currency field, else its employee's company currency, "
+     "else the currency SAP customising gives its company code, plant or sales organisation. Never defaulted."),
+    ("currency_source", "Currency source", "Where the currency was read from, or currency unknown."),
 )
+# Where a steward edits each SuccessFactors table: the standard Employee Central People Profile section, or the
+# Admin Center tool for foundation objects (mmbatho 2026-12-03). Standard section names only; a tenant may rename
+# them. Tables not listed get no location rather than a guess.
+_EC = "People Profile › "
+SF_LOCATIONS: dict[str, str] = {
+    "EMPEMPLOYMENT": _EC + "Employment Information › Job Information (job fields) or Employment Details",
+    "EMPJOBHIST": _EC + "Employment Information › Job Information › History",
+    "COMPINFO": _EC + "Employment Information › Compensation Information",
+    "PAYCOMPNONREC": _EC + "Employment Information › Spot Bonus / One Time Payment (non-recurring pay)",
+    "PAYMENTINFO": _EC + "Employment Information › Payment Information",
+    "EMPJOBRELATIONSHIPS": _EC + "Employment Information › Job Relationships",
+    "EMPWORKPERMIT": _EC + "Personal Information › Work Permit Info",
+    "EMPGLOBALASSIGNMENT": _EC + "Employment Information › Global Assignment Details",
+    "PERINFO": _EC + "Personal Information › Personal Information, Biographical Information or National ID",
+    "PERADDRESS": _EC + "Personal Information › Addresses",
+    "PEREMAIL": _EC + "Personal Information › Contact Information (email)",
+    "PERPHONE": _EC + "Personal Information › Contact Information (phone)",
+    "PEREMERGENCY": _EC + "Personal Information › Emergency Contacts",
+    "DEPENDENT": _EC + "Personal Information › Dependents",
+    "POSITION": "Position Org Chart, or Admin Center › Manage Data › Position",
+    "USERACCOUNT": "Admin Center › Manage Employees › Update User Information",
+}
+
+
+def sf_location(field: Optional[str]) -> Optional[str]:
+    """The SuccessFactors screen to fix a ``TABLE.FIELD`` in; Manage Organization, Pay and Job Structures for
+    foundation objects (FO*); None for any other table."""
+    table = str(field or "").split(".", 1)[0].upper()
+    if table in SF_LOCATIONS:
+        where = SF_LOCATIONS[table]
+    elif table.startswith("FO"):
+        where = "Admin Center › Manage Organization, Pay and Job Structures"
+    else:
+        return None
+    label = field_label(field) if "." in str(field) else None
+    # name the field itself: a steward on the profile looks for "Extension", not PERPHONE.EXTENSION (mmbatho 2026-12-03)
+    return f"{where} › field \"{label}\" (open the record's edit dialog if the field is not on the summary view)" \
+        if label and label != field else where
+
+
 _STATUS_KEYS = ("employee.status", "EMPJOBHIST.STATUS")
 _COUNTRY_KEYS = ("employee.country", "EMPJOBHIST.COUNTRY_OF_COMPANY")
 
 
 def context_specs() -> list:
-    """The four context columns as branded_xlsx ColumnSpecs, help text included."""
+    """The context columns as branded_xlsx ColumnSpecs, help text included."""
     from api.services.branded_xlsx import ColumnSpec
 
-    return [ColumnSpec(key=k, header=h, kind="mono" if k in ("country", "status_code") else "text", help=hp)
+    return [ColumnSpec(key=k, header=h, kind="mono" if k in ("country", "status_code", "currency") else "text", help=hp)
             for k, h, hp in CONTEXT_COLUMNS]
 
 
 def context_fields(context: object) -> dict:
-    """{country, country_source, status_code, status_text} of one stored record context."""
+    """{country, country_source, status_code, status_text, active, status_reason, currency, currency_source}
+    of one stored record context."""
     from checks.record_context import resolve
 
     return resolve(context)
@@ -163,7 +215,8 @@ async def record_contexts(db, tenant_id, version_id, record_keys: Iterable[str],
             {"t": str(tenant_id), "v": str(version_id), "k": missing})
         out.update({r[0]: r[1] for r in res.all()})
     need = {k: u for k in keys if (u := user_of(k))
-            and not any((out.get(k) or {}).get(s) for s in _STATUS_KEYS)}
+            and not (any((out.get(k) or {}).get(s) for s in _STATUS_KEYS)
+                     and any((out.get(k) or {}).get(c) for c in _COUNTRY_KEYS))}
     if need and version_id:
         prefixes = sorted({f"{f}={u}" for u in need.values() for f in ("USERID", "USER_ID")})
         res = await db.execute(text(
@@ -185,8 +238,63 @@ async def record_contexts(db, tenant_id, version_id, record_keys: Iterable[str],
                 fill["employee.country"] = country[0]
                 fill["employee.country_source"] = (sib.get("employee.country_source")
                                                    if country[1] == "employee.country" else "Company country (EmpJob)")
-            out[k] = {**{a: b for a, b in fill.items() if b}, **(out.get(k) or {})}
+            out[k] = {**{a: b for a, b in fill.items() if b}, **{a: b for a, b in (out.get(k) or {}).items() if b}}
+    if version_id:
+        prior = [k for k in keys if not out.get(k)]
+        if prior:
+            # A record this run stored nothing for: its context from the latest earlier run that flagged it.
+            res = await db.execute(text(
+                "SELECT DISTINCT ON (fr.record_key) fr.record_key, fr.context FROM finding_records fr "
+                "JOIN analysis_versions av ON av.id = fr.version_id "
+                "WHERE fr.tenant_id = :t AND fr.record_key = ANY(:k) AND fr.version_id <> :v "
+                "AND fr.context IS NOT NULL ORDER BY fr.record_key, av.run_at DESC NULLS LAST"),
+                {"t": str(tenant_id), "v": str(version_id), "k": prior})
+            out.update({r[0]: r[1] for r in res.all() if r[1]})
+        org = await org_lookup(db, tenant_id, version_id)
+        if org:
+            from checks.record_context import org_codes, org_fields
+
+            for k in keys:
+                ctx = out.get(k) or {}
+                org_fill = org_fields(org_codes(k, ctx), org)
+                if org_fill:
+                    out[k] = {**org_fill, **ctx}
     return out
+
+
+def derived_suggestion(row: dict) -> None:
+    """A blank country or currency field with no suggestion takes the value the record's context derives for it
+    (its employee's company, or its company code, plant or sales organisation in SAP customising), with that lookup
+    as the suggestion's basis. A filled field is never overwritten: a customer may bill in another currency."""
+    from checks.record_context import COUNTRY_FIELDS, CURRENCY_FIELDS, resolve
+
+    field = str(row.get("field") or "").rpartition(".")[2]
+    if row.get("suggested_value") not in (None, "") or str(row.get("current_value") or "").strip():
+        return
+    kind = "currency" if field in CURRENCY_FIELDS else "country" if field in COUNTRY_FIELDS else None
+    if not kind:
+        return
+    c = resolve(row.get("context"))
+    if c.get(kind):
+        row["suggested_value"], row["suggestion_source"] = c[kind], c[f"{kind}_source"]
+
+
+async def org_lookup(db, tenant_id, version_id) -> dict:
+    """checks.record_context.org_index of the run's system: its live T001, T001W, T001K, TVKO, T024E and T005 snapshots.
+    Empty when the run names no system or the system has none of them."""
+    import json
+
+    from sqlalchemy import text
+
+    from checks.record_context import ORG_TABLES, org_index
+
+    res = await db.execute(text(
+        "SELECT cs.config_table, cs.config_data FROM config_snapshots cs JOIN analysis_versions av "
+        "ON av.id = CAST(:v AS uuid) AND cs.system_id::text = av.metadata->>'system_id' "
+        "WHERE cs.tenant_id = :t AND cs.source = 'live' AND cs.config_table = ANY(:tables)"),
+        {"t": str(tenant_id), "v": str(version_id), "tables": list(ORG_TABLES)})
+    snaps = [(r[0], json.loads(r[1]) if isinstance(r[1], str) else r[1]) for r in res.all()]
+    return org_index(snaps) if snaps else {}
 
 
 # ── the record's own fields ─────────────────────────────────────────────────
@@ -200,6 +308,23 @@ def record_field_header(column: str) -> str:
     """``MARA.MTART (Material type)``: the technical name with its data dictionary description, where it has one."""
     label = field_label(column)
     return f"{column} ({label})" if label and label != column else column
+
+
+def record_field_of(header: object) -> Optional[str]:
+    """``COMPINFO.CURRENCY`` from a record-field heading (record_field_header), else None."""
+    import re
+
+    m = re.fullmatch(r"([A-Za-z0-9_/]+\.[A-Za-z0-9_/]+)(?: \(.*\))?", str(header or "").strip())
+    return m.group(1) if m else None
+
+
+def typed_in_record(rec: dict, field: Optional[str], current: object) -> Optional[str]:
+    """The value a steward typed into the failing field's own record column, or None when the column is missing,
+    blank or still holds what the run extracted."""
+    if not field or field not in rec:
+        return None
+    typed = rec[field]
+    return typed if typed and typed != str(current if current is not None else "").strip() else None
 
 
 def read_records(path: str, wanted: dict[str, set[str]]) -> tuple[dict[str, list[str]], dict[tuple[str, str], dict]]:
@@ -322,6 +447,8 @@ async def full_records(db, tenant_id, rows: list[dict], version_key: str, grain_
 META_SHEET = "_meridian"
 META_FORMAT = 1
 ROW_CHECK = "Row check"
+# Hidden column on a row that stands for other checks with the same logic on the same field: "<module>|<check>;...#mac".
+ALSO_FIXES = "Also fixes"
 # The columns the import reads; the schema hash covers them in sheet order, so a removed or renamed one is caught.
 IMPORT_HEADERS = ("New value", "Decision", "Reason", "Object", "Record", "Check", ROW_CHECK)
 
@@ -336,6 +463,23 @@ def _mac(key: bytes, text: str) -> str:
 def row_check(key: bytes, run: object, module: object, record_key: object, check_id: object) -> str:
     """A row's signature over its run and ids: a changed Object, Record or Check no longer matches."""
     return _mac(key, f"row|{run}|{module}|{record_key}|{check_id}")[:20]
+
+
+def also_fixes(key: bytes, row_sig: str, siblings: list[tuple[str, str]]) -> str:
+    """The hidden Also fixes cell: the sibling (module, check) pairs, signed over the row's own Row check."""
+    body = ";".join(f"{m}|{c}" for m, c in siblings)
+    return f"{body}#{_mac(key, f'sib|{row_sig}|{body}')[:20]}" if body else ""
+
+
+def read_also_fixes(key: bytes, row_sig: str, cell: object) -> Optional[list[tuple[str, str]]]:
+    """The sibling pairs of a signed Also fixes cell, [] when empty, None when the cell was changed."""
+    text = str(cell or "").strip()
+    if not text:
+        return []
+    body, _, mac = text.rpartition("#")
+    if not body or mac != _mac(key, f"sib|{row_sig}|{body}")[:20]:
+        return None
+    return [tuple(x.split("|", 1)) for x in body.split(";")]  # type: ignore[misc]
 
 
 def schema_hash(headers: Iterable[object]) -> str:

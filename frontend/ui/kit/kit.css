@@ -641,3 +641,17 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 @media (max-width: 1100px) {
   .mx-root .mx-obj-hero, .mx-root .mx-board-row, .mx-root .mx-obj-grid[data-open="true"] { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Flowboard home: one column per clean-cycle step, one card per object. */
+.mx-root .mx-board { display: grid; grid-template-columns: repeat(6, minmax(12.5rem, 1fr)); gap: var(--mx-s3); overflow-x: auto; align-items: start; }
+.mx-root .mx-board-col { display: grid; gap: var(--mx-s3); align-content: start; min-inline-size: 0; }
+.mx-root .mx-board-h { display: flex; align-items: center; gap: var(--mx-s2); margin: 0; padding: var(--mx-s2) var(--mx-s3); background: var(--mx-well); border-radius: var(--mx-r-control); font-size: var(--mx-fs-body); font-weight: 600; }
+.mx-root .mx-board-n { display: inline-grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem; border-radius: var(--mx-r-pill); background: var(--mx-sheet); font-size: var(--mx-fs-small); }
+.mx-root .mx-board-c { margin-inline-start: auto; color: var(--mx-ink-3); font-weight: 400; }
+.mx-root .mx-board-card { display: grid; gap: var(--mx-s2); justify-items: start; padding: var(--mx-s3); background: var(--mx-sheet); border: 1px solid var(--mx-line); border-radius: var(--mx-r-card); min-inline-size: 0; }
+.mx-root .mx-board-card h3 { margin: 0; font-size: var(--mx-fs-body); font-weight: 600; }
+.mx-root .mx-board-card h3 a { color: inherit; text-decoration: none; }
+.mx-root .mx-board-card h3 a:hover { text-decoration: underline; }
+.mx-root .mx-board-dqs { margin: 0; color: var(--mx-ink-3); font-size: var(--mx-fs-small); }
+.mx-root .mx-board-dqs .mx-num { color: var(--mx-ink); font-size: var(--mx-fs-title); font-weight: 600; }
+.mx-root .mx-board-card .mx-btn { justify-self: stretch; }

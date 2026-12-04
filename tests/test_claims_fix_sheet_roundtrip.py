@@ -324,3 +324,39 @@ def test_moved_import_column_is_refused(applied):
     with pytest.raises(HTTPException) as e:
         _run(_edit(_smart(), drop))
     assert e.value.status_code == 422 and "import columns" in e.value.detail
+
+
+# A steward types the new value into the failing field's own record column (MARA.MTART) instead of New value.
+
+def _with_records(data: bytes, fills: dict[str, dict[str, str]]) -> bytes:
+    wb = load_workbook(io.BytesIO(data))
+    ws = wb["Fix list"]
+    idx = {c.value: c.column for c in ws[1]}
+    for f in ("MARA.MTART", "MARA.MATKL"):
+        col = ws.max_column + 1
+        ws.cell(1, col).value = fix_sheet.record_field_header(f)
+        idx[f] = col
+    for r in range(2, ws.max_row + 1):
+        row = next(x for x in ROWS if x["check_id"] == ws.cell(r, idx["Check"]).value)
+        ws.cell(r, idx["MARA.MTART"]).value = "ZZZZ" if row["check_id"] == "MARA_001" else "FERT"
+        for k, v in fills.get(row["check_id"], {}).items():
+            ws.cell(r, idx[k]).value = v
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+def test_value_typed_in_the_record_column_is_imported_as_the_edit(applied):
+    out = _run(_with_records(_export(), {"MARA_001": {"MARA.MTART": "FERT"}}))
+    assert out["updated"] == 1 and [(i.check_id, i.action, i.value) for i in applied] == [("MARA_001", "edit", "FERT")]
+    assert any("MARA.MTART column" in w for w in out["warnings"])
+
+
+def test_unchanged_record_columns_import_nothing(applied):
+    out = _run(_with_records(_export(), {}))
+    assert out["updated"] == 0 and not applied and not out["skipped"]
+
+
+def test_record_field_header_round_trips():
+    assert fix_sheet.record_field_of(fix_sheet.record_field_header("COMPINFO.CURRENCY")) == "COMPINFO.CURRENCY"
+    assert fix_sheet.record_field_of("New value") is None

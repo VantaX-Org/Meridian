@@ -50,19 +50,46 @@ def _rule_frame(frames, rule: dict, field: str, grain):
     return None
 
 
-def build_items(issues: Iterable[dict], frames) -> list[dict]:
+# Mined house rules (checks/house_rules.py) a blank may be imputed from: a single-valued dependency at 95% or
+# more that nobody rejected. The confidence is re-measured on the batch's own frame before anything is proposed.
+PEER_RULES_SQL = """
+    SELECT DISTINCT ON (module, field) module, field, determinant
+      FROM learned_rule_proposals
+     WHERE tenant_id = CAST(:t AS uuid) AND kind = 'dependency' AND status <> 'rejected'
+       AND determinant IS NOT NULL AND confidence >= :c
+     ORDER BY module, field, support_rows DESC, confidence DESC"""
+
+
+def peer_rules(session, tenant_id: str) -> dict[tuple[str, str], str]:
+    """``{(module, field): determinant}`` for the house rules a blank field may be imputed from."""
+    rows = session.execute(text(PEER_RULES_SQL), {"t": tenant_id, "c": auto_fix.PEER_MIN_CONFIDENCE}).all()
+    return {(r[0], r[1]): r[2] for r in rows}
+
+
+def with_peer_fix(rule: dict, determinant: Optional[str]) -> dict:
+    """A blank-field rule with no fix of its own, given an impute_peer fix from its mined determinant."""
+    if not determinant or rule.get("check_class") != "null_check" or auto_fix.enabled(rule):
+        return rule
+    return {**rule, "auto_fix": {"steps": [{"op": "impute_peer", "determinant": determinant}],
+                                 "confidence": "medium"}}
+
+
+def build_items(issues: Iterable[dict], frames, peers: Optional[dict[tuple[str, str], str]] = None) -> list[dict]:
     """Batch rows for record issues: current value read from the extraction, proposed
-    value and confidence from the rule's auto_fix, verified by re-running the rule."""
+    value and confidence from the rule's auto_fix, verified by re-running the rule.
+    ``peers`` (``peer_rules``) lets a blank be filled from a mined house rule; such an
+    item carries the evidence in ``basis``."""
     from checks.runner import REGISTRY
     issues = list(issues)
-    found: dict[tuple, dict[str, tuple]] = {}  # (check, field, grain) -> record_key -> (current, proposal)
+    peers = peers or {}
+    found: dict[tuple, dict[str, tuple]] = {}  # (check, field, grain) -> record_key -> (current, proposal, basis)
     for i in issues:
         field, grain = i.get("field"), i.get("grain")
         ck = (i["module"], i["check_id"], field, grain)
         if not field or frames is None or ck in found:
             continue
         found[ck] = {}
-        rule = module_rules(i["module"]).get(i["check_id"], {})
+        rule = with_peer_fix(module_rules(i["module"]).get(i["check_id"], {}), peers.get((i["module"], field)))
         built = _rule_frame(frames, rule, field, grain)
         if built is None:
             continue
@@ -71,20 +98,23 @@ def build_items(issues: Iterable[dict], frames) -> list[dict]:
         wanted = {x["record_key"] for x in issues if (x["module"], x["check_id"], x.get("field"), x.get("grain")) == ck}
         rows = pd.Series([k in wanted for k in keys])
         check = REGISTRY.get(rule.get("check_class", ""))
+        basis: dict[int, str] = {}
         props = auto_fix.proposals(rule, df.reset_index(drop=True), rows, frames.frames,
-                                   check(rule).evaluate if check else None) if auto_fix.enabled(rule) else {}
-        found[ck] = {k: (_value(v), props.get(n)) for n, (k, v) in enumerate(zip(keys, df[field])) if k in wanted}
+                                   check(rule).evaluate if check else None, basis) if auto_fix.enabled(rule) else {}
+        found[ck] = {k: (_value(v), props.get(n), basis.get(n))
+                     for n, (k, v) in enumerate(zip(keys, df[field])) if k in wanted}
     out = []
     for i in issues:
         field = i.get("field")
         ck = (i["module"], i["check_id"], field, i.get("grain"))
-        current, hit = found.get(ck, {}).get(i["record_key"], (None, None))
+        current, hit, why = found.get(ck, {}).get(i["record_key"], (None, None, None))
         if hit is None and field and frames is None:  # dataset gone: unverified, never auto-approvable
             hit = auto_fix.propose(module_rules(i["module"]).get(i["check_id"], {}), {field: None})
             hit = hit and (hit[0], "low")
         out.append({**{k: i.get(k) for k in ("issue_id", "scope", "module", "check_id", "record_key", "grain")},
                     "field": field, "current_value": current, "proposed_value": hit[0] if hit else None,
-                    "confidence": hit[1] if hit else None, "proposal_source": "rule" if hit else "manual"})
+                    "confidence": hit[1] if hit else None, "proposal_source": "rule" if hit else "manual",
+                    "basis": why if hit else None})
     return out
 
 
@@ -192,6 +222,10 @@ def draft_batch(session, tenant_id: str, name: str, filter_json: str, issues: li
     from workers.dataset import load_dataset
 
     items = []
+    try:
+        peers = peer_rules(session, tenant_id)
+    except Exception:
+        peers = {}  # no mined rules to impute from; every other fix still drafts
     for vid in {i["last_seen_version"] for i in issues}:
         group = [i for i in issues if i["last_seen_version"] == vid]
         meta = session.execute(text("SELECT metadata FROM analysis_versions WHERE id = :v"),
@@ -199,13 +233,14 @@ def draft_batch(session, tenant_id: str, name: str, filter_json: str, issues: li
         frames = None
         if meta.get("dataset_path"):
             fields = {i["field"] for i in group if i["field"]}
+            fields |= {peers[(i["module"], i["field"])] for i in group if (i["module"], i["field"]) in peers}
             try:
                 # ponytail: loads the version's dataset per batch; move to a worker task if batches get slow
                 frames = load_dataset(meta["dataset_path"], dictionary_for(session, meta.get("system_id")),
                                       sorted({i["module"] for i in group}), fields)[0]
             except Exception:
                 frames = None  # dataset gone: current values stay blank
-        items += build_items(group, frames)
+        items += build_items(group, frames, peers)
 
     return store_batch(session, tenant_id, name, filter_json, items, user_id, user_label)
 
@@ -225,10 +260,11 @@ def store_batch(session, tenant_id: str, name: str, filter_json: str, items: lis
     for chunk in range(0, len(items), 1000):
         session.execute(text("""
             INSERT INTO remediation_items (tenant_id, batch_id, issue_id, scope, module, check_id, record_key,
-                                           grain, field, current_value, proposed_value, proposal_source, confidence)
+                                           grain, field, current_value, proposed_value, proposal_source, confidence,
+                                           basis, origin_source, origin_confidence)
             SELECT :tid, :bid, (x->>'issue_id')::uuid, x->>'scope', x->>'module', x->>'check_id', x->>'record_key',
                    x->>'grain', x->>'field', x->>'current_value', x->>'proposed_value', x->>'proposal_source',
-                   x->>'confidence'
+                   x->>'confidence', x->>'basis', x->>'proposal_source', x->>'confidence'
               FROM jsonb_array_elements(CAST(:items AS jsonb)) x
             ON CONFLICT DO NOTHING
         """), {"tid": tenant_id, "bid": batch_id, "items": json.dumps(items[chunk:chunk + 1000], default=str)})
@@ -236,9 +272,12 @@ def store_batch(session, tenant_id: str, name: str, filter_json: str, items: lis
                          "SELECT :tid, :bid, id, CAST(:uid AS uuid), :label, 'created' "
                          "FROM remediation_items WHERE batch_id = :bid"),
                     {"tid": tenant_id, "bid": batch_id, "uid": user_id, "label": user_label})
+    from api.services import cleansing_mode  # cleansing_mode imports this module
+
     return {"id": str(batch_id), "status": "draft", "items": len(items),
             "with_proposal": sum(1 for i in items if i["proposed_value"] is not None),
-            "auto_approvable": sum(1 for i in items if auto_approvable(i))}
+            "auto_approvable": sum(1 for i in items if auto_approvable(i)),
+            **cleansing_mode.apply_mode(session, tenant_id, str(batch_id))}
 
 
 # ── export files ─────────────────────────────────────────────────────────────

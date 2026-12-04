@@ -2056,7 +2056,7 @@
         "weight": 0.25,
         "score": 88,
         "points": 22.0,
-        "rules_measured": 9,
+        "rules_measured": 7,
         "records_checked": 4517,
         "coverage": 0.985
       },
@@ -2067,7 +2067,7 @@
         "weight": 0.2,
         "score": 80,
         "points": 16.0,
-        "rules_measured": 23,
+        "rules_measured": 24,
         "records_checked": 4517,
         "coverage": 0.985
       },
@@ -2089,7 +2089,7 @@
         "weight": 0.1,
         "score": 98,
         "points": 9.8,
-        "rules_measured": 4,
+        "rules_measured": 3,
         "records_checked": 4517,
         "coverage": 0.985
       },
@@ -2100,7 +2100,7 @@
         "weight": 0.1,
         "score": 79,
         "points": 7.9,
-        "rules_measured": 11,
+        "rules_measured": 13,
         "records_checked": 4517,
         "coverage": 0.985
       }

@@ -39,6 +39,10 @@ PROGRESS_THROTTLE_S = 5
 HEARTBEAT_S = 30
 
 
+# ponytail: rules failing on more records than this are left out of cause clusters, to bound memory
+CLUSTER_MAX_KEYS = 200_000
+
+
 def throttled(fn, interval: float = PROGRESS_THROTTLE_S):
     """Wrap ``fn`` so it runs at most once per ``interval`` s (time.monotonic)."""
     last = [float("-inf")]
@@ -701,6 +705,7 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         live_refs = _live_reference_values(engine, tenant_id, metadata)
         from checks.population import lookup_tables
         frames.config = _live_config_frames(engine, tenant_id, metadata, lookup_tables() - set(frames.frames))
+        frames.as_of = as_of  # population gates judge "after the run date" against the snapshot date
         from checks.overrides import load_overrides
         with Session(engine) as session:
             session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
@@ -834,6 +839,8 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         lost: set[str] = set()  # checks whose failing records could not be stored
         employees: dict[str, dict] = {}  # built once, on the first stored record (record_context.employee_index)
 
+        fails: dict[str, dict[str, set]] = {}  # module -> rule -> failing keys, for cause clusters
+
         def fold(check_id: str, field: str, keys: Iterable[str]) -> None:
             for col in rule_fields.get(check_id) or ([field] if field and "." in field else []):
                 reported.setdefault(col, set()).update(keys)
@@ -869,6 +876,8 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                     r.failing_record_keys = None
             r.failing_record_values = r.failing_record_context = None
             keys = r._all_failing_keys
+            if keys is not None and 0 < len(keys) <= CLUSTER_MAX_KEYS and r.check_id not in sup_rules:
+                fails.setdefault(r.module, {})[r.check_id] = set(keys)  # root-cause clusters (checks/cause_clusters.py)
             tracker = trackers.get(r.module)
             if tracker is None or keys is None or r.check_id in sup_rules:
                 return
@@ -953,6 +962,12 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             entry = {"checks": {r.check_id: [r.grain, r.field] for r in results}, "skips": skips[module_name],
                      "outliers": module_outliers, "dqs": module_dqs,
                      "lost": sorted(lost & {r.check_id for r in results})}
+            try:  # rules failing on the same records are one cause; reported, never scored
+                from checks.cause_clusters import rule_clusters
+                entry["cause_clusters"] = rule_clusters(fails.pop(module_name, {}))
+            except Exception as e:
+                reraise_soft_limit(e)
+                logger.warning(f"cause clusters of {module_name} not built: {e}")
             with Session(engine) as session:
                 session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
                 _upsert_findings(session, version_id, tenant_id, results)

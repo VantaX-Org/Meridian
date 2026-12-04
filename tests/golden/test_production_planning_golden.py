@@ -208,7 +208,7 @@ def test_production_planning_golden():
         "PP005": {_plko("50000007")},                          # status 9 is not in T412
         "DO-PLKO": {_plko("50000008")},                        # changed before it was created
         "PP275": {_plko("50000008")},                          # same defect as DO-PLKO, caught by the PP depth rule
-        "PP012": {f"MATNR={_m(100120)}|WERKS=ZA01|STLAN=1|STLNR={_bom(104)}|STLAL=01"},  # no base quantity
+        "PP012": {f"STLTY=M|STLNR={_bom(104)}|STLAL=01|STKOZ=00000005"},  # no base quantity, flagged once on the BOM header
         "PP013": {_stpo(104, 2)},                              # variable-size item without component
         "PP015": {_stpo(104, 3)},                              # stock item without unit of measure
         "PP029": {f"MATNR={_m(100370)}|WERKS=ZA01"},           # lowercase MRP controller
@@ -225,5 +225,7 @@ def test_production_planning_golden():
     # material 100380 is flagged for deletion at plant ZA01: out of the population, counted
     for rid, total in (("PP003", 9), ("PP001", 9), ("PP017", 4), ("PP018", 4), ("PP029", 5)):
         r = next(x for x in results if x.check_id == rid)
-        assert r.details["population_excluded"] == {"deleted": 1}, rid
+        # golden has no T438A: the no-planning gate cannot tell for MARC rules, and says so
+        unverified = {"unverified_no_planning": 6} if rid == "PP029" else {}
+        assert r.details["population_excluded"] == {"deleted": 1, **unverified}, rid
         assert r.total_count == total, rid

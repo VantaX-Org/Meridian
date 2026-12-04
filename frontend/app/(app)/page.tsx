@@ -1,5 +1,5 @@
-import { Home } from "@/ui/screens/home/Home";
+import { Flowboard } from "@/ui/screens/home/Flowboard";
 
 export default function Page() {
-  return <Home />;
+  return <Flowboard />;
 }

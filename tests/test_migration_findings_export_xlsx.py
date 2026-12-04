@@ -67,6 +67,7 @@ def test_export_findings_builds_real_workbook(monkeypatch) -> None:
     tenant = SimpleNamespace(id=uuid.uuid4(), name="=1+1")
     seen: list = []
     monkeypatch.setattr("api.services.fix_sheet.full_records", _fake_full_records(seen))
+    monkeypatch.setattr("api.services.fix_sheet.org_lookup", AsyncMock(return_value={}))  # no SAP customising in this run
 
     captured = {}
 
@@ -87,7 +88,7 @@ def test_export_findings_builds_real_workbook(monkeypatch) -> None:
     headers = [c.value for c in ws[1]]
     assert headers == [
         "module", "source_table", "record_key", "Country", "Country source", "Employee status code",
-        "Employee status", "source_field", "source_value", "dest_table",
+        "Employee status", "Active?", "Why active or inactive", "Currency", "Currency source", "source_field", "source_value", "dest_table",
         "target_field", "target_value", "gap_type", "severity", "detail", "provenance", "grounded", "MARA.MTART (Material type)",
     ]
     assert ws.cell(row=2, column=headers.index("MARA.MTART (Material type)") + 1).value == "HAWA"

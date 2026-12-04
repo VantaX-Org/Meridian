@@ -1,0 +1,166 @@
+"""Manual and Auto cleansing modes, steward routing of held fixes, and allocation to a steward's team.
+
+Each object (module), and optionally each rule inside it, runs in Manual or Auto mode (cleansing_modes,
+migration 188). A rule row overrides its module row; with neither, the mode is manual.
+
+Auto accepts only the proposals that are already auto-approvable (remediation.auto_approvable: a rule
+proposal with high confidence and a value). Everything else is held and routed to the steward for its data
+type. Auto never approves a batch, exports it or loads it: those stay with people, and Meridian never posts
+to SAP.
+
+A steward can allocate held fixes to the people who report to them (users.manager_id, any depth), and only
+to them. A manager above the current holder can re-allocate too.
+
+The SQL strings here serve both the sync session (store_batch, workers) and the async routes.
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from sqlalchemy import text
+
+from api.services.remediation import has_value_sql
+
+MODES = ("manual", "auto")
+AUTO_LABEL = "Meridian auto mode"
+
+# Mode for an item: its rule row first, then its module row, else manual.
+MODE_OF = """COALESCE(
+    (SELECT cm.mode FROM cleansing_modes cm WHERE cm.tenant_id = {t}.tenant_id AND cm.module = {t}.module
+        AND cm.rule_id = {t}.check_id),
+    (SELECT cm.mode FROM cleansing_modes cm WHERE cm.tenant_id = {t}.tenant_id AND cm.module = {t}.module
+        AND cm.rule_id IS NULL),
+    'manual')"""
+
+# Steward for an item, in triage order: the issue's assignee, the rule's steward or owner, the steward named
+# for the record's org slice (BUKRS/WERKS/VKORG/EKORG in the key), the object's whole-scope steward, then the
+# object's steward or owner. Only active users route.
+STEWARD_OF = """(SELECT s.u FROM (
+    SELECT 1 AS o, ri.assigned_to AS u FROM record_issues ri WHERE ri.id = {t}.issue_id
+    UNION ALL
+    SELECT 2, COALESCE(d.steward_user_id, d.owner_user_id) FROM data_owners d
+     WHERE d.tenant_id = {t}.tenant_id AND d.kind = 'rule' AND d.ref = {t}.check_id
+    UNION ALL
+    (SELECT 3, sa.steward_user_id FROM steward_assignments sa
+      WHERE sa.tenant_id = {t}.tenant_id AND sa.module = {t}.module AND sa.steward_user_id IS NOT NULL
+        AND (sa.slice_value = '*' OR ('|' || COALESCE({t}.record_key, '') || '|') LIKE ('%|' || CASE sa.slice_kind
+             WHEN 'company_code' THEN 'BUKRS' WHEN 'plant' THEN 'WERKS' WHEN 'sales_org' THEN 'VKORG'
+             WHEN 'purchasing_org' THEN 'EKORG' END || '=' || sa.slice_value || '|%'))
+      ORDER BY sa.slice_value = '*', sa.slice_value LIMIT 1)
+    UNION ALL
+    SELECT 4, COALESCE(d.steward_user_id, d.owner_user_id) FROM data_owners d
+     WHERE d.tenant_id = {t}.tenant_id AND d.kind = 'object' AND d.ref = {t}.module
+    ) s JOIN users u ON u.id = s.u AND u.is_active
+  ORDER BY s.o LIMIT 1)"""
+
+AUTO_ACCEPT_SQL = f"""
+    UPDATE remediation_items it SET accepted = true, updated_at = now()
+     WHERE it.batch_id = CAST(:bid AS uuid) AND NOT it.accepted
+       AND it.proposal_source = 'rule' AND it.confidence = 'high'
+       AND {has_value_sql("it.proposed_value")}
+       AND {MODE_OF.format(t="it")} = 'auto'
+    RETURNING it.id"""
+
+ROUTE_HELD_SQL = f"""
+    UPDATE remediation_items it SET assigned_to = {STEWARD_OF.format(t="it")}, assigned_at = now()
+     WHERE it.batch_id = CAST(:bid AS uuid) AND NOT it.accepted AND it.assigned_to IS NULL
+    RETURNING it.id, it.assigned_to"""
+
+EVENT_SQL = """
+    INSERT INTO remediation_events (tenant_id, batch_id, item_id, user_id, user_label, action, to_value)
+    SELECT it.tenant_id, it.batch_id, it.id, CAST(:uid AS uuid), :label, :action, {to}
+      FROM remediation_items it WHERE it.id = ANY(CAST(:ids AS uuid[]))"""
+
+# Everyone reporting to :actor, directly or through others. UNION stops on a manager cycle.
+TEAM_CTE = """WITH RECURSIVE team(id) AS (
+        SELECT u.id FROM users u WHERE u.tenant_id = CAST(:tid AS uuid) AND u.manager_id = CAST(:actor AS uuid)
+        UNION
+        SELECT u.id FROM users u JOIN team t ON u.manager_id = t.id WHERE u.tenant_id = CAST(:tid AS uuid))"""
+
+TEAM_SQL = TEAM_CTE + """
+    SELECT u.id::text AS id, u.name, u.email, u.manager_id::text AS manager_id, u.is_active,
+           (SELECT COUNT(*) FROM remediation_items it JOIN remediation_batches b ON b.id = it.batch_id
+             WHERE it.assigned_to = u.id AND NOT it.accepted AND b.status = 'draft') AS open_fixes
+      FROM users u JOIN team t ON t.id = u.id ORDER BY u.name"""
+
+# Items :actor may allocate: held by them or by someone in their team.
+ALLOCATABLE_SQL = TEAM_CTE + """
+    SELECT it.id::text FROM remediation_items it
+     WHERE it.tenant_id = CAST(:tid AS uuid) AND it.id = ANY(CAST(:ids AS uuid[])) AND NOT it.accepted
+       AND (it.assigned_to = CAST(:actor AS uuid) OR it.assigned_to IN (SELECT id FROM team))"""
+
+ALLOCATE_SQL = """
+    UPDATE remediation_items SET assigned_to = CAST(:to AS uuid), assigned_at = now(),
+           assigned_by = CAST(:actor AS uuid), updated_at = now()
+     WHERE id = ANY(CAST(:ids AS uuid[]))"""
+
+TARGET_OK_SQL = TEAM_CTE + """
+    SELECT CAST(:to AS uuid) = CAST(:actor AS uuid)
+        OR EXISTS (SELECT 1 FROM team t JOIN users u ON u.id = t.id WHERE t.id = CAST(:to AS uuid) AND u.is_active)"""
+
+QUEUE_SQL = """
+    SELECT it.id, it.batch_id, b.name AS batch_name, it.module, it.check_id, it.record_key, it.field,
+           it.current_value, it.proposed_value, it.proposal_source, it.confidence, it.basis, it.assigned_to,
+           u.email AS assignee_email, it.assigned_at, it.assigned_by, {mode} AS mode
+      FROM remediation_items it
+      JOIN remediation_batches b ON b.id = it.batch_id AND b.status = 'draft'
+      LEFT JOIN users u ON u.id = it.assigned_to
+     WHERE it.tenant_id = CAST(:tid AS uuid) AND NOT it.accepted AND {who}
+     ORDER BY it.module, it.check_id, it.record_key LIMIT :limit""".replace("{mode}", MODE_OF.format(t="it"))
+
+# Objects with fixes or a mode, how many fixes are held without a steward, and whether anyone stewards them.
+GAPS_SQL = """
+    SELECT m.module, COALESCE((SELECT cm.mode FROM cleansing_modes cm WHERE cm.tenant_id = CAST(:tid AS uuid)
+                                AND cm.module = m.module AND cm.rule_id IS NULL), 'manual') AS mode,
+           EXISTS (SELECT 1 FROM steward_assignments sa WHERE sa.tenant_id = CAST(:tid AS uuid)
+                    AND sa.module = m.module AND sa.steward_user_id IS NOT NULL)
+        OR EXISTS (SELECT 1 FROM data_owners d WHERE d.tenant_id = CAST(:tid AS uuid) AND d.kind = 'object'
+                    AND d.ref = m.module AND COALESCE(d.steward_user_id, d.owner_user_id) IS NOT NULL) AS has_steward,
+           (SELECT COUNT(*) FROM remediation_items it JOIN remediation_batches b ON b.id = it.batch_id
+             WHERE it.tenant_id = CAST(:tid AS uuid) AND it.module = m.module AND b.status = 'draft'
+               AND NOT it.accepted AND it.assigned_to IS NULL) AS unrouted
+      FROM (SELECT DISTINCT module FROM remediation_items WHERE tenant_id = CAST(:tid AS uuid)
+            UNION SELECT module FROM cleansing_modes WHERE tenant_id = CAST(:tid AS uuid)) m
+     ORDER BY has_steward, unrouted DESC, m.module"""
+
+UNDO_AUTO_SQL = """
+    UPDATE remediation_items it SET accepted = false, updated_at = now()
+     WHERE it.batch_id = CAST(:bid AS uuid) AND it.accepted
+       AND EXISTS (SELECT 1 FROM remediation_events e WHERE e.item_id = it.id AND e.action = 'auto_accepted')
+       AND NOT EXISTS (SELECT 1 FROM remediation_events e WHERE e.item_id = it.id AND e.action = 'accepted')
+    RETURNING it.id"""
+
+UPSERT_MODE_SQL = """
+    INSERT INTO cleansing_modes (tenant_id, module, rule_id, mode, set_by)
+    VALUES (CAST(:tid AS uuid), :module, :rule_id, :mode, CAST(:uid AS uuid))
+    ON CONFLICT (tenant_id, module, COALESCE(rule_id, '')) DO UPDATE
+       SET mode = EXCLUDED.mode, set_by = EXCLUDED.set_by, set_at = now()"""
+
+
+def event_sql(with_to: bool = False) -> str:
+    return EVENT_SQL.format(to=":to" if with_to else "NULL")
+
+
+def apply_mode(session, tenant_id: str, batch_id: str) -> dict:
+    """Auto-accept what Auto mode allows in a new batch, then route every held fix to its steward (sync)."""
+    accepted = [str(r[0]) for r in session.execute(text(AUTO_ACCEPT_SQL), {"bid": str(batch_id)})]
+    if accepted:
+        session.execute(text(event_sql()), {"uid": None, "label": AUTO_LABEL, "action": "auto_accepted",
+                                            "ids": accepted})
+    routed = session.execute(text(ROUTE_HELD_SQL), {"bid": str(batch_id)}).all()
+    by_user: dict[str, list[str]] = {}
+    for iid, uid in routed:
+        if uid:
+            by_user.setdefault(str(uid), []).append(str(iid))
+    for uid, ids in by_user.items():
+        session.execute(text(event_sql(True)), {"uid": None, "label": AUTO_LABEL, "action": "routed",
+                                                "ids": ids, "to": uid})
+    return {"auto_accepted": len(accepted), "held": len(routed),
+            "routed": sum(len(v) for v in by_user.values()),
+            "unrouted": len(routed) - sum(len(v) for v in by_user.values())}
+
+
+def check_mode(mode: str) -> Optional[str]:
+    """Error text for a bad mode, else None."""
+    return None if mode in MODES else f"mode must be one of {', '.join(MODES)}"
