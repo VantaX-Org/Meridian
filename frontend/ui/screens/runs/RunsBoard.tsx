@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { exportRuns } from "@/lib/api/v2/run-ops";
 import { useRunsInfinite } from "@/lib/api/next/runs";
-import { currentTag, t, useInterfaceLang } from "@/lib/v2/i18n";
+import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
 import { useLandscape, useReceipt } from "@/lib/v2/queries";
 import { useTimeline } from "@/lib/v2/runs-queries";

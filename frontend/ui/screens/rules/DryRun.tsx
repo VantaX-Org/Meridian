@@ -8,11 +8,26 @@ import { useSearchParams } from "next/navigation";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { runImpactDryRun, type ImpactResult } from "@/lib/api/v2/rule-impact";
-import { createDraft, dryRunDraftBody, generateDraft, publishDraftById } from "@/lib/api/v2/rulelib";
-import { BarList, Button, Card, Field, Input, PageHeader, Select, StatTile, Textarea, YamlView, useAletheiaScope, useToast } from "@/ui/kit";
+import { createCustomRule, createDraft, dryRunCustomRule, dryRunDraftBody, generateDraft, publishDraftById, type CustomRuleDraft } from "@/lib/api/v2/rulelib";
+import { labelText, moduleText } from "@/lib/v2/labels";
+import { BarList, Button, Card, Field, Input, PageHeader, RuleBuilder, Select, StatTile, Textarea, YamlView, useAletheiaScope, useToast, type RuleDraft } from "@/ui/kit";
 import { compactCount, pct, SEVERITIES, sevLabel } from "./format";
+import { useCoverage } from "./queries";
 
 const NO_CHANGE = "keep";
+const CONDITIONS = ["null_check", "domain_value_check", "regex_check"] as const;
+const condLabel = (c: string) => (c === "null_check" ? t("is empty") : c === "domain_value_check" ? t("is not one of the values") : t("does not match the pattern"));
+
+/** The builder's field, condition and value as the body /rules/custom and /rules/dry-run take. */
+export function customBody(module: string, d: RuleDraft): CustomRuleDraft {
+  const check_class = d.condition as CustomRuleDraft["check_class"];
+  return {
+    module, check_class, field: d.field, severity: d.severity,
+    message: `${d.field} ${condLabel(d.condition)}${d.value ? ` ${d.value}` : ""}`,
+    ...(check_class === "domain_value_check" ? { allowed_values: d.value.split(",").map((v) => v.trim()).filter(Boolean) } : {}),
+    ...(check_class === "regex_check" ? { pattern: d.value } : {}),
+  };
+}
 
 /** Journey J5 steps three and four: write a rule, see what it would do, then save and publish it. */
 export function DryRun() {
@@ -51,6 +66,18 @@ export function DryRun() {
     onError: fail,
   });
 
+  const [draft, setDraft] = useState<RuleDraft>({ field: "", condition: "", value: "", severity: "medium" });
+  const cov = useCoverage([module.trim()])[0]?.data;
+  const fields = [...new Set((cov?.views ?? []).flatMap((v) => v.rules.map((x) => x.field).filter((f): f is string => Boolean(f))))].sort()
+    .map((f) => ({ value: f, label: `${f}, ${labelText(f)}` }));
+  const custom = useMutation({ mutationFn: () => dryRunCustomRule(customBody(module.trim(), draft)), onError: fail });
+  const customSave = useMutation({
+    mutationFn: () => createCustomRule(customBody(module.trim(), draft)),
+    onSuccess: (x) => { void qc.invalidateQueries(); toast(t("Rule {id} saved", { id: x.id }), "good"); },
+    onError: fail,
+  });
+  const c = custom.data;
+
   const r: ImpactResult | undefined = impact.data;
   const d = dry.data;
 
@@ -69,7 +96,7 @@ export function DryRun() {
     <>
       <PageHeader crumbs={crumbs("rules",t("Try a rule change"))} stepper={<Flow label={t("Rule change")} at={2} steps={RULE_STEPS()} />}
         title={t("Try a rule change")}
-        context={t("See what a rule would do to your records before it goes live.")}
+        context={r?.evaluated ? t("{n} records would fail the changed rule, a failure rate of {p}.", { n: compactCount(r.records_failing ?? 0), p: pct(r.failure_rate) }) : c && !c.error ? t("Your rule would fail {n} of {m} records.", { n: compactCount(c.failing), m: compactCount(c.population) }) : t("See what a rule would do to your records before it goes live.")}
         actions={<>
           <Button variant="secondary" href={withFixture("/rules?view=drafts", fx)}>{t("Back to drafts")}</Button>
           <Button variant="secondary" href={withFixture("/rules/promotion", fx)}>{t("Go to promotion")}</Button>
@@ -103,6 +130,18 @@ export function DryRun() {
           </Card>
         </div>
         <div className="mx-col">
+          <Card title={t("Build a rule from fields")} sub={t("Pick a field of {object}, a condition and a severity, then try it on the data.", { object: moduleText(module) })}>
+            <RuleBuilder draft={draft} onChange={setDraft} fields={fields} conditions={CONDITIONS.map((v) => ({ value: v, label: condLabel(v) }))}
+              severities={SEVERITIES.map((v) => ({ value: v, label: sevLabel(v) }))}
+              labels={{ field: t("Field"), condition: t("Condition"), value: t("Value or pattern"), severity: t("Severity"), dryRun: t("Try it on the data"), save: t("Save rule"), result: t("Result of the check") }}
+              busy={custom.isPending || customSave.isPending} onDryRun={() => custom.mutate()} onSave={() => customSave.mutate()}
+              result={c ? (c.error ? <p className="mx-muted">{c.error}</p> : (
+                <dl className="mx-tiles">
+                  <StatTile label={t("Records failing")} value={compactCount(c.failing)} note={t("of {n} checked", { n: compactCount(c.population) })} />
+                  <StatTile label={t("Pass rate")} value={pct(c.pass_rate)} note={c.grain ? t("One row per {grain}", { grain: c.grain }) : t("Share of checked records that pass")} />
+                </dl>
+              )) : <p className="mx-muted">{t("Nothing tried yet.")}</p>} />
+          </Card>
           <Card title={t("Write a new rule")} sub={t("Describe it in words, then check and save the draft.")}>
             <div className="mx-rules-form">
               <Field label={t("What should the rule check?")}><Input value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
