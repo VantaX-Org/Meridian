@@ -1,4 +1,4 @@
-"""Material master depth rules round 4 (MM1498-MM1508): extension deltas, batch flags, S/4 readiness.
+"""Material master depth rules round 4 (MM1508-MM1518): extension deltas, batch flags, S/4 readiness.
 
 Each rule has a positive fixture (bad data, expected count) and a negative fixture (clean data, zero).
 Extension-delta rules flag every member of a material whose extensions disagree.
@@ -15,7 +15,7 @@ from sap.ddic import get_dictionary
 
 PACK = yaml.safe_load(open("checks/rules/ecc/material_master.yaml"))["rules"]
 RULES = {r["id"]: r for r in PACK}
-NEW = [r for r in PACK if re.fullmatch(r"MM\d+", r["id"]) and 1498 <= int(r["id"][2:]) <= 1508]
+NEW = [r for r in PACK if re.fullmatch(r"MM\d+", r["id"]) and 1508 <= int(r["id"][2:]) <= 1518]
 S4 = get_dictionary("s4hana")
 MANDATORY = ["id", "field", "check_class", "severity", "dimension", "message",
              "why_it_matters", "rule_authority", "sap_impact", "fix_map", "record_fix_template"]
@@ -52,22 +52,22 @@ def mard_mdma(diskz, mdma_matnr):
 
 # rule id -> (bad fixture, expected flags, clean fixture)
 CASES = {
-    "MM1498": (mbew("BKLAS", "3000", "7920"), 2, mbew("BKLAS", "3000", "3000")),
-    "MM1499": (mbew("VPRSV", "S", "V"), 2, mbew("VPRSV", "S", "S")),
-    "MM1500": (marc("SERNP", "Z001", "Z002"), 2, marc("SERNP", "Z001", "Z001")),
-    "MM1501": (marc("LADGR", "0001", "0002"), 2, marc("LADGR", "0001", "0001")),
-    "MM1502": (mvke("MTPOS", "NORM", "BANS"), 2, mvke("MTPOS", "NORM", "NORM")),
-    "MM1503": (mvke("KTGRM", "01", "02"), 2, mvke("KTGRM", "01", "01")),
-    "MM1504": (mvke_mara("PRODH", ["H1", "H2"], "PRDHA", ["H1", "H1"]), 1,
+    "MM1508": (mbew("BKLAS", "3000", "7920"), 2, mbew("BKLAS", "3000", "3000")),
+    "MM1509": (mbew("VPRSV", "S", "V"), 2, mbew("VPRSV", "S", "S")),
+    "MM1510": (marc("SERNP", "Z001", "Z002"), 2, marc("SERNP", "Z001", "Z001")),
+    "MM1511": (marc("LADGR", "0001", "0002"), 2, marc("LADGR", "0001", "0001")),
+    "MM1512": (mvke("MTPOS", "NORM", "BANS"), 2, mvke("MTPOS", "NORM", "NORM")),
+    "MM1513": (mvke("KTGRM", "01", "02"), 2, mvke("KTGRM", "01", "01")),
+    "MM1514": (mvke_mara("PRODH", ["H1", "H2"], "PRDHA", ["H1", "H1"]), 1,
                mvke_mara("PRODH", ["H1", None], "PRDHA", ["H1", "H1"])),
-    "MM1505": (mvke_mara("VMSTA", ["Z1", "Z2"], "MSTAV", ["Z1", "Z1"]), 1,
+    "MM1515": (mvke_mara("VMSTA", ["Z1", "Z2"], "MSTAV", ["Z1", "Z1"]), 1,
                mvke_mara("VMSTA", ["Z1", "Z2"], "MSTAV", ["Z1", None])),
-    "MM1506": (tab("MARC", MATNR=["M1", "M2"], WERKS=["P1", "P1"], XCHPF=["X", "X"], XCHAR=["X", None]), 1,
+    "MM1516": (tab("MARC", MATNR=["M1", "M2"], WERKS=["P1", "P1"], XCHPF=["X", "X"], XCHAR=["X", None]), 1,
                tab("MARC", MATNR=["M1", "M2"], WERKS=["P1", "P1"], XCHPF=["X", None], XCHAR=["X", None])),
-    "MM1507": (tab("MARC", MATNR=["M1", "M2"], WERKS=["P1", "P1"], XCHPF=["X", None], XCHAR=["X", "X"]), 1,
+    "MM1517": (tab("MARC", MATNR=["M1", "M2"], WERKS=["P1", "P1"], XCHPF=["X", None], XCHAR=["X", "X"]), 1,
                tab("MARC", MATNR=["M1", "M2"], WERKS=["P1", "P1"], XCHPF=["X", None], XCHAR=["X", None])),
     # M1 storage-location MRP with an MRP area (handled), M2 without (flag), M3 not storage-location planned
-    "MM1508": (mard_mdma(["1", "2", None], ["M1"]), 1, mard_mdma(["1", "2", None], ["M1", "M2"])),
+    "MM1518": (mard_mdma(["1", "2", None], ["M1"]), 1, mard_mdma(["1", "2", None], ["M1", "M2"])),
 }
 
 
