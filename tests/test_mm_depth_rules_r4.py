@@ -79,7 +79,7 @@ def fire(rid, tables):
 
 
 def test_ids_contiguous_and_fully_enriched():
-    assert [int(r["id"][2:]) for r in NEW] == list(range(1498, 1509))
+    assert [int(r["id"][2:]) for r in NEW] == list(range(1508, 1519))
     for r in NEW:
         for k in MANDATORY:
             assert r.get(k), (r["id"], k)
