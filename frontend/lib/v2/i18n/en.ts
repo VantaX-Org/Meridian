@@ -16728,6 +16728,16 @@ export const en = {
   "{object} is not assigned to you.": "{object} is not assigned to you.",
   "Ask an admin to assign it, or open one of your own objects.": "Ask an admin to assign it, or open one of your own objects.",
   "Back to my objects": "Back to my objects",
+  "The projection applies the target rules to the source data.": "The projection applies the target rules to the source data.",
+  "The target holds what was loaded, not the projection.": "The target holds what was loaded, not the projection.",
+  "The target has no analysis yet.": "The target has no analysis yet.",
+  "No rule is reported as the reason for a gap.": "No rule is reported as the reason for a gap.",
+  "The mode was not changed. Setting Auto needs the manage settings permission.": "The mode was not changed. Setting Auto needs the manage settings permission.",
+  "Cleaning mode for": "Cleaning mode for",
+  "Switch {object} to Auto?": "Switch {object} to Auto?",
+  "In Auto, Meridian accepts the fixes a rule can decide without waiting for a person. Every change stays in the audit trail and can be rolled back.": "In Auto, Meridian accepts the fixes a rule can decide without waiting for a person. Every change stays in the audit trail and can be rolled back.",
+  "Switch to Auto": "Switch to Auto",
+  "Auto": "Auto",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

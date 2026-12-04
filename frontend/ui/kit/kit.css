@@ -710,7 +710,7 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-heat-c[data-band="none"] { color: var(--mx-ink-3); border: 1px dashed var(--mx-line-strong); }
 .mx-root .mx-mode { display: inline-flex; border: 1px solid var(--mx-line-strong); border-radius: var(--mx-r-control); overflow: hidden; }
 .mx-root .mx-mode-b { padding: var(--mx-s1) var(--mx-s3); background: var(--mx-surface); color: var(--mx-ink-2); border: 0; }
-.mx-root .mx-mode-b[data-on] { background: var(--mx-primary); color: var(--mx-on-panel); }
+.mx-root .mx-mode-b[data-on] { background: var(--mx-accent); color: var(--mx-accent-ink); }
 .mx-root .mx-pc { border-collapse: collapse; inline-size: 100%; }
 .mx-root .mx-pc th, .mx-root .mx-pc td { text-align: start; padding: var(--mx-s2); border-bottom: 1px solid var(--mx-row-line); }
 .mx-root .mx-pc tr[data-diff] { background: var(--mx-watch-soft); }
