@@ -30,7 +30,13 @@ def seeded(monkeypatch):
         c.execute(text("INSERT INTO user_role_scopes (tenant_id, user_id, role_key, system_id, module) VALUES (:t, :u, 'steward', :s, 'material')"),
                   {"t": DEV_TENANT_ID, "u": uid, "s": sid})
     monkeypatch.setattr("api.middleware.local_auth._load_jwt_secret", lambda: SECRET)
+    import asyncio
+
+    from api import deps
     from api.main import app
+    # Each TestClient runs its own event loop; drop pooled async connections bound to an earlier test's loop
+    # (ObjectScopeMiddleware reads object access through the async pool).
+    asyncio.run(deps.engine.dispose(close=False))
     yield TestClient(app), uid, sid, eng
     with eng.begin() as c:
         c.execute(text("DELETE FROM user_role_scopes WHERE user_id = :u"), {"u": uid})
