@@ -52,6 +52,7 @@ import { automationRead, NONE_AUTOMATION } from "./automation";
 import { NONE_MAINTENANCE, maintenanceRead, maintenanceWrite, resetMaintenanceFixture } from "./maintenance";
 import { NONE_LLM, llmRead, llmWrite, resetLlmFixture } from "./llm";
 import { NONE_PROFILE, profileRead, profileWrite, resetProfileFixture } from "./profile";
+import { NONE_SOURCE_CONFIG, sourceConfigRead } from "./source-config";
 import { NONE_CONNECTIVITY, connectivityRead, connectivityWrite, resetConnectivityFixture } from "./connectivity";
 import { NONE_SYNC_TRIGGER, resetSyncTriggerFixture, syncTriggerRead, syncTriggerWrite } from "./syncTrigger";
 import { NONE_SIMULATIONS, simulationsRead, simulationsWrite, resetSimulationsFixture } from "./simulations";
@@ -580,6 +581,8 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (llm !== NONE_LLM) return llm as T;
   const pf = profileRead(path, params);
   if (pf !== NONE_PROFILE) return pf as T;
+  const scf = sourceConfigRead(path, params);
+  if (scf !== NONE_SOURCE_CONFIG) return scf as T;
   const cn = connectivityRead(path);
   if (cn !== NONE_CONNECTIVITY) return live(cn) as T;
   const str = syncTriggerRead(path);

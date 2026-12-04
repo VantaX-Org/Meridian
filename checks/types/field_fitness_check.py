@@ -15,6 +15,15 @@ def _key(s: pd.Series) -> pd.Series:
     return s.str.upper().str.replace(r"[^0-9A-Z]", "", regex=True)
 
 
+def _countries(df: pd.DataFrame, col: str | None) -> pd.Series | None:
+    """Each row's own country as its ISO codes (both forms match a workbook's tokens); None without the column."""
+    if not col or col not in df.columns:
+        return None
+    from sap.deterministic.normalize import canonical_country
+    text = _text(df, col).str.upper()
+    return text.map({v: canonical_country(v) or v for v in text.unique()})
+
+
 def shape(s: pd.Series) -> pd.Series:
     """'AB-1234' → 'A-9': letters A, digits 9, runs collapsed, punctuation kept."""
     return (s.str.replace(r"[^\W\d_]+", "A", regex=True).str.replace(r"\d+", "9", regex=True)
@@ -29,7 +38,8 @@ class FieldFitnessCheck(BaseCheck):
 
     def optional_columns(self) -> list[str]:
         r = self.rule
-        return super().optional_columns() + ([r["name_field"]] if r.get("name_field") else []) + r.get("compare", [])
+        return super().optional_columns() + ([r["name_field"]] if r.get("name_field") else []) + r.get("compare", []) \
+            + ([r["country_field"]] if r.get("country_field") else [])
 
     def evaluate(self, df: pd.DataFrame) -> Evaluation | None:
         r, col = self.rule, self.rule["field"]
@@ -39,10 +49,25 @@ class FieldFitnessCheck(BaseCheck):
         if r.get("target_field"):
             details["target_field"] = r["target_field"]
         family = r["family"]
+        countries = _countries(df, r.get("country_field"))
+        if r.get("country_field") and countries is None:  # a per-country binding cannot be judged without it
+            return None
         if family == "tr_mandatory":
+            if r.get("country_mandatory"):  # mandatory only on rows of the countries the workbook lists
+                assert countries is not None  # country_mandatory rules always carry country_field
+                bound = countries.isin(set(r["country_mandatory"]))
+                return Evaluation(bound, bound & ~filled, details)
             return Evaluation(pd.Series(True, index=df.index), ~filled, details)
         if family == "tr_fit":
             bad = pd.Series(False, index=df.index)
+            if r.get("country_values"):  # each row checks against its own country's picklist
+                vals = s.str.casefold() if r.get("casefold") else s
+                out = pd.Series(False, index=df.index)
+                assert countries is not None  # country_values rules always carry country_field
+                for token, allowed in r["country_values"].items():
+                    out |= filled & countries.eq(token) & ~vals.isin(set(allowed))
+                details["not_in_target_values"] = int(out.sum())
+                bad |= out
             if r.get("target_length"):
                 long = filled & s.str.len().gt(r["target_length"])
                 details["too_long"] = int(long.sum())

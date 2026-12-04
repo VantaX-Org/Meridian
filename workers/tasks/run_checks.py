@@ -756,18 +756,24 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             cv_setting = session.execute(text("SELECT value FROM tenant_settings WHERE tenant_id = :t "
                                               "AND key = 'contact_verify'"), {"t": str(tenant_id)}).scalar()
         cv_setting = json.loads(cv_setting) if isinstance(cv_setting, str) else (cv_setting or {})
+        all_static: list[dict] = []
         for m in data_modules:
             try:
                 static = yaml.safe_load(_find_module_yaml(m).read_text()).get("rules", [])
             except FileNotFoundError:
                 continue
+            all_static += static
             vp_rules += value_placement.generate(m, static, dictionary)
             vp_rules += field_fitness.generate(m, static, dictionary)  # MU- misuse / TR- target readiness
+            with Session(engine) as session:  # TR-*-WB: the new system's migration workbook, when one is stored
+                session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
+                vp_rules += field_fitness.stored_workbook_rules(session, str(tenant_id), m, dictionary)
             vp_rules += country_rules.generate(m, static, fs_config, dictionary)  # T005 / BNKA
             vp_rules += config_rules.generate(m, fs_config, dictionary)  # T685A / T582A
             if cv_setting.get("mx"):
                 vp_rules += mx_rules(static)
-        fs_rules = fs_rules + vp_rules + authored + mined_rules
+        # one blame per blank mandatory field: FS-REQ before TR-REQ before REQ-WB
+        fs_rules = field_fitness.dedupe(fs_rules + vp_rules, all_static) + authored + mined_rules
         # A referential rule whose check table is itself an extracted data table (MARA.MATNR,
         # LFA1.LIFNR, MLAN.MATNR) must judge against the extract's full frame. The config load
         # reads only T* customising tables, so _live_reference_values cannot supply these — fill
