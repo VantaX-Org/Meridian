@@ -10,6 +10,9 @@ and the default comparator rules. Passes are unioned, so a pair found by any pas
                  compared with the next WINDOW records in sort order, once on the value and
                  once with its tokens reversed. O(n log n), needs no blocking field.
 - ``blocked``    the similarity check's name comparison inside one blocking key.
+- ``phonetic``   exact match on the Metaphone code of every name token inside a ``within``
+                 key (country): catches spellings that sound alike ("Philips" / "Fillips") that
+                 sort far apart and so escape the neighbour window. O(n).
 
 A key value shared by more than MAX_BLOCK records is not a duplicate signal (a placeholder
 tax number, a shared switchboard phone): those groups are skipped and counted per pass. Each
@@ -54,6 +57,8 @@ PROFILES: dict[str, dict[str, Any]] = {
         "passes": [
             {"name": "name_in_postcode", "kind": "blocked", "field": "BUT000.NAME_ORG1",
              "block_by": ["ADRC.COUNTRY", "ADRC.POST_CODE1"]},
+            {"name": "name_sounds_alike_in_country", "kind": "phonetic", "field": "BUT000.NAME_ORG1",
+             "comparator": "name_legal", "within": ["ADRC.COUNTRY"]},
         ],
         "rules": [("BUT000.NAME_ORG1", "name_legal", 60, 0.85),
                   ("ADRC.STREET", "address_tokens", 25, 0.7),
@@ -92,6 +97,8 @@ PROFILES: dict[str, dict[str, Any]] = {
             {"name": "legal_name_and_country", "kind": "key",
              "fields": [("KNA1.NAME1", "name_legal"), ("KNA1.LAND1", "code_exact")]},
             {"name": "name_neighbours", "kind": "neighbour", "field": "KNA1.NAME1", "comparator": "name_legal"},
+            {"name": "name_sounds_alike_in_country", "kind": "phonetic", "field": "KNA1.NAME1",
+             "comparator": "name_legal", "within": ["KNA1.LAND1"]},
         ],
         "rules": [("KNA1.NAME1", "name_legal", 30, 0.85),
                   ("KNA1.STCEG", "tax_exact", 15, 1.0),
@@ -167,6 +174,8 @@ def pass_columns(p: dict) -> list[str]:
         return [c for c, _ in p["fields"]]
     if p["kind"] == "blocked":
         return [p["field"], *p["block_by"]]
+    if p["kind"] == "phonetic":
+        return [p["field"], *p["within"]]
     return [p["field"]] + ([p["also"]] if p.get("also") else [])
 
 
@@ -197,6 +206,19 @@ def key_pass(df: pd.DataFrame, fields: list[tuple[str, str]]) -> tuple[list[tupl
         elif len(idx) > 1:
             pairs.extend(_pair(idx[i], idx[j]) for i in range(len(idx)) for j in range(i + 1, len(idx)))
     return pairs, {"keyed": int(ok.sum()), "groups_skipped_too_large": oversized}
+
+
+def phonetic_pass(df: pd.DataFrame, col: str, comparator: str,
+                  within: list[str]) -> tuple[list[tuple[Hashable, Hashable]], dict]:
+    """Pairs whose name tokens share Metaphone codes inside one ``within`` key. Reuses key_pass,
+    so blanks, placeholders and oversized groups are handled the same way."""
+    import jellyfish
+
+    codes = _normalised(df, col, comparator).map(
+        lambda v: " ".join(jellyfish.metaphone(t) for t in v.split() if t))
+    frame = df[within].copy()
+    frame["__phonetic"] = codes.where(_normalised(df, col, comparator).str.len() >= 3, "")
+    return key_pass(frame, [("__phonetic", "code_exact"), *[(c, "code_exact") for c in within]])
 
 
 def neighbour_pass(df: pd.DataFrame, col: str, comparator: str, also: Optional[str] = None,
@@ -236,6 +258,8 @@ def profile_candidates(df: pd.DataFrame,
             pairs, stats = key_pass(df, p["fields"])
         elif p["kind"] == "neighbour":
             pairs, stats = neighbour_pass(df, p["field"], p["comparator"], p.get("also"))
+        elif p["kind"] == "phonetic":
+            pairs, stats = phonetic_pass(df, p["field"], p["comparator"], p["within"])
         else:
             near, stats = candidate_pairs(df, module)
             pairs = [_pair(a, b) for a, b, _ in near]

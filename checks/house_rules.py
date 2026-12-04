@@ -6,6 +6,9 @@ Kinds
   value_set   A limits B: every frequent A value maps to at most 5 B values.
   format      B's dominant shape (letter A, digit 9) as an anchored regex.
   range       numeric B per group A: [p2.5, p97.5] widened by 10% of the span.
+  required    B is filled on at least 95% (and under 100%) of rows: null_check.
+  unique      B is a candidate key: at least 95% of its filled rows hold a value no other
+              row holds (and some do not): uniqueness_check.
 
 A dependency or value set may also have two determinant columns (A, B decide C),
 mined Apriori-style: only pairs whose columns each have a frequent group, and
@@ -52,7 +55,10 @@ SAMPLE_KEYS = 5
 MAX_PAIRS = 40
 JOIN = "|"  # composite determinant value "a|b"; codes holding "|" collide, none in SAP code domains seen
 
-Kind = Literal["dependency", "value_set", "format", "range"]
+MAX_UNIQUE = 5           # unique candidates per frame: each holds a value counter over every row
+UNIQUE_MIN_SHARE = 0.99  # a unique candidate's head is at least this distinct
+
+Kind = Literal["dependency", "value_set", "format", "range", "required", "unique"]
 # ponytail: Python 3.11 has no `type` statement (PEP 695); plain alias instead.
 Json = str | int | float | bool | None | list["Json"] | dict[str, "Json"]
 
@@ -113,6 +119,8 @@ def _message(kind: Kind, field: str, determinant: str | None) -> str:
         "value_set": f"{field} holds a value not normally used with this {determinant}",
         "format": f"{field} does not match the format almost every other record uses",
         "range": f"{field} is outside the usual range for this {determinant}",
+        "required": f"{field} is blank, though almost every other record fills it",
+        "unique": f"{field} repeats a value, though almost every other record holds its own",
     }[kind]
 
 
@@ -264,6 +272,72 @@ def range_rule(group: str, num: str, ranges: dict[str, list[float]], scope: int,
     return Proposal("range", num, group, body, conf, scope, violations)
 
 
+class FillCounts:
+    """Filled rows per column and every value's rows for the unique candidates, summed over chunks."""
+
+    def __init__(self, cols: list[str], unique_cols: list[str]) -> None:
+        self.filled: dict[str, int] = {c: 0 for c in cols}
+        self.values: dict[str, Counter[str]] = {c: Counter() for c in unique_cols}
+        self.rows = 0
+
+    def add(self, chunk: pd.DataFrame) -> None:
+        self.rows += len(chunk)
+        for c in self.filled:
+            if c in chunk:
+                v = norm(chunk[c])
+                self.filled[c] += int((v != "").sum())
+                if c in self.values:
+                    self.values[c].update(v[v != ""].tolist())
+
+
+def required_rule(field: str, filled: int, rows: int) -> Proposal | None:
+    """null_check when the field is filled on 95% to under 100% of at least FORMAT_MIN_ROWS rows."""
+    if rows < FORMAT_MIN_ROWS:
+        return None
+    conf = filled / rows
+    if conf < MIN_CONFIDENCE or conf >= 1.0:
+        return None
+    body: dict[str, Json] = {"check_class": "null_check", "field": field, "dimension": "completeness",
+                             "message": _message("required", field, None)}
+    return Proposal("required", field, None, body, conf, rows, rows - filled)
+
+
+def unique_rule(field: str, values: Counter[str]) -> Proposal | None:
+    """uniqueness_check when 95% to under 100% of the filled rows hold a value no other row holds."""
+    filled = sum(values.values())
+    if filled < FORMAT_MIN_ROWS:
+        return None
+    repeated = sum(n for n in values.values() if n > 1)
+    conf = (filled - repeated) / filled
+    if conf < MIN_CONFIDENCE or conf >= 1.0:
+        return None
+    body: dict[str, Json] = {"check_class": "uniqueness_check", "field": field, "grain": field.split(".", 1)[0],
+                             "dimension": "uniqueness", "message": _message("unique", field, None)}
+    return Proposal("unique", field, None, body, conf, filled, repeated)
+
+
+def presence_candidates(head: pd.DataFrame, dictionary: Dictionary | None,
+                        key_cols: list[str]) -> tuple[list[str], list[str]]:
+    """(required, unique) candidate columns: fields the dictionary knows, not keys, not sensitive, not one-character
+    indicators (blank means "no" there). Unique also needs CHAR and a head at least 99% distinct."""
+    if dictionary is None:
+        return [], []
+    keys = set(key_cols)
+    req, uniq = [], []
+    for col in sorted(c for c in head.columns if "." in c and c not in keys):
+        table, _, name = col.partition(".")
+        f = dictionary.field(table, name)
+        if f is None or f.key or f.length <= 1 or is_sensitive(table, name, f.data_element):
+            continue
+        req.append(col)
+        if f.type == "CHAR":
+            v = norm(head[col])
+            v = v[v != ""]
+            if len(v) >= FORMAT_MIN_ROWS and v.nunique() >= UNIQUE_MIN_SHARE * len(v):
+                uniq.append(col)
+    return req, uniq[:MAX_UNIQUE]
+
+
 FIT_ROWS = MAX_PROFILE_ROWS
 NUMERIC_TYPES = {"CURR", "QUAN", "DEC", "FLTP", "INT1", "INT2", "INT4", "INT8"}
 
@@ -298,7 +372,7 @@ def candidates(head: pd.DataFrame, dictionary: Dictionary | None) -> tuple[list[
 
 def _rank(props: list[Proposal]) -> list[Proposal]:
     out: list[Proposal] = []
-    for kind in ("dependency", "value_set", "format", "range"):
+    for kind in ("dependency", "value_set", "format", "range", "required", "unique"):
         mine = sorted((p for p in props if p.kind == kind),
                       key=lambda p: (-p.support_rows, -p.confidence, p.determinant or "", p.field))
         out += mine[:MAX_PER_KIND]
@@ -381,12 +455,14 @@ def mine_frame(chunks: Iterable[pd.DataFrame], dictionary: Dictionary | None, ke
     shapes = ShapeCounts(texts)
     fitted = {(g, n): r for g in codes for n in nums if (r := fit_ranges(head, g, n))}
     ranges = RangeCounts(fitted)
+    fills = FillCounts(*presence_candidates(head, dictionary, key_cols))
     for chunk in chain(buffered, it):
         pairs.add(chunk)
         if comps:
             pairs2.add(pd.concat([chunk] + [_composite(chunk, a, b).rename(f"{a}+{b}") for a, b in comps], axis=1))
         shapes.add(chunk)
         ranges.add(chunk)
+        fills.add(chunk)
     props = [p for (a, b), c in sorted(pairs.counts.items()) if (p := value_set_rule(c, pairs.rows, a, b))]
     decided_fields = {p.field for p in props if p.kind == "dependency"}
     for (ab, c), cnt in sorted(pairs2.counts.items()):
@@ -398,4 +474,6 @@ def mine_frame(chunks: Iterable[pd.DataFrame], dictionary: Dictionary | None, ke
     props += [p for col, c in sorted(shapes.counts.items()) if (p := format_rule(c, col))]
     props += [p for (g, n), r in sorted(fitted.items())
               if (p := range_rule(g, n, r, ranges.scope[(g, n)], ranges.violations[(g, n)], range_base(head, g, n, r)))]
+    props += [p for col, n in sorted(fills.filled.items()) if (p := required_rule(col, n, fills.rows))]
+    props += [p for col, c in sorted(fills.values.items()) if (p := unique_rule(col, c))]
     return [_with_samples(p, head, key_cols) for p in _rank(props)]
