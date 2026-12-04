@@ -11,7 +11,7 @@ import { CycleStepper, PageHeader, useAletheiaScope, type AletheiaAnswer } from 
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { EXTENSION_MODULES } from "@/lib/api/v2/extensions";
 
-export type Tab = "records" | "record" | "trend" | "runs" | "fixes" | "rules" | "golden" | "glossary" | "lineage" | "profile" | "extensions" | "readiness" | "processes" | "design";
+export type Tab = "records" | "record" | "trend" | "runs" | "fixes" | "rules" | "golden" | "glossary" | "lineage" | "profile" | "extensions" | "readiness" | "processes" | "design" | "source-config";
 
 /** The sub-screens of an object, in the order the strip shows them. `path` is relative to the object's own route. */
 export const TABS: { id: Tab; path: string; label: () => string }[] = [
@@ -25,6 +25,7 @@ export const TABS: { id: Tab; path: string; label: () => string }[] = [
   { id: "lineage", path: "lineage", label: () => t("Lineage") },
   { id: "profile", path: "profile", label: () => t("Profile") },
   { id: "extensions", path: "extensions", label: () => t("Extensions") },
+  { id: "source-config", path: "source-config", label: () => t("Source config") },
   { id: "readiness", path: "readiness", label: () => t("Readiness") },
   { id: "processes", path: "processes", label: () => t("Processes") },
 ];

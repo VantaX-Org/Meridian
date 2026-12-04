@@ -5,6 +5,7 @@ analysis_versions.dqs_summary by run_checks.py with a failing-check count
 from findings, for one run. No new scoring logic — see api/services/scoring.py
 for tier()/scoring_config(), which this reuses unchanged.
 """
+import asyncio
 import uuid
 from datetime import datetime
 from typing import Literal, Optional
@@ -892,6 +893,53 @@ async def get_object_receipt(module: str, run: Optional[uuid.UUID] = Query(None,
         "contract_breaches": contract_breaches,
         "policy_breaches": len(policy), "policy_breach_classes": policy,
     }
+
+
+def _source_frames(path: Optional[str], dictionary, module: str) -> tuple[list[str], dict]:
+    """(the module's tables, {table: frame with bare columns}) from a run's extracted dataset; no dataset, no
+    frames: the dictionary still answers, usage is reported as not extracted."""
+    import pandas as pd
+    from checks.frames import tables_of, unprefix
+    from checks.runner import get_required_columns
+    try:
+        names = sorted(tables_of(get_required_columns(module)))
+    except FileNotFoundError:
+        return [], {}
+    if not path:
+        return names, {}
+    from workers.dataset import load_dataset
+    try:
+        tf = load_dataset(path, dictionary, [module], tables=set(names))[0]
+    except ValueError as e:
+        if not str(e).startswith("No table parquet files"):  # a storage fault must not read as "no data"
+            raise
+        return names, {}
+    return names, {t: unprefix(t, df) for t, df in tf.frames.items() if t in names and isinstance(df, pd.DataFrame)}
+
+
+@router.get("/{module}/source-config", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def get_object_source_config(module: str, run: Optional[uuid.UUID] = Query(None, alias="run"),
+                                   db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    """What the source system's own configuration says about the object's customer fields (checks/source_config):
+    label, data element, check table, fill rate and the groups that fill each, where the definition came from, the
+    include/append structure, customer tables, extracted columns the dictionary does not know and target-mandatory
+    fields the source cannot feed."""
+    from api.routes.rule_authoring import _dictionary
+    from checks.source_config import field_meanings
+    await _rls(db, tenant)
+    await require_object(db, tenant.id, module)
+    run_id = str(run) if run else await latest_run(db, tenant.id, module=module)
+    if run_id is None:
+        raise HTTPException(404, f"{_label(module)} has not been measured in any run yet.")
+    meta = (await db.execute(text("SELECT metadata FROM analysis_versions WHERE id = :v AND tenant_id = :t"),
+                             {"v": run_id, "t": str(tenant.id)})).scalar()
+    if meta is None and run:
+        raise HTTPException(404, f"{_label(module)} has no run {run_id}.")
+    meta = meta or {}
+    dictionary = await _dictionary(db, meta)
+    names, frames = await asyncio.to_thread(_source_frames, meta.get("dataset_path"), dictionary, module)
+    out = field_meanings(names, dictionary, frames)
+    return {"module": module, "run_id": run_id, "extracted": bool(frames), **out}
 
 
 @router.get("/{module}/monitor", response_model=ObjectMonitorOut,

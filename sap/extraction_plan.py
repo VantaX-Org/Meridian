@@ -547,6 +547,7 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     from checks.config_rules import fields_for as config_fields
     from checks.country_rules import fields_for as country_fields
     from checks.value_placement import fields_for as placement_fields
+    from checks.field_fitness import fields_for as fitness_fields
     from checks import auto_fix
     from checks.runner import extract_target_columns, module_rules, rule_columns
 
@@ -676,6 +677,7 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
         p.fields |= {f for f, *_ in STATE_FIELDS.get(t, ())}  # blocks, material status, SF effective status
         if p.purpose == "data":
             p.fields |= placement_fields(t, dictionary) | country_fields(t, dictionary) | config_fields(t, dictionary)
+            p.fields |= fitness_fields(t, dictionary)
         p.fields = {f for f in p.fields if dictionary.field(t, f) is not None}
         w = _windows().get(t) or {}
         filters = [f"{f} = '{v or ' '}'" for e in edges if e.child == t for f, v in e.filter]

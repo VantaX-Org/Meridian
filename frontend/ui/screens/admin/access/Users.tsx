@@ -13,6 +13,7 @@ import {
 import { STATUS_LABEL, USER_STATUSES, inviteAttention, seatsFull, seatsNearlyFull, userStatus } from "@/lib/users";
 import { inviteAttentionText, labelText, moduleText, roleText, seatsText, userStatusText } from "@/lib/v2/labels";
 import { t, tx } from "@/lib/v2/i18n";
+import { useLandscape } from "@/lib/v2/queries";
 import { writeClipboard } from "@/lib/browser";
 
 type Ask = { kind: "remove" | "suspend" | "reactivate"; user: User } | { kind: "bulk"; action: BulkAction } | null;
@@ -214,6 +215,8 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
   const grants = useGrants(id, !!user);
   const eff = useEffective(id, !!user);
   const roles = useRoles(!!user);
+  const lic = useLicence();
+  const land = useLandscape(null);
   const { run, busy } = useAct();
   const [role, setRole] = useState("");
   const [system, setSystem] = useState("");
@@ -228,6 +231,8 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
   const added = preview.data?.diff.added_actions ?? [];
   if (!user) return <Sheet open={false} onClose={onClose} label="" closeLabel="">{null}</Sheet>;
   const current = all.find((u) => u.id === id)?.manager_id ?? "";
+  const licensed = (lic.data?.enabled_modules ?? []).filter((m) => m !== "*");
+  const objects = [...new Set([...licensed, ...(land.data?.objects ?? []).map((o) => o.module)])].sort();
 
   const cols: Column<NonNullable<typeof grants.data>[number]>[] = [
     { key: "role", label: t("Role"), render: (g) => <Code code={g.role_key} description={roleText(g.role_key)} /> },
@@ -287,7 +292,9 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
                 <Select value={role} onChange={(e) => setRole(e.target.value)} options={[{ value: "", label: t("Choose a role") }, ...(roles.data ?? []).map((r) => ({ value: r.key, label: tx(r.name) }))]} />
               </Field>
               <Field label={t("System id")} hint={t("Leave empty for every system.")}><Input value={system} onChange={(e) => setSystem(e.target.value)} /></Field>
-              <Field label={t("Object")} hint={t("Leave empty for every object.")}><Input value={module} onChange={(e) => setModule(e.target.value)} /></Field>
+              <Field label={t("Object")} hint={t("A steward or analyst sees only the objects assigned to them. Choose every object only for an administrator.")}>
+                <Select value={module} onChange={(e) => setModule(e.target.value)} options={[{ value: "", label: t("Every object") }, ...objects.map((m) => ({ value: m, label: moduleText(m) }))]} />
+              </Field>
               {role && <p className="mx-muted">{added.length ? t("Adds: {list}", { list: added.map((a) => labelText(a)).join(", ") }) : t("Adds nothing new.")}</p>}
               <div><Button variant="primary" type="submit" disabled={busy || !role}>{t("Add grant")}</Button></div>
             </form>

@@ -87,6 +87,8 @@ class LoginResponse(BaseModel):
 class MeResponse(BaseModel):
     user: UserResponse
     must_change_password: bool = False
+    #: the objects (modules) this user may see; None = every object (an administrator). Empty: none assigned yet.
+    objects: list[str] | None = None
 
 
 class ChangePasswordRequest(BaseModel):
@@ -363,6 +365,7 @@ def me(request: Request, response: Response):
                               permissions=unscoped_actions_sync(conn, str(DEV_TENANT_ID), str(row[0]), row[3]),
                               home=home_for(row[3])),
             must_change_password=bool(row[5]) if len(row) > 5 else False,
+            objects=None if (o := getattr(request.state, "object_scope", None)) is None else sorted(o),
         )
 
 

@@ -13,6 +13,8 @@ export interface AuthUser {
   role: string;
   /** Effective permissions for `role`, computed server-side (rbac.py). */
   permissions: string[];
+  /** The objects (modules) this user may see, from GET /auth/me. Null: every object (an administrator). Empty: none assigned yet. Absent: not known yet. */
+  objects?: string[] | null;
 }
 
 interface AuthContextValue {
@@ -83,7 +85,7 @@ export function LocalAuthProvider({ children }: { children: ReactNode }) {
               try { localStorage.removeItem(LEGACY_TOKEN_KEY); } catch { /* storage blocked */ }
               setSessionMarker(true);
             }
-            setUser(res.data.user);
+            setUser({ ...res.data.user, objects: res.data.objects ?? null });
             setMustChangePassword(Boolean(res.data.must_change_password));
           })
           .catch((e: unknown) => {

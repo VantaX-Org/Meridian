@@ -33,6 +33,15 @@ def main() -> int:
     r.raise_for_status()
     auth = {"Authorization": f"Bearer {r.json()['token']}"}
 
+    # Object access follows assignment (api/services/object_access.py): the steward works business partner.
+    domain = os.environ.get("ACCEPTANCE_DOMAIN", "acceptance.test")
+    r = c.get("/users", headers=auth, params={"q": f"steward@{domain}"})
+    r.raise_for_status()
+    steward_id = r.json()["users"][0]["id"]
+    r = c.post(f"/users/{steward_id}/grants", headers=auth,
+               json={"role_key": "data_steward", "module": "business_partner"})
+    r.raise_for_status()
+
     r = c.post("/systems", headers=auth, json={
         "name": "ECC acceptance", "system_type": "ecc", "environment": "QAS", "host": "sap.invalid",
         "client": "100", "sysnr": "00", "credentials": {"password": "unused"}})

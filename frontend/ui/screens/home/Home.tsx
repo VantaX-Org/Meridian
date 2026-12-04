@@ -28,6 +28,12 @@ const RULER_ROWS = 12;
 const MOVED_ROWS = 8;
 
 /** The first screen: where every object stands against the gates, what moved, and what needs a person. */
+/** Shown to a signed-in user with no object assigned: they see no object data until an administrator assigns one. */
+export function NoObjectsAssigned() {
+  useInterfaceLang();
+  return <EmptyState heading={t("No objects are assigned to you")} body={t("You see an object once an administrator assigns it to you as a steward or an analyst. Ask an administrator for access.")} />;
+}
+
 export function Home() {
   useInterfaceLang();
   const fx = useFixture();
@@ -108,6 +114,8 @@ export function Home() {
     text: `${i.title}. ${i.detail}`,
     countLabel: i.action_label,
   }));
+
+  if (me?.objects && me.objects.length === 0) return <NoObjectsAssigned />;
 
   return (
     <div className="mx-home">
