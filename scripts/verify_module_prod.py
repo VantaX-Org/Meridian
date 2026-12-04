@@ -56,9 +56,8 @@ MODULE_ALIASES = {
 FAMILIES = {
     "misuse": ("checks/field_fitness.py", "MU-", None),
     "target_readiness": ("checks/field_fitness.py", "TR-", None),
-    # ponytail: no extension-delta rules exist yet, so their id prefix is unknown. When they land, put the
-    # prefix here; until then their presence at the commit fails the check rather than passing unverified.
-    "extension_delta": ("extension_delta", None, {"customer_master", "material_master"}),
+    # extension-delta rules have no id prefix; they are found by check_class in the YAML at the commit
+    "extension_delta": (None, "check_class:extension_delta", {"customer_master", "material_master"}),
 }
 
 
@@ -115,10 +114,9 @@ def tree_at(commit: str) -> list[str]:
     return git("ls-tree", "-r", "--name-only", commit).splitlines()
 
 
-def yaml_rules_at(commit: str, paths: list[str]) -> list[tuple[str, str, str, bool]]:
-    """(category, module, rule id, enabled) for every rule in the YAML packs at the commit, read the way
+def _yaml_rule_dicts(commit: str, paths: list[str]):
+    """(category, module, rule dict) for every rule in the YAML packs at the commit, read the way
     api/services/tenant_seed.py seeds the catalogue."""
-    out = []
     for p in paths:
         parts = p.split("/")
         if not (p.startswith(RULES_ROOT + "/") and len(parts) == 4 and p.endswith(".yaml") and parts[3] not in NOT_RULES):
@@ -129,8 +127,18 @@ def yaml_rules_at(commit: str, paths: list[str]) -> list[tuple[str, str, str, bo
         module = doc.get("module") or Path(parts[3]).stem
         for r in doc.get("rules") or []:
             if isinstance(r, dict) and r.get("id"):
-                out.append((parts[2], module, str(r["id"]), bool(r.get("enabled", True))))
-    return out
+                yield parts[2], module, r
+
+
+def yaml_rules_at(commit: str, paths: list[str]) -> list[tuple[str, str, str, bool]]:
+    """(category, module, rule id, enabled) for every rule in the YAML packs at the commit."""
+    return [(c, m, str(r["id"]), bool(r.get("enabled", True))) for c, m, r in _yaml_rule_dicts(commit, paths)]
+
+
+def rule_ids_of_class(commit: str, paths: list[str], mods: set[str], check_class: str) -> set[str]:
+    """Enabled rule ids of one check_class for the YAML modules at the commit."""
+    return {str(r["id"]) for _, m, r in _yaml_rule_dicts(commit, paths)
+            if m in mods and r.get("check_class") == check_class and r.get("enabled", True)}
 
 
 def target_modules(module: str, rules: list[tuple[str, str, str, bool]]) -> set[str]:
@@ -236,14 +244,15 @@ def verify(module: str, base_url: str, expect_commit: str, token: str | None,
     for fam, (marker, prefix, applies) in FAMILIES.items():
         if applies and module not in applies:
             continue
-        if not any(marker in p for p in paths):
+        if prefix.startswith("check_class:"):
+            ids = rule_ids_of_class(expect_commit, paths, mods, prefix.split(":", 1)[1])
+            present, match = bool(ids), (lambda c, ids=ids: c in ids)
+        else:
+            present, match = any(marker in p for p in paths), (lambda c, prefix=prefix: c.startswith(prefix))
+        if not present:
             rep.add(True, f"family {fam}", f"not present at {expect_commit[:10]}, not required")
             continue
-        if prefix is None:
-            rep.add(fam in waived, f"family {fam}", "present at commit but its rule id prefix is not known to "
-                    "this script; add it to FAMILIES" + (" (waived)" if fam in waived else ""))
-            continue
-        n = sum(1 for f in findings if str(f.get("check_id") or "").startswith(prefix))
+        n = sum(1 for f in findings if match(str(f.get("check_id") or "")))
         if n:
             rep.add(True, f"family {fam}", f"{n} {prefix}* findings in run")
         else:

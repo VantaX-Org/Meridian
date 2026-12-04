@@ -167,10 +167,22 @@ def test_family_required_only_when_at_commit(monkeypatch):
     assert rep.ok and "waived" in rep.render()
 
 
-def test_extension_delta_present_without_known_prefix_fails(monkeypatch):
-    files = {**_files(), "checks/extension_delta.py": ""}
-    rep = _run(monkeypatch, files=files)
-    assert not _status(rep)["family extension_delta"]
+EXT_PACK = PACK + """  - id: MM1500
+    check_class: extension_delta
+"""
+
+
+def test_extension_delta_found_by_check_class(monkeypatch):
+    files = {**_files(), "checks/rules/ecc/material_master.yaml": EXT_PACK}
+    cat = [_rule("MM001"), _rule("MM002"), _rule("MM900", False), _rule("MM-G1", False), _rule("MM1500")]
+    base = [{"check_id": c, "module": "material_master", "details": {}} for c in ("MM001", "MM002", "MU-1", "TR-1")]
+    rep = _run(monkeypatch, files=files, http=_http(findings=base, catalogue=cat))
+    assert not _status(rep)["family extension_delta"], rep.render()
+    hit = base + [{"check_id": "MM1500", "module": "material_master", "details": {}}]
+    rep = _run(monkeypatch, files=files, http=_http(findings=hit, catalogue=cat))
+    assert _status(rep)["family extension_delta"], rep.render()
+    # no extension_delta rule at the commit: not required
+    assert _status(_run(monkeypatch))["family extension_delta"]
 
 
 def test_auth_failure_is_failure_not_proof(monkeypatch):
