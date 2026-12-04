@@ -658,3 +658,22 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-num[data-band="warning"] { color: var(--mx-watch); }
 .mx-root .mx-num[data-band="critical"] { color: var(--mx-stop); }
 .mx-root .mx-board-card .mx-btn { justify-self: stretch; }
+
+/* Country gates: one bar per country on a 0 to 100 track, ticks at the 70 and 85 gates. */
+.mx-root .mx-cg-h { margin: var(--mx-s5) 0 var(--mx-s3); font-size: var(--mx-fs-small); font-weight: var(--mx-w-heading); color: var(--mx-ink-2); }
+.mx-root .mx-cg { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mx-s3); }
+.mx-root .mx-cg > li { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr 3.5rem; align-items: center; column-gap: var(--mx-s3); row-gap: var(--mx-s1); }
+.mx-root .mx-cg-l { display: flex; align-items: baseline; gap: var(--mx-s2); min-inline-size: 0; }
+.mx-root .mx-cg-code { font-family: var(--mx-font-mono); font-size: var(--mx-fs-small); color: var(--mx-ink-2); }
+.mx-root .mx-cg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mx-ink); }
+.mx-root .mx-cg-track { position: relative; block-size: var(--mx-s2); border-radius: var(--mx-r-pill); background: var(--mx-border); }
+.mx-root .mx-cg-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: var(--mx-r-pill); background: var(--mx-ink-3); }
+.mx-root .mx-cg > li[data-tone="go"] .mx-cg-fill { background: var(--mx-go); }
+.mx-root .mx-cg > li[data-tone="watch"] .mx-cg-fill { background: var(--mx-watch); }
+.mx-root .mx-cg > li[data-tone="stop"] .mx-cg-fill { background: var(--mx-stop); }
+.mx-root .mx-cg-gate { position: absolute; inset-block: calc(var(--mx-s1) * -1); inline-size: 1px; background: var(--mx-ink-2); }
+.mx-root .mx-cg-v { text-align: end; font-weight: var(--mx-w-heading); color: var(--mx-ink); }
+.mx-root .mx-cg > li[data-tone="go"] .mx-cg-v { color: var(--mx-go); }
+.mx-root .mx-cg > li[data-tone="watch"] .mx-cg-v { color: var(--mx-watch); }
+.mx-root .mx-cg > li[data-tone="stop"] .mx-cg-v { color: var(--mx-stop); }
+.mx-root .mx-cg-note { grid-column: 2 / 4; font-size: var(--mx-fs-small); color: var(--mx-ink-3); }

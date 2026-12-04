@@ -6,10 +6,11 @@ import { formatDate } from "@/lib/format";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { usePortfolio } from "@/lib/api/next/portfolio";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { countryNote, countryRows } from "@/lib/v2/country";
 import { useLandscape } from "@/lib/v2/queries";
 import { DASH, int } from "@/lib/v2/score";
 import {
-  Badge, Button, Card, ChartFrame, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, HeroSkeleton, PageHeader, RunLines, ScoreRuler, SeverityPill, SeverityStrip, Skeleton, Stepper,
+  Badge, Button, Card, ChartFrame, CountryGates, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, HeroSkeleton, PageHeader, RunLines, ScoreRuler, SeverityPill, SeverityStrip, Skeleton, Stepper,
   useAletheia, useAletheiaScope, type Column, type Severity,
 } from "@/ui/kit";
 import { BOARD_COLS, boardCol, boardStatus, type BoardCol } from "@/ui/screens/home/board";
@@ -78,6 +79,7 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
   const steps = BOARD_COLS.map((c) => ({ id: c, label: colName(c) }));
   const labels = { atRisk: t("At risk"), go: t("Go"), cap70: t("Cap at 70"), cap85: t("Cap at 85"), measured: (n: number) => t("Measured {n}", { n }) };
   const marks = d.now === null ? [] : [{ id: "object", label: o.label, shown: d.now, measured: null }];
+  const countries = countryRows(o.run?.dqs_summary?.[o.module]?.by_country);
 
   const columns: Column<FieldRow>[] = [
     { key: "field", label: t("Field"), width: 320, value: (x) => x.field ?? "", sort: (x) => x.field ?? "", render: (x) => (x.field ? <FieldChip code={x.field} description={x.description} /> : DASH) },
@@ -105,8 +107,12 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
           <Card title={t("DQS by country")} sub={t("Gates at 70 and 85")}>
             <p className="mx-hero-n" data-testid="object-dqs">{d.now === null ? DASH : fmt(d.now)}</p>
             <ScoreRuler marks={marks} labels={labels} ariaLabel={t("Score of this object against the gates")} showName={false} />
-            {/* ponytail: no endpoint returns DQS per country yet; show the whole-object ruler and say so. */}
-            <p className="mx-muted" data-testid="country-gap">{t("Per-country scores are not reported for this object yet. The ruler shows the whole object.")}</p>
+            {countries.length
+              ? <>
+                  <h3 className="mx-cg-h">{t("Clean records by country")}</h3>
+                  <CountryGates rows={countries} label={t("Clean records by country")} note={countryNote} noScore={t("Not scored")} />
+                </>
+              : <p className="mx-muted" data-testid="country-gap">{t("This run has no country on its records. The ruler shows the whole object.")}</p>}
           </Card>
           <Card title={t("Failing rules by severity")} action={<Button variant="ghost" href={href(`/o/${system}/${module}/analysis`)}>{t("Full analysis")}</Button>}>
             <SeverityStrip

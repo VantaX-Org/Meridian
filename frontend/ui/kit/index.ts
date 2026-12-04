@@ -33,6 +33,7 @@ export { MasterList, type MasterRow } from "./MasterList";
 export { PageHeader, PageMetaDefaults } from "./PageHeader";
 export { KpiStrip, type KpiCell } from "./KpiStrip";
 export { ScoreRing } from "./ScoreRing";
+export { CountryGates, type CountryRow } from "./CountryGates";
 export { ScoreRuler, type RulerLabels, type RulerMark, type RulerTone } from "./ScoreRuler";
 export { SeverityStrip, type Severity, type SeverityTile } from "./SeverityStrip";
 export { Blank, ChartSkeleton, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, RouteSkeleton, Skeleton } from "./states";
