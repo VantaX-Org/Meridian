@@ -20779,3 +20779,113 @@ rules:
     fix_map:
       __other__: Run CVI synchronisation for the customer (MDS_LOAD_COCKPIT) including contact persons, or delete contacts that are no longer needed before conversion.
     record_fix_template: 'Customer {KNVK.KUNNR}: contact person {KNVK.PARNR} has no CVI contact link to the customer''s business partner.'
+  - id: SDCM1299
+    field: KNVH.GRPNO
+    check_class: regex_check
+    pattern: ^[0-9]{1,3}$
+    grain: KNVH
+    severity: low
+    dimension: validity
+    message: Copy routine number (KNVH.GRPNO) of a customer hierarchy assignment is not a number of up to three digits
+    why_it_matters: KNVH.GRPNO is NUMC3 in the ECC data dictionary and holds the number of the routine used for copying. Any other content was written by a direct table update or a legacy load that bypassed VDH1N, and the S/4HANA load rejects it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Migration load of the customer hierarchy rejects the row or converts the value wrongly.
+    fix_map:
+      __other__: Correct the value so it is a routine number of up to three digits, or reassign the node in VDH1N so the system sets it.
+    record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}), hierarchy type {KNVH.HITYP}: copy routine number is not a number of up to three digits (value: ''{actual_value}'').'
+  - id: SDCM1300
+    field: KNVH.HZUOR
+    check_class: regex_check
+    pattern: ^[0-9]{1,2}$
+    grain: KNVH
+    severity: low
+    dimension: validity
+    message: Assignment to hierarchy (KNVH.HZUOR) is not a hierarchy assignment number of up to two digits
+    why_it_matters: KNVH.HZUOR is NUMC2 in the ECC data dictionary and holds a hierarchy assignment number of up to two digits. Any other content was written by a direct table update or a legacy load that bypassed VDH1N, and the S/4HANA load rejects it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Migration load of the customer hierarchy rejects the row or converts the value wrongly.
+    fix_map:
+      __other__: Correct the value so it is a hierarchy assignment number of up to two digits, or reassign the node in VDH1N so the system sets it.
+    record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}), hierarchy type {KNVH.HITYP}: assignment to hierarchy is not a number of up to two digits (value: ''{actual_value}'').'
+  - id: SDCM1301
+    field: KNVH.BOKRE
+    check_class: domain_value_check
+    grain: KNVH
+    allowed_values:
+    - ''
+    - X
+    severity: low
+    dimension: validity
+    message: Rebate relevance of a customer hierarchy node (KNVH.BOKRE) must be X or empty
+    why_it_matters: 'KNVH.BOKRE is a checkbox on domain XFELD: SAP only reads the value X as set and treats anything else as not set. When set, the hierarchy node takes part in rebate processing. A value such as x, 1 or Y is written by a load program or interface, never by VDH1N, and the field then looks set in reports while SAP behaves as if it were empty.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Rebate agreements at hierarchy level behave differently from what the stored value suggests.
+    valid_values_with_labels:
+      X: Set
+      ? ''
+      : Not set
+    fix_map:
+      __other__: Set KNVH.BOKRE to X or clear it in VDH1N and correct the interface that wrote the value.
+    record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}), hierarchy type {KNVH.HITYP}: rebate relevance flag holds {actual_value}, which is neither X nor empty.'
+  - id: SDCM1302
+    field: KNVH.PRFRE
+    check_class: domain_value_check
+    grain: KNVH
+    allowed_values:
+    - ''
+    - X
+    severity: low
+    dimension: validity
+    message: Pricing relevance of a customer hierarchy node (KNVH.PRFRE) must be X or empty
+    why_it_matters: 'KNVH.PRFRE is a checkbox on domain XFELD: SAP only reads the value X as set and treats anything else as not set. When set, the hierarchy node is read in hierarchy pricing. A value such as x, 1 or Y is written by a load program or interface, never by VDH1N, and the field then looks set in reports while SAP behaves as if it were empty.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Hierarchy pricing behaves differently from what the stored value suggests.
+    valid_values_with_labels:
+      X: Set
+      ? ''
+      : Not set
+    fix_map:
+      __other__: Set KNVH.PRFRE to X or clear it in VDH1N and correct the interface that wrote the value.
+    record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}), hierarchy type {KNVH.HITYP}: pricing relevance flag holds {actual_value}, which is neither X nor empty.'
+  - id: SDCM1303
+    field: KNVH.PRFRE
+    check_class: cross_field_check
+    grain: KNVH
+    fail_when: '`KNVV.KUNNR`.notna() & (`KNVH.PRFRE`.fillna('''') != `KNVV.PRFRE`.fillna(''''))'
+    applies_when:
+      KNVH.DATBI:
+        open_ended: true
+      KNA1.LOEVM:
+        blank: true
+      KNVV.LOEVM:
+        blank: true
+    severity: medium
+    dimension: consistency
+    message: Pricing relevance of a current hierarchy node differs from the pricing relevance of its sales area
+    why_it_matters: VDH1N copies the pricing relevance of the customer's sales area (KNVV-PRFRE) into the hierarchy node (KNVH-PRFRE) when the node is assigned. A later change in XD02 is not carried into the hierarchy, so the two disagree and hierarchy pricing follows a setting the customer master no longer shows.
+    rule_authority: best_practice
+    sap_impact: Hierarchy prices are applied to a customer the sales area marks as not relevant for pricing, or skipped for one it marks as relevant; the migrated hierarchy carries the stale value.
+    fix_map:
+      __other__: Decide which setting is right, set it in XD02 for the sales area, and reassign the node in VDH1N so the hierarchy takes it over.
+    record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}): hierarchy node pricing relevance ''{KNVH.PRFRE}'' differs from sales area value ''{KNVV.PRFRE}''.'
+  - id: SDCM1304
+    field: KNVH.BOKRE
+    check_class: cross_field_check
+    grain: KNVH
+    fail_when: '`KNVV.KUNNR`.notna() & (`KNVH.BOKRE`.fillna('''') != `KNVV.BOKRE`.fillna(''''))'
+    applies_when:
+      KNVH.DATBI:
+        open_ended: true
+      KNA1.LOEVM:
+        blank: true
+      KNVV.LOEVM:
+        blank: true
+    severity: medium
+    dimension: consistency
+    message: Rebate relevance of a current hierarchy node differs from the rebate relevance of its sales area
+    why_it_matters: VDH1N copies the rebate relevance of the customer's sales area (KNVV-BOKRE) into the hierarchy node (KNVH-BOKRE) when the node is assigned. A later change in XD02 is not carried into the hierarchy, so the two disagree and hierarchy rebates follow a setting the customer master no longer shows.
+    rule_authority: best_practice
+    sap_impact: Hierarchy rebate agreements accrue for a customer the sales area marks as not rebate-relevant, or miss one it marks as relevant; the migrated hierarchy carries the stale value.
+    fix_map:
+      __other__: Decide which setting is right, set it in XD02 for the sales area, and reassign the node in VDH1N so the hierarchy takes it over.
+    record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}): hierarchy node rebate relevance ''{KNVH.BOKRE}'' differs from sales area value ''{KNVV.BOKRE}''.'

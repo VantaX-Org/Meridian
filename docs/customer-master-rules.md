@@ -217,7 +217,20 @@ Gaps left after batch 5:
 
 - **BUT050 against KNVK:** there is no direct key between them. The path is KNVK.PARNR to CVI_CUST_CT_LINK (PARTNER_GUID, PERSON_GUID), then BUT000 by GUID, then BUT050 PARTNER1 and PARTNER2. The engine has no multi-hop GUID join, so no joins.yaml edge was added. SDCM1298 checks the CVI link itself, and the business partner pack (BP237-BP239) checks link integrity.
 - **Contacts of customers not yet converted:** SDCM1298 also fires when the customer itself has no CVI_CUST_LINK row. The root cause is reported by the S/4 readiness pack.
-- **KNVH field coverage:** KNVH is not yet in `scripts/field_coverage.py`. KNVH.GRPNO, BOKRE, PRFRE and HZUOR are not checked by a rule (KNA1.HZUOR is, by SDCM1005). BOKRE and PRFRE (rebate and pricing relevance) depend on customising and have no safe universal rule.
+- **KNVH field coverage:** KNVH is not yet in `scripts/field_coverage.py`. KNVH.GRPNO, BOKRE, PRFRE and HZUOR are not checked by a rule (KNA1.HZUOR is, by SDCM1005). Handled in batch 6.
 - **Number ranges extracted with leading zeros stripped:** SDCM1297 compares stored values as text. An extractor that applies the ALPHA output conversion would break numeric ranges.
 
 Field sweep of KNA1, KNB1, KNVV, KNVP, KNVI, KNB5 and KNBK: every extracted field is already named by at least one rule, and the remaining candidates (ALTKN, KNRZA, KNRZB, FISKN, WERKS, KNRZE) already have rules (SDCM519, SDCM525, SDCM818, SDCM819, SDCM1005, SDCM1117). No new sweep rules were needed.
+
+## Batch 6: customer hierarchy field depth and hierarchy-to-sales-area deltas (SDCM1299-SDCM1304)
+
+Batch 6 adds 6 rules. Tests are in `tests/test_customer_depth_rules_r7.py`. KNVH is now in `scripts/field_coverage.py`, and a join edge from KNVV to KNVH (KUNNR, VKORG, VTWEG, SPART) lets a hierarchy node read its own sales area.
+
+- **Copy routine number (SDCM1299):** KNVH.GRPNO is NUMC3, so only up to three digits are valid.
+- **Assignment to hierarchy (SDCM1300):** KNVH.HZUOR is NUMC2, the same check SDCM1005 makes for KNA1.HZUOR.
+- **Rebate and pricing flags (SDCM1301, SDCM1302):** KNVH.BOKRE and KNVH.PRFRE are XFELD checkboxes, so only X or empty are valid.
+- **Pricing and rebate relevance delta (SDCM1303, SDCM1304):** a current hierarchy node whose PRFRE or BOKRE differs from the same flag on its sales area (KNVV). VDH1N copies the flags when the node is assigned and does not follow later changes in XD02. Only current assignments (DATBI open-ended) of active customers and active sales areas are in scope. Nodes with no sales area are SDCM1294's finding and are not flagged twice.
+
+Sweep of the other customer tables the extractor reads (KNVA, KNVD, KNKK, KNKA, UKMBP_CMS, UKMBP_CMS_SGM, KNAS, ADRC, ADR2, ADR3, ADR6, KNVK, TIBAN, CVI_CUST_LINK): every dictionary field is already named by at least one rule, so the field coverage report shows 100%. Company-code and sales-area extension deltas are covered by SDCM1252-SDCM1276, central-address deltas by SDCM413-SDCM424, and wrong-purpose text by SDCM1285-SDCM1289. No new rules were needed there.
+
+Tables asked for in the review that are not in the ECC dictionary or the extraction, so no rule was written for them: KNVS (customer shipping data), KNZA (alternative payers) and KNEX (export control). The BP/CVI tables BUT000, BUT020, BUT100, BUT0BK and BUT050 belong to the business partner pack.
