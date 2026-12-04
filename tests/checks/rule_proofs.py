@@ -631,6 +631,18 @@ def prove(rule: dict, dictionary) -> tuple[str, str]:
                 rows.append(row)
         rule = {**rule, "_live_value": {"P1", "P2"}}
         return _verify(rule, dictionary, rows, (len(rows), failing), live)
+    if rule.get("check_class") == "extension_delta":
+        # one record extended three times in one allowed_by group: two agree, one differs
+        # (expected: 3 in scope, 1 failing, for must_match and majority alike)
+        base = {c: str(g[0]) if isinstance(g, list) else cand[c][0]
+                for c, g in (rule.get("applies_when") or {}).items() if c in cand}
+        base.update({c: "P1" for c in rule["record_key"]})
+        base.update({c: "A1" for c in rule.get("allowed_by") or []})
+        if rule.get("deleted_field"):
+            base[rule["deleted_field"]] = ""
+        rows = [{**base, rule["field"]: v} for v in ("V1", "V1", "V2")]
+        rule = {**rule, "_live_value": {"P1", "A1"}}
+        return _verify(rule, dictionary, rows, (3, 1), live)
     if rule.get("check_class") == "similarity_check":
         # one block: a typo'd near-duplicate pair and an unrelated name (expected: 3 in scope, 2 failing)
         block = {c: "B1" for c in rule.get("block_by") or []}

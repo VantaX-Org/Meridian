@@ -7,19 +7,19 @@
    "rules": 376
   },
   "employee_central": {
-   "benchmarked": 714,
-   "perfect": 714,
-   "rules": 1185
+   "benchmarked": 718,
+   "perfect": 718,
+   "rules": 1198
   },
   "material_master": {
    "benchmarked": 541,
    "perfect": 541,
-   "rules": 1277
+   "rules": 1287
   },
   "sd_customer_master": {
    "benchmarked": 514,
    "perfect": 514,
-   "rules": 967
+   "rules": 979
   }
  },
  "records_per_rule": 40,
@@ -12749,6 +12749,76 @@
    "records": 40,
    "rule_id": "MM1497",
    "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1498"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1499"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1500"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1501"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1502"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1503"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1504"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1505"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1506"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1507"
   },
   {
    "benchmarkable": true,
@@ -26045,6 +26115,125 @@
   },
   {
    "benchmarkable": true,
+   "check_class": "regex_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
+   "module": "employee_central",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC1295",
+   "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "regex_check",
+   "module": "employee_central",
+   "reason": "no matching and non-matching sample derivable from the pattern",
+   "rule_id": "EC1296"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "regex_check",
+   "module": "employee_central",
+   "reason": "no matching and non-matching sample derivable from the pattern",
+   "rule_id": "EC1297"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "regex_check",
+   "module": "employee_central",
+   "reason": "no matching and non-matching sample derivable from the pattern",
+   "rule_id": "EC1298"
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "regex_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
+   "module": "employee_central",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC1299",
+   "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "condition not modelled: `PERINFO.NATIONAL_ID`.str.slice(0, 6) != ((`PERINFO.DATE_OF_",
+   "rule_id": "EC1300"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "regex_check",
+   "module": "employee_central",
+   "reason": "no matching and non-matching sample derivable from the pattern",
+   "rule_id": "EC1301"
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "regex_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
+   "module": "employee_central",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC1302",
+   "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "condition not modelled: `EMPWORKPERMIT.DOCUMENT_NUMBER`.str.strip() == `PERINFO.NATI",
+   "rule_id": "EC1303"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "character comparison EMPWORKPERMIT.COUNTRY/PERINFO.NATIONALITY not modelled",
+   "rule_id": "EC1304"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "fail_when is not a conjunction of simple conditions",
+   "rule_id": "EC1305"
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "regex_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
+   "module": "employee_central",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC1306",
+   "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "condition not modelled: `PERADDRESS.ZIPCODE`.str.strip() != ''",
+   "rule_id": "EC1307"
+  },
+  {
+   "benchmarkable": true,
    "check_class": "null_check",
    "f1": 1.0,
    "false_negatives": 0,
@@ -36409,6 +36598,90 @@
    "module": "sd_customer_master",
    "reason": "condition not modelled: `KNB1.KNRZE`.str.strip() == `KNB1.KUNNR`.str.strip()",
    "rule_id": "SDCM1251"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "sd_customer_master",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "SDCM1252"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1253"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1254"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1255"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1256"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1257"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1258"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1259"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1260"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1261"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1262"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1263"
   },
   {
    "benchmarkable": true,

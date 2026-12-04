@@ -20467,6 +20467,7 @@ rules:
 - id: EC1305
   field: FOCOMPANY.CURRENCY
   check_class: cross_field_check
+  grain: FOCOMPANY
   fail_when: '`FOCOMPANY.CURRENCY`.notna() & (((`FOCOMPANY.COUNTRY` == ''ZAF'') & (`FOCOMPANY.CURRENCY` != ''ZAR'')) | ((`FOCOMPANY.COUNTRY`
     == ''BWA'') & (`FOCOMPANY.CURRENCY` != ''BWP'')) | ((`FOCOMPANY.COUNTRY` == ''MOZ'') & (`FOCOMPANY.CURRENCY` != ''MZN''))
     | ((`FOCOMPANY.COUNTRY` == ''NAM'') & (`FOCOMPANY.CURRENCY` != ''NAD'')))'

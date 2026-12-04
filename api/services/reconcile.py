@@ -37,6 +37,7 @@ _GROUP_CLASSES = {
     "group_range_check": "{field} must stay within the range learned for its {group}.",
     "count_per_parent_check": "The number of rows per parent record that carry {field} must stay within the allowed count.",
     "all_children_check": "When every child record of a parent is flagged, {field} on the parent must be flagged too.",
+    "extension_delta": "{field} must agree across the record's plant, company code or sales area extensions.",
     "interval_check": "The validity periods ({start} to {end}) of one {group} must not overlap{gaps}.",
     "hierarchy_check": "Following {field} from record to record by {id_field} must never come back to a record already on the path.",
     "reconciliation_check": "The total of {field} must equal the total of {target}.",
