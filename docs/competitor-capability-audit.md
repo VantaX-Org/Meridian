@@ -33,10 +33,10 @@ TAL = Qlik Talend Data Quality.
 | 7 | Freshness | ATA, COL | have | have | checks/types/freshness_check.py:9 |
 | 8 | Distribution drift (value mix shift) | none documented as such; COL partial | missing | have | api/services/anomaly_shifts.py:33 `psi`, :94 `shift_rule` (this PR) |
 | 9 | Numeric outliers | COL (IQR) | have | have | checks/outliers.py:46 `_modified_z` (robust z-score within peer groups) |
-| 10 | Schema change detection | ATA, COL | partial | partial | Missing columns only: workers/tasks/ai_sync_quality.py:106. Added or retyped columns are not reported |
+| 10 | Schema change detection | ATA, COL | partial | have | Missing and added columns: workers/tasks/ai_sync_quality.py:106, :115; retyped columns :128 `retyped_column` from stored column kinds :177 `_kind` (second pass) |
 | 11 | Fuzzy and phonetic matching | INF, SYN, TRI, TAL, MDG, COL, ATA | have | have | api/services/match_engine.py:47 `_phonetic_scorer`; api/services/merge_explain.py:176 `SAP_COMPARATORS` |
 | 12 | Candidate blocking (keys, windows, phonetic keys) | TRI, TAL, SYN | partial | have | workers/tasks/run_match.py:193 `key_pass`, :211 `phonetic_pass` (this PR), :224 `neighbour_pass` |
-| 13 | Match clustering (transitive groups) | TRI, INF, TAL | partial | partial | Pairwise scores and steward merge decisions: workers/tasks/populate_stewardship_queue.py:313. No transitive cluster id on match groups |
+| 13 | Match clustering (transitive groups) | TRI, INF, TAL | partial | have | Transitive groups over open pairs (in-system) and open plus merged pairs (across systems): api/routes/merge_explain.py:590 `cross_system_clusters`, route :674 `/match-scores/clusters`; each group carries its weakest link and the member pairs never compared (second pass) |
 | 14 | Survivorship | MDG, TAL, INF | have | have | api/services/survivorship.py:108 `apply_most_recent` and siblings; api/services/golden_record_engine.py:140 `trusted_winner` |
 | 15 | Standardisation | INF, TRI, IS | have | have | api/services/standardisers.py:9 `title_case`, :37 `legal_suffix` |
 | 16 | Address verification against postal reference data | INF, TRI, ATA | partial | partial | Postcode format per country only: checks/types/country_format_check.py:12. No street or locality reference file |
@@ -55,9 +55,10 @@ TAL = Qlik Talend Data Quality.
 | 29 | Prebuilt SAP rule packs | ATA (SAP accelerator), MDG, IS, SYN | have | have | 87 rule files under checks/rules (for example checks/rules/ecc/banking_tax.yaml) |
 | 30 | Migration readiness reporting | SYN, ADMM | have | have | api/services/s4_readiness.py:22 `pack`; api/services/readiness_certificate.py:32 `GateRefused` (readiness gate) |
 | 31 | Real-time validation at entry (firewall) | MDG, INF | have | have | api/routes/dq_firewall.py:463 `/validate` |
-| 32 | Numeric distribution drift (quantiles) | COL partial | missing | partial | Categorical PSI only (row 8). Stored profiles hold no quantiles, so numeric drift is not measured |
+| 32 | Numeric distribution drift (quantiles) | COL partial | missing | have | Decile cuts and bin counts in the sync baseline: workers/tasks/ai_sync_quality.py:152 `build_baseline`; PSI per numeric column :190 `_numeric_shift` (second pass) |
 
-Totals now: 26 have, 5 partial, 1 missing (32 capabilities).
+Totals now: 29 have, 2 partial, 1 missing (32 capabilities).
+Totals after the first pass: 26 have, 5 partial, 1 missing.
 Totals before this branch: 21 have, 8 partial, 3 missing.
 
 ## Built in this branch
@@ -95,12 +96,39 @@ tests/test_house_rules.py, tests/checks/test_format_eu_vat.py, tests/test_eu_vat
 tests/test_match_depth.py. The rule count in tests/checks/test_ecc_remaining_rules.py moves from
 268 to 270 for banking_tax.
 
+## Built in this branch (second pass)
+
+Date: 2026-12-04. Author: NXT Jidoku.
+
+1. Match clustering (row 13). `GET /api/v1/match-scores/clusters?domain=` joins the open
+   auto-merge and review pairs of one domain into transitive groups (union-find). It works for
+   every match domain, including employee_central (SuccessFactors PerPerson) and customer master.
+   Each group carries its evidence:
+   - `best` and `weakest`: the strongest and weakest pair score in the chain. A weak link shows
+     where a chain may join two different records.
+   - `unscored_links`: member pairs that were never compared. With A~B and B~C, A-C is one.
+   - `pair_ids` and each member's golden record head, so a steward reviews the group at once.
+   The cross-system view (`/match-scores/across-systems`) gains the same two fields.
+2. Retyped columns (row 10). The sync baseline now stores a coarse value kind per column
+   (number, datetime, bool, text). A column that arrives as another kind raises a high
+   `retyped_column` anomaly with the previous and current kind, and costs 0.1 of the batch
+   quality score. Columns that are empty in either batch are skipped. Added columns were already
+   reported as `new_columns`.
+3. Numeric distribution drift (row 32). For numeric columns with at least 50 values, the baseline
+   stores the decile cuts and the baseline's own count per bin. Each new batch is binned on those
+   cuts and compared with the existing `psi`. A `numeric_distribution_shift` anomaly is raised from
+   PSI 0.25 and marked high from 0.5, with the cuts and both bin counts as evidence. Like
+   categorical drift it is informational and does not lower the score.
+
+Baselines written before this change have no kinds or quantiles. They still score, and
+workers/tasks/run_sync.py refreshes them once on the next sync.
+
+Tests: tests/test_match_cross_system.py (chained cluster, in-system cluster route),
+tests/test_sync_quality_schema_drift.py.
+
 ## Open gaps, ranked by effect on SAP data quality
 
-1. Match clustering (row 13). Pairs are scored and reviewed one by one. Three records that are
-   the same vendor become up to three pair decisions instead of one group. Next step: union the
-   accepted pairs into groups with a stable cluster id, then feed survivorship per group.
-2. Address verification (row 16). Only postcode format is checked. Street, city and postcode
+1. Address verification (row 16). Only postcode format is checked. Street, city and postcode
    consistency needs a licensed postal reference file per country. That is an external data
    dependency, so it was not built here.
 3. VAT checksums for the remaining member states (row 18). ES, IE, CZ, SK, HU, LT, LV, EE, CY, MT,
@@ -109,10 +137,7 @@ tests/test_match_depth.py. The rule count in tests/checks/test_ecc_remaining_rul
 4. Relationship discovery (row 4). Referential checks run on known SAP relations. Inference of
    undocumented links (for example Z-table keys) is not built. The SAP dictionary already holds
    check tables, so the value is lower than on non-SAP sources.
-5. Schema change (row 10). Missing columns are reported. Added or retyped columns between two
-   extracts are not. Low effect: extracts are driven by the dictionary and the workbook columns.
-6. Numeric distribution drift (row 32). Needs quantiles stored in the field profile first.
-7. Third-party enrichment (row 19). Needs an external data provider and a licence decision.
+5. Third-party enrichment (row 19). Needs an external data provider and a licence decision.
 
 ## Sources
 

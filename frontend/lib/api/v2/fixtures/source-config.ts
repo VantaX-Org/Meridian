@@ -35,9 +35,9 @@ const BODY = (module: string, run: string): SourceConfig => ({
 export function sourceConfigRead(path: string, params: Record<string, unknown>): unknown {
   const m = PATH.exec(path);
   if (!m) return NONE_SOURCE_CONFIG;
-  const module = decodeURIComponent(m[1]);
+  const mod = decodeURIComponent(m[1]);
   const run = typeof params.run === "string" ? params.run : "fixture-run";
-  if (module === "material_master") return BODY(module, run);
+  if (mod === "material_master") return BODY(mod, run);
   // Every other object: nothing customer-specific, the clean case.
-  return { module, run_id: run, extracted: true, fields: [], custom_tables: [], undeclared_columns: {}, absent_tables: [], unfed_mandatory: {}, structures: {} } satisfies SourceConfig;
+  return { module: mod, run_id: run, extracted: true, fields: [], custom_tables: [], undeclared_columns: {}, absent_tables: [], unfed_mandatory: {}, structures: {} } satisfies SourceConfig;
 }
