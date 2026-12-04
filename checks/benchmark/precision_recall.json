@@ -9,7 +9,7 @@
   "employee_central": {
    "benchmarked": 714,
    "perfect": 714,
-   "rules": 1185
+   "rules": 1189
   },
   "material_master": {
    "benchmarked": 541,
@@ -26112,6 +26112,34 @@
    "module": "employee_central",
    "reason": "a field appears in more than one condition",
    "rule_id": "EC1294"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "employee_central",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "EC1308"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "employee_central",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "EC1309"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "employee_central",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "EC1310"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "employee_central",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "EC1311"
   },
   {
    "benchmarkable": true,
