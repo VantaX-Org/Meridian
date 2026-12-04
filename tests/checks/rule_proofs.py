@@ -243,7 +243,7 @@ _TAX_ID_SAMPLES = {k: [k[0], *v] for k, v in {
     ("CO", "STCD1"): ["8001972684", "8001972685"], ("PE", "STCD1"): ["20100066603", "20100066604"],
     ("RU", "STCD1"): ["7707083893", "7707083894"], ("BR", "STCD2"): ["11144477735", "11144477736"]}.items()}
 _FORMAT_SAMPLES = {"gtin": "4006381333931", "ean": "4006381333931", "iban": "GB82WEST12345698765432",
-                   "luhn": "4539148803436467", "email": "ap@example.co.za", "date": TODAY,
+                   "luhn": "4539148803436467", "eu_vat": "DE136695976", "email": "ap@example.co.za", "date": TODAY,
                    # national-identifier specimens (checks/types/format_check.py self-check)
                    "ca_sin": "046454286", "nl_bsn": "111222333", "br_cpf": "11144477735", "es_dni": "12345678Z",
                    "cn_rid": "11010519491231002X", "it_cf": "RSSMRA85T10A562S", "fr_nir": "255081416802538",

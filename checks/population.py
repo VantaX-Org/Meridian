@@ -29,6 +29,11 @@ def exclusions(rule: dict, tables: list[str], columns: list[str]) -> list[dict]:
     if rule.get("population") == "all":
         return []
     own = set(columns)
+    tt = rule.get("target_table")
+    # a target_when that looks for the flag set (SDCM246: LOEVM X) judges it; one that wants it blank (SDCM818:
+    # an active payer) only filters valid targets, so the record's own deletion flag still takes it out
+    own |= {f"{tt}.{f}" if tt and "." not in f else f for f, v in (rule.get("target_when") or {}).items()
+            if not (isinstance(v, dict) and v.get("blank"))}
     out = []
     for t in tables:
         for x in policy().get(t, []):
