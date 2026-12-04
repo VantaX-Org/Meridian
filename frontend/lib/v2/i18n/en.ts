@@ -16636,6 +16636,16 @@ export const en = {
   "Enforced breach": "Enforced breach",
   "Reported breach": "Reported breach",
   "All passed": "All passed",
+  "Field map by decision": "Field map by decision",
+  "Runs by readiness": "Runs by readiness",
+  "Pairs by projection": "Pairs by projection",
+  "Templates by coverage": "Templates by coverage",
+  "Columns to map": "Columns to map",
+  "Every column matched": "Every column matched",
+  "Not read yet": "Not read yet",
+  "Waiting for confirmation": "Waiting for confirmation",
+  "Below the projection": "Below the projection",
+  "On the projection": "On the projection",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

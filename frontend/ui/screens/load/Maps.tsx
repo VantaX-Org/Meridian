@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { addFieldMapping, decideValueEntry, deleteFieldMapping, deleteValueEntry, saveValueMap, seedFieldMap, updateFieldMapping, type FieldMapping, type ValueEntry } from "@/lib/api/v2/migration";
-import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Select, StatTile, Tabs, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
+import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Lanes, Field, FieldChip, Input, PageHeader, Select, StatTile, Tabs, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
 import { Gate, humanize, when, useBack } from "./common";
 
 /** Where a mapping came from, in words: the engine writes identity, sap_standard or steward. */
@@ -12,6 +12,7 @@ export const originLabel = (o: string | null | undefined): string =>
   o === "identity" ? t("Same field") : o === "sap_standard" ? t("SAP standard") : o === "steward" ? t("Steward") : o ? humanize(o) : "";
 import { invalidateLoad, useFieldMap, useLoadPlan, useValueMap } from "./hooks";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
+import { fieldMapLanes } from "./subLanes";
 
 const DEST = [{ value: "s4hana", label: "S/4HANA" }, { value: "ecc", label: "ECC" }];
 
@@ -71,6 +72,7 @@ export function Maps() {
           <StatTile label={t("Values waiting for approval")} value={values.filter((v) => v.status === "proposed").length} note={t("of {n} values", { n: String(values.length) })} />
         </dl>
       ) : null}
+      {maps.length ? <Lanes label={t("Field map by decision")} lanes={fieldMapLanes(maps)} emptyLane={t("Nothing here")} /> : null}
       <Card title={t("Maps")}>
         <Tabs idBase="mx-maps" label={t("Map type")} value={tab} onChange={setTab} items={[{ id: "fields", label: t("Field map"), badge: String(maps.length) }, { id: "values", label: t("Value map"), badge: String(values.length) }]} />
         <div id={`mx-maps-panel-${tab}`} role="tabpanel">

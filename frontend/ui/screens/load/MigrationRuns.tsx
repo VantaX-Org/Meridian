@@ -7,10 +7,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { getMigrationRuns, releaseFor, startMigration, type MigrationMode, type MigrationRun } from "@/lib/api/v2/migration";
-import { Button, Card, Chip, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, Sheet, useAletheiaScope, useToast } from "@/ui/kit";
+import { Button, Card, Chip, DataTable, EmptyState, Lanes, Field, FieldChip, PageHeader, Select, Sheet, useAletheiaScope, useToast } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
 import { invalidateLoad, useLoadPlan, usePairs } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
+import { runsLanes } from "./subLanes";
 
 export const modeLabel = (m: MigrationMode): string => (m === "s4_dry_run" ? t("S/4HANA dry run") : m === "source_to_destination" ? t("Source to target") : t("Source to source"));
 
@@ -53,6 +54,7 @@ export function MigrationRuns() {
   return (
     <>
       <PageHeader crumbs={crumbs("load", t("Migration runs"))} back={back} title={t("Migration runs")} context={t("Each run measures how much of the source data can load into the target.")} actions={<Button variant="primary" onClick={() => setOpen(true)}>{t("Start a run")}</Button>} />
+      {runs.length ? <Lanes label={t("Runs by readiness")} lanes={runsLanes(runs, href, (r) => `${modeLabel(r.mode)}: ${sysName(r.source_system_id)}`)} emptyLane={t("Nothing here")} /> : null}
       <Card title={t("Runs")} sub={t("{n} runs", { n: runs.length })}>
         <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the runs")}>
           {runs.length ? (
