@@ -10,7 +10,7 @@ import { cycleHints, objectPath as rowPath, stepLabel } from "@/ui/screens/home/
 import { CycleStepper, PageHeader, useAletheiaScope, type AletheiaAnswer } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 
-export type Tab = "records" | "record" | "trend" | "runs" | "fixes" | "rules" | "golden" | "glossary" | "lineage" | "profile" | "readiness" | "processes" | "design";
+export type Tab = "records" | "record" | "trend" | "runs" | "fixes" | "rules" | "golden" | "glossary" | "lineage" | "profile" | "readiness" | "processes" | "design" | "source-config";
 
 /** The sub-screens of an object, in the order the strip shows them. `path` is relative to the object's own route. */
 export const TABS: { id: Tab; path: string; label: () => string }[] = [
@@ -23,6 +23,7 @@ export const TABS: { id: Tab; path: string; label: () => string }[] = [
   { id: "glossary", path: "glossary", label: () => t("Glossary") },
   { id: "lineage", path: "lineage", label: () => t("Lineage") },
   { id: "profile", path: "profile", label: () => t("Profile") },
+  { id: "source-config", path: "source-config", label: () => t("Source config") },
   { id: "readiness", path: "readiness", label: () => t("Readiness") },
   { id: "processes", path: "processes", label: () => t("Processes") },
 ];

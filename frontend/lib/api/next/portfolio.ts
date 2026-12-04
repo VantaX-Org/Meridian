@@ -10,6 +10,8 @@ import { v2Get, v2Send } from "@/lib/api/v2/client";
 import { v2Download } from "@/lib/api/v2/download";
 import { useFixture } from "@/lib/api/v2/fixture";
 
+export type ScoreBand = "target" | "warning" | "critical";
+
 export type CycleStep = "pull" | "clean" | "upload" | "score" | "compare";
 
 export interface PortfolioCycle {
@@ -28,6 +30,8 @@ export interface PortfolioRow {
   run_at: string | null;
   system_id: string | null;
   composite_score: number | null;
+  /** The score's band (target, warning, critical) when the API sends it; older APIs leave it out. */
+  band?: ScoreBand | null;
   raw_score: number | null;
   measured_score: number | null;
   capped: boolean;

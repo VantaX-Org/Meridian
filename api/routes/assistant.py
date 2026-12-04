@@ -8,13 +8,14 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated, Literal, Optional, Union
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.services import assistant
+from api.services.object_access import module_of, require_object
 from api.services.rbac import require_permission
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["assistant"])
@@ -83,11 +84,14 @@ class AskAnswer(BaseModel):
 
 
 @router.post("/ask", response_model=AskAnswer, dependencies=[Depends(require_permission("view"))])
-async def ask(body: AskBody, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> AskAnswer:
-    return AskAnswer(**await _answer(body, db, tenant))
+async def ask(body: AskBody, request: Request, db: AsyncSession = Depends(get_db),
+              tenant: Tenant = Depends(get_tenant)) -> AskAnswer:
+    return AskAnswer(**await _answer(body, db, tenant, request))
 
 
-async def _answer(body: AskBody, db: AsyncSession, tenant: Tenant) -> dict:
+async def _answer(body: AskBody, db: AsyncSession, tenant: Tenant, request: Request) -> dict:
+    # A steward or analyst asks about one of their objects; an answer across every object is never built for them.
+    require_object(request, body.module or module_of(body.check_id) or module_of(body.record_key))
     return await assistant.ask(body.question, str(body.version_id) if body.version_id else None, body.module,
                                assistant.DbSources(db, tenant), str(tenant.id),
                                current=body.scope == "current" and body.version_id is None,
@@ -99,12 +103,12 @@ def _sse(event: str, data: dict) -> str:
 
 
 @router.post("/ask/stream", response_class=StreamingResponse, dependencies=[Depends(require_permission("view"))])
-async def ask_stream(body: AskBody, db: AsyncSession = Depends(get_db),
+async def ask_stream(body: AskBody, request: Request, db: AsyncSession = Depends(get_db),
                      tenant: Tenant = Depends(get_tenant)) -> StreamingResponse:
     """SSE: ``evidence`` (facts, citations, figures, links), then ``token`` events of the answer text, then ``done``
     with the full AskAnswer. # ponytail: the model's reword is checked for grounding as a whole, so the checked
     text is chunked rather than streamed token by token; stream tokens if grounding moves to a per-chunk check."""
-    out = AskAnswer(**await _answer(body, db, tenant)).model_dump()
+    out = AskAnswer(**await _answer(body, db, tenant, request)).model_dump()
     await db.close()  # the answer is built; the stream holds no pooled connection
 
     async def gen() -> AsyncIterator[str]:

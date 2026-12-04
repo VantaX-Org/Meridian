@@ -277,11 +277,12 @@ def generated_rule_name(check_id: str) -> Optional[str]:
     """The words the check engine gives a generated check (no catalogue rule), from the same deterministic source
     that writes its finding message: value placement (VP-, PH-, DT-, DO-, VT-, ND-, FZ-, SW-, ST-; the SAP-standard
     dictionary), country rules (CF-, CR-, PX-, BK-, BX-) and DDIC conformance (DDIC-). None for any other id."""
-    from checks import country_rules, ddic_conformance, value_placement
+    from checks import country_rules, ddic_conformance, field_fitness, value_placement
     from sap.ddic import get_dictionary
 
     return (ddic_conformance.rule_name(check_id) or country_rules.rule_name(check_id)
-            or value_placement.rule_name(check_id, get_dictionary("s4hana")))
+            or value_placement.rule_name(check_id, get_dictionary("s4hana"))
+            or field_fitness.rule_name(check_id, get_dictionary("s4hana")))
 
 
 @router.get("/rules/names", dependencies=[Depends(require_permission("view"))])

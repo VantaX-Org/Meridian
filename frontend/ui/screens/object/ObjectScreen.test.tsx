@@ -20,7 +20,7 @@ const screenWithChat = () => (
 const dl = vi.hoisted(() => ({ fn: vi.fn() }));
 vi.mock("@/lib/api/next/runs", async (orig) => ({ ...(await orig<typeof import("@/lib/api/next/runs")>()), downloadCleaningWorkbook: dl.fn }));
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
-vi.mock("@/context/auth-context", () => ({ useAuth: () => ({ user: null, logout: () => undefined }) }));
+vi.mock("@/context/auth-context", () => ({ useAuth: () => ({ user: null, logout: () => undefined }), useCurrentUser: () => null }));
 
 let undo: () => void = () => undefined;
 beforeEach(() => {

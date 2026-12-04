@@ -26,6 +26,7 @@ from checks.types.format_check import FormatCheck
 from checks.types.field_status_check import FieldStatusCheck
 from checks.types.uniqueness_check import UniquenessCheck
 from checks.types.value_placement_check import ValuePlacementCheck
+from checks.types.field_fitness_check import FieldFitnessCheck
 from checks.types.balance_check import BalanceCheck
 from checks.types.country_format_check import CountryFormatCheck
 from checks.types.aggregate_check import AggregateCheck
@@ -139,6 +140,7 @@ REGISTRY: dict[str, type[BaseCheck]] = {
     "field_status_check": FieldStatusCheck,
     "uniqueness_check": UniquenessCheck,
     "value_placement_check": ValuePlacementCheck,
+    "field_fitness_check": FieldFitnessCheck,
     "balance_check": BalanceCheck,
     "country_format_check": CountryFormatCheck,
     "aggregate_check": AggregateCheck,
@@ -653,6 +655,8 @@ def _frame_inputs(rule: dict, check_cls: type[BaseCheck], frames: TableFrames,
     if hidden and rule.get("check_class") != "field_status_check":
         # the system's own field status hides this field for these groups: nothing to fill there
         excl = excl + [{"id": "hidden_by_field_status", "fields": hidden[0], "values": sorted(hidden[1])}]
+    # records another rule already flags for the same field (checks/field_fitness.dedupe): blamed once there
+    excl = excl + list(rule.get("covered_by") or [])
     cf = (rule.get("_cost") or {}).get("field")
     # read when their table is joined anyway: optional check inputs, exclusion flags,
     # the cost field and auto_fix inputs (a lazily decoded frame holds nothing else)

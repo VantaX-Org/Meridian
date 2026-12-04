@@ -12650,14 +12650,14 @@
    "check_class": "cross_field_check",
    "module": "material_master",
    "reason": "character comparison T025.KKREF/T134.KKREF not modelled",
-   "rule_id": "MM1508"
+   "rule_id": "MM1489"
   },
   {
    "benchmarkable": false,
    "check_class": "cross_field_check",
    "module": "material_master",
    "reason": "fail_when is not a conjunction of simple conditions",
-   "rule_id": "MM1509"
+   "rule_id": "MM1490"
   },
   {
    "benchmarkable": true,
