@@ -38,7 +38,17 @@ def test_mm305_skips_non_valuated_material_types():
     mara = frame("MARA", MATNR=["M1", "M2"], MTART=["ROH", "NLAG"])
     marc = frame("MARC", MATNR=["M1", "M2"], WERKS=["1000", "1000"])
     mbew = frame("MBEW", MATNR=["X"], BWKEY=["1000"])
-    assert fire("material_master", "MM305", {"MARA": mara, "MARC": marc, "MBEW": mbew})[0] == 1
+    t001w = frame("T001W", WERKS=["1000"], BWKEY=["1000"])
+    assert fire("material_master", "MM305", {"MARA": mara, "MARC": marc, "MBEW": mbew, "T001W": t001w})[0] == 1
+
+
+def test_mm305_company_code_valuation_finds_the_valuation_area():
+    # valuation at company code level: plants 1000 and 2000 both value in area ZA01
+    mara = frame("MARA", MATNR=["M1", "M1"], MTART=["ROH", "ROH"])
+    marc = frame("MARC", MATNR=["M1", "M1"], WERKS=["1000", "2000"])
+    mbew = frame("MBEW", MATNR=["M1"], BWKEY=["ZA01"])
+    t001w = frame("T001W", WERKS=["1000", "2000"], BWKEY=["ZA01", "ZA01"])
+    assert fire("material_master", "MM305", {"MARA": mara, "MARC": marc, "MBEW": mbew, "T001W": t001w}) == (0, 2)
 
 
 def test_pur013_zero_quantity_fires_on_standard_po_only():

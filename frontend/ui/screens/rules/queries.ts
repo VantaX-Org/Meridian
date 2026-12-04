@@ -4,7 +4,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import { useToast } from "@/ui/kit";
-import { getRuleList, getModuleRules, getSuppressions, getAllDrafts, getMigrationScenarios, getRuleVersionDiff } from "@/lib/api/v2/rulelib";
+import { getRuleList, getRulesSummary, getModuleRules, getSuppressions, getAllDrafts, getMigrationScenarios, getRuleVersionDiff } from "@/lib/api/v2/rulelib";
 import { getRuleAccuracy, getRuleTuning } from "@/lib/api/v2/pilot";
 import { getLearnedFor } from "@/lib/api/v2/object";
 import { getFixCoverage, getFixDrafts } from "@/lib/api/v2/fix-drafts";
@@ -19,6 +19,7 @@ const opts = { staleTime: STALE, retry: false } as const;
 const key = (name: string, fx: boolean, ...rest: unknown[]) => ["v2", "rules-b6", name, fx, ...rest] as const;
 
 export function useRuleLibrary() { const fx = useFixture(); return useQuery({ queryKey: key("library", fx), queryFn: getRuleList, ...opts }); }
+export function useRulesSummary() { const fx = useFixture(); return useQuery({ queryKey: key("summary", fx), queryFn: getRulesSummary, ...opts }); }
 export function useSuppressions() { const fx = useFixture(); return useQuery({ queryKey: key("suppressions", fx), queryFn: getSuppressions, ...opts }); }
 export function useAllDrafts() { const fx = useFixture(); return useQuery({ queryKey: key("drafts", fx), queryFn: getAllDrafts, ...opts }); }
 export function useAccuracy() { const fx = useFixture(); return useQuery({ queryKey: key("accuracy", fx), queryFn: getRuleAccuracy, ...opts }); }

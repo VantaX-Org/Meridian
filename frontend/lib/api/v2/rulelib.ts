@@ -5,11 +5,11 @@
  * answers come from fixtures/sys6b.ts.
  */
 import { v2Get, v2Send } from "./client";
-import type { Rule, ModuleCoverage, RuleSuppression } from "@/lib/api/rules";
+import type { Rule, ModuleCoverage, RuleSuppression, RulesSummaryItem, CustomRuleDraft, DryRunResult } from "@/lib/api/rules";
 import type { GeneratedRule, PublishedDraftRule, RuleAuthoringBody, RuleDraftDryRun, SavedDraft, RuleGenerateBody } from "@/lib/api/rule-authoring";
 import type { RuleDraft } from "./object";
 
-export type { Rule, ModuleCoverage, RuleSuppression, GeneratedRule, PublishedDraftRule, RuleAuthoringBody, RuleDraftDryRun, SavedDraft, RuleDraft };
+export type { Rule, ModuleCoverage, RuleSuppression, RulesSummaryItem, CustomRuleDraft, DryRunResult, GeneratedRule, PublishedDraftRule, RuleAuthoringBody, RuleDraftDryRun, SavedDraft, RuleDraft };
 
 export interface RuleList {
   rules: Rule[];
@@ -96,3 +96,12 @@ export interface MigrationScenarios {
 /** The four scenarios with counts; with a scenario, also its rules (optionally of one relevance). */
 export const getMigrationScenarios = (scenario?: MigrationScenarioId, relevance?: MigrationRelevance): Promise<MigrationScenarios> =>
   v2Get<MigrationScenarios>("/rules/migration-scenarios", { scenario, relevance });
+
+/** GET /rules/summary: rule counts by category, severity, switched-on state and source. */
+export const getRulesSummary = (): Promise<{ summary: RulesSummaryItem[] }> => v2Get("/rules/summary");
+/** GET /rules/{id}: one rule with its definition. */
+export const getRule = (id: string): Promise<Rule> => v2Get<Rule>(`/rules/${encodeURIComponent(id)}`);
+/** POST /rules/dry-run: evaluates a steward-written rule over a run's stored extract. Writes nothing. */
+export const dryRunCustomRule = (body: CustomRuleDraft): Promise<DryRunResult> => v2Send<DryRunResult>("POST", "/rules/dry-run", body);
+/** POST /rules/custom: saves a steward-written rule for this tenant. Needs manage_rules. */
+export const createCustomRule = (body: CustomRuleDraft): Promise<{ id: string; name: string }> => v2Send("POST", "/rules/custom", body);

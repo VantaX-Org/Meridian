@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { exportComparison, runPair, type CompareKind, type DiffRow } from "@/lib/api/v2/compare";
-import { Button, Card, DataTable, DqsPair, EmptyState, FieldChip, PageHeader, Select, StatTile, Tabs, TrendArea, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
+import { Button, Card, DataTable, DqsTriple, EmptyState, FieldChip, PageHeader, Select, StatTile, Tabs, TrendArea, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, when, useBack } from "./common";
 import { invalidateLoad, useDiffs, usePairLatest, usePairTrend } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -62,15 +62,27 @@ export function Pair({ id }: { id: string }) {
         <div className="mx-col">
           <Card title={t("Source and target quality")} sub={t("Why the three scores differ")}>
             {sc ? (
-              <DqsPair
-                naLabel={t("n/a")}
-                rows={[
-                  { key: "source", label: t("Source DQS"), value: sc.source },
-                  { key: "projected", label: t("Projected target DQS"), value: sc.projected, note: sc.projected_reason ?? undefined },
-                  { key: "actual", label: t("Actual target DQS"), value: sc.actual, note: sc.actual_reason ?? undefined },
-                ]}
-                reasons={sc.reasons.map((x) => ({ label: `${x.check_id} ${x.description}`.trim(), value: t("{a} to {b}", { a: pct(x.source_pass_rate), b: pct(x.target_pass_rate) }) }))}
-              />
+              <>
+                <DqsTriple
+                  nameOf={humanize}
+                  labels={{ source: t("Source DQS"), projected: t("Projected target DQS"), actual: t("Actual target DQS"), na: t("n/a"),
+                    reasonSourceToProjected: sc.projected_reason ?? t("The projection applies the target rules to the source data."),
+                    reasonProjectedToActual: t("The target holds what was loaded, not the projection.") }}
+                  scores={[{ module: pair?.module ?? "", source: sc.source, projected: sc.projected, actual: sc.actual, actual_reason: sc.actual_reason ?? undefined }]}
+                />
+                {sc.reasons.length ? (
+                  <DataTable
+                    label={t("Why the scores differ")}
+                    rows={sc.reasons}
+                    rowKey={(x) => x.check_id}
+                    columns={[
+                      { key: "rule", label: t("Rule"), render: (x) => <FieldChip code={x.check_id} description={x.description ?? undefined} /> },
+                      { key: "src", label: t("Source pass rate"), align: "end", render: (x) => pct(x.source_pass_rate) },
+                      { key: "tgt", label: t("Target pass rate"), align: "end", render: (x) => pct(x.target_pass_rate) },
+                    ]}
+                  />
+                ) : <p className="mx-muted">{t("No rule is reported as the reason for a gap.")}</p>}
+              </>
             ) : <EmptyState heading={t("Not compared yet")} body={t("Run a comparison to see the differences.")} />}
           </Card>
           <Card title={t("Scores over comparisons")}>

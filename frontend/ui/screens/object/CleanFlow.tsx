@@ -15,6 +15,7 @@ import {
 } from "@/ui/kit";
 import { BOARD_COLS, type BoardCol } from "@/ui/screens/home/board";
 import { machineValue } from "@/ui/screens/work/fix/fixlib";
+import { ObjectModeSwitch } from "./ObjectModeSwitch";
 import { score as fmt } from "./format";
 import { useObjectData } from "./useObjectData";
 import { useObjectRun } from "./useObjectRun";
@@ -140,7 +141,7 @@ export function CleanFlow({ system, module }: { system: string; module: string }
         crumbs={[{ label: t("Objects"), href: href("/o") }, { label: o.label, href: objectHref }, { label: t("Fix") }]}
         stepper={<Stepper label={t("Where this object is in the clean cycle")} current={BOARD_COLS.indexOf("fix")} steps={steps} />}
         meta={[t("Meridian fixes what a rule can decide. Everything else goes to the owners in Excel. When the workbooks come back, move to Import.")]}
-        actions={<Button variant="ghost" href={href(d.fixPath("proposed"))}>{t("Full fix screen")}</Button>}
+        actions={<><ObjectModeSwitch module={o.module} label={o.label} /><Button variant="ghost" href={href(d.fixPath("proposed"))}>{t("Full fix screen")}</Button></>}
       />
 
       <div className="mx-split">

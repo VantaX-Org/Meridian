@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getAttention } from "@/lib/api/v2/attention";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
-import { usePortfolio, type PortfolioRow } from "@/lib/api/next/portfolio";
+import { usePortfolio } from "@/lib/api/next/portfolio";
 import { useLandscape } from "@/lib/v2/queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { int } from "@/lib/v2/score";
