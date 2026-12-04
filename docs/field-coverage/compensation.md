@@ -34,12 +34,12 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | COMPINFO | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | COMP254 |  |
-| COMPINFO | USERID |  | y | 10 / 10 | COMP001, COMP016, COMP036, COMP121, COMP168, COMP169 +4 more |  |
+| COMPINFO | USERID |  | y | 10 / 9 | COMP001, COMP016, COMP036, COMP121, COMP168, COMP169 +4 more |  |
 | COMPINFO | EFFECTIVE_DATE |  | y | 15 / 15 | COMP007, COMP016, COMP022, COMP023, COMP042, COMP043 +9 more |  |
-| COMPINFO | EFFECTIVE_DATE_COMP | Pay component effective date | y | 6 / 6 | COMP031, COMP036, COMP044, COMP045, COMP169, COMP226 |  |
+| COMPINFO | EFFECTIVE_DATE_COMP | Pay component effective date | y | 7 / 6 | COMP016, COMP031, COMP036, COMP044, COMP045, COMP169 +1 more |  |
 | COMPINFO | PAY_GROUP | Pay group | y | 5 / 5 | COMP025, COMP029, COMP035, COMP129, COMP244 |  |
 | COMPINFO | PAY_GRADE |  | y | 8 / 8 | COMP002, COMP018, COMP030, COMP033, COMP039, COMP040 +2 more |  |
-| COMPINFO | PAY_TYPE | Pay component | y | 9 / 9 | COMP010, COMP016, COMP036, COMP168, COMP169, COMP242 +3 more |  |
+| COMPINFO | PAY_TYPE | Pay component | y | 9 / 8 | COMP010, COMP016, COMP036, COMP168, COMP169, COMP242 +3 more |  |
 | COMPINFO | SALARY | Pay component amount | y | 41 / 41 | COMP005, COMP021, COMP022, COMP025, COMP026, COMP027 +35 more |  |
 | COMPINFO | CURRENCY |  | y | 11 / 11 | COMP003, COMP004, COMP020, COMP024, COMP048, COMP056 +5 more |  |
 | COMPINFO | COMP_FREQUENCY |  | y | 9 / 9 | COMP006, COMP021, COMP066, COMP067, COMP104, COMP105 +3 more |  |

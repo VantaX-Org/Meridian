@@ -2182,7 +2182,7 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
         parts = dict(fs.split_key(r["record_key"]))
         r.update({f"key:{k}": parts.get(k) for k in keys})
         r.update(object_name=module_label(r["module"]), record_text=fs.readable_key(r["record_key"]),
-                 field_name=fs.field_label(r["field"]), sap_field=fs.sap_field(r["field"]), sf_location=fs.sf_location(r["field"]), current_text=fs.with_meaning(r["current_value"], allowed),
+                 field_name=fs.field_label(r["field"]), sap_field=fs.sap_field(r["field"]), sf_location=fs.sf_location(r["field"]), sap_location=fs.customer_location(r["field"], r.get("module")) or fs.mm_location(r["field"]), current_text=fs.with_meaning(r["current_value"], allowed),
                  suggested_text=fs.with_meaning(r["suggested_value"], allowed), possible=fs.possible_values(allowed),
                  options=fs.options(r.get("suggested_value"), allowed), rule_text=_rule_text(r["check_id"]),
                  current_code=r["current_value"],
@@ -2202,6 +2202,10 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
         *([ColumnSpec(key="sf_location", header="Where to fix in SuccessFactors",
                       help="The standard Employee Central screen that holds the field. Your tenant may name it differently.")]
           if any(r.get("sf_location") for r in rows) else []),
+        *([ColumnSpec(key="sap_location", header="Where to fix in SAP",
+                      help="The standard SAP transaction and screen tab (or material master view) that holds the field, with "
+                           "the S/4 equivalent. Your system's screen layout may move a field.")]
+          if any(r.get("sap_location") for r in rows) else []),
         ColumnSpec(key="rule_text", header="Rule", help="The rule's id and its own words."),
         ColumnSpec(key="message", header="Problem", help="Why this record fails the rule."),
         ColumnSpec(key="severity", header="Severity"),

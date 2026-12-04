@@ -1457,7 +1457,7 @@ class FieldShiftAnomaly(Base):
     module = Column(Text, nullable=False)
     table_name = Column(Text, nullable=False)
     field = Column(Text, nullable=False)
-    kind = Column(Text, nullable=False)  # null_spike | unexpected_code
+    kind = Column(Text, nullable=False)  # null_spike | unexpected_code | distribution_shift (migration 188)
     severity = Column(Text, nullable=False)
     current = Column(JSONB, nullable=False, server_default="{}")
     previous = Column(JSONB, nullable=False, server_default="{}")

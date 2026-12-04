@@ -2003,6 +2003,8 @@ rules:
       __other__: Create the sales area data (XD01 > Sales) or delete the output settings.
     record_fix_template: 'Customer {KNVD.KUNNR}, sales area {KNVD.VKORG}/{KNVD.VTWEG}/{KNVD.SPART}: no sales area data.'
   - id: SDCM246
+    # a KNVD row whose customer is flagged for deletion is already left out by the KNA1.LOEVM population gate on KNVD, so this rule can never fire; it would also blame the child for the parent's flag
+    enabled: false
     field: KNVD.KUNNR
     check_class: exists_check
     target_table: KNA1
@@ -10794,6 +10796,8 @@ rules:
       __other__: Re-save the e-mail address in XD02 or run the address search-field regeneration.
     record_fix_template: 'Address {ADR6.ADDRNUMBER}, number {ADR6.CONSNUMBER}: e-mail search field is empty.'
   - id: SDCM411
+    # same null check on ADR6.SMTP_ADDR as SDCM007: one missing e-mail address is flagged once, by SDCM007
+    enabled: false
     field: ADR6.SMTP_ADDR
     check_class: null_check
     grain: ADR6
@@ -12735,6 +12739,8 @@ rules:
       __other__: Delete the orphan dunning rows, or extend the customer to the company code (XD01 > Company code data).
     record_fix_template: 'Customer {KNB5.KUNNR}: dunning data for company code {KNB5.BUKRS} without company code data.'
   - id: SDCM854
+    # same KNVP-to-KNVV sales-area existence check as SDCM730: one orphan partner row is flagged once, by SDCM730
+    enabled: false
     fields:
     - KNVP.KUNNR
     - KNVP.VKORG

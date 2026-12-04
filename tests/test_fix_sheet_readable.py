@@ -23,8 +23,8 @@ def test_one_object_gets_sap_named_key_columns_and_readable_values():
     assert headers[:14] == ["Material number (MATNR)", "Plant (WERKS)", "Material name", "Country", "Country source",
                             "Employee status code", "Employee status", "Active?", "Why active or inactive", "Currency",
                             "Currency source", "Record context", "Field description", "SAP field"]
-    assert ["Rule", "Problem"] == headers[14:16]
-    assert ["How to fix", "Why it matters", "Rule source"] == headers[17:20]
+    assert ["Where to fix in SAP", "Rule", "Problem"] == headers[14:17]
+    assert ["How to fix", "Why it matters", "Rule source"] == headers[18:21]
     assert headers.index("Suggestion basis") == headers.index("Suggested value") + 1
     assert headers[-6:] == ["Object", "Record", "Check", "Row check", "Current code", "Also fixes"]  # the import's headers, unchanged
     r = rows[0]
@@ -119,6 +119,46 @@ def test_sf_location_names_the_screen_to_fix_in():
     # mmbatho 2026-12-03: stewards asked where in SuccessFactors each flagged field lives
     from api.services.fix_sheet import sf_location
 
-    assert sf_location("COMPINFO.PAY_COMPONENT").endswith("Compensation Information")
-    assert sf_location("FOCOMPANY.COUNTRY") == "Admin Center › Manage Organization, Pay and Job Structures"
+    assert sf_location("COMPINFO.PAY_COMPONENT").startswith("People Profile › Employment Information › Compensation Information")
+    assert sf_location("FOCOMPANY.COUNTRY").startswith("Admin Center › Manage Organization, Pay and Job Structures")
     assert sf_location("MARA.MATNR") is None and sf_location(None) is None
+
+
+def test_customer_location_names_the_sap_transaction_and_tab():
+    # every customer row says where in SAP to fix it, like the SuccessFactors screens; fields are real DDIC fields
+    from api.services.fix_sheet import CUSTOMER_FIELD_LOCATIONS, CUSTOMER_LOCATIONS, customer_location
+    from sap.ddic import get_dictionary
+
+    assert customer_location("KNA1.STCD1") == "XD02 (S/4: BP) › General data › Control data"
+    assert customer_location("KNVP.KUNN2").endswith("Sales area data › Partner functions")
+    assert customer_location("KNKK.KLIMK").startswith("FD32")
+    assert customer_location("KNVV.AUFSD").startswith("VD05")
+    assert customer_location("ADR6.SMTP_ADDR", "sd_customer_master").endswith("Communication (e-mail)")
+    assert customer_location("ADR6.SMTP_ADDR", "accounts_payable") is None  # vendors share addresses
+    assert customer_location("MARA.MATNR") is None and customer_location(None) is None
+    ecc = get_dictionary("ecc")
+    assert [k for k in CUSTOMER_FIELD_LOCATIONS if not ecc.field(*k.split("."))] == []
+    assert [t for t in CUSTOMER_LOCATIONS if not ecc.table(t)] == []
+
+
+def test_customer_sheet_gets_where_to_fix_in_sap_column_material_does_not():
+    customer = _row("KUNNR=0000100001", module="sd_customer_master", field="KNA1.STCD1", check_id="SDCM001")
+    cols, rows = _readable([customer])
+    assert "Where to fix in SAP" in [c.header for c in cols]
+    assert rows[0]["sap_location"].endswith("Control data")
+    _, rows = _readable([_row("MATNR=1|WERKS=3000")])
+    assert rows[0]["sap_location"].startswith("MM02")  # material rows name the MM02 view instead
+
+
+def test_mm_location_names_the_material_view_to_fix_in():
+    """Material rows say which MM02 view holds the field; the column only shows when a row has one."""
+    from api.services.fix_sheet import mm_location
+
+    assert mm_location("MARA.MATKL") == "MM02 › Basic data 1"
+    assert mm_location("MARC.EKGRP") == "MM02 › Purchasing"  # field view wins over the table default
+    assert mm_location("MARC.DISMM") == "MM02 › MRP 1"
+    assert mm_location("MBEW.ZPLP1") == "MM02 › Costing 2"
+    assert mm_location("KNA1.KUNNR") is None and mm_location(None) is None
+    cols, rows = _readable([_row("MATNR=1|WERKS=3000")])
+    assert "Where to fix in SAP" in [c.header for c in cols]
+    assert rows[0]["sap_location"].startswith("MM02 › ")
