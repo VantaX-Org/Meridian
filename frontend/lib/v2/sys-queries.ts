@@ -20,7 +20,7 @@ import {
   getZRules,
 } from "@/lib/api/v2/sys";
 import { getAllDrafts, getMigrationScenarios, getModuleRules, getRuleList, getSuppressions, type MigrationScenarioId } from "@/lib/api/v2/rulelib";
-import { getModel, getReferenceModel, listModels, listVersions } from "@/lib/api/v2/designer";
+import { getModel, getReferenceModel, listModels, listVariants, listVersions } from "@/lib/api/v2/designer";
 import { getSurvivorship } from "@/lib/api/v2/mdm";
 import { useLandscape } from "@/lib/v2/queries";
 import { moduleSlug, systemSlug } from "@/lib/v2/score";
@@ -160,6 +160,10 @@ export function useModel(id: string | null) {
 export function useModelVersions(id: string | null) {
   const f = useFixture();
   return useQuery({ queryKey: sysKeys.versions(f, id ?? ""), queryFn: () => listVersions(id as string), enabled: Boolean(id), retry: false });
+}
+export function useVariants(versionId: string | null) {
+  const f = useFixture();
+  return useQuery({ queryKey: ["v2", "process-variants", f, versionId ?? ""] as const, queryFn: () => listVariants(versionId as string), enabled: Boolean(versionId), retry: false });
 }
 export function useReferenceModel(enabled: boolean) {
   const f = useFixture();
