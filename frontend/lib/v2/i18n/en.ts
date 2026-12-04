@@ -16613,6 +16613,10 @@ export const en = {
   "No rule of this object had fixed records come back.": "No rule of this object had fixed records come back.",
   "No glossary terms for this object yet.": "No glossary terms for this object yet.",
   "Open administration": "Open administration",
+  "No objects are assigned to you": "No objects are assigned to you",
+  "You see an object once an administrator assigns it to you as a steward or an analyst. Ask an administrator for access.": "You see an object once an administrator assigns it to you as a steward or an analyst. Ask an administrator for access.",
+  "Every object": "Every object",
+  "A steward or analyst sees only the objects assigned to them. Choose every object only for an administrator.": "A steward or analyst sees only the objects assigned to them. Choose every object only for an administrator.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

@@ -402,6 +402,11 @@ app.add_middleware(MetricsMiddleware)
 
 app.add_middleware(SecurityHeadersMiddleware)
 
+# Object access: a steward or analyst sees only the objects assigned to them (api/services/object_access.py).
+# Inside LocalAuth/Licence (reads the user and licence from request.state), outside GZip (filters plain JSON).
+from api.services.object_access import ObjectScopeMiddleware
+app.add_middleware(ObjectScopeMiddleware)
+
 # Gzip compression for large JSON responses
 from fastapi.middleware.gzip import GZipMiddleware
 app.add_middleware(GZipMiddleware, minimum_size=1000)

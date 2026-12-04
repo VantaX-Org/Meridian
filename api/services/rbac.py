@@ -576,6 +576,9 @@ async def require_scope(request: Request, db: AsyncSession, tenant: Tenant, acti
         ok = has_permission(role, action)
     else:
         ok = await _grants_allow(await user_grants(db, tenant.id, uid, role), action, scope, tenant.id, db)
+    objects = getattr(request.state, "object_scope", None)
+    if objects is not None and scope.module and scope.module not in objects:
+        ok = False  # an object not assigned to the caller (api/services/object_access.py)
     if not ok:
         raise HTTPException(status_code=403, detail={"detail": "forbidden", "resource": None, "action": action,
                                                      "request_access": True})
@@ -602,7 +605,17 @@ async def export_scopes(
     if not scopes:
         raise HTTPException(status_code=403, detail={"detail": "forbidden", "resource": None, "action": "export",
                                                      "request_access": True})
-    return [Scope()] if Scope() in scopes else scopes
+    scopes = [Scope()] if Scope() in scopes else scopes
+    objects = getattr(request.state, "object_scope", None)
+    if objects is not None:
+        # A steward or analyst exports only their assigned objects (api/services/object_access.py).
+        scopes = [Scope(system_id=s.system_id, module=m) for s in scopes
+                  for m in sorted(objects) if s.module is None or s.module == m]
+        if not scopes:
+            raise HTTPException(status_code=403, detail={
+                "detail": "forbidden", "resource": None, "action": "export", "request_access": True})
+    request.state.export_scoped = True
+    return scopes
 
 
 def scopes_cover(scopes: list[Scope], system_id: object, module: object) -> bool:

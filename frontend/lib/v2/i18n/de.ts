@@ -16614,4 +16614,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "No rule of this object had fixed records come back.": "Bei keiner Regel dieses Objekts sind behobene Datensätze wieder fehlerhaft geworden.",
   "No glossary terms for this object yet.": "Für dieses Objekt gibt es noch keine Glossarbegriffe.",
   "Open administration": "Verwaltung öffnen",
+  "No objects are assigned to you": "Ihnen sind keine Objekte zugewiesen",
+  "You see an object once an administrator assigns it to you as a steward or an analyst. Ask an administrator for access.": "Sie sehen ein Objekt, sobald ein Administrator es Ihnen als Steward oder Analyst zuweist. Bitten Sie einen Administrator um Zugriff.",
+  "Every object": "Jedes Objekt",
+  "A steward or analyst sees only the objects assigned to them. Choose every object only for an administrator.": "Ein Steward oder Analyst sieht nur die ihm zugewiesenen Objekte. Wählen Sie jedes Objekt nur für einen Administrator.",
 };

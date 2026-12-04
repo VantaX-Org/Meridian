@@ -16614,4 +16614,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "No rule of this object had fixed records come back.": "このオブジェクトのルールで、修正後に再発したレコードはありません。",
   "No glossary terms for this object yet.": "このオブジェクトの用語集の用語はまだありません。",
   "Open administration": "管理を開く",
+  "No objects are assigned to you": "割り当てられたオブジェクトはありません",
+  "You see an object once an administrator assigns it to you as a steward or an analyst. Ask an administrator for access.": "管理者があなたをスチュワードまたはアナリストとして割り当てると、そのオブジェクトが表示されます。管理者にアクセスを依頼してください。",
+  "Every object": "すべてのオブジェクト",
+  "A steward or analyst sees only the objects assigned to them. Choose every object only for an administrator.": "スチュワードやアナリストには、割り当てられたオブジェクトだけが表示されます。すべてのオブジェクトは管理者にだけ選択してください。",
 };
