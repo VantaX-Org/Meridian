@@ -33,3 +33,17 @@ for (const [path, title] of ROUTES) {
     expect(await page.locator("body").innerText()).not.toContain(String.fromCharCode(183));
   });
 }
+
+test("the clean board sorts objects into gate lanes and opens an object's fixes", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("/work?fixture=1", NAV);
+  await page.getByRole("button", { name: "Show the clean board" }).click();
+  const lanes = page.getByRole("list", { name: "Objects by gate" });
+  await expect(lanes).toBeVisible(NAV);
+  await expect(lanes.getByRole("listitem", { name: "70 to 85" }).getByRole("article")).toHaveCount(17);
+  const over = lanes.getByRole("listitem", { name: "85 and over" });
+  await expect(over.getByRole("article")).toHaveCount(7);
+  await expect(page.getByRole("img", { name: /^Objects by gate: Under 70 0, 70 to 85 17, 85 and over 7, Not scored 0$/ })).toBeVisible();
+  await over.getByRole("link", { name: "Fix this object" }).first().click();
+  await expect(page).toHaveURL(/\/o\/[^/]+\/[a-z-]+\/fixes/, NAV);
+});
