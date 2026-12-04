@@ -169,3 +169,23 @@ No message, template or evidence field shows a name, address line, bank account,
 - **Validity of BUT100 and BUT0BK:** VALID_FROM and VALID_TO are DEC15 time stamps, which the cross-field date handling does not parse.
 - **KNVP.PERNR against HR:** the personnel master is in another module's pack and has no join.
 - **BUT000.XBLCK against KNA1.SPERR:** the CVI mapping of the central block depends on customising, so no rule was written.
+
+## Batch 3: extension deltas, config and near-duplicates (SDCM1252-SDCM1282)
+
+Batch 3 adds 31 rules to `checks/rules/ecc/sd_customer_master.yaml`. Field coverage was already 100% (every extracted field is named by at least one rule), so the batch adds depth, not breadth. Every rule has a positive and a negative test in `tests/test_customer_depth_rules_r4.py`.
+
+- **Company code extension deltas (SDCM1252-SDCM1261, KNB1):** a customer extended to several company codes should carry the same reconciliation account, payment terms, payment methods, planning group, sort key, interest indicator, tolerance group, head office, payment history indicator and account statement indicator in each. The rule groups the customer's company codes and flags only the company code that differs from the majority. Records flagged for deletion are skipped. Code fields compare filled values only, because a blank code is a completeness gap that other rules report. Checkbox fields compare blank as a value.
+- **Sales area extension deltas (SDCM1262-SDCM1276, KNVV):** within one sales organisation, a customer's distribution channels and divisions should share the currency, payment terms, Incoterms, Incoterms location (compared within the same Incoterm), pricing procedure, account assignment group, shipping conditions, sales district, credit control area, invoice dates calendar, customer group, statistics group, delivery priority, order combination and complete delivery indicators. Different sales organisations are not compared, because they can legitimately differ. Delivering plant, price group and price list were left out, because they often differ by division on purpose.
+- **Configuration (SDCM1277-SDCM1278):** the dunning procedure (KNB5.MAHNA) must exist in T047A, and the interest indicator (KNB1.VZSKZ) must exist in T056.
+- **Near-duplicates (SDCM1279-SDCM1282):** active customers with near-identical names in the same country and postal code, with the same tax number 1, or with the same telephone number. Also contact persons of the same customer with the same first name and a near-identical last name. Name, tax number and telephone values are never echoed into fix texts.
+
+Already covered elsewhere, so not repeated: the account group to Business Partner grouping mapping (CVIC_CUST_TO_BP1) is checked by the accounts receivable and business partner packs. The Incoterms pair rule (INCO1 with INCO2), deletion and block hygiene between KNA1, KNB1 and KNVV, and the referentials for ZAHLS, ZUAWA, FDGRV, XAUSZ, ZWELS and MANSP already existed.
+
+Fields asked for in the review that do not exist in the dictionary, so no rule was written for them: KNB1.MAHNA (the dunning procedure lives in KNB5.MAHNA), KNVV.INCO2_L and KNVV.INCOV (Incoterms 2010 location fields, not in the extracted ECC tables), and KNA1.CVP_XBLCK. Check tables that are not in the dictionary: TVKOS, TPAKD, TPAER, KNVH, TVLV, KNEX, TFKTAXNUMTYPE, TVKN, TVST, TVSWZ, TBRC, TVGRP, TVKBZ, TVKGR, T151T, TKUPA, T047B, T040A, TVSAK, TVZBT, T691F, TVIP, T687, TVV1 and TVV2.
+
+Gaps left for batch 4:
+
+- A missing KNB1 extension for the company code of a sales organisation the customer is extended to. This needs a two-hop join (KNVV to TVKO.BUKRS to KNB1) that the engine cannot express.
+- Payer and bill-to consistency across sales areas in KNVP. Multiple payers with a partner counter (PARZA) are legitimate, so a majority rule would raise false positives.
+- Business partner number against the NRIV interval of its grouping, and CVI links for contact persons (BUT050 against KNVK).
+- Customer hierarchy (KNVH) checks, which need KNVH in the dictionary and the extraction.

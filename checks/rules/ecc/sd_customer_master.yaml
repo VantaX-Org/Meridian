@@ -19750,3 +19750,714 @@ rules:
     fix_map:
       __other__: Remove the head office or enter the real head office account in XD02 > Company code data > Account management.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: head office {KNB1.KNRZE} is the customer itself.'
+  - id: SDCM1252
+    field: KNB1.AKONT
+    check_class: dependency_check
+    determinant: KNB1.KUNNR
+    grain: KNB1
+    applies_when:
+      KNB1.LOEVM:
+        blank: true
+      KNB1.AKONT:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's reconciliation account differs from the value in its other company code extensions
+    why_it_matters: A customer extended to several company codes normally carries the same reconciliation account in each. This company
+      code holds a value different from the majority of the customer's other company codes, which is usually a copy error when the extension
+      was created. Only the outlying company code is flagged.
+    rule_authority: best_practice
+    sap_impact: Receivables for the same customer post to different G/L reconciliation accounts per company code, so the balance sheet
+      groups the same debtor under different receivable lines.
+    fix_map:
+      __other__: Align the reconciliation account across company codes in FD02 > Account management, unless the company codes use different
+        charts of accounts.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: reconciliation account ''{KNB1.AKONT}'' differs from the customer''s
+      other company codes.'
+  - id: SDCM1253
+    field: KNB1.ZTERM
+    check_class: dependency_check
+    determinant: KNB1.KUNNR
+    grain: KNB1
+    applies_when:
+      KNB1.LOEVM:
+        blank: true
+      KNB1.ZTERM:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's payment terms (company code) differs from the value in its other company code extensions
+    why_it_matters: A customer extended to several company codes normally carries the same payment terms (company code) in each. This
+      company code holds a value different from the majority of the customer's other company codes, which is usually a copy error when
+      the extension was created. Only the outlying company code is flagged.
+    rule_authority: best_practice
+    sap_impact: Invoices posted in FI for the same customer get different due dates depending on the company code, which distorts dunning,
+      cash forecast and DSO.
+    fix_map:
+      __other__: Confirm the agreed payment terms and align KNB1.ZTERM in FD02 > Payment transactions for every company code.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: payment terms (company code) ''{KNB1.ZTERM}'' differs from
+      the customer''s other company codes.'
+  - id: SDCM1254
+    field: KNB1.ZWELS
+    check_class: dependency_check
+    determinant: KNB1.KUNNR
+    grain: KNB1
+    applies_when:
+      KNB1.LOEVM:
+        blank: true
+      KNB1.ZWELS:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's payment methods differs from the value in its other company code extensions
+    why_it_matters: A customer extended to several company codes normally carries the same payment methods in each. This company code
+      holds a value different from the majority of the customer's other company codes, which is usually a copy error when the extension
+      was created. Only the outlying company code is flagged.
+    rule_authority: best_practice
+    sap_impact: The payment program offers different incoming payment methods (direct debit, cheque, transfer) for the same customer per
+      company code.
+    fix_map:
+      __other__: Align the list of payment methods in FD02 > Payment transactions, or record why a company code differs.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: payment methods ''{KNB1.ZWELS}'' differs from the customer''s
+      other company codes.'
+  - id: SDCM1255
+    field: KNB1.FDGRV
+    check_class: dependency_check
+    determinant: KNB1.KUNNR
+    grain: KNB1
+    applies_when:
+      KNB1.LOEVM:
+        blank: true
+      KNB1.FDGRV:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's cash management planning group differs from the value in its other company code extensions
+    why_it_matters: A customer extended to several company codes normally carries the same cash management planning group in each. This
+      company code holds a value different from the majority of the customer's other company codes, which is usually a copy error when
+      the extension was created. Only the outlying company code is flagged.
+    rule_authority: best_practice
+    sap_impact: The same customer's expected receipts land in different liquidity forecast groups per company code.
+    fix_map:
+      __other__: Align the planning group in FD02 > Account management across company codes.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: cash management planning group ''{KNB1.FDGRV}'' differs from
+      the customer''s other company codes.'
+  - id: SDCM1256
+    field: KNB1.ZUAWA
+    check_class: dependency_check
+    determinant: KNB1.KUNNR
+    grain: KNB1
+    applies_when:
+      KNB1.LOEVM:
+        blank: true
+      KNB1.ZUAWA:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's sort key differs from the value in its other company code extensions
+    why_it_matters: A customer extended to several company codes normally carries the same sort key in each. This company code holds a
+      value different from the majority of the customer's other company codes, which is usually a copy error when the extension was created.
+      Only the outlying company code is flagged.
+    rule_authority: best_practice
+    sap_impact: Line items for the same customer carry a differently built assignment number per company code, so cross-company open-item
+      matching and clearing by assignment fail.
+    fix_map:
+      __other__: Align the sort key in FD02 > Account management across company codes.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: sort key ''{KNB1.ZUAWA}'' differs from the customer''s other
+      company codes.'
+  - id: SDCM1257
+    field: KNB1.VZSKZ
+    check_class: dependency_check
+    determinant: KNB1.KUNNR
+    grain: KNB1
+    applies_when:
+      KNB1.LOEVM:
+        blank: true
+      KNB1.VZSKZ:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's interest indicator differs from the value in its other company code extensions
+    why_it_matters: A customer extended to several company codes normally carries the same interest indicator in each. This company code
+      holds a value different from the majority of the customer's other company codes, which is usually a copy error when the extension
+      was created. Only the outlying company code is flagged.
+    rule_authority: best_practice
+    sap_impact: Arrears interest is calculated for the customer in one company code but with another rule, or not at all, in the next.
+    fix_map:
+      __other__: Align the interest calculation indicator in FD02 > Account management, or confirm the difference is agreed.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: interest indicator ''{KNB1.VZSKZ}'' differs from the customer''s
+      other company codes.'
+  - id: SDCM1258
+    field: KNB1.TOGRU
+    check_class: dependency_check
+    determinant: KNB1.KUNNR
+    grain: KNB1
+    applies_when:
+      KNB1.LOEVM:
+        blank: true
+      KNB1.TOGRU:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's tolerance group differs from the value in its other company code extensions
+    why_it_matters: A customer extended to several company codes normally carries the same tolerance group in each. This company code
+      holds a value different from the majority of the customer's other company codes, which is usually a copy error when the extension
+      was created. Only the outlying company code is flagged.
+    rule_authority: best_practice
+    sap_impact: Payment differences for the same customer are written off automatically in one company code and stop clearing in another.
+    fix_map:
+      __other__: Align the tolerance group in FD02 > Payment transactions across company codes.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: tolerance group ''{KNB1.TOGRU}'' differs from the customer''s
+      other company codes.'
+  - id: SDCM1259
+    field: KNB1.KNRZE
+    check_class: dependency_check
+    determinant: KNB1.KUNNR
+    grain: KNB1
+    applies_when:
+      KNB1.LOEVM:
+        blank: true
+      KNB1.KNRZE:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's head office differs from the value in its other company code extensions
+    why_it_matters: A customer extended to several company codes normally carries the same head office in each. This company code holds
+      a value different from the majority of the customer's other company codes, which is usually a copy error when the extension was
+      created. Only the outlying company code is flagged.
+    rule_authority: best_practice
+    sap_impact: The same customer reports to a different head office per company code, so branch items are collected and dunned under
+      different parents.
+    fix_map:
+      __other__: Align the head office account in FD02 > Account management across company codes.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: head office ''{KNB1.KNRZE}'' differs from the customer''s
+      other company codes.'
+  - id: SDCM1260
+    field: KNB1.XZVER
+    check_class: dependency_check
+    determinant: KNB1.KUNNR
+    grain: KNB1
+    applies_when:
+      KNB1.LOEVM:
+        blank: true
+    severity: low
+    dimension: consistency
+    message: Customer's payment history record differs from the value in its other company code extensions
+    why_it_matters: A customer extended to several company codes normally carries the same payment history record in each. This company
+      code holds a value different from the majority of the customer's other company codes, which is usually a copy error when the extension
+      was created. Only the outlying company code is flagged.
+    rule_authority: best_practice
+    sap_impact: Payment history (FD10 days in arrears, credit scoring input) is recorded in some company codes only, so the customer's
+      payment behaviour is incomplete.
+    fix_map:
+      __other__: Set the payment history indicator consistently in FD02 > Payment transactions.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: payment history record ''{KNB1.XZVER}'' differs from the customer''s
+      other company codes.'
+  - id: SDCM1261
+    field: KNB1.XAUSZ
+    check_class: dependency_check
+    determinant: KNB1.KUNNR
+    grain: KNB1
+    applies_when:
+      KNB1.LOEVM:
+        blank: true
+    severity: low
+    dimension: consistency
+    message: Customer's account statement indicator differs from the value in its other company code extensions
+    why_it_matters: A customer extended to several company codes normally carries the same account statement indicator in each. This company
+      code holds a value different from the majority of the customer's other company codes, which is usually a copy error when the extension
+      was created. Only the outlying company code is flagged.
+    rule_authority: best_practice
+    sap_impact: The customer receives periodic account statements from some company codes and not from others.
+    fix_map:
+      __other__: Align the account statement indicator in FD02 > Correspondence across company codes.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: account statement indicator ''{KNB1.XAUSZ}'' differs from
+      the customer''s other company codes.'
+  - id: SDCM1262
+    field: KNVV.WAERS
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.WAERS:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's order currency differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      order currency in each. This sales area holds a value different from the majority of the customer's other sales areas in the sales
+      organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Orders for the same customer in the same sales organisation are priced in different currencies per distribution channel
+      or division.
+    fix_map:
+      __other__: Align the currency in XD02/VD02 > Sales area data > Sales across the sales areas of the sales organisation.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: order currency ''{KNVV.WAERS}'' differs
+      from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1263
+    field: KNVV.ZTERM
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.ZTERM:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's payment terms (sales area) differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      payment terms (sales area) in each. This sales area holds a value different from the majority of the customer's other sales areas
+      in the sales organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Billing documents for the same customer get different due dates depending on the channel or division the order was taken
+      in.
+    fix_map:
+      __other__: Confirm the agreed terms and align KNVV.ZTERM in VD02 > Billing documents across the sales areas.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: payment terms (sales area) ''{KNVV.ZTERM}''
+      differs from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1264
+    field: KNVV.INCO1
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.INCO1:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's Incoterms differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      Incoterms in each. This sales area holds a value different from the majority of the customer's other sales areas in the sales organisation,
+      which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Deliveries to the same customer from the same sales organisation transfer risk and freight cost at different points depending
+      on the channel or division.
+    fix_map:
+      __other__: Align the Incoterms in VD02 > Billing documents across the sales areas of the sales organisation.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: Incoterms ''{KNVV.INCO1}'' differs
+      from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1265
+    field: KNVV.INCO2
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    - KNVV.INCO1
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.INCO2:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's Incoterms location differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      Incoterms location in each. This sales area holds a value different from the majority of the customer's other sales areas in the
+      sales organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Documents carry different named places for the same Incoterm, so freight and customs documents disagree.
+    fix_map:
+      __other__: Align the Incoterms location in VD02 > Billing documents for sales areas sharing the Incoterm.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: Incoterms location ''{KNVV.INCO2}''
+      differs from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1266
+    field: KNVV.KALKS
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.KALKS:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's customer pricing procedure differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      customer pricing procedure in each. This sales area holds a value different from the majority of the customer's other sales areas
+      in the sales organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Orders for the same customer are priced with a different pricing procedure depending on the channel or division.
+    fix_map:
+      __other__: Align the customer pricing procedure in VD02 > Sales across the sales areas of the sales organisation.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: customer pricing procedure ''{KNVV.KALKS}''
+      differs from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1267
+    field: KNVV.KTGRD
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.KTGRD:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's account assignment group differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      account assignment group in each. This sales area holds a value different from the majority of the customer's other sales areas
+      in the sales organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Revenue for the same customer posts to different revenue G/L accounts depending on the channel or division.
+    fix_map:
+      __other__: Align the account assignment group in VD02 > Billing documents across the sales areas.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: account assignment group ''{KNVV.KTGRD}''
+      differs from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1268
+    field: KNVV.VSBED
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.VSBED:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's shipping conditions differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      shipping conditions in each. This sales area holds a value different from the majority of the customer's other sales areas in the
+      sales organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Route and shipping point determination differ for the same customer depending on the channel or division.
+    fix_map:
+      __other__: Align the shipping conditions in VD02 > Shipping across the sales areas of the sales organisation.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: shipping conditions ''{KNVV.VSBED}''
+      differs from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1269
+    field: KNVV.BZIRK
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.BZIRK:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's sales district differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      sales district in each. This sales area holds a value different from the majority of the customer's other sales areas in the sales
+      organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Sales statistics and pricing by district place the same customer in different districts within one sales organisation.
+    fix_map:
+      __other__: Align the sales district in VD02 > Sales across the sales areas.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: sales district ''{KNVV.BZIRK}'' differs
+      from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1270
+    field: KNVV.KKBER
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.KKBER:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's credit control area differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      credit control area in each. This sales area holds a value different from the majority of the customer's other sales areas in the
+      sales organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: The same customer's exposure in one sales organisation is split over credit control areas, so the credit limit check sees
+      only part of it.
+    fix_map:
+      __other__: Align the credit control area in VD02 > Billing documents across the sales areas.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: credit control area ''{KNVV.KKBER}''
+      differs from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1271
+    field: KNVV.PERFK
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.PERFK:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's invoice dates calendar differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      invoice dates calendar in each. This sales area holds a value different from the majority of the customer's other sales areas in
+      the sales organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Billing runs for the same customer follow different invoicing calendars per channel or division, producing extra invoices.
+    fix_map:
+      __other__: Align the invoice dates calendar in VD02 > Billing documents across the sales areas.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: invoice dates calendar ''{KNVV.PERFK}''
+      differs from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1272
+    field: KNVV.KDGRP
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.KDGRP:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's customer group differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      customer group in each. This sales area holds a value different from the majority of the customer's other sales areas in the sales
+      organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Pricing, statistics and reporting classify the same customer into different customer groups within one sales organisation.
+    fix_map:
+      __other__: Align the customer group in VD02 > Sales across the sales areas.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: customer group ''{KNVV.KDGRP}'' differs
+      from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1273
+    field: KNVV.VERSG
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.VERSG:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's customer statistics group differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      customer statistics group in each. This sales area holds a value different from the majority of the customer's other sales areas
+      in the sales organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Sales information system updates for the customer are switched on in some sales areas and not in others.
+    fix_map:
+      __other__: Align the customer statistics group in VD02 > Sales across the sales areas.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: customer statistics group ''{KNVV.VERSG}''
+      differs from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1274
+    field: KNVV.LPRIO
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+      KNVV.LPRIO:
+        populated: true
+    severity: low
+    dimension: consistency
+    message: Customer's delivery priority differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      delivery priority in each. This sales area holds a value different from the majority of the customer's other sales areas in the
+      sales organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Backorder processing and delivery due list treat the same customer with different priorities per channel or division.
+    fix_map:
+      __other__: Align the delivery priority in VD02 > Shipping across the sales areas.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: delivery priority ''{KNVV.LPRIO}''
+      differs from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1275
+    field: KNVV.KZAZU
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+    severity: low
+    dimension: consistency
+    message: Customer's order combination indicator differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      order combination indicator in each. This sales area holds a value different from the majority of the customer's other sales areas
+      in the sales organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: Deliveries for the same customer combine orders in some sales areas and split them in others, raising freight cost.
+    fix_map:
+      __other__: Set the order combination indicator consistently in VD02 > Shipping.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: order combination indicator ''{KNVV.KZAZU}''
+      differs from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1276
+    field: KNVV.AUTLF
+    check_class: dependency_check
+    determinant:
+    - KNVV.KUNNR
+    - KNVV.VKORG
+    grain: KNVV
+    applies_when:
+      KNVV.LOEVM:
+        blank: true
+    severity: low
+    dimension: consistency
+    message: Customer's complete delivery indicator differs between sales areas of the same sales organisation
+    why_it_matters: A customer extended to several distribution channels or divisions of one sales organisation normally carries the same
+      complete delivery indicator in each. This sales area holds a value different from the majority of the customer's other sales areas
+      in the sales organisation, which is usually a copy error. Only the outlying sales area is flagged.
+    rule_authority: best_practice
+    sap_impact: The customer requires complete delivery in some sales areas but accepts partial delivery in others.
+    fix_map:
+      __other__: Set the complete delivery indicator consistently in VD02 > Shipping, or confirm the difference with the customer.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: complete delivery indicator ''{KNVV.AUTLF}''
+      differs from the customer''s other sales areas in the sales organisation.'
+  - id: SDCM1277
+    field: KNB5.MAHNA
+    check_class: referential_check
+    grain: KNB5
+    severity: medium
+    dimension: consistency
+    message: Customer dunning procedure is not defined
+    why_it_matters: The dunning procedure (T047A) sets the dunning levels, intervals and charges. A procedure that is not defined in the
+      client means the dunning program cannot process the customer's overdue items.
+    rule_authority: sap_hard_constraint
+    sap_impact: F150 dunning run skips or errors on the customer; overdue items are never dunned.
+    fix_map:
+      __other__: Dunning procedure '{invalid_value}' is not defined in T047A. Replace it in FD02 > Correspondence > Dunning data.
+    record_fix_template: 'Customer {KNB5.KUNNR}, company code {KNB5.BUKRS}, dunning area {KNB5.MABER}: dunning procedure ''{actual_value}''
+      is not in T047A.'
+  - id: SDCM1278
+    field: KNB1.VZSKZ
+    check_class: referential_check
+    grain: KNB1
+    severity: low
+    dimension: consistency
+    message: Customer interest calculation indicator is not defined
+    why_it_matters: The interest indicator (T056) selects the arrears interest rule for the customer. An indicator that is not defined
+      stops the interest run for the customer's overdue items.
+    rule_authority: sap_hard_constraint
+    sap_impact: F.2B/FINT arrears interest calculation fails or skips the customer.
+    fix_map:
+      __other__: Interest indicator '{invalid_value}' is not defined in T056. Replace it in FD02 > Account management > Interest calculation.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: interest indicator ''{actual_value}'' is not in T056.'
+  - id: SDCM1279
+    field: KNA1.NAME1
+    check_class: similarity_check
+    block_by:
+    - KNA1.LAND1
+    - KNA1.PSTLZ
+    threshold: 0.85
+    exact_rule: false
+    evidence_key: KNA1.KUNNR
+    grain: KNA1
+    applies_when:
+      KNA1.LOEVM:
+        blank: true
+    severity: medium
+    dimension: uniqueness
+    message: 'Possible duplicate customer: near-identical name with the same country and postal code'
+    why_it_matters: Two active customers in the same country and postal code have near-identical names. This is the typical pattern of
+      a customer created twice. Duplicates split sales history, credit exposure and open items, and each one becomes a separate Business
+      Partner in S/4HANA.
+    rule_authority: best_practice
+    sap_impact: Credit limit, dunning and rebates are calculated per duplicate, not per real customer; CVI creates duplicate Business
+      Partners.
+    fix_map:
+      __other__: Confirm whether the customers are the same legal entity. If so, block the duplicate, move open items and set it for deletion.
+    record_fix_template: 'Customer {KNA1.KUNNR}: name nearly matches another active customer with the same country and
+      postal code.'
+  - id: SDCM1280
+    field: KNA1.NAME1
+    check_class: similarity_check
+    block_by:
+    - KNA1.STCD1
+    threshold: 0.85
+    exact_rule: false
+    evidence_key: KNA1.KUNNR
+    grain: KNA1
+    applies_when:
+      KNA1.LOEVM:
+        blank: true
+    severity: medium
+    dimension: uniqueness
+    message: 'Possible duplicate customer: near-identical name with the same tax number 1'
+    why_it_matters: Two active customers share tax number 1 and have near-identical names. This is the typical pattern of a customer created
+      twice. Duplicates split sales history, credit exposure and open items, and each one becomes a separate Business Partner in S/4HANA.
+    rule_authority: best_practice
+    sap_impact: Credit limit, dunning and rebates are calculated per duplicate, not per real customer; CVI creates duplicate Business
+      Partners.
+    fix_map:
+      __other__: Confirm whether the customers are the same legal entity. If so, block the duplicate, move open items and set it for deletion.
+    record_fix_template: 'Customer {KNA1.KUNNR}: name nearly matches another active customer with the same tax number 1.'
+  - id: SDCM1281
+    field: KNA1.NAME1
+    check_class: similarity_check
+    block_by:
+    - KNA1.TELF1
+    threshold: 0.85
+    exact_rule: false
+    evidence_key: KNA1.KUNNR
+    grain: KNA1
+    applies_when:
+      KNA1.LOEVM:
+        blank: true
+    severity: medium
+    dimension: uniqueness
+    message: 'Possible duplicate customer: near-identical name with the same telephone number'
+    why_it_matters: Two active customers share a telephone number and have near-identical names. This is the typical pattern of a customer
+      created twice. Duplicates split sales history, credit exposure and open items, and each one becomes a separate Business Partner
+      in S/4HANA.
+    rule_authority: best_practice
+    sap_impact: Credit limit, dunning and rebates are calculated per duplicate, not per real customer; CVI creates duplicate Business
+      Partners.
+    fix_map:
+      __other__: Confirm whether the customers are the same legal entity. If so, block the duplicate, move open items and set it for deletion.
+    record_fix_template: 'Customer {KNA1.KUNNR}: name nearly matches another active customer with the same telephone number.'
+  - id: SDCM1282
+    field: KNVK.NAME1
+    check_class: similarity_check
+    block_by:
+    - KNVK.KUNNR
+    - KNVK.NAMEV
+    threshold: 0.85
+    exact_rule: false
+    evidence_key: KNVK.PARNR
+    grain: KNVK
+    applies_when:
+      KNVK.LOEVM:
+        blank: true
+    severity: low
+    dimension: uniqueness
+    message: 'Possible duplicate contact person: same customer, same first name, near-identical last name'
+    why_it_matters: A contact person created twice for the same customer splits correspondence and activities. In S/4HANA each contact
+      becomes a separate contact-person Business Partner and relationship.
+    rule_authority: best_practice
+    sap_impact: Output and activities go to the wrong contact record; CVI creates duplicate contact-person Business Partners.
+    fix_map:
+      __other__: Confirm whether both entries are the same person. If so, keep one and set the other for deletion in VAP2/XD02 > Contact
+        persons.
+    record_fix_template: 'Customer {KNVK.KUNNR}, contact {KNVK.PARNR}: nearly matches another contact of the
+      same customer.'

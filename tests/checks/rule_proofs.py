@@ -650,6 +650,13 @@ def prove(rule: dict, dictionary) -> tuple[str, str]:
         priority = _inequality_cols(rule.get("fail_when") or rule.get("condition") or "") & set(cols)
         if priority - {rule.get("field")}:
             verdict = _prove_generic(rule, dictionary, cand, sorted(cols, key=lambda c: c in priority), live)
+    if verdict[0] != "proven" and rule.get("check_class") == "dependency_check" and not rule.get("allowed"):
+        # a multi-column determinant rarely lands two in-scope records in one group within
+        # MAX_ROWS: build the group directly, two records agreeing and one outlier (3 in scope, 1 failing)
+        dets = rule["determinant"] if isinstance(rule["determinant"], list) else [rule["determinant"]]
+        g = {**{c: cand[c][0] for c in cand if c in aw}, **{d: "G1" for d in dets}}
+        rows = [{**g, rule["field"]: "V1"}, {**g, rule["field"]: "V1"}, {**g, rule["field"]: "V2"}]
+        verdict = _verify({**rule, "_live_value": "G1"}, dictionary, rows, (3, 1), live)
     return verdict
 
 
