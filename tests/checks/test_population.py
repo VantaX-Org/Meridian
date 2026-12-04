@@ -85,3 +85,6 @@ def test_rule_judging_a_parent_flag_keeps_the_records_that_carry_it():
     rule = {"id": "SDCM246", "target_table": "KNA1", "target_when": {"LOEVM": "X"}}
     assert not [x for x in exclusions(rule, ["KNVD"], ["KNVD.KUNNR"]) if x["id"] == "deleted"]
     assert [x for x in exclusions({}, ["KNVD"], ["KNVD.KUNNR"]) if x["id"] == "deleted"]
+    # SDCM818 wants an active payer (LOEVM blank): the deleted customer itself stays out of scope
+    active = {"id": "SDCM818", "target_table": "KNA1", "target_when": {"LOEVM": {"blank": True}}}
+    assert [x for x in exclusions(active, ["KNA1"], ["KNA1.KNRZA"]) if x["id"] == "deleted"]

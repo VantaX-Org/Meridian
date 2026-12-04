@@ -4,6 +4,7 @@ re-opened when it fails again). See api/services/record_issues.py.
 """
 
 import uuid
+from collections.abc import Mapping
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -155,7 +156,7 @@ _SELECT_KEYS = [
 
 def _row(r) -> dict:
     return {k: (str(v) if isinstance(v, uuid.UUID) else v.isoformat() if hasattr(v, "isoformat") else v)
-            for k, v in r._mapping.items()}
+            for k, v in (r if isinstance(r, Mapping) else r._mapping).items()}  # Row or .mappings() row
 
 
 async def _rls(db: AsyncSession, tenant: Tenant) -> None:
