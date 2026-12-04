@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 32" role="img" aria-label="Meridian">
+<path d="M19 2.325A14 14 0 1 0 19 29.675Z" fill="#0E1726"/>
+<path d="M21.5 3.126A14 14 0 0 1 21.5 28.874Z" fill="#1F4FD8"/>
+<text x="44" y="23" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="22" font-weight="600" letter-spacing="-0.3" fill="#0E1726">Meridian</text>
+</svg>

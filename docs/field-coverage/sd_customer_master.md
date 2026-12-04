@@ -87,7 +87,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNA1 | KNAZK | Working Time Calendar | y | 1 / 1 | SDCM1098 |  |
 | KNA1 | KNRZA | Account number of an alternative payer | y | 1 / 1 | SDCM818 |  |
 | KNA1 | KONZS | Group key | y | 1 / 1 | SDCM945 |  |
-| KNA1 | KTOKD | Customer Account Group | y | 1 / 1 | SDCM008 |  |
+| KNA1 | KTOKD | Customer Account Group | y | 2 / 2 | SDCM008, SDCM1252 |  |
 | KNA1 | KUKLA | Customer classification | y | 1 / 1 | SDCM815 |  |
 | KNA1 | LIFNR | Account Number of Vendor or Creditor | y | 3 / 3 | SDCM055, SDCM761, SDCM812 |  |
 | KNA1 | LIFSD | Central delivery block for the customer | y | 3 / 3 | SDCM210, SDCM741, SDCM763 |  |
@@ -239,16 +239,16 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNB1 | KUNNR | Customer Number | y | 20 / 20 | SDCM054, SDCM1251, SDCM1264, SDCM1265, SDCM1266, SDCM1267 +14 more |  |
-| KNB1 | BUKRS | Company Code | y | 14 / 14 | SDCM519, SDCM520, SDCM521, SDCM522, SDCM523, SDCM524 +8 more |  |
+| KNB1 | KUNNR | Customer Number | y | 25 / 25 | SDCM054, SDCM1251, SDCM1252, SDCM1253, SDCM1254, SDCM1255 +19 more |  |
+| KNB1 | BUKRS | Company Code | y | 19 / 19 | SDCM1252, SDCM1253, SDCM1254, SDCM1255, SDCM1256, SDCM519 +13 more |  |
 | KNB1 | PERNR | Personnel Number | y | 1 / 1 | SDCM948 |  |
 | KNB1 | ERDAT | Date on which the Record Was Created | y | 3 / 3 | SDCM1197, SDCM512, SDCM514 |  |
 | KNB1 | ERNAM | Name of Person who Created the Object | y | 1 / 1 | SDCM1197 |  |
 | KNB1 | SPERR | Posting block for company code | y | 2 / 2 | SDCM805, SDCM806 |  |
-| KNB1 | LOEVM | Deletion Flag for Master Record (Company Code Level) | y | 16 / 16 | SDCM054, SDCM1264, SDCM1265, SDCM1266, SDCM1267, SDCM1268 +10 more |  |
-| KNB1 | ZUAWA | Key for sorting according to assignment numbers | y | 2 / 2 | SDCM1268, SDCM808 |  |
+| KNB1 | LOEVM | Deletion Flag for Master Record (Company Code Level) | y | 20 / 20 | SDCM054, SDCM1253, SDCM1254, SDCM1255, SDCM1256, SDCM1264 +14 more |  |
+| KNB1 | ZUAWA | Key for sorting according to assignment numbers | y | 3 / 3 | SDCM1255, SDCM1268, SDCM808 |  |
 | KNB1 | BUSAB | Accounting clerk | y | 1 / 1 | SDCM522 |  |
-| KNB1 | AKONT | Reconciliation Account in General Ledger | y | 4 / 4 | SDCM1264, SDCM800, SDCM801, SDCM802 |  |
+| KNB1 | AKONT | Reconciliation Account in General Ledger | y | 5 / 5 | SDCM1253, SDCM1264, SDCM800, SDCM801, SDCM802 |  |
 | KNB1 | BEGRU | Authorization Group | y | 1 / 1 | SDCM946 |  |
 | KNB1 | KNRZE | Head office account number (in branch accounts) | y | 3 / 3 | SDCM1251, SDCM1271, SDCM503 |  |
 | KNB1 | KNRZB | Account number of an alternative payer | y | 1 / 1 | SDCM525 |  |
@@ -260,7 +260,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNB1 | ZWELS | List of the Payment Methods to be Considered | y | 3 / 3 | SDCM1248, SDCM1266, SDCM803 |  |
 | KNB1 | XVERR | Indicator: Clearing between customer and vendor ? | y | 1 / 1 | SDCM812 |  |
 | KNB1 | ZAHLS | Block Key for Payment | y | 1 / 1 | SDCM804 |  |
-| KNB1 | ZTERM | Terms of payment key | y | 3 / 3 | SDCM1265, SDCM213, SDCM500 |  |
+| KNB1 | ZTERM | Terms of payment key | y | 4 / 4 | SDCM1254, SDCM1265, SDCM213, SDCM500 |  |
 | KNB1 | WAKON | Terms of payment key for bill of exchange charges | y | 1 / 1 | SDCM502 |  |
 | KNB1 | VZSKZ | Interest calculation indicator | y | 3 / 3 | SDCM1269, SDCM1290, SDCM509 |  |
 | KNB1 | ZINDT | Key date of the last interest calculation | y | 1 / 1 | SDCM510 |  |
@@ -268,7 +268,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNB1 | EIKTO | Our account number at customer | y | 1 / 1 | SDCM968 |  |
 | KNB1 | ZSABE | User at customer | y | 1 / 1 | SDCM969 |  |
 | KNB1 | KVERM | Memo | y | 1 / 1 | SDCM970 |  |
-| KNB1 | FDGRV | Planning group | y | 2 / 2 | SDCM1267, SDCM809 |  |
+| KNB1 | FDGRV | Planning group | y | 3 / 3 | SDCM1256, SDCM1267, SDCM809 |  |
 | KNB1 | VRBKZ | Export credit insurance institution number | y | 1 / 1 | SDCM507 |  |
 | KNB1 | VLIBB | Amount Insured | y | 4 / 4 | SDCM504, SDCM505, SDCM506, SDCM507 |  |
 | KNB1 | VRSZL | Insurance lead months | y | 1 / 1 | SDCM887 |  |
@@ -320,10 +320,10 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNB5 | KUNNR | Customer Number | y | 4 / 4 | SDCM529, SDCM533, SDCM852, SDCM853 |  |
-| KNB5 | BUKRS | Company Code | y | 4 / 4 | SDCM529, SDCM530, SDCM531, SDCM853 |  |
-| KNB5 | MABER | Dunning Area | y | 1 / 1 | SDCM530 |  |
-| KNB5 | MAHNA | Dunning Procedure | y | 2 / 2 | SDCM1289, SDCM534 |  |
+| KNB5 | KUNNR | Customer Number | y | 5 / 5 | SDCM1257, SDCM529, SDCM533, SDCM852, SDCM853 |  |
+| KNB5 | BUKRS | Company Code | y | 5 / 5 | SDCM1257, SDCM529, SDCM530, SDCM531, SDCM853 |  |
+| KNB5 | MABER | Dunning Area | y | 2 / 2 | SDCM1257, SDCM530 |  |
+| KNB5 | MAHNA | Dunning Procedure | y | 3 / 3 | SDCM1257, SDCM1289, SDCM534 |  |
 | KNB5 | MANSP | Dunning block | y | 1 / 1 | SDCM822 |  |
 | KNB5 | MADAT | Date of Last Dunning Notice | y | 1 / 1 | SDCM535 |  |
 | KNB5 | MAHNS | Dunning Level | y | 1 / 1 | SDCM534 |  |
@@ -371,23 +371,23 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNVV | KUNNR | Customer Number | y | 28 / 27 | SDCM1274, SDCM1275, SDCM1276, SDCM1277, SDCM1278, SDCM1279 +22 more |  |
-| KNVV | VKORG | Sales Organization | y | 29 / 28 | SDCM026, SDCM1274, SDCM1275, SDCM1276, SDCM1277, SDCM1278 +23 more |  |
-| KNVV | VTWEG | Distribution Channel | y | 14 / 13 | SDCM027, SDCM205, SDCM233, SDCM245, SDCM700, SDCM701 +8 more |  |
-| KNVV | SPART | Division | y | 12 / 11 | SDCM028, SDCM205, SDCM233, SDCM245, SDCM700, SDCM701 +6 more |  |
+| KNVV | KUNNR | Customer Number | y | 35 / 34 | SDCM1252, SDCM1258, SDCM1259, SDCM1260, SDCM1261, SDCM1262 +29 more |  |
+| KNVV | VKORG | Sales Organization | y | 35 / 34 | SDCM026, SDCM1258, SDCM1259, SDCM1260, SDCM1261, SDCM1262 +29 more |  |
+| KNVV | VTWEG | Distribution Channel | y | 20 / 19 | SDCM027, SDCM1258, SDCM1259, SDCM1260, SDCM1261, SDCM1262 +14 more |  |
+| KNVV | SPART | Division | y | 18 / 17 | SDCM028, SDCM1258, SDCM1259, SDCM1260, SDCM1261, SDCM1262 +12 more |  |
 | KNVV | ERNAM | Name of Person who Created the Object | y | 1 / 1 | SDCM706 |  |
 | KNVV | ERDAT | Date on which the record was created | y | 3 / 3 | SDCM100, SDCM707, SDCM708 |  |
 | KNVV | BEGRU | Authorization Group | y | 1 / 1 | SDCM947 |  |
-| KNVV | LOEVM | Deletion flag for customer (sales level) | y | 23 / 23 | SDCM047, SDCM1274, SDCM1275, SDCM1276, SDCM1277, SDCM1278 +17 more |  |
+| KNVV | LOEVM | Deletion flag for customer (sales level) | y | 29 / 29 | SDCM047, SDCM1258, SDCM1259, SDCM1260, SDCM1261, SDCM1262 +23 more |  |
 | KNVV | VERSG | Customer Statistics Group | y | 3 / 3 | SDCM019, SDCM035, SDCM1285 |  |
 | KNVV | AUFSD | Customer order block (sales area) | y | 6 / 6 | SDCM044, SDCM207, SDCM209, SDCM212, SDCM743, SDCM827 |  |
-| KNVV | KALKS | Pricing procedure assigned to this customer | y | 3 / 3 | SDCM013, SDCM029, SDCM1278 |  |
+| KNVV | KALKS | Pricing procedure assigned to this customer | y | 4 / 4 | SDCM013, SDCM029, SDCM1258, SDCM1278 |  |
 | KNVV | KDGRP | Customer group | y | 3 / 3 | SDCM012, SDCM030, SDCM1284 |  |
 | KNVV | BZIRK | Sales district | y | 2 / 2 | SDCM041, SDCM1281 |  |
 | KNVV | KONDA | Price Group (Customer) | y | 1 / 1 | SDCM037 |  |
 | KNVV | PLTYP | Price list type | y | 1 / 1 | SDCM036 |  |
 | KNVV | AWAHR | Order probability of the item | y | 1 / 1 | SDCM718 |  |
-| KNVV | INCO1 | Incoterms (part 1) | y | 7 / 7 | SDCM015, SDCM022, SDCM1276, SDCM1277, SDCM711, SDCM712 +1 more |  |
+| KNVV | INCO1 | Incoterms (part 1) | y | 8 / 8 | SDCM015, SDCM022, SDCM1262, SDCM1276, SDCM1277, SDCM711 +2 more |  |
 | KNVV | INCO2 | Incoterms (part 2) | y | 2 / 2 | SDCM022, SDCM1277 |  |
 | KNVV | LIFSD | Customer delivery block (sales area) | y | 4 / 4 | SDCM045, SDCM207, SDCM210, SDCM744 |  |
 | KNVV | AUTLF | Complete delivery defined for each sales order? | y | 4 / 4 | SDCM049, SDCM1288, SDCM715, SDCM716 |  |
@@ -397,17 +397,17 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNVV | CHSPL | Batch split allowed | y | 1 / 1 | SDCM722 |  |
 | KNVV | LPRIO | Delivery priority | y | 2 / 2 | SDCM020, SDCM1286 |  |
 | KNVV | EIKTO | Shipper's (Our) Account Number at the Customer or Vendor | y | 1 / 1 | SDCM977 |  |
-| KNVV | VSBED | Shipping conditions | y | 3 / 3 | SDCM021, SDCM033, SDCM1280 |  |
+| KNVV | VSBED | Shipping conditions | y | 4 / 4 | SDCM021, SDCM033, SDCM1263, SDCM1280 |  |
 | KNVV | FAKSD | Billing block for customer (sales and distribution) | y | 4 / 4 | SDCM046, SDCM207, SDCM211, SDCM745 |  |
 | KNVV | MRNKZ | Manual invoice maintenance | y | 1 / 1 | SDCM724 |  |
 | KNVV | PERFK | Invoice dates (calendar identification) | y | 3 / 3 | SDCM038, SDCM1283, SDCM710 |  |
 | KNVV | PERRL | Invoice list schedule (calendar identification) | y | 2 / 2 | SDCM709, SDCM710 |  |
 | KNVV | KVAKZ | Cost estimate indicator (inactive) | y | 1 / 1 | SDCM1048 |  |
 | KNVV | KVAWT | Value limit for cost estimate (inactive) | y | 1 / 1 | SDCM890 |  |
-| KNVV | WAERS | Currency | y | 5 / 5 | SDCM018, SDCM025, SDCM099, SDCM1274, SDCM214 |  |
+| KNVV | WAERS | Currency | y | 6 / 6 | SDCM018, SDCM025, SDCM099, SDCM1260, SDCM1274, SDCM214 |  |
 | KNVV | KLABC | Customer classification (ABC analysis) | y | 1 / 1 | SDCM978 |  |
-| KNVV | KTGRD | Account assignment group for this customer | y | 3 / 3 | SDCM031, SDCM032, SDCM1279 |  |
-| KNVV | ZTERM | Terms of payment key | y | 4 / 4 | SDCM014, SDCM034, SDCM1275, SDCM213 |  |
+| KNVV | KTGRD | Account assignment group for this customer | y | 4 / 4 | SDCM031, SDCM032, SDCM1259, SDCM1279 |  |
+| KNVV | ZTERM | Terms of payment key | y | 5 / 5 | SDCM014, SDCM034, SDCM1261, SDCM1275, SDCM213 |  |
 | KNVV | VWERK | Delivering Plant (Own or External) | y | 4 / 4 | SDCM040, SDCM206, SDCM702, SDCM859 |  |
 | KNVV | VKGRP | Sales group | y | 3 / 3 | SDCM043, SDCM703, SDCM704 |  |
 | KNVV | VKBUR | Sales office | y | 3 / 3 | SDCM042, SDCM703, SDCM704 |  |

@@ -16,6 +16,8 @@
  *   GET  /dedup/candidates                     (pairs the cleaning engine found to be the same record, still pending)
  *   POST /dedup/preview                        (the fields of both records side by side)
  *   POST /dedup/merge                          (keeps the survivor and merges the other into it; needs approve and a reason)
+ *   GET  /cleansing/modes                      (Manual or Auto per object and rule; unlisted ones run in manual)
+ *   PUT  /cleansing/modes                      (sets one; needs manage_settings)
  */
 import { v2Get, v2Send } from "./client";
 import { v2Download } from "./download";
@@ -169,3 +171,12 @@ export const previewDedup = (c: Pick<DedupCandidate, "record_key_a" | "record_ke
   v2Send<{ merge_preview: MergePreview }>("POST", "/dedup/preview", { record_key_a: c.record_key_a, record_key_b: c.record_key_b, object_type: c.object_type });
 export const mergeDedup = (candidate_id: string, survivor_key: string, reason: string) =>
   v2Send<{ status: string }>("POST", "/dedup/merge", { candidate_id, survivor_key, reason });
+
+export type CleanModeValue = "manual" | "auto";
+export interface CleanModeRow { module: string; rule_id: string | null; mode: CleanModeValue; set_at?: string | null; set_by?: string | null }
+export interface CleanModes { default: CleanModeValue; modes: CleanModeRow[] }
+export const getCleanModes = (): Promise<CleanModes> => v2Get("/cleansing/modes");
+export const putCleanMode = (module: string, mode: CleanModeValue, ruleId?: string): Promise<CleanModeRow> =>
+  v2Send("PUT", "/cleansing/modes", { module, mode, ...(ruleId ? { rule_id: ruleId } : {}) });
+/** The object-level mode: the row with no rule id, else the default. */
+export const objectMode = (m: CleanModes | undefined, module: string): CleanModeValue => m?.modes.find((r) => r.module === module && !r.rule_id)?.mode ?? m?.default ?? "manual";

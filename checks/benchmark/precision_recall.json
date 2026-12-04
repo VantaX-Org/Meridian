@@ -14,12 +14,12 @@
   "material_master": {
    "benchmarked": 541,
    "perfect": 541,
-   "rules": 1277
+   "rules": 1287
   },
   "sd_customer_master": {
    "benchmarked": 514,
    "perfect": 514,
-   "rules": 967
+   "rules": 1010
   }
  },
  "records_per_rule": 40,
@@ -12749,6 +12749,76 @@
    "records": 40,
    "rule_id": "MM1497",
    "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1498"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1499"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1500"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1501"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1502"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1503"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1504"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1505"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1506"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1507"
   },
   {
    "benchmarkable": true,
@@ -36409,6 +36479,307 @@
    "module": "sd_customer_master",
    "reason": "condition not modelled: `KNB1.KNRZE`.str.strip() == `KNB1.KUNNR`.str.strip()",
    "rule_id": "SDCM1251"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1264"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1265"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1266"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1267"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1268"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1269"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1270"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1271"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1272"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1273"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1274"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1275"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1276"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1277"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1278"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1279"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1280"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1281"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1282"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1283"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1284"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1285"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1286"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1287"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "dependency_check",
+   "module": "sd_customer_master",
+   "reason": "dependency_check needs reference data or a second dataset",
+   "rule_id": "SDCM1288"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "referential_check",
+   "module": "sd_customer_master",
+   "reason": "referential_check needs reference data or a second dataset",
+   "rule_id": "SDCM1289"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "referential_check",
+   "module": "sd_customer_master",
+   "reason": "referential_check needs reference data or a second dataset",
+   "rule_id": "SDCM1290"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "similarity_check",
+   "module": "sd_customer_master",
+   "reason": "similarity_check needs reference data or a second dataset",
+   "rule_id": "SDCM1291"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "similarity_check",
+   "module": "sd_customer_master",
+   "reason": "similarity_check needs reference data or a second dataset",
+   "rule_id": "SDCM1292"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "similarity_check",
+   "module": "sd_customer_master",
+   "reason": "similarity_check needs reference data or a second dataset",
+   "rule_id": "SDCM1293"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "similarity_check",
+   "module": "sd_customer_master",
+   "reason": "similarity_check needs reference data or a second dataset",
+   "rule_id": "SDCM1294"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "sd_customer_master",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "SDCM1252"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1253"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1254"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1255"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1256"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1257"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1258"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1259"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1260"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1261"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1262"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1263"
   },
   {
    "benchmarkable": true,

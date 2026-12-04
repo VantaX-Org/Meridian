@@ -17,7 +17,7 @@ from sap.ddic import get_dictionary
 
 PACK = yaml.safe_load(open("checks/rules/ecc/sd_customer_master.yaml"))["rules"]
 RULES = {r["id"]: r for r in PACK}
-FIRST, LAST = 1252, 1282
+FIRST, LAST = 1264, 1294
 NEW = [
     r
     for r in PACK
