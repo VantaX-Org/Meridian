@@ -125,11 +125,19 @@ def _exclusion_lines(rule: dict, grain: str, cols: list[str]) -> tuple[list[dict
     for x in exclusions(rule, [grain], cols):
         fields = x.get("fields") or [x["field"]]
         label = x.get("label") or x["id"]
-        if x.get("in_table") or len(fields) != 1:
+        if x.get("in_table") or len(fields) != 1 or x.get("after_run_date"):
             spec = x.get("in_table") or {}
+            if spec:
+                why = f"{', '.join(fields)} found in {spec['table']}"
+            elif x.get("after_run_date"):
+                why = f"{fields[0]} after the run date"
+            elif x.get("values"):
+                why = f"{' | '.join(fields)} is one of {', '.join(str(v) for v in x['values'])}"
+            else:
+                why = f"{', '.join(fields)} all set"
             conds.append({"kind": "status_exclusion", "fields": fields,
-                          "params": {"table": spec.get("table"), "label": label},
-                          "words": f"Leave out records {label} ({', '.join(fields)} found in {spec.get('table') or 'its status table'})"})
+                          "params": {"table": spec.get("table"), "label": label, "id": x["id"]},
+                          "words": f"Leave out records {label} ({why})"})
             continue
         t, f = _split(fields[0])
         if x.get("values"):
@@ -344,6 +352,10 @@ def build_pack(*, rule: dict, check_id: str, module: str, category: Optional[str
     ctx_lines, ctx_conds = _context_lines(rule.get("applies_when") or {}, day)
     pop_lines, fail_lines, conds = _check_lines(rule, details)
     excl_lines, excl_conds = _exclusion_lines(rule, g, cols) if g and rule.get("population") != "all" else ([], [])
+    excluded = {str(k): int(v) for k, v in (details.get("population_excluded") or {}).items()}
+    # a gate that took no record out of this run changes nothing in SAP either, so it is not
+    # a condition the reconciler has to apply (and does not force SE16H for it)
+    excl_conds = [c for c in excl_conds if excluded.get(c["params"]["id"]) or excluded.get(f"unverified_{c['params']['id']}")]
     population = ctx_lines + pop_lines + excl_lines
     conditions = ctx_conds + conds + excl_conds
     tables = list(dict.fromkeys([g] + tables_of(cols) + [ln["table"] for ln in population + fail_lines]))
@@ -359,7 +371,6 @@ def build_pack(*, rule: dict, check_id: str, module: str, category: Optional[str
         key_fields = [k for k in get_dictionary("s4hana").keys(g) if k != "MANDT"]
     abap = (category or "") not in CLOUD_CATEGORIES
     se16 = abap and bool(g) and not conditions and all(ln["table"] == g for ln in population + fail_lines)
-    excluded = {str(k): int(v) for k, v in (details.get("population_excluded") or {}).items()}
     return {
         "check_id": check_id,
         "module": module,

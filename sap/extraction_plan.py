@@ -543,6 +543,7 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     process = [m for m in modules if m in PROCESS_EVENT_MODULES]
     modules = [m for m in modules if m not in PROCESS_EVENT_MODULES]
     from checks.population import fields_for
+    from checks.record_context import STATE_FIELDS
     from checks.config_rules import fields_for as config_fields
     from checks.country_rules import fields_for as country_fields
     from checks.value_placement import fields_for as placement_fields
@@ -672,6 +673,7 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
             if e.parent == t:
                 p.fields |= {pf for _, pf in e.on}
         p.fields |= fields_for(t)  # active-population flags (checks/population.py)
+        p.fields |= {f for f, *_ in STATE_FIELDS.get(t, ())}  # blocks, material status, SF effective status
         if p.purpose == "data":
             p.fields |= placement_fields(t, dictionary) | country_fields(t, dictionary) | config_fields(t, dictionary)
         p.fields = {f for f in p.fields if dictionary.field(t, f) is not None}

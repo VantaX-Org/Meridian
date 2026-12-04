@@ -145,9 +145,9 @@ def build(frames: TableFrames, module: str, record: Optional[str] = None) -> dic
         for _, row in mine.iterrows():
             uid = "/".join(row[k] for k in rule["org_keys"])
             m["org_units"].setdefault(uid, [texts.org_part(f, row[k]) for f, k in zip(org_keys, rule["org_keys"])])
-            maj = _s(row["majority"])
+            raw = _s(row["majority"])
             # no majority (a tie) is None; a blank majority under blank_is_value is ""
-            maj = None if maj in ("", NO_MAJORITY) else ("" if maj == BLANK else maj)
+            maj = None if raw in ("", NO_MAJORITY) else ("" if raw == BLANK else raw)
             cells[uid] = {"value": row["value"], "value_text": fixed.get(row["value"]),
                           "outlier": bool(row["failing"]), "majority": maj}
         majorities = {c["majority"] for c in cells.values() if c["majority"] is not None}

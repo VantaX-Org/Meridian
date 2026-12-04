@@ -37,6 +37,7 @@ from api.routes.work import router as work_router
 from api.routes.work_analytics import router as work_analytics_router
 from api.routes.triage import router as triage_router
 from api.routes.remediation import router as remediation_router
+from api.routes.cleansing_mode import router as cleansing_mode_router
 from api.routes.rule_authoring import router as rule_authoring_router
 from api.routes.rule_impact import router as rule_impact_router
 from api.routes.rule_promotion import router as rule_promotion_router
@@ -467,6 +468,7 @@ app.include_router(objects_router)
 app.include_router(object_records_router)
 app.include_router(triage_router)
 app.include_router(remediation_router)
+app.include_router(cleansing_mode_router)
 app.include_router(rule_authoring_router)
 app.include_router(rule_impact_router)
 app.include_router(rule_promotion_router)

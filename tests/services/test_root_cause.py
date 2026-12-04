@@ -130,3 +130,47 @@ def test_fnames_beyond_the_first_100_are_still_read_from_cdpos(monkeypatch):
     # made it, not to the creator (which would wrongly classify it as "migration").
     assert last.origins == [{"origin": "interface", "username": "BATCH_IF01", "tcode": "MM02",
                              "records": 1, "share": 100.0}]
+
+
+def _population(n: int = 50_000) -> dict[str, rc.Attribution]:
+    """n failing records: 30% interface, 50% dialog, 20% migration, spread over the key space by a fixed shuffle."""
+    import random as _r
+    kinds = ([rc.Attribution("interface", "BATCH_IF01", "MM02", "")] * (3 * n // 10)
+             + [rc.Attribution("dialog", "JDOE", "MM02", "")] * (5 * n // 10)
+             + [rc.Attribution("migration", "MIGR", "MM01", "")] * (2 * n // 10))
+    _r.Random(1).shuffle(kinds)
+    return {f"MATNR={i:08d}": a for i, a in enumerate(kinds)}
+
+
+TRUE_SHARE = {"interface": 30.0, "dialog": 50.0, "migration": 20.0}
+
+
+def test_sampled_attribution_reports_wilson_intervals_that_contain_the_true_share() -> None:
+    pop = _population()
+    keys = rc.sample_keys("MM-001", list(pop))
+    assert len(keys) == rc.MAX_RECORDS and keys == rc.sample_keys("MM-001", list(reversed(list(pop))))  # seeded
+    origins, summary = rc.aggregate("MARC.DISMM", [pop[k] for k in keys], len(pop))
+    assert {o["origin"] for o in origins} == set(TRUE_SHARE)
+    for o in origins:
+        assert o["share_low"] <= TRUE_SHARE[o["origin"]] <= o["share_high"], o
+        assert o["sample_size"] == 5000 and o["population"] == 50_000
+        assert abs(o["estimated_records"] - 500 * TRUE_SHARE[o["origin"]]) < 1500
+    assert summary.startswith("About 50% (95% interval ") and "from a sample of 5,000 of 50,000" in summary
+
+
+def test_wilson_coverage_over_many_samples() -> None:
+    pop = _population()
+    keys = list(pop)
+    hits = trials = 0
+    for i in range(60):
+        origins, _ = rc.aggregate("MARC.DISMM", [pop[k] for k in rc.sample_keys(f"CHK-{i}", keys)], len(pop))
+        for o in origins:
+            trials += 1
+            hits += o["share_low"] <= TRUE_SHARE[o["origin"]] <= o["share_high"]
+    assert hits / trials >= 0.9  # nominal 95%, and wider still without a finite population correction
+
+
+def test_wilson_edges() -> None:
+    assert rc.wilson(0, 100)[0] == 0.0 and rc.wilson(100, 100)[1] == 1.0
+    lo, hi = rc.wilson(50, 100)
+    assert 0.40 < lo < 0.41 and 0.59 < hi < 0.60

@@ -14,11 +14,13 @@ import { getObjectsMonitor } from "@/lib/api/v2/run-ops";
 import { getDriftAlerts, getObjectContracts } from "@/lib/api/v2/step9";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
-import { BarList, Button, Card, EmptyState, FieldChip, PageHeader, Select, SeverityPill, StatTile, Tabs, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
+import { BarList, Button, Card, EmptyState, FieldChip, Lanes, PageHeader, Select, SeverityPill, StatTile, Tabs, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
 import { MonitorBoard } from "./MonitorBoard";
 import { BreakEvidenceSheet } from "./BreakEvidenceSheet";
 import { Gate, InsightsNav, Mod, Tbl, day, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
+import { monitorLanes } from "./monitorLanes";
 
 type View = "feed" | "objects" | "after-clean" | "learned" | "shifts" | "config" | "contracts" | "gate" | "schedule";
 const VIEWS: View[] = ["feed", "objects", "after-clean", "learned", "shifts", "config", "contracts", "gate", "schedule"];
@@ -65,8 +67,10 @@ function Feed() {
 function Objects() {
   const q = useQ("objects-monitor", getObjectsMonitor);
   const rows = q.data?.objects ?? [];
+  const fx = useFixture();
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No objects watched yet")} emptyBody={t("An object appears here after its first run.")}>
+      <Lanes label={t("Freshness")} lanes={monitorLanes(rows, (p) => withFixture(p, fx))} emptyLane={t("Nothing here")} />
       <Tbl label={t("Object cadence, freshness and drift")} rows={rows} rowKey={(r) => `${r.system_id}/${r.module}`} cols={[
         { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
         { key: "f", label: t("Freshness"), render: (r) => r.freshness },

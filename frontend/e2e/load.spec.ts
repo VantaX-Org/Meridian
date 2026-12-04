@@ -45,3 +45,16 @@ for (const [path, title] of ROUTES) {
     expect(await page.locator("body").innerText()).not.toContain(String.fromCharCode(0xb7));
   });
 }
+
+test("/load shows the load plan as lanes and opens a blocked run", async ({ page }) => {
+  await page.goto("/load?fixture=1", NAV);
+  const lanes = page.getByRole("list", { name: "Load plan" });
+  await expect(lanes).toBeVisible(NAV);
+  const blocked = lanes.getByRole("listitem", { name: "Blocked" });
+  await expect(blocked.getByRole("article")).toHaveCount(2);
+  await expect(blocked.getByText("G/L accounts")).toBeVisible();
+  await expect(lanes.getByRole("listitem", { name: "Ready to load" }).getByText("Waits for: G/L accounts")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Load plan: Blocked 2, Not checked yet 2, Ready to load 2" })).toBeVisible();
+  await blocked.getByRole("link", { name: "Open the run" }).first().click();
+  await expect(page).toHaveURL(/\/load\/runs\/run-gl-7/, NAV);
+});

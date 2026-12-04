@@ -318,6 +318,21 @@ def baseline_of(rule: dict) -> str:
     return "live_config"
 
 
+def _owner_keys(rule: dict, check_cls, frames, grain: str | None) -> list[str]:
+    """Key columns of the one table whose fields the check reads, when that table is not the grain
+    (the grain came from applies_when on a child); else []."""
+    if not grain or rule.get("grain"):
+        return []
+    owners = set(tables_of(check_cls(rule).columns()))
+    if len(owners) != 1 or grain in owners:
+        return []
+    owner = owners.pop()
+    keys = frames.dictionary.keys(owner) or []
+    if len(keys) >= len(frames.dictionary.keys(grain) or []):
+        return []  # a text or sibling table (SKAT, EQKT keyed by SPRAS too), not a parent: keep the grain
+    return [f"{owner}.{k}" for k in keys]
+
+
 def rule_columns(rule: dict) -> list[str]:
     """Every ``TABLE.FIELD`` column a rule reads (field, fields, condition, applies_when)."""
     check_cls = REGISTRY.get(rule.get("check_class", ""))
@@ -467,7 +482,9 @@ def get_required_columns(module_name: str, include_disabled: bool = False) -> se
     cols = {c for rule in rules
             for c in rule_columns(rule) + extract_target_columns(rule)
             + auto_fix.columns(rule) + auto_fix.reference_columns(rule)}
-    return cols | {f"{t}.{f}" for t in tables_of(cols) for f in fields_for(t)}
+    tables = tables_of(cols)
+    return (cols | {f"{t}.{f}" for t in tables for f in fields_for(t)}
+            | set(record_context.status_columns(tables)))  # active / blocked state per flagged record
 
 
 def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[str]] | None = None,
@@ -524,6 +541,8 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
                 return rule, None  # the child table is not in the extract
             rule = stats
         cols, g, excl, optional = _frame_inputs(rule, check_cls, frames, suppressed)
+        # the state flags a failing record keeps: the same tables the lazy frame decodes them from
+        rule = {**rule, "_status_tables": [g] if g else tables_of(cols)}
         cf = (rule.get("_cost") or {}).get("field")
         # parent-table flags (LFA1.LOEVM for an LFB1 rule), the cost field (EKPO.NETWR) and auto_fix
         # inputs join at the same grain, in one build; else cost falls back to severity and
@@ -547,9 +566,10 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
             return rule, None  # a table/field this rule needs is not in the extract
         frame, grain, key_cols = built
         if frames.lazy and key_cols:
-            # what the lazy frame held for this rule alone: the rule's columns and the grain's key,
-            # not what the group's shared frame gained or the join keys; masks then copy only these
-            keep = set(cols) | set(optional) | set(key_cols)
+            # what the frame holds for this rule alone: the rule's columns and the grain's key, not what
+            # the group's shared frame gained or the join keys, so lazy and eager runs give the same
+            # record context; masks then copy only these
+            keep = set(cols) | set(optional) | set(key_cols) | set(_owner_keys(rule, check_cls, frames, grain))
             frame = frame[[c for c in frame.columns if c in keep]]
         norm = frames._norm if frames.lazy and grain else None
         for field in (rule.get("applies_when") or {}) if norm is not None else ():
@@ -564,6 +584,12 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
             if excluded.get("hidden_by_field_status"):
                 return {**rule, "_skip": "field_suppressed"}, None
             return {**rule, "_skip": "not_applicable"}, None  # no records in the rule's population
+        if owner := _owner_keys(rule, check_cls, frames, grain):
+            # the check reads only a parent's fields and the grain is a child only for applies_when
+            # (an active employment, a sales org, an open item): judge each parent record once, so a
+            # person with two employments or a material in five sales orgs is not flagged five times
+            if all(k in scoped.columns for k in owner):
+                scoped, key_cols, grain = scoped.drop_duplicates(owner), owner, owner[0].partition(".")[0]
         check = check_cls(rule)
         if norm is not None and isinstance(check, CrossFieldCheck):
             check.typed_cache = norm  # typed columns reused by later rules with the same rows
@@ -637,7 +663,12 @@ def _frame_inputs(rule: dict, check_cls: type[BaseCheck], frames: TableFrames,
                                   + [c for x in excl for c in (x.get("fields") or [x["field"]])]
                                   + [c for c in [cf, *auto_fix.columns(rule)] if c]
                                   # classification codes kept per failing record (self-tune)
-                                  + [c for c in record_context.columns(rule) if c not in cols]))
+                                  + [c for c in record_context.columns(rule) if c not in cols]
+                                  # active / inactive / blocked state per failing record
+                                  + [c for c in record_context.status_columns([g] if g else tables_of(cols))
+                                     if c not in cols]
+                                  # the owner's keys, so a lazy frame can re-grain to it like an eager one
+                                  + [c for c in _owner_keys(rule, check_cls, frames, g) if c not in cols]))
     return cols, g, excl, optional
 
 
