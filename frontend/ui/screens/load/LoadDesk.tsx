@@ -78,7 +78,7 @@ function LoadFile({ runId }: { runId: string }) {
   const href = useHref();
   if (!runId) return <EmptyState heading={t("No migration run yet")} body={t("Start a run to get a load file.")} />;
   return (
-    <div className="mx-row">
+    <div className="mx-actions">
       <ExportMenu label={t("Load file")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV files in a zip") }]} onExport={(f) => exportLoadFiles(runId, f as LoadFileFormat)} />
       <ExportMenu label={t("Dry-run report")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF") }]} onExport={(f) => exportDryRunReport(runId, f as "xlsx" | "pdf")} />
       <Button href={href("/load/templates")}>{t("Open the load templates")}</Button>
@@ -114,13 +114,13 @@ function Approvals({ runId }: { runId: string }) {
     <Card title={t("Approvals")} sub={t("Two people decide. The person who prepared a load cannot approve it.")}>
       {runId ? (
         <Gate loading={appr.isLoading} error={appr.isError} retry={() => void appr.refetch()} what={t("the load approval")}>
-          <p className="mx-row">
+          <p className="mx-actions">
             <Badge tone={a?.second ? "good" : a?.rejected ? "bad" : "watch"}>{state}</Badge>
             {a?.preparer.name ? <span className="mx-muted">{t("Prepared by {name}", { name: a.preparer.name })}</span> : null}
             {a?.second?.name ? <span className="mx-muted">{t("Approved by {name}", { name: a.second.name })}</span> : null}
           </p>
           {a?.first?.at && !a.second && !a.rejected ? (
-            <div className="mx-row">
+            <div className="mx-actions">
               <Button variant="primary" onClick={() => setAsk("approved")}>{t("Approve the load")}</Button>
               <Button onClick={() => setAsk("rejected")}>{t("Reject the load")}</Button>
             </div>
@@ -136,7 +136,7 @@ function Approvals({ runId }: { runId: string }) {
               { key: "n", label: t("Records"), align: "end", render: (r) => r.records_updated },
               { key: "by", label: t("Requested by"), render: (r) => r.requested_by_name ?? "" },
               { key: "act", label: t("Decision"), render: (r) => (
-                <span className="mx-row">
+                <span className="mx-actions">
                   <Button onClick={() => setWbAsk({ id: r.id, kind: "approve" })}>{t("Approve")}</Button>
                   <Button onClick={() => setWbAsk({ id: r.id, kind: "reject" })}>{t("Reject")}</Button>
                 </span>
@@ -184,7 +184,7 @@ function Batches() {
               { key: "a", label: t("High confidence"), align: "end", sort: (b) => b.auto_approvable, render: (b) => b.auto_approvable },
               { key: "by", label: t("Created by"), render: (b) => b.created_by_label ?? "" },
               { key: "act", label: t("Actions"), render: (b) => (
-                <span className="mx-row">
+                <span className="mx-actions">
                   <Button onClick={() => setPick(b.id)}>{t("Load files")}</Button>
                   {b.status === "draft" && b.auto_approvable > 0 ? <Button onClick={() => setAsk(b.id)}>{t("Accept high confidence")}</Button> : null}
                 </span>
@@ -219,7 +219,7 @@ function Downloads({ runId }: { runId: string }) {
   if (!runId) return null;
   return (
     <Card title={t("Downloads")} sub={t("Reports for the selected run.")}>
-      <div className="mx-row">
+      <div className="mx-actions">
         <ExportMenu label={t("Config realignment")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF") }]} onExport={(f) => downloadRealignment(runId, f as "xlsx" | "pdf")} />
         <ExportMenu label={t("Post-load reconciliation")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportReconciliation(runId)} />
       </div>
