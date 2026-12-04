@@ -11,9 +11,10 @@ import type { LoadObject } from "@/lib/api/v2/load-plan";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
 import { describeTable } from "@/lib/v2/sap-fields";
-import { Button, Card, Chip, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, ScoreRuler, Skeleton, Stepper, useAletheiaScope, ExportMenu } from "@/ui/kit";
+import { Button, Card, Chip, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, Lanes, ScoreRuler, Skeleton, Stepper, useAletheiaScope, ExportMenu } from "@/ui/kit";
 import { compactCount, score, signed } from "../object/format";
-import { Verdict, humanize, useHref, when } from "./common";
+import { humanize, useHref, when } from "./common";
+import { loadLanes } from "./lanes";
 import { useLoadPlan, usePairLatest, usePairs, useRecords } from "./hooks";
 import "./loadboard.css";
 
@@ -172,17 +173,7 @@ export function LoadBoard() {
         {plan.isLoading ? <Skeleton lines={3} label={t("Loading the load order")} /> : plan.isError ? <ErrorState heading={t("The load order could not be loaded")} retryLabel={t("Try again")} onRetry={() => void plan.refetch()} /> : objects.length === 0 ? <EmptyState heading={t("No load order yet")} body={t("Analyse an object first.")} action={<Button href={href("/o")}>{t("Open objects")}</Button>} /> : (
           <>
             <Stepper label={t("Load order")} current={firstOpen < 0 ? objects.length : firstOpen} steps={objects.map((o) => ({ id: o.module, label: o.label || humanize(o.module) }))} />
-            <DataTable id="loadboard-5" viewMenu
-              label={t("Load plan")}
-              rows={objects}
-              rowKey={(o) => o.module}
-              columns={[
-                { key: "n", label: t("Step"), align: "end", render: (o) => o.step },
-                { key: "o", label: t("Object"), render: (o) => <FieldChip code={o.anchor} description={o.label || humanize(o.module)} /> },
-                { key: "s", label: t("Status"), render: (o) => <Verdict v={o.status} /> },
-                { key: "b", label: t("Blocking findings"), align: "end", render: (o) => o.blocking },
-              ]}
-            />
+            <Lanes label={t("Load plan")} lanes={loadLanes(objects, href)} emptyLane={t("Nothing here")} />
             {blocked && (
               <div className="lb-block">
                 <h3 className="mx-card-t">{t("{object} waits for {n} configuration tables", { object: blocked.label || humanize(blocked.module), n: blocked.prerequisites.length })}</h3>

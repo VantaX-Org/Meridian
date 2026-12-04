@@ -52,3 +52,17 @@ test("Aletheia chat opens from the insights screen", async ({ page }) => {
   await page.getByRole("button", { name: "Ask Aletheia" }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+
+test("Monitor objects reads as freshness lanes and opens an object", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("/monitor?fixture=1&view=objects", NAV);
+  const lanes = page.getByRole("list", { name: "Freshness" });
+  await expect(lanes).toBeVisible(NAV);
+  await expect(lanes.getByRole("listitem", { name: "Stale" }).getByText("accounts_receivable", { exact: true })).toBeVisible();
+  const off = lanes.getByRole("listitem", { name: "Not scheduled" });
+  await expect(off.getByRole("article")).toHaveCount(2);
+  await expect(off.getByText("Paused", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Freshness: Failed \d+, Stale 1, Due 1, Fresh \d+, Not scheduled 2$/ })).toBeVisible();
+  await lanes.getByRole("listitem", { name: "Due" }).getByRole("link", { name: "Open the object" }).click();
+  await expect(page).toHaveURL(/\/o\/[^/]+\/accounts-payable/, NAV);
+});
