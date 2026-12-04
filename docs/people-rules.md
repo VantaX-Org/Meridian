@@ -75,3 +75,27 @@ Counts are the new rules only. The matrix lists, for each view, the tables its r
 - `ONBOARDINGCANDIDATEINFO.TASK_COMPLETION` is string typed; the numeric rule was dropped.
 - `FOCOMPANY.STATUS` and `FODEPARTMENT.STATUS` value sets are not known, so no rule was written.
 - Code-fit rules for location, position, department and job codes were removed: Employee Central codes are alphanumeric by design and are mapped on replication, so a pattern rule flags every record.
+
+## SuccessFactors depth batch 5
+
+Batch 5 adds 2 rules that bind the pay scale area and the pay scale type to the country of the employee's legal entity, for the four SuccessFactors countries in scope (ZAF, BWA, MOZ, NAM). ZMB is out of scope and is never flagged. Both rules read the country held on the pay scale foundation object, so `sap/dictionaries/joins.yaml` gains two edges: EMPEMPLOYMENT.PAY_SCALE_AREA to FOPAYSCALEAREA.CODE and EMPEMPLOYMENT.PAY_SCALE_TYPE to FOPAYSCALETYPE.CODE. EmpJob.payScaleArea and EmpJob.payScaleType hold those codes, and every key field on both sides is in `sap/dictionaries/canonical/successfactors.yaml`. `tests/test_sf_depth_rules_batch5.py` holds a pass and a fail fixture per rule plus the out-of-scope cases.
+
+| Rule | Module | Field | Check |
+|---|---|---|---|
+| EC1312 | employee_central | EMPEMPLOYMENT.PAY_SCALE_AREA | The pay scale area's country (FOPAYSCALEAREA.COUNTRY) is not the legal entity country of a ZAF, BWA, MOZ or NAM employee. |
+| EC1313 | employee_central | EMPEMPLOYMENT.PAY_SCALE_TYPE | The pay scale type's country (FOPAYSCALETYPE.COUNTRY) is not the legal entity country of a ZAF, BWA, MOZ or NAM employee. |
+
+Both rules run only when the employee has the pay scale code and the foundation object carries a country. A code that points at no foundation object row, or a foundation object table that was not extracted, gives no flag, so a missing extract never flags every employee. Global assignees (ASSIGNMENT_CLASS GA) are skipped, as in batch 4. A blank pay scale type or area beside a pay scale group stays with EC186.
+
+### Not written, and why
+
+- Pay scale area and type from two different countries: if they differ, at least one differs from the legal entity country and EC1312 or EC1313 already flags it. A third rule would flag the same employee twice.
+- Pay scale country on the job history (EMPJOBHIST) and on COMPINFO: these repeat the current employment's pay scale, so a history rule would flag the same employee again. Existing pay scale rules on those tables (for example EC630 and EC908) already cover them.
+- Orphan pay scale codes (code not in FOPAYSCALEAREA or FOPAYSCALETYPE): a referential rule through the new join would flag every employee when the foundation object is not extracted.
+- Time zone against country: EMPEMPLOYMENT.TIMEZONE has no country attribute, and the value format in the tenant (IANA ID or offset label) is not confirmed, so a value list would be invented.
+- Payroll currencies: PAYRESULT.CURRENCY and PAYMENTINFO.CURRENCY are already compared with FOCOMPANY.CURRENCY (PAY023, PAY050, PAY144). Payment currency follows the bank account, which can be held abroad, so a country-currency fallback would flag legitimate accounts.
+- Pay group, job classification and global information against country: FOPAYGROUP has no country field, and FO_JOB_CLASS_LOCAL and PER_GLOBAL_INFO have no join from EMPEMPLOYMENT. FOPAYCOMPONENT.CURRENCY has no join from the employee pay components either.
+
+### Absent fields
+
+These fields were looked for and are not in the dictionary, so no rule uses them: FOPAYGROUP.COUNTRY, FOLOCATION.COUNTRY, an FOPAYSCALEGROUP table, EMPEMPLOYMENT.PAY_SCALE_COUNTRY.

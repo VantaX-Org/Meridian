@@ -289,6 +289,10 @@ edges:
   - {parent: EMPEMPLOYMENT, child: FODIVISION, join: {EXTERNAL_CODE: DIVISION}, cardinality: one, prefer: {IS_CURRENT: "true"}}
   - {parent: EMPEMPLOYMENT, child: FOBUSINESSUNIT, join: {EXTERNAL_CODE: BUSINESS_UNIT}, cardinality: one, prefer: {IS_CURRENT: "true"}}
   - {parent: EMPEMPLOYMENT, child: FOCOSTCENTER, join: {EXTERNAL_CODE: COST_CENTER}, cardinality: one, prefer: {IS_CURRENT: "true"}}
+  # EmpJob.payScaleArea / payScaleType hold the PayScaleArea / PayScaleType code; both FOs carry the country
+  # of the collective agreement (SF depth batch 5, pay scale country rules).
+  - {parent: EMPEMPLOYMENT, child: FOPAYSCALEAREA, join: {CODE: PAY_SCALE_AREA}, cardinality: one, prefer: {IS_CURRENT: "true"}}
+  - {parent: EMPEMPLOYMENT, child: FOPAYSCALETYPE, join: {CODE: PAY_SCALE_TYPE}, cardinality: one, prefer: {IS_CURRENT: "true"}}
   # USERACCOUNT and EMPJOBHIST's own foundation-object attributes (EC239+ depth pack):
   # EMPEMPLOYMENT stays the anchor/first parent for POSITION and FOJOBCODE (unchanged
   # resolution for all pre-existing rules), these are additional cardinality-one edges
