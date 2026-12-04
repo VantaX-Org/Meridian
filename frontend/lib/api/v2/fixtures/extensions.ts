@@ -21,16 +21,16 @@ const MATERIAL_MATRIX: ExtensionMatrix = {
   org_units: [plant("1000", "Isando"), plant("2000", "Middelburg"), plant("3000", "Rustenburg")],
   fields: [
     {
-      check_id: "MM1489", field: "MARC.XCHPF", field_text: "Batch management requirement indicator", majority: "X", majority_text: null,
+      check_id: "MM1498", field: "MARC.XCHPF", field_text: "Batch management requirement indicator", majority: "X", majority_text: null,
       cells: { "1000": cell("X", null, false, "X"), "2000": cell("X", null, false, "X"), "3000": cell("", null, true, "X") },
     },
     {
-      check_id: "MM1490", field: "MARC.SERNP", field_text: "Serial number profile", majority: "", majority_text: null,
+      check_id: "MM1499", field: "MARC.SERNP", field_text: "Serial number profile", majority: "", majority_text: null,
       cells: { "1000": cell("", null, false, ""), "2000": cell("", null, false, ""), "3000": cell("ZSER", null, true, "") },
     },
     {
       // must_match within one country: the two South African plants disagree and neither holds a majority
-      check_id: "MM1491", field: "MARC.STAWN", field_text: "Commodity code / import code number for foreign trade", majority: null, majority_text: null,
+      check_id: "MM1500", field: "MARC.STAWN", field_text: "Commodity code / import code number for foreign trade", majority: null, majority_text: null,
       cells: { "1000": cell("84212300", null, true, null), "2000": cell("84212900", null, true, null) },
     },
   ],
@@ -39,11 +39,11 @@ const MATERIAL_MATRIX: ExtensionMatrix = {
 const MATERIAL: Omit<Extensions, "version_id" | "record"> = {
   module: "material_master",
   summary: [
-    { check_id: "MM1489", field: "MARC.XCHPF", field_text: "Batch management requirement indicator", table: "MARC", mode: "majority", severity: "medium", evaluated: true, records_compared: 412, records_with_delta: 9, extensions_flagged: 11 },
-    { check_id: "MM1491", field: "MARC.STAWN", field_text: "Commodity code / import code number for foreign trade", table: "MARC", mode: "must_match", severity: "medium", evaluated: true, records_compared: 377, records_with_delta: 3, extensions_flagged: 7 },
-    { check_id: "MM1490", field: "MARC.SERNP", field_text: "Serial number profile", table: "MARC", mode: "majority", severity: "medium", evaluated: true, records_compared: 412, records_with_delta: 4, extensions_flagged: 4 },
-    { check_id: "MM1494", field: "MBEW.BKLAS", field_text: "Valuation class", table: "MBEW", mode: "majority", severity: "medium", evaluated: true, records_compared: 388, records_with_delta: 0, extensions_flagged: 0 },
-    { check_id: "MM1497", field: "MVKE.KTGRM", evaluated: false },
+    { check_id: "MM1498", field: "MARC.XCHPF", field_text: "Batch management requirement indicator", table: "MARC", mode: "majority", severity: "medium", evaluated: true, records_compared: 412, records_with_delta: 9, extensions_flagged: 11 },
+    { check_id: "MM1500", field: "MARC.STAWN", field_text: "Commodity code / import code number for foreign trade", table: "MARC", mode: "must_match", severity: "medium", evaluated: true, records_compared: 377, records_with_delta: 3, extensions_flagged: 7 },
+    { check_id: "MM1499", field: "MARC.SERNP", field_text: "Serial number profile", table: "MARC", mode: "majority", severity: "medium", evaluated: true, records_compared: 412, records_with_delta: 4, extensions_flagged: 4 },
+    { check_id: "MM1503", field: "MBEW.BKLAS", field_text: "Valuation class", table: "MBEW", mode: "majority", severity: "medium", evaluated: true, records_compared: 388, records_with_delta: 0, extensions_flagged: 0 },
+    { check_id: "MM1506", field: "MVKE.KTGRM", evaluated: false },
   ],
   records_with_delta: 2,
   records: [
@@ -68,7 +68,7 @@ const CUSTOMER_MATRIX: ExtensionMatrix = {
   org_units: [area("1000", "Equipment South Africa", "10"), area("1000", "Equipment South Africa", "20"), area("2000", "Equipment Namibia", "10")],
   fields: [
     {
-      check_id: "SDCM1257", field: "KNVV.ZTERM", field_text: "Terms of payment key", majority: "Z030", majority_text: null,
+      check_id: "SDCM1261", field: "KNVV.ZTERM", field_text: "Terms of payment key", majority: "Z030", majority_text: null,
       cells: {
         "1000/10/00": cell("Z030", null, false, "Z030"),
         "1000/20/00": cell("Z030", null, false, "Z030"),
@@ -81,7 +81,7 @@ const CUSTOMER_MATRIX: ExtensionMatrix = {
 const CUSTOMER: Omit<Extensions, "version_id" | "record"> = {
   module: "sd_customer_master",
   summary: [
-    { check_id: "SDCM1257", field: "KNVV.ZTERM", field_text: "Terms of payment key", table: "KNVV", mode: "majority", severity: "medium", evaluated: true, records_compared: 120, records_with_delta: 1, extensions_flagged: 1 },
+    { check_id: "SDCM1261", field: "KNVV.ZTERM", field_text: "Terms of payment key", table: "KNVV", mode: "majority", severity: "medium", evaluated: true, records_compared: 120, records_with_delta: 1, extensions_flagged: 1 },
   ],
   records_with_delta: 1,
   records: [{ record: "0000100234", record_text: "Mining Contractors Ltd", fields_with_delta: 1, fields: ["KNVV.ZTERM"], extensions_flagged: 1 }],

@@ -19684,7 +19684,7 @@ rules:
       __other__: Delete the wrong link with the CVI consistency report and re-synchronise the customer.
     record_fix_template: 'Customer {CVI_CUST_LINK.CUSTOMER} (BP GUID {CVI_CUST_LINK.PARTNER_GUID}): customer is linked to several business
       partners.'
-  - id: SDCM1248
+  - id: SDCM1252
     field: KNVV.KUNNR
     check_class: exists_check
     fields:
@@ -19713,7 +19713,7 @@ rules:
         is not sold to there.
     record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: no company code data
       in company code {TVKO.BUKRS}.'
-  - id: SDCM1249
+  - id: SDCM1253
     field: KNB1.AKONT
     grain: KNB1
     check_class: extension_delta
@@ -19737,7 +19737,7 @@ rules:
         why the company code uses another account.
     record_fix_template: 'Customer {KNB1.KUNNR} company code {KNB1.BUKRS}: KNB1.AKONT is {actual_value}. Majority value {majority_value}
       at {majority_org_units}. Spread: {value_spread}.'
-  - id: SDCM1250
+  - id: SDCM1254
     field: KNB1.ZTERM
     grain: KNB1
     check_class: extension_delta
@@ -19758,7 +19758,7 @@ rules:
       __other__: Align the payment terms in FD02 / BP company code data for the outlier company code.
     record_fix_template: 'Customer {KNB1.KUNNR} company code {KNB1.BUKRS}: KNB1.ZTERM is {actual_value}. Majority value {majority_value}
       at {majority_org_units}. Spread: {value_spread}.'
-  - id: SDCM1251
+  - id: SDCM1255
     field: KNB1.ZUAWA
     grain: KNB1
     check_class: extension_delta
@@ -19779,7 +19779,7 @@ rules:
       __other__: Align the sort key in FD02 / BP company code data.
     record_fix_template: 'Customer {KNB1.KUNNR} company code {KNB1.BUKRS}: KNB1.ZUAWA is {actual_value}. Majority value {majority_value}
       at {majority_org_units}. Spread: {value_spread}.'
-  - id: SDCM1252
+  - id: SDCM1256
     field: KNB1.FDGRV
     grain: KNB1
     check_class: extension_delta
@@ -19800,7 +19800,7 @@ rules:
       __other__: Align the planning group in FD02 / BP company code data.
     record_fix_template: 'Customer {KNB1.KUNNR} company code {KNB1.BUKRS}: KNB1.FDGRV is {actual_value}. Majority value {majority_value}
       at {majority_org_units}. Spread: {value_spread}.'
-  - id: SDCM1253
+  - id: SDCM1257
     field: KNB5.MAHNA
     grain: KNB5
     check_class: extension_delta
@@ -19821,7 +19821,7 @@ rules:
       __other__: Align the dunning procedure in FD02 / BP correspondence data for the outlier company code or dunning area.
     record_fix_template: 'Customer {KNB5.KUNNR} company code / dunning area {KNB5.BUKRS} / {KNB5.MABER}: KNB5.MAHNA is {actual_value}.
       Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
-  - id: SDCM1254
+  - id: SDCM1258
     field: KNVV.KALKS
     grain: KNVV
     check_class: extension_delta
@@ -19844,7 +19844,7 @@ rules:
       __other__: Align the customer pricing procedure in VD02 / BP sales area data.
     record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: KNVV.KALKS is {actual_value}.
       Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
-  - id: SDCM1255
+  - id: SDCM1259
     field: KNVV.KTGRD
     grain: KNVV
     check_class: extension_delta
@@ -19867,7 +19867,7 @@ rules:
       __other__: Align the account assignment group in VD02 / BP sales area billing data.
     record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: KNVV.KTGRD is {actual_value}.
       Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
-  - id: SDCM1256
+  - id: SDCM1260
     field: KNVV.WAERS
     grain: KNVV
     check_class: extension_delta
@@ -19894,7 +19894,7 @@ rules:
       __other__: Align the currency in VD02 / BP sales area data for the outlier sales area.
     record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: KNVV.WAERS is {actual_value}.
       Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
-  - id: SDCM1257
+  - id: SDCM1261
     field: KNVV.ZTERM
     grain: KNVV
     check_class: extension_delta
@@ -19917,7 +19917,7 @@ rules:
       __other__: Align the payment terms in VD02 / BP sales area billing data.
     record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: KNVV.ZTERM is {actual_value}.
       Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
-  - id: SDCM1258
+  - id: SDCM1262
     field: KNVV.INCO1
     grain: KNVV
     check_class: extension_delta
@@ -19940,7 +19940,7 @@ rules:
       __other__: Align the incoterms in VD02 / BP sales area billing data, or document the sales-area agreement.
     record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: KNVV.INCO1 is {actual_value}.
       Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
-  - id: SDCM1259
+  - id: SDCM1263
     field: KNVV.VSBED
     grain: KNVV
     check_class: extension_delta

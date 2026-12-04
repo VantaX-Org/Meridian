@@ -23938,7 +23938,7 @@ rules:
       realign the open stock value with the controller.'
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: {MBEW.LBKUM} units valued {MBEW.SALK3} with no profit
     center.'
-- id: MM1489
+- id: MM1498
   field: MARC.XCHPF
   grain: MARC
   check_class: extension_delta
@@ -23963,7 +23963,7 @@ rules:
       clear it first or use the batch-level conversion report.
   record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: MARC.XCHPF is {actual_value}. Majority value {majority_value}
     at {majority_org_units}. Spread: {value_spread}.'
-- id: MM1490
+- id: MM1499
   field: MARC.SERNP
   grain: MARC
   check_class: extension_delta
@@ -23987,7 +23987,7 @@ rules:
       or document why the plant differs.'
   record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: MARC.SERNP is {actual_value}. Majority value {majority_value}
     at {majority_org_units}. Spread: {value_spread}.'
-- id: MM1491
+- id: MM1500
   field: MARC.STAWN
   grain: MARC
   check_class: extension_delta
@@ -24011,7 +24011,7 @@ rules:
     __other__: 'Set the commodity code used by the other plants of the same country in MM02 > Foreign trade: import.'
   record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: MARC.STAWN is {actual_value}. Majority value {majority_value}
     at {majority_org_units}. Spread: {value_spread}.'
-- id: MM1492
+- id: MM1501
   field: MARC.HERKL
   grain: MARC
   check_class: extension_delta
@@ -24032,7 +24032,7 @@ rules:
     __other__: 'Correct the country of origin in MM02 > Foreign trade: import for the outlier plant.'
   record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: MARC.HERKL is {actual_value}. Majority value {majority_value}
     at {majority_org_units}. Spread: {value_spread}.'
-- id: MM1493
+- id: MM1502
   field: MARC.MTVFP
   grain: MARC
   check_class: extension_delta
@@ -24055,7 +24055,7 @@ rules:
       the plant-specific check.'
   record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: MARC.MTVFP is {actual_value}. Majority value {majority_value}
     at {majority_org_units}. Spread: {value_spread}.'
-- id: MM1494
+- id: MM1503
   field: MBEW.BKLAS
   grain: MBEW
   check_class: extension_delta
@@ -24081,7 +24081,7 @@ rules:
       it with the controller (MR21 / transfer) first.
   record_fix_template: 'Material {MBEW.MATNR} valuation area {MBEW.BWKEY}: MBEW.BKLAS is {actual_value}. Majority value {majority_value}
     at {majority_org_units}. Spread: {value_spread}.'
-- id: MM1495
+- id: MM1504
   field: MBEW.VPRSV
   grain: MBEW
   check_class: extension_delta
@@ -24106,7 +24106,7 @@ rules:
       or document why the area differs.
   record_fix_template: 'Material {MBEW.MATNR} valuation area {MBEW.BWKEY}: MBEW.VPRSV is {actual_value}. Majority value {majority_value}
     at {majority_org_units}. Spread: {value_spread}.'
-- id: MM1496
+- id: MM1505
   field: MVKE.MTPOS
   grain: MVKE
   check_class: extension_delta
@@ -24130,7 +24130,7 @@ rules:
     __other__: 'Align the item category group in MM02 > Sales: sales org. 2 for the outlier sales area.'
   record_fix_template: 'Material {MVKE.MATNR} sales area {MVKE.VKORG} / {MVKE.VTWEG}: MVKE.MTPOS is {actual_value}. Majority
     value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
-- id: MM1497
+- id: MM1506
   field: MVKE.KTGRM
   grain: MVKE
   check_class: extension_delta
@@ -24152,7 +24152,7 @@ rules:
     __other__: 'Align the account assignment group in MM02 > Sales: sales org. 2 for the outlier sales area.'
   record_fix_template: 'Material {MVKE.MATNR} sales area {MVKE.VKORG} / {MVKE.VTWEG}: MVKE.KTGRM is {actual_value}. Majority
     value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
-- id: MM1498
+- id: MM1507
   field: MVKE.PRODH
   grain: MVKE
   check_class: extension_delta
