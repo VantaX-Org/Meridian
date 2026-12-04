@@ -60,6 +60,11 @@ def _bundle(host: Path) -> Path:
 
 
 def test_encrypts_env_with_a_passphrase_file(tmp_path: Path, _gnupghome: Path) -> None:
+    launch = subprocess.run(["gpg", "--batch", "--pinentry-mode", "loopback", "--passphrase", "probe",
+                             "--symmetric", "-o", "-"], input=b"probe", capture_output=True, check=False,
+                            env={**os.environ, "GNUPGHOME": str(_gnupghome)})
+    if launch.returncode != 0:  # a sandbox that forbids unix sockets: gpg cannot encrypt at all
+        pytest.skip("environment: gpg-agent cannot start (unix sockets blocked); runs in CI")
     host, env = _host(tmp_path, _gnupghome)
     pw = tmp_path / "pass"
     pw.write_text("correct horse battery staple\n")
