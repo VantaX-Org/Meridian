@@ -692,7 +692,7 @@ async def list_match_clusters(domain: str = Query(..., min_length=1, max_length=
         "SELECT sap_object_key, COALESCE(merged_into, id) FROM master_records "
         "WHERE tenant_id = :tid AND domain = :d AND sap_object_key = ANY(:keys)"),
         {"tid": tid, "d": domain, "keys": keys})).all()} if keys else {}
-    clusters, _ = cross_system_clusters(pairs, heads)
+    clusters = cross_system_clusters(pairs, heads)[0]
     return ClusterResponse(domain=domain, pairs=len(pairs), clusters=[CrossCluster(**c) for c in clusters[:limit]],
                            clusters_total=len(clusters))
 
