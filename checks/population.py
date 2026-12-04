@@ -20,8 +20,8 @@ def policy() -> dict[str, list[dict]]:
 
 def fields_for(table: str) -> set[str]:
     """Flag fields on ``table`` itself that the extraction must read."""
-    return {x["field"].split(".", 1)[1] for xs in policy().values() for x in xs
-            if x["field"].split(".", 1)[0] == table}
+    return {f.split(".", 1)[1] for xs in policy().values() for x in xs for f in (x.get("fields") or [x["field"]])
+            if f.split(".", 1)[0] == table}
 
 
 def exclusions(rule: dict, tables: list[str], columns: list[str]) -> list[dict]:
@@ -29,14 +29,24 @@ def exclusions(rule: dict, tables: list[str], columns: list[str]) -> list[dict]:
     if rule.get("population") == "all":
         return []
     own = set(columns)
+    tt = rule.get("target_table")
+    # a target_when that looks for the flag set (SDCM246: LOEVM X) judges it; one that wants it blank (SDCM818:
+    # an active payer) only filters valid targets, so the record's own deletion flag still takes it out
+    own |= {f"{tt}.{f}" if tt and "." not in f else f for f, v in (rule.get("target_when") or {}).items()
+            if not (isinstance(v, dict) and v.get("blank"))}
     out = []
     for t in tables:
         for x in policy().get(t, []):
-            if x["field"] in own:
+            if any(f in own for f in (x.get("fields") or [x["field"]])):
                 continue  # never filter a rule by the flag it validates
+            if x.get("only_rules") and rule.get("id") not in x["only_rules"]:
+                continue  # an exclusion scoped to named rules (COMP251 skips global assignees)
             only = x.get("only_fields")
             if only and not any(c in only or (c.split(".", 1)[0] == t and c.split(".", 1)[1] in only) for c in own):
                 continue  # names are fields of this table; TABLE.FIELD entries reach attribute tables (ADR6)
+            keep = x.get("except_fields")
+            if keep and any(c in keep or c.split(".", 1)[-1] in keep for c in own):
+                continue  # the rule judges how the record was closed, so the closed record stays in
             out.append(x)
     return out
 
@@ -57,6 +67,25 @@ def lookup_tables() -> set[str]:
 def _status_values(x: dict, frames) -> set[str]:
     """Objects carrying a status in a status table (JEST: OBJNR with STAT I0076, INACT blank)."""
     spec = x["in_table"]
+    memo = getattr(frames, "_lookups", None)  # one decode per spec per run, not per rule
+    key = repr(spec)
+    if memo is not None and key in memo:
+        return memo[key]
+    out = _status_values_uncached(spec, frames)
+    if memo is not None:
+        memo[key] = out
+    return out
+
+
+def warm_lookups(frames) -> None:
+    """Decode every in_table lookup once (frames.prefetch calls it) so rules read none."""
+    for xs in policy().values():
+        for x in xs:
+            if x.get("in_table"):
+                _status_values(x, frames)
+
+
+def _status_values_uncached(spec: dict, frames) -> set[str]:
     t = _lookup(spec["table"], frames)
     if t is None:
         return set()
@@ -76,6 +105,13 @@ def _stripped(frame: pd.DataFrame, col: str, norm: dict[str, pd.Series] | None) 
     if col not in norm:
         norm[col] = frame[col].astype("string").str.strip().fillna("")
     return norm[col]
+
+
+def _run_date(frames) -> pd.Timestamp:
+    """The run's snapshot date (TableFrames.as_of, set by the worker), else today."""
+    from checks.base import as_of_time
+
+    return as_of_time(getattr(frames, "as_of", None)).normalize()
 
 
 def exclude(frame: pd.DataFrame, rules: list[dict], frames=None, norm: dict[str, pd.Series] | None = None
@@ -113,8 +149,19 @@ def exclude(frame: pd.DataFrame, rules: list[dict], frames=None, norm: dict[str,
                 counts[f"unverified_{x['id']}"] = int((~out).sum())  # status not extracted: cannot tell, say so
                 continue
             hit = v.isin(_status_values(x, frames))
+        elif x.get("after_run_date"):
+            # a record that only takes effect after the run date (a planned pay change, a future
+            # price) is not judged yet; it is judged on the run after it becomes current
+            d = pd.to_datetime(v.str.replace("-", "", regex=False).str[:8], format="%Y%m%d", errors="coerce")
+            hit = (d > _run_date(frames)).fillna(False).astype(bool)
+        elif x.get("values"):
+            hit = v.isin([str(a) for a in x["values"]])
         else:
-            hit = v.isin([str(a) for a in x["values"]]) if x.get("values") else v.ne("") & v.ne("00000000")
+            # every flag set: a composite entry (vendor blocked for posting AND purchasing) only
+            # excludes the record when all of its flags are set, never when one of them is
+            hit = pd.Series(True, index=frame.index)
+            for p in parts:
+                hit &= p.ne("") & p.ne("00000000")
         hit &= ~out
         if hit.any():
             counts[x["id"]] = counts.get(x["id"], 0) + int(hit.sum())

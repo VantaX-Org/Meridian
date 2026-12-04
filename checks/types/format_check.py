@@ -556,6 +556,73 @@ VALIDATORS = {
 }
 
 
+# Which identifier each country validator checks. tax_id: a taxpayer or company register number; national_id: a
+# personal identity or social security number. A few serve as both (cl_rut, ie_ppsn, hr_oib) and count for both.
+VALIDATOR_KINDS: dict[str, tuple[str, ...]] = {
+    "ca_sin": ("national_id",), "nl_bsn": ("national_id",), "br_cpf": ("national_id", "tax_id"),
+    "es_dni": ("national_id",), "cn_rid": ("national_id",), "it_cf": ("national_id", "tax_id"),
+    "fr_nir": ("national_id",), "au_tfn": ("tax_id",), "mx_curp": ("national_id",), "sg_nric": ("national_id",),
+    "in_national": ("national_id",), "se_pnr": ("national_id",), "no_fnr": ("national_id",),
+    "fi_hetu": ("national_id",), "pl_pesel": ("national_id",), "be_nn": ("national_id",), "tr_tckn": ("national_id",),
+    "cl_rut": ("national_id", "tax_id"), "ch_ahv": ("national_id",), "ie_ppsn": ("national_id", "tax_id"),
+    "ro_cnp": ("national_id",), "jp_mynumber": ("national_id",), "nz_ird": ("tax_id",), "at_svnr": ("national_id",),
+    "cz_rc": ("national_id",), "th_pid": ("national_id",), "hr_oib": ("national_id", "tax_id"),
+    "bg_egn": ("national_id",), "fr_siren": ("tax_id",), "fr_siret": ("tax_id",), "de_ustid": ("tax_id",),
+    "pl_nip": ("tax_id",), "cn_uscc": ("tax_id",),
+}
+
+# Countries whose bank accounts are IBANs, so valid_iban checks them. Deliberately only the countries certain to be
+# in the SWIFT IBAN registry (EU and EEA, the UK, Switzerland and a few others); a country missing here is reported
+# as uncovered rather than guessed.
+IBAN_COUNTRIES = frozenset(
+    "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH TR SA AE".split())
+
+# Formats with no authoritative public specification held here, so no validator is written for them. The coverage
+# report names them so the gap is visible instead of silent.
+NO_SPEC: dict[tuple[str, str], str] = {
+    ("ZA", "national_id"): "South African ID number: the check digit is widely described but no Home Affairs "
+                           "specification is held, so it is not validated",
+    ("ZA", "tax_id"): "SARS income tax and VAT numbers: no published SARS format specification is held",
+    ("ZA", "bank"): "no IBAN in South Africa; account check digits are per bank (bank CDV tables are not public)",
+    ("BW", "national_id"): "Omang number: no published format specification from the Botswana registry is held",
+    ("BW", "tax_id"): "BURS TIN: no published format specification is held",
+    ("BW", "bank"): "no IBAN in Botswana; account numbers are per-bank formats",
+    ("NA", "national_id"): "Namibian ID number: no published format specification is held",
+    ("NA", "tax_id"): "NamRA TIN: no published format specification is held",
+    ("NA", "bank"): "no IBAN in Namibia; account numbers are per-bank formats",
+    ("MZ", "national_id"): "Mozambican BI number: no published format specification is held",
+    ("MZ", "tax_id"): "NUIT: no published check-digit specification is held",
+    ("MZ", "bank"): "Mozambique's IBAN registry status and the NIB check digits are not verified here",
+}
+
+ID_TYPES = ("tax_id", "national_id", "bank")
+
+
+def validator_coverage(countries) -> list[dict]:
+    """Cross the validator registry with the countries in the data: one row per country and identifier type (tax_id,
+    national_id, bank) saying whether a check-digit validator covers it, which ones, or why not. Countries may be
+    ISO alpha-2 or alpha-3 (SAP LAND1 or SuccessFactors codes); blanks are skipped, order follows the input."""
+    from api.services.contact_verify import country2
+
+    by_country: dict[tuple[str, str], list[str]] = {}
+    for name, kinds in VALIDATOR_KINDS.items():
+        for kind in kinds:
+            by_country.setdefault((name.split("_", 1)[0].upper(), kind), []).append(name)
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for raw in countries:
+        iso2 = country2(raw)
+        if not iso2 or iso2 in seen:
+            continue
+        seen.add(iso2)
+        for kind in ID_TYPES:
+            names = ["iban"] if kind == "bank" and iso2 in IBAN_COUNTRIES else by_country.get((iso2, kind), [])
+            reason = None if names else NO_SPEC.get((iso2, kind), "no validator in the registry")
+            rows.append({"country": str(raw).strip().upper(), "iso2": iso2, "id_type": kind, "covered": bool(names),
+                         "validators": names, "reason": reason})
+    return rows
+
+
 class FormatCheck(BaseCheck):
     """Non-blank values must satisfy a published check-digit standard."""
 

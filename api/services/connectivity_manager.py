@@ -113,9 +113,13 @@ def _mark_current(df: pd.DataFrame, table: str, key_cols: list[str], hist_keys: 
     w = pd.DataFrame({"s": in_force, "q": pd.to_numeric(df[seq], errors="coerce") if seq in df.columns else 0,
                       "k": list(zip(*[df[c].astype("string").fillna("") for c in biz])) if biz else 0},
                      index=df.index)
-    w = w.dropna(subset=["s"]).sort_values(["s", "q"], ascending=False, kind="stable")
+    w = w.dropna(subset=["s"]).assign(q=lambda x: x["q"].fillna(-1)).sort_values(["s", "q"], ascending=False, kind="stable")
+    # every row tied with the latest one is current: a joined table (COMPINFO = compensation x pay
+    # components) has one row per pay component on the record in force, and all of them are current
+    top = w[~w["k"].duplicated()].set_index("k")[["s", "q"]]
+    t = w.join(top, on="k", rsuffix="_t")
     current = pd.Series(False, index=df.index)
-    current[w.index[~w["k"].duplicated().to_numpy()]] = True
+    current[t.index[((t["s"] == t["s_t"]) & (t["q"] == t["q_t"])).to_numpy()]] = True
     current |= s.isna()
     return df.assign(**{col: current.map({True: "true", False: "false"})})
 
@@ -1043,6 +1047,10 @@ class ConnectivityManager:
                     wanted |= set(tables_of(rule_columns(r) + extract_target_columns(r)))
             except FileNotFoundError:
                 continue
+        # each flagged record's country, currency and active state (checks/record_context.py)
+        from checks.record_context import SF_CONTEXT_TABLES
+        if wanted:
+            wanted |= {t for t in SF_CONTEXT_TABLES if dictionary.table(t) is not None}
         # A table carrying fields learned from a target workbook is read even when no rule needs it.
         self._sf_edmx = None  # whole-service $metadata, read once per extraction when a family needs it
         wanted |= {t.name for t in dictionary.tables.values()

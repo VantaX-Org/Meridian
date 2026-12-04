@@ -6,7 +6,12 @@ gradients, blur, ad hoc shadows and motion literals elsewhere, and `scripts/lint
 
 ## Direction
 
-"The line": one score ruler with the 70 and 85 gates drawn on it, and the same few verbs on every screen. The shell is a
+Flowboard (picked 2026-12-03) replaces "The line". The Home board shows every object as a card in one of six clean-cycle columns
+(Pull, Export to Excel, Fix, Import, Re-score, Load). The object detail opens on the same six-step stepper, the DQS with the
+70 and 85 gates, failing rules by severity, a table of the fields holding the object back with Export to Excel, an Aletheia
+panel scoped to the object and one primary action (Continue: Fix) into the clean flow. The earlier overview lives at
+`/o/{system}/{module}/analysis`. The mock's Inter and green map to Geist and the existing `--mx-*` accent tokens; no new
+colours or fonts. What follows still holds for the shell: one score ruler with the 70 and 85 gates drawn on it, and the same few verbs on every screen. The shell is a
 top bar with five sections (Home, Objects, Clean, Load, Monitor), a More menu and the palette for every other destination
 (Insights, Runs, Rules, MDM, Systems, People, Requests, Approvals, Reports, Admin), and an Aletheia dock at the foot of
 every screen that rises into the one chat sheet. On a phone the sections become a bottom tab bar. Light is the default;

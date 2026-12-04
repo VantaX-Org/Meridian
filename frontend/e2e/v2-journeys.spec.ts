@@ -47,7 +47,8 @@ for (const j of JOURNEYS) {
       const url = withFixture(fill(s.route), j.role);
       await test.step(`${url} offers ${s.control ?? "(end)"}`, async () => {
         const res = await page.goto(url, { timeout: 90_000 });
-        expect(res?.status(), `${url} answered`).toBeLessThan(400);
+        // A same-document navigation (same URL or hash only) answers with no response.
+        if (res) expect(res.status(), `${url} answered`).toBeLessThan(400);
         await expect(page.getByText("This page could not be found")).toHaveCount(0);
         if (s.needs) return;
         if (s.expect) await expect(page.getByText(pattern(s.expect)).first(), `${url} shows "${s.expect}"`).toBeAttached({ timeout: 30_000 });
