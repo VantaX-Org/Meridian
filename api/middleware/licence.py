@@ -841,6 +841,12 @@ def enforce_licensed_modules(request: Request, requested: list[str]) -> None:
     """
     from fastapi import HTTPException
 
+    objects = getattr(request.state, "object_scope", None)
+    if objects is not None and (foreign := [m for m in requested if m not in objects]):
+        # Licensed perhaps, but not assigned to this steward or analyst (api/services/object_access.py).
+        raise HTTPException(status_code=403, detail={
+            "error": "object_not_assigned", "modules": foreign, "request_access": True,
+            "detail": "This object is not assigned to you. Ask an administrator for access."})
     licensed = getattr(request.state, "licensed_modules", None)
     if licensed is None or "*" in licensed:
         return
