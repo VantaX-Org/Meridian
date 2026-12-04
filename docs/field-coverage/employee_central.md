@@ -58,20 +58,20 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | PERSON_ID | Person ID (external) | y | 7 / 7 | EC046, EC085, EC108, EC198, EC442, EC449 +1 more |  |
 | EMPEMPLOYMENT | START_DATE | Employment start date | y | 21 / 21 | EC005, EC007, EC025, EC044, EC059, EC078 +15 more |  |
 | EMPEMPLOYMENT | END_DATE | Employment end date | y | 13 / 13 | EC025, EC060, EC081, EC082, EC085, EC115 +7 more |  |
-| EMPEMPLOYMENT | CREATED_DATE | Created on | y | 1 / 1 | EC604 |  |
-| EMPEMPLOYMENT | LAST_MODIFIED | Job info last modified | y | 1 / 1 | EC028 |  |
+| EMPEMPLOYMENT | CREATED_DATE | Created on | y | 2 / 2 | EC1285, EC604 |  |
+| EMPEMPLOYMENT | LAST_MODIFIED | Job info last modified | y | 2 / 2 | EC028, EC1285 |  |
 | EMPEMPLOYMENT | COMPANY | Legal entity | y | 7 / 7 | EC007, EC042, EC096, EC102, EC109, EC177 +1 more |  |
 | EMPEMPLOYMENT | DIVISION | Division | y | 5 / 5 | EC027, EC047, EC172, EC361, EC394 |  |
 | EMPEMPLOYMENT | DEPARTMENT | Department | y | 6 / 6 | EC008, EC048, EC097, EC103, EC362, EC393 |  |
 | EMPEMPLOYMENT | LOCATION | Location | y | 5 / 5 | EC013, EC049, EC174, EC363, EC395 |  |
 | EMPEMPLOYMENT | COST_CENTER | Cost centre | y | 8 / 8 | EC015, EC050, EC099, EC104, EC110, EC176 +2 more |  |
-| EMPEMPLOYMENT | JOB_CODE | Job classification | y | 5 / 5 | EC009, EC051, EC098, EC175, EC365 |  |
-| EMPEMPLOYMENT | JOB_TITLE | Job title | y | 1 / 1 | EC016 |  |
+| EMPEMPLOYMENT | JOB_CODE | Job classification | y | 6 / 6 | EC009, EC051, EC098, EC1283, EC175, EC365 |  |
+| EMPEMPLOYMENT | JOB_TITLE | Job title | y | 3 / 3 | EC016, EC1283, EC1284 |  |
 | EMPEMPLOYMENT | MANAGER_ID | Manager user ID | y | 7 / 7 | EC011, EC058, EC075, EC076, EC077, EC116 +1 more |  |
 | EMPEMPLOYMENT | POSITION | Position | y | 5 / 5 | EC012, EC101, EC115, EC313, EC366 |  |
 | EMPEMPLOYMENT | EMPLOYMENT_TYPE | Employment type | y | 2 / 2 | EC010, EC369 |  |
 | EMPEMPLOYMENT | EVENT_REASON | Event reason | y | 4 / 4 | EC024, EC043, EC117, EC169 |  |
-| EMPEMPLOYMENT | STATUS | Employee status | y | 99 / 99 | EC014, EC044, EC060, EC077, EC080, EC081 +93 more |  |
+| EMPEMPLOYMENT | STATUS | Employee status | y | 106 / 106 | EC014, EC044, EC060, EC077, EC080, EC081 +100 more |  |
 | EMPEMPLOYMENT | JOB_START_DATE | Effective start date of the current job record | y | 4 / 4 | EC167, EC190, EC603, EC641 |  |
 | EMPEMPLOYMENT | SEQ_NUMBER | Sequence of job records on the same start date | y | 1 / 1 | EC641 |  |
 | EMPEMPLOYMENT | EVENT | Job event (hire, transfer, termination, ...) | y | 3 / 2 | DXR1c8d6656, EC168, EC169 |  |
@@ -92,10 +92,10 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | PAY_SCALE_LEVEL | Pay scale level | y | 1 / 1 | EC187 |  |
 | EMPEMPLOYMENT | COUNTRY_OF_COMPANY | Country of the legal entity on the job record | y | 18 / 18 | EC1000, EC1002, EC188, EC970, EC972, EC974 +12 more |  |
 | EMPEMPLOYMENT | TIMEZONE | Time zone | y | 3 / 3 | EC189, EC373, EC496 |  |
-| EMPEMPLOYMENT | ORIGINAL_START_DATE | Original start date (first hire) | y | 4 / 4 | EC193, EC594, EC618, EC636 |  |
+| EMPEMPLOYMENT | ORIGINAL_START_DATE | Original start date (first hire) | y | 5 / 5 | EC1294, EC193, EC594, EC618, EC636 |  |
 | EMPEMPLOYMENT | SENIORITY_DATE | Seniority start date | y | 3 / 3 | EC194, EC593, EC596 |  |
 | EMPEMPLOYMENT | SERVICE_DATE | Service date | y | 3 / 3 | EC591, EC592, EC595 |  |
-| EMPEMPLOYMENT | LAST_DATE_WORKED | Last date worked | y | 4 / 4 | EC195, EC196, EC197, EC597 |  |
+| EMPEMPLOYMENT | LAST_DATE_WORKED | Last date worked | y | 5 / 5 | EC1291, EC195, EC196, EC197, EC597 |  |
 | EMPEMPLOYMENT | PAYROLL_END_DATE | Payroll end date | y | 3 / 3 | EC196, EC598, EC599 |  |
 | EMPEMPLOYMENT | OK_TO_REHIRE | Eligible for rehire | y | 3 / 3 | EC601, EC602, EC766 |  |
 | EMPEMPLOYMENT | IS_CONTINGENT_WORKER | Contingent worker flag | y | 3 / 3 | EC185, EC199, EC230 |  |
@@ -112,10 +112,10 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | INITIAL_OPTION_GRANT | Initial option grant | y | 2 / 2 | EC746, EC747 |  |
 | EMPEMPLOYMENT | EMPLOYEE_FIRST_EMPLOYMENT | Employee first employment | y | 1 / 1 | EC1057 |  |
 | EMPEMPLOYMENT | REGRET_TERMINATION | Regret termination | y | 2 / 2 | EC765, EC766 |  |
-| EMPEMPLOYMENT | ELIGIBLE_FOR_SAL_CONTINUATION | Eligible for sal continuation | y | 1 / 1 | EC1058 |  |
-| EMPEMPLOYMENT | STOCK_END_DATE | Stock end date | y | 1 / 1 | EC727 |  |
-| EMPEMPLOYMENT | SALARY_END_DATE | Salary end date | y | 1 / 1 | EC725 |  |
-| EMPEMPLOYMENT | BENEFITS_END_DATE | Benefits end date | y | 1 / 1 | EC726 |  |
+| EMPEMPLOYMENT | ELIGIBLE_FOR_SAL_CONTINUATION | Eligible for sal continuation | y | 2 / 2 | EC1058, EC1286 |  |
+| EMPEMPLOYMENT | STOCK_END_DATE | Stock end date | y | 2 / 2 | EC1289, EC727 |  |
+| EMPEMPLOYMENT | SALARY_END_DATE | Salary end date | y | 3 / 3 | EC1286, EC1287, EC725 |  |
+| EMPEMPLOYMENT | BENEFITS_END_DATE | Benefits end date | y | 2 / 2 | EC1288, EC726 |  |
 | EMPEMPLOYMENT | POSITION_ENTRY_DATE | Position entry date | y | 2 / 2 | EC728, EC737 |  |
 | EMPEMPLOYMENT | TIME_IN_POSITION | Time in position | y | 1 / 1 | EC1059 |  |
 | EMPEMPLOYMENT | LOCAL_JOB_TITLE | Local job title (country-specific) | y | 1 / 1 | EC1060 |  |
@@ -137,10 +137,10 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | TIME_IN_DEPARTMENT | Time in department | y | 1 / 1 | EC1068 |  |
 | EMPEMPLOYMENT | PAY_SCALE_LEVEL_ENTRY_DATE | Pay scale level entry date | y | 2 / 2 | EC733, EC741 |  |
 | EMPEMPLOYMENT | TIME_IN_PAY_SCALE_LEVEL | Time in pay scale level | y | 1 / 1 | EC1069 |  |
-| EMPEMPLOYMENT | HIRE_DATE | Hire date | y | 1 / 1 | EC717 |  |
-| EMPEMPLOYMENT | TERMINATION_DATE | Termination date | y | 3 / 3 | EC717, EC765, EC959 |  |
-| EMPEMPLOYMENT | LEAVE_OF_ABSENCE_START_DATE | Leave of absence start date | y | 1 / 1 | EC718 |  |
-| EMPEMPLOYMENT | LEAVE_OF_ABSENCE_RETURN_DATE | Leave of absence return date | y | 1 / 1 | EC718 |  |
+| EMPEMPLOYMENT | HIRE_DATE | Hire date | y | 2 / 2 | EC1294, EC717 |  |
+| EMPEMPLOYMENT | TERMINATION_DATE | Termination date | y | 8 / 8 | EC1287, EC1288, EC1289, EC1290, EC1291, EC717 +2 more |  |
+| EMPEMPLOYMENT | LEAVE_OF_ABSENCE_START_DATE | Leave of absence start date | y | 2 / 2 | EC1293, EC718 |  |
+| EMPEMPLOYMENT | LEAVE_OF_ABSENCE_RETURN_DATE | Leave of absence return date | y | 3 / 3 | EC1292, EC1293, EC718 |  |
 | EMPEMPLOYMENT | EMPLOYEE_NOTICE_PERIOD | Employee notice period | y | 2 / 1 | DXR04717c3c, EC1070 |  |
 | EMPEMPLOYMENT | TIME_RECORDING_ADMISSIBILITY_CODE | Time recording admissibility code | y | 1 / 1 | EC1071 |  |
 | EMPEMPLOYMENT | DEFAULT_OVERTIME_COMPENSATION_VARIANT | Default overtime compensation variant | y | 1 / 1 | EC1072 |  |

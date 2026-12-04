@@ -239,7 +239,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNB1 | KUNNR | Customer Number | y | 9 / 9 | SDCM054, SDCM213, SDCM525, SDCM528, SDCM529, SDCM635 +3 more |  |
+| KNB1 | KUNNR | Customer Number | y | 10 / 10 | SDCM054, SDCM1251, SDCM213, SDCM525, SDCM528, SDCM529 +4 more |  |
 | KNB1 | BUKRS | Company Code | y | 14 / 14 | SDCM519, SDCM520, SDCM521, SDCM522, SDCM523, SDCM524 +8 more |  |
 | KNB1 | PERNR | Personnel Number | y | 1 / 1 | SDCM948 |  |
 | KNB1 | ERDAT | Date on which the Record Was Created | y | 3 / 3 | SDCM1197, SDCM512, SDCM514 |  |
@@ -250,14 +250,14 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNB1 | BUSAB | Accounting clerk | y | 1 / 1 | SDCM522 |  |
 | KNB1 | AKONT | Reconciliation Account in General Ledger | y | 3 / 3 | SDCM800, SDCM801, SDCM802 |  |
 | KNB1 | BEGRU | Authorization Group | y | 1 / 1 | SDCM946 |  |
-| KNB1 | KNRZE | Head office account number (in branch accounts) | y | 1 / 1 | SDCM503 |  |
+| KNB1 | KNRZE | Head office account number (in branch accounts) | y | 2 / 2 | SDCM1251, SDCM503 |  |
 | KNB1 | KNRZB | Account number of an alternative payer | y | 1 / 1 | SDCM525 |  |
 | KNB1 | ZAMIM | Indicator: Payment notice to customer (with cleared items)? | y | 1 / 1 | SDCM1038 |  |
 | KNB1 | ZAMIV | Indicator: payment notice to sales department? | y | 1 / 1 | SDCM1039 |  |
 | KNB1 | ZAMIR | Indicator: payment notice to legal department? | y | 1 / 1 | SDCM1040 |  |
 | KNB1 | ZAMIB | Indicator: Payment notice to the accounting department ? | y | 1 / 1 | SDCM1041 |  |
 | KNB1 | ZAMIO | Indicator: payment notice to customer (w/o cleared items)? | y | 1 / 1 | SDCM1042 |  |
-| KNB1 | ZWELS | List of the Payment Methods to be Considered | y | 1 / 1 | SDCM803 |  |
+| KNB1 | ZWELS | List of the Payment Methods to be Considered | y | 2 / 2 | SDCM1248, SDCM803 |  |
 | KNB1 | XVERR | Indicator: Clearing between customer and vendor ? | y | 1 / 1 | SDCM812 |  |
 | KNB1 | ZAHLS | Block Key for Payment | y | 1 / 1 | SDCM804 |  |
 | KNB1 | ZTERM | Terms of payment key | y | 2 / 2 | SDCM213, SDCM500 |  |
@@ -391,7 +391,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNVV | INCO2 | Incoterms (part 2) | y | 1 / 1 | SDCM022 |  |
 | KNVV | LIFSD | Customer delivery block (sales area) | y | 4 / 4 | SDCM045, SDCM207, SDCM210, SDCM744 |  |
 | KNVV | AUTLF | Complete delivery defined for each sales order? | y | 3 / 3 | SDCM049, SDCM715, SDCM716 |  |
-| KNVV | ANTLF | Maximum number of partial deliveries allowed per item | y | 2 / 2 | SDCM714, SDCM716 |  |
+| KNVV | ANTLF | Maximum number of partial deliveries allowed per item | y | 3 / 3 | SDCM1250, SDCM714, SDCM716 |  |
 | KNVV | KZTLF | Partial delivery at item level | y | 3 / 3 | SDCM048, SDCM714, SDCM715 |  |
 | KNVV | KZAZU | Order combination indicator | y | 1 / 1 | SDCM017 |  |
 | KNVV | CHSPL | Batch split allowed | y | 1 / 1 | SDCM722 |  |
@@ -437,7 +437,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNVV | RDOFF | Switch off rounding? | y | 1 / 1 | SDCM725 |  |
 | KNVV | AGREL | Indicator: Relevant for agency business | y | 2 / 2 | SDCM719, SDCM729 |  |
 | KNVV | MEGRU | Unit of Measure Group | y | 1 / 1 | SDCM1154 |  |
-| KNVV | UEBTO | Overdelivery Tolerance Limit | y | 1 / 1 | SDCM221 |  |
+| KNVV | UEBTO | Overdelivery Tolerance Limit | y | 2 / 2 | SDCM1249, SDCM221 |  |
 | KNVV | UNTTO | Underdelivery Tolerance Limit | y | 1 / 1 | SDCM889 |  |
 | KNVV | UEBTK | Unlimited overdelivery allowed | y | 2 / 2 | SDCM221, SDCM726 |  |
 | KNVV | PVKSM | Customer procedure for product proposal | y | 1 / 1 | SDCM1155 |  |
