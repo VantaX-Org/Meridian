@@ -16728,6 +16728,16 @@ export const en = {
   "{object} is not assigned to you.": "{object} is not assigned to you.",
   "Ask an admin to assign it, or open one of your own objects.": "Ask an admin to assign it, or open one of your own objects.",
   "Back to my objects": "Back to my objects",
+  "Know what is ready before you load it.": "Know what is ready before you load it.",
+  "Meridian scores your SAP master data, tells you in plain words what holds each object back, and takes it through one clean cycle until it passes the gate.": "Meridian scores your SAP master data, tells you in plain words what holds each object back, and takes it through one clean cycle until it passes the gate.",
+  "Phone navigation": "Phone navigation",
+  "Score against the 70 and 85 gates": "Score against the 70 and 85 gates",
+  "{n} since last run": "{n} since last run",
+  "{r} of {n} objects are ready to load. {h} are held under 85.": "{r} of {n} objects are ready to load. {h} are held under 85.",
+  "No object has a score yet. Pull one to start.": "No object has a score yet. Pull one to start.",
+  "Readiness map": "Readiness map",
+  "Every scored object against the 70 and 85 gates.": "Every scored object against the 70 and 85 gates.",
+  "Readiness of every object": "Readiness of every object",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

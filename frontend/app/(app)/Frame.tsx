@@ -121,6 +121,7 @@ function Shell({ children }: { children: ReactNode }) {
       userMenuLabel={t("Account menu")}
       menu={menu}
       more={{ label: t("More"), items: moreItems }}
+      tabBar={{ label: t("Phone navigation"), tabs: sections.filter((x) => x.id !== "load"), more: { label: t("More"), items: [...sections.filter((x) => x.id === "load"), ...moreItems] } }}
       search={{ label: t("Jump to"), hint, onOpen: () => setPalette(true) }}
       dock={chat.open ? null : (
         <AletheiaDock
