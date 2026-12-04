@@ -167,7 +167,7 @@ export function ProcessesScreen() {
   };
   return (
     <>
-      <Head title={t("Process discovery")} actions={<Button variant="primary" disabled={!cur || !!cur.reason} onClick={() => void start()}>{t("Discover this process")}</Button>} />
+      <Head title={t("Process discovery")} context={rows.length ? t("{n} processes discovered, {m} with a finished run.", { n: rows.length, m: rows.filter((r) => r.last_run).length }) : t("Pick a system to see which processes are discovered from its documents.")} actions={<Button variant="primary" disabled={!cur || !!cur.reason} onClick={() => void start()}>{t("Discover this process")}</Button>} />
       <Split leftLabel={t("Processes")} rightLabel={t("Run detail")}
         left={
           <>

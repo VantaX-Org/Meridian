@@ -13,7 +13,7 @@ import { bytesToBase64 } from "@/lib/api/download";
 import { Button, Chip, DataTable, EmptyState, ErrorState, FieldChip, ImportDialog, PageHeader, Search, Select, SeverityPill, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, type Column, ExportMenu } from "@/ui/kit";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, ruleCheck, SEVERITIES, sevLabel } from "./format";
-import { useRuleLibrary } from "./queries";
+import { useRuleLibrary, useRulesSummary } from "./queries";
 import { CoverageView, DraftsView, FixDraftsView, LearnedView, PacksView } from "./RulesViews";
 
 const VIEWS = ["library", "drafts", "learned", "coverage", "packs", "fix-drafts"] as const;
@@ -33,6 +33,7 @@ export function Rules() {
   const raw = params.get("view");
   const view: View = (VIEWS as readonly string[]).includes(raw ?? "") ? (raw as View) : "library";
   const lib = useRuleLibrary();
+  const sum = useRulesSummary().data?.summary;
   const rules = lib.data?.rules ?? [];
   const modules = [...new Set(rules.map((r) => r.module))].sort();
   const href = (p: string) => withFixture(p, fx);
@@ -73,13 +74,14 @@ export function Rules() {
   };
 
   const enabled = rules.filter((r) => r.enabled).length;
+  const own = (sum ?? []).filter((x) => x.source !== "yaml").reduce((n, x) => n + x.count, 0);
   const failing = rules.reduce((n, r) => n + (r.last_affected_count ?? 0), 0);
 
   return (
     <div className="mx-col">
       <PageHeader crumbs={crumbs("rules")}
         title={t("Rules")}
-        context={t("Every check Meridian runs, and the tools to write, tune and switch them on.")}
+        context={lib.data ? t("{n} rules across {m} objects, {on} switched on, {own} written by your team or mined from your data.", { n: compactCount(rules.length), m: compactCount(modules.length), on: compactCount(enabled), own: compactCount(own) }) : t("Every check Meridian runs, and the tools to write, tune and switch them on.")}
         actions={
           <>
             <Button variant="secondary" href={href("/rules/dry-run")}>{t("Write a rule")}</Button>

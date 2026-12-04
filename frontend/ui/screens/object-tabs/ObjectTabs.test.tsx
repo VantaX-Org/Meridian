@@ -37,7 +37,7 @@ describe("pure helpers", () => {
 
 const TABS: [Tab, string][] = [
   ["records", "Records"], ["trend", "Trend"], ["runs", "Runs"], ["fixes", "Fixes"], ["rules", "Rules"], ["golden", "Golden records"],
-  ["glossary", "Glossary"], ["lineage", "Lineage"], ["profile", "Profile"], ["readiness", "Readiness"], ["processes", "Processes"], ["design", "Process designer"],
+  ["glossary", "Glossary"], ["lineage", "Lineage"], ["profile", "Profile"], ["extensions", "Extensions"], ["readiness", "Readiness"], ["processes", "Processes"], ["design", "Process designer"],
   ["source-config", "Source config"],
 ];
 

@@ -44,6 +44,7 @@ import { linksRead, NONE_LINKS } from "./links";
 import { catalogueRead, NONE_CATALOGUE } from "./catalogue";
 import { attentionRead, NONE_ATTENTION } from "./attention";
 import { materialsRead, NONE_MATERIALS } from "./materials";
+import { extensionsRead, NONE_EXTENSIONS } from "./extensions";
 import { issuesRead, issuesWrite, NONE_ISSUES, resetIssuesFixture } from "./issues";
 import { exceptionsRead, exceptionsWrite, NONE_EXCEPTIONS, resetExceptionsFixture } from "./exceptions";
 import { NONE_TRIAGE, resetTriageFixture, triageRead, triageWrite } from "./triage";
@@ -489,6 +490,8 @@ export function fixtureResponse<T>(path: string, params: Params): T {
 }
 
 function fixtureResponseRaw<T>(path: string, params: Params): T {
+  const ext = extensionsRead(path, params);
+  if (ext !== NONE_EXTENSIONS) return ext as T;
   const rec = recordsRead(path, params);
   if (rec !== NONE_RECORDS) return rec as T;
   const wbq = wbRead(path, params);
