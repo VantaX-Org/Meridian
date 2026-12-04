@@ -19690,3 +19690,63 @@ rules:
       __other__: Delete the wrong link with the CVI consistency report and re-synchronise the customer.
     record_fix_template: 'Customer {CVI_CUST_LINK.CUSTOMER} (BP GUID {CVI_CUST_LINK.PARTNER_GUID}): customer is linked to several business
       partners.'
+
+  - id: SDCM1248
+    field: KNB1.ZWELS
+    check_class: regex_check
+    pattern: "^(?!.*(.).*\\1)[A-Z0-9]{1,10}$"
+    grain: KNB1
+    severity: low
+    dimension: consistency
+    message: Customer payment method list names the same payment method more than once
+    why_it_matters: KNB1.ZWELS is a list of one-character payment methods that the payment program (F110) tries in order. A repeated letter adds nothing and uses one of only ten positions. It usually shows a list that was typed by hand or merged from two sources and never reviewed.
+    rule_authority: best_practice
+    sap_impact: The payment program tries the same method twice. The list has less room for the methods the customer really uses.
+    fix_map:
+      __other__: Remove the repeated payment method letter in XD02 > Company code data > Payment transactions.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: payment methods {KNB1.ZWELS} repeat a method.'
+
+  - id: SDCM1249
+    field: KNVV.UEBTO
+    check_class: cross_field_check
+    fail_when: (`KNVV.UEBTO` < 0)
+    grain: KNVV
+    severity: medium
+    dimension: validity
+    message: Overdelivery tolerance is negative
+    why_it_matters: KNVV.UEBTO is the percentage by which a delivery may exceed the order quantity. A negative value has no meaning and SAP does not accept one in XD02. It can only come from a load or a direct table change.
+    rule_authority: sap_hard_constraint
+    sap_impact: The overdelivery check in delivery processing works with an invalid limit, and the record fails when the sales area data is next saved.
+    fix_map:
+      __other__: Set the overdelivery tolerance in XD02 > Sales area data > Shipping to zero or a positive percentage.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: overdelivery tolerance {KNVV.UEBTO} is negative.'
+
+  - id: SDCM1250
+    field: KNVV.ANTLF
+    check_class: cross_field_check
+    fail_when: (`KNVV.ANTLF` < 0)
+    grain: KNVV
+    severity: medium
+    dimension: validity
+    message: Maximum number of partial deliveries is negative
+    why_it_matters: KNVV.ANTLF is the largest number of partial deliveries allowed per item, from 0 to 9. A negative number has no meaning and can only come from a load or a direct table change.
+    rule_authority: sap_hard_constraint
+    sap_impact: Sales orders copy an invalid partial delivery limit into the item, and delivery creation behaves unpredictably.
+    fix_map:
+      __other__: Set the maximum partial deliveries in XD02 > Sales area data > Shipping to a value from 0 to 9.
+    record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: maximum partial deliveries {KNVV.ANTLF} is negative.'
+
+  - id: SDCM1251
+    field: KNB1.KNRZE
+    check_class: cross_field_check
+    fail_when: "`KNB1.KNRZE`.notna() & (`KNB1.KNRZE`.str.strip() == `KNB1.KUNNR`.str.strip())"
+    grain: KNB1
+    severity: medium
+    dimension: consistency
+    message: Customer is entered as its own head office
+    why_it_matters: KNB1.KNRZE makes this account a branch of a head office account. When the head office is the account itself, there is no head office and branch structure. Open items, dunning and payments do not move anywhere, and reports that group branches under head offices count the account twice.
+    rule_authority: best_practice
+    sap_impact: Head office and branch postings, dunning and payment proposals use a loop that points back to the same account.
+    fix_map:
+      __other__: Remove the head office or enter the real head office account in XD02 > Company code data > Account management.
+    record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: head office {KNB1.KNRZE} is the customer itself.'

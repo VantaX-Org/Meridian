@@ -53,7 +53,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNA1 | KUNNR | Customer Number | y | 35 / 35 | SDCM001, SDCM002, SDCM022, SDCM024, SDCM051, SDCM055 +29 more |  |
+| KNA1 | KUNNR | Customer Number | y | 35 / 34 | SDCM001, SDCM002, SDCM022, SDCM024, SDCM051, SDCM055 +29 more |  |
 | KNA1 | LAND1 | Country Key | y | 80 / 80 | SDCM005, SDCM050, SDCM1007, SDCM1008, SDCM300, SDCM301 +74 more |  |
 | KNA1 | NAME1 | Name 1 | y | 11 / 11 | SDCM003, SDCM381, SDCM413, SDCM428, SDCM438, SDCM439 +5 more |  |
 | KNA1 | NAME2 | Name 2 | y | 3 / 3 | SDCM1186, SDCM414, SDCM438 |  |
@@ -92,7 +92,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNA1 | LIFNR | Account Number of Vendor or Creditor | y | 3 / 3 | SDCM055, SDCM761, SDCM812 |  |
 | KNA1 | LIFSD | Central delivery block for the customer | y | 3 / 3 | SDCM210, SDCM741, SDCM763 |  |
 | KNA1 | LOCCO | City Coordinates | y | 1 / 1 | SDCM952 |  |
-| KNA1 | LOEVM | Central Deletion Flag for Master Record | y | 18 / 18 | SDCM051, SDCM208, SDCM239, SDCM246, SDCM431, SDCM532 +12 more |  |
+| KNA1 | LOEVM | Central Deletion Flag for Master Record | y | 18 / 17 | SDCM051, SDCM208, SDCM239, SDCM246, SDCM431, SDCM532 +12 more |  |
 | KNA1 | NAME3 | Name 3 | y | 1 / 1 | SDCM872 |  |
 | KNA1 | NAME4 | Name 4 | y | 1 / 1 | SDCM873 |  |
 | KNA1 | NIELS | Nielsen ID | y | 1 / 1 | SDCM1099 |  |
@@ -239,7 +239,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNB1 | KUNNR | Customer Number | y | 9 / 9 | SDCM054, SDCM213, SDCM525, SDCM528, SDCM529, SDCM635 +3 more |  |
+| KNB1 | KUNNR | Customer Number | y | 10 / 10 | SDCM054, SDCM1251, SDCM213, SDCM525, SDCM528, SDCM529 +4 more |  |
 | KNB1 | BUKRS | Company Code | y | 14 / 14 | SDCM519, SDCM520, SDCM521, SDCM522, SDCM523, SDCM524 +8 more |  |
 | KNB1 | PERNR | Personnel Number | y | 1 / 1 | SDCM948 |  |
 | KNB1 | ERDAT | Date on which the Record Was Created | y | 3 / 3 | SDCM1197, SDCM512, SDCM514 |  |
@@ -250,14 +250,14 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNB1 | BUSAB | Accounting clerk | y | 1 / 1 | SDCM522 |  |
 | KNB1 | AKONT | Reconciliation Account in General Ledger | y | 3 / 3 | SDCM800, SDCM801, SDCM802 |  |
 | KNB1 | BEGRU | Authorization Group | y | 1 / 1 | SDCM946 |  |
-| KNB1 | KNRZE | Head office account number (in branch accounts) | y | 1 / 1 | SDCM503 |  |
+| KNB1 | KNRZE | Head office account number (in branch accounts) | y | 2 / 2 | SDCM1251, SDCM503 |  |
 | KNB1 | KNRZB | Account number of an alternative payer | y | 1 / 1 | SDCM525 |  |
 | KNB1 | ZAMIM | Indicator: Payment notice to customer (with cleared items)? | y | 1 / 1 | SDCM1038 |  |
 | KNB1 | ZAMIV | Indicator: payment notice to sales department? | y | 1 / 1 | SDCM1039 |  |
 | KNB1 | ZAMIR | Indicator: payment notice to legal department? | y | 1 / 1 | SDCM1040 |  |
 | KNB1 | ZAMIB | Indicator: Payment notice to the accounting department ? | y | 1 / 1 | SDCM1041 |  |
 | KNB1 | ZAMIO | Indicator: payment notice to customer (w/o cleared items)? | y | 1 / 1 | SDCM1042 |  |
-| KNB1 | ZWELS | List of the Payment Methods to be Considered | y | 1 / 1 | SDCM803 |  |
+| KNB1 | ZWELS | List of the Payment Methods to be Considered | y | 2 / 2 | SDCM1248, SDCM803 |  |
 | KNB1 | XVERR | Indicator: Clearing between customer and vendor ? | y | 1 / 1 | SDCM812 |  |
 | KNB1 | ZAHLS | Block Key for Payment | y | 1 / 1 | SDCM804 |  |
 | KNB1 | ZTERM | Terms of payment key | y | 2 / 2 | SDCM213, SDCM500 |  |
@@ -371,10 +371,10 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNVV | KUNNR | Customer Number | y | 13 / 13 | SDCM205, SDCM213, SDCM222, SDCM223, SDCM233, SDCM245 +7 more |  |
-| KNVV | VKORG | Sales Organization | y | 14 / 14 | SDCM026, SDCM205, SDCM233, SDCM245, SDCM700, SDCM701 +8 more |  |
-| KNVV | VTWEG | Distribution Channel | y | 14 / 14 | SDCM027, SDCM205, SDCM233, SDCM245, SDCM700, SDCM701 +8 more |  |
-| KNVV | SPART | Division | y | 12 / 12 | SDCM028, SDCM205, SDCM233, SDCM245, SDCM700, SDCM701 +6 more |  |
+| KNVV | KUNNR | Customer Number | y | 13 / 12 | SDCM205, SDCM213, SDCM222, SDCM223, SDCM233, SDCM245 +7 more |  |
+| KNVV | VKORG | Sales Organization | y | 14 / 13 | SDCM026, SDCM205, SDCM233, SDCM245, SDCM700, SDCM701 +8 more |  |
+| KNVV | VTWEG | Distribution Channel | y | 14 / 13 | SDCM027, SDCM205, SDCM233, SDCM245, SDCM700, SDCM701 +8 more |  |
+| KNVV | SPART | Division | y | 12 / 11 | SDCM028, SDCM205, SDCM233, SDCM245, SDCM700, SDCM701 +6 more |  |
 | KNVV | ERNAM | Name of Person who Created the Object | y | 1 / 1 | SDCM706 |  |
 | KNVV | ERDAT | Date on which the record was created | y | 3 / 3 | SDCM100, SDCM707, SDCM708 |  |
 | KNVV | BEGRU | Authorization Group | y | 1 / 1 | SDCM947 |  |
@@ -391,7 +391,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNVV | INCO2 | Incoterms (part 2) | y | 1 / 1 | SDCM022 |  |
 | KNVV | LIFSD | Customer delivery block (sales area) | y | 4 / 4 | SDCM045, SDCM207, SDCM210, SDCM744 |  |
 | KNVV | AUTLF | Complete delivery defined for each sales order? | y | 3 / 3 | SDCM049, SDCM715, SDCM716 |  |
-| KNVV | ANTLF | Maximum number of partial deliveries allowed per item | y | 2 / 2 | SDCM714, SDCM716 |  |
+| KNVV | ANTLF | Maximum number of partial deliveries allowed per item | y | 3 / 3 | SDCM1250, SDCM714, SDCM716 |  |
 | KNVV | KZTLF | Partial delivery at item level | y | 3 / 3 | SDCM048, SDCM714, SDCM715 |  |
 | KNVV | KZAZU | Order combination indicator | y | 1 / 1 | SDCM017 |  |
 | KNVV | CHSPL | Batch split allowed | y | 1 / 1 | SDCM722 |  |
@@ -437,7 +437,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNVV | RDOFF | Switch off rounding? | y | 1 / 1 | SDCM725 |  |
 | KNVV | AGREL | Indicator: Relevant for agency business | y | 2 / 2 | SDCM719, SDCM729 |  |
 | KNVV | MEGRU | Unit of Measure Group | y | 1 / 1 | SDCM1154 |  |
-| KNVV | UEBTO | Overdelivery Tolerance Limit | y | 1 / 1 | SDCM221 |  |
+| KNVV | UEBTO | Overdelivery Tolerance Limit | y | 2 / 2 | SDCM1249, SDCM221 |  |
 | KNVV | UNTTO | Underdelivery Tolerance Limit | y | 1 / 1 | SDCM889 |  |
 | KNVV | UEBTK | Unlimited overdelivery allowed | y | 2 / 2 | SDCM221, SDCM726 |  |
 | KNVV | PVKSM | Customer procedure for product proposal | y | 1 / 1 | SDCM1155 |  |
@@ -452,10 +452,10 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNVP | KUNNR | Customer Number | y | 10 / 10 | SDCM052, SDCM053, SDCM200, SDCM203, SDCM204, SDCM233 +4 more |  |
-| KNVP | VKORG | Sales Organization | y | 12 / 12 | SDCM052, SDCM053, SDCM200, SDCM203, SDCM205, SDCM233 +6 more |  |
-| KNVP | VTWEG | Distribution Channel | y | 12 / 12 | SDCM052, SDCM053, SDCM200, SDCM203, SDCM205, SDCM233 +6 more |  |
-| KNVP | SPART | Division | y | 12 / 12 | SDCM052, SDCM053, SDCM200, SDCM203, SDCM205, SDCM233 +6 more |  |
+| KNVP | KUNNR | Customer Number | y | 10 / 9 | SDCM052, SDCM053, SDCM200, SDCM203, SDCM204, SDCM233 +4 more |  |
+| KNVP | VKORG | Sales Organization | y | 12 / 11 | SDCM052, SDCM053, SDCM200, SDCM203, SDCM205, SDCM233 +6 more |  |
+| KNVP | VTWEG | Distribution Channel | y | 12 / 11 | SDCM052, SDCM053, SDCM200, SDCM203, SDCM205, SDCM233 +6 more |  |
+| KNVP | SPART | Division | y | 12 / 11 | SDCM052, SDCM053, SDCM200, SDCM203, SDCM205, SDCM233 +6 more |  |
 | KNVP | PARVW | Partner Role | y | 23 / 23 | SDCM052, SDCM053, SDCM054, SDCM200, SDCM203, SDCM204 +17 more |  |
 | KNVP | PARZA | Partner counter | y | 1 / 1 | SDCM1016 |  |
 | KNVP | KUNN2 | Customer number of business partner | y | 17 / 17 | SDCM051, SDCM054, SDCM203, SDCM204, SDCM205, SDCM228 +11 more |  |
@@ -521,7 +521,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNVD | KUNNR | Customer Number | y | 4 / 4 | SDCM1243, SDCM244, SDCM245, SDCM246 |  |
+| KNVD | KUNNR | Customer Number | y | 4 / 3 | SDCM1243, SDCM244, SDCM245, SDCM246 |  |
 | KNVD | VKORG | Sales Organization | y | 2 / 2 | SDCM1243, SDCM245 |  |
 | KNVD | VTWEG | Distribution Channel | y | 2 / 2 | SDCM1243, SDCM245 |  |
 | KNVD | SPART | Division | y | 2 / 2 | SDCM1243, SDCM245 |  |
@@ -839,7 +839,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | ADR6 | FLGDEFAULT | Flag: this address is the default address | y | 2 / 2 | SDCM407, SDCM937 |  |
 | ADR6 | FLG_NOUSE | Flag: This Communication Number is Not Used | y | 1 / 1 | SDCM937 |  |
 | ADR6 | HOME_FLAG | Recipient address in this communication type (mail sys.grp) | y | 1 / 1 | SDCM1066 |  |
-| ADR6 | SMTP_ADDR | E-Mail Address | y | 9 / 9 | SDCM007, SDCM408, SDCM409, SDCM410, SDCM411, SDCM412 +3 more |  |
+| ADR6 | SMTP_ADDR | E-Mail Address | y | 9 / 8 | SDCM007, SDCM408, SDCM409, SDCM410, SDCM411, SDCM412 +3 more |  |
 | ADR6 | SMTP_SRCH | E-Mail Address Search Field | y | 2 / 2 | SDCM409, SDCM410 |  |
 | ADR6 | DFT_RECEIV | Flag: Recipient is standard recipient for this address | y | 1 / 1 | SDCM1068 |  |
 | ADR6 | R3_USER | Flag: Connected to an SAP System | y | 1 / 1 | SDCM1095 |  |
