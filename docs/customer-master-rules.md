@@ -170,14 +170,14 @@ No message, template or evidence field shows a name, address line, bank account,
 - **KNVP.PERNR against HR:** the personnel master is in another module's pack and has no join.
 - **BUT000.XBLCK against KNA1.SPERR:** the CVI mapping of the central block depends on customising, so no rule was written.
 
-## Batch 3: extension deltas, config and near-duplicates (SDCM1252-SDCM1282)
+## Batch 3: extension deltas, config and near-duplicates (SDCM1264-SDCM1294)
 
 Batch 3 adds 31 rules to `checks/rules/ecc/sd_customer_master.yaml`. Field coverage was already 100% (every extracted field is named by at least one rule), so the batch adds depth, not breadth. Every rule has a positive and a negative test in `tests/test_customer_depth_rules_r4.py`.
 
-- **Company code extension deltas (SDCM1252-SDCM1261, KNB1):** a customer extended to several company codes should carry the same reconciliation account, payment terms, payment methods, planning group, sort key, interest indicator, tolerance group, head office, payment history indicator and account statement indicator in each. The rule groups the customer's company codes and flags only the company code that differs from the majority. Records flagged for deletion are skipped. Code fields compare filled values only, because a blank code is a completeness gap that other rules report. Checkbox fields compare blank as a value.
-- **Sales area extension deltas (SDCM1262-SDCM1276, KNVV):** within one sales organisation, a customer's distribution channels and divisions should share the currency, payment terms, Incoterms, Incoterms location (compared within the same Incoterm), pricing procedure, account assignment group, shipping conditions, sales district, credit control area, invoice dates calendar, customer group, statistics group, delivery priority, order combination and complete delivery indicators. Different sales organisations are not compared, because they can legitimately differ. Delivering plant, price group and price list were left out, because they often differ by division on purpose.
-- **Configuration (SDCM1277-SDCM1278):** the dunning procedure (KNB5.MAHNA) must exist in T047A, and the interest indicator (KNB1.VZSKZ) must exist in T056.
-- **Near-duplicates (SDCM1279-SDCM1282):** active customers with near-identical names in the same country and postal code, with the same tax number 1, or with the same telephone number. Also contact persons of the same customer with the same first name and a near-identical last name. Name, tax number and telephone values are never echoed into fix texts.
+- **Company code extension deltas (SDCM1264-SDCM1273, KNB1):** a customer extended to several company codes should carry the same reconciliation account, payment terms, payment methods, planning group, sort key, interest indicator, tolerance group, head office, payment history indicator and account statement indicator in each. The rule groups the customer's company codes and flags only the company code that differs from the majority. Records flagged for deletion are skipped. Code fields compare filled values only, because a blank code is a completeness gap that other rules report. Checkbox fields compare blank as a value.
+- **Sales area extension deltas (SDCM1274-SDCM1288, KNVV):** within one sales organisation, a customer's distribution channels and divisions should share the currency, payment terms, Incoterms, Incoterms location (compared within the same Incoterm), pricing procedure, account assignment group, shipping conditions, sales district, credit control area, invoice dates calendar, customer group, statistics group, delivery priority, order combination and complete delivery indicators. Different sales organisations are not compared, because they can legitimately differ. Delivering plant, price group and price list were left out, because they often differ by division on purpose.
+- **Configuration (SDCM1289-SDCM1290):** the dunning procedure (KNB5.MAHNA) must exist in T047A, and the interest indicator (KNB1.VZSKZ) must exist in T056.
+- **Near-duplicates (SDCM1291-SDCM1294):** active customers with near-identical names in the same country and postal code, with the same tax number 1, or with the same telephone number. Also contact persons of the same customer with the same first name and a near-identical last name. Name, tax number and telephone values are never echoed into fix texts.
 
 Already covered elsewhere, so not repeated: the account group to Business Partner grouping mapping (CVIC_CUST_TO_BP1) is checked by the accounts receivable and business partner packs. The Incoterms pair rule (INCO1 with INCO2), deletion and block hygiene between KNA1, KNB1 and KNVV, and the referentials for ZAHLS, ZUAWA, FDGRV, XAUSZ, ZWELS and MANSP already existed.
 
@@ -185,13 +185,13 @@ Fields asked for in the review that do not exist in the dictionary, so no rule w
 
 Gaps left for batch 4 were handled in batch 4 (below), except those listed there.
 
-## Batch 4: sales area company code, repeated partners and wrong-purpose text (SDCM1283-SDCM1289)
+## Batch 4: sales area company code, repeated partners and wrong-purpose text (SDCM1295-SDCM1301)
 
 Batch 4 adds 7 rules. Tests are in `tests/test_customer_depth_rules_r5.py`.
 
-- **Sales area without company code (SDCM1283):** an `exists_check` from KNVV (customer, sales organisation) to KNB1 joined to TVKO on BUKRS. It replaces the two-hop join batch 3 judged inexpressible. Sales areas and company code records flagged for deletion are skipped.
-- **Repeated partner (SDCM1284):** the same partner in the same function and sales area on two KNVP rows that differ only in the PARZA counter. Both rows are flagged.
-- **Wrong-purpose text (SDCM1285-SDCM1289):** names 1 to 4 and the search term (KNA1) containing DO NOT USE, OBSOLETE, DUPLICATE, BLOCKED and similar, on customers that are neither blocked (SPERR) nor flagged for deletion (LOEVM). Already handled records are skipped, because the flag is then real.
+- **Sales area without company code (SDCM1295):** an `exists_check` from KNVV (customer, sales organisation) to KNB1 joined to TVKO on BUKRS. It replaces the two-hop join batch 3 judged inexpressible. Sales areas and company code records flagged for deletion are skipped.
+- **Repeated partner (SDCM1296):** the same partner in the same function and sales area on two KNVP rows that differ only in the PARZA counter. Both rows are flagged.
+- **Wrong-purpose text (SDCM1297-SDCM1301):** names 1 to 4 and the search term (KNA1) containing DO NOT USE, OBSOLETE, DUPLICATE, BLOCKED and similar, on customers that are neither blocked (SPERR) nor flagged for deletion (LOEVM). Already handled records are skipped, because the flag is then real.
 
 Already covered, so not repeated: partner existence, blocked partners, payer, bill-to, ship-to and sold-to checks (SDCM051-054, SDCM200-205, SDCM228-233, SDCM741-745), and the PARZA counter format (SDCM1016). Mandatory partner functions per sales area are covered by those rules and by TVTA/TPAER-driven config that is not in the dictionary.
 

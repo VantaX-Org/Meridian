@@ -1,4 +1,4 @@
-"""Customer master depth rules round 5 (SDCM1283-SDCM1289): sales area without a company code
+"""Customer master depth rules round 5 (SDCM1295-SDCM1301): sales area without a company code
 record in its owning company code (KNVV -> TVKO -> KNB1), repeated partner rows, and
 wrong-purpose names and search terms on customers that are neither blocked nor deleted."""
 
@@ -14,13 +14,13 @@ from sap.ddic import get_dictionary
 
 PACK = yaml.safe_load(open("checks/rules/ecc/sd_customer_master.yaml"))["rules"]
 RULES = {r["id"]: r for r in PACK}
-FIRST, LAST = 1283, 1289
+FIRST, LAST = 1295, 1301
 NEW = [r for r in PACK if re.fullmatch(r"SDCM\d+", r["id"]) and FIRST <= int(r["id"][4:]) <= LAST]
 S4 = get_dictionary("s4hana")
 MANDATORY = ["id", "field", "check_class", "severity", "dimension", "message", "why_it_matters",
              "rule_authority", "sap_impact", "fix_map", "record_fix_template"]
-TEXT = {"SDCM1285": "NAME1", "SDCM1286": "NAME2", "SDCM1287": "NAME3", "SDCM1288": "NAME4",
-        "SDCM1289": "SORTL"}
+TEXT = {"SDCM1297": "NAME1", "SDCM1298": "NAME2", "SDCM1299": "NAME3", "SDCM1300": "NAME4",
+        "SDCM1301": "SORTL"}
 
 
 def fire(rid, tables):
@@ -70,25 +70,25 @@ def test_ids_contiguous_and_fully_enriched():
 
 def test_sales_area_without_company_code_flagged():
     # C2 sits in sales org 2000 (company code 2000) but only holds KNB1 for 9999
-    assert fire("SDCM1283", sales_area(["1000", "2000"])) == 1
+    assert fire("SDCM1295", sales_area(["1000", "2000"])) == 1
 
 
 def test_sales_area_with_company_code_passes():
     t = sales_area(["1000", "2000"])
     t["KNB1"] = t["KNB1"].assign(**{"KNB1.BUKRS": ["1000", "2000"]})
-    assert fire("SDCM1283", t) == 0
+    assert fire("SDCM1295", t) == 0
 
 
 def test_sales_area_flagged_for_deletion_skipped():
-    assert fire("SDCM1283", sales_area(["1000", "2000"], loevm="X")) == 0
+    assert fire("SDCM1295", sales_area(["1000", "2000"], loevm="X")) == 0
 
 
 def test_repeated_partner_flagged_both_rows():
-    assert fire("SDCM1284", knvp(["C5", "C5", "C6"])) == 2
+    assert fire("SDCM1296", knvp(["C5", "C5", "C6"])) == 2
 
 
 def test_distinct_partners_pass():
-    assert fire("SDCM1284", knvp(["C5", "C6", "C7"])) == 0
+    assert fire("SDCM1296", knvp(["C5", "C6", "C7"])) == 0
 
 
 @pytest.mark.parametrize("rid,field", sorted(TEXT.items()))

@@ -1,4 +1,4 @@
-"""Customer master depth rules round 4 (SDCM1252-SDCM1282): value deltas across a customer's
+"""Customer master depth rules round 4 (SDCM1264-SDCM1294): value deltas across a customer's
 company code (KNB1) and sales area (KNVV) extensions, dunning procedure and interest indicator
 against config, and near-duplicate customers and contact persons.
 
@@ -17,7 +17,7 @@ from sap.ddic import get_dictionary
 
 PACK = yaml.safe_load(open("checks/rules/ecc/sd_customer_master.yaml"))["rules"]
 RULES = {r["id"]: r for r in PACK}
-FIRST, LAST = 1252, 1282
+FIRST, LAST = 1264, 1294
 NEW = [
     r
     for r in PACK
@@ -132,7 +132,7 @@ CASES[by_id("KNVV.INCO2")] = (
     knvv("INCO2", ["HAMBURG", "HAMBURG", "BREMEN"], INCO1=["FCA"] * 3),
     None,
 )
-CASES["SDCM1277"] = (
+CASES["SDCM1289"] = (
     {
         "KNB5": pd.DataFrame(
             {
@@ -145,11 +145,11 @@ CASES["SDCM1277"] = (
     },
     {"T047A.MAHNA": {"0001"}},
 )
-CASES["SDCM1278"] = (
+CASES["SDCM1290"] = (
     knb1("VZSKZ", ["01", "Z9"], KUNNR=["C1", "C2"]),
     {"T056.VZSKZ": {"01"}},
 )
-CASES["SDCM1279"] = (
+CASES["SDCM1291"] = (
     kna1(
         ["ACME ENGINEERING WORKS", "ACME ENGINERING WORKS", "ZULU TRADING"],
         LAND1=["DE"] * 3,
@@ -157,21 +157,21 @@ CASES["SDCM1279"] = (
     ),
     None,
 )
-CASES["SDCM1280"] = (
+CASES["SDCM1292"] = (
     kna1(
         ["ACME ENGINEERING WORKS", "ACME ENGINERING WORKS", "ZULU TRADING"],
         STCD1=["DE123", "DE123", "DE999"],
     ),
     None,
 )
-CASES["SDCM1281"] = (
+CASES["SDCM1293"] = (
     kna1(
         ["ACME ENGINEERING WORKS", "ACME ENGINERING WORKS", "ZULU TRADING"],
         TELF1=["0301234", "0301234", "0309999"],
     ),
     None,
 )
-CASES["SDCM1282"] = (
+CASES["SDCM1294"] = (
     {
         "KNVK": pd.DataFrame(
             {
@@ -186,7 +186,7 @@ CASES["SDCM1282"] = (
     None,
 )
 # similarity rules flag both members of a pair
-EXPECTED = {"SDCM1279": 2, "SDCM1280": 2, "SDCM1281": 2, "SDCM1282": 2}
+EXPECTED = {"SDCM1291": 2, "SDCM1292": 2, "SDCM1293": 2, "SDCM1294": 2}
 
 
 def test_ids_contiguous_and_fully_enriched():
@@ -269,8 +269,8 @@ def test_inco2_compared_only_within_same_incoterm():
 @pytest.mark.parametrize(
     "rid,ref",
     [
-        ("SDCM1277", {"T047A.MAHNA": {"0001", "ZZ99"}}),
-        ("SDCM1278", {"T056.VZSKZ": {"01", "Z9"}}),
+        ("SDCM1289", {"T047A.MAHNA": {"0001", "ZZ99"}}),
+        ("SDCM1290", {"T056.VZSKZ": {"01", "Z9"}}),
     ],
 )
 def test_referentials_pass_defined_values(rid, ref):
@@ -281,9 +281,9 @@ def test_referentials_pass_defined_values(rid, ref):
 @pytest.mark.parametrize(
     "rid,block",
     [
-        ("SDCM1279", {"PSTLZ": ["10115", "80331", "50667"], "LAND1": ["DE"] * 3}),
-        ("SDCM1280", {"STCD1": ["DE1", "DE2", "DE3"]}),
-        ("SDCM1281", {"TELF1": ["1", "2", "3"]}),
+        ("SDCM1291", {"PSTLZ": ["10115", "80331", "50667"], "LAND1": ["DE"] * 3}),
+        ("SDCM1292", {"STCD1": ["DE1", "DE2", "DE3"]}),
+        ("SDCM1293", {"TELF1": ["1", "2", "3"]}),
     ],
 )
 def test_similar_names_in_different_blocks_not_flagged(rid, block):
@@ -300,5 +300,5 @@ def test_similar_names_in_different_blocks_not_flagged(rid, block):
 
 
 def test_contact_duplicate_needs_same_customer():
-    knvk = CASES["SDCM1282"][0]["KNVK"].assign(**{"KNVK.KUNNR": ["C1", "C2", "C1"]})
-    assert fire("SDCM1282", {"KNVK": knvk}) == 0
+    knvk = CASES["SDCM1294"][0]["KNVK"].assign(**{"KNVK.KUNNR": ["C1", "C2", "C1"]})
+    assert fire("SDCM1294", {"KNVK": knvk}) == 0
