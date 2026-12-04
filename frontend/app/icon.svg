@@ -1,12 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
-  <style>
-    .arc { stroke: #1A2233; }
-    .mer { stroke: #2563EB; }
-    @media (prefers-color-scheme: dark) {
-      .arc { stroke: #E8ECF3; }
-      .mer { stroke: #7FA8FF; }
-    }
-  </style>
-  <path class="arc" d="M21.74 7.81A10 10 0 1 1 10.26 7.81" stroke-width="3.5" stroke-linecap="round"/>
-  <path class="mer" d="M16 3V29" stroke-width="3.5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<style>.a{fill:#0E1726}.b{fill:#1F4FD8}@media (prefers-color-scheme:dark){.a{fill:#FFFFFF}.b{fill:#7C9BF5}}</style>
+<path class="a" d="M19 2.325A14 14 0 1 0 19 29.675Z"/>
+<path class="b" d="M21.5 3.126A14 14 0 0 1 21.5 28.874Z"/>
 </svg>

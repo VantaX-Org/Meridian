@@ -11,7 +11,7 @@ import {
   extractMigrationTarget, getLoadEvents, getMigrationFindings, startReconciliation, type GapGroup, type LoadEvent, type MigrationFinding,
 } from "@/lib/api/v2/migration";
 import { useDecideLoad, useLoadApproval, useLoadSimulation } from "@/lib/api/next/load";
-import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, FieldChip, Input, PageHeader, Select, SeverityPill, StatTile, Tabs, useAletheiaScope, useToast, type Severity, ExportMenu } from "@/ui/kit";
+import { ActionMenu, Button, Card, Confirm, DataTable, DqsTriple, EmptyState, FieldChip, Input, PageHeader, Select, SeverityPill, StatTile, Tabs, useAletheiaScope, useToast, type Severity, ExportMenu } from "@/ui/kit";
 import { gapText, labelText } from "@/lib/v2/labels";
 import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
 import { invalidateLoad, useRecon, useRecords, useRun } from "./hooks";
@@ -255,6 +255,13 @@ function Recon({ id, q }: { id: string; q: ReturnType<typeof useRecon> }) {
                 { key: "d", label: t("Differs"), align: "end", sort: (x) => x.records_total.differing, render: (x) => x.records_total.differing },
                 { key: "u", label: t("Unexpected"), align: "end", sort: (x) => x.records_total.unexpected, render: (x) => x.records_total.unexpected },
               ]}
+            />
+            <DqsTriple
+              nameOf={humanize}
+              labels={{ source: t("Source DQS"), projected: t("Projected target DQS"), actual: t("Actual target DQS"), na: t("n/a"),
+                reasonSourceToProjected: t("The projection applies the target rules to the source data."), reasonProjectedToActual: t("The target holds what was loaded, not the projection.") }}
+              scores={r.scores.map((x) => ({ module: x.module, source: x.source, projected: x.projected, actual: x.actual,
+                actual_reason: x.actual_reason === "no_target_analysis" ? t("The target has no analysis yet.") : x.actual_reason === "no_target_findings_for_module" ? t("The target analysis has no findings for this object.") : undefined }))}
             />
             <DataTable
               label={t("Scores by object")}

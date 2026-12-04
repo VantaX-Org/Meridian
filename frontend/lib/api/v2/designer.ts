@@ -5,11 +5,11 @@
  * domain with PUT /survivorship-rules (api/routes/survivorship_rules.py).
  */
 import { v2Get, v2Send } from "./client";
-import type { ModelSummary, ModelVersionRow, ProcessModelDocument } from "@/types/process-model";
+import type { ModelSummary, ModelVersionRow, ProcessModelDocument, ProcessVariant, ModelOverlay } from "@/types/process-model";
 import type { ModelRecord, ModelWithDocument, SaveResult } from "@/lib/api/process-designer";
 import type { SurvivorshipRule, SurvivorshipRuleInput } from "@/lib/api/survivorship";
 
-export type { ModelSummary, ModelVersionRow, ProcessModelDocument, ModelRecord, ModelWithDocument, SaveResult, SurvivorshipRule, SurvivorshipRuleInput };
+export type { ModelSummary, ModelVersionRow, ProcessModelDocument, ProcessVariant, ModelOverlay, ModelRecord, ModelWithDocument, SaveResult, SurvivorshipRule, SurvivorshipRuleInput };
 
 const BASE = "/process-designer";
 
@@ -22,6 +22,13 @@ export const createModel = (name: string, from: string): Promise<{ model: ModelR
 export const saveModel = (id: string, body: { document: ProcessModelDocument; note: string; base_version: number }): Promise<SaveResult> => v2Send("PUT", `${BASE}/models/${encodeURIComponent(id)}`, body);
 export const patchModel = (id: string, body: { name?: string; status?: "draft" | "published" }): Promise<ModelRecord> => v2Send("PATCH", `${BASE}/models/${encodeURIComponent(id)}`, body);
 export const deleteModel = (id: string): Promise<void> => v2Send<void>("DELETE", `${BASE}/models/${encodeURIComponent(id)}`);
+
+/** GET /process-designer/variants/{version_id}: the variants one extract run discovered, with how many documents follow each. */
+export const listVariants = (versionId: string, processId?: string): Promise<ProcessVariant[]> => v2Get<ProcessVariant[]>(`${BASE}/variants/${encodeURIComponent(versionId)}`, { process_id: processId });
+/** GET /process-designer/models/{id}/overlay/{version_id}: the model with the data quality of one run laid over it. */
+export const getOverlay = (id: string, versionId: string): Promise<ModelOverlay> => v2Get<ModelOverlay>(`${BASE}/models/${encodeURIComponent(id)}/overlay/${encodeURIComponent(versionId)}`);
+/** POST /process-designer/models/{id}/adopt-variant: writes a discovered variant into the model as a new version. Needs analyse. */
+export const adoptVariant = (id: string, body: { variant_id: string; l4_id: string }): Promise<{ model: ModelRecord; version_no: number }> => v2Send("POST", `${BASE}/models/${encodeURIComponent(id)}/adopt-variant`, body);
 
 /** PUT /survivorship-rules: replaces every rule of the domain; a rule left out is deleted. Needs mdm.write. */
 export const putSurvivorship = (domain: string, rules: SurvivorshipRuleInput[]): Promise<{ rules: SurvivorshipRule[]; total: number }> => v2Send("PUT", "/survivorship-rules", { domain, rules });
