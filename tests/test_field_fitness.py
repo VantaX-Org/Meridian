@@ -136,3 +136,102 @@ def test_workbook_rules():
 def test_generate_reads_module_tables():
     rules = ff.generate("material_master", [{"id": "X", "check_class": "regex_check", "field": "MARA.MATNR"}], ECC)
     assert {"MU-MARA-BISMT", "TR-MARA-MTART-REQ"} <= {r["id"] for r in rules}
+
+
+# Per-row country binding (ZAF, NAM, BWA, MOZ) and one blame per blank field
+
+S4 = get_dictionary("s4hana")
+
+
+def _sf_book():
+    """A SuccessFactors definition sheet: start date mandatory only in ZAF; pay scale area per-country picklists."""
+    start = wb.Column(header="startDate", id="startDate", country="South Africa (ZAF)",
+                      country_mandatory={"ZAF", "ZA"})
+    area = wb.Column(header="payScaleArea", id="payScaleArea", country="Botswana (BWA), Namibia (NAM)",
+                     country_picklists={"BWA": "Area_BWA", "BW": "Area_BWA", "NAM": "Area_NAM", "NA": "Area_NAM"})
+    s = wb.Sheet("Employment Info at Hire", "definition", [start])
+    job = wb.Sheet("Job Info", "definition", [area])
+    return wb.Workbook(sheets=[s, job], picklists={"area_bwa": {"gaborone"}, "area_nam": {"windhoek"}})
+
+
+def test_workbook_country_mandatory_binds_per_row():
+    rules = ff.workbook_rules(_sf_book(), S4, "employee_central")
+    r = _rule(rules, "TR-EMPEMPLOYMENT-START_DATE-REQ-WB")
+    assert r["country_field"] == "EMPEMPLOYMENT.COUNTRY_OF_COMPANY"
+    assert "mandatory for ZAF" in r["basis"] and "row country from EMPEMPLOYMENT.COUNTRY_OF_COMPANY" in r["basis"]
+    # dirty: a blank ZAF row (spelled ZAF or ZA) fails; clean: blank NAM / MOZ rows are not in its population
+    ev = _run(r, {"EMPEMPLOYMENT.START_DATE": ["", "", "", "", "2020-01-01"],
+                  "EMPEMPLOYMENT.COUNTRY_OF_COMPANY": ["ZAF", "ZA", "NAM", "MOZ", "ZAF"]})
+    assert ev.failing.tolist() == [True, True, False, False, False]
+    assert ev.population.tolist() == [True, True, False, False, True]
+    # without the row's country the binding cannot be judged: skipped, never applied to every row
+    assert FieldFitnessCheck(r).evaluate(pd.DataFrame({"EMPEMPLOYMENT.START_DATE": [""]})) is None
+
+
+def test_workbook_country_picklist_binds_per_row():
+    rules = ff.workbook_rules(_sf_book(), S4, "employee_central")
+    r = next(x for x in rules if x["id"].startswith("TR-EMPEMPLOYMENT-PAY_SCALE_AREA-FIT-WB"))
+    assert "picklist per row country from EMPEMPLOYMENT.COUNTRY_OF_COMPANY" in r["basis"]
+    # dirty: a Namibian value on a Botswana row fails; clean: each row holds its own country's value
+    ev = _run(r, {"EMPEMPLOYMENT.PAY_SCALE_AREA": ["Windhoek", "Gaborone", "Windhoek", "anything"],
+                  "EMPEMPLOYMENT.COUNTRY_OF_COMPANY": ["BWA", "BWA", "NA", "MOZ"]})
+    assert ev.failing.tolist() == [True, False, False, False] and ev.details["not_in_target_values"] == 1
+
+
+def _fs_akont():
+    return {"id": "FS-KNB1-AKONT-REQ", "check_class": "field_status_check", "kind": "required",
+            "field": "KNB1.AKONT", "group_field": "KNA1.KTOKD", "groups": ["KUNA", "Z001"]}
+
+
+def test_dedupe_tr_req_skips_records_the_field_status_rule_flags():
+    tr = {"id": "TR-KNB1-AKONT-REQ", "family": "tr_mandatory", "field": "KNB1.AKONT", "basis": "s4hana_mandatory"}
+    out = ff.dedupe([_fs_akont(), tr])
+    r = _rule(out, "TR-KNB1-AKONT-REQ")
+    assert r["covered_by"] == [{"id": "required_by_field_status", "fields": ["KNA1.KTOKD"], "values": ["KUNA", "Z001"]}]
+    assert "KUNA, Z001 are flagged once by FS-KNB1-AKONT-REQ" in r["basis"]
+    # the runner drops those records from the TR population: a blank Z001 record is blamed on FS only
+    from checks.population import exclude
+    frame = pd.DataFrame({"KNB1.AKONT": ["", ""], "KNA1.KTOKD": ["Z001", "ZOTH"]})
+    kept, excluded = exclude(frame, r["covered_by"])
+    assert kept["KNA1.KTOKD"].tolist() == ["ZOTH"]
+    # clean: no field status rule for the field, the TR rule is untouched
+    assert ff.dedupe([tr]) == [tr]
+
+
+def test_dedupe_drops_workbook_req_already_guarded():
+    wbr = {"id": "TR-KNA1-NAME1-REQ-WB", "family": "tr_mandatory", "field": "KNA1.NAME1", "basis": "wb"}
+    # dirty: a static null_check already flags every blank NAME1, so the workbook rule would double-flag
+    assert ff.dedupe([wbr], [{"check_class": "null_check", "field": "KNA1.NAME1"}]) == []
+    tr = {"id": "TR-KNA1-NAME1-REQ", "family": "tr_mandatory", "field": "KNA1.NAME1", "basis": "t"}
+    assert ff.dedupe([tr, wbr]) == [tr]
+    # clean: nothing guards the field yet, the workbook rule stays
+    assert ff.dedupe([wbr], []) == [wbr]
+
+
+class _Rows:
+    def __init__(self, rows):
+        self.rows, self.sql = rows, []
+
+    def execute(self, sql, params):
+        self.sql.append((str(sql), params))
+        rows = self.rows
+        return type("R", (), {"fetchall": lambda _s: rows})()
+
+
+def test_stored_workbook_rules_run_from_target_templates(monkeypatch):
+    book = wb.Workbook(sheets=[wb.Sheet("Customers", "grid", [
+        wb.Column(header="KNA1-NAME1", id="KNA1-NAME1", mandatory=True)])], picklists={})
+
+    def parse(content, filename):
+        if content != b"ok":
+            raise ValueError("not a workbook")
+        return book
+
+    monkeypatch.setattr(wb, "parse_workbook", parse)
+    s = _Rows([("cust", "c.xlsx", {}, b"ok"), ("broken", "b.xlsx", None, b"bad")])
+    rules = ff.stored_workbook_rules(s, "00000000-0000-0000-0000-000000000001", "sd_customer_master", ECC)
+    # dirty: the stored workbook makes its rule; the broken one is skipped, never fails the run
+    assert [r["id"] for r in rules] == ["TR-KNA1-NAME1-REQ-WB"]
+    assert "FROM target_templates" in s.sql[0][0] and s.sql[0][1]["m"] == "sd_customer_master"
+    # clean: nothing stored, nothing generated
+    assert ff.stored_workbook_rules(_Rows([]), "t", "m", ECC) == []

@@ -37,3 +37,50 @@ def test_field_status_from_material_selection():
     out = field_meanings(["KNA1"], _live(), material_status={"KNA1.ZZTIER": {"FERT|M": "required"}})
     assert out["fields"][0]["field_status"] == {"MARA.MTART|MBRSH": {"FERT|M": "required"}}
     assert out["fields"][0]["extracted"] is False
+
+
+
+# .INCLUDE/.APPEND structures: from the live DDIC, reported absent for the bundle
+
+class _Conn:
+    """DDIF_FIELDINFO_GET + DD02L as a connected system answers them."""
+
+    def call(self, fm, **kw):
+        assert fm == "DDIF_FIELDINFO_GET"
+        return {"DFIES_TAB": [
+            {"FIELDNAME": "KUNNR", "POSITION": 2, "KEYFLAG": "X", "DATATYPE": "CHAR", "LENG": 10},
+            {"FIELDNAME": ".APPEND", "POSITION": 3, "PRECFIELD": "ZAKNA1"},
+            {"FIELDNAME": "ZZTIER", "POSITION": 4, "DATATYPE": "CHAR", "LENG": 2, "PRECFIELD": "ZAKNA1",
+             "FIELDTEXT": "Customer tier"},
+        ]}
+
+    def read_table_full(self, table, fields, keys, where="", max_rows=0):
+        if table == "DD02L" and "ZAKNA1" in where:
+            return pd.DataFrame({"TABNAME": ["ZAKNA1"], "TABCLASS": ["APPEND"]})
+        return pd.DataFrame()
+
+
+def test_live_ddic_names_the_append_structure():
+    from sap.ddic_reader import read_tables
+    tables, status = read_tables(_Conn(), ["KNA1"])
+    assert tables["KNA1"]["includes"] == [{"name": "ZAKNA1", "row": ".APPEND", "tabclass": "APPEND"}]
+    assert [f["name"] for f in tables["KNA1"]["fields"]] == ["KUNNR", "ZZTIER"]  # the .APPEND row is not a field
+    live = ECC.overlay(tables)
+    out = field_meanings(["KNA1"], live)
+    (f,) = out["fields"]
+    # dirty: the customer field sits in append ZAKNA1, with the DDIC as basis
+    assert (f["field"], f["include"], f["include_basis"]) == ("ZZTIER", "ZAKNA1", "DDIF_FIELDINFO_GET DFIES-PRECFIELD")
+    assert out["structures"]["KNA1"] == [{"name": "ZAKNA1", "row": ".APPEND", "tabclass": "APPEND"}]
+
+
+def test_live_field_of_the_table_itself_has_no_include():
+    out = field_meanings(["KNA1"], _live())
+    # clean: live field without PRECFIELD is the table's own, said so, never guessed from a ZZ name
+    assert (out["fields"][0]["include"], out["fields"][0]["include_basis"]) == (None, "live DDIC: field of the table itself")
+
+
+def test_bundle_reports_structures_absent():
+    from checks.source_config import _NO_INCLUDE_ROWS, _include
+    out = field_meanings(["KNA1"], ECC)
+    assert out["structures"] == {"KNA1": _NO_INCLUDE_ROWS} and _NO_INCLUDE_ROWS.startswith("absent:")
+    assert _include(ECC.table("KNA1").fields["KUNNR"]) == {"include": None, "include_basis": _NO_INCLUDE_ROWS}

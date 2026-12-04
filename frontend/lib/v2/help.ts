@@ -132,6 +132,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/o/[system]/[module]/glossary": "v2:glossary",
   "/o/[system]/[module]/lineage": "v2:lineage",
   "/o/[system]/[module]/profile": "v2:object",
+  "/o/[system]/[module]/source-config": "v2:object",
   "/o/[system]/[module]/processes": "v2:processes",
   "/o/[system]/[module]/processes/design": "v2:processes",
   "/o/[system]/[module]/clean": "v2:work",
