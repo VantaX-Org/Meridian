@@ -55,6 +55,28 @@ def _status(table: str, name: str, resolutions, material_status) -> dict:
     return out
 
 
+_NO_INCLUDE_ROWS = "absent: the bundled dictionary has no DD03L .INCLUDE/.APPEND rows; read the live DDIC"
+
+
+def _include(f) -> dict:
+    """The .INCLUDE/.APPEND structure a field came from, as the live DDIC says; never guessed from the name."""
+    if f.provenance == "live":
+        return {"include": f.include,
+                "include_basis": "DDIF_FIELDINFO_GET DFIES-PRECFIELD" if f.include else "live DDIC: field of the table itself"}
+    return {"include": None, "include_basis": _NO_INCLUDE_ROWS}
+
+
+def structures(tables, dictionary) -> dict:
+    """{table: [{"name", "row", "tabclass"}]} from the live DDIC, or the absent basis for a bundle table."""
+    out: dict = {}
+    for t in tables:
+        tdef = dictionary.table(t)
+        if tdef is None:
+            continue
+        out[t] = list(tdef.includes) if tdef.provenance == "live" else _NO_INCLUDE_ROWS
+    return out
+
+
 def field_meanings(tables, dictionary, frames: dict[str, pd.DataFrame] | None = None, resolutions=None,
                    material_status: dict | None = None) -> dict:
     """{"fields": [...], "custom_tables": [...], "undeclared_columns": {table: [...]}, "absent_tables": [...],
@@ -74,7 +96,7 @@ def field_meanings(tables, dictionary, frames: dict[str, pd.DataFrame] | None = 
                      "domain": f.domain, "type": f.type, "length": f.length, "check_table": f.check_table,
                      "values": {v.low: v.text for v in f.fixed_values}, "picklist": f.picklist,
                      "provenance": f.provenance, "source": f.source,
-                     "field_status": _status(t, f.name, resolutions, material_status)}
+                     "field_status": _status(t, f.name, resolutions, material_status), **_include(f)}
             if frame is not None and f.name in frame.columns:
                 entry.update(_usage(frame, f.name))
             else:
@@ -85,4 +107,5 @@ def field_meanings(tables, dictionary, frames: dict[str, pd.DataFrame] | None = 
             if extra:
                 undeclared[t] = extra
     return {"fields": fields, "custom_tables": sorted(t for t in dictionary.tables if is_custom_table(t)),
-            "undeclared_columns": undeclared, "absent_tables": absent, "unfed_mandatory": unfed_mandatory(dictionary)}
+            "undeclared_columns": undeclared, "absent_tables": absent, "unfed_mandatory": unfed_mandatory(dictionary),
+            "structures": structures(tables, dictionary)}

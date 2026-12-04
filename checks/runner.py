@@ -629,6 +629,8 @@ def _frame_inputs(rule: dict, check_cls: type[BaseCheck], frames: TableFrames,
     if hidden and rule.get("check_class") != "field_status_check":
         # the system's own field status hides this field for these groups: nothing to fill there
         excl = excl + [{"id": "hidden_by_field_status", "fields": hidden[0], "values": sorted(hidden[1])}]
+    # records another rule already flags for the same field (checks/field_fitness.dedupe): blamed once there
+    excl = excl + list(rule.get("covered_by") or [])
     cf = (rule.get("_cost") or {}).get("field")
     # read when their table is joined anyway: optional check inputs, exclusion flags,
     # the cost field and auto_fix inputs (a lazily decoded frame holds nothing else)

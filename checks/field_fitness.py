@@ -242,8 +242,10 @@ def table_rules(module: str, t: str, dictionary, target, required: set | frozens
 
 def workbook_rules(book, dictionary, module: str = "") -> list[dict]:
     """TR rules from the new system's migration workbook (SuccessFactors T2 and other load templates): a column
-    the workbook marks mandatory, limits in length or binds to a picklist, on the source field that fills it."""
-    from api.services.migration.workbook import _matched
+    the workbook marks mandatory, limits in length or binds to a picklist, on the source field that fills it.
+    A country-specific column (one definition row per country) binds per row: its mandatory flag holds only on
+    rows whose own country is one it lists, and each row's value is checked against that country's picklist."""
+    from api.services.migration.workbook import _country_field, _country_tokens, _matched
 
     base = {"module": module, "check_class": "field_fitness_check", "rule_authority": "generated_field_fitness",
             "severity": "high"}
@@ -251,15 +253,26 @@ def workbook_rules(book, dictionary, module: str = "") -> list[dict]:
     for sheet in book.sheets:
         cols = {c.header: c for c in sheet.columns}
         for table, hits in _matched(sheet, dictionary).items():
+            tdef = dictionary.table(table)
+            cf = _country_field(dictionary, table, {g.qualified for g in tdef.fields.values()}) if tdef else None
+            country_col = f"{table}.{cf.name}" if cf else None
             for header, f in hits.items():
                 c, col = cols[header], f"{table}.{f.name}"
                 where = f"workbook sheet {sheet.name}, column {header}"
-                if c.mandatory and ("REQ", col) not in seen and not f.key:
+                per_country = bool(c.country)
+                req_tokens = sorted(c.country_mandatory or (_country_tokens(c.country) if c.mandatory else set()))
+                wants_req = (c.mandatory and not per_country) or (per_country and req_tokens and country_col)
+                if wants_req and ("REQ", col) not in seen and not f.key:
                     seen.add(("REQ", col))
-                    rules.append({**base, "id": f"TR-{table}-{f.name}-REQ-WB", "family": "tr_mandatory", "field": col,
-                                  "fields": [col], "dimension": "completeness", "target_field": f"{sheet.name}.{header}",
-                                  "message": f"{_label(f)} ({col}) is blank but the target workbook requires {header}",
-                                  "basis": f"{where} is mandatory"})
+                    rule = {**base, "id": f"TR-{table}-{f.name}-REQ-WB", "family": "tr_mandatory", "field": col,
+                            "fields": [col], "dimension": "completeness", "target_field": f"{sheet.name}.{header}",
+                            "message": f"{_label(f)} ({col}) is blank but the target workbook requires {header}",
+                            "basis": f"{where} is mandatory"}
+                    if per_country:
+                        rule.update(country_field=country_col, country_mandatory=req_tokens,
+                                    basis=f"{where} is mandatory for {', '.join(t for t in req_tokens if len(t) == 3)}"
+                                          f" (row country from {country_col})")
+                    rules.append(rule)
                 fit = {}
                 if c.max_length and (not f.length or c.max_length < f.length):
                     fit["target_length"] = c.max_length
@@ -267,6 +280,12 @@ def workbook_rules(book, dictionary, module: str = "") -> list[dict]:
                 if values:
                     fit["target_values"] = sorted(values)
                     fit["casefold"] = True  # workbook picklists are stored casefolded
+                elif c.country_picklists and country_col:  # no single picklist holds: each row uses its country's
+                    by = {t: sorted(v) for t, name in c.country_picklists.items()
+                          if name and (v := book.picklists.get(name.casefold()))}
+                    if by:
+                        fit.update(country_field=country_col, country_values=by, casefold=True)
+                        values = by
                 if fit and ("FIT", col, header) not in seen:
                     seen.add(("FIT", col, header))
                     rules.append({**base, "id": f"TR-{table}-{f.name}-FIT-WB-{re.sub(r'[^A-Za-z0-9]', '', header)}",
@@ -275,5 +294,60 @@ def workbook_rules(book, dictionary, module: str = "") -> list[dict]:
                                   "message": f"{_label(f)} ({col}) holds values the target workbook column {header} "
                                              "will refuse",
                                   "basis": where + (f", max length {c.max_length}" if c.max_length else "")
-                                           + (f", picklist {c.picklist}" if values else "")})
+                                           + (f", picklist {c.picklist}" if values and c.picklist else "")
+                                           + (f", picklist per row country from {country_col}"
+                                              if "country_values" in fit else "")})
     return rules
+
+
+def dedupe(rules: list[dict], static_rules: list[dict] = ()) -> list[dict]:
+    """Blame each blank mandatory field once. A workbook REQ-WB rule goes when an unconditional null_check or a
+    TR-REQ rule already flags the field on every record. A TR-REQ (or REQ-WB) rule whose field this system's
+    field status marks required for some groups (FS-*-REQ, e.g. KNB1.AKONT per account group) skips the
+    records of those groups: the FS rule flags them, with the configuration as its basis."""
+    required = _static_required(static_rules)
+    full = {r["field"] for r in rules if r.get("family") == "tr_mandatory" and not r["id"].endswith("-WB")}
+    fs: dict[str, list[dict]] = {}
+    for r in rules:
+        if r.get("check_class") == "field_status_check" and r.get("kind") == "required" and r.get("groups"):
+            gf = r["group_field"]
+            fs.setdefault(r["field"], []).append(
+                {"id": "required_by_field_status", "fields": list(gf) if isinstance(gf, list) else [gf],
+                 "values": list(r["groups"]), "rule": r["id"]})
+    out = []
+    for r in rules:
+        if r.get("family") == "tr_mandatory":
+            if r["id"].endswith("-WB") and (r["field"] in required or r["field"] in full):
+                continue
+            if r["field"] in fs:
+                cover = fs[r["field"]]
+                r = {**r, "covered_by": [{k: v for k, v in x.items() if k != "rule"} for x in cover],
+                     "basis": r["basis"] + "; records of groups " + "; ".join(
+                         f"{', '.join(x['values'])} are flagged once by {x['rule']}" for x in cover)}
+        out.append(r)
+    return out
+
+
+def stored_workbook_rules(session, tenant_id: str, module: str, dictionary) -> list[dict]:
+    """``workbook_rules`` for the newest version of each migration workbook stored for ``module``
+    (target_templates, uploaded under Migration > Templates). A workbook that no longer parses is logged and
+    skipped: it never fails the run."""
+    import logging
+
+    from sqlalchemy import text
+
+    from api.services.migration.workbook import apply_column_map, parse_workbook
+
+    rows = session.execute(text(
+        "SELECT DISTINCT ON (name) name, filename, column_map, content FROM target_templates "
+        "WHERE tenant_id = CAST(:t AS uuid) AND module = :m ORDER BY name, version DESC"),
+        {"t": str(tenant_id), "m": module}).fetchall()
+    out: list[dict] = []
+    for name, filename, column_map, content in rows:
+        try:
+            book = parse_workbook(bytes(content), filename or "")
+            apply_column_map(book, column_map or {})
+            out += workbook_rules(book, dictionary, module)
+        except Exception as e:  # noqa: BLE001 - a bad workbook must not fail the run
+            logging.getLogger("meridian.field_fitness").warning("workbook %s for %s skipped: %s", name, module, e)
+    return out
