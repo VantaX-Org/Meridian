@@ -19,7 +19,7 @@ import logging
 import re
 import uuid
 from functools import lru_cache
-from typing import Literal, NamedTuple, Optional
+from typing import Any, Literal, NamedTuple, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
@@ -1864,7 +1864,7 @@ async def export_sheet(
          WHERE {' AND '.join(where)} {check_filter}
          ORDER BY {order_by}, w.module, w.record_key, fr.check_id"""), p)).mappings().all()
     key = await _sheet_key(db, tenant)
-    columns, items = _readable(await _with_context(db, tenant, rows), key=key)
+    columns, items = _readable(_merge_duplicates(await _with_context(db, tenant, rows), key), key=key)
     data = build_workbook(
         tenant_name=tenant.name, run_label=None, run_id=vid, title="Fix sheet",
         sheets=[_fix_sheet_spec(SHEET, columns, items), _rule_summary(items), _stamp_sheet(key, items, columns, vid)],
@@ -2042,6 +2042,7 @@ async def _with_context(db: AsyncSession, tenant: Tenant, rows, version_key: str
         ctx = await fs.record_contexts(db, tenant.id, vid, [r["record_key"] for r in rs], known)
         for r in rs:
             r["context"] = ctx.get(r["record_key"]) or r.get("context")
+            fs.derived_suggestion(r)
     await fs.full_records(db, tenant.id, rows, version_key)  # every field of the record, not only the failing one
     # the values a sheet's New value drop-down offers: the rule's, else what SAP accepts for the field
     sap_ctx: dict = {}
@@ -2115,6 +2116,57 @@ def _stamp_sheet(key: bytes, rows: list[dict], columns: list, export_id: str):
                               ColumnSpec(key="value", header="Value", kind="raw")])
 
 
+# Rule keys that only describe a rule; two rules equal on every other key test the same thing.
+_DESCRIPTIVE = frozenset({"id", "name", "description", "severity", "dimension", "message", "why_it_matters",
+                          "rule_authority", "sap_impact", "fix_map", "record_fix_template", "s4_area", "s4_impact",
+                          "simplification_item", "enabled", "auto_fix", "baseline", "family"})
+_SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
+
+
+@lru_cache(maxsize=4096)
+def _logic_sig(check_id: str) -> Optional[str]:
+    """The rule's logic without its words, or None when the rule's YAML is not found (never merged)."""
+    y = _rule_yaml(check_id)
+    logic = {k: v for k, v in y.items() if k not in _DESCRIPTIVE}
+    return json.dumps(logic, sort_keys=True, default=str) if logic else None
+
+
+def _merge_duplicates(rows, key: bytes = b"") -> list[dict]:
+    """One fix-sheet row per record, field and rule logic: rules in two objects (or two packs) that test the same
+    field the same way show once, under the most severe, with the others named in Also flagged by and signed in
+    the hidden Also fixes cell so one decision on the sheet closes every one of them on import. record_issues keeps
+    a row per rule, so each object's score is unchanged."""
+    from api.services import fix_sheet as fs
+
+    out: list[dict] = []
+    seen: dict[tuple, dict] = {}
+    sibs: dict[int, list[dict]] = {}
+    for r in rows:
+        r = dict(r)
+        sig = _logic_sig(str(r["check_id"])) if r.get("field") else None
+        k = (r["record_key"], r["field"], sig)
+        win = seen.get(k) if sig else None
+        if win is None:
+            if sig:
+                seen[k] = r
+            out.append(r)
+            continue
+        if _SEVERITY_RANK.get(str(r.get("severity")), 9) < _SEVERITY_RANK.get(str(win.get("severity")), 9):
+            out[out.index(win)] = r
+            seen[k] = r
+            sibs[id(r)] = sibs.pop(id(win), []) + [win]
+        else:
+            sibs.setdefault(id(win), []).append(r)
+    for r in out:
+        others = sibs.get(id(r))
+        if not others:
+            continue
+        r["also_flagged_by"] = "; ".join(t for t in (_rule_text(o["check_id"]) for o in others) if t)
+        sig = fs.row_check(key, r.get("context_version"), r["module"], r["record_key"], r["check_id"])
+        r["also_fixes"] = fs.also_fixes(key, sig, [(o["module"], o["check_id"]) for o in others])
+    return out
+
+
 def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list, list[dict]]:
     """Fix-sheet rows in business words (api/services/fix_sheet.py): the key split into SAP-named columns, the
     record's name under its object's heading, the field's description and the rule's possible values. The ids the
@@ -2130,7 +2182,7 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
         parts = dict(fs.split_key(r["record_key"]))
         r.update({f"key:{k}": parts.get(k) for k in keys})
         r.update(object_name=module_label(r["module"]), record_text=fs.readable_key(r["record_key"]),
-                 field_name=fs.field_label(r["field"]), sap_field=fs.sap_field(r["field"]), current_text=fs.with_meaning(r["current_value"], allowed),
+                 field_name=fs.field_label(r["field"]), sap_field=fs.sap_field(r["field"]), sf_location=fs.sf_location(r["field"]), current_text=fs.with_meaning(r["current_value"], allowed),
                  suggested_text=fs.with_meaning(r["suggested_value"], allowed), possible=fs.possible_values(allowed),
                  options=fs.options(r.get("suggested_value"), allowed), rule_text=_rule_text(r["check_id"]),
                  current_code=r["current_value"],
@@ -2147,6 +2199,9 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
                    help="The record's own codes (company, country, status, type) to pick the right value."),
         ColumnSpec(key="field_name", header="Field description"),
         ColumnSpec(key="sap_field", header="SAP field", kind="mono"),
+        *([ColumnSpec(key="sf_location", header="Where to fix in SuccessFactors",
+                      help="The standard Employee Central screen that holds the field. Your tenant may name it differently.")]
+          if any(r.get("sf_location") for r in rows) else []),
         ColumnSpec(key="rule_text", header="Rule", help="The rule's id and its own words."),
         ColumnSpec(key="message", header="Problem", help="Why this record fails the rule."),
         ColumnSpec(key="severity", header="Severity"),
@@ -2161,9 +2216,12 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
     ]
     if value_at_risk:
         cols.append(ColumnSpec(key="value_at_risk", header="Value at risk", kind="money"))
+    if any(r.get("also_flagged_by") for r in rows):
+        cols.append(ColumnSpec(key="also_flagged_by", header="Also flagged by",
+                               help="Other rules that test this field the same way; your decision closes them too."))
     cols += [
         ColumnSpec(key="new_value", header="New value", kind="raw", row_choices_key="options", editable=True,
-                   help="Pick from the drop-down (suggested value first) or type the code. A changed value turns amber."),
+                   help="Pick from the drop-down (suggested value first) or type the code. A changed value turns amber. A value typed into the failing field's own column to the right is read too."),
         ColumnSpec(key="decision", header="Decision", choices=tuple(DECISIONS), editable=True,
                    help="fix takes the suggested value; not an issue and accept risk need a Reason."),
         ColumnSpec(key="reason", header="Reason", editable=True),
@@ -2171,7 +2229,8 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
     cols += [ColumnSpec(key=k, header=h, kind="mono", muted=True) for k, h in _SHEET_COLUMNS
              if k in ("module", "record_key", "check_id")]
     cols += [ColumnSpec(key="row_check", header=fs.ROW_CHECK, kind="raw", muted=True, hidden=True),
-             ColumnSpec(key="current_code", header="Current code", kind="raw", muted=True, hidden=True)]
+             ColumnSpec(key="current_code", header="Current code", kind="raw", muted=True, hidden=True),
+             ColumnSpec(key="also_fixes", header=fs.ALSO_FIXES, kind="raw", muted=True, hidden=True)]
     # then every field of the record as extracted, the failing one included (after the import columns, so a filled
     # sheet imports as before)
     return cols + fs.record_specs(rows), rows
@@ -2256,7 +2315,8 @@ async def export_per_object(
          ORDER BY w.module, {order_by}, w.record_key, fr.check_id"""), p)).mappings().all()
 
     by_object: dict[str, list[dict]] = {}
-    for r in await _with_context(db, tenant, rows):
+    key = await _sheet_key(db, tenant)
+    for r in _merge_duplicates(await _with_context(db, tenant, rows), key):
         by_object.setdefault(r["module"], []).append(r)
 
     sheets = [SheetSpec(
@@ -2275,7 +2335,6 @@ async def export_per_object(
                "value_at_risk": round(sum(float(x["value_at_risk"] or 0) for x in v), 2)}
               for m, v in sorted(by_object.items(), key=lambda kv: -sum(float(x["value_at_risk"] or 0) for x in kv[1]))],
     )]
-    key = await _sheet_key(db, tenant)
     every: list = []
     columns: list = []
     for mod, items in sorted(by_object.items()):
@@ -2337,12 +2396,17 @@ async def import_sheet(
     for name in wb.sheetnames:
         it = wb[name].iter_rows(values_only=True)
         header = [str(h or "").strip() for h in next(it, ())]
-        col = {key: header.index(h) for key, h in _SHEET_COLUMNS if h in header}
+        col: dict[str, Any] = {key: header.index(h) for key, h in _SHEET_COLUMNS if h in header}
         if required <= set(col):
             if meta and fs.schema_hash(header) != meta.get("schema"):
                 raise HTTPException(status_code=422, detail=f"Sheet '{name}': the import columns were moved, renamed "
                                                             "or deleted. Export a fresh sheet.")
             col["row_check"] = header.index(fs.ROW_CHECK) if fs.ROW_CHECK in header else len(header) + 1
+            if fs.ALSO_FIXES in header:
+                col["also_fixes"] = header.index(fs.ALSO_FIXES)
+            # The record's own fields (fix_sheet.record_specs) sit after the import columns; a steward who types the
+            # new value into the failing field's own column (COMPINFO.CURRENCY) means it as the New value.
+            col["rec"] = {i: f for i, h in enumerate(header) if (f := fs.record_field_of(h))}
             sheets.append((name, it, col))
     if not sheets:
         raise HTTPException(
@@ -2354,13 +2418,27 @@ async def import_sheet(
     rejected: list = []
     warnings: list = []
     label: dict = {}
+    sibling: set = set()  # ids of decisions copied from a merged row's "Also fixes"; skipped quietly when moot
+    in_record: dict = {}  # id -> the row's record-field cells, for rows edited in the failing field's own column
     runs = (meta or {}).get("runs") or {}
     for sheet_name, it, col in sheets:
         for n, row in enumerate(it, start=2):
             cell = lambda k: (None if k not in col or col[k] >= len(row) or row[col[k]] is None
                               else str(row[col[k]]).strip())
             new, decision, reason = cell("new_value"), (cell("decision") or "").lower(), cell("reason")
+            rec = {f: ("" if row[i] is None else str(row[i]).strip()) for i, f in col["rec"].items() if i < len(row)}
             if not new and not decision:
+                if not rec:
+                    continue
+                # no New value or Decision: an edit typed into the failing field's own column, resolved once the
+                # run says which field the row fails on and what it held (below)
+                module, record_key, check = cell("module") or "", cell("record_key") or "", cell("check_id")
+                if meta and (module not in runs or cell("row_check") != fs.row_check(key, runs[module], module, record_key, check)):
+                    continue
+                items.append(Decision(module=module, record_key=record_key, check_id=check, action="edit", value=None,
+                                      note=reason))
+                label[id(items[-1])] = f"{sheet_name} row {n}"
+                in_record[id(items[-1])] = rec
                 continue
             action = "edit" if new else DECISIONS.get(decision)
             if action is None:
@@ -2374,9 +2452,19 @@ async def import_sheet(
                 rejected.append(f"{sheet_name} row {n}: the grey key columns (Object, Record, Check) were changed; "
                                 "export a fresh sheet")
                 continue
+            also = fs.read_also_fixes(key, cell("row_check") or "", cell("also_fixes")) if meta else []
+            if also is None:
+                rejected.append(f"{sheet_name} row {n}: the Also fixes column was changed; export a fresh sheet")
+                continue
             items.append(Decision(module=module, record_key=record_key, check_id=check, action=action, value=new,
                                   note=reason))
             label[id(items[-1])] = f"{sheet_name} row {n}"
+            # One merged row stands for the same fix under other checks with identical logic: apply it to each.
+            for s_module, s_check in also:
+                items.append(Decision(module=s_module, record_key=record_key, check_id=s_check, action=action,
+                                      value=new, note=reason))
+                label[id(items[-1])] = f"{sheet_name} row {n} (also fixes {s_check})"
+                sibling.add(id(items[-1]))
 
     def result(updated: int = 0, rows_n: int = 0, draft: Optional[str] = None) -> dict:
         return {"updated": updated, "draft_batch_id": draft, "rows": rows_n, "skipped": skipped[:50],
@@ -2385,10 +2473,11 @@ async def import_sheet(
 
     if not items:
         return result()
-    if len(items) > MAX_IMPORT:
+    if len(items) - len(in_record) > MAX_IMPORT:
         raise HTTPException(status_code=400, detail=f"More than {MAX_IMPORT} decisions in one file; split it.")
     sel = await _rows(db, tenant, version_id, scope)
-    moved = sorted({i.module for i in items if meta and str(runs.get(i.module)) != str(sel.version_of(i.module))})
+    moved = sorted({i.module for i in items if meta and id(i) not in sibling
+                    and str(runs.get(i.module)) != str(sel.version_of(i.module))})
     if moved:
         raise HTTPException(status_code=409, detail=f"The sheet was exported from another run of "
                                                     f"{', '.join(module_label(m) for m in moved)} than the one shown "
@@ -2396,7 +2485,9 @@ async def import_sheet(
     by_run: dict[str, list[Decision]] = {}
     for i in items:
         run = sel.version_of(i.module)
-        if run is None:
+        if run is None or (id(i) in sibling and str(runs.get(i.module)) != str(run)):
+            if id(i) in sibling:
+                continue
             skipped.append(f"{i.record_key} {i.check_id}: {i.module} is not in the current state")
             continue
         by_run.setdefault(run, []).append(i)
@@ -2413,6 +2504,7 @@ async def import_sheet(
                      WHERE f.version_id = CAST(:v AS uuid) AND e->>'proposed_value' IS NOT NULL)
                 SELECT fr.module, fr.record_key, fr.check_id, f.module AS rule_module, w.scope,
                        f.details->>'field_checked' AS field, f.rule_context->'valid_values_with_labels' AS valid_values,
+                       fr.field_values ->> (f.details->>'field_checked') AS current_value,
                        COALESCE(a.value, CASE WHEN jsonb_typeof(f.value_fix_map) = 'object' THEN
                                 f.value_fix_map -> (fr.field_values ->> (f.details->>'field_checked')) ->> 'suggested_value' END)
                          AS suggested_value
@@ -2428,7 +2520,16 @@ async def import_sheet(
             kept = []
             for i in group:
                 found = failing.get((i.module, i.record_key, i.check_id))
+                if id(i) in in_record:
+                    typed = fs.typed_in_record(in_record[id(i)], found and found["field"], found and found["current_value"])
+                    if typed is None:
+                        continue  # the row's own field column is unchanged: nothing was entered for it
+                    i.value = typed
+                    warnings.append(f"{label[id(i)]}: '{typed}' read from the {(found or {}).get('field')} column; next time put "
+                                    "it in New value")
                 if found is None:
+                    if id(i) in sibling:
+                        continue
                     skipped.append(f"{label[id(i)]}: {i.record_key} {i.check_id} does not fail this check in the run")
                     continue
                 if i.action == "edit":

@@ -108,3 +108,30 @@ def test_new_and_vanished_code_values():
     assert all(r["value"] != "9999" for r in new["samples"]["good"]) and new["samples"]["good"]
     assert gone["observed"] == ["3000"] and gone["affected"] == 30
     assert anomaly.check_id(new) == "ANOMALY.new_values.MARC.WERKS"
+
+
+def _stock(n: int, scale: float, extra: bool = False) -> pd.DataFrame:
+    rng = np.random.default_rng(7)
+    df = _marc(n)
+    df["MARC.EISBE"] = (rng.lognormal(3, 0.5, n) * scale).round(3).astype(str)  # SAP extracts numbers as text
+    if extra:
+        df["MARC.MINBE"] = "0"
+    return df
+
+
+def test_numeric_quantiles_shift_and_schema_change():
+    hist = [_profile(_stock(2000, 1.0)) for _ in range(3)]
+    q = hist[0]["columns"]["EISBE"]["quantiles"]
+    assert q["p1"] < q["p50"] < q["p99"] and hist[0]["columns"]["EISBE"]["distinct"] > 1000
+    assert "quantiles" not in hist[0]["columns"]["WERKS"]                       # not numeric
+    assert [a["metric"] for a in anomaly.detect("MARC", _profile(_stock(2000, 1.0)), hist)] == []
+
+    cur = _stock(2000, 3.0, extra=True)                                          # values tripled, MINBE added
+    out = anomaly.detect("MARC", _profile(cur), hist, cur, D)
+    assert sorted(a["metric"] for a in out) == ["distribution_shift", "schema_change"]
+    shift = next(a for a in out if a["metric"] == "distribution_shift")
+    assert shift["field"] == "EISBE" and shift["observed"]["p50"] > 2.5 * q["p50"]
+    schema = next(a for a in out if a["metric"] == "schema_change")
+    assert schema["observed"] == {"added": ["MINBE"], "dropped": []}
+    assert anomaly.check_id(schema) == "ANOMALY.schema_change.MARC"
+    assert anomaly.psi(q, q) == pytest.approx(0.0)

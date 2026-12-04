@@ -59,10 +59,12 @@ def test_export_finding_records_builds_real_workbook(monkeypatch) -> None:
         MagicMock(fetchone=lambda: ("S1",)),  # _scope_of
         MagicMock(fetchall=lambda: [record, employee]),  # main select
         MagicMock(all=lambda: []),  # stored context of REC-1: none
+        MagicMock(all=lambda: []),  # earlier runs: none
     ])
     tenant = SimpleNamespace(id=uuid.uuid4(), name="=1+1")
     seen: list = []
     monkeypatch.setattr("api.services.fix_sheet.full_records", _fake_full_records(seen))
+    monkeypatch.setattr("api.services.fix_sheet.org_lookup", AsyncMock(return_value={}))  # no SAP customising in this run
 
     response = asyncio.run(
         export_finding_records(version_id=version_id, check_id="MM-001", db=db, tenant=tenant)
@@ -73,7 +75,7 @@ def test_export_finding_records_builds_real_workbook(monkeypatch) -> None:
     ws = wb["Records"]
     headers = [c.value for c in ws[1]]
     assert headers == ["Record key", "Grain", "Module", "Country", "Country source", "Employee status code",
-                       "Employee status", "MATNR", "WERKS", "MARA.MTART (Material type)"]
+                       "Employee status", "Active?", "Why active or inactive", "Currency", "Currency source", "MATNR", "WERKS", "MARA.MTART (Material type)"]
     assert ws.cell(row=2, column=headers.index("MARA.MTART (Material type)") + 1).value == "HAWA"  # not the rule's field
     assert ws.cell(row=2, column=headers.index("MATNR") + 1).value == "100-100"
     assert ws.cell(row=2, column=headers.index("Country source") + 1).value == "country unknown"

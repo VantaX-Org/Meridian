@@ -294,5 +294,5 @@ def test_material_master_golden():
     assert group.details["population_excluded"] == {"deleted": 1}
     # at plant level the deleted material's plant and the bar's deleted plant 1100 are both excluded
     prctr = next(r for r in results if r.check_id == "MM029")
-    assert prctr.details["population_excluded"] == {"deleted": 2}
+    assert prctr.details["population_excluded"] == {"deleted": 2, "unverified_blocked": 19}  # golden has no T141: blocked gate cannot tell, says so
     assert prctr.total_count == 19

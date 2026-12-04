@@ -20,12 +20,13 @@ def _row(key: str, module: str = "material_master", **kw) -> dict:
 def test_one_object_gets_sap_named_key_columns_and_readable_values():
     cols, rows = _readable([_row("MATNR=000000000000000101|WERKS=3000")])
     headers = [c.header for c in cols]
-    assert headers[:10] == ["Material number (MATNR)", "Plant (WERKS)", "Material name", "Country", "Country source",
-                            "Employee status code", "Employee status", "Record context", "Field description", "SAP field"]
-    assert ["Rule", "Problem"] == headers[10:12]
-    assert ["How to fix", "Why it matters", "Rule source"] == headers[13:16]
+    assert headers[:14] == ["Material number (MATNR)", "Plant (WERKS)", "Material name", "Country", "Country source",
+                            "Employee status code", "Employee status", "Active?", "Why active or inactive", "Currency",
+                            "Currency source", "Record context", "Field description", "SAP field"]
+    assert ["Rule", "Problem"] == headers[14:16]
+    assert ["How to fix", "Why it matters", "Rule source"] == headers[17:20]
     assert headers.index("Suggestion basis") == headers.index("Suggested value") + 1
-    assert headers[-5:] == ["Object", "Record", "Check", "Row check", "Current code"]  # the import's headers, unchanged
+    assert headers[-6:] == ["Object", "Record", "Check", "Row check", "Current code", "Also fixes"]  # the import's headers, unchanged
     r = rows[0]
     assert (r["key:MATNR"], r["key:WERKS"]) == ("000000000000000101", "3000")
     assert (r["field_name"], r["sap_field"]) == ("Base unit of measure", "MARA-MEINS")
@@ -108,6 +109,16 @@ def test_full_record_fields_follow_the_import_columns():
     exact-header columns stay unchanged before them."""
     cols, rows = _readable([_row("MATNR=1|WERKS=3000", **{"rec:MARA.MTART": "HAWA", "rec:MARA.MEINS": "ST"})])
     headers = [c.header for c in cols]
-    assert headers[-7:] == ["Object", "Record", "Check", "Row check", "Current code", "MARA.MTART (Material type)",
+    assert headers[-8:] == ["Object", "Record", "Check", "Row check", "Current code", "Also fixes",
+                            "MARA.MTART (Material type)",
                             "MARA.MEINS (Base unit of measure)"]
     assert rows[0]["rec:MARA.MTART"] == "HAWA"  # a field the failing MEINS rule does not read
+
+
+def test_sf_location_names_the_screen_to_fix_in():
+    # mmbatho 2026-12-03: stewards asked where in SuccessFactors each flagged field lives
+    from api.services.fix_sheet import sf_location
+
+    assert sf_location("COMPINFO.PAY_COMPONENT").startswith("People Profile › Employment Information › Compensation Information")
+    assert sf_location("FOCOMPANY.COUNTRY").startswith("Admin Center › Manage Organization, Pay and Job Structures")
+    assert sf_location("MARA.MATNR") is None and sf_location(None) is None

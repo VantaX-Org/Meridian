@@ -22,6 +22,8 @@ dates, IDs or personal data:
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 import pandas as pd
 
 MAX_FIELDS = 8
@@ -77,6 +79,79 @@ def _allowed(column: str) -> bool:
     return column in _ALL and not is_sensitive(table, field)
 
 
+# --- Active / inactive state of a flagged record ----------------------------------------------
+# The record's lifecycle flags travel with its codes, so every exception sheet can say whether the
+# record is still in use. The flags are the SAP-standard ones sap/dictionaries/populations.yaml
+# already names (deletion flag, asset deactivation, voided or superseded result, lock), plus the
+# vendor and customer block fields the shipped accounts payable and receivable rules read.
+# A one-time account or customer equipment is a kind of record, not a state, so it is not here.
+_STATE_OF_EXCLUSION = {"deleted": "Inactive", "deactivated": "Inactive", "inactive": "Inactive",
+                       "voided": "Inactive", "superseded": "Inactive", "rejected": "Inactive",
+                       "locked": "Locked"}
+# State fields beyond the population flags: (field, label, values that mean set or None for any
+# non-blank value, state). SAP block fields block on any value (AUFSD, LIFSD, FAKSD hold a block
+# reason code). A material status (MSTAE, MMSTA, VMSTA) restricts what may be done with the material
+# as its T141 / TVMS entry defines, so it reads "Restricted", not blocked. SuccessFactors foundation
+# objects, positions and user accounts carry an A / I effective status.
+_SF_INACTIVE = ("I", "INACTIVE", "F")
+STATE_FIELDS: dict[str, tuple[tuple[str, str, tuple[str, ...] | None, str], ...]] = {
+    "LFA1": (("SPERR", "posting block", None, "Blocked"), ("SPERM", "purchasing block", None, "Blocked"),
+             ("SPERQ", "quality block", None, "Blocked")),
+    "LFB1": (("SPERR", "posting block in the company code", None, "Blocked"),
+             ("ZAHLS", "payment block in the company code", None, "Blocked")),
+    "LFM1": (("SPERM", "purchasing block in the purchasing organisation", None, "Blocked"),),
+    "KNA1": (("SPERR", "posting block", None, "Blocked"), ("AUFSD", "sales order block", None, "Blocked"),
+             ("LIFSD", "delivery block", None, "Blocked"), ("FAKSD", "billing block", None, "Blocked"),
+             ("CASSD", "sales support block", None, "Blocked")),
+    "KNB1": (("SPERR", "posting block in the company code", None, "Blocked"),
+             ("ZAHLS", "payment block in the company code", None, "Blocked")),
+    "KNVV": (("AUFSD", "sales order block in the sales area", None, "Blocked"),
+             ("LIFSD", "delivery block in the sales area", None, "Blocked"),
+             ("FAKSD", "billing block in the sales area", None, "Blocked"),
+             ("CASSD", "sales support block in the sales area", None, "Blocked")),
+    "MARA": (("MSTAE", "cross-plant material status (T141)", None, "Restricted"),
+             ("MSTAV", "cross-distribution-chain status (TVMS)", None, "Restricted")),
+    "MARC": (("MMSTA", "plant-specific material status (T141)", None, "Restricted"),),
+    "MVKE": (("VMSTA", "distribution-chain status (TVMS)", None, "Restricted"),),
+    **{t: (("EFFECTIVE_STATUS", "effective status inactive", _SF_INACTIVE, "Inactive"),)
+       for t in ("POSITION", "FOJOBFUNCTION", "FOPAYGROUP")},
+    **{t: (("STATUS", "status inactive", _SF_INACTIVE, "Inactive"),)
+       for t in ("FOCOMPANY", "FODEPARTMENT", "FODIVISION", "FOBUSINESSUNIT", "FOCOSTCENTER", "FOLOCATION",
+                 "FOJOBCODE", "FOEVENTREASON", "FOGEOZONE", "FOPAYGRADE", "FOPAYCOMPONENT", "FOPAYCOMPONENTGROUP",
+                 "FOPAYRANGE", "FO_LEGAL_ENTITY_LOCAL", "FO_JOB_CLASS_LOCAL", "USERACCOUNT")},
+}
+# Most severe first: the state a record with several set flags reads as.
+STATES = ("Inactive", "Locked", "Blocked", "Restricted")
+
+
+@lru_cache(maxsize=1)
+def status_flags() -> dict[str, tuple[tuple[str, ...] | None, str, str]]:
+    """TABLE.FIELD -> (values that mean set, or None for any non-blank value; label; state)."""
+    from checks.population import policy
+    out: dict[str, tuple[tuple[str, ...] | None, str, str]] = {}
+    for xs in policy().values():
+        for x in xs:
+            state = _STATE_OF_EXCLUSION.get(x.get("id", ""))
+            if state and not x.get("in_table") and not x.get("fields"):
+                out.setdefault(x["field"], (tuple(str(v) for v in x["values"]) if x.get("values") else None,
+                                            str(x.get("label") or x["id"]), state))
+    for table, fields in STATE_FIELDS.items():
+        for f, label, values, st in fields:
+            out.setdefault(f"{table}.{f}", (values, label, st))
+    return out
+
+
+def status_columns(tables) -> list[str]:
+    """State flag columns to read with a rule evaluated at ``tables``: the population flags of those
+    tables (including the header flag a line inherits, LFA1.LOEVM on LFB1) and their block fields."""
+    from checks.population import policy
+    from checks.profiling import is_sensitive
+    flags = status_flags()
+    cols = [x["field"] for t in tables for x in policy().get(t, []) if x["field"] in flags]
+    cols += [f"{t}.{f}" for t in tables for f, *_ in STATE_FIELDS.get(t, ())]
+    return [c for c in dict.fromkeys(cols) if not is_sensitive(*c.split(".", 1))]
+
+
 def columns(rule: dict) -> list[str]:
     """Context columns of a rule, before checking what the frame holds: the rule's own
     code columns first, then its module's, capped later at MAX_FIELDS."""
@@ -87,15 +162,22 @@ def columns(rule: dict) -> list[str]:
 
 
 def snapshot(failing_df: pd.DataFrame, rule: dict) -> list[dict]:
-    """{column: code} per failing row, parallel to the failing keys; blanks left out."""
+    """{column: code} per failing row, parallel to the failing keys; blanks left out, except a
+    state flag (status_flags), whose blank is the evidence that the record is active."""
     cols = [c for c in columns(rule) if c in failing_df.columns][:MAX_FIELDS]
-    if not cols:
+    # only the rule's own tables' flags (run_rule sets _status_tables): an eager frame holds every
+    # joined table, a lazy one only these, and both must keep the same context
+    tables = rule.get("_status_tables")
+    allowed = set(status_columns(tables)) if tables is not None else set(status_flags())
+    flags = [c for c in status_flags() if c in allowed and c in failing_df.columns and c not in cols]
+    if not cols and not flags:
         return [{} for _ in range(len(failing_df))]
-    vals = failing_df[cols].astype("string").fillna("")
-    for c in cols:
+    vals = failing_df[cols + flags].astype("string").fillna("")
+    for c in cols + flags:
         vals[c] = vals[c].str.strip().str.slice(0, MAX_CHARS)
-    rows = zip(*(vals[c].tolist() for c in cols))  # per column, not to_dict("records"): see base.failing_values
-    return [{c: v for c, v in zip(cols, row) if v} for row in rows]
+    keep = set(flags)
+    rows = zip(*(vals[c].tolist() for c in cols + flags))  # per column, not to_dict("records"): see base.failing_values
+    return [{c: v for c, v in zip(cols + flags, row) if v or c in keep} for row in rows]
 
 
 # --- Country and employee status of a flagged record -------------------------------------------
@@ -131,8 +213,14 @@ def _col(frames, table: str, field: str):
     return df[col].astype("string").fillna("").str.strip()
 
 
+# SuccessFactors tables employee_index reads: extracted with any SF object, so every flagged
+# record carries its employee's country, currency and status whatever the rule reads.
+SF_CONTEXT_TABLES = ("EMPJOBHIST", "EMPEMPLOYMENT", "FOCOMPANY", "FOLOCATION")
+
+
 def employee_index(frames) -> dict[str, dict[str, str]]:
-    """USERID -> {"employee.status", "employee.country", "employee.country_source"} from the
+    """USERID -> {"employee.status", "employee.country", "employee.country_source",
+    "employee.currency", "employee.currency_source"} from the
     employee's latest EmpJob row. Country: EmpJob countryOfCompany, else the company's FOCompany
     country, else the FOCompany country of the location's legal entity. Nothing is defaulted: a
     code the extract does not hold is left out. Empty when the run has no EmpJob."""
@@ -145,7 +233,16 @@ def employee_index(frames) -> dict[str, dict[str, str]]:
         d[f] = s.to_numpy() if s is not None else ""
     d["_d"] = pd.to_datetime(d["START_DATE"].where(d["START_DATE"] != ""), errors="coerce", utc=True)
     d["_s"] = pd.to_numeric(d["SEQ_NUMBER"].where(d["SEQ_NUMBER"] != ""), errors="coerce")
-    latest = d[d["u"] != ""].sort_values(["_d", "_s"], kind="stable", na_position="first").groupby("u").tail(1)
+    # Today's row, not the last one: a future-dated termination or transfer is not yet in effect. An
+    # employee with only future rows (a hire not yet started) keeps their first future row.
+    d = d[d["u"] != ""].sort_values(["_d", "_s"], kind="stable", na_position="first")
+    # A termination row often carries no company or country: keep the employee's last known one.
+    for f in ("COUNTRY_OF_COMPANY", "COMPANY", "LOCATION"):
+        d[f] = d[f].replace("", pd.NA).groupby(d["u"]).ffill().fillna("")
+    now = pd.Timestamp.now(tz="UTC")
+    current = d[~(d["_d"] > now)].groupby("u").tail(1)
+    future = d[~d["u"].isin(current["u"])].groupby("u").head(1)
+    latest = pd.concat([current, future])
 
     def lookup(table: str, key: str, value: str) -> dict[str, str]:
         k, v = _col(frames, table, key), _col(frames, table, value)
@@ -154,12 +251,18 @@ def employee_index(frames) -> dict[str, dict[str, str]]:
         return {a: b for a, b in zip(k, v) if a and b}
 
     company_country = lookup("FOCOMPANY", "EXTERNAL_CODE", "COUNTRY")
+    company_currency = lookup("FOCOMPANY", "EXTERNAL_CODE", "CURRENCY")
     location_entity = lookup("FOLOCATION", "EXTERNAL_CODE", "LEGAL_ENTITY")
     out: dict[str, dict[str, str]] = {}
     for r in latest.itertuples(index=False):
         e: dict[str, str] = {}
         if r.STATUS:
             e["employee.status"] = r.STATUS[:MAX_CHARS]
+        entity = r.COMPANY or location_entity.get(r.LOCATION, "")
+        if company_currency.get(entity):
+            e["employee.currency"] = company_currency[entity][:MAX_CHARS]
+            e["employee.currency_source"] = ("Company currency (FOCompany)" if r.COMPANY
+                                             else "Location's legal entity currency (FOLocation)")
         for country, source in ((r.COUNTRY_OF_COMPANY, "Company country (EmpJob)"),
                                 (company_country.get(r.COMPANY, ""), "Company country (FOCompany)"),
                                 (company_country.get(location_entity.get(r.LOCATION, ""), ""),
@@ -215,16 +318,132 @@ def resolve(context: object) -> dict[str, str | None]:
     c = context if isinstance(context, dict) else {}
     country = source = None
     for f in COUNTRY_FIELDS:
-        k = next((k for k, v in c.items() if v and not k.startswith("employee.") and k.rpartition(".")[2] == f), None)
+        k = next((k for k, v in c.items() if v and not k.startswith(_DERIVED) and k.rpartition(".")[2] == f), None)
         if k:
             country, source = str(c[k]), f"Record field {k}"
             break
     if not country and c.get("employee.country"):
         country, source = str(c["employee.country"]), c.get("employee.country_source") or "Employee's company"
+    if not country and c.get("org.country"):
+        country, source = str(c["org.country"]), c.get("org.country_source") or "Organisation code"
     if not country:
         country = next((str(v).split("/", 1)[0] for k, v in c.items()
                         if v and "PAY_SCALE" in k and "/" in str(v) and len(str(v).split("/", 1)[0]) == 3), None)
         source = "Pay scale code" if country else "country unknown"
     status = c.get("employee.status") or c.get("EMPJOBHIST.STATUS") or None
+    currency = currency_source = None
+    for f in CURRENCY_FIELDS:
+        k = next((k for k, v in c.items() if v and not k.startswith(_DERIVED) and k.rpartition(".")[2] == f), None)
+        if k:
+            currency, currency_source = str(c[k]), f"Record field {k}"
+            break
+    if not currency and c.get("employee.currency"):
+        currency, currency_source = str(c["employee.currency"]), c.get("employee.currency_source") or "Employee's company"
+    if not currency and c.get("org.currency"):
+        currency, currency_source = str(c["org.currency"]), c.get("org.currency_source") or "Organisation code"
+    active, reason = state(c, status)
     return {"country": country, "country_source": source,
-            "status_code": status, "status_text": EMPLOYEE_STATUS.get(str(status)) if status else None}
+            "status_code": status, "status_text": EMPLOYEE_STATUS.get(str(status)) if status else None,
+            "active": active, "status_reason": reason,
+            "currency": currency, "currency_source": currency_source or "currency unknown"}
+
+
+# Keys added to a context by Meridian, not read from the record: never taken as the record's own field.
+_DERIVED = ("employee.", "org.")
+# Record fields that hold the record's own currency, most specific first.
+CURRENCY_FIELDS = ("WAERS", "WAERK", "CURRENCY")
+# SuccessFactors employee status: working (paid or not) or gone (EMPLOYEE_STATUS above).
+_EMPLOYEE_ACTIVE = {"A": True, "U": True, "P": True, "S": True, "T": False, "R": False, "I": False}
+
+
+def state(context: dict, employee_status: str | None = None) -> tuple[str | None, str]:
+    """("Active" | "Inactive" | "Locked" | "Blocked" | "Restricted" | None, reason) from the record's stored flags.
+    A set deletion or deactivation flag wins over a block; all read flags blank means active. None
+    when the run read no flag for the record: the state is then unknown, never assumed."""
+    flags = status_flags()
+    read = [(k, str(v).strip()) for k, v in context.items() if k in flags]
+    hits = []
+    for k, v in read:
+        values, label, st = flags[k]
+        if (v in values or v.upper() in values) if values else (v not in ("", "00000000")):
+            hits.append((STATES.index(st), st, f"{label} ({k} = {v})"))
+    if hits:
+        _, st, why = min(hits)
+        return st, why
+    if employee_status and str(employee_status) in _EMPLOYEE_ACTIVE:
+        label = EMPLOYEE_STATUS[str(employee_status)]
+        return ("Active" if _EMPLOYEE_ACTIVE[str(employee_status)] else "Inactive",
+                f"Employee status {employee_status} {label} (EmpJob)")
+    if read:
+        return "Active", "No deletion, lock, block, status or inactive flag set (" + ", ".join(k for k, _ in read) + ")"
+    return None, "status unknown"
+
+
+# --- Country and currency of an SAP organisation code --------------------------------------------
+# A record keyed or classified by company code, plant or sales organisation takes the country and
+# currency SAP customising gives that code (T001, T001W, T001K, TVKO, T024E, T005), read from the system's live
+# configuration snapshot. Each answer names the lookup it came from; a code not in the snapshot
+# gives nothing.
+ORG_TABLES = ("T001", "T001W", "T001K", "TVKO", "T024E", "T005")
+
+
+def org_index(snapshots) -> dict[str, dict[str, dict]]:
+    """{"BUKRS": {code: ...}, ...} lookups from (config_table, rows) pairs; rows of the same table
+    from several snapshots merge, the fullest row of a code winning."""
+    rows: dict[str, dict[str, dict]] = {}
+    keys = {"T001": "BUKRS", "T001W": "WERKS", "T001K": "BWKEY", "TVKO": "VKORG", "T024E": "EKORG", "T005": "LAND1"}
+    for table, data in snapshots:
+        k = keys.get(table)
+        for r in (data if isinstance(data, list) else []):
+            if isinstance(r, dict) and r.get(k):
+                have = rows.setdefault(table, {}).get(r[k]) or {}
+                rows[table][r[k]] = {**r, **{a: b for a, b in have.items() if b}}
+    return {name: rows.get(name, {}) for name in ORG_TABLES}
+
+
+def org_fields(codes: dict[str, str], org: dict) -> dict[str, str]:
+    """{"org.country", "org.country_source", "org.currency", "org.currency_source"} for a record's
+    organisation codes ({"BUKRS": "2000", "WERKS": ...}), most specific code first."""
+    t001, t001w, t001k, tvko, t024e, t005 = (org.get(n, {}) for n in ORG_TABLES)
+    out: dict[str, str] = {}
+
+    def put(kind: str, value, source: str) -> None:
+        if value and f"org.{kind}" not in out:
+            out[f"org.{kind}"], out[f"org.{kind}_source"] = str(value)[:MAX_CHARS], source
+
+    if (w := codes.get("WERKS")) and w in t001w:
+        put("country", t001w[w].get("LAND1"), f"Plant {w} country (T001W)")
+        b = (t001k.get(t001w[w].get("BWKEY") or w) or {}).get("BUKRS")
+        if b in t001:
+            put("currency", t001[b].get("WAERS"), f"Plant {w} company code {b} currency (T001K, T001)")
+    if (v := codes.get("VKORG")) and v in tvko:
+        put("currency", tvko[v].get("WAERS"), f"Sales organisation {v} currency (TVKO)")
+        b = tvko[v].get("BUKRS")
+        if b in t001:
+            put("country", t001[b].get("LAND1"), f"Sales organisation {v} company code {b} country (TVKO, T001)")
+    if (e := codes.get("EKORG")) and (b := (t024e.get(e) or {}).get("BUKRS")) in t001:
+        put("country", t001[b].get("LAND1"), f"Purchasing organisation {e} company code {b} country (T024E, T001)")
+        put("currency", t001[b].get("WAERS"), f"Purchasing organisation {e} company code {b} currency (T024E, T001)")
+    if (b := codes.get("BUKRS")) and b in t001:
+        put("country", t001[b].get("LAND1"), f"Company code {b} country (T001)")
+        put("currency", t001[b].get("WAERS"), f"Company code {b} currency (T001)")
+    # Last resort for currency: the currency SAP customising gives the country (T005), from the
+    # record's own country field or the organisation country found above.
+    land = codes.get("LAND1") or out.get("org.country")
+    if land in t005:
+        put("currency", t005[land].get("WAERS"), f"Country {land} currency (T005)")
+    return out
+
+
+def org_codes(record_key: str, context: dict | None) -> dict[str, str]:
+    """BUKRS / WERKS / VKORG / EKORG (and own LAND1) of a record, from its key first, then from its stored context."""
+    out: dict[str, str] = {}
+    for part in (record_key or "").split("|"):
+        f, _, v = part.partition("=")
+        if f in ("BUKRS", "WERKS", "VKORG", "EKORG", "BWKEY") and v:
+            out.setdefault("WERKS" if f == "BWKEY" else f, v)
+    for k, v in (context or {}).items():
+        f = k.rpartition(".")[2]
+        if f in ("BUKRS", "WERKS", "VKORG", "EKORG", "LAND1") and v and not k.startswith(_DERIVED):
+            out.setdefault(f, str(v))
+    return out

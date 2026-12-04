@@ -1,7 +1,8 @@
 """Match profile, weight calibration and the SAP consolidation action pack.
 
 Endpoints (prefix /api/v1):
-  GET  /match-calibration?domain=          — profile passes, Fellegi-Sunter m/u per rule,
+  GET  /match-calibration?domain=          — profile passes, Fellegi-Sunter m/u per rule (from decisions,
+                                             else estimated by EM from the unlabelled pairs),
                                              current vs recommended weights, dry-run preview
   POST /match-calibration/apply            — write recommended weights (and missing profile rules)
   GET  /consolidation-pack?domain=&format= — merged-away records mapped to survivors with the
@@ -97,8 +98,8 @@ async def apply_match_calibration(body: ApplyBody, _: str = Depends(require_perm
     weights = recommended_weights(cal)
     if weights is None and not body.add_profile_rules:
         raise HTTPException(status_code=409, detail=(
-            f"Need {cal['min_decisions']} accepted and {cal['min_decisions']} rejected steward decisions; "
-            f"have {cal['accepted']} and {cal['rejected']}"))
+            f"Need {cal['min_decisions']} accepted and {cal['min_decisions']} rejected steward decisions, "
+            f"or enough candidate pairs to estimate weights; {cal['weights_source']['text']}"))
     have = {r["field"] for r in rules} if stored else set()
     added = [r for r in profile["rules"] if r[0] not in have] if (body.add_profile_rules or not stored) else []
     for f, m, w, t in added:
@@ -116,7 +117,7 @@ async def apply_match_calibration(body: ApplyBody, _: str = Depends(require_perm
             """), {"tid": tid, "d": body.domain, "f": f, "w": int(w)})
             changed.append({"field": f, "before": before, "after": int(w)})
     after = {"reason": body.reason, "changed": changed, "added": [r[0] for r in added],
-             "accepted": cal["accepted"], "rejected": cal["rejected"]}
+             "accepted": cal["accepted"], "rejected": cal["rejected"], "weights_source": cal["weights_source"]["text"]}
     await db.execute(_AUDIT, {"t": tid, "u": current_user_id() or "", "a": "match_calibration_applied",
                               "ei": body.domain, "p": "/api/v1/match-calibration/apply",
                               "af": json.dumps(after, default=str)})

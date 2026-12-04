@@ -1,6 +1,6 @@
-import { ObjectScreen } from "@/ui/screens/object/ObjectScreen";
+import { ObjectFlowboard } from "@/ui/screens/object/ObjectFlowboard";
 
 export default async function Page({ params }: { params: Promise<{ system: string; module: string }> }) {
   const { system, module } = await params;
-  return <ObjectScreen system={system} module={module} />;
+  return <ObjectFlowboard system={system} module={module} />;
 }
