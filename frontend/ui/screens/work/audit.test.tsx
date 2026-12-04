@@ -32,7 +32,7 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
-vi.mock("@/context/auth-context", () => ({ useAuth: () => ({ user: null, logout: () => undefined }) }));
+vi.mock("@/context/auth-context", () => ({ useAuth: () => ({ user: null, logout: () => undefined }), useCurrentUser: () => null }));
 vi.mock("@/lib/api/v2/exceptions", async (orig) => ({ ...(await orig<typeof import("@/lib/api/v2/exceptions")>()), commentException: m.commentException, assignException: m.assignException }));
 vi.mock("@/lib/api/v2/work", async (orig) => {
   const a = await orig<typeof import("@/lib/api/v2/work")>();

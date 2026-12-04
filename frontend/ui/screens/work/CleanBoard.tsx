@@ -18,10 +18,11 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useLandscape, useReceipt } from "@/lib/v2/queries";
 import { systemForModule } from "@/lib/v2/score";
 import { useWorkGroups } from "@/lib/v2/work-queries";
-import { Button, Card, ChartFrame, Chip, Confirm, EmptyState, ErrorState, FieldChip, PageHeader, ScoreRuler, Skeleton, Stepper, useAletheiaScope, useToast, ExportMenu, ImportDialog, WeeklyChart, type Week } from "@/ui/kit";
+import { Button, Card, ChartFrame, Chip, Confirm, EmptyState, ErrorState, FieldChip, Lanes, PageHeader, ScoreRuler, Skeleton, Stepper, useAletheiaScope, useToast, ExportMenu, ImportDialog, WeeklyChart, type Week } from "@/ui/kit";
 import { compactCount, score } from "../object/format";
 import { day, fieldText, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
+import { cleanLanes } from "./cleanLanes";
 
 const GATE = 70;
 const labels = () => ({ atRisk: t("At risk"), go: t("Go"), cap70: t("Cap at 70"), cap85: t("Cap at 85"), measured: (n: number) => t("Measured {n}", { n }) });
@@ -146,6 +147,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
             hint: chk?.verdict === "fail" ? t("{n} checks failed. Fix the file in Excel and upload it again.", { n: chk.checks.filter((c) => c.status === "fail").length }) : undefined }, { id: "dqs", label: t("New DQS") },
         ]} />} />
 
+      <Lanes label={t("Objects by gate")} lanes={cleanLanes(objects, L?.systems ?? [], L?.cells ?? [], (p) => withFixture(p, fx))} emptyLane={t("Nothing here")} />
       {switcher}
       <ul className="mx-clean-steps" aria-label={t("State of each step")}>
         <li className="mx-clean-step" data-state={step === 0 ? "current" : "done"}>

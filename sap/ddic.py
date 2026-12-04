@@ -69,6 +69,7 @@ class Field:
     source: Optional[str] = None     # canonical schemas: "Entity.property"
     picklist: Optional[str] = None   # SuccessFactors picklist id (tenant-configurable values)
     provenance: str = "sap_standard"
+    include: Optional[str] = None    # live DDIC only: .INCLUDE/.APPEND structure (DFIES-PRECFIELD)
 
     @property
     def qualified(self) -> str:
@@ -98,6 +99,7 @@ class Table:
     obsolete_in: Optional[str] = None  # e.g. "s4hana" with a replacement note
     note: Optional[str] = None
     provenance: str = "sap_standard"
+    includes: tuple[dict, ...] = ()  # live DDIC only: [{"name", "row", "tabclass"}]
 
 
 @dataclass
@@ -165,6 +167,7 @@ class Dictionary:
                     source=(bundle_f.source if bundle_f is not None and bundle_f.source
                             else f.get("source")),
                     picklist=f.get("picklist") or (bundle_f.picklist if bundle_f else None),
+                    include=f.get("include"),
                 )
             tables[name] = Table(
                 name=name, description=raw.get("description", ""), fields=fields,
@@ -174,6 +177,7 @@ class Dictionary:
                 # cloud metadata refines a canonical table; it stays canonical so its extractor still reads it
                 provenance=base.provenance if base and base.provenance.startswith("canonical:") else provenance,
                 note=base.note if base else None,
+                includes=tuple(raw.get("includes", [])),
             )
         return Dictionary(release=self.release, tables=tables)
 

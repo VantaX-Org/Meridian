@@ -57,7 +57,10 @@ def _set_rls(session: Session, tenant_id: str) -> None:
 @celery_app.task(name="workers.scheduler.daily_analysis",
                  soft_time_limit=1800, time_limit=1860)
 def daily_analysis():
-    """AI quality score and dashboard cache for each tenant's latest analysed run.
+    """Dashboard cache for each tenant's latest analysed run.
+
+    AI batch quality is scored per sync batch in run_sync (compute_sync_quality vs the
+    profile baseline, written to sync_runs), not here.
 
     Does not re-run checks: fresh data arrives through sync_profiles
     (sync_profile_scheduler -> run_sync -> run_checks), and run_checks writes dqs_history.
@@ -99,51 +102,6 @@ def daily_analysis():
                 if run_date >= today:
                     logger.info(f"  tenant={tid}: already ran today, skipping")
                     continue
-
-                # AI batch quality scoring — runs before rules checks, never blocks pipeline
-                try:
-                    from workers.tasks.ai_sync_quality import score_batch
-                    import pandas as pd
-
-                    findings_result = session.execute(
-                        text("""
-                            SELECT module, check_id, severity, pass_rate, affected_count, total_count
-                            FROM findings
-                            WHERE tenant_id = :tid AND version_id = :vid
-                        """),
-                        {'tid': tid, 'vid': version_id},
-                    )
-                    findings_rows = findings_result.fetchall()
-
-                    if findings_rows:
-                        df = pd.DataFrame(
-                            [dict(r._mapping) for r in findings_rows]
-                        )
-                        ai_result = score_batch(
-                            tenant_id=tid,
-                            domain='all',
-                            df=df,
-                        )
-                        if ai_result:
-                            session.execute(
-                                text("""
-                                    UPDATE analysis_versions
-                                    SET ai_quality_score = :score,
-                                        anomaly_flags = CAST(:flags AS jsonb)
-                                    WHERE id = :vid AND tenant_id = :tid
-                                """),
-                                {
-                                    'score': ai_result.get('ai_quality_score'),
-                                    'flags': json.dumps(ai_result.get('anomaly_flags', {})),
-                                    'vid': version_id,
-                                    'tid': tid,
-                                },
-                            )
-                            session.commit()
-                            logger.info(f"  tenant={tid}: AI quality score={ai_result.get('ai_quality_score', 'n/a')}")
-                except Exception as e:
-                    logger.warning(f"  tenant={tid}: ai_sync_quality scoring failed: {e} — continuing")
-                    session.rollback()
 
                 # Cache dashboard summary in Redis
                 try:
@@ -303,11 +261,13 @@ def weekly_cleaning_batch():
                 if summary_row:
                     summary = dict(summary_row._mapping)
                     try:
-                        from api.services.storage import get_storage
-                        storage = get_storage()
-                        storage.put_object(
+                        from api.config import settings
+                        from api.services.storage import upload_file
+                        upload_file(
+                            settings.minio_bucket_reports,
                             f"reports/{tid}/weekly_summary_{today}.json",
-                            json.dumps(summary).encode(),
+                            json.dumps(summary, default=str).encode(),
+                            "application/json",
                         )
                     except Exception as e:
                         logger.warning(f"  tenant={tid}: MinIO weekly summary write failed: {e}")

@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { downloadWorkbook, downloadWorkbooks, startObjects, usePortfolio, type CycleStep, type PortfolioRow } from "@/lib/api/next/portfolio";
 import { useLandscape } from "@/lib/v2/queries";
+import { useCurrentUser } from "@/context/auth-context";
+import { NoObjectsAssigned } from "./Home";
 import { useRunParam } from "@/lib/v2/hooks";
 import type { LandscapeCell } from "@/lib/api/v2/types";
 import { Lead } from "@/ui/screens/object-tabs/Lead";
@@ -20,6 +22,7 @@ const SHOWN_MAX = 50;
 export function Objects() {
   useInterfaceLang();
   const fx = useFixture();
+  const me = useCurrentUser();
   const qc = useQueryClient();
   const toast = useToast();
   const [q, setQ] = useState("");
@@ -59,6 +62,8 @@ export function Objects() {
   };
 
   const counts = (s: CycleStep) => (all.data?.objects ?? []).filter((r) => (r.step ?? "pull") === s).length;
+
+  if (me?.objects && me.objects.length === 0) return <NoObjectsAssigned />;
 
   return (
     <>
