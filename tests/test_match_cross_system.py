@@ -153,3 +153,50 @@ def test_across_systems_route_is_tenant_scoped_and_reads_golden_heads():
         ("1", "ECC TEST", "g1"), ("9", "S4 TEST", "g9")]
     assert out.clusters[0].merged is False
     assert out.by_systems[0].open == 1
+
+
+def test_chained_cluster_reports_its_weakest_link_and_unscored_member_pairs():
+    """A~B and B~C join A, B, C through B: one cluster, weakest link 0.86, A-C never compared."""
+    from api.routes.merge_explain import cross_system_clusters
+
+    pairs = [{"id": "p1", "total": 0.95, "sources": [{"key": "A"}, {"key": "B"}], "open": True, "same_cluster": False},
+             {"id": "p2", "total": 0.86, "sources": [{"key": "B"}, {"key": "C"}], "open": True, "same_cluster": False}]
+    (c,), _ = cross_system_clusters(pairs, {})
+    assert c["id"] == "A" and [m["key"] for m in c["members"]] == ["A", "B", "C"]
+    assert c["best"] == 0.95 and c["weakest"] == 0.86 and c["unscored_links"] == 1
+    assert sorted(c["pair_ids"]) == ["p1", "p2"] and c["merged"] is False
+
+
+def test_in_system_cluster_route_groups_open_pairs_and_is_tenant_scoped():
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from api.routes.merge_explain import list_match_clusters, router
+
+    paths = [r.path for r in router.routes]
+    assert paths.index("/api/v1/match-scores/clusters") < paths.index("/api/v1/match-scores/{score_id}")
+    tid = uuid.uuid4()
+    rows = [SimpleNamespace(id="p1", total=0.97, a="100", b="101"),
+            SimpleNamespace(id="p2", total=0.9, a="101", b="102"),
+            SimpleNamespace(id="p3", total=0.88, a="200", b="201")]
+    sent = []
+
+    async def execute(sql, params=None):
+        q = str(sql)
+        sent.append((q, params))
+        found = rows if "match_scores" in q else [("100", "g1"), ("101", "g1")] if "master_records" in q else []
+        return MagicMock(all=lambda: found)
+
+    db = AsyncMock()
+    db.execute = execute
+    out = asyncio.run(list_match_clusters(domain="employee_central", limit=50, _="u", db=db,
+                                          tenant=SimpleNamespace(id=tid)))
+    assert sent[0][1] == {"t": str(tid)}
+    pair_q, pair_p = next((q, p) for q, p in sent if "match_scores" in q)
+    assert pair_p["tid"] == str(tid) and pair_p["d"] == "employee_central" and pair_p["inc"] is False
+    assert "band <> 'low'" in pair_q
+    assert out.pairs == 3 and out.clusters_total == 2
+    big = out.clusters[0]
+    assert [m.key for m in big.members] == ["100", "101", "102"] and big.unscored_links == 1
+    assert big.weakest == 0.9 and big.merged is False

@@ -44,7 +44,7 @@ def _load(session: Session, engine, tenant_id: str, version_id: str, modules: li
     # ponytail: mirrors workers/tasks/run_checks._run_checks setup; extract a shared loader
     # if a third caller appears (Z-table and DDIC-conformance passes are not re-run here)
     from api.services.source_design import dictionary_for
-    from checks import config_rules, country_rules, value_placement
+    from checks import config_rules, country_rules, field_fitness, value_placement
     from checks.field_status_rules import (extra_fields, generate, generate_material, load_config,
                                            material_fields, suppressed_fields)
     from checks.overrides import load_overrides
@@ -78,15 +78,20 @@ def _load(session: Session, engine, tenant_id: str, version_id: str, modules: li
     frames.partial = {c["table"] for c in metadata.get("coverage") or [] if c.get("partial")}
     generated = generate(fs_res, modules) + generate_material(fs_mat, modules)
     rules: dict[str, dict] = {}
+    all_static: list[dict] = []
     for m in modules:
         try:
             static = yaml.safe_load(_find_module_yaml(m).read_text()).get("rules", [])
         except FileNotFoundError:
             continue
+        all_static += static
         rules.update({r["id"]: {**r, "module": m} for r in static if r.get("id")})
         generated += value_placement.generate(m, static, dictionary)
+        generated += field_fitness.generate(m, static, dictionary)
+        generated += field_fitness.stored_workbook_rules(session, tenant_id, m, dictionary)
         generated += country_rules.generate(m, static, fs_config, dictionary)
         generated += config_rules.generate(m, fs_config, dictionary)
+    generated = field_fitness.dedupe(generated, all_static)
     rules.update({r["id"]: r for r in generated if r.get("id")})
     return {
         "frames": frames, "rows": rows, "modules": modules, "weights": weights, "rules": rules,
