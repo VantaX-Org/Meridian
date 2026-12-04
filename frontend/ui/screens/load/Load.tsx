@@ -7,6 +7,7 @@ import { Button, Card, DataTable, EmptyState, KpiStrip, PageHeader, useAletheiaS
 import { Gate, useHref, when } from "./common";
 import { useLoadPlan } from "./hooks";
 import { LoadBoard } from "./LoadBoard";
+import { LoadDesk } from "./LoadDesk";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
 
 /** The Load area home: the order to load in, the files handed over, and a way into every part of the area. */
@@ -57,6 +58,7 @@ export function Load() {
           { label: t("Migration runs"), value: runs.isError ? null : String(runs.data?.length ?? 0), note: runs.isError ? t("Unavailable") : undefined, href: href("/load/runs") },
           { label: t("Files handed over"), value: hist.isError ? null : String(hist.data?.total ?? 0), note: hist.isError ? t("Unavailable") : undefined },
         ]} />
+        <LoadDesk />
           <Card title={t("Files handed over")} sub={t("{n} in total", { n: hist.data?.total ?? 0 })}>
             <Gate loading={hist.isLoading} error={hist.isError} retry={() => void hist.refetch()} what={t("the load history")}>
               {hist.data?.items.length ? (

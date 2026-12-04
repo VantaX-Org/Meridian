@@ -160,6 +160,15 @@ const loadApproval = (id: string) => {
 
 export function migrationRead(path: string, params: Record<string, unknown> = {}): unknown {
   if (path === "/migration/runs") return { runs };
+  if (path === "/migration/load-order") {
+    const want = String(params.modules ?? "").split(",").filter(Boolean);
+    const all = [
+      { module: "material_master", anchor: "MARA", tables: ["MARA", "MARC", "MARD", "MBEW", "MVKE"] },
+      { module: "customer_master", anchor: "KNA1", tables: ["KNA1", "KNB1", "KNVV"] },
+      { module: "successfactors", anchor: "PER_PERSON", tables: ["PER_PERSON", "EMP_EMPLOYMENT", "EMP_JOB"] },
+    ];
+    return { objects: all.filter((o) => !want.length || want.includes(o.module)) };
+  }
   if (path === "/migration/load-history") return { items: loadEvents, total: loadEvents.length, limit: 50, offset: 0, next_offset: null };
   const m = /^\/migration\/runs\/([^/]+)(\/.+)?$/.exec(path);
   if (m) {
