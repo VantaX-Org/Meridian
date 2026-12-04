@@ -740,3 +740,14 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
   .mx-root .mx-cycle { grid-template-columns: repeat(6, 80%); }
   .mx-root .mx-triple-g, .mx-root .mx-rb { grid-template-columns: 1fr; }
 }
+.mx-root .mx-chips > li { display: inline-flex; align-items: center; gap: var(--mx-s2); padding: var(--mx-s1) var(--mx-s3); border: 1px solid var(--mx-line); border-radius: var(--mx-r-pill); }
+.mx-root .mx-help-grid { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr); gap: var(--mx-s5); align-items: start; }
+.mx-root .mx-help-grid > nav { position: sticky; inset-block-start: var(--mx-s3); max-block-size: 70vh; overflow-y: auto; }
+.mx-root .mx-help-grid > nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mx-s1); }
+.mx-root .mx-help-grid > article { min-inline-size: 0; overflow-wrap: anywhere; display: grid; gap: var(--mx-s3); }
+.mx-root .mx-help-grid video { inline-size: 100%; max-inline-size: 48rem; }
+.mx-root .mx-help-grid nav button[aria-current="true"] { font-weight: 600; }
+@media (max-width: 720px) {
+  .mx-root .mx-help-grid { grid-template-columns: minmax(0, 1fr); }
+  .mx-root .mx-help-grid > nav { position: static; max-block-size: 14rem; }
+}

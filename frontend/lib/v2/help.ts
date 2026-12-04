@@ -207,6 +207,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/kit": "v2:administration",
   "/share/[token]": "v2:persona-auditor",
   "/status": "v2:administration",
+  "/help": "v2:overview",
 };
 
 /** The panels a `?open=` value opens, by its kind, and the chapter that explains each. They win over the route. */

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createRunSchedule, deleteRunSchedule, patchRunSchedule, pauseRunSchedule, resumeRunSchedule, type RunSchedule, type SchedulePreset } from "@/lib/api/v2/admin";
-import { useProfiles, useRunSchedule, useRunSchedules, useSyncRuns } from "@/lib/v2/admin-queries";
+import { useAutomationChain, useProfiles, useRunSchedule, useRunSchedules, useSyncRuns } from "@/lib/v2/admin-queries";
 import { useSystemsExtended } from "@/lib/v2/runs-queries";
 import { t, tx } from "@/lib/v2/i18n";
 import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, ErrorState, Field, Input, Select, Sheet, Skeleton } from "@/ui/kit";
@@ -11,6 +11,7 @@ import { Row, Sec, useAct, when } from "./shared";
 export function Schedules() {
   const q = useRunSchedules();
   const sys = useSystemsExtended();
+  const chain = useAutomationChain();
   const { run, busy } = useAct("runschedules");
   const [system, setSystem] = useState("");
   const [modules, setModules] = useState("");
@@ -23,6 +24,20 @@ export function Schedules() {
   return (
     <Sec title={t("Extraction schedules")} scope="schedules" q={[q]} context={t("{n} schedules", { n: rows.length })}
       facts={[t("{n} extraction schedules are set.", { n: rows.length })]}>
+      <Card title={t("Automation chain")} sub={t("What runs on its own, in order: extract, checks, agents, report, monitoring.")}>
+        {chain.isError ? <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => void chain.refetch()} />
+          : !chain.data ? <Skeleton lines={3} label={t("Loading {screen}", { screen: t("Automation chain") })} />
+          : chain.data.stages.length === 0 ? <EmptyState heading={t("No automation stages reported.")} body={t("Stages appear once the platform reports its scheduled tasks.")} />
+          : (
+            <DataTable label={t("Automation chain")} rows={chain.data.stages} rowKey={(r) => r.stage} height={240}
+              columns={[
+                { key: "stage", label: t("Stage"), render: (r) => <Code code={r.stage} description={t("{n} tasks", { n: r.task_count })} /> },
+                { key: "last", label: t("Last run"), render: (r) => when(r.last_at) },
+                { key: "status", label: t("Status"), render: (r) => (r.last_status ? tx(r.last_status) : t("Not run yet")) },
+                { key: "next", label: t("Next run"), render: (r) => when(r.next_run_at) },
+              ]} />
+          )}
+      </Card>
       <Card title={t("Schedules")}>
         {rows.length === 0 ? <EmptyState heading={t("No extraction schedules yet.")} body={t("Add a schedule to extract on a regular day.")} /> : (
           <DataTable label={t("Extraction schedules")} rows={rows} rowKey={(r) => r.id} height={340}
