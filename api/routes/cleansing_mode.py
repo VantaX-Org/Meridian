@@ -54,8 +54,11 @@ async def list_modes(db: AsyncSession = Depends(get_db), tenant: Tenant = Depend
 
 @router.put("/modes")
 async def set_mode(body: ModeBody, request: Request, db: AsyncSession = Depends(get_db),
-                   tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("approve"))):
-    """Set an object's mode, or one rule's mode inside it. Needs approve: auto mode accepts on people's behalf."""
+                   tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("manage_settings"))):
+    """Set an object's mode, or one rule's mode inside it.
+
+    Needs manage_settings, like the Aletheia auto-approve opt-in: auto mode accepts fixes on people's behalf, so a
+    steward (who holds approve) must not switch it on for their own queue."""
     await _rls(db, tenant)
     await db.execute(text(cm.UPSERT_MODE_SQL), {"tid": str(tenant.id), "module": body.module,
                                                 "rule_id": body.rule_id or None, "mode": body.mode,
