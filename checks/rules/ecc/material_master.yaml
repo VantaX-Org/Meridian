@@ -24077,3 +24077,185 @@ rules:
   fix_map:
     __other__: Enter the maximum storage period as zero or more, with its unit, in MM02 > Plant data / stor. 1.
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: maximum storage period {actual_value}.'
+
+- id: MM1498
+  field: MBEW.BKLAS
+  check_class: uniqueness_check
+  applies_when:
+    MBEW.BWTAR:
+      blank: true
+  fields:
+  - MBEW.MATNR
+  unique_across: MBEW.BKLAS
+  severity: medium
+  dimension: consistency
+  message: Valuation class differs between the valuation areas of one material
+  why_it_matters: The valuation class (MBEW.BKLAS) selects the stock and consumption G/L accounts. One material normally posts to the same accounts in every plant; a different class in one valuation area usually comes from a plant extension copied from the wrong reference material.
+  rule_authority: best_practice
+  sap_impact: Stock transfers between the plants move value between different balance sheet accounts, and stock reports by G/L account split the same material.
+  fix_map:
+    __other__: Align the valuation class in MM02 > Accounting 1 for each valuation area, or document why the plant posts to its own accounts. A change needs zero stock or a revaluation run.
+  record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: valuation class {actual_value} differs from the other valuation areas.'
+
+- id: MM1499
+  field: MBEW.VPRSV
+  check_class: uniqueness_check
+  applies_when:
+    MBEW.BWTAR:
+      blank: true
+  fields:
+  - MBEW.MATNR
+  unique_across: MBEW.VPRSV
+  severity: medium
+  dimension: consistency
+  message: Price control differs between the valuation areas of one material
+  why_it_matters: Price control (MBEW.VPRSV) decides if a material is valued at standard price (S) or moving average price (V). A mix across plants for the same material is rarely intended and usually comes from plant extensions created from different reference materials.
+  rule_authority: best_practice
+  sap_impact: Stock transfers between the plants post price differences on one side only, and the actual costing and material ledger results for the material are not comparable.
+  fix_map:
+    __other__: Align the price control in MM02 > Accounting 1 for each valuation area, or document the reason. A change from V to S needs a standard cost estimate.
+  record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: price control {actual_value} differs from the other valuation areas.'
+
+- id: MM1500
+  field: MARC.SERNP
+  check_class: uniqueness_check
+  fields:
+  - MARC.MATNR
+  unique_across: MARC.SERNP
+  severity: medium
+  dimension: consistency
+  message: Serial number profile differs between the plants of one material
+  why_it_matters: The serial number profile (MARC.SERNP) controls when serial numbers are required. If two plants of one material use different profiles, a serialised unit can be sent to a plant that does not track it, or must be serialised again on receipt.
+  rule_authority: best_practice
+  sap_impact: Stock transport orders and plant-to-plant transfers fail the serial number check or lose the serial history of the unit.
+  fix_map:
+    __other__: Use the same serial number profile in MM02 > Plant data / stor. 2 or Sales - general/plant in every plant that holds the material.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: serial number profile {actual_value} differs from the other plants.'
+
+- id: MM1501
+  field: MARC.LADGR
+  check_class: uniqueness_check
+  fields:
+  - MARC.MATNR
+  unique_across: MARC.LADGR
+  severity: low
+  dimension: consistency
+  message: Loading group differs between the plants of one material
+  why_it_matters: The loading group (MARC.LADGR) feeds shipping point determination. The handling equipment needed to load a material (forklift, crane, hand) seldom changes from plant to plant, so a different value in one plant is usually a copy error.
+  rule_authority: best_practice
+  sap_impact: Deliveries of the same material are routed to different shipping points depending on the plant.
+  fix_map:
+    __other__: Align the loading group in MM02 > Sales - general/plant, or keep the difference if the plant really loads the material differently.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: loading group {actual_value} differs from the other plants.'
+
+- id: MM1502
+  field: MVKE.MTPOS
+  check_class: uniqueness_check
+  fields:
+  - MVKE.MATNR
+  unique_across: MVKE.MTPOS
+  severity: low
+  dimension: consistency
+  message: Item category group differs between the sales areas of one material
+  why_it_matters: The item category group (MVKE.MTPOS) drives the sales document item category, for example a standard item, a third-party item or a service item. Different groups in different sales areas make the same material behave differently in each sales organisation.
+  rule_authority: best_practice
+  sap_impact: The same material creates different item categories, schedule lines and billing relevance per sales area.
+  fix_map:
+    __other__: Align the item category group in MM02 > Sales - sales org. 2, or document the sales areas that need a different process.
+  record_fix_template: 'Material {MVKE.MATNR}, sales org {MVKE.VKORG}, channel {MVKE.VTWEG}: item category group {actual_value} differs from the other sales areas.'
+
+- id: MM1503
+  field: MVKE.KTGRM
+  check_class: uniqueness_check
+  fields:
+  - MVKE.MATNR
+  unique_across: MVKE.KTGRM
+  severity: low
+  dimension: consistency
+  message: Account assignment group differs between the sales areas of one material
+  why_it_matters: The account assignment group (MVKE.KTGRM) selects the revenue G/L account in billing. A different group in one sales area posts the same material to a different revenue account; this is correct only when that channel is deliberately reported apart.
+  rule_authority: best_practice
+  sap_impact: Revenue for the same material is split across G/L accounts and CO-PA value fields per sales area.
+  fix_map:
+    __other__: Align the account assignment group in MM02 > Sales - sales org. 2, or confirm the split with finance.
+  record_fix_template: 'Material {MVKE.MATNR}, sales org {MVKE.VKORG}, channel {MVKE.VTWEG}: account assignment group {actual_value} differs from the other sales areas.'
+
+- id: MM1504
+  field: MVKE.PRODH
+  check_class: cross_field_check
+  fail_when: '`MVKE.PRODH`.notna() & `MARA.PRDHA`.notna() & (`MVKE.PRODH` != `MARA.PRDHA`)'
+  severity: low
+  dimension: consistency
+  message: Product hierarchy in the sales area differs from the material's product hierarchy
+  why_it_matters: The sales-area product hierarchy (MVKE.PRODH) overrides the material's product hierarchy (MARA.PRDHA) in pricing and CO-PA for that sales area. An override that nobody intended splits the reporting of one material across two hierarchy nodes.
+  rule_authority: best_practice
+  sap_impact: Pricing and profitability analysis for the sales area use a different hierarchy node than every other process.
+  fix_map:
+    __other__: Align MVKE.PRODH with MARA.PRDHA in MM02 > Sales - sales org. 2, or clear it so the material's hierarchy applies.
+  record_fix_template: 'Material {MVKE.MATNR}, sales org {MVKE.VKORG}, channel {MVKE.VTWEG}: product hierarchy {actual_value} differs from {MARA.PRDHA}.'
+
+- id: MM1505
+  field: MVKE.VMSTA
+  check_class: cross_field_check
+  fail_when: '`MVKE.VMSTA`.notna() & `MARA.MSTAV`.notna() & (`MVKE.VMSTA` != `MARA.MSTAV`)'
+  severity: low
+  dimension: lifecycle
+  message: Sales status in the sales area differs from the cross-distribution-chain status
+  why_it_matters: The cross-distribution-chain status (MARA.MSTAV) blocks sales for every sales area, and the sales area status (MVKE.VMSTA) adds a local block. When both are set to different values, the stricter one wins in each process, and the intended lifecycle state of the material is unclear.
+  rule_authority: best_practice
+  sap_impact: The material can be blocked for quotations in one sales area and only for deliveries in another, so lifecycle reports show the wrong state.
+  fix_map:
+    __other__: Set one status that describes the lifecycle state in MM02 > Sales - sales org. 1, and clear the other.
+  record_fix_template: 'Material {MVKE.MATNR}, sales org {MVKE.VKORG}, channel {MVKE.VTWEG}: sales status {actual_value}, cross-chain status {MARA.MSTAV}.'
+
+- id: MM1506
+  field: MARC.XCHAR
+  check_class: cross_field_check
+  fail_when: '(`MARC.XCHPF` == ''X'') & `MARC.XCHAR`.isna()'
+  severity: medium
+  dimension: consistency
+  message: Plant is batch managed but the internal batch management requirement is not set
+  why_it_matters: SAP keeps two batch flags per plant. The batch management indicator (MARC.XCHPF) is what the user maintains, and the internal requirement indicator (MARC.XCHAR) is what inventory management reads. A load that sets only XCHPF leaves the plant half batch managed.
+  rule_authority: sap_hard_constraint
+  sap_impact: Goods movements in the plant may not ask for a batch, so batch stock and unbatched stock of one material are mixed.
+  fix_map:
+    __other__: Save the plant view again in MM02 so the system sets the internal indicator, or correct the load program.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: batch managed, internal indicator blank.'
+
+- id: MM1507
+  field: MARC.XCHAR
+  check_class: cross_field_check
+  fail_when: '(`MARC.XCHAR` == ''X'') & `MARC.XCHPF`.isna()'
+  severity: medium
+  dimension: consistency
+  message: Internal batch management requirement is set but the plant is not batch managed
+  why_it_matters: The internal requirement indicator (MARC.XCHAR) is still set though the batch management indicator (MARC.XCHPF) was removed. This happens when batch management is switched off by a direct table change or a load instead of MM02 or the batch level conversion.
+  rule_authority: sap_hard_constraint
+  sap_impact: Inventory management can still ask for a batch while MRP and the material master treat the material as not batch managed.
+  fix_map:
+    __other__: Reset batch management through MM02 with zero stock so both indicators agree.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: internal batch indicator set, plant not batch managed.'
+
+- id: MM1508
+  field: MARD.DISKZ
+  check_class: exists_check
+  applies_when:
+    MARD.DISKZ:
+    - '1'
+    - '2'
+  fields:
+  - MARD.MATNR
+  - MARD.WERKS
+  target_table: MDMA
+  target_fields:
+  - MATNR
+  - WERKS
+  severity: medium
+  dimension: consistency
+  message: Storage location MRP is used but no MRP area exists for the material (S/4HANA readiness)
+  why_it_matters: SAP S/4HANA does not support storage location MRP (MARD.DISKZ). It must be replaced by storage location MRP areas (MDMA) before or during conversion. Records that already have an MRP area are skipped.
+  rule_authority: sap_hard_constraint
+  sap_impact: After conversion the storage location is planned with the plant or is no longer excluded from MRP, so reorder points and exclusions set in MARD are lost.
+  fix_map:
+    __other__: Create storage location MRP areas in customising, assign them to the material in MM02 > MRP 1, and convert with the SAP migration report before the S/4HANA move.
+  record_fix_template: 'Material {MARD.MATNR}, plant {MARD.WERKS}, storage location {MARD.LGORT}: storage location MRP indicator {actual_value}, no MRP area.'

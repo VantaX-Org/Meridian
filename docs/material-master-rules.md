@@ -148,6 +148,38 @@ Node tests live in `tests/test_mm_depth_rules.py` (2-cycle, self loop, 3-cycle, 
 - "Predecessor had a sales view" is approximated by `MARA.VPSTA` containing V (MM557).
 - Near-duplicate pairs where one side is discontinued need a similarity check and a join; the engine has no such combination.
 
+## Batch 3: extension deltas, batch flags and S/4HANA readiness
+
+Eleven rules (MM1498 to MM1508) check that the extensions of one material agree with each other, and that the material is ready for the move to S/4HANA. Tests are in `tests/test_mm_depth_rules_r4.py`. Each rule has a fixture with bad data that it must flag and a fixture with clean data that it must pass.
+
+| Rule | Field | What it checks |
+|---|---|---|
+| MM1498 | `MBEW.BKLAS` | Valuation class differs between the valuation areas of one material. Split-valuation rows (`MBEW.BWTAR` set) are skipped. |
+| MM1499 | `MBEW.VPRSV` | Price control differs between the valuation areas of one material. Split-valuation rows are skipped. |
+| MM1500 | `MARC.SERNP` | Serial number profile differs between the plants of one material. |
+| MM1501 | `MARC.LADGR` | Loading group differs between the plants of one material. |
+| MM1502 | `MVKE.MTPOS` | Item category group differs between the sales areas of one material. |
+| MM1503 | `MVKE.KTGRM` | Account assignment group differs between the sales areas of one material. |
+| MM1504 | `MVKE.PRODH` | Sales-area product hierarchy differs from `MARA.PRDHA`. Only checked when both are populated. |
+| MM1505 | `MVKE.VMSTA` | Sales-area sales status differs from the cross-distribution-chain status `MARA.MSTAV`. Only checked when both are populated. |
+| MM1506 | `MARC.XCHAR` | Plant is batch managed (`MARC.XCHPF`), but the internal batch indicator is blank. |
+| MM1507 | `MARC.XCHAR` | Internal batch indicator is set, but the plant is not batch managed. |
+| MM1508 | `MARD.DISKZ` | Storage location MRP is used, but the material has no MRP area in `MDMA` for the plant. S/4HANA does not support storage location MRP. Materials that already have an MRP area are skipped. |
+
+### How the rules avoid noise
+
+- The delta rules flag every extension of a material only when its values disagree. Blank values are not counted, so a missing value is left to the completeness rules and is not flagged twice.
+- MM1504 and MM1505 fire only when both values are populated. A blank sales-area value means the material-level value applies, so it is not flagged.
+- MM1508 limits the check to materials that use storage location MRP (`MARD.DISKZ` is 1 or 2), and skips the materials that are already handled.
+
+### Not covered yet (batch 4)
+
+- Missing sales or storage location extensions by material type (for example FERT or HAWA without MVKE). The engine has no "not contains" condition, so these rules would flag the same records as the status-based rules MM330 and MM333.
+- Warehouse (MLGN) deltas, and a missing MLGN where the storage location is warehouse managed. This needs a join to T320.
+- Z-field and wrong-purpose use of standard fields. This needs the source Z configuration.
+- Price unit (`MBEW.PEINH`) and other valuation deltas.
+- `MARC.STAWN` deltas within one country. This needs a plant-to-country join.
+
 ## Other limits
 
 - Valuation class against material type through T025Z or T134: no single-field reference exists for it.
