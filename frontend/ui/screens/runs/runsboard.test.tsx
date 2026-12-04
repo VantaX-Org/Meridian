@@ -6,6 +6,7 @@ import { AletheiaProvider, SheetHost } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { Runs } from "./Runs";
 import { RunCompare } from "./RunCompare";
+import { ByCountry } from "./RunsBoard";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 
@@ -33,6 +34,24 @@ describe("runs board in fixture mode", () => {
     wrap(<Runs />);
     expect(await screen.findByRole("heading", { level: 1, name: "Runs" })).toBeTruthy();
     expect(await screen.findByText("Keep the list tidy", undefined, { timeout: 5000 })).toBeTruthy();
+  });
+});
+
+describe("score by country", () => {
+  it("lists each country with its name and score", () => {
+    renderWithQuery(<ByCountry data={{ ZAF: { composite_score: 82.4, records: 10 }, BWA: { composite_score: null } }} />);
+    const box = screen.getByTestId("runs-by-country");
+    expect(box.textContent).toContain("ZAF South Africa");
+    expect(box.textContent).toContain("BWA Botswana");
+  });
+  it("renders nothing when the API sends no breakdown", () => {
+    const { container } = renderWithQuery(<ByCountry data={undefined} />);
+    expect(container.querySelector("[data-testid='runs-by-country']")).toBeNull();
+  });
+  it("shows the breakdown under the newest run in fixture mode", async () => {
+    at("/runs");
+    wrap(<Runs />);
+    expect(await screen.findByTestId("runs-by-country", undefined, { timeout: 5000 })).toBeTruthy();
   });
 });
 

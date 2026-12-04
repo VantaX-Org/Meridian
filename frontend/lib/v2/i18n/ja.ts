@@ -14912,6 +14912,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "{run} moved the score most: {change} points.": "{run}がスコアを最も動かしました: {change}ポイント。",
   "The export did not work. Try again.": "エクスポートできませんでした。もう一度お試しください。",
   "Runs of one object": "1つのオブジェクトの実行",
+  "Score by country": "国別スコア",
   "Export run {n}": "実行{n}をエクスポート",
   "Start a run to see this object on the ruler.": "実行を開始すると、このオブジェクトがスケール上に表示されます。",
   "On the ruler, 55 to 80": "スケール上、55から80",

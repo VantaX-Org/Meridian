@@ -14911,6 +14911,7 @@ export const en = {
   "{run} moved the score most: {change} points.": "{run} moved the score most: {change} points.",
   "The export did not work. Try again.": "The export did not work. Try again.",
   "Runs of one object": "Runs of one object",
+  "Score by country": "Score by country",
   "Export run {n}": "Export run {n}",
   "Start a run to see this object on the ruler.": "Start a run to see this object on the ruler.",
   "On the ruler, 55 to 80": "On the ruler, 55 to 80",

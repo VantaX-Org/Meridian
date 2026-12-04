@@ -94,6 +94,14 @@ _customer_blocked: &customer_blocked
    label: "customer blocked centrally for posting, orders, delivery and billing",
    except_fields: [LOEVM, NODEL, CASSD, NAME1, LAND1, KTOKD, STCD1, STCD2, STCEG]}
 
+# A sales area with order, delivery and billing blocks all set is closed for trade in that sales area
+# only. Its sales, shipping, billing, partner and output data are not judged; the customer's other sales
+# areas and its central data still are. A partial sales-area block stays in.
+_sales_area_blocked: &sales_area_blocked
+  {id: sales_area_blocked, field: KNVV.AUFSD, fields: [KNVV.AUFSD, KNVV.LIFSD, KNVV.FAKSD],
+   label: "sales area blocked for orders, delivery and billing",
+   except_fields: [LOEVM, CASSD]}
+
 # A cross-plant material status counts as blocked only where the system's own T141 gives it an error
 # (B) for both purchasing and inventory management. Statuses that only warn stay in. Which statuses
 # qualify is read from T141, never hard-coded. Valuation and stock (MBEW, MARD) are not gated: blocked
@@ -146,6 +154,7 @@ tables:
     - {id: deleted, field: KNVV.LOEVM, label: *deleted_label}
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
     - *customer_blocked
+    - *sales_area_blocked
   KNBK:
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
     - {id: one_time_account, field: KNA1.XCPDK, values: [X], label: "one-time account"}
@@ -212,32 +221,48 @@ tables:
     - *vendor_blocked
   KNKK:
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+    - *customer_blocked
   KNKA:
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
-  KNVD:
+    - *customer_blocked
+  KNVD:  # sales-area child: the sales area's own deletion flag and blocks cascade too
+    - {id: deleted, field: KNVV.LOEVM, label: *deleted_label}
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
-  KNVP:
+    - *customer_blocked
+    - *sales_area_blocked
+  KNVP:  # sales-area child: the sales area's own deletion flag and blocks cascade too
+    - {id: deleted, field: KNVV.LOEVM, label: *deleted_label}
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+    - *customer_blocked
+    - *sales_area_blocked
   KNVI:
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+    - *customer_blocked
   KNVA:
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+    - *customer_blocked
   KNVK:
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+    - *customer_blocked
   KNAS:
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+    - *customer_blocked
   KNB5:
     - {id: deleted, field: KNB1.LOEVM, label: *deleted_label}
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+    - *customer_blocked
   KNB4:
     - {id: deleted, field: KNB1.LOEVM, label: *deleted_label}
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+    - *customer_blocked
   KNBW:
     - {id: deleted, field: KNB1.LOEVM, label: *deleted_label}
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
+    - *customer_blocked
   KNMT:
     - {id: deleted, field: KNA1.LOEVM, label: *deleted_label}
     - {id: deleted, field: MARA.LVORM, label: *deleted_label}
+    - *customer_blocked
   MLAN:
     - {id: deleted, field: MARA.LVORM, label: *deleted_label}
   MKAL:

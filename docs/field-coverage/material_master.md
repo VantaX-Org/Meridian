@@ -557,14 +557,14 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | MBEW | MATNR | Material Number | y | 16 / 16 | MM1097, MM1101, MM1503, MM1504, MM305, MM331 +10 more |  |
 | MBEW | BWKEY | Valuation area | y | 19 / 19 | MM035, MM036, MM1097, MM144, MM1503, MM1504 +13 more |  |
 | MBEW | BWTAR | Valuation type | y | 11 / 11 | MM1082, MM1503, MM1504, MM155, MM425, MM426 +5 more |  |
-| MBEW | LVORM | Deletion flag for all material data of a valuation type | y | 5 / 5 | MM1107, MM1503, MM1504, MM424, MM815 |  |
-| MBEW | LBKUM | Total Valuated Stock | y | 19 / 19 | MM043, MM1114, MM1348, MM1488, MM152, MM153 +13 more |  |
-| MBEW | SALK3 | Value of Total Valuated Stock | y | 7 / 7 | MM1488, MM153, MM217, MM229, MM230, MM815 +1 more |  |
+| MBEW | LVORM | Deletion flag for all material data of a valuation type | y | 6 / 6 | MM1107, MM1490, MM1503, MM1504, MM424, MM815 |  |
+| MBEW | LBKUM | Total Valuated Stock | y | 20 / 20 | MM043, MM1114, MM1348, MM1488, MM1490, MM152 +14 more |  |
+| MBEW | SALK3 | Value of Total Valuated Stock | y | 8 / 8 | MM1488, MM1490, MM153, MM217, MM229, MM230 +2 more |  |
 | MBEW | VPRSV | Price control indicator | y | 17 / 17 | MM033, MM043, MM127, MM144, MM1504, MM152 +11 more |  |
 | MBEW | VERPR | Moving Average Price/Periodic Unit Price | y | 7 / 7 | MM127, MM152, MM218, MM229, MM422, MM511 +1 more |  |
 | MBEW | STPRS | Standard price | y | 6 / 6 | MM043, MM217, MM218, MM422, MM511, MM825 |  |
 | MBEW | PEINH | Price unit | y | 4 / 4 | MM036, MM151, MM217, MM229 |  |
-| MBEW | BKLAS | Valuation Class | y | 4 / 4 | MM035, MM1503, MM181, MM555 |  |
+| MBEW | BKLAS | Valuation Class | y | 5 / 5 | MM035, MM1489, MM1503, MM181, MM555 |  |
 | MBEW | SALKV | Value based on moving average price (only with price ctrl S) | y | 1 / 1 | MM1114 |  |
 | MBEW | VMKUM | Total valuated stock in previous period | y | 5 / 5 | MM1133, MM1344, MM811, MM812, MM813 |  |
 | MBEW | VMSAL | Value of total valuated stock in previous period | y | 1 / 1 | MM1133 |  |
