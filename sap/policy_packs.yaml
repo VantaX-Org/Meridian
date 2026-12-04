@@ -102,7 +102,7 @@ packs:
     authority: SOX Section 404(a) (completeness and accuracy of payables and receivables)
     fields: [LFB1.ZTERM, KNB1.ZTERM, LFM1.ZTERM, LFB1.ZWELS, LFB1.AKONT, KNB1.AKONT]
     rules: [AP014, AP016, AP017, AP036, AP037, AP042, AP063, AP240, AP241, AP258, AP282, AR018, AR021, AR030, AR041,
-            AR237, BKT072, SDCM1252, SDCM1253, SDCM500, SDCM800, SDCM801, SDCM802, XREC001, XREC002]
+            AR237, BKT072, SDCM1264, SDCM1265, SDCM500, SDCM800, SDCM801, SDCM802, XREC001, XREC002]
 - id: gxp
   name: GxP batch and quality
   authority: 21 CFR Part 211 (Current Good Manufacturing Practice for Finished Pharmaceuticals) and EudraLex Volume 4 (EU GMP)

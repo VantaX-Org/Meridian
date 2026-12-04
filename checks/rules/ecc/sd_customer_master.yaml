@@ -19750,7 +19750,7 @@ rules:
     fix_map:
       __other__: Remove the head office or enter the real head office account in XD02 > Company code data > Account management.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: head office {KNB1.KNRZE} is the customer itself.'
-  - id: SDCM1252
+  - id: SDCM1264
     field: KNB1.AKONT
     check_class: dependency_check
     determinant: KNB1.KUNNR
@@ -19774,7 +19774,7 @@ rules:
         charts of accounts.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: reconciliation account ''{KNB1.AKONT}'' differs from the customer''s
       other company codes.'
-  - id: SDCM1253
+  - id: SDCM1265
     field: KNB1.ZTERM
     check_class: dependency_check
     determinant: KNB1.KUNNR
@@ -19797,7 +19797,7 @@ rules:
       __other__: Confirm the agreed payment terms and align KNB1.ZTERM in FD02 > Payment transactions for every company code.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: payment terms (company code) ''{KNB1.ZTERM}'' differs from
       the customer''s other company codes.'
-  - id: SDCM1254
+  - id: SDCM1266
     field: KNB1.ZWELS
     check_class: dependency_check
     determinant: KNB1.KUNNR
@@ -19820,7 +19820,7 @@ rules:
       __other__: Align the list of payment methods in FD02 > Payment transactions, or record why a company code differs.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: payment methods ''{KNB1.ZWELS}'' differs from the customer''s
       other company codes.'
-  - id: SDCM1255
+  - id: SDCM1267
     field: KNB1.FDGRV
     check_class: dependency_check
     determinant: KNB1.KUNNR
@@ -19842,7 +19842,7 @@ rules:
       __other__: Align the planning group in FD02 > Account management across company codes.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: cash management planning group ''{KNB1.FDGRV}'' differs from
       the customer''s other company codes.'
-  - id: SDCM1256
+  - id: SDCM1268
     field: KNB1.ZUAWA
     check_class: dependency_check
     determinant: KNB1.KUNNR
@@ -19865,7 +19865,7 @@ rules:
       __other__: Align the sort key in FD02 > Account management across company codes.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: sort key ''{KNB1.ZUAWA}'' differs from the customer''s other
       company codes.'
-  - id: SDCM1257
+  - id: SDCM1269
     field: KNB1.VZSKZ
     check_class: dependency_check
     determinant: KNB1.KUNNR
@@ -19887,7 +19887,7 @@ rules:
       __other__: Align the interest calculation indicator in FD02 > Account management, or confirm the difference is agreed.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: interest indicator ''{KNB1.VZSKZ}'' differs from the customer''s
       other company codes.'
-  - id: SDCM1258
+  - id: SDCM1270
     field: KNB1.TOGRU
     check_class: dependency_check
     determinant: KNB1.KUNNR
@@ -19909,7 +19909,7 @@ rules:
       __other__: Align the tolerance group in FD02 > Payment transactions across company codes.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: tolerance group ''{KNB1.TOGRU}'' differs from the customer''s
       other company codes.'
-  - id: SDCM1259
+  - id: SDCM1271
     field: KNB1.KNRZE
     check_class: dependency_check
     determinant: KNB1.KUNNR
@@ -19932,7 +19932,7 @@ rules:
       __other__: Align the head office account in FD02 > Account management across company codes.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: head office ''{KNB1.KNRZE}'' differs from the customer''s
       other company codes.'
-  - id: SDCM1260
+  - id: SDCM1272
     field: KNB1.XZVER
     check_class: dependency_check
     determinant: KNB1.KUNNR
@@ -19953,7 +19953,7 @@ rules:
       __other__: Set the payment history indicator consistently in FD02 > Payment transactions.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: payment history record ''{KNB1.XZVER}'' differs from the customer''s
       other company codes.'
-  - id: SDCM1261
+  - id: SDCM1273
     field: KNB1.XAUSZ
     check_class: dependency_check
     determinant: KNB1.KUNNR
@@ -19973,7 +19973,7 @@ rules:
       __other__: Align the account statement indicator in FD02 > Correspondence across company codes.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: account statement indicator ''{KNB1.XAUSZ}'' differs from
       the customer''s other company codes.'
-  - id: SDCM1262
+  - id: SDCM1274
     field: KNVV.WAERS
     check_class: dependency_check
     determinant:
@@ -19998,7 +19998,7 @@ rules:
       __other__: Align the currency in XD02/VD02 > Sales area data > Sales across the sales areas of the sales organisation.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: order currency ''{KNVV.WAERS}'' differs
       from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1263
+  - id: SDCM1275
     field: KNVV.ZTERM
     check_class: dependency_check
     determinant:
@@ -20023,7 +20023,7 @@ rules:
       __other__: Confirm the agreed terms and align KNVV.ZTERM in VD02 > Billing documents across the sales areas.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: payment terms (sales area) ''{KNVV.ZTERM}''
       differs from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1264
+  - id: SDCM1276
     field: KNVV.INCO1
     check_class: dependency_check
     determinant:
@@ -20048,7 +20048,7 @@ rules:
       __other__: Align the Incoterms in VD02 > Billing documents across the sales areas of the sales organisation.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: Incoterms ''{KNVV.INCO1}'' differs
       from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1265
+  - id: SDCM1277
     field: KNVV.INCO2
     check_class: dependency_check
     determinant:
@@ -20073,7 +20073,7 @@ rules:
       __other__: Align the Incoterms location in VD02 > Billing documents for sales areas sharing the Incoterm.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: Incoterms location ''{KNVV.INCO2}''
       differs from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1266
+  - id: SDCM1278
     field: KNVV.KALKS
     check_class: dependency_check
     determinant:
@@ -20097,7 +20097,7 @@ rules:
       __other__: Align the customer pricing procedure in VD02 > Sales across the sales areas of the sales organisation.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: customer pricing procedure ''{KNVV.KALKS}''
       differs from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1267
+  - id: SDCM1279
     field: KNVV.KTGRD
     check_class: dependency_check
     determinant:
@@ -20121,7 +20121,7 @@ rules:
       __other__: Align the account assignment group in VD02 > Billing documents across the sales areas.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: account assignment group ''{KNVV.KTGRD}''
       differs from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1268
+  - id: SDCM1280
     field: KNVV.VSBED
     check_class: dependency_check
     determinant:
@@ -20145,7 +20145,7 @@ rules:
       __other__: Align the shipping conditions in VD02 > Shipping across the sales areas of the sales organisation.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: shipping conditions ''{KNVV.VSBED}''
       differs from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1269
+  - id: SDCM1281
     field: KNVV.BZIRK
     check_class: dependency_check
     determinant:
@@ -20169,7 +20169,7 @@ rules:
       __other__: Align the sales district in VD02 > Sales across the sales areas.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: sales district ''{KNVV.BZIRK}'' differs
       from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1270
+  - id: SDCM1282
     field: KNVV.KKBER
     check_class: dependency_check
     determinant:
@@ -20194,7 +20194,7 @@ rules:
       __other__: Align the credit control area in VD02 > Billing documents across the sales areas.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: credit control area ''{KNVV.KKBER}''
       differs from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1271
+  - id: SDCM1283
     field: KNVV.PERFK
     check_class: dependency_check
     determinant:
@@ -20218,7 +20218,7 @@ rules:
       __other__: Align the invoice dates calendar in VD02 > Billing documents across the sales areas.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: invoice dates calendar ''{KNVV.PERFK}''
       differs from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1272
+  - id: SDCM1284
     field: KNVV.KDGRP
     check_class: dependency_check
     determinant:
@@ -20242,7 +20242,7 @@ rules:
       __other__: Align the customer group in VD02 > Sales across the sales areas.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: customer group ''{KNVV.KDGRP}'' differs
       from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1273
+  - id: SDCM1285
     field: KNVV.VERSG
     check_class: dependency_check
     determinant:
@@ -20266,7 +20266,7 @@ rules:
       __other__: Align the customer statistics group in VD02 > Sales across the sales areas.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: customer statistics group ''{KNVV.VERSG}''
       differs from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1274
+  - id: SDCM1286
     field: KNVV.LPRIO
     check_class: dependency_check
     determinant:
@@ -20290,7 +20290,7 @@ rules:
       __other__: Align the delivery priority in VD02 > Shipping across the sales areas.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: delivery priority ''{KNVV.LPRIO}''
       differs from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1275
+  - id: SDCM1287
     field: KNVV.KZAZU
     check_class: dependency_check
     determinant:
@@ -20312,7 +20312,7 @@ rules:
       __other__: Set the order combination indicator consistently in VD02 > Shipping.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: order combination indicator ''{KNVV.KZAZU}''
       differs from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1276
+  - id: SDCM1288
     field: KNVV.AUTLF
     check_class: dependency_check
     determinant:
@@ -20334,7 +20334,7 @@ rules:
       __other__: Set the complete delivery indicator consistently in VD02 > Shipping, or confirm the difference with the customer.
     record_fix_template: 'Customer {KNVV.KUNNR}, sales area {KNVV.VKORG}/{KNVV.VTWEG}/{KNVV.SPART}: complete delivery indicator ''{KNVV.AUTLF}''
       differs from the customer''s other sales areas in the sales organisation.'
-  - id: SDCM1277
+  - id: SDCM1289
     field: KNB5.MAHNA
     check_class: referential_check
     grain: KNB5
@@ -20349,7 +20349,7 @@ rules:
       __other__: Dunning procedure '{invalid_value}' is not defined in T047A. Replace it in FD02 > Correspondence > Dunning data.
     record_fix_template: 'Customer {KNB5.KUNNR}, company code {KNB5.BUKRS}, dunning area {KNB5.MABER}: dunning procedure ''{actual_value}''
       is not in T047A.'
-  - id: SDCM1278
+  - id: SDCM1290
     field: KNB1.VZSKZ
     check_class: referential_check
     grain: KNB1
@@ -20363,7 +20363,7 @@ rules:
     fix_map:
       __other__: Interest indicator '{invalid_value}' is not defined in T056. Replace it in FD02 > Account management > Interest calculation.
     record_fix_template: 'Customer {KNB1.KUNNR}, company code {KNB1.BUKRS}: interest indicator ''{actual_value}'' is not in T056.'
-  - id: SDCM1279
+  - id: SDCM1291
     field: KNA1.NAME1
     check_class: similarity_check
     block_by:
@@ -20389,7 +20389,7 @@ rules:
       __other__: Confirm whether the customers are the same legal entity. If so, block the duplicate, move open items and set it for deletion.
     record_fix_template: 'Customer {KNA1.KUNNR}: name nearly matches another active customer with the same country and
       postal code.'
-  - id: SDCM1280
+  - id: SDCM1292
     field: KNA1.NAME1
     check_class: similarity_check
     block_by:
@@ -20412,7 +20412,7 @@ rules:
     fix_map:
       __other__: Confirm whether the customers are the same legal entity. If so, block the duplicate, move open items and set it for deletion.
     record_fix_template: 'Customer {KNA1.KUNNR}: name nearly matches another active customer with the same tax number 1.'
-  - id: SDCM1281
+  - id: SDCM1293
     field: KNA1.NAME1
     check_class: similarity_check
     block_by:
@@ -20436,7 +20436,7 @@ rules:
     fix_map:
       __other__: Confirm whether the customers are the same legal entity. If so, block the duplicate, move open items and set it for deletion.
     record_fix_template: 'Customer {KNA1.KUNNR}: name nearly matches another active customer with the same telephone number.'
-  - id: SDCM1282
+  - id: SDCM1294
     field: KNVK.NAME1
     check_class: similarity_check
     block_by:
