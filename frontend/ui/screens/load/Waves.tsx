@@ -6,10 +6,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { createWave, type MigrationWave } from "@/lib/api/v2/reports";
 import { sortWaves } from "@/lib/v2/waves";
-import { Button, Card, Chip, StatTile, DataTable, EmptyState, Field, FieldChips, Input, PageHeader, Select, Sheet, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
+import { Button, Card, Chip, StatTile, DataTable, EmptyState, Lanes, Field, FieldChips, Input, PageHeader, Select, Sheet, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, Verdict, verdictLabel, when, useBack } from "./common";
 import { invalidateLoad, usePairs, useLoadPlan, useWaves } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
+import { wavesLanes } from "./subLanes";
 
 const STAGES = ["plan", "mock1", "mock2", "dress", "cutover"] as const;
 const stageLabel = (s: string): string => (s === "plan" ? t("Plan") : s === "mock1" ? t("Mock load 1") : s === "mock2" ? t("Mock load 2") : s === "dress" ? t("Dress rehearsal") : t("Cutover"));
@@ -61,6 +62,7 @@ export function Waves() {
           <StatTile label={t("Next target date")} value={next?.target_date ? when(next.target_date) : t("Not set")} note={next?.name} />
         </dl>
       ) : null}
+      {waves.length ? <Lanes label={t("Waves by verdict")} lanes={wavesLanes(waves, href)} emptyLane={t("Nothing here")} /> : null}
       <Card title={t("Waves")} sub={t("{n} waves", { n: waves.length })}>
         <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the waves")}>
           {waves.length ? (

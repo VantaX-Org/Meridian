@@ -21,6 +21,7 @@ import { Gate, InsightsNav, Mod, Tbl, day, n0, n1, pc, sevLabel, sevOf, useQ } f
 import { useCrumbs } from "@/ui/screens/flow";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { monitorLanes } from "./monitorLanes";
+import { backLanes, contractLanes, driftLanes, gateLanes, learnedLanes, shiftLanes } from "./monitorViewLanes";
 
 type View = "feed" | "objects" | "after-clean" | "learned" | "shifts" | "config" | "contracts" | "gate" | "schedule";
 const VIEWS: View[] = ["feed", "objects", "after-clean", "learned", "shifts", "config", "contracts", "gate", "schedule"];
@@ -130,6 +131,7 @@ function CameBack() {
       {d ? (
         <div className="b8-stack">
           <TrendArea label={t("Records that came back, by week")} emptyLabel={t("No weeks yet")} points={d.weeks.map((w) => ({ axis: w.week, title: w.week, value: w.back }))} />
+          <Lanes label={t("Rules after the clean")} lanes={backLanes(d.rules)} emptyLane={t("Nothing here")} />
           <div className="b8-grid">
             <Card title={t("By rule")}>
               <Tbl label={t("Rules that came back")} rows={d.rules} rowKey={(r) => r.check_id} cols={[
@@ -176,6 +178,7 @@ function Learned() {
               { key: "k", label: t("Breaks"), end: true, render: (r) => n0(r.breaks) },
             ]} />
           </Card>
+          {d.breaks.length ? <Lanes label={t("Breaks by status")} lanes={learnedLanes(d.breaks, setEv, ev?.id ?? null)} emptyLane={t("Nothing here")} /> : null}
           <Card title={t("Breaks")}>
             {d.breaks.length === 0 ? <EmptyState heading={t("No breaks")} body={t("Every watched value sits inside its learned range.")} /> : (
               <Tbl label={t("Learned breaks")} rows={d.breaks} rowKey={(r) => r.id} cols={[
@@ -211,6 +214,8 @@ function Shifts() {
   const rows = q.data ?? [];
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No field shifts")} emptyBody={t("A shift is a field that suddenly goes blank or takes a code it never had.")}>
+      <div className="b8-stack">
+      <Lanes label={t("Field shifts by severity")} lanes={shiftLanes(rows)} emptyLane={t("Nothing here")} />
       <Tbl label={t("Field shifts")} rows={rows} rowKey={(r) => r.id} cols={[
         { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
         { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
@@ -221,6 +226,7 @@ function Shifts() {
         { key: "d", label: t("Detected"), render: (r) => day(r.detected_at) },
         { key: "a", label: t("Action"), render: (r) => <Button variant="ghost" onClick={() => void proposeShiftRule({ field: r.field, kind: r.kind, version_id: r.version_id }).then(() => toast(t("A draft rule was created."))).catch(() => toast(t("The rule could not be drafted.")))}>{t("Draft a rule")}</Button> },
       ]} />
+      </div>
     </Gate>
   );
 }
@@ -230,6 +236,8 @@ function Config() {
   const rows = q.data?.alerts ?? [];
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No configuration drift")} emptyBody={t("Changes to the system's customising show up here.")}>
+      <div className="b8-stack">
+      <Lanes label={t("Drift by rule impact")} lanes={driftLanes(rows)} emptyLane={t("Nothing here")} />
       <Tbl label={t("Configuration drift")} rows={rows} rowKey={(r) => r.id} cols={[
         { key: "d", label: t("Detected"), render: (r) => day(r.created_at) },
         { key: "s", label: t("System"), render: (r) => r.system_name ?? r.system_id },
@@ -237,6 +245,7 @@ function Config() {
         { key: "r", label: t("Rules affected"), render: (r) => r.rules.map((x) => <FieldChip key={x.check_id} code={x.check_id} description={x.name ?? undefined} />) },
         { key: "q", label: t("Rescore"), render: (r) => (r.rescore_queued ? t("Queued") : t("No")) },
       ]} />
+      </div>
     </Gate>
   );
 }
@@ -253,6 +262,8 @@ function Contracts() {
       {codes.length ? <div className="b8-bar"><Select aria-label={t("Object")} value={mod ?? ""} onChange={(e) => setPicked(e.target.value)} options={codes.map((m) => ({ value: m, label: m }))} /></div> : null}
       {mod ? (
         <Gate q={q} empty={cs.length === 0} emptyHeading={t("No contracts for this object")} emptyBody={t("A contract states what a consumer needs from this object's data.")}>
+          <div className="b8-stack">
+          <Lanes label={t("Contracts by breach")} lanes={contractLanes(cs)} emptyLane={t("Nothing here")} />
           <Tbl label={t("Data contracts")} rows={cs} rowKey={(r) => r.contract_id} cols={[
             { key: "n", label: t("Contract"), render: (r) => r.name },
             { key: "p", label: t("Producer"), render: (r) => r.producer },
@@ -260,6 +271,7 @@ function Contracts() {
             { key: "e", label: t("Enforced"), render: (r) => (r.enforce ? t("Yes") : t("No")) },
             { key: "b", label: t("Breaches"), render: (r) => (r.breaches.length ? r.breaches.map((b) => `${b.metric} ${n1(b.actual)} / ${n1(b.threshold)}`).join(", ") : t("None")) },
           ]} />
+          </div>
         </Gate>
       ) : <EmptyState heading={t("No object to show")} body={t("Contracts appear once an object has run.")} />}
     </div>
@@ -279,6 +291,7 @@ function Gatev() {
             <StatTile label={t("Held for review")} value={n0(f.holds?.held)} note={t("{n} written", { n: n0(f.holds?.written) })} />
             <StatTile label={t("Blocks at severity")} value={sevLabel(f.block_severity)} note={t("Findings at this level stop a record")} />
           </dl>
+          <Lanes label={t("Gate by object")} lanes={gateLanes(f.by_module)} emptyLane={t("Nothing here")} />
           <div className="b8-grid">
             <Card title={t("Top blocking rules")}>
               <BarList label={t("Top blocking rules")} items={f.top_rules.map((r) => ({ id: r.rule_id, label: `${r.rule_id}, ${r.description}`, value: r.blocked, display: n0(r.blocked) }))} />

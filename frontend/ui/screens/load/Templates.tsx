@@ -9,10 +9,11 @@ import {
   checkTemplate, downloadBlankTemplate, downloadTemplateFile, exportTemplate, getTemplateFields, saveTemplateMapping, uploadTemplate,
   type TargetTemplate, type WorkbookReport,
 } from "@/lib/api/v2/migration";
-import { Button, Card, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, StatTile, useAletheiaScope, useToast, ExportMenu, ImportDialog } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, Lanes, Field, FieldChip, PageHeader, Select, StatTile, useAletheiaScope, useToast, ExportMenu, ImportDialog } from "@/ui/kit";
 import { Gate, humanize, when, useBack } from "./common";
 import { invalidateLoad, useLoadPlan, useTemplateList } from "./hooks";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
+import { templateLanes } from "./subLanes";
 
 type Unmapped = { sheet: string; header: string; id: string; label: string; mandatory: boolean };
 
@@ -68,6 +69,8 @@ export function Templates() {
       </div>
       <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the templates")}>
         {rows.length ? (
+          <>
+          <Lanes label={t("Templates by coverage")} lanes={templateLanes(rows, (r) => { setSel(r.id); setReport(null); setDraft({}); }, cur?.id)} emptyLane={t("Nothing here")} />
           <Card title={t("Kept templates")}>
             <DataTable<TargetTemplate>
               label={t("Kept templates")}
@@ -84,6 +87,7 @@ export function Templates() {
               ]}
             />
           </Card>
+          </>
         ) : <EmptyState heading={t("No template kept for this object yet")} body={t("Upload the target workbook, or download a blank template to start from.")} />}
       </Gate>
       {cur ? (

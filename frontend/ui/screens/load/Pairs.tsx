@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { createPair, deletePair, runPair, type ComparePair } from "@/lib/api/v2/compare";
-import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, Sheet, useAletheiaScope, useToast } from "@/ui/kit";
+import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Lanes, Field, FieldChip, PageHeader, Select, Sheet, useAletheiaScope, useToast } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, when, useBack } from "./common";
 import { invalidateLoad, usePairs } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
+import { pairLanes } from "./subLanes";
 
 /** Every source and target pair, with its last scores. A row opens the Pair card. */
 export function Pairs() {
@@ -53,6 +54,7 @@ export function Pairs() {
         context={t("Compare a source system with its target, object by object.")}
         actions={<Button variant="primary" onClick={() => setOpen(true)}>{t("New pair")}</Button>}
       />
+      {pairs.length ? <Lanes label={t("Pairs by projection")} lanes={pairLanes(pairs, href)} emptyLane={t("Nothing here")} /> : null}
       <Card title={t("Pairs")} sub={t("{n} pairs", { n: pairs.length })}>
         <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the pairs")}>
           {pairs.length ? (

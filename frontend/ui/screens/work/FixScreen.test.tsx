@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider, SheetHost, ToastHost } from "@/ui/kit";
@@ -91,6 +91,14 @@ describe("the fix screen", () => {
   it("reads several rule ids from the URL", async () => {
     mount("/work?fixture=1&module=material_master&rule=MM142,MM143");
     expect(await screen.findByTestId("fix-grid", {}, { timeout: 5000 })).toBeTruthy();
+  });
+
+  it("follows the address when another object is picked", async () => {
+    mount("/work?fixture=1&module=material_master");
+    await grid();
+    await waitFor(() => expect(m.getWork.mock.calls.some(([q]) => (q as { module?: string }).module === "material_master")).toBe(true), { timeout: 5000 });
+    act(() => { window.history.pushState(null, "", "/work?fixture=1&module=customer_master"); });
+    await waitFor(() => expect(m.getWork.mock.calls.some(([q]) => (q as { module?: string }).module === "customer_master")).toBe(true), { timeout: 5000 });
   });
 
   const firstRow = async () => {

@@ -8,8 +8,9 @@ import { createDataRequest, getDataRequest, getRequestFindings, listDataRequests
 import { getAssignable } from "@/lib/api/v2/triage";
 import { useWorkSummary } from "@/lib/v2/work-queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, Tabs, Toggle, useAletheiaScope, useStacked } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Lanes, PageHeader, Select, Sheet, Skeleton, Tabs, Toggle, useAletheiaScope, useStacked } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
+import { requestLanes } from "./requestLanes";
 import { day, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
 
@@ -118,6 +119,8 @@ export function DataRequests() {
             <div className="mx-col">
               <Card title={t("Requests")} sub={t("{n} in total", { n: rows.length })}>
                 {q.isLoading ? <Skeleton lines={5} label={t("Loading requests")} /> : q.isError ? <ErrorState heading={t("Requests could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /> : !rows.length ? <EmptyState heading={t("No requests here")} body={t("Choose another filter, or send a data request from the work queue.")} action={<Button href={withFixture("/work", fx)}>{t("Open the work queue")}</Button>} /> : (
+                  <>
+                  <Lanes label={t("Requests by status")} lanes={requestLanes(rows, pick, setPick)} emptyLane={t("Nothing here")} />
                   <DataTable label={t("Requests")} rows={rows} rowKey={(r: RequestSummary) => r.id} selected={pick} onSelect={(r) => setPick(r.id)}
                     columns={[
                       { key: "o", label: t("Object"), render: (r) => <ObjChip code={r.module} />, sort: (r) => r.module },
@@ -126,6 +129,7 @@ export function DataRequests() {
                       { key: "p", label: t("Open"), render: (r) => `${r.open} / ${r.total}`, sort: (r) => r.open, align: "end" },
                       { key: "s", label: t("Status"), render: (r) => STATE(r.status), sort: (r) => r.status },
                     ]} />
+                  </>
                 )}
               </Card>
             </div>

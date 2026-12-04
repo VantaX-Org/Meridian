@@ -46,6 +46,23 @@ for (const [path, title] of ROUTES) {
   });
 }
 
+const SUB_LANES: [string, string][] = [
+  ["/load/waves", "Waves by verdict"],
+  ["/load/runs", "Runs by readiness"],
+  ["/load/templates", "Templates by coverage"],
+  ["/load/maps", "Field map by decision"],
+  ["/load/compare", "Pairs by projection"],
+];
+
+for (const [path, label] of SUB_LANES) {
+  test(`${path} reads as lanes with a card`, async ({ page }) => {
+    await page.goto(`${path}?fixture=1`, NAV);
+    const lanes = page.getByRole("list", { name: label });
+    await expect(lanes).toBeVisible(NAV);
+    await expect(lanes.getByRole("article").first()).toBeVisible();
+  });
+}
+
 test("/load shows the load plan as lanes and opens a blocked run", async ({ page }) => {
   await page.goto("/load?fixture=1", NAV);
   const lanes = page.getByRole("list", { name: "Load plan" });

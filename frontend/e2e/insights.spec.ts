@@ -66,3 +66,21 @@ test("Monitor objects reads as freshness lanes and opens an object", async ({ pa
   await lanes.getByRole("listitem", { name: "Due" }).getByRole("link", { name: "Open the object" }).click();
   await expect(page).toHaveURL(/\/o\/[^/]+\/accounts-payable/, NAV);
 });
+
+const viewLanes: [string, string][] = [
+  ["after-clean", "Rules after the clean"],
+  ["learned", "Breaks by status"],
+  ["shifts", "Field shifts by severity"],
+  ["config", "Drift by rule impact"],
+  ["contracts", "Contracts by breach"],
+  ["gate", "Gate by object"],
+];
+
+for (const [view, label] of viewLanes) {
+  test(`Monitor ${view} reads as lanes with a card`, async ({ page }) => {
+    await page.goto(`/monitor?fixture=1&view=${view}`, NAV);
+    const lanes = page.getByRole("list", { name: label });
+    await expect(lanes).toBeVisible(NAV);
+    await expect(lanes.getByRole("article").first()).toBeVisible();
+  });
+}
