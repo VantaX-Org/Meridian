@@ -297,7 +297,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | MARC | PLIFZ | Planned delivery time in days | y | 6 / 6 | MM105, MM1078, MM223, MM234, MM713, MM717 |  |
 | MARC | WEBAZ | Goods receipt processing time in days | y | 1 / 1 | MM714 |  |
 | MARC | PERKZ | Period indicator | y | 3 / 3 | MM1018, MM104, MM175 |  |
-| MARC | AUSSS | Assembly scrap in percent | y | 1 / 1 | MM719 |  |
+| MARC | AUSSS | Assembly scrap in percent | y | 2 / 2 | MM1492, MM719 |  |
 | MARC | DISLS | Lot size (materials planning) | y | 9 / 9 | MM085, MM087, MM101, MM171, MM186, MM701 +3 more |  |
 | MARC | BESKZ | Procurement Type | y | 26 / 26 | MM028, MM032, MM083, MM098, MM105, MM1078 +20 more |  |
 | MARC | SOBSL | Special procurement type | y | 8 / 8 | MM032, MM083, MM190, MM500, MM501, MM717 +2 more |  |
@@ -322,18 +322,18 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | MARC | FFREI | Release indicator for production orders | y | 1 / 1 | MM1276 |  |
 | MARC | RGEKZ | Indicator: Backflush | y | 2 / 2 | MM179, MM723 |  |
 | MARC | FEVOR | Production Supervisor | y | 2 / 2 | MM032, MM188 |  |
-| MARC | BEARZ | Processing time | y | 1 / 1 | MM716 |  |
+| MARC | BEARZ | Processing time | y | 2 / 2 | MM1494, MM716 |  |
 | MARC | RUEZT | Setup and teardown time | y | 1 / 1 | MM1126 |  |
 | MARC | TRANZ | Interoperation time | y | 1 / 1 | MM1126 |  |
 | MARC | BASMG | Base quantity | y | 1 / 1 | MM1077 |  |
-| MARC | DZEIT | In-house production time | y | 4 / 4 | MM1077, MM397, MM715, MM716 |  |
-| MARC | MAXLZ | Maximum storage period | y | 1 / 1 | MM393 |  |
+| MARC | DZEIT | In-house production time | y | 5 / 5 | MM1077, MM1494, MM397, MM715, MM716 |  |
+| MARC | MAXLZ | Maximum storage period | y | 2 / 2 | MM1497, MM393 |  |
 | MARC | LZEIH | Unit for maximum storage period | y | 2 / 1 | DXRb820e6e4, MM393 |  |
 | MARC | KZPRO | Indicator: withdrawal of stock from production bin | y | 1 / 1 | MM1277 |  |
 | MARC | GPMKZ | Indicator: material included in rough-cut planning | y | 1 / 1 | MM1278 |  |
-| MARC | UEETO | Overdelivery tolerance limit | y | 1 / 1 | MM379 |  |
+| MARC | UEETO | Overdelivery tolerance limit | y | 2 / 2 | MM1495, MM379 |  |
 | MARC | UEETK | Indicator: Unlimited overdelivery allowed | y | 2 / 2 | MM379, MM741 |  |
-| MARC | UNETO | Underdelivery tolerance limit | y | 1 / 1 | MM718 |  |
+| MARC | UNETO | Underdelivery tolerance limit | y | 2 / 2 | MM1496, MM718 |  |
 | MARC | WZEIT | Total replenishment lead time (in workdays) | y | 1 / 1 | MM1078 |  |
 | MARC | ATPKZ | Replacement part | y | 1 / 1 | MM382 |  |
 | MARC | VZUSL | Surcharge factor for cost in percent | y | 1 / 1 | MM1125 |  |
@@ -390,7 +390,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | MARC | FRTME | Production unit | y | 1 / 1 | MM484 |  |
 | MARC | LGPRO | Issue storage location | y | 4 / 4 | MM193, MM303, MM723, MM724 |  |
 | MARC | DISGR | MRP Group | y | 1 / 1 | MM999 |  |
-| MARC | KAUSF | Component scrap in percent | y | 1 / 1 | MM409 |  |
+| MARC | KAUSF | Component scrap in percent | y | 2 / 2 | MM1491, MM409 |  |
 | MARC | QZGTP | Certificate Type | y | 1 / 1 | MM1081 |  |
 | MARC | QMATV | Inspection Setup Exists for Material/Plant | y | 2 / 2 | MM412, MM413 |  |
 | MARC | TAKZT | Takt time | y | 1 / 1 | MM1126 |  |
@@ -475,7 +475,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | MARC | MCRUE | MARDH rec. already exists for per. before last of MARD per. | y | 1 / 1 | MM1281 |  |
 | MARC | LFMON | Current period (posting period) | y | 1 / 1 | MM1025 |  |
 | MARC | LFGJA | Fiscal Year of Current Period | y | 1 / 1 | MM1324 |  |
-| MARC | EISLO | Minimum Safety Stock | y | 1 / 1 | MM390 |  |
+| MARC | EISLO | Minimum Safety Stock | y | 2 / 2 | MM1493, MM390 |  |
 | MARC | NCOST | Do Not Cost | y | 1 / 1 | MM739 |  |
 | MARC | ROTATION_DATE | Strategy for Putaway and Stock Removal | y | 1 / 1 | MM1287 |  |
 | MARC | UCHKZ | Indicator for Original Batch Management | y | 1 / 1 | MM1092 |  |

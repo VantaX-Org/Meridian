@@ -20114,3 +20114,164 @@ rules:
     __other__: Reload the job history for the employee, including the termination record, or correct the employment
       status.
   record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: status {EMPEMPLOYMENT.STATUS} but no job history row exists.'
+- id: EC1283
+  field: EMPEMPLOYMENT.JOB_TITLE
+  check_class: cross_field_check
+  fail_when: "`EMPEMPLOYMENT.JOB_TITLE`.notna() & `EMPEMPLOYMENT.JOB_CODE`.notna() & (`EMPEMPLOYMENT.JOB_TITLE`.astype('string').str.strip().str.upper() == `EMPEMPLOYMENT.JOB_CODE`.astype('string').str.strip().str.upper())"
+  severity: low
+  dimension: accuracy
+  message: Job title is only a copy of the job code
+  why_it_matters: When the job title holds the job code, the load filled the title field with a key instead of the job classification name. The org chart, people profile and documents then show a code that people cannot read.
+  rule_authority: best_practice
+  sap_impact: Org chart, offer letters and the replicated job text in SAP HCM or S/4 show a technical code instead of the title.
+  fix_map:
+    __other__: Set the job title to the name of the job classification (FOJobCode name), or let the job code rule default it.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: job title ''{EMPEMPLOYMENT.JOB_TITLE}'' is the same as job code {EMPEMPLOYMENT.JOB_CODE}.'
+- id: EC1284
+  field: EMPEMPLOYMENT.JOB_TITLE
+  check_class: regex_check
+  pattern: ^(?!.* {2})[^\x00-\x1f\x7f\s](?:[^\x00-\x1f\x7f]{0,253}[^\x00-\x1f\x7f\s])?$
+  severity: low
+  dimension: validity
+  message: Job title has double spaces, control characters or more than 255 characters
+  why_it_matters: Extra spaces and control characters come from copy-paste or spreadsheet loads. Two titles that look the same then do not match in search, reports or value mapping, and long values are cut off.
+  rule_authority: best_practice
+  sap_impact: Title-based reporting splits one title into several values; the replicated job text is cut or rejected.
+  fix_map:
+    __other__: Remove the double spaces and the control characters from the job title in Job Information.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: job title ''{actual_value}'' has double spaces, control characters or is too long.'
+  auto_fix:
+    steps:
+    - op: strip
+    - op: collapse_spaces
+    confidence: high
+- id: EC1285
+  field: EMPEMPLOYMENT.LAST_MODIFIED
+  check_class: cross_field_check
+  fail_when: '`EMPEMPLOYMENT.LAST_MODIFIED`.notna() & `EMPEMPLOYMENT.CREATED_DATE`.notna() & (`EMPEMPLOYMENT.LAST_MODIFIED` < `EMPEMPLOYMENT.CREATED_DATE`)'
+  severity: low
+  dimension: consistency
+  message: Employment record was last changed before it was created
+  why_it_matters: A record cannot change before it exists. The audit dates were overwritten by a migration or an import that set them by hand, so the change history of the record cannot be trusted.
+  rule_authority: best_practice
+  sap_impact: Delta replication and audit reports that select by last-changed date miss or repeat the record.
+  fix_map:
+    __other__: Reload the record without overriding the system audit dates, or correct the source extract.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: last modified {EMPEMPLOYMENT.LAST_MODIFIED} is before created {EMPEMPLOYMENT.CREATED_DATE}.'
+- id: EC1286
+  field: EMPEMPLOYMENT.SALARY_END_DATE
+  check_class: cross_field_check
+  fail_when: "`EMPEMPLOYMENT.SALARY_END_DATE`.notna() & (`EMPEMPLOYMENT.ELIGIBLE_FOR_SAL_CONTINUATION`.astype('string').str.lower() == 'false')"
+  severity: medium
+  dimension: consistency
+  message: Salary end date recorded for an employee not eligible for salary continuation
+  why_it_matters: The salary end date sets how long pay continues after the employee leaves. An employee marked not eligible for salary continuation should have no such date, so one of the two values is wrong.
+  rule_authority: best_practice
+  sap_impact: Payroll may keep paying a leaver past the last day worked, or the eligibility flag hides a continuation that was agreed.
+  fix_map:
+    __other__: Clear the salary end date, or set eligible for salary continuation to true if the continuation was agreed.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: salary end date {EMPEMPLOYMENT.SALARY_END_DATE} but not eligible for salary continuation.'
+- id: EC1287
+  field: EMPEMPLOYMENT.SALARY_END_DATE
+  check_class: cross_field_check
+  fail_when: "`EMPEMPLOYMENT.SALARY_END_DATE`.notna() & `EMPEMPLOYMENT.STATUS`.notna() & ~`EMPEMPLOYMENT.STATUS`.isin(['T','R']) & `EMPEMPLOYMENT.TERMINATION_DATE`.isna()"
+  severity: medium
+  dimension: consistency
+  message: Salary end date set on an employee who is not leaving
+  why_it_matters: The salary end date is captured on the termination record. On an employee with no termination it is a leftover of a cancelled termination or a rehire, and it can stop pay.
+  rule_authority: best_practice
+  sap_impact: Payroll integration may stop pay at the stale salary end date for an employee who is still working.
+  fix_map:
+    __other__: Clear the salary end date, or complete the termination with its termination date.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: status {EMPEMPLOYMENT.STATUS} with no termination date but salary end date {EMPEMPLOYMENT.SALARY_END_DATE}.'
+- id: EC1288
+  field: EMPEMPLOYMENT.BENEFITS_END_DATE
+  check_class: cross_field_check
+  fail_when: "`EMPEMPLOYMENT.BENEFITS_END_DATE`.notna() & `EMPEMPLOYMENT.STATUS`.notna() & ~`EMPEMPLOYMENT.STATUS`.isin(['T','R']) & `EMPEMPLOYMENT.TERMINATION_DATE`.isna()"
+  severity: medium
+  dimension: consistency
+  message: Benefits end date set on an employee who is not leaving
+  why_it_matters: The benefits end date is captured on the termination record. On an employee with no termination it is a leftover of a cancelled termination or a rehire, and benefit cover can end early.
+  rule_authority: best_practice
+  sap_impact: Benefits enrolment and the provider feed end cover for an employee who is still working.
+  fix_map:
+    __other__: Clear the benefits end date, or complete the termination with its termination date.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: status {EMPEMPLOYMENT.STATUS} with no termination date but benefits end date {EMPEMPLOYMENT.BENEFITS_END_DATE}.'
+- id: EC1289
+  field: EMPEMPLOYMENT.STOCK_END_DATE
+  check_class: cross_field_check
+  fail_when: "`EMPEMPLOYMENT.STOCK_END_DATE`.notna() & `EMPEMPLOYMENT.STATUS`.notna() & ~`EMPEMPLOYMENT.STATUS`.isin(['T','R']) & `EMPEMPLOYMENT.TERMINATION_DATE`.isna()"
+  severity: low
+  dimension: consistency
+  message: Stock end date set on an employee who is not leaving
+  why_it_matters: The stock end date is captured on the termination record and ends vesting. On an employee with no termination it is a leftover of a cancelled termination or a rehire.
+  rule_authority: best_practice
+  sap_impact: Equity administration feeds end vesting for an employee who is still working.
+  fix_map:
+    __other__: Clear the stock end date, or complete the termination with its termination date.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: status {EMPEMPLOYMENT.STATUS} with no termination date but stock end date {EMPEMPLOYMENT.STOCK_END_DATE}.'
+- id: EC1290
+  field: EMPEMPLOYMENT.STATUS
+  check_class: cross_field_check
+  fail_when: "`EMPEMPLOYMENT.TERMINATION_DATE`.notna() & (`EMPEMPLOYMENT.TERMINATION_DATE` < @today) & `EMPEMPLOYMENT.STATUS`.notna() & ~`EMPEMPLOYMENT.STATUS`.isin(['T','R'])"
+  severity: high
+  dimension: consistency
+  message: Termination date has passed but the employee is not terminated
+  why_it_matters: Once the termination date is in the past the employment status must be terminated or retired. A status that is still active means the termination record was not saved or was overwritten by a later record.
+  rule_authority: best_practice
+  sap_impact: The leaver keeps system access, stays in headcount and can still be paid; replication to SAP HCM or S/4 carries no leaving action.
+  fix_map:
+    __other__: Complete the termination in Employee Central so the status becomes terminated, or clear the termination date if the termination was cancelled.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: termination date {EMPEMPLOYMENT.TERMINATION_DATE} has passed but status is {EMPEMPLOYMENT.STATUS}.'
+- id: EC1291
+  field: EMPEMPLOYMENT.TERMINATION_DATE
+  check_class: cross_field_check
+  fail_when: "`EMPEMPLOYMENT.STATUS`.isin(['T','R']) & `EMPEMPLOYMENT.TERMINATION_DATE`.isna() & `EMPEMPLOYMENT.LAST_DATE_WORKED`.isna()"
+  severity: medium
+  dimension: completeness
+  message: Terminated or retired employee has no termination date and no last date worked
+  why_it_matters: A leaver must carry the date they left. With neither the termination date nor the last date worked, length of service, final pay and rehire waiting periods cannot be worked out.
+  rule_authority: best_practice
+  sap_impact: Turnover reporting cannot place the leaver in a period; final payroll and the replicated leaving action have no date.
+  fix_map:
+    __other__: Record the termination date (and the last date worked) on the termination record.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: status {EMPEMPLOYMENT.STATUS} but no termination date or last date worked.'
+- id: EC1292
+  field: EMPEMPLOYMENT.STATUS
+  check_class: cross_field_check
+  fail_when: "`EMPEMPLOYMENT.STATUS`.isin(['U','P']) & `EMPEMPLOYMENT.LEAVE_OF_ABSENCE_RETURN_DATE`.notna() & (`EMPEMPLOYMENT.LEAVE_OF_ABSENCE_RETURN_DATE` < @today)"
+  severity: medium
+  dimension: timeliness
+  message: Leave of absence return date has passed but the employee is still on leave
+  why_it_matters: When the expected return date is in the past, the employee has either returned without a return-to-work record or the leave was extended without a new return date.
+  rule_authority: best_practice
+  sap_impact: Leave payroll rules and headcount treat a returned employee as absent; time and benefits stay suspended.
+  fix_map:
+    __other__: Enter the return from leave in Employee Central, or extend the leave with a new expected return date.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: on leave (status {EMPEMPLOYMENT.STATUS}) but return date {EMPEMPLOYMENT.LEAVE_OF_ABSENCE_RETURN_DATE} has passed.'
+- id: EC1293
+  field: EMPEMPLOYMENT.LEAVE_OF_ABSENCE_START_DATE
+  check_class: cross_field_check
+  fail_when: "(`EMPEMPLOYMENT.STATUS` == 'A') & `EMPEMPLOYMENT.LEAVE_OF_ABSENCE_START_DATE`.notna() & (`EMPEMPLOYMENT.LEAVE_OF_ABSENCE_START_DATE` <= @today) & `EMPEMPLOYMENT.LEAVE_OF_ABSENCE_RETURN_DATE`.isna()"
+  severity: medium
+  dimension: consistency
+  message: Leave of absence has started with no return date but the employee is active
+  why_it_matters: An open leave of absence puts the employee on leave. An active status beside an open leave means the leave record or the return-to-work record is missing.
+  rule_authority: best_practice
+  sap_impact: Leave payroll and time rules are not applied, or the employee is reported as working while away.
+  fix_map:
+    __other__: Enter the return-to-work date for the leave, or put the employee on leave if the leave is still running.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: active but leave started {EMPEMPLOYMENT.LEAVE_OF_ABSENCE_START_DATE} with no return date.'
+- id: EC1294
+  field: EMPEMPLOYMENT.HIRE_DATE
+  check_class: cross_field_check
+  fail_when: '`EMPEMPLOYMENT.HIRE_DATE`.notna() & `EMPEMPLOYMENT.ORIGINAL_START_DATE`.notna() & (`EMPEMPLOYMENT.HIRE_DATE` < `EMPEMPLOYMENT.ORIGINAL_START_DATE`)'
+  severity: medium
+  dimension: consistency
+  message: Hire date is before the original start date
+  why_it_matters: The original start date is the first day the person ever joined. A hire or rehire cannot happen before it, so one of the two dates is wrong.
+  rule_authority: best_practice
+  sap_impact: Service-based entitlements, seniority and anniversary processing use the wrong date.
+  fix_map:
+    __other__: Correct the hire date or the original start date so the first hire is the earliest date.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: hire date {EMPEMPLOYMENT.HIRE_DATE} is before original start date {EMPEMPLOYMENT.ORIGINAL_START_DATE}.'

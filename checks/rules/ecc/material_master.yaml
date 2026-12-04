@@ -23980,6 +23980,104 @@ rules:
       remaining quantity (MIGO/MB1A) and clear residual value (MR21/MR22) before the flag stays.'
   record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: flagged for deletion with {MBEW.LBKUM} units
     valued {MBEW.SALK3}.'
+
+- id: MM1491
+  field: MARC.KAUSF
+  check_class: cross_field_check
+  fail_when: '`MARC.KAUSF` < 0'
+  severity: medium
+  dimension: validity
+  message: Component scrap is negative
+  why_it_matters: Component scrap (MARC.KAUSF) is the percentage of this component lost when it is used in a higher-level assembly. MRP adds it to the dependent requirement. A negative percentage cannot exist and MM02 rejects it; it comes from a load or interface.
+  rule_authority: sap_hard_constraint
+  sap_impact: MRP reduces the dependent requirement below the real need, so the component runs short in production.
+  fix_map:
+    __other__: Enter the component scrap as zero or a positive percentage in MM02 > MRP 4.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: component scrap {actual_value} percent.'
+
+- id: MM1492
+  field: MARC.AUSSS
+  check_class: cross_field_check
+  fail_when: '`MARC.AUSSS` < 0'
+  severity: medium
+  dimension: validity
+  message: Assembly scrap is negative
+  why_it_matters: Assembly scrap (MARC.AUSSS) is the percentage of this assembly expected to be lost in production. MRP raises the order quantity by it. A negative percentage cannot exist and MM02 rejects it; it comes from a load or interface.
+  rule_authority: sap_hard_constraint
+  sap_impact: Planned and production orders are created for less than the quantity needed, and the order falls short.
+  fix_map:
+    __other__: Enter the assembly scrap as zero or a positive percentage in MM02 > MRP 1.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: assembly scrap {actual_value} percent.'
+
+- id: MM1493
+  field: MARC.EISLO
+  check_class: cross_field_check
+  fail_when: '`MARC.EISLO` < 0'
+  severity: medium
+  dimension: validity
+  message: Minimum safety stock is negative
+  why_it_matters: Minimum safety stock (MARC.EISLO) is the lowest safety stock the system may use when it calculates safety stock. It is a quantity, so it cannot be negative; a negative value comes from a load or interface.
+  rule_authority: sap_hard_constraint
+  sap_impact: The safety stock calculation can go below zero, and MRP plans less stock than the plant needs.
+  fix_map:
+    __other__: Enter the minimum safety stock as zero or a positive quantity in MM02 > MRP 2.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: minimum safety stock {actual_value}.'
+
+- id: MM1494
+  field: MARC.DZEIT
+  check_class: cross_field_check
+  fail_when: (`MARC.DZEIT` < 0) | (`MARC.BEARZ` < 0)
+  severity: medium
+  dimension: validity
+  message: In-house production time or processing time is negative
+  why_it_matters: In-house production time (MARC.DZEIT) and processing time (MARC.BEARZ) set the lead time for in-house production when no routing is used. A negative time cannot exist and makes the lead time shorter than possible.
+  rule_authority: sap_hard_constraint
+  sap_impact: Planned orders are scheduled too late, and production starts after the date it is needed.
+  fix_map:
+    __other__: Enter the in-house production time and processing time as zero or more in MM02 > MRP 2 and Work scheduling.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: in-house production time {MARC.DZEIT} days, processing time {MARC.BEARZ}.'
+
+- id: MM1495
+  field: MARC.UEETO
+  check_class: cross_field_check
+  fail_when: '`MARC.UEETO` < 0'
+  severity: medium
+  dimension: validity
+  message: Over-delivery tolerance is negative
+  why_it_matters: The over-delivery tolerance (MARC.UEETO) is the percentage by which goods receipts and production confirmations may exceed the order quantity. A negative percentage has no meaning and MM02 rejects it; it comes from a load or interface.
+  rule_authority: sap_hard_constraint
+  sap_impact: Goods receipts for the full order quantity can be blocked, and the material fails the migration load.
+  fix_map:
+    __other__: Enter the over-delivery tolerance as zero or a positive percentage in MM02 > Purchasing or Work scheduling.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: over-delivery tolerance {actual_value} percent.'
+
+- id: MM1496
+  field: MARC.UNETO
+  check_class: cross_field_check
+  fail_when: '`MARC.UNETO` < 0'
+  severity: medium
+  dimension: validity
+  message: Under-delivery tolerance is negative
+  why_it_matters: The under-delivery tolerance (MARC.UNETO) is the percentage by which a delivery may fall short and still close the order item. A negative percentage has no meaning and MM02 rejects it; it comes from a load or interface.
+  rule_authority: sap_hard_constraint
+  sap_impact: Short deliveries are handled with an invalid limit, and the material fails the migration load.
+  fix_map:
+    __other__: Enter the under-delivery tolerance as a percentage from 0 to 100 in MM02 > Purchasing or Work scheduling.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: under-delivery tolerance {actual_value} percent.'
+
+- id: MM1497
+  field: MARC.MAXLZ
+  check_class: cross_field_check
+  fail_when: '`MARC.MAXLZ` < 0'
+  severity: low
+  dimension: validity
+  message: Maximum storage period is negative
+  why_it_matters: The maximum storage period (MARC.MAXLZ) is how long the material may stay in stock, used for shelf-life and storage checks. A negative period cannot exist; it comes from a load or interface.
+  rule_authority: sap_hard_constraint
+  sap_impact: Storage period checks work with an invalid period, and the material fails the migration load.
+  fix_map:
+    __other__: Enter the maximum storage period as zero or more, with its unit, in MM02 > Plant data / stor. 1.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: maximum storage period {actual_value}.'
 - id: MM1498
   field: MARC.XCHPF
   grain: MARC
