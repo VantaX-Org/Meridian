@@ -38,11 +38,24 @@ describe("runs board in fixture mode", () => {
 });
 
 describe("score by country", () => {
-  it("lists each country with its name and score", () => {
-    renderWithQuery(<ByCountry data={{ ZAF: { composite_score: 82.4, records: 10 }, BWA: { composite_score: null } }} />);
+  it("lists each country with its name, score and gate tone", () => {
+    renderWithQuery(<ByCountry data={[
+      { country: "ZAF", records: 10, failing_records: 2, score: 82.4 },
+      { country: "BWA", records: 4, failing_records: 0, score: null },
+      { country: "unknown", records: 3, failing_records: 3, score: 0 },
+    ]} />);
     const box = screen.getByTestId("runs-by-country");
-    expect(box.textContent).toContain("ZAF South Africa");
-    expect(box.textContent).toContain("BWA Botswana");
+    expect(box.textContent).toContain("South Africa");
+    expect(box.textContent).toContain("Botswana");
+    expect(box.textContent).toContain("No country");
+    const gates = screen.getAllByTestId("country-gate");
+    expect(gates.map((g) => g.dataset.tone)).toEqual(["watch", "none", "stop"]);
+    expect(gates[0].textContent).toContain("82.4");
+    expect(gates[0].textContent).toContain("10 records, 2 failing");
+  });
+  it("ignores the old map shape", () => {
+    const { container } = renderWithQuery(<ByCountry data={{ ZAF: { composite_score: 80 } } as never} />);
+    expect(container.querySelector("[data-testid='runs-by-country']")).toBeNull();
   });
   it("renders nothing when the API sends no breakdown", () => {
     const { container } = renderWithQuery(<ByCountry data={undefined} />);

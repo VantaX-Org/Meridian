@@ -1,10 +1,10 @@
-"""Material master depth rules batch 5 (MM1517-MM1536): WM-managed storage locations without a
+"""Material master depth rules batch 5 (MM1527-MM1546): WM-managed storage locations without a
 warehouse view, storage location vs plant origin, reference consumption plant, do-not-cost on
 standard-priced own production, capacity usage unit, and cross-extension deltas on valuation,
 foreign trade and warehouse fields.
 
 Each rule has a positive fixture (bad data, expected count) and a negative fixture (clean data, zero).
-MM1517 skips materials whose status claims the warehouse view (MM332 owns those), so no material
+MM1527 skips materials whose status claims the warehouse view (MM332 owns those), so no material
 is flagged twice.
 """
 import re
@@ -19,7 +19,7 @@ from sap.ddic import get_dictionary
 
 PACK = yaml.safe_load(open("checks/rules/ecc/material_master.yaml"))["rules"]
 RULES = {r["id"]: r for r in PACK}
-NEW = [r for r in PACK if re.fullmatch(r"MM\d+", r["id"]) and 1517 <= int(r["id"][2:]) <= 1536]
+NEW = [r for r in PACK if re.fullmatch(r"MM\d+", r["id"]) and 1527 <= int(r["id"][2:]) <= 1546]
 S4 = get_dictionary("s4hana")
 MANDATORY = ["id", "field", "check_class", "severity", "dimension", "message",
              "why_it_matters", "rule_authority", "sap_impact", "fix_map", "record_fix_template"]
@@ -85,28 +85,28 @@ def ncost(m1_flag):
 
 # rule id -> (bad fixture, expected flags, clean fixture)
 CASES = {
-    "MM1517": (wm([]), 1, wm([("M1", "W1")])),
-    "MM1518": (herkl("CN"), 1, herkl("JP")),
-    "MM1519": (vrb("P2"), 1, vrb("P1")),
-    "MM1520": (ncost("X"), 1, ncost(None)),
-    "MM1521": (tab("MLGN", MATNR=["M1", "M2"], LGNUM=["W1", "W1"], MKAPV=["2", "0"], BEZME=[None, None]), 1,
+    "MM1527": (wm([]), 1, wm([("M1", "W1")])),
+    "MM1528": (herkl("CN"), 1, herkl("JP")),
+    "MM1529": (vrb("P2"), 1, vrb("P1")),
+    "MM1530": (ncost("X"), 1, ncost(None)),
+    "MM1531": (tab("MLGN", MATNR=["M1", "M2"], LGNUM=["W1", "W1"], MKAPV=["2", "0"], BEZME=[None, None]), 1,
                tab("MLGN", MATNR=["M1", "M2"], LGNUM=["W1", "W1"], MKAPV=["2", "0"], BEZME=["ST", None])),
-    "MM1522": (mbew("EKLAS", "7920", "7900"), 2, mbew("EKLAS", "7920", "7920")),
-    "MM1523": (mbew("QKLAS", "7920", "7900"), 2, mbew("QKLAS", "7920", "7920")),
-    "MM1524": (mbew("HRKFT", "PART", "ENG"), 2, mbew("HRKFT", "PART", "PART")),
-    "MM1525": (mbew("HKMAT", "X", ""), 2, mbew("HKMAT", "X", "X")),
-    "MM1526": (marc("ITARK", "X", ""), 2, marc("ITARK", "X", "X")),
-    "MM1527": (marc("CASNR", "7732-18-5", "64-17-5"), 2, marc("CASNR", "7732-18-5", "7732-18-5")),
-    "MM1528": (by_country("GPNUM", "28291000", "28292000", "28292000"), 2,
+    "MM1532": (mbew("EKLAS", "7920", "7900"), 2, mbew("EKLAS", "7920", "7920")),
+    "MM1533": (mbew("QKLAS", "7920", "7900"), 2, mbew("QKLAS", "7920", "7920")),
+    "MM1534": (mbew("HRKFT", "PART", "ENG"), 2, mbew("HRKFT", "PART", "PART")),
+    "MM1535": (mbew("HKMAT", "X", ""), 2, mbew("HKMAT", "X", "X")),
+    "MM1536": (marc("ITARK", "X", ""), 2, marc("ITARK", "X", "X")),
+    "MM1537": (marc("CASNR", "7732-18-5", "64-17-5"), 2, marc("CASNR", "7732-18-5", "7732-18-5")),
+    "MM1538": (by_country("GPNUM", "28291000", "28292000", "28292000"), 2,
                by_country("GPNUM", "28291000", "28292000", "28291000")),
-    "MM1529": (by_country("STEUC", "8429", "8430", "8430"), 2, by_country("STEUC", "8429", "8430", "8429")),
-    "MM1530": (by_country("MTVER", "A1", "B1", "B1"), 2, by_country("MTVER", "A1", "B1", "A1")),
-    "MM1531": (marc("HERKR", "01", "02", HERKL=["JP"] * 4), 2, marc("HERKR", "01", "02", HERKL=["JP", "JP", "JP", "CN"])),
-    "MM1532": (mlgn("LHMG2", "40", "48"), 2, mlgn("LHMG2", "40", "40")),
-    "MM1533": (mlgn("LHME2", "ST", "KAR"), 2, mlgn("LHME2", "ST", "ST")),
-    "MM1534": (mlgn("LHMG3", "40", "48"), 2, mlgn("LHMG3", "40", "40")),
-    "MM1535": (mlgn("LHME3", "ST", "KAR"), 2, mlgn("LHME3", "ST", "ST")),
-    "MM1536": (mlgn("MKAPV", "2", "3", BEZME=["ST"] * 4), 2, mlgn("MKAPV", "2", "3", BEZME=["ST", "ST", "ST", "KAR"])),
+    "MM1539": (by_country("STEUC", "8429", "8430", "8430"), 2, by_country("STEUC", "8429", "8430", "8429")),
+    "MM1540": (by_country("MTVER", "A1", "B1", "B1"), 2, by_country("MTVER", "A1", "B1", "A1")),
+    "MM1541": (marc("HERKR", "01", "02", HERKL=["JP"] * 4), 2, marc("HERKR", "01", "02", HERKL=["JP", "JP", "JP", "CN"])),
+    "MM1542": (mlgn("LHMG2", "40", "48"), 2, mlgn("LHMG2", "40", "40")),
+    "MM1543": (mlgn("LHME2", "ST", "KAR"), 2, mlgn("LHME2", "ST", "ST")),
+    "MM1544": (mlgn("LHMG3", "40", "48"), 2, mlgn("LHMG3", "40", "40")),
+    "MM1545": (mlgn("LHME3", "ST", "KAR"), 2, mlgn("LHME3", "ST", "ST")),
+    "MM1546": (mlgn("MKAPV", "2", "3", BEZME=["ST"] * 4), 2, mlgn("MKAPV", "2", "3", BEZME=["ST", "ST", "ST", "KAR"])),
 }
 
 
@@ -118,7 +118,7 @@ def fire(rid, tables):
 
 
 def test_ids_contiguous_and_fully_enriched():
-    assert [int(r["id"][2:]) for r in NEW] == list(range(1517, 1537))
+    assert [int(r["id"][2:]) for r in NEW] == list(range(1527, 1547))
     for r in NEW:
         for k in MANDATORY:
             assert r.get(k), (r["id"], k)

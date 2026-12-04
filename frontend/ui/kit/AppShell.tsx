@@ -1,5 +1,6 @@
 "use client";
 
+import { TabBar } from "./TabBar";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -15,7 +16,7 @@ export function initials(name: string, email?: string): string {
 }
 
 /** Two tiers: the global bar (brand, context, search, status, Ask Aletheia, account) and the section bar (sections, more). */
-export function AppShell({ context, environment, menuExtra, prod, more, search, dock, brand, sections, navLabel, skipLabel, skipNavLabel, user, userMenuLabel, menu, launcher, aside, banner, actions, children }: { brand: string; sections: ShellSection[]; navLabel: string; skipLabel: string; skipNavLabel: string; user: { name: string; email?: string; meta?: string[] }; userMenuLabel: string; menu: ShellMenuItem[]; /** Violet Aletheia launcher in the top bar. */ launcher?: { label: string; onOpen: () => void }; /** Slot for the lazy AletheiaPanel. */ aside?: ReactNode; /** Lines under the top bar: offline, sandbox, view-as. */ banner?: ReactNode; /** Small controls before the launcher: health word, inbox. */ actions?: ReactNode; children: ReactNode; /** Context switcher after the brand. */ context?: ReactNode; /** Environment badge beside it. */ environment?: ReactNode; /** Extra block at the top of the account menu (phone: the switcher). */ menuExtra?: ReactNode; /** The selected system is production: a 2px stop-colour top edge on the global bar. */ prod?: boolean; /** Secondary destinations: a menu after the primary sections. */ more?: { label: string; items: ShellMenuItem[] }; /** Jump button that opens the command palette. */ search?: { label: string; hint: string; onOpen: () => void }; /** Aletheia dock at the foot of the screen. */ dock?: ReactNode }) {
+export function AppShell({ tabBar, context, environment, menuExtra, prod, more, search, dock, brand, sections, navLabel, skipLabel, skipNavLabel, user, userMenuLabel, menu, launcher, aside, banner, actions, children }: { brand: string; sections: ShellSection[]; navLabel: string; skipLabel: string; skipNavLabel: string; user: { name: string; email?: string; meta?: string[] }; userMenuLabel: string; menu: ShellMenuItem[]; /** Violet Aletheia launcher in the top bar. */ launcher?: { label: string; onOpen: () => void }; /** Slot for the lazy AletheiaPanel. */ aside?: ReactNode; /** Lines under the top bar: offline, sandbox, view-as. */ banner?: ReactNode; /** Small controls before the launcher: health word, inbox. */ actions?: ReactNode; children: ReactNode; /** Context switcher after the brand. */ context?: ReactNode; /** Environment badge beside it. */ environment?: ReactNode; /** Extra block at the top of the account menu (phone: the switcher). */ menuExtra?: ReactNode; /** The selected system is production: a 2px stop-colour top edge on the global bar. */ prod?: boolean; /** Secondary destinations: a menu after the primary sections. */ more?: { label: string; items: ShellMenuItem[] }; /** Jump button that opens the command palette. */ search?: { label: string; hint: string; onOpen: () => void }; /** Aletheia dock at the foot of the screen. */ dock?: ReactNode; /** Phone variant: below 720 points the sections become a bottom tab bar. */ tabBar?: { tabs: ShellSection[]; more: { label: string; items: ShellMenuItem[] }; label: string } }) {
   const [open, setOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -30,7 +31,7 @@ export function AppShell({ context, environment, menuExtra, prod, more, search, 
   }, [open, moreOpen]);
   const initial = initials(user.name, user.email);
   return (
-    <div className="mx-shell">
+    <div className="mx-shell" data-tabs={tabBar ? "" : undefined}>
       <nav aria-label={skipNavLabel} className="mx-skip"><a href="#nx-main">{skipLabel}</a></nav>
       <header className="mx-topbar" data-prod={prod ? "" : undefined}>
         <Link href="/" className="mx-brand">{brand}</Link>
@@ -74,6 +75,7 @@ export function AppShell({ context, environment, menuExtra, prod, more, search, 
       <main id="nx-main" tabIndex={-1} className="mx-main">{children}</main>
       {aside}
       {dock}
+      {tabBar ? <TabBar {...tabBar} /> : null}
     </div>
   );
 }

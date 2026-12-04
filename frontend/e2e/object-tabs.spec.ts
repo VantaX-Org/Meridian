@@ -21,6 +21,7 @@ const ROUTES: [string, string][] = [
   ["glossary", "Glossary"],
   ["lineage", "Lineage"],
   ["profile", "Profile"],
+  ["extensions", "Extensions"],
   ["source-config", "Source config"],
   ["readiness", "Readiness"],
   ["processes", "Processes"],

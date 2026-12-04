@@ -12,14 +12,14 @@
    "rules": 1185
   },
   "material_master": {
-   "benchmarked": 564,
-   "perfect": 564,
-   "rules": 1316
+   "benchmarked": 552,
+   "perfect": 552,
+   "rules": 1306
   },
   "sd_customer_master": {
    "benchmarked": 514,
    "perfect": 514,
-   "rules": 967
+   "rules": 979
   }
  },
  "records_per_rule": 40,
@@ -12752,136 +12752,101 @@
   },
   {
    "benchmarkable": false,
-   "check_class": "uniqueness_check",
+   "check_class": "extension_delta",
    "module": "material_master",
-   "reason": "MBEW.MATNR is a key or join field",
+   "reason": "extension_delta needs reference data or a second dataset",
    "rule_id": "MM1498"
   },
   {
    "benchmarkable": false,
-   "check_class": "uniqueness_check",
+   "check_class": "extension_delta",
    "module": "material_master",
-   "reason": "MBEW.MATNR is a key or join field",
+   "reason": "extension_delta needs reference data or a second dataset",
    "rule_id": "MM1499"
   },
   {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
+   "benchmarkable": false,
+   "check_class": "extension_delta",
    "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1500",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1501",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1502",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1503",
-   "true_positives": 20
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1500"
   },
   {
    "benchmarkable": false,
-   "check_class": "cross_field_check",
+   "check_class": "extension_delta",
    "module": "material_master",
-   "reason": "character comparison MVKE.PRODH/MARA.PRDHA not modelled",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1501"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1502"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1503"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
    "rule_id": "MM1504"
   },
   {
    "benchmarkable": false,
-   "check_class": "cross_field_check",
+   "check_class": "extension_delta",
    "module": "material_master",
-   "reason": "character comparison MVKE.VMSTA/MARA.MSTAV not modelled",
+   "reason": "extension_delta needs reference data or a second dataset",
    "rule_id": "MM1505"
   },
   {
-   "benchmarkable": true,
-   "check_class": "cross_field_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 10,
+   "benchmarkable": false,
+   "check_class": "extension_delta",
    "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1506",
-   "true_positives": 10
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "cross_field_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 10,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1507",
-   "true_positives": 10
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1506"
   },
   {
    "benchmarkable": false,
-   "check_class": "exists_check",
+   "check_class": "extension_delta",
    "module": "material_master",
-   "reason": "exists_check needs reference data or a second dataset",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1507"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "uniqueness_check",
+   "module": "material_master",
+   "reason": "MBEW.MATNR is a key or join field",
    "rule_id": "MM1508"
   },
   {
    "benchmarkable": false,
-   "check_class": "exists_check",
+   "check_class": "uniqueness_check",
    "module": "material_master",
-   "reason": "exists_check needs reference data or a second dataset",
+   "reason": "MBEW.MATNR is a key or join field",
    "rule_id": "MM1509"
   },
   {
-   "benchmarkable": false,
-   "check_class": "exists_check",
+   "benchmarkable": true,
+   "check_class": "uniqueness_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 20,
    "module": "material_master",
-   "reason": "exists_check needs reference data or a second dataset",
-   "rule_id": "MM1510"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "MM1510",
+   "true_positives": 20
   },
   {
    "benchmarkable": true,
@@ -12927,59 +12892,17 @@
   },
   {
    "benchmarkable": false,
-   "check_class": "uniqueness_check",
+   "check_class": "cross_field_check",
    "module": "material_master",
-   "reason": "MBEW.MATNR is a key or join field",
+   "reason": "character comparison MVKE.PRODH/MARA.PRDHA not modelled",
    "rule_id": "MM1514"
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1515",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1516",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": false,
-   "check_class": "exists_check",
-   "module": "material_master",
-   "reason": "exists_check needs reference data or a second dataset",
-   "rule_id": "MM1517"
   },
   {
    "benchmarkable": false,
    "check_class": "cross_field_check",
    "module": "material_master",
-   "reason": "condition not modelled: `MARD.HERKL`.fillna('').str.strip() != ''",
-   "rule_id": "MM1518"
-  },
-  {
-   "benchmarkable": false,
-   "check_class": "exists_check",
-   "module": "material_master",
-   "reason": "exists_check needs reference data or a second dataset",
-   "rule_id": "MM1519"
+   "reason": "character comparison MVKE.VMSTA/MARA.MSTAV not modelled",
+   "rule_id": "MM1515"
   },
   {
    "benchmarkable": true,
@@ -12992,29 +12915,85 @@
    "precision": 1.0,
    "recall": 1.0,
    "records": 40,
-   "rule_id": "MM1520",
+   "rule_id": "MM1516",
+   "true_positives": 10
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "cross_field_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
+   "module": "material_master",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "MM1517",
    "true_positives": 10
   },
   {
    "benchmarkable": false,
-   "check_class": "cross_field_check",
+   "check_class": "exists_check",
    "module": "material_master",
-   "reason": "condition not modelled: `MLGN.BEZME`.fillna('').str.strip() == ''",
-   "rule_id": "MM1521"
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "MM1518"
   },
   {
    "benchmarkable": false,
-   "check_class": "uniqueness_check",
+   "check_class": "exists_check",
    "module": "material_master",
-   "reason": "MBEW.MATNR is a key or join field",
-   "rule_id": "MM1522"
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "MM1519"
   },
   {
    "benchmarkable": false,
-   "check_class": "uniqueness_check",
+   "check_class": "exists_check",
    "module": "material_master",
-   "reason": "MBEW.MATNR is a key or join field",
-   "rule_id": "MM1523"
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "MM1520"
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "uniqueness_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 20,
+   "module": "material_master",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "MM1521",
+   "true_positives": 20
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "uniqueness_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 20,
+   "module": "material_master",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "MM1522",
+   "true_positives": 20
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "uniqueness_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 20,
+   "module": "material_master",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "MM1523",
+   "true_positives": 20
   },
   {
    "benchmarkable": false,
@@ -13024,11 +13003,18 @@
    "rule_id": "MM1524"
   },
   {
-   "benchmarkable": false,
+   "benchmarkable": true,
    "check_class": "uniqueness_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 20,
    "module": "material_master",
-   "reason": "MBEW.MATNR is a key or join field",
-   "rule_id": "MM1525"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "MM1525",
+   "true_positives": 20
   },
   {
    "benchmarkable": true,
@@ -13042,146 +13028,6 @@
    "recall": 1.0,
    "records": 40,
    "rule_id": "MM1526",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1527",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1528",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1529",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1530",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1531",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1532",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1533",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1534",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1535",
-   "true_positives": 20
-  },
-  {
-   "benchmarkable": true,
-   "check_class": "uniqueness_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 20,
-   "module": "material_master",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "MM1536",
    "true_positives": 20
   },
   {
@@ -36843,6 +36689,90 @@
    "module": "sd_customer_master",
    "reason": "condition not modelled: `KNB1.KNRZE`.str.strip() == `KNB1.KUNNR`.str.strip()",
    "rule_id": "SDCM1251"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "sd_customer_master",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "SDCM1252"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1253"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1254"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1255"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1256"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1257"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1258"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1259"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1260"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1261"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1262"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1263"
   },
   {
    "benchmarkable": true,
