@@ -69,6 +69,7 @@ def test_export_issues_builds_real_workbook(monkeypatch) -> None:
     tenant = SimpleNamespace(id=uuid.uuid4(), name="=1+1")
     seen: list = []
     monkeypatch.setattr("api.services.fix_sheet.full_records", _fake_full_records(seen))
+    monkeypatch.setattr("api.services.fix_sheet.org_lookup", AsyncMock(return_value={}))  # no SAP customising in this run
 
     response = asyncio.run(export_issues(request=None, db=db, tenant=tenant))
 

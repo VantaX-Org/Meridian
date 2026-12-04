@@ -26,3 +26,12 @@ def test_undated_table_all_current():
     df = pd.DataFrame({"FOCOSTCENTER.EXTERNAL_CODE": ["A", "B"]})
     out = _mark_current(df, "FOCOSTCENTER", ["FOCOSTCENTER.EXTERNAL_CODE"], [])
     assert out["FOCOSTCENTER.IS_CURRENT"].tolist() == ["true", "true"]
+
+
+def test_joined_rows_on_the_record_in_force_are_all_current():
+    # COMPINFO is compensation x recurring pay components: both components on the 2024 record are current
+    df = pd.DataFrame({"COMPINFO.USERID": ["u", "u", "u", "u"],
+                       "COMPINFO.EFFECTIVE_DATE": ["2020-03-01", "2020-03-01", "2024-07-01", "2024-07-01"],
+                       "COMPINFO.PAY_TYPE": ["BASIC", "HOUSING", "BASIC", "HOUSING"]})
+    out = _mark_current(df, "COMPINFO", ["COMPINFO.USERID", "COMPINFO.EFFECTIVE_DATE"], [])
+    assert out["COMPINFO.IS_CURRENT"].tolist() == ["false", "false", "true", "true"]

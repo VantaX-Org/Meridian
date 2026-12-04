@@ -8,8 +8,8 @@ scrutiny.
 
 | claim | evidence |
 |---|---|
-| **18,772 validation rules** | `checks/rules/**/*.yaml`, counted now (17,295 hand-authored + 1,477 DDIC-derived); machine-checked against the tree by `tests/checks/test_claim_hygiene.py` — these numbers cannot go stale silently |
-| 17,295 hand-authored + 1,477 DDIC-derived | `checks/rules/<cat>/<module>.yaml` + `<module>.generated.yaml` |
+| **18,772 validation rules** | `checks/rules/**/*.yaml`, counted now (17,294 hand-authored + 1,478 DDIC-derived); machine-checked against the tree by `tests/checks/test_claim_hygiene.py` — these numbers cannot go stale silently |
+| 17,294 hand-authored + 1,478 DDIC-derived | `checks/rules/<cat>/<module>.yaml` + `<module>.generated.yaml` |
 | **45 modules** | the packs on disk |
 | **25 check classes** | `checks/runner.py::REGISTRY` |
 | **6 DQS dimensions** (DAMA DMBOK) | `api/services/scoring.py::DEFAULT_WEIGHTS` |
