@@ -25,7 +25,7 @@ EXPECTED_COUNTS = {
     "plant_maintenance": 877,  # PM376-1008 field-coverage pass
     "quality_management": 978,  # QM141-978 field-coverage pass
     "s4_readiness": 229,
-    "banking_tax": 268,
+    "banking_tax": 270,
     "interface_health": 142,
     "s4hc_master_data": 41,
 }

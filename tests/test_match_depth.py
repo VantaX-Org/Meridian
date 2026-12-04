@@ -14,6 +14,7 @@ from workers.tasks.run_match import (
     key_pass,
     match_frame,
     neighbour_pass,
+    phonetic_pass,
     profile_candidates,
 )
 
@@ -160,3 +161,16 @@ def test_consolidation_pack_old_material_number_is_the_bare_survivor_number() ->
     assert bismt["survivor_key"] == "MATNR=000000000000005001"
     composite = [{"loser": "A=1|B=2", "survivor": "A=1|B=3", "merged_at": None}]
     assert [r for r in pack_rows("material_master", composite) if r["field"] == "BISMT"][0]["value"] == "A=1|B=3"
+
+
+def test_phonetic_pass_pairs_sound_alike_names_inside_one_country() -> None:
+    df = pd.DataFrame({
+        "KNA1.NAME1": ["Philips Haulage GmbH", "Fillips Haulage", "Philips Haulage", "Zeta Mining", "N/A"],
+        "KNA1.LAND1": ["DE", "DE", "AT", "DE", "DE"],
+    })
+    pairs, stats = phonetic_pass(df, "KNA1.NAME1", "name_legal", ["KNA1.LAND1"])
+    assert pairs == [(0, 1)]  # same sound in DE; the AT record and unrelated names never pair
+    assert stats["keyed"] == 4  # every real name keys; the N/A placeholder never does
+    found, report = profile_candidates(df.assign(**{"KNA1.KUNNR": list("ABCDE")}), "sd_customer_master")
+    assert "name_sounds_alike_in_country" in found[(0, 1)]
+    assert report["name_sounds_alike_in_country"]["status"] == "complete"
