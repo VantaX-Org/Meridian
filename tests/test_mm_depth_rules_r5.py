@@ -1,4 +1,4 @@
-"""Material master depth rules round 5 (MM1509-MM1516): sales and storage views of saleable
+"""Material master depth rules round 5 (MM1519-MM1526): sales and storage views of saleable
 materials, warehouse, price unit, commodity code and origin deltas.
 
 Each rule has a positive fixture (bad data, expected count) and a negative fixture (clean data, zero).
@@ -16,7 +16,7 @@ from sap.ddic import get_dictionary
 
 PACK = yaml.safe_load(open("checks/rules/ecc/material_master.yaml"))["rules"]
 RULES = {r["id"]: r for r in PACK}
-NEW = [r for r in PACK if re.fullmatch(r"MM\d+", r["id"]) and 1509 <= int(r["id"][2:]) <= 1516]
+NEW = [r for r in PACK if re.fullmatch(r"MM\d+", r["id"]) and 1519 <= int(r["id"][2:]) <= 1526]
 S4 = get_dictionary("s4hana")
 MANDATORY = ["id", "field", "check_class", "severity", "dimension", "message",
              "why_it_matters", "rule_authority", "sap_impact", "fix_map", "record_fix_template"]
@@ -65,14 +65,14 @@ def stawn(p3):
 
 # rule id -> (bad fixture, expected flags, clean fixture)
 CASES = {
-    "MM1509": (mara_mvke(["M1"]), 1, mara_mvke(["M1", "M2"])),
-    "MM1510": (marc_mard(["M1"]), 1, marc_mard(["M1", "M2"])),
-    "MM1511": (mlgn("LVSME", "ST", "KAR"), 2, mlgn("LVSME", "ST", "ST")),
-    "MM1512": (mlgn("LHMG1", "40", "48"), 2, mlgn("LHMG1", "40", "40")),
-    "MM1513": (mlgn("LHME1", "ST", "KAR"), 2, mlgn("LHME1", "ST", "ST")),
-    "MM1514": (mbew("PEINH", "1", "1000"), 2, mbew("PEINH", "1", "1")),
-    "MM1515": (stawn("84295200"), 2, stawn("84295100")),
-    "MM1516": (marc("HERKL", "JP", "CN"), 2, marc("HERKL", "JP", "JP")),
+    "MM1519": (mara_mvke(["M1"]), 1, mara_mvke(["M1", "M2"])),
+    "MM1520": (marc_mard(["M1"]), 1, marc_mard(["M1", "M2"])),
+    "MM1521": (mlgn("LVSME", "ST", "KAR"), 2, mlgn("LVSME", "ST", "ST")),
+    "MM1522": (mlgn("LHMG1", "40", "48"), 2, mlgn("LHMG1", "40", "40")),
+    "MM1523": (mlgn("LHME1", "ST", "KAR"), 2, mlgn("LHME1", "ST", "ST")),
+    "MM1524": (mbew("PEINH", "1", "1000"), 2, mbew("PEINH", "1", "1")),
+    "MM1525": (stawn("84295200"), 2, stawn("84295100")),
+    "MM1526": (marc("HERKL", "JP", "CN"), 2, marc("HERKL", "JP", "JP")),
 }
 
 
@@ -84,7 +84,7 @@ def fire(rid, tables):
 
 
 def test_ids_contiguous_and_fully_enriched():
-    assert [int(r["id"][2:]) for r in NEW] == list(range(1509, 1517))
+    assert [int(r["id"][2:]) for r in NEW] == list(range(1519, 1527))
     for r in NEW:
         for k in MANDATORY:
             assert r.get(k), (r["id"], k)

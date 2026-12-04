@@ -150,27 +150,27 @@ Node tests live in `tests/test_mm_depth_rules.py` (2-cycle, self loop, 3-cycle, 
 
 ## Batch 3: extension deltas, batch flags and S/4HANA readiness
 
-Eleven rules (MM1498 to MM1508) check that the extensions of one material agree with each other, and that the material is ready for the move to S/4HANA. Tests are in `tests/test_mm_depth_rules_r4.py`. Each rule has a fixture with bad data that it must flag and a fixture with clean data that it must pass.
+Eleven rules (MM1508 to MM1518) check that the extensions of one material agree with each other, and that the material is ready for the move to S/4HANA. Tests are in `tests/test_mm_depth_rules_r4.py`. Each rule has a fixture with bad data that it must flag and a fixture with clean data that it must pass.
 
 | Rule | Field | What it checks |
 |---|---|---|
-| MM1498 | `MBEW.BKLAS` | Valuation class differs between the valuation areas of one material. Split-valuation rows (`MBEW.BWTAR` set) are skipped. |
-| MM1499 | `MBEW.VPRSV` | Price control differs between the valuation areas of one material. Split-valuation rows are skipped. |
-| MM1500 | `MARC.SERNP` | Serial number profile differs between the plants of one material. |
-| MM1501 | `MARC.LADGR` | Loading group differs between the plants of one material. |
-| MM1502 | `MVKE.MTPOS` | Item category group differs between the sales areas of one material. |
-| MM1503 | `MVKE.KTGRM` | Account assignment group differs between the sales areas of one material. |
-| MM1504 | `MVKE.PRODH` | Sales-area product hierarchy differs from `MARA.PRDHA`. Only checked when both are populated. |
-| MM1505 | `MVKE.VMSTA` | Sales-area sales status differs from the cross-distribution-chain status `MARA.MSTAV`. Only checked when both are populated. |
-| MM1506 | `MARC.XCHAR` | Plant is batch managed (`MARC.XCHPF`), but the internal batch indicator is blank. |
-| MM1507 | `MARC.XCHAR` | Internal batch indicator is set, but the plant is not batch managed. |
-| MM1508 | `MARD.DISKZ` | Storage location MRP is used, but the material has no MRP area in `MDMA` for the plant. S/4HANA does not support storage location MRP. Materials that already have an MRP area are skipped. |
+| MM1508 | `MBEW.BKLAS` | Valuation class differs between the valuation areas of one material. Split-valuation rows (`MBEW.BWTAR` set) are skipped. |
+| MM1509 | `MBEW.VPRSV` | Price control differs between the valuation areas of one material. Split-valuation rows are skipped. |
+| MM1510 | `MARC.SERNP` | Serial number profile differs between the plants of one material. |
+| MM1511 | `MARC.LADGR` | Loading group differs between the plants of one material. |
+| MM1512 | `MVKE.MTPOS` | Item category group differs between the sales areas of one material. |
+| MM1513 | `MVKE.KTGRM` | Account assignment group differs between the sales areas of one material. |
+| MM1514 | `MVKE.PRODH` | Sales-area product hierarchy differs from `MARA.PRDHA`. Only checked when both are populated. |
+| MM1515 | `MVKE.VMSTA` | Sales-area sales status differs from the cross-distribution-chain status `MARA.MSTAV`. Only checked when both are populated. |
+| MM1516 | `MARC.XCHAR` | Plant is batch managed (`MARC.XCHPF`), but the internal batch indicator is blank. |
+| MM1517 | `MARC.XCHAR` | Internal batch indicator is set, but the plant is not batch managed. |
+| MM1518 | `MARD.DISKZ` | Storage location MRP is used, but the material has no MRP area in `MDMA` for the plant. S/4HANA does not support storage location MRP. Materials that already have an MRP area are skipped. |
 
 ### How the rules avoid noise
 
 - The delta rules flag every extension of a material only when its values disagree. Blank values are not counted, so a missing value is left to the completeness rules and is not flagged twice.
-- MM1504 and MM1505 fire only when both values are populated. A blank sales-area value means the material-level value applies, so it is not flagged.
-- MM1508 limits the check to materials that use storage location MRP (`MARD.DISKZ` is 1 or 2), and skips the materials that are already handled.
+- MM1514 and MM1515 fire only when both values are populated. A blank sales-area value means the material-level value applies, so it is not flagged.
+- MM1518 limits the check to materials that use storage location MRP (`MARD.DISKZ` is 1 or 2), and skips the materials that are already handled.
 
 ### Not covered yet (batch 4)
 
@@ -178,22 +178,22 @@ Batch 4 closed most of this list. See the next section.
 
 ## Batch 4: missing extensions, warehouse and country deltas
 
-Eight rules (MM1509 to MM1516) are in this batch. Tests are in `tests/test_mm_depth_rules_r5.py`. Each rule has a fixture with bad data that it must flag and a fixture with clean data that it must pass.
+Eight rules (MM1519 to MM1526) are in this batch. Tests are in `tests/test_mm_depth_rules_r5.py`. Each rule has a fixture with bad data that it must flag and a fixture with clean data that it must pass.
 
 | Rule | Field | What it checks |
 |---|---|---|
-| MM1509 | `MARA.MATNR` | A finished or trading good (`MARA.MTART` FERT or HAWA) has no sales data in `MVKE`. Materials whose maintenance status (`MARA.VPSTA`) already contains V are skipped. Materials flagged for deletion are skipped. |
-| MM1510 | `MARC.WERKS` | A plant of a finished or trading good has no storage location in `MARD`. Plants whose maintenance status (`MARC.PSTAT`) already contains L are skipped. Plants flagged for deletion are skipped. |
-| MM1511 | `MLGN.LVSME` | Warehouse management unit differs between the warehouse numbers of one material. |
-| MM1512 | `MLGN.LHMG1` | Loading equipment quantity differs between the warehouse numbers of one material. |
-| MM1513 | `MLGN.LHME1` | Unit of the loading equipment quantity differs between the warehouse numbers of one material. |
-| MM1514 | `MBEW.PEINH` | Price unit differs between the valuation areas of one material. Split-valuation rows are skipped. |
-| MM1515 | `MARC.STAWN` | Commodity code differs between the plants of one material in the same country (`T001W.LAND1`). |
-| MM1516 | `MARC.HERKL` | Country of origin differs between the plants of one material. |
+| MM1519 | `MARA.MATNR` | A finished or trading good (`MARA.MTART` FERT or HAWA) has no sales data in `MVKE`. Materials whose maintenance status (`MARA.VPSTA`) already contains V are skipped. Materials flagged for deletion are skipped. |
+| MM1520 | `MARC.WERKS` | A plant of a finished or trading good has no storage location in `MARD`. Plants whose maintenance status (`MARC.PSTAT`) already contains L are skipped. Plants flagged for deletion are skipped. |
+| MM1521 | `MLGN.LVSME` | Warehouse management unit differs between the warehouse numbers of one material. |
+| MM1522 | `MLGN.LHMG1` | Loading equipment quantity differs between the warehouse numbers of one material. |
+| MM1523 | `MLGN.LHME1` | Unit of the loading equipment quantity differs between the warehouse numbers of one material. |
+| MM1524 | `MBEW.PEINH` | Price unit differs between the valuation areas of one material. Split-valuation rows are skipped. |
+| MM1525 | `MARC.STAWN` | Commodity code differs between the plants of one material in the same country (`T001W.LAND1`). |
+| MM1526 | `MARC.HERKL` | Country of origin differs between the plants of one material. |
 
 ### Engine changes
 
-- `applies_when` has a new `not_contains` condition. A row is in scope when its value contains none of the listed codes. A blank value stays in scope. MM1509 and MM1510 use it so that they do not flag the records that MM330 and MM333 already flag.
+- `applies_when` has a new `not_contains` condition. A row is in scope when its value contains none of the listed codes. A blank value stays in scope. MM1519 and MM1520 use it so that they do not flag the records that MM330 and MM333 already flag.
 - `sap/dictionaries/joins.yaml` has a new edge from `T001W` to `MARC` on `WERKS`. Rules can now group plant data by country.
 
 ### Not covered yet (batch 5)

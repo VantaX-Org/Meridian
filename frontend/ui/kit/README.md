@@ -57,3 +57,16 @@ Import everything from `@/ui/kit`. Builders use these instead of writing their o
 ## Hooks
 - `useTab(ids, fallback)`: the current tab kept in `?tab=`.
 - `useStacked()`: true at 900px wide or less.
+
+## D foundation (batch 0)
+
+- Logo.tsx: Mark, Logo (token-coloured, follows light and dark).
+- BrandArt.tsx: sign-in and empty-state artwork, pure SVG.
+- ObjectCard.tsx, CycleBoard.tsx: six-step clean-cycle board and its cards.
+- ReadinessMap.tsx, DqsTriple.tsx, Heatmap.tsx: score views.
+- ModeSwitch.tsx: Manual/Auto per object, confirms Auto.
+- PairCompare.tsx, WaveList.tsx, RuleBuilder.tsx.
+- TabBar.tsx: bottom tab bar, used by AppShell via the `tabBar` prop below 720 points.
+- DStates.tsx: nine states, one sentence and one action each.
+- CountryGates.tsx: per-country gate bars.
+Kit parts take translated strings as props; only DStates calls t().

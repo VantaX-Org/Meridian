@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider, ToastHost } from "@/ui/kit";
@@ -19,9 +19,17 @@ describe("ObjectFlowboard", () => {
     expect(await screen.findByText("Fields holding this object back", { selector: "h2, h3" })).toBeTruthy();
     for (const s of ["Pull", "Export to Excel", "Fix", "Import", "Re-score", "Load"]) expect(screen.getAllByText(s).length).toBeGreaterThan(0);
     expect(screen.getByText("DQS by country")).toBeTruthy();
-    expect(screen.getByTestId("country-gap")).toBeTruthy();
+    expect((await screen.findAllByTestId("country-gate")).length).toBeGreaterThan(0);
+    expect(await screen.findByRole("radio", { name: "Manual" })).toBeTruthy();
     const fix = await screen.findByRole("link", { name: "Continue: Fix" });
     expect(fix.getAttribute("href")).toContain("/clean");
     expect(screen.getByRole("link", { name: "Full analysis" }).getAttribute("href")).toContain("/analysis");
+  });
+
+  it("asks before switching to Auto and saves it through the modes endpoint", async () => {
+    renderWithQuery(<AletheiaProvider><ToastHost><ObjectFlowboard system="ecc-production" module="material-master" /></ToastHost></AletheiaProvider>);
+    fireEvent.click(await screen.findByRole("radio", { name: "Auto" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Switch to Auto" }));
+    expect((await screen.findByRole("radio", { name: "Auto" })).getAttribute("aria-checked")).toBe("true");
   });
 });

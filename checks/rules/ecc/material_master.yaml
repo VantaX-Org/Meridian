@@ -3292,22 +3292,23 @@ rules:
       - INTR
   fields:
   - MARC.MATNR
-  - MARC.WERKS
+  - T001W.BWKEY
   target_table: MBEW
   target_fields:
   - MATNR
   - BWKEY
   severity: medium
   dimension: completeness
-  message: Plant view exists without an accounting (valuation) view for the plant
-  why_it_matters: With valuation at plant level the valuation area equals the plant. A plant view without its MBEW record
-    means the material cannot carry valuated stock there, so goods movements and inventory postings cannot be valued. Non-valuated
+  message: Plant view exists without an accounting (valuation) view for the plant's valuation area
+  why_it_matters: Each plant belongs to one valuation area (T001W.BWKEY), which is the plant itself with valuation at plant
+    level or the company code with valuation at company code level. A plant view without the MBEW record of that valuation
+    area means the material cannot carry valuated stock there, so goods movements and inventory postings cannot be valued. Non-valuated
     material types are expected here and should be reviewed by material type.
   rule_authority: best_practice
   sap_impact: Goods receipts for a valuated material fail with a missing accounting view; costing cannot run for the plant.
   fix_map:
     __other__: Create the accounting view for the plant in MM01 (Accounting 1), or confirm the material type is non-valuated.
-  record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: no accounting view for the plant.'
+  record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: no accounting view for valuation area {T001W.BWKEY}.'
 - id: MM306
   field: MARA.MATNR
   check_class: exists_check
@@ -24077,8 +24078,244 @@ rules:
   fix_map:
     __other__: Enter the maximum storage period as zero or more, with its unit, in MM02 > Plant data / stor. 1.
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: maximum storage period {actual_value}.'
-
 - id: MM1498
+  field: MARC.XCHPF
+  grain: MARC
+  check_class: extension_delta
+  blank_is_value: true
+  record_key:
+  - MARC.MATNR
+  org_keys:
+  - MARC.WERKS
+  mode: majority
+  deleted_field: MARC.LVORM
+  severity: medium
+  dimension: consistency
+  message: Batch management requirement (MARC.XCHPF) differs from the record's other plant extensions
+  why_it_matters: Batch management (XCHPF) normally holds for the material everywhere it is stocked. One plant without it
+    (or with it when the others have none) means goods receipts and stock transfers between the plants cannot carry the batch,
+    and S/4HANA batch management at plant level inherits the inconsistency.
+  rule_authority: best_practice
+  sap_impact: Stock transfers into the outlier plant fail or lose the batch; recalls and shelf-life tracking break at that
+    plant.
+  fix_map:
+    __other__: Align the batch management indicator in MM02 > Plant data / stor. 1 for the outlier plant; where stock exists,
+      clear it first or use the batch-level conversion report.
+  record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: MARC.XCHPF is {actual_value}. Majority value {majority_value}
+    at {majority_org_units}. Spread: {value_spread}.'
+- id: MM1499
+  field: MARC.SERNP
+  grain: MARC
+  check_class: extension_delta
+  blank_is_value: true
+  record_key:
+  - MARC.MATNR
+  org_keys:
+  - MARC.WERKS
+  mode: majority
+  deleted_field: MARC.LVORM
+  severity: medium
+  dimension: consistency
+  message: Serial number profile (MARC.SERNP) differs from the record's other plant extensions
+  why_it_matters: The serial number profile (SERNP) decides whether goods movements need serial numbers. A different profile
+    at one plant means the same unit can move without its serial number there, which breaks equipment history.
+  rule_authority: best_practice
+  sap_impact: Serialised units lose their history at the outlier plant; plant-to-plant transfers stop on the serial number
+    check.
+  fix_map:
+    __other__: 'Set the serial number profile used at the other plants in MM02 > Plant data / stor. 2 or Sales: general/plant,
+      or document why the plant differs.'
+  record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: MARC.SERNP is {actual_value}. Majority value {majority_value}
+    at {majority_org_units}. Spread: {value_spread}.'
+- id: MM1500
+  field: MARC.STAWN
+  grain: MARC
+  check_class: extension_delta
+  record_key:
+  - MARC.MATNR
+  org_keys:
+  - MARC.WERKS
+  mode: must_match
+  allowed_by:
+  - T001W.LAND1
+  deleted_field: MARC.LVORM
+  severity: medium
+  dimension: consistency
+  message: Commodity code (MARC.STAWN) differs from the record's other plant extensions
+  why_it_matters: The commodity code (STAWN) is set per plant but follows the customs tariff of the plant's country. Two plants
+    in the same country (T001W.LAND1) with different codes for one material means one of them declares the wrong code.
+  rule_authority: best_practice
+  sap_impact: Intrastat and customs declarations from the outlier plant report the wrong tariff number; duty and statistics
+    are wrong and audits flag the material.
+  fix_map:
+    __other__: 'Set the commodity code used by the other plants of the same country in MM02 > Foreign trade: import.'
+  record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: MARC.STAWN is {actual_value}. Majority value {majority_value}
+    at {majority_org_units}. Spread: {value_spread}.'
+- id: MM1501
+  field: MARC.HERKL
+  grain: MARC
+  check_class: extension_delta
+  record_key:
+  - MARC.MATNR
+  org_keys:
+  - MARC.WERKS
+  mode: majority
+  deleted_field: MARC.LVORM
+  severity: low
+  dimension: consistency
+  message: Country of origin (MARC.HERKL) differs from the record's other plant extensions
+  why_it_matters: The country of origin (HERKL) is a property of the goods, not the plant. A plant that disagrees with the
+    others usually carries a legacy or default value.
+  rule_authority: best_practice
+  sap_impact: Certificates of origin and preference calculations from the outlier plant state the wrong country.
+  fix_map:
+    __other__: 'Correct the country of origin in MM02 > Foreign trade: import for the outlier plant.'
+  record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: MARC.HERKL is {actual_value}. Majority value {majority_value}
+    at {majority_org_units}. Spread: {value_spread}.'
+- id: MM1502
+  field: MARC.MTVFP
+  grain: MARC
+  check_class: extension_delta
+  record_key:
+  - MARC.MATNR
+  org_keys:
+  - MARC.WERKS
+  mode: majority
+  deleted_field: MARC.LVORM
+  severity: low
+  dimension: consistency
+  message: Availability check group (MARC.MTVFP) differs from the record's other plant extensions
+  why_it_matters: The availability check group (MTVFP) controls how ATP confirms sales orders. One plant with a different
+    group confirms the same material on different rules, which shows up as inconsistent delivery dates.
+  rule_authority: best_practice
+  sap_impact: Sales orders sourced from the outlier plant confirm differently; customers see delivery dates that do not match
+    other plants.
+  fix_map:
+    __other__: 'Align the availability check group in MM02 > Sales: general/plant or MRP 3 for the outlier plant, or document
+      the plant-specific check.'
+  record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: MARC.MTVFP is {actual_value}. Majority value {majority_value}
+    at {majority_org_units}. Spread: {value_spread}.'
+- id: MM1503
+  field: MBEW.BKLAS
+  grain: MBEW
+  check_class: extension_delta
+  record_key:
+  - MBEW.MATNR
+  org_keys:
+  - MBEW.BWKEY
+  mode: majority
+  allowed_by:
+  - MBEW.BWTAR
+  deleted_field: MBEW.LVORM
+  severity: medium
+  dimension: consistency
+  message: Valuation class (MBEW.BKLAS) differs from the record's other valuation area extensions
+  why_it_matters: The valuation class (BKLAS) picks the stock and consumption G/L accounts. One valuation area with a different
+    class posts the same material to different balance sheet accounts. Split valuation types (BWTAR) are compared only with
+    the same type.
+  rule_authority: best_practice
+  sap_impact: Stock of the material sits on different G/L accounts per valuation area; inventory reconciliation and group
+    reporting do not agree.
+  fix_map:
+    __other__: Change the valuation class in MM02 > Accounting 1 for the outlier valuation area; with stock on hand, move
+      it with the controller (MR21 / transfer) first.
+  record_fix_template: 'Material {MBEW.MATNR} valuation area {MBEW.BWKEY}: MBEW.BKLAS is {actual_value}. Majority value {majority_value}
+    at {majority_org_units}. Spread: {value_spread}.'
+- id: MM1504
+  field: MBEW.VPRSV
+  grain: MBEW
+  check_class: extension_delta
+  record_key:
+  - MBEW.MATNR
+  org_keys:
+  - MBEW.BWKEY
+  mode: majority
+  allowed_by:
+  - MBEW.BWTAR
+  deleted_field: MBEW.LVORM
+  severity: medium
+  dimension: consistency
+  message: Price control (MBEW.VPRSV) differs from the record's other valuation area extensions
+  why_it_matters: Price control (VPRSV, S standard or V moving average) normally follows the material type. A valuation area
+    with the other control values the same material differently, so variances and margins are not comparable.
+  rule_authority: best_practice
+  sap_impact: Inventory valued at moving average in one area and standard in the others; S/4HANA actual costing and transfer
+    prices give inconsistent results.
+  fix_map:
+    __other__: Change price control in MM02 > Accounting 1 for the outlier valuation area (stock must be zero or revalued),
+      or document why the area differs.
+  record_fix_template: 'Material {MBEW.MATNR} valuation area {MBEW.BWKEY}: MBEW.VPRSV is {actual_value}. Majority value {majority_value}
+    at {majority_org_units}. Spread: {value_spread}.'
+- id: MM1505
+  field: MVKE.MTPOS
+  grain: MVKE
+  check_class: extension_delta
+  record_key:
+  - MVKE.MATNR
+  org_keys:
+  - MVKE.VKORG
+  - MVKE.VTWEG
+  mode: majority
+  deleted_field: MVKE.LVORM
+  severity: medium
+  dimension: consistency
+  message: Item category group (MVKE.MTPOS) differs from the record's other sales area extensions
+  why_it_matters: The item category group (MTPOS) drives item category determination in sales documents. One sales area with
+    a different group creates different item categories (for example a service item instead of a standard item) for the same
+    material.
+  rule_authority: best_practice
+  sap_impact: 'Orders in the outlier sales area pick another item category: wrong delivery relevance, billing or schedule
+    lines.'
+  fix_map:
+    __other__: 'Align the item category group in MM02 > Sales: sales org. 2 for the outlier sales area.'
+  record_fix_template: 'Material {MVKE.MATNR} sales area {MVKE.VKORG} / {MVKE.VTWEG}: MVKE.MTPOS is {actual_value}. Majority
+    value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
+- id: MM1506
+  field: MVKE.KTGRM
+  grain: MVKE
+  check_class: extension_delta
+  record_key:
+  - MVKE.MATNR
+  org_keys:
+  - MVKE.VKORG
+  - MVKE.VTWEG
+  mode: majority
+  deleted_field: MVKE.LVORM
+  severity: medium
+  dimension: consistency
+  message: Account assignment group (MVKE.KTGRM) differs from the record's other sales area extensions
+  why_it_matters: The material account assignment group (KTGRM) picks the revenue account in billing. A sales area with a
+    different group posts revenue for the same material to another G/L account.
+  rule_authority: best_practice
+  sap_impact: Revenue for the material lands on different accounts per sales area; CO-PA and revenue reporting disagree.
+  fix_map:
+    __other__: 'Align the account assignment group in MM02 > Sales: sales org. 2 for the outlier sales area.'
+  record_fix_template: 'Material {MVKE.MATNR} sales area {MVKE.VKORG} / {MVKE.VTWEG}: MVKE.KTGRM is {actual_value}. Majority
+    value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
+- id: MM1507
+  field: MVKE.PRODH
+  grain: MVKE
+  check_class: extension_delta
+  record_key:
+  - MVKE.MATNR
+  org_keys:
+  - MVKE.VKORG
+  - MVKE.VTWEG
+  mode: majority
+  deleted_field: MVKE.LVORM
+  severity: low
+  dimension: consistency
+  message: Product hierarchy (MVKE.PRODH) differs from the record's other sales area extensions
+  why_it_matters: The sales-area product hierarchy (MVKE.PRODH) feeds pricing and CO-PA. One sales area off the others usually
+    carries a stale hierarchy from before a reorganisation.
+  rule_authority: best_practice
+  sap_impact: Pricing and profitability reports group the material differently in the outlier sales area.
+  fix_map:
+    __other__: 'Set the product hierarchy used by the other sales areas in MM02 > Sales: sales org. 2.'
+  record_fix_template: 'Material {MVKE.MATNR} sales area {MVKE.VKORG} / {MVKE.VTWEG}: MVKE.PRODH is {actual_value}. Majority
+    value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
+
+- id: MM1508
   field: MBEW.BKLAS
   check_class: uniqueness_check
   applies_when:
@@ -24097,7 +24334,7 @@ rules:
     __other__: Align the valuation class in MM02 > Accounting 1 for each valuation area, or document why the plant posts to its own accounts. A change needs zero stock or a revaluation run.
   record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: valuation class {actual_value} differs from the other valuation areas.'
 
-- id: MM1499
+- id: MM1509
   field: MBEW.VPRSV
   check_class: uniqueness_check
   applies_when:
@@ -24116,7 +24353,7 @@ rules:
     __other__: Align the price control in MM02 > Accounting 1 for each valuation area, or document the reason. A change from V to S needs a standard cost estimate.
   record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: price control {actual_value} differs from the other valuation areas.'
 
-- id: MM1500
+- id: MM1510
   field: MARC.SERNP
   check_class: uniqueness_check
   fields:
@@ -24132,7 +24369,7 @@ rules:
     __other__: Use the same serial number profile in MM02 > Plant data / stor. 2 or Sales - general/plant in every plant that holds the material.
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: serial number profile {actual_value} differs from the other plants.'
 
-- id: MM1501
+- id: MM1511
   field: MARC.LADGR
   check_class: uniqueness_check
   fields:
@@ -24148,7 +24385,7 @@ rules:
     __other__: Align the loading group in MM02 > Sales - general/plant, or keep the difference if the plant really loads the material differently.
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: loading group {actual_value} differs from the other plants.'
 
-- id: MM1502
+- id: MM1512
   field: MVKE.MTPOS
   check_class: uniqueness_check
   fields:
@@ -24164,7 +24401,7 @@ rules:
     __other__: Align the item category group in MM02 > Sales - sales org. 2, or document the sales areas that need a different process.
   record_fix_template: 'Material {MVKE.MATNR}, sales org {MVKE.VKORG}, channel {MVKE.VTWEG}: item category group {actual_value} differs from the other sales areas.'
 
-- id: MM1503
+- id: MM1513
   field: MVKE.KTGRM
   check_class: uniqueness_check
   fields:
@@ -24180,7 +24417,7 @@ rules:
     __other__: Align the account assignment group in MM02 > Sales - sales org. 2, or confirm the split with finance.
   record_fix_template: 'Material {MVKE.MATNR}, sales org {MVKE.VKORG}, channel {MVKE.VTWEG}: account assignment group {actual_value} differs from the other sales areas.'
 
-- id: MM1504
+- id: MM1514
   field: MVKE.PRODH
   check_class: cross_field_check
   fail_when: '`MVKE.PRODH`.notna() & `MARA.PRDHA`.notna() & (`MVKE.PRODH` != `MARA.PRDHA`)'
@@ -24194,7 +24431,7 @@ rules:
     __other__: Align MVKE.PRODH with MARA.PRDHA in MM02 > Sales - sales org. 2, or clear it so the material's hierarchy applies.
   record_fix_template: 'Material {MVKE.MATNR}, sales org {MVKE.VKORG}, channel {MVKE.VTWEG}: product hierarchy {actual_value} differs from {MARA.PRDHA}.'
 
-- id: MM1505
+- id: MM1515
   field: MVKE.VMSTA
   check_class: cross_field_check
   fail_when: '`MVKE.VMSTA`.notna() & `MARA.MSTAV`.notna() & (`MVKE.VMSTA` != `MARA.MSTAV`)'
@@ -24208,7 +24445,7 @@ rules:
     __other__: Set one status that describes the lifecycle state in MM02 > Sales - sales org. 1, and clear the other.
   record_fix_template: 'Material {MVKE.MATNR}, sales org {MVKE.VKORG}, channel {MVKE.VTWEG}: sales status {actual_value}, cross-chain status {MARA.MSTAV}.'
 
-- id: MM1506
+- id: MM1516
   field: MARC.XCHAR
   check_class: cross_field_check
   fail_when: '(`MARC.XCHPF` == ''X'') & `MARC.XCHAR`.isna()'
@@ -24222,7 +24459,7 @@ rules:
     __other__: Save the plant view again in MM02 so the system sets the internal indicator, or correct the load program.
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: batch managed, internal indicator blank.'
 
-- id: MM1507
+- id: MM1517
   field: MARC.XCHAR
   check_class: cross_field_check
   fail_when: '(`MARC.XCHAR` == ''X'') & `MARC.XCHPF`.isna()'
@@ -24236,7 +24473,7 @@ rules:
     __other__: Reset batch management through MM02 with zero stock so both indicators agree.
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: internal batch indicator set, plant not batch managed.'
 
-- id: MM1508
+- id: MM1518
   field: MARD.DISKZ
   check_class: exists_check
   applies_when:
@@ -24260,7 +24497,7 @@ rules:
     __other__: Create storage location MRP areas in customising, assign them to the material in MM02 > MRP 1, and convert with the SAP migration report before the S/4HANA move.
   record_fix_template: 'Material {MARD.MATNR}, plant {MARD.WERKS}, storage location {MARD.LGORT}: storage location MRP indicator {actual_value}, no MRP area.'
 
-- id: MM1509
+- id: MM1519
   field: MARA.MATNR
   check_class: exists_check
   applies_when:
@@ -24285,7 +24522,7 @@ rules:
     __other__: Extend the material to its sales organisations and distribution channels in MM01 > Sales - sales org. 1, or change the material type if the material is not sold.
   record_fix_template: 'Material {MARA.MATNR} ({MARA.MTART}): no sales organisation data.'
 
-- id: MM1510
+- id: MM1520
   field: MARC.MATNR
   check_class: exists_check
   applies_when:
@@ -24314,7 +24551,7 @@ rules:
     __other__: Extend the material to the storage location in MM01 > Plant data / stor. 1, or confirm that automatic storage location creation (OMB2/OMB3) is active for the plant.
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: no storage location.'
 
-- id: MM1511
+- id: MM1521
   field: MLGN.LVSME
   check_class: uniqueness_check
   fields:
@@ -24330,7 +24567,7 @@ rules:
     __other__: Align the WM unit of measure in MM02 > Warehouse Management 1 for each warehouse number, or document why a warehouse counts in a different unit.
   record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: WM unit of measure {actual_value} differs from the other warehouses.'
 
-- id: MM1512
+- id: MM1522
   field: MLGN.LHMG1
   check_class: uniqueness_check
   fields:
@@ -24346,7 +24583,7 @@ rules:
     __other__: Align the loading equipment quantity in MM02 > Warehouse Management 2 for each warehouse number, or document the warehouse that uses a different load carrier.
   record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: loading equipment quantity {actual_value} differs from the other warehouses.'
 
-- id: MM1513
+- id: MM1523
   field: MLGN.LHME1
   check_class: uniqueness_check
   fields:
@@ -24362,7 +24599,7 @@ rules:
     __other__: Align the unit in MM02 > Warehouse Management 2 for each warehouse number.
   record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: loading equipment unit {actual_value} differs from the other warehouses.'
 
-- id: MM1514
+- id: MM1524
   field: MBEW.PEINH
   check_class: uniqueness_check
   applies_when:
@@ -24381,7 +24618,7 @@ rules:
     __other__: Align the price unit in MM02 > Accounting 1 for each valuation area. Change the price unit together with the price (MR21) so the value per unit stays the same.
   record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: price unit {actual_value} differs from the other valuation areas.'
 
-- id: MM1515
+- id: MM1525
   field: MARC.STAWN
   check_class: uniqueness_check
   fields:
@@ -24398,7 +24635,7 @@ rules:
     __other__: Align the commodity code in MM02 > Foreign trade export view for every plant in the country, or confirm the correct tariff number with customs.
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS} ({T001W.LAND1}): commodity code {actual_value} differs from other plants in the country.'
 
-- id: MM1516
+- id: MM1526
   field: MARC.HERKL
   check_class: uniqueness_check
   fields:

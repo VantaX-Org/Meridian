@@ -85,6 +85,7 @@ let approvedBy = new Map<string, string>();
 
 export const resetCleaningFixture = (): void => {
   rolledBack = new Set();
+  modeRows = [];
   extraAudit = [];
   decided = new Map();
   appliedNow = new Map();
@@ -181,7 +182,9 @@ const SAFETY = {
   truncated: false,
 } satisfies SafetyReport;
 
+let modeRows: { module: string; rule_id: string | null; mode: string }[] = [];
 export function cleaningRead(path: string, params: Record<string, unknown> = {}): unknown {
+  if (path === "/cleansing/modes") return { default: "manual", modes: modeRows };
   if (path === "/cleaning/metrics") return { metrics: METRICS };
   if (path === "/cleaning/queue/safety") return SAFETY;
   if (path === "/cleaning/queue/groups") return groups();
@@ -219,6 +222,11 @@ export function cleaningRead(path: string, params: Record<string, unknown> = {})
 }
 
 export function cleaningWrite(method: string, path: string, body: Record<string, unknown> = {}): unknown {
+  if (method === "PUT" && path === "/cleansing/modes") {
+    const row = { module: String(body.module), rule_id: (body.rule_id as string | undefined) ?? null, mode: String(body.mode) };
+    modeRows = [...modeRows.filter((r) => !(r.module === row.module && r.rule_id === row.rule_id)), row];
+    return row;
+  }
   if (method !== "POST") return NONE_CLEANING;
   if (path === "/ai/feedback") return { id: "fb-1", status: "recorded" };
   if (path === "/dedup/preview") {

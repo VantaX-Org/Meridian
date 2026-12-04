@@ -3,6 +3,7 @@
 import { t } from "@/lib/v2/i18n";
 import { Skeleton } from "@/ui/kit";
 import { useObjectRun } from "@/ui/screens/object/useObjectRun";
+import { Extensions } from "./Extensions";
 import { Fixes } from "./Fixes";
 import { Glossary } from "./Glossary";
 import { Golden } from "./Golden";
@@ -22,7 +23,7 @@ import { Trend } from "./Trend";
 const TITLE: Record<Tab, () => string> = {
   records: () => t("Records"), record: () => t("Record"), trend: () => t("Trend"), runs: () => t("Runs"), fixes: () => t("Fixes"),
   rules: () => t("Rules"), golden: () => t("Golden records"), glossary: () => t("Glossary"), lineage: () => t("Lineage"),
-  profile: () => t("Profile"), readiness: () => t("Readiness"), processes: () => t("Processes"), design: () => t("Process designer"),
+  profile: () => t("Profile"), extensions: () => t("Extensions"), readiness: () => t("Readiness"), processes: () => t("Processes"), design: () => t("Process designer"),
   "source-config": () => t("Source config"),
 };
 
@@ -34,7 +35,7 @@ export function Screen({ tab, system, module, recordKey }: { tab: Tab; system: s
   const body = {
     records: <Records {...p} />, record: <Record {...p} recordKey={recordKey ?? ""} />, trend: <Trend {...p} />, runs: <Runs {...p} />,
     fixes: <Fixes {...p} />, rules: <Rules {...p} />, golden: <Golden {...p} />, glossary: <Glossary {...p} />, lineage: <Lineage {...p} />,
-    profile: <Profile {...p} />, readiness: <Readiness {...p} />, processes: <Processes {...p} />, design: <ProcessDesign {...p} />,
+    profile: <Profile {...p} />, extensions: <Extensions {...p} />, readiness: <Readiness {...p} />, processes: <Processes {...p} />, design: <ProcessDesign {...p} />,
     "source-config": <SourceConfig {...p} />,
   }[tab];
   const loading = o.runsLoading && tab !== "readiness" && tab !== "golden" && tab !== "glossary" && tab !== "design";
