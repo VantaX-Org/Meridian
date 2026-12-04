@@ -62,6 +62,6 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | DEPENDENT | FIRST_NAME | First name of the dependent | y | 1 / 1 | BEN106 |  |
 | DEPENDENT | LAST_NAME | Last name of the dependent | y | 1 / 1 | BEN107 |  |
 | DEPENDENT | GENDER | Gender of the dependent | y | 1 / 1 | BEN108 |  |
-| DEPENDENT | NATIONAL_ID_COUNTRY | Country that issued the dependent's national ID | y | 2 / 2 | BEN109, BEN111 |  |
+| DEPENDENT | NATIONAL_ID_COUNTRY | Country that issued the dependent's national ID | y | 5 / 5 | BEN109, BEN111, BEN112, BEN113, BEN114 |  |
 | DEPENDENT | NATIONAL_ID_CARD_TYPE | Dependent's national ID card type | y | 1 / 1 | BEN110 |  |
-| DEPENDENT | NATIONAL_ID | Dependent's national ID | y | 3 / 3 | BEN109, BEN110, BEN111 |  |
+| DEPENDENT | NATIONAL_ID | Dependent's national ID | y | 6 / 6 | BEN109, BEN110, BEN111, BEN112, BEN113, BEN114 |  |

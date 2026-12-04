@@ -40,7 +40,7 @@ packs:
             SDCM898, SDCM899, SDCM900, SDCM901, SDCM902, SDCM903, SDCM904, SDCM905, SDCM906, SDCM907,
             SDCM908, SDCM909, SDCM910, SDCM911, SDCM912, SDCM913, SDCM914, SDCM915, SDCM916, SDCM917,
             SDCM918, SDCM919, SDCM920, SDCM921, SDCM922, SDCM923, SDCM924, SDCM925, SDCM926, SDCM939,
-            SDCM940]
+            SDCM940, EC1306, EC1307]
   - id: national_identifier
     label: National identification numbers
     authority: GDPR Article 87 (processing of the national identification number)
@@ -57,7 +57,7 @@ packs:
             PAY073, PAY074, PAY075, PAY076, PAY077, PAY078, PAY079, PAY080, PAY081, PAY082, PAY083, PAY084, PAY085,
             PAY086, PAY087, PAY088, PAY089, PAY090, PAY091, PAY092, PAY093, PAY094, PAY095, PAY096, PAY097, PAY098,
             PAY099, PAY100, PAY101, PAY102, PAY103, PAY104, PAY105, PAY106, PAY107, PAY108, PAY109, PAY110, PAY111,
-            PAY112, PAY113, PAY114, PAY128, PAY129, PAY133, PAY134, PAY136, PAY137, PAY216, S4R-HCM-BANKS]
+            PAY112, PAY113, PAY114, PAY128, PAY129, PAY133, PAY134, PAY136, PAY137, PAY216, PAY224, PAY225, S4R-HCM-BANKS]
   - id: special_category
     label: Special categories of personal data
     authority: GDPR Article 9(1) (processing of special categories of personal data)
