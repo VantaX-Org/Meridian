@@ -198,8 +198,52 @@ Eight rules (MM1509 to MM1516) are in this batch. Tests are in `tests/test_mm_de
 
 ### Not covered yet (batch 5)
 
-- A missing MLGN where the storage location is warehouse managed. This needs `T320` (storage location to warehouse number). `T320` is not in any dictionary in the repository, so the rule is not built.
-- Z-field and wrong-purpose use of fields. The dictionary has only the standard SAP fields whose names start with Z (for example `MARA.ZEINR` and `MBEW.ZKPRS`). Customer Z fields are found at run time from the connected system by `checks/ztables.py` and `checks/source_config.py`. No static rule can name them.
+Batch 5 closed the T320 item. See the next section.
+
+## Batch 5: warehouse-managed storage locations, valuation and foreign trade deltas
+
+Twenty rules (MM1517 to MM1536) are in this batch. Tests are in `tests/test_material_depth_rules_batch5.py`. Each rule has a fixture with bad data that it must flag and a fixture with clean data that it must pass.
+
+| Rule | Field | What it checks |
+|---|---|---|
+| MM1517 | `MARD.MATNR` | The storage location is warehouse managed (`T320` maps the plant and storage location to a warehouse number), but the material has no warehouse view (`MLGN`) for that warehouse. Storage locations flagged for deletion are skipped. Materials whose maintenance status (`MARA.VPSTA`) contains S are skipped, because MM332 already flags them. |
+| MM1518 | `MARD.HERKL` | The country of origin on the storage location differs from the country of origin on the plant. Both must be populated. |
+| MM1519 | `MARC.VRBMT` | The reference material for consumption does not exist in the reference plant (`MARC.VRBWK`). MM1007 covers the case without a reference plant. |
+| MM1520 | `MARC.NCOST` | An in-house produced plant (`MARC.BESKZ` E or X) at standard price (`MBEW.VPRSV` S) is set to "do not cost". The standard price cannot be updated from a cost estimate. |
+| MM1521 | `MLGN.BEZME` | The capacity usage (`MLGN.MKAPV`) is set, but the unit of the capacity usage is blank. |
+| MM1522 | `MBEW.EKLAS` | Valuation class for sales order stock differs between the valuation areas of one material. |
+| MM1523 | `MBEW.QKLAS` | Valuation class for project stock differs between the valuation areas of one material. |
+| MM1524 | `MBEW.HRKFT` | Origin group differs between the valuation areas of one material. |
+| MM1525 | `MBEW.HKMAT` | Material origin indicator is set in some valuation areas of one material and not in others. |
+| MM1526 | `MARC.ITARK` | Military goods indicator is set in some plants of one material and not in others. |
+| MM1527 | `MARC.CASNR` | CAS number differs between the plants of one material. |
+| MM1528 | `MARC.GPNUM` | Production statistics number differs between the plants of one material in the same country. |
+| MM1529 | `MARC.STEUC` | Control code (consumption tax) differs between the plants of one material in the same country. |
+| MM1530 | `MARC.MTVER` | Export/import material group differs between the plants of one material in the same country. |
+| MM1531 | `MARC.HERKR` | Region of origin differs between the plants of one material with the same country of origin. |
+| MM1532 | `MLGN.LHMG2` | Second loading equipment quantity differs between the warehouse numbers of one material. |
+| MM1533 | `MLGN.LHME2` | Unit of the second loading equipment quantity differs between the warehouse numbers of one material. |
+| MM1534 | `MLGN.LHMG3` | Third loading equipment quantity differs between the warehouse numbers of one material. |
+| MM1535 | `MLGN.LHME3` | Unit of the third loading equipment quantity differs between the warehouse numbers of one material. |
+| MM1536 | `MLGN.MKAPV` | Capacity usage differs between the warehouse numbers of one material with the same capacity usage unit. |
+
+The valuation deltas (MM1522 to MM1525) skip split-valuation rows (`MBEW.BWTAR` populated). The rules apply to all parts. They do not filter on material group (`MARA.MATKL`).
+
+### Engine and dictionary changes
+
+- `T320` (storage location to warehouse number) is added to the ECC 6.0 dictionary, with the domains `LVS_LGREF` and `LVS_OBEST`. `sap/dictionaries/joins.yaml` has a new edge from `T320` to `MARD` on `WERKS` and `LGORT`.
+- `uniqueness_check` has a new option, `across_blank: true`. With it, a blank `unique_across` value counts as a value of its own. Indicator fields hold X or blank, so a material that is flagged in one plant and not in another is the delta. MM1525 and MM1526 use it. Without the option, blank values are still out of scope.
+
+### Not covered yet (batch 6)
+
+- A material whose status contains S, that has a warehouse view for one warehouse but not for a second warehouse-managed storage location. MM1517 skips the material because of its status, and MM332 does not fire because some `MLGN` exists.
+- Deltas that can be legitimate per extension and need a business decision first: `MARC.XCHPF` (batch management per plant), `MLGN.LETY1` to `LETY3`, `MARC.KZKRI`, `MARC.AUSME`, `MVKE.VERSG`, and the sales area fields `MVKE.MVGR1` to `MVGR5`, `BONUS` and `PROVG`.
+- `MARC.STEUC` against the country of the plant. The control code table by country is not in the extract.
+- `MLAN.TAXM2` to `TAXM9`: which tax categories exist differs by country, so a rule needs the country tax configuration.
+- `MARM.XFHDW` and `MARM.XBEWW` consistency with batch-specific units of measure.
+- `MARD.PRCTL` against `MARC.PRCTR`, and the relations between `MLGT.RDMNG` and `MLGT.NSMNG`.
+- Industry add-on fields in `MVKE` (for example `/BEV1/` fields). They have no rules.
+- Z-field and wrong-purpose use of fields. Customer Z fields are found at run time by `checks/ztables.py` and `checks/source_config.py`. No static rule can name them.
 
 ## Other limits
 

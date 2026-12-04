@@ -24413,3 +24413,362 @@ rules:
   fix_map:
     __other__: Align the country of origin in MM02 > Foreign trade export view, or confirm that the plants buy from sources in different countries.
   record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: country of origin {actual_value} differs from the other plants.'
+
+- id: MM1517
+  field: MARD.MATNR
+  check_class: exists_check
+  applies_when:
+    MARD.LVORM:
+      blank: true
+    MARA.VPSTA:
+      not_contains:
+      - S
+  fields:
+  - MARD.MATNR
+  - T320.LGNUM
+  target_table: MLGN
+  target_fields:
+  - MATNR
+  - LGNUM
+  severity: high
+  dimension: completeness
+  message: Storage location is managed in a WM warehouse but the material has no warehouse view for that warehouse
+  why_it_matters: A storage location assigned to a warehouse number (T320) is WM-managed. Every goods movement into it creates a transfer requirement in that warehouse, and transfer orders need the material's warehouse management view (MLGN) for the warehouse number. Materials whose maintenance status already claims the warehouse view (S) but have none at all are reported by MM332 and are skipped here, so each material is flagged once.
+  rule_authority: sap_hard_constraint
+  sap_impact: Transfer order creation fails with a missing warehouse management data message, so goods receipts and issues for the storage location stay open in WM and stock in the warehouse does not match inventory management.
+  fix_map:
+    __other__: Extend the material to the warehouse number in MM01 > Warehouse Management 1/2, or move the stock to a storage location that is not WM-managed.
+  record_fix_template: 'Material {MARD.MATNR}, plant {MARD.WERKS}, storage location {MARD.LGORT}: WM-managed in warehouse {T320.LGNUM} but no warehouse view.'
+
+- id: MM1518
+  field: MARD.HERKL
+  check_class: cross_field_check
+  grain: MARD
+  fail_when: (`MARD.HERKL`.fillna('').str.strip() != '') & (`MARC.HERKL`.fillna('').str.strip() != '') & (`MARD.HERKL`.fillna('').str.strip() != `MARC.HERKL`.fillna('').str.strip())
+  severity: low
+  dimension: consistency
+  message: Country of origin at storage location level differs from the plant's country of origin
+  why_it_matters: The storage location row carries its own country of origin (MARD.HERKL). The plant's foreign trade view (MARC.HERKL) is the value customs and preference processing read. When both are filled and differ, one of them is wrong, and reports that read the storage location value show a different origin than export documents.
+  rule_authority: best_practice
+  sap_impact: Origin shown in stock and storage location reports does not match the origin on export declarations and certificates of origin.
+  fix_map:
+    __other__: Align the storage location country of origin with the plant value (MM02 > Foreign trade export view), or clear the storage location value if it is not used.
+  record_fix_template: 'Material {MARD.MATNR}, plant {MARD.WERKS}, storage location {MARD.LGORT}: country of origin {actual_value}, plant has {MARC.HERKL}.'
+
+- id: MM1519
+  field: MARC.VRBMT
+  check_class: exists_check
+  applies_when:
+    MARC.VRBWK:
+      populated: true
+  fields:
+  - MARC.VRBMT
+  - MARC.VRBWK
+  target_table: MARC
+  target_fields:
+  - MATNR
+  - WERKS
+  severity: medium
+  dimension: consistency
+  message: Reference material for consumption is not extended to the reference plant
+  why_it_matters: Forecasting copies the consumption history of the reference material (MARC.VRBMT) in the reference plant (MARC.VRBWK). That history lives on the reference material's plant row. If the reference material has no plant row in that plant, there is no consumption to copy. MM1007 checks only that the reference material exists at all.
+  rule_authority: sap_hard_constraint
+  sap_impact: The forecast for the new material runs on no history, so forecast-based MRP and safety stock calculation plan with zero or random demand.
+  fix_map:
+    __other__: Correct the reference plant or reference material in MM02 > MRP 3 (Consumption), or extend the reference material to the plant.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: reference material {MARC.VRBMT} has no plant row in plant {MARC.VRBWK}.'
+
+- id: MM1520
+  field: MARC.NCOST
+  check_class: cross_field_check
+  grain: MARC
+  applies_when:
+    MARC.BESKZ:
+    - E
+    - X
+    MARC.LVORM:
+      blank: true
+  fail_when: (`MARC.NCOST` == 'X') & (`MBEW.VPRSV` == 'S')
+  severity: medium
+  dimension: consistency
+  message: Standard-priced material produced in-house is excluded from costing
+  why_it_matters: A material produced in-house (MARC.BESKZ E or X) at standard price (MBEW.VPRSV S) gets its standard price from a cost estimate. The do-not-cost indicator (MARC.NCOST) stops the costing run from creating that estimate, so the standard price is never updated from the bill of material and routing.
+  rule_authority: best_practice
+  sap_impact: The costing run (CK40N) skips the material, its standard price stays at a manually entered value, and production variances absorb the difference every period.
+  fix_map:
+    __other__: Clear the do-not-cost indicator in MM02 > Costing 1, or document why the standard price is set manually for this material.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: produced in-house at standard price but excluded from costing.'
+
+- id: MM1521
+  field: MLGN.BEZME
+  check_class: cross_field_check
+  grain: MLGN
+  fail_when: (`MLGN.MKAPV` > 0) & (`MLGN.BEZME`.fillna('').str.strip() == '')
+  severity: low
+  dimension: completeness
+  message: Capacity usage is entered without its unit of measure
+  why_it_matters: The capacity usage (MLGN.MKAPV) is counted per unit of measure for capacity consumption (MLGN.BEZME). Without the unit, WM cannot tell how much bin capacity one unit of stock uses.
+  rule_authority: best_practice
+  sap_impact: Capacity checks in storage types with a capacity check method based on the material ignore or miscalculate the material, so bins are overfilled or rejected.
+  fix_map:
+    __other__: Enter the unit of measure for capacity consumption in MM02 > Warehouse Management 1, or clear the capacity usage.
+  record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: capacity usage {MLGN.MKAPV} without a unit.'
+
+- id: MM1522
+  field: MBEW.EKLAS
+  check_class: uniqueness_check
+  applies_when:
+    MBEW.BWTAR:
+      blank: true
+  fields:
+  - MBEW.MATNR
+  unique_across: MBEW.EKLAS
+  severity: low
+  dimension: consistency
+  message: Valuation class for sales order stock differs between the valuation areas of one material
+  why_it_matters: The valuation class for sales order stock (MBEW.EKLAS) picks the G/L accounts for valuated sales order stock. Account determination is set per chart of accounts, so one material normally posts its sales order stock to the same accounts everywhere. Split valuation rows are not compared.
+  rule_authority: best_practice
+  sap_impact: Valuated sales order stock of the same material posts to different stock accounts depending on the plant, so balance sheet reconciliation per material group does not add up.
+  fix_map:
+    __other__: Align the valuation class for sales order stock in MM02 > Accounting 1 for each valuation area, or confirm that the valuation areas belong to different charts of accounts.
+  record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: valuation class for sales order stock {actual_value} differs from the other valuation areas.'
+
+- id: MM1523
+  field: MBEW.QKLAS
+  check_class: uniqueness_check
+  applies_when:
+    MBEW.BWTAR:
+      blank: true
+  fields:
+  - MBEW.MATNR
+  unique_across: MBEW.QKLAS
+  severity: low
+  dimension: consistency
+  message: Valuation class for project stock differs between the valuation areas of one material
+  why_it_matters: The valuation class for project stock (MBEW.QKLAS) picks the G/L accounts for valuated project stock. One material normally posts its project stock to the same accounts in every valuation area. Split valuation rows are not compared.
+  rule_authority: best_practice
+  sap_impact: Valuated project stock of the same material posts to different stock accounts depending on the plant, so project and balance sheet reconciliation need manual correction.
+  fix_map:
+    __other__: Align the valuation class for project stock in MM02 > Accounting 1 for each valuation area.
+  record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: valuation class for project stock {actual_value} differs from the other valuation areas.'
+
+- id: MM1524
+  field: MBEW.HRKFT
+  check_class: uniqueness_check
+  applies_when:
+    MBEW.BWTAR:
+      blank: true
+  fields:
+  - MBEW.MATNR
+  unique_across: MBEW.HRKFT
+  severity: low
+  dimension: consistency
+  message: Origin group differs between the valuation areas of one material
+  why_it_matters: The origin group (MBEW.HRKFT) splits material costs within a cost element in cost estimates and CO-PA. Cost component structures and reports group by it, so one material in different origin groups per plant is shown under different cost headings. Split valuation rows are not compared.
+  rule_authority: best_practice
+  sap_impact: Cost estimates and product cost reports show the same material under a different cost component per plant, and margin analysis by origin group is distorted.
+  fix_map:
+    __other__: Align the origin group in MM02 > Costing 1 for each valuation area, or confirm the plant-specific grouping with controlling.
+  record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: origin group {actual_value} differs from the other valuation areas.'
+
+- id: MM1525
+  field: MBEW.HKMAT
+  check_class: uniqueness_check
+  applies_when:
+    MBEW.BWTAR:
+      blank: true
+  fields:
+  - MBEW.MATNR
+  unique_across: MBEW.HKMAT
+  across_blank: true
+  severity: low
+  dimension: consistency
+  message: Material origin indicator differs between the valuation areas of one material
+  why_it_matters: The material origin indicator (MBEW.HKMAT) makes FI and CO postings carry the material number so costs can be analysed per material. Set in one valuation area and not in another, cost reports by material are complete in some plants only. Split valuation rows are not compared.
+  rule_authority: best_practice
+  sap_impact: Cost element reports and CO-PA show material-level detail for some plants and not for others, so cost analysis per material is incomplete.
+  fix_map:
+    __other__: Align the material origin indicator in MM02 > Costing 1 for each valuation area.
+  record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: material origin indicator {actual_value} differs from the other valuation areas.'
+
+- id: MM1526
+  field: MARC.ITARK
+  check_class: uniqueness_check
+  fields:
+  - MARC.MATNR
+  unique_across: MARC.ITARK
+  across_blank: true
+  severity: medium
+  dimension: consistency
+  message: Military goods indicator differs between the plants of one material
+  why_it_matters: The military goods indicator (MARC.ITARK) marks the material as subject to arms export control. Whether goods are military goods is a property of the goods, not of the plant, so a material flagged in one plant and not in another is under-declared somewhere.
+  rule_authority: regulatory
+  sap_impact: Export from the plant without the flag skips the military goods controls, which can mean an unlicensed export of controlled goods.
+  fix_map:
+    __other__: Set the military goods indicator the same in every plant in MM02 > Foreign trade export view after confirming the classification with export control.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: military goods indicator {actual_value} differs from the other plants.'
+
+- id: MM1527
+  field: MARC.CASNR
+  check_class: uniqueness_check
+  fields:
+  - MARC.MATNR
+  unique_across: MARC.CASNR
+  severity: medium
+  dimension: consistency
+  message: CAS number differs between the plants of one material
+  why_it_matters: The CAS number (MARC.CASNR) identifies the chemical substance for foreign trade. One material is one substance, so it has one CAS number in every plant. A different number in one plant means a wrong value or a different substance under the same material number.
+  rule_authority: regulatory
+  sap_impact: Customs and dangerous goods declarations state a different substance depending on the shipping plant.
+  fix_map:
+    __other__: Align the CAS number in MM02 > Foreign trade export view for every plant, or split the material if the plants hold different substances.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: CAS number {actual_value} differs from the other plants.'
+
+- id: MM1528
+  field: MARC.GPNUM
+  check_class: uniqueness_check
+  fields:
+  - MARC.MATNR
+  - T001W.LAND1
+  unique_across: MARC.GPNUM
+  severity: low
+  dimension: consistency
+  message: PRODCOM number differs between plants of one material in the same country
+  why_it_matters: The PRODCOM number (MARC.GPNUM) classifies production for the national production statistics. The classification follows the goods, so plants of one material in the same country (T001W.LAND1) carry the same number. Plants in different countries are not compared.
+  rule_authority: best_practice
+  sap_impact: Production statistics for the same material are reported under different PRODCOM headings per plant.
+  fix_map:
+    __other__: Align the PRODCOM number in MM02 > Foreign trade export view for every plant in the country.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS} ({T001W.LAND1}): PRODCOM number {actual_value} differs from other plants in the country.'
+
+- id: MM1529
+  field: MARC.STEUC
+  check_class: uniqueness_check
+  fields:
+  - MARC.MATNR
+  - T001W.LAND1
+  unique_across: MARC.STEUC
+  severity: medium
+  dimension: consistency
+  message: Consumption tax control code differs between plants of one material in the same country
+  why_it_matters: The control code for consumption taxes (MARC.STEUC) is the tax classification of the goods in the country, for example the HSN code in India or the NCM code in Brazil. It follows the goods, so plants of one material in the same country (T001W.LAND1) carry the same code. Plants in different countries are not compared.
+  rule_authority: regulatory
+  sap_impact: Tax invoices and tax reports for the same material show a different classification and possibly a different tax rate depending on the plant.
+  fix_map:
+    __other__: Align the control code in MM02 > Foreign trade import view for every plant in the country, after confirming the code with tax.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS} ({T001W.LAND1}): consumption tax control code {actual_value} differs from other plants in the country.'
+
+- id: MM1530
+  field: MARC.MTVER
+  check_class: uniqueness_check
+  fields:
+  - MARC.MATNR
+  - T001W.LAND1
+  unique_across: MARC.MTVER
+  severity: low
+  dimension: consistency
+  message: Export/import material group differs between plants of one material in the same country
+  why_it_matters: The export/import material group (MARC.MTVER) groups goods for foreign trade statistics and declarations. Plants of one material in the same country (T001W.LAND1) should report the goods under the same group. Plants in different countries are not compared.
+  rule_authority: best_practice
+  sap_impact: Intrastat and Extrastat declarations group the same material differently depending on the plant.
+  fix_map:
+    __other__: Align the export/import material group in MM02 > Foreign trade export view for every plant in the country.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS} ({T001W.LAND1}): export/import material group {actual_value} differs from other plants in the country.'
+
+- id: MM1531
+  field: MARC.HERKR
+  check_class: uniqueness_check
+  fields:
+  - MARC.MATNR
+  - MARC.HERKL
+  unique_across: MARC.HERKR
+  severity: low
+  dimension: consistency
+  message: Region of origin differs between plants of one material with the same country of origin
+  why_it_matters: The region of origin (MARC.HERKR) refines the country of origin (MARC.HERKL) for declarations that need the region. Plants that state the same country of origin for the material should state the same region. Plants with different countries of origin are not compared, and a region without a country is reported by MM378.
+  rule_authority: best_practice
+  sap_impact: Intrastat declarations and origin certificates state a different region of origin for the same goods depending on the shipping plant.
+  fix_map:
+    __other__: Align the region of origin in MM02 > Foreign trade export view, or confirm that the plants buy from sources in different regions.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: region of origin {actual_value} differs from other plants with country of origin {MARC.HERKL}.'
+
+- id: MM1532
+  field: MLGN.LHMG2
+  check_class: uniqueness_check
+  fields:
+  - MLGN.MATNR
+  unique_across: MLGN.LHMG2
+  severity: low
+  dimension: consistency
+  message: Second loading equipment quantity differs between the warehouse numbers of one material
+  why_it_matters: The second loading equipment quantity (MLGN.LHMG2) is how many units fit on the second load carrier type. It is a property of the material and its packaging, like the first quantity checked by MM1512, so a different value in one warehouse usually means one of the values is wrong.
+  rule_authority: best_practice
+  sap_impact: Putaway with the second storage unit type splits goods receipts into the wrong number of storage units in one warehouse.
+  fix_map:
+    __other__: Align the second loading equipment quantity in MM02 > Warehouse Management 2 for each warehouse number.
+  record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: second loading equipment quantity {actual_value} differs from the other warehouses.'
+
+- id: MM1533
+  field: MLGN.LHME2
+  check_class: uniqueness_check
+  fields:
+  - MLGN.MATNR
+  unique_across: MLGN.LHME2
+  severity: low
+  dimension: consistency
+  message: Unit of the second loading equipment quantity differs between the warehouse numbers of one material
+  why_it_matters: The unit of the second loading equipment quantity (MLGN.LHME2) says what that pallet quantity is counted in. A different unit in one warehouse makes the same quantity mean a different amount of stock.
+  rule_authority: best_practice
+  sap_impact: Storage unit sizes for the second load carrier are calculated in different units per warehouse.
+  fix_map:
+    __other__: Align the unit in MM02 > Warehouse Management 2 for each warehouse number.
+  record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: unit of the second loading equipment quantity {actual_value} differs from the other warehouses.'
+
+- id: MM1534
+  field: MLGN.LHMG3
+  check_class: uniqueness_check
+  fields:
+  - MLGN.MATNR
+  unique_across: MLGN.LHMG3
+  severity: low
+  dimension: consistency
+  message: Third loading equipment quantity differs between the warehouse numbers of one material
+  why_it_matters: The third loading equipment quantity (MLGN.LHMG3) is how many units fit on the third load carrier type. It is a property of the material and its packaging, so a different value in one warehouse usually means one of the values is wrong.
+  rule_authority: best_practice
+  sap_impact: Putaway with the third storage unit type splits goods receipts into the wrong number of storage units in one warehouse.
+  fix_map:
+    __other__: Align the third loading equipment quantity in MM02 > Warehouse Management 2 for each warehouse number.
+  record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: third loading equipment quantity {actual_value} differs from the other warehouses.'
+
+- id: MM1535
+  field: MLGN.LHME3
+  check_class: uniqueness_check
+  fields:
+  - MLGN.MATNR
+  unique_across: MLGN.LHME3
+  severity: low
+  dimension: consistency
+  message: Unit of the third loading equipment quantity differs between the warehouse numbers of one material
+  why_it_matters: The unit of the third loading equipment quantity (MLGN.LHME3) says what that pallet quantity is counted in. A different unit in one warehouse makes the same quantity mean a different amount of stock.
+  rule_authority: best_practice
+  sap_impact: Storage unit sizes for the third load carrier are calculated in different units per warehouse.
+  fix_map:
+    __other__: Align the unit in MM02 > Warehouse Management 2 for each warehouse number.
+  record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: unit of the third loading equipment quantity {actual_value} differs from the other warehouses.'
+
+- id: MM1536
+  field: MLGN.MKAPV
+  check_class: uniqueness_check
+  fields:
+  - MLGN.MATNR
+  - MLGN.BEZME
+  unique_across: MLGN.MKAPV
+  severity: low
+  dimension: consistency
+  message: Capacity usage differs between the warehouse numbers of one material for the same unit
+  why_it_matters: The capacity usage (MLGN.MKAPV) is how much bin capacity one unit of the material uses, counted per the capacity consumption unit (MLGN.BEZME). The physical size of the material does not change between warehouses, so the same unit should carry the same usage. Warehouses that count capacity in different units are not compared.
+  rule_authority: best_practice
+  sap_impact: Bin capacity checks accept a quantity in one warehouse that the same bin type rejects in another, so bins are overfilled or underused.
+  fix_map:
+    __other__: Align the capacity usage in MM02 > Warehouse Management 1 for each warehouse number.
+  record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: capacity usage {actual_value} differs from other warehouses for unit {MLGN.BEZME}.'

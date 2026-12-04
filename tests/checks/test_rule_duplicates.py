@@ -56,7 +56,7 @@ PREDICATE_KEYS = (
     "pattern", "format", "normalize", "case_insensitive", "multi_value", "ranges",
     "countries", "country_field", "street_field", "scope_field",
     "group_by", "group_field", "groups", "amount", "group_keys", "sign_field", "child_when",
-    "id_field", "keys", "unique_across", "block_by", "block_fields", "max_block", "determinant",
+    "id_field", "keys", "unique_across", "across_blank", "block_by", "block_fields", "max_block", "determinant",
     "evidence_key", "exact_rule", "specs", "split_field", "compare", "condition", "kind", "family",
     "config_table", "baseline", "fauna", "no_children",
     "max_age_hours", "time_field", "max_depth", "threshold",

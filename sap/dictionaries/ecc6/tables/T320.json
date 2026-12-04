@@ -1,0 +1,151 @@
+{
+ "table": "T320",
+ "description": "Assignment IM Storage Location to WM Warehouse Number",
+ "category": "",
+ "delivery_class": "",
+ "source": "sapdatasheet.org (SAP ECC 6.0 standard DDIC)",
+ "fields": [
+  {
+   "pos": 1,
+   "name": "MANDT",
+   "key": true,
+   "data_element": "MANDT",
+   "domain": "MANDT",
+   "type": "CLNT",
+   "length": 3,
+   "decimals": 0,
+   "description": "Client",
+   "check_table": "*"
+  },
+  {
+   "pos": 2,
+   "name": "WERKS",
+   "key": true,
+   "data_element": "WERKS_D",
+   "domain": "WERKS",
+   "type": "CHAR",
+   "length": 4,
+   "decimals": 0,
+   "description": "Plant",
+   "check_table": "*"
+  },
+  {
+   "pos": 3,
+   "name": "LGORT",
+   "key": true,
+   "data_element": "LGORT_D",
+   "domain": "LGORT",
+   "type": "CHAR",
+   "length": 4,
+   "decimals": 0,
+   "description": "Storage location",
+   "check_table": "T001L"
+  },
+  {
+   "pos": 4,
+   "name": "LGNUM",
+   "key": false,
+   "data_element": "LGNUM",
+   "domain": "LGNUM",
+   "type": "CHAR",
+   "length": 3,
+   "decimals": 0,
+   "description": "Warehouse Number / Warehouse Complex",
+   "check_table": "T300"
+  },
+  {
+   "pos": 5,
+   "name": "OBEST",
+   "key": false,
+   "data_element": "LVS_OBEST",
+   "domain": "LVS_OBEST",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Extent Warehouse Management",
+   "check_table": null
+  },
+  {
+   "pos": 6,
+   "name": "LGNTB",
+   "key": false,
+   "data_element": "LVS_LGNTB",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Do not adopt storage location into transfer requirement",
+   "check_table": null
+  },
+  {
+   "pos": 7,
+   "name": "SLGOR",
+   "key": false,
+   "data_element": "LVS_SLGOR",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Standard storage location of plant in this warehouse number",
+   "check_table": null
+  },
+  {
+   "pos": 8,
+   "name": "OBTYP",
+   "key": false,
+   "data_element": "T320_OBTYP",
+   "domain": "LGTYP",
+   "type": "CHAR",
+   "length": 3,
+   "decimals": 0,
+   "description": "Picking area (storage type) for Lean WM",
+   "check_table": "T301"
+  },
+  {
+   "pos": 9,
+   "name": "LGREF",
+   "key": false,
+   "data_element": "LVS_LGREF",
+   "domain": "LVS_LGREF",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Storage loc. ref.",
+   "check_table": "T324"
+  },
+  {
+   "pos": 10,
+   "name": "CENSY",
+   "key": false,
+   "data_element": "T320_CENSY",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Reference to central ERP system",
+   "check_table": null
+  }
+ ],
+ "foreign_keys": [
+  {
+   "field": "LGNUM",
+   "foreign_table": "T300",
+   "foreign_field": "LGNUM"
+  },
+  {
+   "field": "LGORT",
+   "foreign_table": "T001L",
+   "foreign_field": "LGORT"
+  },
+  {
+   "field": "LGREF",
+   "foreign_table": "T324",
+   "foreign_field": "LGREF"
+  },
+  {
+   "field": "OBTYP",
+   "foreign_table": "T301",
+   "foreign_field": "LGTYP"
+  }
+ ]
+}
