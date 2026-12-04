@@ -127,6 +127,8 @@ export interface CheckChange {
 }
 
 /** A run as GET /versions and GET /versions/{id} return it. */
+export interface CountryScore { country: string; records: number; failing_records: number; score: number | null; band?: string }
+
 export interface VersionHead {
   id: string;
   run_at: string;
@@ -135,8 +137,8 @@ export interface VersionHead {
   parent_version_id?: string | null;
   status: string;
   dqs_summary: Record<string, { total_checks?: number; composite_score?: number | null; raw_score?: number | null; capped?: boolean;
-    /** The score per country of the records (ISO code), when the API sends it; older APIs leave it out. */
-    by_country?: Record<string, { composite_score: number | null; records?: number }> }> | null;
+    /** Clean-record share per country (ISO code), worst first, "unknown" last (api/services/scoring.py); older APIs leave it out. */
+    by_country?: CountryScore[] | null }> | null;
   metadata: { system_id?: string; trigger?: string; baseline?: boolean; archived?: boolean; modules?: string[]; source?: string; upload_id?: string; file_name?: string; filename?: string; module_rows?: Record<string, number>;
     /** Tables read only up to the row cap (MERIDIAN_EXTRACT_MAX_ROWS) or with a capped slice: the scores cover part of them. */
     truncated_tables?: string[];

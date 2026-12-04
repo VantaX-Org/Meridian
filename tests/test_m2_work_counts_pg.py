@@ -43,11 +43,16 @@ def s(owner):
 
 
 @pytest.fixture(scope="module")
-def redis_port():
-    """A throwaway redis-server for the cache tests (skipped when the binary is not installed)."""
+def redis_url():
+    """The cache tests' Redis: REDIS_URL when set (the CI service; like MERIDIAN_TEST_DB_URL it must be a throwaway
+    instance, the tests flush it), else a throwaway local redis-server. Before this fallback CI had a Redis service but
+    no redis-server binary, so these tests skipped everywhere."""
+    if os.environ.get("REDIS_URL"):
+        yield os.environ["REDIS_URL"]
+        return
     exe = shutil.which("redis-server")
     if not exe:
-        pytest.skip("redis-server not installed")
+        pytest.skip("environment: neither REDIS_URL nor a redis-server binary; runs in CI against the Redis service")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -60,7 +65,7 @@ def redis_port():
             break
         except redis.ConnectionError:
             time.sleep(0.1)
-    yield port
+    yield f"redis://127.0.0.1:{port}/0"
     proc.terminate()
     proc.wait(timeout=10)
 
@@ -73,11 +78,11 @@ def no_redis(monkeypatch):
 
 
 @pytest.fixture
-def with_redis(monkeypatch, redis_port):
+def with_redis(monkeypatch, redis_url):
     import redis
 
     from api.middleware import cache
-    client = redis.Redis(port=redis_port, decode_responses=True)
+    client = redis.from_url(redis_url, decode_responses=True)
     client.flushdb()
     monkeypatch.setattr(cache, "_redis_client", client)
     return client

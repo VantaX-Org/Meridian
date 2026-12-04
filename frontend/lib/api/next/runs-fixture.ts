@@ -69,7 +69,10 @@ function head(n: number): VersionHead {
   }
   const s = score(n);
   const summary = (m: string, d: number) => ({ composite_score: Math.max(0, Math.min(99, s + d)), raw_score: Math.max(0, Math.min(99, s + d)), capped: false, total_checks: 120 + (n % 9),
-    by_country: Object.fromEntries(["ZAF", "NAM", "BWA", "MOZ"].map((c, i) => [c, { composite_score: Math.max(0, Math.min(99, s + d + 3 - i * 4)), records: 4200 - i * 900 }])) });
+    by_country: ["ZAF", "NAM", "BWA", "MOZ"].map((c, i) => {
+      const records = 4200 - i * 900, score = Math.max(0, Math.min(99, s + d + 3 - i * 4));
+      return { country: c, records, failing_records: Math.round(records * (100 - score) / 100), score };
+    }) });
   return {
     id: fixtureRunId(n),
     run_at: new Date(START + n * 18 * 3600_000).toISOString(),
