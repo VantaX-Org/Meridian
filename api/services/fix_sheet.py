@@ -66,6 +66,10 @@ def field_label(field: Optional[str]) -> Optional[str]:
         desc = get_field_description(table, name)
         if desc and desc != field:
             return desc
+        from sap.ddic import get_dictionary  # canonical views (SuccessFactors, Concur, Ariba) describe their fields
+        f = get_dictionary().field(table.upper(), name.upper())
+        if f and f.description:
+            return f.description
     return key_label(name) if name in _KEY_LABELS else field
 
 
@@ -159,10 +163,129 @@ def sf_location(field: Optional[str]) -> Optional[str]:
     foundation objects (FO*); None for any other table."""
     table = str(field or "").split(".", 1)[0].upper()
     if table in SF_LOCATIONS:
-        return SF_LOCATIONS[table]
-    if table.startswith("FO"):
-        return "Admin Center › Manage Organization, Pay and Job Structures"
+        where = SF_LOCATIONS[table]
+    elif table.startswith("FO"):
+        where = "Admin Center › Manage Organization, Pay and Job Structures"
+    else:
+        return None
+    label = field_label(field) if "." in str(field) else None
+    # name the field itself: a steward on the profile looks for "Extension", not PERPHONE.EXTENSION (mmbatho 2026-12-03)
+    return f"{where} › field \"{label}\" (open the record's edit dialog if the field is not on the summary view)" \
+        if label and label != field else where
+
+
+# Where a steward edits each customer master table: the ECC transaction and its standard screen tab, with the S/4
+# Business Partner equivalent (BP, role FLCU00 for company code data, FLCU01 for sales data). Standard SAP screen
+# names only; a client's screen layout may move a field. Tables not listed get no location rather than a guess.
+_XD = "XD02 (S/4: BP) › "
+_XD_GEN, _XD_CC, _XD_SA = _XD + "General data › ", _XD + "Company code data › ", "VD02 or " + _XD + "Sales area data › "
+CUSTOMER_LOCATIONS: dict[str, str] = {
+    "KNA1": _XD_GEN + "Address or Control data",
+    "KNB1": _XD_CC + "Account management or Payment transactions",
+    "KNB5": _XD_CC + "Correspondence (dunning data)",
+    "KNBW": _XD_CC + "Withholding tax",
+    "KNB4": _XD_CC + "Payment history (kept by SAP; check open items in FBL5N)",
+    "KNVV": _XD_SA + "Sales, Shipping or Billing documents",
+    "KNVP": _XD_SA + "Partner functions",
+    "KNVI": _XD_SA + "Billing documents › Taxes",
+    "KNVD": _XD_SA + "Extras › Documents (output)",
+    "KNVK": _XD_GEN + "Contact persons (S/4: BP relationship)",
+    "KNVA": _XD_GEN + "Unloading points",
+    "KNAS": _XD_GEN + "Control data › Other (EU VAT numbers)",
+    "KNBK": _XD_GEN + "Payment transactions (bank details)",
+    "TIBAN": _XD_GEN + "Payment transactions › IBAN",
+    "KNKK": "FD32 (S/4: UKM_BP) › Credit control area data",
+    "KNKA": "FD32 (S/4: UKM_BP) › Central credit data",
+    "UKMBP_CMS": "UKM_BP › Credit profile",
+    "UKMBP_CMS_SGM": "UKM_BP › Credit segment data",
+    "CVI_CUST_LINK": "BP (customer role) › run CVI synchronisation (MDS_LOAD_COCKPIT) for the unlinked customer",
+}
+# Fields whose tab differs from their table's default. Blocks and deletion flags have their own transactions.
+CUSTOMER_FIELD_LOCATIONS: dict[str, str] = {
+    **{f"KNA1.{f}": _XD_GEN + "Address" for f in
+       ("NAME1", "NAME2", "NAME3", "NAME4", "SORTL", "STRAS", "ORT01", "ORT02", "PSTLZ", "PFACH", "PSTL2", "LAND1",
+        "REGIO", "TELF1", "TELF2", "TELFX", "ADRNR", "SPRAS", "ANRED")},
+    **{f"KNA1.{f}": _XD_GEN + "Control data" for f in
+       ("STCD1", "STCD2", "STCD3", "STCD4", "STCEG", "STKZU", "STKZA", "LIFNR", "KNRZA", "BRSCH", "FISKN", "BEGRU",
+        "VBUND", "KONZS", "J_1KFTIND", "STCDT", "FITYP")},
+    **{f"KNA1.{f}": _XD_GEN + "Marketing" for f in ("NIELS", "BRAN1", "BRAN2", "KUKLA", "UMSAT", "JMZAH", "UMJAH")},
+    **{f"KNA1.{f}": "XD05 (S/4: BP › Status) › Blocked data" for f in ("SPERR", "AUFSD", "LIFSD", "FAKSD", "CASSD")},
+    **{f"KNA1.{f}": "XD06 (S/4: BP › Status) › Deletion flags" for f in ("LOEVM", "NODEL")},
+    **{f"KNB1.{f}": _XD_CC + "Payment transactions" for f in
+       ("ZTERM", "ZWELS", "XZVER", "KNRZB", "HBKID", "TOGRU", "XPORE", "ZAHLS", "XAUSZ", "XVERR")},
+    **{f"KNB1.{f}": _XD_CC + "Correspondence" for f in ("BUSAB", "XDEZV", "PERNR", "EIKTO", "ZSABE", "KVERM", "TLFXS")},
+    **{f"KNB1.{f}": "XD05 (S/4: BP › Status) › Blocked data" for f in ("SPERR",)},
+    **{f"KNB1.{f}": "XD06 (S/4: BP › Status) › Deletion flags" for f in ("LOEVM", "NODEL")},
+    **{f"KNVV.{f}": _XD_SA + "Sales" for f in
+       ("BZIRK", "VKBUR", "VKGRP", "KDGRP", "WAERS", "KALKS", "KONDA", "PLTYP", "AWAHR", "VERSG", "KURST", "PRFRE")},
+    **{f"KNVV.{f}": _XD_SA + "Shipping" for f in
+       ("VSBED", "VWERK", "LPRIO", "KZAZU", "ANTLF", "KZTLF", "PODKZ", "PODTG", "UEBTO", "UNTTO", "UEBTK", "AUTLF")},
+    **{f"KNVV.{f}": _XD_SA + "Billing documents" for f in
+       ("INCO1", "INCO2", "ZTERM", "KTGRD", "PERFK", "PERRL", "KKBER", "BOKRE", "PRAT1")},
+    **{f"KNVV.{f}": "VD05 (S/4: BP › Status) › Sales area blocks" for f in ("AUFSD", "LIFSD", "FAKSD", "CASSD")},
+    **{f"KNVV.{f}": "VD06 (S/4: BP › Status) › Deletion flags" for f in ("LOEVM",)},
+}
+_CUSTOMER_ADDRESS = {"ADRC": "Address", "ADR2": "Address › Communication (telephone)",
+                     "ADR3": "Address › Communication (fax)", "ADR6": "Address › Communication (e-mail)"}
+
+
+def customer_location(field: Optional[str], module: Optional[str] = None) -> Optional[str]:
+    """The SAP transaction and screen tab to fix a customer master ``TABLE.FIELD`` in; addresses (ADRC, ADR2, ADR3,
+    ADR6) only when the row is from the customer master, since vendors and plants share them; None otherwise."""
+    name = str(field or "").upper()
+    table = name.split(".", 1)[0]
+    if name in CUSTOMER_FIELD_LOCATIONS:
+        return CUSTOMER_FIELD_LOCATIONS[name]
+    if table in CUSTOMER_LOCATIONS:
+        return CUSTOMER_LOCATIONS[table]
+    if table in _CUSTOMER_ADDRESS and module == "sd_customer_master":
+        return _XD_GEN + _CUSTOMER_ADDRESS[table]
     return None
+
+
+# Where a steward edits each material master table in SAP: MM02 and the standard view (tab) that holds the
+# field, as SAP delivers it (OMS9 can rename or hide views). Field entries win over the table's default view.
+# S/4HANA shows the same views in Manage Product Master Data. Tables not listed get no location.
+_MM = "MM02 › "
+_MM_TABLES: dict[str, str] = {
+    "MARA": "Basic data 1", "MAKT": "Basic data 1 (or Additional data › Descriptions)",
+    "MARM": "Additional data › Units of measure", "MEAN": "Additional data › Additional EANs",
+    "MLAN": "Sales: sales org. 1 (Tax classification)", "MVKE": "Sales: sales org. 1 / Sales: sales org. 2",
+    "MARC": "MRP 1", "MARD": "Plant data / stor. 1", "MBEW": "Accounting 1", "CKMLHD": "Accounting 1",
+    "MLGN": "Warehouse mgmt 1", "MLGT": "Warehouse mgmt 2 (storage type data)", "MDMA": "MRP 1 › MRP areas",
+    "MKAL": "MRP 4 › Production versions (or C223)", "QMAT": "Quality management › Insp. setup",
+    "AUSP": "Classification (or CL20N)", "KSSK": "Classification (or CL20N)", "INOB": "Classification (or CL20N)",
+}
+_MM_VIEWS = {
+    "Purchasing": "MARA.EKWSL MARA.BSTME MARC.EKGRP MARC.KAUTB MARC.KORDB MARC.USEQU MARC.MMSTA MARC.MMSTD "
+                  "MARC.WEBAZ MARC.INSMK",
+    "Basic data 2": "MARA.NORMT MARA.ZEINR MARA.ZEIAR MARA.ZEIVR MARA.ZEIFO MARA.FERTH MARA.FORMT",
+    "Sales: general/plant": "MARA.TRAGR MARC.LADGR MARC.SERNP MARA.MTPOS_MARA",
+    "Sales: sales org. 1": "MARA.MSTAV MARA.MSTDV",
+    "Plant data / stor. 1": "MARA.MHDRZ MARA.MHDHB MARA.MHDLP MARA.IPRKZ MARA.RDMHD MARA.TEMPB MARA.RAUBE "
+                            "MARA.BEHVO MARA.STOFF MARC.XCHPF",
+    "Plant data / stor. 2": "MARC.PRCTR",
+    "Quality management": "MARA.QMPUR MARC.QMATV MARC.QMATA MARC.SSQSS MARC.QZGTP MARC.QSSYS",
+    "MRP 2": "MARC.BESKZ MARC.SOBSL MARC.LGPRO MARC.LGFSB MARC.DZEIT MARC.PLIFZ MARC.FHORI MARC.EISBE MARC.SHZET "
+             "MARC.RGEKZ MARC.SCHGT MARC.KZKUP",
+    "MRP 3": "MARC.STRGR MARC.VRMOD MARC.VINT1 MARC.VINT2 MARC.MISKZ MARC.PERKZ MARC.PERIV MARC.MTVFP",
+    "MRP 4": "MARC.SBDKZ MARC.ALTSL MARC.SAUFT MARC.SFEPR MARC.KZAUS MARC.AUSDT MARC.NFMAT MARD.DISKZ MARD.LSOBS "
+             "MARD.LMINB MARD.LBSTF",
+    "Work scheduling": "MARC.FEVOR MARC.UNETO MARC.UEETO MARC.UEETK MARC.SFCPF",
+    "Foreign trade import": "MARC.STAWN MARC.HERKL MARC.HERKR",
+    "Costing 1": "MARC.LOSGR MARC.AWSLS MARC.NCOST MARC.SOBSK MBEW.EKALR MBEW.HKMAT MBEW.HRKFT MBEW.KOSGR",
+    "Costing 2": "MBEW.ZPLPR MBEW.ZPLP1 MBEW.ZPLP2 MBEW.ZPLP3 MBEW.ZPLD1 MBEW.ZPLD2 MBEW.ZPLD3 MBEW.ZKPRS MBEW.ZKDAT",
+    "Accounting 2": "MBEW.BWPRS MBEW.BWPS1 MBEW.VJBWS MBEW.BWPEI",
+    "Warehouse mgmt 2": "MLGN.LGBKZ MLGN.LTKZE MLGN.LTKZA",
+}
+_MM_FIELDS = {f: v for v, fs in _MM_VIEWS.items() for f in fs.split()}
+
+
+def mm_location(field: Optional[str]) -> Optional[str]:
+    """The SAP material master screen (MM02 view) to fix a ``TABLE.FIELD`` in; None for any other table."""
+    f = str(field or "").upper()
+    view = _MM_FIELDS.get(f) or _MM_TABLES.get(f.split(".", 1)[0])
+    return _MM + view if view else None
 
 
 _STATUS_KEYS = ("employee.status", "EMPJOBHIST.STATUS")

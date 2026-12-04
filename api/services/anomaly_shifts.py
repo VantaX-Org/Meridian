@@ -1,4 +1,4 @@
-"""Null spikes and unexpected codes, found by comparing a run's field profile with the runs before it.
+"""Null spikes, unexpected codes and code-mix drift, found by comparing a run's field profile with the runs before it.
 
 Deterministic and aggregate-only: the input is ``field_profiles.stats`` (row and blank counts, distinct count, top
 values of non-sensitive code fields), never a record, and nothing here calls an LLM. Written by
@@ -17,6 +17,11 @@ MIN_ROWS = 100       # a run or a field smaller than this has no stable blank ra
 SPIKE_POINTS = 10.0  # blank share must rise by at least this many percentage points
 PRIOR_RUNS = 5       # earlier runs whose codes count as "seen"
 SHARE_HIGH = 5.0     # new codes on at least this share of filled rows are high severity
+# Population Stability Index bands (the credit-risk convention also used by Collibra DQ and Ataccama drift monitors):
+# below 0.1 stable, 0.1 to 0.25 moderate, 0.25 and above a significant shift.
+PSI_SHIFT = 0.25
+PSI_HIGH = 0.5
+PSI_FLOOR = 1e-4     # share given to a code one side lacks, so the log term stays finite
 
 
 def _exhaustive(s: dict) -> bool:
@@ -25,9 +30,42 @@ def _exhaustive(s: dict) -> bool:
     return not s.get("masked", True) and tv is not None and int(s.get("distinct", 0)) <= len(tv)
 
 
+def psi(cur: dict[str, int], prev: dict[str, int]) -> float:
+    """Population Stability Index of two code-count maps: sum of (p - q) * ln(p / q) over the codes of either."""
+    import math
+    n, m = sum(cur.values()), sum(prev.values())
+    if not n or not m:
+        return 0.0
+    total = 0.0
+    for k in set(cur) | set(prev):
+        p, q = max(cur.get(k, 0) / n, PSI_FLOOR), max(prev.get(k, 0) / m, PSI_FLOOR)
+        total += (p - q) * math.log(p / q)
+    return total
+
+
+def _mix_shift(cur: dict, last: dict) -> Optional[dict]:
+    """Code-mix drift between two exhaustive profiles, over the codes both runs hold. New codes are left to
+    unexpected_code and vanished codes to the learned value-shift monitor, so one change is never flagged twice."""
+    a = {str(v["value"]): int(v["count"]) for v in cur["top_values"]}
+    b = {str(v["value"]): int(v["count"]) for v in last["top_values"]}
+    shared = set(a) & set(b)
+    a, b = {k: a[k] for k in shared}, {k: b[k] for k in shared}
+    if len(shared) < 2 or sum(a.values()) < MIN_ROWS or sum(b.values()) < MIN_ROWS:
+        return None
+    score = psi(a, b)
+    if score < PSI_SHIFT:
+        return None
+    n, m = sum(a.values()), sum(b.values())
+    movers = sorted(shared, key=lambda k: (-round(abs(a[k] / n - b[k] / m), 9), k))[:5]
+    return {"kind": "distribution_shift", "psi": round(score, 4),
+            "severity": "high" if score >= PSI_HIGH else "medium",
+            "codes": [{"value": k, "count": a[k], "previous_count": b[k]} for k in movers]}
+
+
 def detect(cur: dict, prior: list[dict]) -> list[dict]:
     """Shifts of one field. ``prior``: its stats in earlier runs, newest first. Each shift: kind, severity,
-    codes (unexpected_code only: [{value, count}])."""
+    codes (unexpected_code: [{value, count}]; distribution_shift: the five codes whose share moved most, with
+    previous_count, plus ``psi``)."""
     if not prior or int(cur.get("rows", 0)) < MIN_ROWS:
         return []
     out: list[dict] = []
@@ -47,6 +85,9 @@ def detect(cur: dict, prior: list[dict]) -> list[dict]:
             out.append({"kind": "unexpected_code",
                         "codes": [{"value": str(v["value"]), "count": int(v["count"])} for v in new],
                         "severity": "high" if share >= SHARE_HIGH else "medium"})
+        mix = _mix_shift(cur, last)
+        if mix:
+            out.append(mix)
     return out
 
 
@@ -55,6 +96,8 @@ def shift_rule(kind: str, field: str, severity: str, prev: Optional[dict]) -> tu
     stats in the run before. Null spike: null_check. Unexpected code: domain_value_check on the values that run
     listed, only when it listed every value (never raw records, never an LLM)."""
     from api.services import anomaly_rules as ar
+    if kind == "distribution_shift":
+        return None, "A change in the mix of valid codes is not a row-level error; review the movers instead."
     a = {"kind": kind, "field": field, "severity": severity}
     if kind == "unexpected_code":
         if not prev or not _exhaustive(prev):
@@ -93,7 +136,7 @@ def detect_and_store(session: Session, tenant_id: str, version_id: str, module: 
         before = prior.get((r.table_name, r.field), [])
         for s in detect(r.stats or {}, before):
             rows.append({**p, "prev": str(runs[0]), "t": r.table_name, "f": r.field, "k": s["kind"],
-                         "sev": s["severity"], "cur": json.dumps(_summary(r.stats)),
+                         "sev": s["severity"], "cur": json.dumps({**_summary(r.stats), "psi": s.get("psi")}),
                          "old": json.dumps(_summary(before[0])), "codes": json.dumps(s["codes"])})
     if rows:
         session.execute(text("""

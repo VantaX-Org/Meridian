@@ -1,7 +1,7 @@
 """data request staging
 
 Revision ID: 191
-Revises: 189
+Revises: 190
 Create Date: 2026-12-03
 
 data_requests.steward_id is the steward for the request's data type, resolved on create with the
@@ -11,8 +11,7 @@ routed to them or created by them.
 data_request_items.staged_record holds the record as it was re-checked on submit (the failing record's
 context plus the supplied value), and change_request_id the change request the value went into.
 
-190 is reserved for the threshold work on another branch: whichever of the two merges second sets its
-down_revision to the other, so the chain keeps one head.
+It follows 190 (remediation item basis), so the chain keeps one head.
 """
 from typing import Sequence, Union
 
@@ -21,7 +20,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "191"
-down_revision: Union[str, None] = "189"
+down_revision: Union[str, None] = "190"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
