@@ -7,19 +7,19 @@
    "rules": 376
   },
   "employee_central": {
-   "benchmarked": 702,
-   "perfect": 702,
+   "benchmarked": 712,
+   "perfect": 712,
    "rules": 1173
   },
   "material_master": {
    "benchmarked": 535,
    "perfect": 535,
-   "rules": 1268
+   "rules": 1278
   },
   "sd_customer_master": {
    "benchmarked": 512,
    "perfect": 512,
-   "rules": 966
+   "rules": 978
   }
  },
  "records_per_rule": 40,
@@ -12646,6 +12646,76 @@
    "rule_id": "MM1488"
   },
   {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1489"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1490"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1491"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1492"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1493"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1494"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1495"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1496"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1497"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "material_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "MM1498"
+  },
+  {
    "benchmarkable": true,
    "check_class": "null_check",
    "f1": 1.0,
@@ -14193,18 +14263,32 @@
    "true_positives": 10
   },
   {
-   "benchmarkable": false,
+   "benchmarkable": true,
    "check_class": "regex_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
    "module": "employee_central",
-   "reason": "FOCOMPANY.EXTERNAL_CODE is a key or join field",
-   "rule_id": "EC111"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC111",
+   "true_positives": 10
   },
   {
-   "benchmarkable": false,
+   "benchmarkable": true,
    "check_class": "regex_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
    "module": "employee_central",
-   "reason": "FODEPARTMENT.EXTERNAL_CODE is a key or join field",
-   "rule_id": "EC112"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC112",
+   "true_positives": 10
   },
   {
    "benchmarkable": true,
@@ -16454,11 +16538,18 @@
    "rule_id": "EC323"
   },
   {
-   "benchmarkable": false,
+   "benchmarkable": true,
    "check_class": "null_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
    "module": "employee_central",
-   "reason": "FOBUSINESSUNIT.EXTERNAL_CODE is a key or join field",
-   "rule_id": "EC324"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC324",
+   "true_positives": 10
   },
   {
    "benchmarkable": true,
@@ -16482,11 +16573,18 @@
    "rule_id": "EC326"
   },
   {
-   "benchmarkable": false,
+   "benchmarkable": true,
    "check_class": "null_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
    "module": "employee_central",
-   "reason": "FODIVISION.EXTERNAL_CODE is a key or join field",
-   "rule_id": "EC327"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC327",
+   "true_positives": 10
   },
   {
    "benchmarkable": true,
@@ -16510,11 +16608,18 @@
    "rule_id": "EC329"
   },
   {
-   "benchmarkable": false,
+   "benchmarkable": true,
    "check_class": "null_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
    "module": "employee_central",
-   "reason": "FODEPARTMENT.EXTERNAL_CODE is a key or join field",
-   "rule_id": "EC330"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC330",
+   "true_positives": 10
   },
   {
    "benchmarkable": true,
@@ -16545,11 +16650,18 @@
    "rule_id": "EC333"
   },
   {
-   "benchmarkable": false,
+   "benchmarkable": true,
    "check_class": "null_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
    "module": "employee_central",
-   "reason": "FOLOCATION.EXTERNAL_CODE is a key or join field",
-   "rule_id": "EC334"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC334",
+   "true_positives": 10
   },
   {
    "benchmarkable": true,
@@ -16580,11 +16692,18 @@
    "rule_id": "EC337"
   },
   {
-   "benchmarkable": false,
+   "benchmarkable": true,
    "check_class": "null_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
    "module": "employee_central",
-   "reason": "FOJOBCODE.EXTERNAL_CODE is a key or join field",
-   "rule_id": "EC338"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC338",
+   "true_positives": 10
   },
   {
    "benchmarkable": true,
@@ -16608,11 +16727,18 @@
    "rule_id": "EC340"
   },
   {
-   "benchmarkable": false,
+   "benchmarkable": true,
    "check_class": "null_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
    "module": "employee_central",
-   "reason": "FOCOSTCENTER.EXTERNAL_CODE is a key or join field",
-   "rule_id": "EC341"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC341",
+   "true_positives": 10
   },
   {
    "benchmarkable": true,
@@ -16643,11 +16769,18 @@
    "rule_id": "EC344"
   },
   {
-   "benchmarkable": false,
+   "benchmarkable": true,
    "check_class": "null_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
    "module": "employee_central",
-   "reason": "FOEVENTREASON.EXTERNAL_CODE is a key or join field",
-   "rule_id": "EC345"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC345",
+   "true_positives": 10
   },
   {
    "benchmarkable": true,
@@ -17259,11 +17392,18 @@
    "true_positives": 10
   },
   {
-   "benchmarkable": false,
+   "benchmarkable": true,
    "check_class": "null_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
    "module": "employee_central",
-   "reason": "FOCOMPANY.EXTERNAL_CODE is a key or join field",
-   "rule_id": "EC418"
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC418",
+   "true_positives": 10
   },
   {
    "benchmarkable": true,
@@ -36115,6 +36255,90 @@
    "records": 40,
    "rule_id": "SDCM1247",
    "true_positives": 20
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "sd_customer_master",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "SDCM1248"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1249"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1250"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1251"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1252"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1253"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1254"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1255"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1256"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1257"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1258"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "extension_delta",
+   "module": "sd_customer_master",
+   "reason": "extension_delta needs reference data or a second dataset",
+   "rule_id": "SDCM1259"
   },
   {
    "benchmarkable": true,

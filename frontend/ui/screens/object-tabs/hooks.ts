@@ -6,6 +6,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { getBackAfterClean } from "@/lib/api/remediation";
 import { getObjectAsOf } from "@/lib/api/v2/step10";
 import { getProfile } from "@/lib/api/v2/profile";
+import { EXTENSION_MODULES, getExtensions } from "@/lib/api/v2/extensions";
 
 /** Post-clean monitoring (record_history.py:282): records that were fixed and came back, by week and by rule. */
 export function useBackAfterClean() {
@@ -21,4 +22,10 @@ export function useAsOf(module: string, run: string | null) {
 export function useProfile(versionId: string | null, module: string) {
   const fx = useFixture();
   return useQuery({ queryKey: ["b13", "profile", fx, versionId, module], queryFn: () => getProfile(versionId as string, module), enabled: Boolean(versionId), staleTime: 60_000, retry: false });
+}
+
+/** Extension deltas of a run (objects.py extensions); off for modules without plant, company or sales area extensions. */
+export function useExtensions(runId: string | null, module: string, record: string | null) {
+  const fx = useFixture();
+  return useQuery({ queryKey: ["b13", "extensions", fx, runId, module, record], queryFn: () => getExtensions(module, runId as string, record), enabled: Boolean(runId) && EXTENSION_MODULES.includes(module), staleTime: 60_000, retry: false });
 }

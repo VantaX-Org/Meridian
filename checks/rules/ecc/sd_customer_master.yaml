@@ -19684,3 +19684,282 @@ rules:
       __other__: Delete the wrong link with the CVI consistency report and re-synchronise the customer.
     record_fix_template: 'Customer {CVI_CUST_LINK.CUSTOMER} (BP GUID {CVI_CUST_LINK.PARTNER_GUID}): customer is linked to several business
       partners.'
+  - id: SDCM1248
+    field: KNVV.KUNNR
+    check_class: exists_check
+    fields:
+    - KNVV.KUNNR
+    - TVKO.BUKRS
+    target_table: KNB1
+    target_fields:
+    - KUNNR
+    - BUKRS
+    grain: KNVV
+    applies_when:
+      KNA1.KTOKD:
+      - '0001'
+      - '0003'
+    severity: high
+    dimension: completeness
+    message: Sold-to or payer extended to a sales area without company code data in that sales area's company code
+    why_it_matters: A sales area (KNVV) belongs to the company code of its sales organisation (TVKO.BUKRS). Billing documents
+      for a sold-to (0001) or payer (0003) post a receivable in that company code, so the customer needs company code data (KNB1)
+      there. Without it the billing document cannot be released to accounting.
+    rule_authority: sap_hard_constraint
+    sap_impact: Billing documents stay blocked for accounting (VFX3) with 'customer not created in company code'; revenue and
+      receivables are not posted.
+    fix_map:
+      __other__: Extend the customer to the company code in FD01 / BP role FLCU00, or remove the sales area if the customer
+        is not sold to there.
+    record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: no company code data
+      in company code {TVKO.BUKRS}.'
+  - id: SDCM1249
+    field: KNB1.AKONT
+    grain: KNB1
+    check_class: extension_delta
+    record_key:
+    - KNB1.KUNNR
+    org_keys:
+    - KNB1.BUKRS
+    mode: majority
+    deleted_field: KNB1.LOEVM
+    severity: medium
+    dimension: consistency
+    message: Reconciliation account (KNB1.AKONT) differs from the record's other company code extensions
+    why_it_matters: The reconciliation account (AKONT) puts the customer's open items on a balance sheet account. A company
+      code with a different account than the customer's other company codes often holds a domestic/foreign or affiliate account
+      that was set by mistake.
+    rule_authority: best_practice
+    sap_impact: Receivables of the customer sit on different balance sheet accounts; intercompany and group receivables do not
+      reconcile.
+    fix_map:
+      __other__: Change the reconciliation account in FD02 / BP (company code data) for the outlier company code, or document
+        why the company code uses another account.
+    record_fix_template: 'Customer {KNB1.KUNNR} company code {KNB1.BUKRS}: KNB1.AKONT is {actual_value}. Majority value {majority_value}
+      at {majority_org_units}. Spread: {value_spread}.'
+  - id: SDCM1250
+    field: KNB1.ZTERM
+    grain: KNB1
+    check_class: extension_delta
+    record_key:
+    - KNB1.KUNNR
+    org_keys:
+    - KNB1.BUKRS
+    mode: majority
+    deleted_field: KNB1.LOEVM
+    severity: medium
+    dimension: consistency
+    message: Payment terms (company code) (KNB1.ZTERM) differs from the record's other company code extensions
+    why_it_matters: Payment terms in company code data (KNB1.ZTERM) apply to FI invoices. One company code off the others gives
+      the same customer different due dates and cash discount.
+    rule_authority: best_practice
+    sap_impact: Due dates, dunning and cash forecasts differ per company code for the same customer.
+    fix_map:
+      __other__: Align the payment terms in FD02 / BP company code data for the outlier company code.
+    record_fix_template: 'Customer {KNB1.KUNNR} company code {KNB1.BUKRS}: KNB1.ZTERM is {actual_value}. Majority value {majority_value}
+      at {majority_org_units}. Spread: {value_spread}.'
+  - id: SDCM1251
+    field: KNB1.ZUAWA
+    grain: KNB1
+    check_class: extension_delta
+    record_key:
+    - KNB1.KUNNR
+    org_keys:
+    - KNB1.BUKRS
+    mode: majority
+    deleted_field: KNB1.LOEVM
+    severity: low
+    dimension: consistency
+    message: Sort key (KNB1.ZUAWA) differs from the record's other company code extensions
+    why_it_matters: The sort key (ZUAWA) fills the assignment field of open items. A different key in one company code makes
+      clearing and matching rules behave differently.
+    rule_authority: best_practice
+    sap_impact: Open items in the outlier company code sort and clear on another field; automatic clearing misses them.
+    fix_map:
+      __other__: Align the sort key in FD02 / BP company code data.
+    record_fix_template: 'Customer {KNB1.KUNNR} company code {KNB1.BUKRS}: KNB1.ZUAWA is {actual_value}. Majority value {majority_value}
+      at {majority_org_units}. Spread: {value_spread}.'
+  - id: SDCM1252
+    field: KNB1.FDGRV
+    grain: KNB1
+    check_class: extension_delta
+    record_key:
+    - KNB1.KUNNR
+    org_keys:
+    - KNB1.BUKRS
+    mode: majority
+    deleted_field: KNB1.LOEVM
+    severity: low
+    dimension: consistency
+    message: Planning group (KNB1.FDGRV) differs from the record's other company code extensions
+    why_it_matters: The cash management planning group (FDGRV) places the customer in liquidity forecasts. A different group
+      in one company code shows the same customer in another forecast line.
+    rule_authority: best_practice
+    sap_impact: Cash forecasts group the customer inconsistently across company codes.
+    fix_map:
+      __other__: Align the planning group in FD02 / BP company code data.
+    record_fix_template: 'Customer {KNB1.KUNNR} company code {KNB1.BUKRS}: KNB1.FDGRV is {actual_value}. Majority value {majority_value}
+      at {majority_org_units}. Spread: {value_spread}.'
+  - id: SDCM1253
+    field: KNB5.MAHNA
+    grain: KNB5
+    check_class: extension_delta
+    record_key:
+    - KNB5.KUNNR
+    org_keys:
+    - KNB5.BUKRS
+    - KNB5.MABER
+    mode: majority
+    severity: low
+    dimension: consistency
+    message: Dunning procedure (KNB5.MAHNA) differs from the record's other company code / dunning area extensions
+    why_it_matters: The dunning procedure (MAHNA) sets dunning levels and intervals. A company code or dunning area with a different
+      procedure duns the same customer on other terms.
+    rule_authority: best_practice
+    sap_impact: Dunning letters for the customer differ by company code; collection follow-up is inconsistent.
+    fix_map:
+      __other__: Align the dunning procedure in FD02 / BP correspondence data for the outlier company code or dunning area.
+    record_fix_template: 'Customer {KNB5.KUNNR} company code / dunning area {KNB5.BUKRS} / {KNB5.MABER}: KNB5.MAHNA is {actual_value}.
+      Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
+  - id: SDCM1254
+    field: KNVV.KALKS
+    grain: KNVV
+    check_class: extension_delta
+    record_key:
+    - KNVV.KUNNR
+    org_keys:
+    - KNVV.VKORG
+    - KNVV.VTWEG
+    - KNVV.SPART
+    mode: majority
+    deleted_field: KNVV.LOEVM
+    severity: medium
+    dimension: consistency
+    message: Customer pricing procedure (KNVV.KALKS) differs from the record's other sales area extensions
+    why_it_matters: The customer pricing procedure (KALKS) selects the pricing procedure in sales documents. A sales area with
+      a different value prices the same customer with another procedure.
+    rule_authority: best_practice
+    sap_impact: 'Orders in the outlier sales area use another pricing procedure: missing or extra conditions, wrong price.'
+    fix_map:
+      __other__: Align the customer pricing procedure in VD02 / BP sales area data.
+    record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: KNVV.KALKS is {actual_value}.
+      Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
+  - id: SDCM1255
+    field: KNVV.KTGRD
+    grain: KNVV
+    check_class: extension_delta
+    record_key:
+    - KNVV.KUNNR
+    org_keys:
+    - KNVV.VKORG
+    - KNVV.VTWEG
+    - KNVV.SPART
+    mode: majority
+    deleted_field: KNVV.LOEVM
+    severity: medium
+    dimension: consistency
+    message: Account assignment group (KNVV.KTGRD) differs from the record's other sales area extensions
+    why_it_matters: The customer account assignment group (KTGRD) picks the revenue account in billing (for example domestic
+      versus affiliate). One sales area off the others posts the customer's revenue to another account.
+    rule_authority: best_practice
+    sap_impact: Revenue for the customer lands on different G/L accounts per sales area; intercompany eliminations miss it.
+    fix_map:
+      __other__: Align the account assignment group in VD02 / BP sales area billing data.
+    record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: KNVV.KTGRD is {actual_value}.
+      Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
+  - id: SDCM1256
+    field: KNVV.WAERS
+    grain: KNVV
+    check_class: extension_delta
+    record_key:
+    - KNVV.KUNNR
+    org_keys:
+    - KNVV.VKORG
+    - KNVV.VTWEG
+    - KNVV.SPART
+    mode: majority
+    allowed_by:
+    - TVKO.WAERS
+    deleted_field: KNVV.LOEVM
+    severity: medium
+    dimension: consistency
+    message: Order currency (KNVV.WAERS) differs from the record's other sales area extensions
+    why_it_matters: The customer currency (KNVV.WAERS) is the default document currency. Sales areas are compared only within
+      sales organisations that share a currency (TVKO.WAERS); inside such a group a different customer currency is usually a
+      keying error.
+    rule_authority: best_practice
+    sap_impact: Orders in the outlier sales area default to another currency; prices, credit exposure and billing need manual
+      correction.
+    fix_map:
+      __other__: Align the currency in VD02 / BP sales area data for the outlier sales area.
+    record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: KNVV.WAERS is {actual_value}.
+      Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
+  - id: SDCM1257
+    field: KNVV.ZTERM
+    grain: KNVV
+    check_class: extension_delta
+    record_key:
+    - KNVV.KUNNR
+    org_keys:
+    - KNVV.VKORG
+    - KNVV.VTWEG
+    - KNVV.SPART
+    mode: majority
+    deleted_field: KNVV.LOEVM
+    severity: medium
+    dimension: consistency
+    message: Payment terms (sales area) (KNVV.ZTERM) differs from the record's other sales area extensions
+    why_it_matters: Payment terms in sales area data (KNVV.ZTERM) are copied to orders and invoices. A sales area off the others
+      gives the customer different due dates for the same business.
+    rule_authority: best_practice
+    sap_impact: Invoices from the outlier sales area carry other due dates and discounts; disputes and dunning follow.
+    fix_map:
+      __other__: Align the payment terms in VD02 / BP sales area billing data.
+    record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: KNVV.ZTERM is {actual_value}.
+      Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
+  - id: SDCM1258
+    field: KNVV.INCO1
+    grain: KNVV
+    check_class: extension_delta
+    record_key:
+    - KNVV.KUNNR
+    org_keys:
+    - KNVV.VKORG
+    - KNVV.VTWEG
+    - KNVV.SPART
+    mode: majority
+    deleted_field: KNVV.LOEVM
+    severity: medium
+    dimension: consistency
+    message: Incoterms (KNVV.INCO1) differs from the record's other sales area extensions
+    why_it_matters: Incoterms (INCO1) decide who pays freight and carries risk. A sales area with different incoterms ships
+      the same customer on other terms.
+    rule_authority: best_practice
+    sap_impact: Freight conditions, risk transfer and export documents differ in the outlier sales area.
+    fix_map:
+      __other__: Align the incoterms in VD02 / BP sales area billing data, or document the sales-area agreement.
+    record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: KNVV.INCO1 is {actual_value}.
+      Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'
+  - id: SDCM1259
+    field: KNVV.VSBED
+    grain: KNVV
+    check_class: extension_delta
+    record_key:
+    - KNVV.KUNNR
+    org_keys:
+    - KNVV.VKORG
+    - KNVV.VTWEG
+    - KNVV.SPART
+    mode: majority
+    deleted_field: KNVV.LOEVM
+    severity: low
+    dimension: consistency
+    message: Shipping conditions (KNVV.VSBED) differs from the record's other sales area extensions
+    why_it_matters: Shipping conditions (VSBED) drive shipping point and route determination. A different value in one sales
+      area plans the customer's deliveries differently.
+    rule_authority: best_practice
+    sap_impact: Deliveries from the outlier sales area pick another shipping point or route.
+    fix_map:
+      __other__: Align the shipping conditions in VD02 / BP sales area shipping data.
+    record_fix_template: 'Customer {KNVV.KUNNR} sales area {KNVV.VKORG} / {KNVV.VTWEG} / {KNVV.SPART}: KNVV.VSBED is {actual_value}.
+      Majority value {majority_value} at {majority_org_units}. Spread: {value_spread}.'

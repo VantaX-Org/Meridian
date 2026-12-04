@@ -39,6 +39,7 @@ from checks.types.group_sum_check import GroupSumCheck, child_sums
 from checks.types.group_range_check import GroupRangeCheck
 from checks.types.count_per_parent_check import CountPerParentCheck
 from checks.types.all_children_check import AllChildrenCheck
+from checks.types.extension_delta import ExtensionDeltaCheck
 from checks.types.char_set_check import CharSetCheck
 from checks.types.contact_check import ContactCheck
 
@@ -152,13 +153,15 @@ REGISTRY: dict[str, type[BaseCheck]] = {
     "group_range_check": GroupRangeCheck,
     "count_per_parent_check": CountPerParentCheck,
     "all_children_check": AllChildrenCheck,
+    "extension_delta": ExtensionDeltaCheck,
     "char_set_check": CharSetCheck,
     "contact_check": ContactCheck,
 }
 
 # check types judging a group of rows together: only sound on a complete extract
 _WHOLE_GROUP = {"balance_check", "aggregate_check", "interval_check", "hierarchy_check",
-                "group_sum_check", "reconciliation_check", "count_per_parent_check", "all_children_check"}
+                "group_sum_check", "reconciliation_check", "count_per_parent_check", "all_children_check",
+                "extension_delta"}
 
 # A presence check failing at least this fraction of its population is describing an
 # unmaintained field rather than per-record defects (see _unmaintained).

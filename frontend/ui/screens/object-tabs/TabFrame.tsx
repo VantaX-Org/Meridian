@@ -9,8 +9,9 @@ import { usePortfolio } from "@/lib/api/next/portfolio";
 import { cycleHints, objectPath as rowPath, stepLabel } from "@/ui/screens/home/links";
 import { CycleStepper, PageHeader, useAletheiaScope, type AletheiaAnswer } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
+import { EXTENSION_MODULES } from "@/lib/api/v2/extensions";
 
-export type Tab = "records" | "record" | "trend" | "runs" | "fixes" | "rules" | "golden" | "glossary" | "lineage" | "profile" | "readiness" | "processes" | "design";
+export type Tab = "records" | "record" | "trend" | "runs" | "fixes" | "rules" | "golden" | "glossary" | "lineage" | "profile" | "extensions" | "readiness" | "processes" | "design";
 
 /** The sub-screens of an object, in the order the strip shows them. `path` is relative to the object's own route. */
 export const TABS: { id: Tab; path: string; label: () => string }[] = [
@@ -23,6 +24,7 @@ export const TABS: { id: Tab; path: string; label: () => string }[] = [
   { id: "glossary", path: "glossary", label: () => t("Glossary") },
   { id: "lineage", path: "lineage", label: () => t("Lineage") },
   { id: "profile", path: "profile", label: () => t("Profile") },
+  { id: "extensions", path: "extensions", label: () => t("Extensions") },
   { id: "readiness", path: "readiness", label: () => t("Readiness") },
   { id: "processes", path: "processes", label: () => t("Processes") },
 ];
@@ -36,13 +38,14 @@ export function useTabChat(system: string, module: string, tab: Tab, label: stri
 
 const VISIBLE: Tab[] = ["records", "rules", "fixes", "trend"];
 
-/** Overview plus four sub-screens in the strip; the other seven sit under More, still links in the page. */
+/** Overview plus four sub-screens in the strip; the rest sit under More, still links in the page. */
 export function ObjectTabNav({ o, system, module, active }: { o: ObjectRun; system: string; module: string; active: Tab | "overview" }) {
   useInterfaceLang();
   const fx = useFixture();
   const link = (sub: string) => withFixture(o.hrefWith(objectPath(system, module, sub)), fx);
   const shown = [{ id: "overview" as const, path: "", label: () => t("Overview") }, ...VISIBLE.map((id) => TABS.find((x) => x.id === id)!)];
-  const rest = TABS.filter((x) => !VISIBLE.includes(x.id));
+  // extensions exist only where a record is extended to plants, company codes or sales areas
+  const rest = TABS.filter((x) => !VISIBLE.includes(x.id) && (x.id !== "extensions" || EXTENSION_MODULES.includes(module.replace(/-/g, "_"))));
   const inMore = rest.some((x) => x.id === active);
   return (
     <nav className="mx-links mx-objtabs" aria-label={t("Object screens")}>
