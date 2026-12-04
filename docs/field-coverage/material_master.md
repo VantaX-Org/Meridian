@@ -49,15 +49,15 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| MARA | MATNR | Material Number | y | 47 / 47 | MM001, MM002, MM1100, MM1101, MM1102, MM1103 +41 more |  |
+| MARA | MATNR | Material Number | y | 48 / 48 | MM001, MM002, MM1100, MM1101, MM1102, MM1103 +42 more |  |
 | MARA | ERSDA | Created On | y | 3 / 3 | MM011, MM452, MM453 |  |
 | MARA | ERNAM | Name of Person who Created the Object | y | 1 / 1 | MM052 |  |
 | MARA | LAEDA | Date of Last Change | y | 3 / 3 | MM1179, MM1181, MM452 |  |
 | MARA | AENAM | Name of Person Who Changed Object | y | 1 / 1 | MM1181 |  |
-| MARA | VPSTA | Maintenance status of complete material | y | 6 / 6 | MM077, MM079, MM330, MM331, MM332, MM557 |  |
+| MARA | VPSTA | Maintenance status of complete material | y | 7 / 7 | MM077, MM079, MM1509, MM330, MM331, MM332 +1 more |  |
 | MARA | PSTAT | Maintenance status | y | 1 / 1 | MM069 |  |
-| MARA | LVORM | Flag Material for Deletion at Client Level | y | 15 / 15 | MM013, MM1074, MM1106, MM1107, MM1155, MM1179 +9 more |  |
-| MARA | MTART | Material type | y | 9 / 9 | MM003, MM140, MM305, MM554, MM601, MM603 +3 more |  |
+| MARA | LVORM | Flag Material for Deletion at Client Level | y | 16 / 16 | MM013, MM1074, MM1106, MM1107, MM1155, MM1179 +10 more |  |
+| MARA | MTART | Material type | y | 11 / 11 | MM003, MM140, MM1509, MM1510, MM305, MM554 +5 more |  |
 | MARA | MBRSH | Industry sector | y | 2 / 2 | MM005, MM006 |  |
 | MARA | MATKL | Material Group | y | 3 / 3 | MM007, MM141, MM870 |  |
 | MARA | BISMT | Old material number | y | 1 / 1 | MM334 |  |
@@ -278,10 +278,10 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| MARC | MATNR | Material Number | y | 48 / 48 | MM1023, MM1097, MM1098, MM1099, MM1100, MM1129 +42 more |  |
-| MARC | WERKS | Plant | y | 44 / 44 | MM1023, MM1097, MM1098, MM1129, MM1159, MM212 +38 more |  |
-| MARC | PSTAT | Maintenance status | y | 3 / 3 | MM095, MM333, MM438 |  |
-| MARC | LVORM | Flag Material for Deletion at Plant Level | y | 15 / 15 | MM1115, MM222, MM380, MM398, MM399, MM424 +9 more |  |
+| MARC | MATNR | Material Number | y | 51 / 51 | MM1023, MM1097, MM1098, MM1099, MM1100, MM1129 +45 more |  |
+| MARC | WERKS | Plant | y | 45 / 45 | MM1023, MM1097, MM1098, MM1129, MM1159, MM1510 +39 more |  |
+| MARC | PSTAT | Maintenance status | y | 4 / 4 | MM095, MM1510, MM333, MM438 |  |
+| MARC | LVORM | Flag Material for Deletion at Plant Level | y | 16 / 16 | MM1115, MM1510, MM222, MM380, MM398, MM399 +10 more |  |
 | MARC | BWTTY | Valuation Category | y | 2 / 1 | DXRba047ed6, MM818 |  |
 | MARC | XCHAR | Batch management indicator (internal) | y | 3 / 3 | MM1506, MM1507, MM945 |  |
 | MARC | MMSTA | Plant-Specific Material Status | y | 7 / 7 | MM182, MM439, MM548, MM558, MM559, MM727 +1 more |  |
@@ -367,8 +367,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | MARC | BWSCL | Source of Supply | y | 1 / 1 | MM1017 |  |
 | MARC | KAUTB | Indicator: "automatic purchase order allowed" | y | 1 / 1 | MM737 |  |
 | MARC | KORDB | Indicator: Source list requirement | y | 2 / 2 | MM094, MM228 |  |
-| MARC | STAWN | Commodity Code/Import Code Number for Foreign Trade | y | 5 / 5 | MM092, MM1119, MM369, MM376, MM377 |  |
-| MARC | HERKL | Country of origin of the material | y | 4 / 4 | MM092, MM1118, MM198, MM378 |  |
+| MARC | STAWN | Commodity Code/Import Code Number for Foreign Trade | y | 6 / 6 | MM092, MM1119, MM1515, MM369, MM376, MM377 |  |
+| MARC | HERKL | Country of origin of the material | y | 5 / 5 | MM092, MM1118, MM1516, MM198, MM378 |  |
 | MARC | HERKR | Region of origin of material (non-preferential origin) | y | 2 / 1 | DXRe2f833a3, MM378 |  |
 | MARC | EXPME | Unit of measure for commodity code (foreign trade) | y | 2 / 2 | MM377, MM483 |  |
 | MARC | MTVER | Export/import material group | y | 1 / 1 | MM368 |  |
@@ -500,8 +500,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| MARD | MATNR | Material Number | y | 18 / 18 | MM1085, MM1098, MM1103, MM1508, MM235, MM333 +12 more |  |
-| MARD | WERKS | Plant | y | 17 / 17 | MM1085, MM1098, MM1508, MM235, MM333, MM425 +11 more |  |
+| MARD | MATNR | Material Number | y | 19 / 19 | MM1085, MM1098, MM1103, MM1508, MM1510, MM235 +13 more |  |
+| MARD | WERKS | Plant | y | 18 / 18 | MM1085, MM1098, MM1508, MM1510, MM235, MM333 +12 more |  |
 | MARD | LGORT | Storage location | y | 12 / 12 | MM1085, MM211, MM235, MM434, MM435, MM436 +6 more |  |
 | MARD | PSTAT | Maintenance status | y | 1 / 1 | MM1325 |  |
 | MARD | LVORM | Flag Material for Deletion at Storage Location Level | y | 3 / 3 | MM1106, MM308, MM747 |  |
@@ -554,16 +554,16 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| MBEW | MATNR | Material Number | y | 16 / 16 | MM1097, MM1101, MM1498, MM1499, MM305, MM331 +10 more |  |
+| MBEW | MATNR | Material Number | y | 17 / 17 | MM1097, MM1101, MM1498, MM1499, MM1514, MM305 +11 more |  |
 | MBEW | BWKEY | Valuation area | y | 17 / 17 | MM035, MM036, MM1097, MM144, MM213, MM305 +11 more |  |
-| MBEW | BWTAR | Valuation type | y | 11 / 11 | MM1082, MM1498, MM1499, MM155, MM425, MM426 +5 more |  |
+| MBEW | BWTAR | Valuation type | y | 12 / 12 | MM1082, MM1498, MM1499, MM1514, MM155, MM425 +6 more |  |
 | MBEW | LVORM | Deletion flag for all material data of a valuation type | y | 4 / 4 | MM1107, MM1490, MM424, MM815 |  |
 | MBEW | LBKUM | Total Valuated Stock | y | 20 / 20 | MM043, MM1114, MM1348, MM1488, MM1490, MM152 +14 more |  |
 | MBEW | SALK3 | Value of Total Valuated Stock | y | 8 / 8 | MM1488, MM1490, MM153, MM217, MM229, MM230 +2 more |  |
 | MBEW | VPRSV | Price control indicator | y | 17 / 17 | MM033, MM043, MM127, MM144, MM1499, MM152 +11 more |  |
 | MBEW | VERPR | Moving Average Price/Periodic Unit Price | y | 7 / 7 | MM127, MM152, MM218, MM229, MM422, MM511 +1 more |  |
 | MBEW | STPRS | Standard price | y | 6 / 6 | MM043, MM217, MM218, MM422, MM511, MM825 |  |
-| MBEW | PEINH | Price unit | y | 4 / 4 | MM036, MM151, MM217, MM229 |  |
+| MBEW | PEINH | Price unit | y | 5 / 5 | MM036, MM151, MM1514, MM217, MM229 |  |
 | MBEW | BKLAS | Valuation Class | y | 5 / 5 | MM035, MM1489, MM1498, MM181, MM555 |  |
 | MBEW | SALKV | Value based on moving average price (only with price ctrl S) | y | 1 / 1 | MM1114 |  |
 | MBEW | VMKUM | Total valuated stock in previous period | y | 5 / 5 | MM1133, MM1344, MM811, MM812, MM813 |  |
@@ -667,7 +667,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| MVKE | MATNR | Material Number | y | 14 / 14 | MM1099, MM1102, MM1158, MM1502, MM1503, MM220 +8 more |  |
+| MVKE | MATNR | Material Number | y | 15 / 15 | MM1099, MM1102, MM1158, MM1502, MM1503, MM1509 +9 more |  |
 | MVKE | VKORG | Sales Organization | y | 9 / 9 | MM020, MM021, MM1108, MM1158, MM214, MM362 +3 more |  |
 | MVKE | VTWEG | Distribution Channel | y | 6 / 6 | MM1108, MM1158, MM215, MM474, MM827, MM836 |  |
 | MVKE | LVORM | Ind.: Flag material for deletion at distribution chain level | y | 1 / 1 | MM365 |  |
@@ -800,22 +800,22 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| MLGN | MATNR | Material Number | y | 7 / 7 | MM332, MM432, MM433, MM524, MM840, MM841 +1 more |  |
+| MLGN | MATNR | Material Number | y | 10 / 10 | MM1511, MM1512, MM1513, MM332, MM432, MM433 +4 more |  |
 | MLGN | LGNUM | Warehouse Number / Warehouse Complex | y | 3 / 3 | MM433, MM522, MM842 |  |
 | MLGN | LVORM | Deletion flag for all material data of a warehouse number | y | 2 / 2 | MM540, MM541 |  |
 | MLGN | LGBKZ | Storage Section Indicators | y | 1 / 1 | MM525 |  |
 | MLGN | LTKZE | Storage type indicator for stock placement | y | 1 / 1 | MM526 |  |
 | MLGN | LTKZA | Storage type indicator for stock removal | y | 1 / 1 | MM527 |  |
-| MLGN | LHMG1 | Loading equipment quantity 1 | y | 3 / 3 | MM530, MM838, MM839 |  |
+| MLGN | LHMG1 | Loading equipment quantity 1 | y | 4 / 4 | MM1512, MM530, MM838, MM839 |  |
 | MLGN | LHMG2 | Loading equipment quantity 2 | y | 3 / 3 | MM530, MM838, MM839 |  |
 | MLGN | LHMG3 | Loading equipment quantity 3 | y | 3 / 3 | MM530, MM838, MM839 |  |
-| MLGN | LHME1 | Unit of measure for loading equipment quantity 1 | y | 2 / 2 | MM530, MM840 |  |
+| MLGN | LHME1 | Unit of measure for loading equipment quantity 1 | y | 3 / 3 | MM1513, MM530, MM840 |  |
 | MLGN | LHME2 | Unit of measure for loading equipment quantity 2 | y | 2 / 1 | DXRac877d20, MM530 |  |
 | MLGN | LHME3 | Unit of measure for loading equipment quantity 3 | y | 2 / 1 | DXRca740501, MM530 |  |
 | MLGN | LETY1 | 1st storage unit type | y | 2 / 2 | MM838, MM839 |  |
 | MLGN | LETY2 | 2nd storage unit type | y | 3 / 2 | DXR2a786b39, MM838, MM839 |  |
 | MLGN | LETY3 | 3rd storage unit type | y | 3 / 2 | DXRb629d5b3, MM838, MM839 |  |
-| MLGN | LVSME | Warehouse Management Unit of Measure | y | 2 / 2 | MM523, MM524 |  |
+| MLGN | LVSME | Warehouse Management Unit of Measure | y | 3 / 3 | MM1511, MM523, MM524 |  |
 | MLGN | KZZUL | Indicator: Allow addition to existing stock | y | 1 / 1 | MM1404 |  |
 | MLGN | BLOCK | Bulk storage indicator | y | 1 / 1 | MM1406 |  |
 | MLGN | KZMBF | Indicator: Message to inventory management | y | 1 / 1 | MM1405 |  |

@@ -408,7 +408,7 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
             if "gt" in aw:
                 vals.append(str(float(aw["gt"]) + 1))
             in_scope = {"date": TODAY, "num": "1", "timestamp": TODAY + "000000"}.get(_kind(dictionary, c), "X")
-            vals += [""] if aw.get("blank") else ["N0"] if "not_in" in aw else [in_scope]  # inside the scope
+            vals += [""] if aw.get("blank") else ["N0"] if "not_in" in aw or "not_contains" in aw else [in_scope]  # inside the scope
             vals += [f"{p}1" for p in (aw.get("startswith") or [])[:2]]
             if "older_than_days" in aw or "within_days" in aw:
                 vals += ["20000101", TODAY]
@@ -544,7 +544,7 @@ def prove(rule: dict, dictionary) -> tuple[str, str]:
         if other:
             a[other], b[other] = "D1", "D2"
         # a field gated by an exact-literal applies_when (a list) or a value-shaped dict
-        # operator (blank/contains_any/not_in/gt/startswith/older_than_days/within_days) must
+        # operator (blank/contains_any/not_contains/not_in/gt/startswith/older_than_days/within_days) must
         # keep the candidate's gating value to stay in scope; only a pure 'populated: true'
         # dict gate has no required value (any distinct non-blank value satisfies it), so the
         # unique row can take its own value there instead of colliding with the duplicate pair

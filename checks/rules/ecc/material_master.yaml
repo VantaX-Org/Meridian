@@ -24259,3 +24259,157 @@ rules:
   fix_map:
     __other__: Create storage location MRP areas in customising, assign them to the material in MM02 > MRP 1, and convert with the SAP migration report before the S/4HANA move.
   record_fix_template: 'Material {MARD.MATNR}, plant {MARD.WERKS}, storage location {MARD.LGORT}: storage location MRP indicator {actual_value}, no MRP area.'
+
+- id: MM1509
+  field: MARA.MATNR
+  check_class: exists_check
+  applies_when:
+    MARA.MTART:
+    - FERT
+    - HAWA
+    MARA.VPSTA:
+      not_contains:
+      - V
+    MARA.LVORM:
+      blank: true
+  target_table: MVKE
+  target_fields:
+  - MATNR
+  severity: medium
+  dimension: completeness
+  message: Finished or trading good has no sales organisation data
+  why_it_matters: Finished products (FERT) and trading goods (HAWA) exist to be sold. A material of either type without any sales organisation / distribution channel row (MVKE) cannot be entered in a sales order. Materials whose maintenance status already claims the sales view (V) are reported by MM330 and are skipped here, so each material is flagged once.
+  rule_authority: best_practice
+  sap_impact: Sales orders, quotations and pricing conditions cannot be created for the material until the sales view exists.
+  fix_map:
+    __other__: Extend the material to its sales organisations and distribution channels in MM01 > Sales - sales org. 1, or change the material type if the material is not sold.
+  record_fix_template: 'Material {MARA.MATNR} ({MARA.MTART}): no sales organisation data.'
+
+- id: MM1510
+  field: MARC.MATNR
+  check_class: exists_check
+  applies_when:
+    MARA.MTART:
+    - FERT
+    - HAWA
+    MARC.PSTAT:
+      not_contains:
+      - L
+    MARC.LVORM:
+      blank: true
+  fields:
+  - MARC.MATNR
+  - MARC.WERKS
+  target_table: MARD
+  target_fields:
+  - MATNR
+  - WERKS
+  severity: low
+  dimension: completeness
+  message: Finished or trading good is extended to a plant without any storage location
+  why_it_matters: Finished products and trading goods are stocked before they are delivered. A plant extension without a storage location row (MARD) has nowhere to post the goods receipt unless automatic storage location creation is active for the plant. Plants whose status already claims the storage view (L) are reported by MM333 and are skipped here, so each plant is flagged once.
+  rule_authority: best_practice
+  sap_impact: The first goods receipt or production order receipt fails or creates the storage location implicitly, and stock reports show no location for the plant until then.
+  fix_map:
+    __other__: Extend the material to the storage location in MM01 > Plant data / stor. 1, or confirm that automatic storage location creation (OMB2/OMB3) is active for the plant.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: no storage location.'
+
+- id: MM1511
+  field: MLGN.LVSME
+  check_class: uniqueness_check
+  fields:
+  - MLGN.MATNR
+  unique_across: MLGN.LVSME
+  severity: low
+  dimension: consistency
+  message: Warehouse management unit of measure differs between the warehouse numbers of one material
+  why_it_matters: The WM unit of measure (MLGN.LVSME) is the unit transfer orders and bins count the material in. Different units in different warehouses make stock comparisons and stock transfers between warehouses convert units, which is rarely intended.
+  rule_authority: best_practice
+  sap_impact: Transfer orders and bin stock show the same material in different units per warehouse, so cross-warehouse stock reports and replenishment quantities must be converted.
+  fix_map:
+    __other__: Align the WM unit of measure in MM02 > Warehouse Management 1 for each warehouse number, or document why a warehouse counts in a different unit.
+  record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: WM unit of measure {actual_value} differs from the other warehouses.'
+
+- id: MM1512
+  field: MLGN.LHMG1
+  check_class: uniqueness_check
+  fields:
+  - MLGN.MATNR
+  unique_across: MLGN.LHMG1
+  severity: low
+  dimension: consistency
+  message: Loading equipment quantity differs between the warehouse numbers of one material
+  why_it_matters: The loading equipment quantity (MLGN.LHMG1) is how many units fit on one pallet or other load carrier. It is a property of the material and its packaging, so a different quantity in one warehouse usually means one of the values is wrong.
+  rule_authority: best_practice
+  sap_impact: Putaway splits goods receipts into the wrong number of storage units in one warehouse, and bin capacity checks fail or overfill bins.
+  fix_map:
+    __other__: Align the loading equipment quantity in MM02 > Warehouse Management 2 for each warehouse number, or document the warehouse that uses a different load carrier.
+  record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: loading equipment quantity {actual_value} differs from the other warehouses.'
+
+- id: MM1513
+  field: MLGN.LHME1
+  check_class: uniqueness_check
+  fields:
+  - MLGN.MATNR
+  unique_across: MLGN.LHME1
+  severity: low
+  dimension: consistency
+  message: Unit of measure of the loading equipment quantity differs between the warehouse numbers of one material
+  why_it_matters: The unit of the loading equipment quantity (MLGN.LHME1) says what the pallet quantity is counted in. A different unit in one warehouse makes the same pallet quantity mean a different amount of stock.
+  rule_authority: best_practice
+  sap_impact: Storage unit sizes are calculated in different units per warehouse, so putaway and replenishment quantities do not match between warehouses.
+  fix_map:
+    __other__: Align the unit in MM02 > Warehouse Management 2 for each warehouse number.
+  record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: loading equipment unit {actual_value} differs from the other warehouses.'
+
+- id: MM1514
+  field: MBEW.PEINH
+  check_class: uniqueness_check
+  applies_when:
+    MBEW.BWTAR:
+      blank: true
+  fields:
+  - MBEW.MATNR
+  unique_across: MBEW.PEINH
+  severity: medium
+  dimension: consistency
+  message: Price unit differs between the valuation areas of one material
+  why_it_matters: The price unit (MBEW.PEINH) says how many units the standard or moving average price is for. A price of 100 per 1 in one plant and 100 per 1000 in another is a thousandfold difference that looks equal in every list that shows the price without its unit. Split valuation rows are not compared.
+  rule_authority: best_practice
+  sap_impact: Price comparisons between plants, cost estimates and stock transfer valuations read the wrong price per unit, and a price copied from one plant to another is off by the ratio of the units.
+  fix_map:
+    __other__: Align the price unit in MM02 > Accounting 1 for each valuation area. Change the price unit together with the price (MR21) so the value per unit stays the same.
+  record_fix_template: 'Material {MBEW.MATNR}, valuation area {MBEW.BWKEY}: price unit {actual_value} differs from the other valuation areas.'
+
+- id: MM1515
+  field: MARC.STAWN
+  check_class: uniqueness_check
+  fields:
+  - MARC.MATNR
+  - T001W.LAND1
+  unique_across: MARC.STAWN
+  severity: medium
+  dimension: consistency
+  message: Commodity code differs between plants of one material in the same country
+  why_it_matters: The commodity code (MARC.STAWN) classifies the material for customs and foreign trade statistics. The code is set by the country's tariff, so plants of one material in the same country (T001W.LAND1) must carry the same code. Plants in different countries are not compared.
+  rule_authority: regulatory
+  sap_impact: Export declarations and Intrastat or customs reports for the same material carry different tariff numbers depending on the shipping plant, which leads to wrong duty and statistics.
+  fix_map:
+    __other__: Align the commodity code in MM02 > Foreign trade export view for every plant in the country, or confirm the correct tariff number with customs.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS} ({T001W.LAND1}): commodity code {actual_value} differs from other plants in the country.'
+
+- id: MM1516
+  field: MARC.HERKL
+  check_class: uniqueness_check
+  fields:
+  - MARC.MATNR
+  unique_across: MARC.HERKL
+  severity: low
+  dimension: consistency
+  message: Country of origin differs between the plants of one material
+  why_it_matters: The country of origin (MARC.HERKL) is where the goods were made. For a material bought from one source it is the same in every plant, so different values usually mean one plant was extended from a wrong reference. Materials sourced from different countries per plant are legitimate and should be confirmed.
+  rule_authority: best_practice
+  sap_impact: Preference calculations, certificates of origin and export declarations state a different origin depending on the shipping plant.
+  fix_map:
+    __other__: Align the country of origin in MM02 > Foreign trade export view, or confirm that the plants buy from sources in different countries.
+  record_fix_template: 'Material {MARC.MATNR}, plant {MARC.WERKS}: country of origin {actual_value} differs from the other plants.'
