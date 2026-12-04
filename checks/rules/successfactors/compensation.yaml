@@ -3669,3 +3669,47 @@ rules:
       - op: strip
       - op: lower
       confidence: high
+  - id: COMP263
+    field: COMPINFO.CURRENCY
+    check_class: cross_field_check
+    fail_when: '`COMPINFO.CURRENCY`.astype(''string'').str.fullmatch(''[A-Z]{3}'', na=False) & (((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''ZAF'') & (`COMPINFO.CURRENCY` != ''ZAR'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''BWA'') & (`COMPINFO.CURRENCY` != ''BWP'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''MOZ'') & (`COMPINFO.CURRENCY` != ''MZN'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''NAM'') & (`COMPINFO.CURRENCY` != ''NAD'')))'
+    applies_when:
+      FOCOMPANY.CURRENCY:
+        blank: true
+      EMPEMPLOYMENT.ASSIGNMENT_CLASS:
+        not_in:
+        - GA
+    severity: low
+    dimension: consistency
+    message: Compensation currency is not the local currency of the employee's country of company
+    why_it_matters: Employees of South African, Botswana, Mozambique and Namibia companies are paid in ZAR, BWP, MZN and
+      NAD. COMP024/COMP084 compare against the legal entity currency; where that currency is not maintained this rule
+      checks the compensation against the country instead. Global assignments are excluded because host-currency pay is expected.
+    rule_authority: best_practice
+    sap_impact: Payroll pays in the wrong currency or rejects the component.
+    fix_map:
+      __other__: Confirm the pay currency with payroll and correct it to the local currency, and maintain the legal entity
+        currency.
+    record_fix_template: 'Employee {COMPINFO.USERID}: compensation in {COMPINFO.CURRENCY}, company country {EMPEMPLOYMENT.COUNTRY_OF_COMPANY}.'
+  - id: COMP264
+    field: PAYCOMPNONREC.CURRENCY
+    check_class: cross_field_check
+    fail_when: '`PAYCOMPNONREC.CURRENCY`.astype(''string'').str.fullmatch(''[A-Z]{3}'', na=False) & (((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''ZAF'') & (`PAYCOMPNONREC.CURRENCY` != ''ZAR'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''BWA'') & (`PAYCOMPNONREC.CURRENCY` != ''BWP'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''MOZ'') & (`PAYCOMPNONREC.CURRENCY` != ''MZN'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''NAM'') & (`PAYCOMPNONREC.CURRENCY` != ''NAD'')))'
+    applies_when:
+      FOCOMPANY.CURRENCY:
+        blank: true
+      EMPEMPLOYMENT.ASSIGNMENT_CLASS:
+        not_in:
+        - GA
+    severity: low
+    dimension: consistency
+    message: Non-recurring payment currency is not the local currency of the employee's country of company
+    why_it_matters: Employees of South African, Botswana, Mozambique and Namibia companies are paid in ZAR, BWP, MZN and
+      NAD. COMP024/COMP084 compare against the legal entity currency; where that currency is not maintained this rule
+      checks the one-time payment against the country instead. Global assignments are excluded because host-currency pay is expected.
+    rule_authority: best_practice
+    sap_impact: Payroll pays in the wrong currency or rejects the component.
+    fix_map:
+      __other__: Confirm the pay currency with payroll and correct it to the local currency, and maintain the legal entity
+        currency.
+    record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: one-time payment in {PAYCOMPNONREC.CURRENCY}, company country {EMPEMPLOYMENT.COUNTRY_OF_COMPANY}.'

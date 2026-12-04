@@ -48,9 +48,9 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | JOBREQUISITION | POSITION_NUMBER | Position the requisition fills | y | 2 / 2 | REC045, REC046 |  |
 | JOBREQUISITION | SALARY_MIN | Pay range minimum | y | 3 / 3 | REC047, REC049, REC086 |  |
 | JOBREQUISITION | SALARY_MAX | Pay range maximum | y | 4 / 4 | REC047, REC048, REC050, REC086 |  |
-| JOBREQUISITION | CURRENCY | Pay range currency | y | 2 / 2 | REC051, REC083 |  |
+| JOBREQUISITION | CURRENCY | Pay range currency | y | 3 / 3 | REC051, REC083, REC100 |  |
 | JOBREQUISITION | JOB_CODE | Job classification | y | 1 / 1 | REC089 |  |
-| JOBREQUISITION | COUNTRY | Country of the job | y | 1 / 1 | REC090 |  |
+| JOBREQUISITION | COUNTRY | Country of the job | y | 2 / 2 | REC090, REC100 |  |
 | JOBREQUISITION | LOCATION | Location of the job | y | 1 / 1 | REC091 |  |
 | JOBREQUISITION | OPENINGS_FILLED | Openings already filled | y | 5 / 5 | REC059, REC060, REC061, REC062, REC087 |  |
 | JOBREQUISITION | DELETED | Requisition deleted flag | y | 1 / 1 | REC082 |  |

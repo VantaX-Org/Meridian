@@ -54,7 +54,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | EMPEMPLOYMENT | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1005 |  |
-| EMPEMPLOYMENT | USERID | User ID | y | 32 / 32 | EC001, EC002, EC041, EC075, EC076, EC077 +26 more |  |
+| EMPEMPLOYMENT | USERID | User ID | y | 36 / 36 | EC001, EC002, EC041, EC075, EC076, EC077 +30 more |  |
 | EMPEMPLOYMENT | PERSON_ID | Person ID (external) | y | 7 / 7 | EC046, EC085, EC108, EC198, EC442, EC449 +1 more |  |
 | EMPEMPLOYMENT | START_DATE | Employment start date | y | 21 / 21 | EC005, EC007, EC025, EC044, EC059, EC078 +15 more |  |
 | EMPEMPLOYMENT | END_DATE | Employment end date | y | 13 / 13 | EC025, EC060, EC081, EC082, EC085, EC115 +7 more |  |
@@ -71,7 +71,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | POSITION | Position | y | 5 / 5 | EC012, EC101, EC115, EC313, EC366 |  |
 | EMPEMPLOYMENT | EMPLOYMENT_TYPE | Employment type | y | 2 / 2 | EC010, EC369 |  |
 | EMPEMPLOYMENT | EVENT_REASON | Event reason | y | 4 / 4 | EC024, EC043, EC117, EC169 |  |
-| EMPEMPLOYMENT | STATUS | Employee status | y | 106 / 106 | EC014, EC044, EC060, EC077, EC080, EC081 +100 more |  |
+| EMPEMPLOYMENT | STATUS | Employee status | y | 110 / 110 | EC014, EC044, EC060, EC077, EC080, EC081 +104 more |  |
 | EMPEMPLOYMENT | JOB_START_DATE | Effective start date of the current job record | y | 4 / 4 | EC167, EC190, EC603, EC641 |  |
 | EMPEMPLOYMENT | SEQ_NUMBER | Sequence of job records on the same start date | y | 1 / 1 | EC641 |  |
 | EMPEMPLOYMENT | EVENT | Job event (hire, transfer, termination, ...) | y | 3 / 2 | DXR1c8d6656, EC168, EC169 |  |
@@ -90,7 +90,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | PAY_SCALE_AREA | Pay scale area | y | 1 / 1 | EC186 |  |
 | EMPEMPLOYMENT | PAY_SCALE_GROUP | Pay scale group | y | 2 / 2 | EC186, EC187 |  |
 | EMPEMPLOYMENT | PAY_SCALE_LEVEL | Pay scale level | y | 1 / 1 | EC187 |  |
-| EMPEMPLOYMENT | COUNTRY_OF_COMPANY | Country of the legal entity on the job record | y | 18 / 18 | EC1000, EC1002, EC188, EC970, EC972, EC974 +12 more |  |
+| EMPEMPLOYMENT | COUNTRY_OF_COMPANY | Country of the legal entity on the job record | y | 22 / 22 | EC1000, EC1002, EC1308, EC1309, EC1310, EC1311 +16 more |  |
 | EMPEMPLOYMENT | TIMEZONE | Time zone | y | 3 / 3 | EC189, EC373, EC496 |  |
 | EMPEMPLOYMENT | ORIGINAL_START_DATE | Original start date (first hire) | y | 5 / 5 | EC1294, EC193, EC594, EC618, EC636 |  |
 | EMPEMPLOYMENT | SENIORITY_DATE | Seniority start date | y | 3 / 3 | EC194, EC593, EC596 |  |
@@ -405,14 +405,14 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PERINFO | SALUTATION | Salutation | y | 2 / 2 | EC054, EC135 |  |
 | PERINFO | GENDER | Gender | y | 33 / 33 | EC021, EC119, EC135, EC147, EC148, EC548 +27 more |  |
 | PERINFO | MARITAL_STATUS | Marital status | y | 1 / 1 | EC055 |  |
-| PERINFO | NATIONALITY | Nationality | y | 4 / 4 | EC036, EC052, EC605, EC721 |  |
+| PERINFO | NATIONALITY | Nationality | y | 8 / 8 | EC036, EC052, EC1308, EC1309, EC1310, EC1311 +2 more |  |
 | PERINFO | DATE_OF_BIRTH | Date of birth | y | 30 / 30 | EC022, EC059, EC079, EC080, EC083, EC084 +24 more |  |
 | PERINFO | NATIONAL_ID | National ID (primary) | y | 101 / 101 | EC037, EC062, EC087, EC088, EC089, EC090 +95 more |  |
 | PERINFO | NATIONAL_ID_COUNTRY | Country that issued the national ID | y | 100 / 100 | EC087, EC088, EC089, EC090, EC091, EC092 +94 more |  |
 | PERINFO | NATIONAL_ID_CARD_TYPE | National ID card type | y | 1 / 1 | EC640 |  |
 | PERINFO | COUNTRY_OF_BIRTH | Country of birth | y | 3 / 2 | DXR8d590558, EC126, EC607 |  |
 | PERINFO | DATE_OF_DEATH | Date of death | y | 4 / 4 | EC123, EC124, EC125, EC600 |  |
-| PERINFO | SECOND_NATIONALITY | Second nationality | y | 3 / 2 | DXR2445425d, EC605, EC721 |  |
+| PERINFO | SECOND_NATIONALITY | Second nationality | y | 7 / 6 | DXR2445425d, EC1308, EC1309, EC1310, EC1311, EC605 +1 more |  |
 | PERINFO | PLACE_OF_BIRTH | Place of birth | y | 2 / 2 | EC606, EC607 |  |
 | PERINFO | USER_ID | User ID of the person's employment | y | 1 / 1 | EC1026 |  |
 | PERINFO | PERSON_UUID | Person UUID (stable surrogate key) | y | 1 / 1 | EC614 |  |
@@ -438,7 +438,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PERINFO | FORMAL_NAME_ALT1 | Formal name alt1 | y | 1 / 1 | EC1204 |  |
 | PERINFO | FORMAL_NAME_ALT2 | Formal name alt2 | y | 1 / 1 | EC1205 |  |
 | PERINFO | SINCE | Since | y | 2 / 2 | EC778, EC779 |  |
-| PERINFO | THIRD_NATIONALITY | Third nationality | y | 1 / 1 | EC721 |  |
+| PERINFO | THIRD_NATIONALITY | Third nationality | y | 5 / 5 | EC1308, EC1309, EC1310, EC1311, EC721 |  |
 | PERINFO | NATIVE_PREFERRED_LANG | Native preferred lang | y | 2 / 1 | DXR4b088d63, EC1206 |  |
 | PERINFO | CHALLENGE_STATUS | Challenge status | y | 1 / 1 | EC780 |  |
 | PERINFO | CERTIFICATE_START_DATE | Certificate start date | y | 2 / 2 | EC720, EC780 |  |
@@ -552,8 +552,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | EMPWORKPERMIT | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1009 |  |
-| EMPWORKPERMIT | USERID |  | y | 3 / 3 | EC497, EC498, EC503 |  |
-| EMPWORKPERMIT | COUNTRY |  | y | 3 / 3 | EC218, EC499, EC503 |  |
+| EMPWORKPERMIT | USERID |  | y | 7 / 7 | EC1308, EC1309, EC1310, EC1311, EC497, EC498 +1 more |  |
+| EMPWORKPERMIT | COUNTRY |  | y | 7 / 7 | EC1308, EC1309, EC1310, EC1311, EC218, EC499 +1 more |  |
 | EMPWORKPERMIT | DOCUMENT_TYPE |  | y | 2 / 2 | EC500, EC503 |  |
 | EMPWORKPERMIT | DOCUMENT_NUMBER |  | y | 3 / 3 | EC216, EC502, EC503 |  |
 | EMPWORKPERMIT | ISSUE_DATE |  | y | 4 / 4 | EC215, EC501, EC506, EC685 |  |

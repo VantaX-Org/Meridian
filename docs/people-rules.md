@@ -75,3 +75,28 @@ Counts are the new rules only. The matrix lists, for each view, the tables its r
 - `ONBOARDINGCANDIDATEINFO.TASK_COMPLETION` is string typed; the numeric rule was dropped.
 - `FOCOMPANY.STATUS` and `FODEPARTMENT.STATUS` value sets are not known, so no rule was written.
 - Code-fit rules for location, position, department and job codes were removed: Employee Central codes are alphanumeric by design and are mapped on replication, so a pattern rule flags every record.
+
+## SuccessFactors depth batch 4
+
+Batch 4 adds 7 rules: country-bound work permits and country-bound currencies for the four SuccessFactors countries in scope (ZAF, BWA, MOZ, NAM). ZMB is out of scope and is never flagged. Every field resolves in `sap/dictionaries/canonical/successfactors.yaml`, every rule is proven by `tests/checks/test_rule_proofs.py`, and `tests/test_sf_depth_rules_batch4.py` holds a pass and a fail fixture per rule plus the out-of-scope cases. No fix message carries a name, a national ID, a document number or a person ID.
+
+| Rule | Module | Field | Check |
+|---|---|---|---|
+| EC1308, EC1309, EC1310, EC1311 | employee_central | EMPEMPLOYMENT.USERID | An active, unpaid-leave, paid-leave or suspended employee of a ZAF, BWA, MOZ or NAM company whose nationality, second nationality and third nationality are all foreign has no EMPWORKPERMIT row for that country. Employees with no nationality on file are left to the nationality completeness rules. |
+| COMP263 | compensation | COMPINFO.CURRENCY | The pay component currency is not the legal currency of the company country (ZAR, BWP, MZN, NAD). It runs only when the legal entity has no currency on file, because COMP024 and COMP084 already compare against FOCOMPANY.CURRENCY when it is populated. Global assignees (ASSIGNMENT_CLASS GA) are skipped, because they are paid in their home currency by design. |
+| COMP264 | compensation | PAYCOMPNONREC.CURRENCY | The same check for one-time pay components. |
+| REC100 | recruiting_onboarding | JOBREQUISITION.CURRENCY | The requisition currency is not the legal currency of the requisition country. Malformed codes are left to REC083. The offer currency is not checked separately, because an existing rule already ties JOBOFFER.CURRENCY to the requisition. |
+
+`sap/policy_packs.yaml` now classes `PAYMENTINFO.ROUTING_NUMBER` as employee bank data in the GDPR pack and lists EC222 to EC225 and PAY115 to PAY126 under that class. PAY226 and PAY227 come from batch 3 (PR #835), which is not merged yet. Whichever of the two PRs merges second must add them to the same class, or `tests/test_policy_packs.py` fails.
+
+### Not written, and why
+
+- Performance, succession and learning: GOALPLAN, PMREVIEWRESULT, SUCCESSIONCANDIDATE and the LEARNING* tables carry no country or currency field, so there is no country picklist to bind.
+- Time: HOLIDAY_CALENDAR has no country attribute in the dictionary. Comparing TIMESHEET.HOLIDAY_CALENDAR with the employment calendar would flag every historic timesheet after a calendar change, and the employment and job-history calendars are already compared in employee_central.
+- Pay scale area and type against country: FOPAYSCALEAREA and FOPAYSCALETYPE have a COUNTRY field, but `sap/joins.yaml` has no edge from COMPINFO to them.
+- Person-level global assignment overlap: EMPGLOBALASSIGNMENT is keyed by USERID and has no PERSON_ID, so it cannot be grouped by person. EC085 already covers employment overlap.
+- SECOND_NATIONALITY and THIRD_NATIONALITY are canonical but marked `verify: true`. If a tenant extract does not carry them, EC1308 to EC1311 return no rows rather than wrong flags.
+
+### Absent fields
+
+These fields were looked for and are not in the dictionary, so no rule uses them: EMPJOB.HOLIDAY_CALENDAR_CODE, EMPJOB.COUNTRY, EMPGLOBALASSIGNMENT.PERSON_ID, PERINFO.USERID, PERINFO.IS_EXPATRIATE.
