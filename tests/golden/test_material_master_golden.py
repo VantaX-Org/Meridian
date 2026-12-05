@@ -288,6 +288,9 @@ def test_material_master_golden():
         "MM1106": {"MATNR=000000000000300099|WERKS=1000|LGORT=0001"},  # storage location active though the material is flagged for deletion
         "MM1107": {"MATNR=000000000000300099|BWKEY=1000|BWTAR="},      # valuation row active though the material is flagged for deletion
         "MM747": {"MATNR=000000000000300010|WERKS=1100|LGORT=0001"},  # storage location active under deleted plant 1100
+        # FERT/HAWA rows seeded for other defects carry no MVKE row and no V in PSTAT: no sales org data (MM1519)
+        "MM1519": {"MATNR=000000000000100900", "MATNR=000000000000400300",
+                   "MATNR=000000000000400310", "MATNR=000000000000400330"},
     }, found
     # 300099 is flagged for deletion: out of every MARA-, MAKT- and plant-level rule, counted
     group = next(r for r in results if r.check_id == "MM007")
