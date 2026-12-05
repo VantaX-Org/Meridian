@@ -693,6 +693,7 @@ export function adminFixtureResponse(path: string, params: Record<string, unknow
     const offset = Number(params.offset ?? 0);
     return { entries: clone(all.slice(offset, offset + limit)), total: all.length, limit, offset };
   }
+  if (path === "/audit/verify") return { ok: true, rows_checked: s.audit.length, first_seq: 1, last_seq: s.audit.length, errors: [], payloads_erased: 0 };
   if (path === "/audit/actors") {
     const ids = new Set(s.audit.map((e) => e.actor_user_id));
     return { actors: s.users.filter((u) => ids.has(u.id)).map((u) => ({ id: u.id, name: u.name })).sort((a, b) => a.name.localeCompare(b.name)) };

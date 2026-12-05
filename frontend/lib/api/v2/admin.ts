@@ -204,6 +204,9 @@ export const deleteReference = (systemId: string, kind: "postal-codes" | "bic"):
 export const listAudit = (q: AuditListParams = {}): Promise<AuditListResponse> => v2Get("/audit", q as Record<string, string | number>);
 export const getAuditActors = (): Promise<{ actors: { id: string; name: string }[] }> => v2Get("/audit/actors");
 export const getAuditSummary = (): Promise<{ summary: AuditSummaryRow[]; total?: number }> => v2Get("/audit/summary");
+/** GET /audit/verify: the tamper check of the audit log chain. `errors` lists the first breaks, in the API's words. */
+export interface AuditVerify { ok: boolean; rows_checked: number; first_seq: number | null; last_seq: number | null; errors: string[]; payloads_erased: number }
+export const verifyAudit = (): Promise<AuditVerify> => v2Get("/audit/verify");
 export const getAiAudit = (q: { limit?: number; offset?: number } = {}): Promise<LlmAuditResponse> => v2Get("/audit/llm", q);
 export const exportAudit = (format: "csv" | "xlsx", q: AuditListParams = {}): Promise<string> =>
   v2Download("/audit/export", { format, ...(q as Record<string, string | number>) }, `audit_log.${format}`);
