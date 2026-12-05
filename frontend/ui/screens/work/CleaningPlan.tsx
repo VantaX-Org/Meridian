@@ -8,7 +8,7 @@ import { getCleaningPlan, type CleaningItem } from "@/lib/api/v2/aletheia-engine
 import { draftFix, getFixCoverage, type FixDraft } from "@/lib/api/v2/fix-drafts";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, Sheet, Skeleton, StatTile } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { ObjChip } from "./ObjChip";
 import { sevLabel, useDo } from "./shared";
 

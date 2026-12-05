@@ -22,3 +22,13 @@
 .mx-root .mx-clean-ledger-h { margin: var(--mx-s5) 0 var(--mx-s3); }
 .mx-root .mx-clean-sheet > .mx-code { flex: 0 0 64px; white-space: nowrap; }
 .mx-root .mx-clean-sheet strong, .mx-root .mx-clean-sheet b { white-space: nowrap; }
+/* Phone (390px): rows and cycle bars fold to two lines, sheet lines wrap. */
+@media (max-width: 40rem) {
+  .mx-root .mx-clean-steps { grid-template-columns: minmax(0, 1fr); }
+  .mx-root .mx-clean-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .mx-root .mx-clean-row > :first-child { grid-column: 1 / -1; }
+  .mx-root .mx-clean-cycle { grid-template-columns: minmax(0, 1fr) auto; }
+  .mx-root .mx-clean-cycle > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .mx-root .mx-clean-sheet { flex-wrap: wrap; }
+  .mx-root .mx-clean-sheet strong, .mx-root .mx-clean-sheet b { white-space: normal; }
+}

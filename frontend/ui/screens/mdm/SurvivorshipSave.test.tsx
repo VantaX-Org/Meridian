@@ -6,7 +6,7 @@ import { AletheiaProvider, ToastHost } from "@/ui/kit";
 import { Survivorship } from "./Survivorship";
 
 const can = vi.hoisted(() => ({ allowed: true }));
-vi.mock("@/ui/screens/orphans/useCan", () => ({ useCan: () => () => can.allowed }));
+vi.mock("@/ui/screens/admin/common", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useCan: () => () => can.allowed }));
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 
 let undo: () => void = () => undefined;

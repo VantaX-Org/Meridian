@@ -107,7 +107,7 @@ function RunPanel({ id }: { id: string }) {
   const q = useQuery({ queryKey: ["v2", "batch-run", fx, id], queryFn: () => getBatchRun(id), retry: false });
   const r: WritebackRun | undefined = q.data;
   if (q.isLoading) return <Skeleton lines={2} label={t("Loading the run")} />;
-  if (!r) return <p className="mx-muted">{t("No send has run for this batch.")}</p>;
+  if (!r) return <EmptyState heading={t("No send has run for this batch.")} />;
   const open = OPEN_RUN.includes(r.status);
   return (
     <>

@@ -5,7 +5,7 @@ import { putRetention } from "@/lib/api/v2/admin";
 import { formatInt } from "@/lib/format";
 import { useRetention, usePurgeLog } from "@/lib/v2/admin-queries";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Code, DataTable, Field, Input, Toggle } from "@/ui/kit";
+import { Button, Card, Code, DataTable, EmptyState, Field, Input, Toggle } from "@/ui/kit";
 import { Row, Sec, useAct, when } from "./shared";
 
 const days = (v: string): number | null => (v.trim() === "" ? null : Math.max(1, Number(v) || 1));
@@ -37,7 +37,7 @@ export function Data() {
         </Row>
       </Card>
       <Card title={t("Purge log")} sub={t("{n} recent purges", { n: entries.length })}>
-        {entries.length === 0 ? <p className="mx-muted">{t("Nothing has been purged.")}</p> : (
+        {entries.length === 0 ? <EmptyState heading={t("Nothing has been purged.")} /> : (
           <DataTable label={t("Purge log")} rows={entries} rowKey={(r) => r.id} height={300}
             columns={[
               { key: "at", label: t("When"), render: (r) => when(r.created_at), sort: (r) => r.created_at },

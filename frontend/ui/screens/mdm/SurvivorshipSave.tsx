@@ -8,7 +8,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { errorSentence } from "@/lib/api/v2/client";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Sheet, Skeleton, Stepper, StatTile } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { domainLabel } from "./shared";
 
 type Props = { open: boolean; domain: string; rules: SurvivorshipRuleInput[]; removed: number; onClose: () => void; busy: boolean; onSave: () => Promise<boolean> };
