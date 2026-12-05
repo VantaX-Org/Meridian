@@ -12,8 +12,8 @@ export const PageMetaDefaults = createContext<ReactNode[]>([]);
  * Page header. Top to bottom: trail (under 64rem only, the section bar carries it above that), title with status and actions,
  * meta row (which data, which moment), stepper slot, tabs slot. The trail is the one way back: `back` shows only on a page with no trail.
  */
-export function PageHeader({ title, context, actions, back, crumbs, status, meta, stepper, tabs }: {
-  title: string; context?: ReactNode; actions?: ReactNode; back?: { href: string; label: string };
+export function PageHeader({ title, context, actions, back, crumbs, status, meta, stepper, tabs, lead }: {
+  title: string; context?: ReactNode; lead?: ReactNode; actions?: ReactNode; back?: { href: string; label: string };
   crumbs?: Crumb[]; status?: ReactNode; meta?: ReactNode[]; stepper?: ReactNode; tabs?: ReactNode;
 }) {
   const shell = useContext(PageMetaDefaults);
@@ -29,6 +29,7 @@ export function PageHeader({ title, context, actions, back, crumbs, status, meta
         </div>
         {actions ? <div className="mx-head-actions">{actions}</div> : null}
       </div>
+      {lead ? <p className="mx-head-lead">{lead}</p> : null}
       {facts.length ? <ul className="mx-head-meta">{facts.map((m, i) => <li key={i}>{m}</li>)}</ul> : null}
       {stepper ? <div className="mx-head-stepper">{stepper}</div> : null}
       {tabs ? <div className="mx-head-tabs">{tabs}</div> : null}

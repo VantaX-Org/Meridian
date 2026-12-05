@@ -1,6 +1,7 @@
 "use client";
 
 import { useCrumbs, Flow, MDM_STEPS } from "@/ui/screens/flow";
+import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
@@ -10,13 +11,23 @@ import { bulkMergePairs, clearPairConstraint, getPairConstraints, matchTuningDry
 import { describeField, describeTable } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useAcrossSystems, useConsolidationPack, useMatchCalibration, useMatchPairs } from "@/lib/v2/mdm-queries";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, useAletheiaScope, ExportMenu } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, PageHeader, PairCompare, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, useAletheiaScope, ExportMenu } from "@/ui/kit";
+import type { Survivor } from "@/ui/kit/PairCompare";
+import { alphaOut, whole } from "@/lib/v2/format";
+import "./match.css";
 import { MatchBoard } from "./MatchBoard";
 import { ClusterDetail } from "./ClusterDetail";
 import { DEFAULT_DOMAIN, DomainSelect, codeText, day, pct, useAct, useHref } from "./shared";
 
 type Tab = "review" | "clusters" | "constraints" | "tuning" | "pack";
 type Pending = null | { kind: "merge" | "dismiss"; pair: ReviewPair } | { kind: "bulk" } | { kind: "propose" } | { kind: "apply" } | { kind: "clear"; id: string };
+/** The record name beside a key: the name-like attribute the match compared, else what the key field means. */
+const NAME_FIELD = /(^|-)(MAKTX|NAME1|NAME|DESCRIPTION|BU_SORT1)$/i;
+const keyDesc = (p: ReviewPair, side: "a" | "b"): string | undefined => {
+  const hit = p.explanation?.attributes.find((x) => NAME_FIELD.test(x.field));
+  const v = hit ? (side === "a" ? hit.value_a : hit.value_b) : "";
+  return v || describeField(p[side].split("=")[0]) || undefined;
+};
 const BAND_SEV = { auto_merge: "low", review: "medium", low: "info" } as const;
 
 export function Match() {
@@ -31,6 +42,7 @@ export function Match() {
   const [reason, setReason] = useState("");
   const [minScore, setMinScore] = useState("90");
   const [open, setOpen] = useState<ReviewPair | null>(null);
+  const [choice, setChoice] = useState<Record<string, Survivor | undefined>>({});
   const [cluster, setCluster] = useState<string | null>(null);
   const [dry, setDry] = useState<Awaited<ReturnType<typeof matchTuningDryRun>> | null>(null);
   const pairs = useMatchPairs(domain, 50);
@@ -39,6 +51,7 @@ export function Match() {
   const cal = useMatchCalibration(domain);
   const pack = useConsolidationPack(domain);
   const list = pairs.data?.pairs ?? [];
+  const cur = open && list.some((x) => x.id === open.id) ? open : list[0] ?? null;
   const bands = pairs.data?.bands;
   const th = pairs.data?.thresholds;
 
@@ -58,7 +71,7 @@ export function Match() {
     const p = pending;
     close();
     if (!p) return;
-    if (p.kind === "merge") await act(() => mergePair(p.pair.id, { survivor: p.pair.a, overrides: {}, reason: why || t("Merged by a steward") }), t("Pair merged"));
+    if (p.kind === "merge") await act(() => mergePair(p.pair.id, { survivor: p.pair.a, overrides: Object.fromEntries((p.pair.explanation?.attributes ?? []).filter((x) => choice[x.field] === "b").map((x) => [x.field, x.value_b])), reason: why || t("Merged by a steward") }), t("Pair merged"));
     else if (p.kind === "dismiss") await act(() => markNotDuplicate(p.pair.id, why || t("Not a duplicate")), t("Marked as not a duplicate"));
     else if (p.kind === "bulk") await act(() => bulkMergePairs({ min_score: Number(minScore) / 100, reason: why || t("Bulk merge by a steward"), domain }), (r) => t("{n} pairs merged", { n: r.merged }));
     else if (p.kind === "propose") await act(() => proposeMerges(list.slice(0, 20).map((x, i) => ({ match_score_id: x.id, priority: i + 1 }))), (r) => t("{n} merge decisions queued", { n: r.created.length }));
@@ -74,26 +87,26 @@ export function Match() {
     <>
       <PageHeader crumbs={crumbs("mdm",t("Match review"))} stepper={<Flow label={t("Master data journey")} at={0} steps={MDM_STEPS()} />}
         title={t("Match review")}
-        context={t("{n} pairs waiting", { n: pairs.data?.total ?? 0 })}
-        actions={<Button variant="ghost" href={href("/mdm/match-rules")}>{t("Match rules")}</Button>}
+        context={t("{n} pairs waiting", { n: whole(pairs.data?.total ?? 0) })}
+        actions={<Link className="mx-linkbtn" href={href("/mdm/match-rules")}>{t("Match rules")}</Link>}
       />
       <div className="mx-col">
-        <DomainSelect value={domain} onChange={setDomain} />
-        <dl className="mx-tiles">
-          <StatTile label={t("Auto-merge band")} value={bands?.auto_merge ?? 0} note={th ? t("from {s}", { s: pct(th.auto_merge) }) : undefined} />
-          <StatTile label={t("Review band")} value={bands?.review ?? 0} note={th ? t("from {s}", { s: pct(th.review_floor) }) : undefined} />
-          <StatTile label={t("Low band")} value={bands?.low ?? 0} note={th ? t("below {s}", { s: pct(th.review_floor) }) : t("Pairs too weak to review")} />
-          <StatTile label={t("Cross-system clusters")} value={across.data?.clusters_total ?? 0} note={t("Golden records linked across systems")} />
-        </dl>
+        <div className="mx-matchbar"><DomainSelect value={domain} onChange={setDomain} /></div>
+        <KpiStrip label={t("Match summary")} cells={[
+          { label: t("Auto-merge band"), value: whole(bands?.auto_merge ?? 0), note: th ? t("from {s}", { s: pct(th.auto_merge) }) : undefined },
+          { label: t("Review band"), value: whole(bands?.review ?? 0), note: th ? t("from {s}", { s: pct(th.review_floor) }) : undefined },
+          { label: t("Low band"), value: whole(bands?.low ?? 0), note: th ? t("below {s}", { s: pct(th.review_floor) }) : t("Pairs too weak to review") },
+          { label: t("Cross-system clusters"), value: whole(across.data?.clusters_total ?? 0), note: t("Golden records linked across systems") },
+        ]} />
         <Tabs
           idBase="mdm-match"
           label={t("Match review sections")}
           value={tab}
           onChange={(v) => setTab(v as Tab)}
           items={[
-            { id: "review", label: t("Review queue"), badge: String(pairs.data?.total ?? 0) },
-            { id: "clusters", label: t("Clusters"), badge: String(across.data?.clusters_total ?? 0) },
-            { id: "constraints", label: t("Constraints"), badge: String(cons.data?.length ?? 0) },
+            { id: "review", label: t("Review queue"), badge: whole(pairs.data?.total ?? 0) },
+            { id: "clusters", label: t("Clusters"), badge: whole(across.data?.clusters_total ?? 0) },
+            { id: "constraints", label: t("Constraints"), badge: whole(cons.data?.length ?? 0) },
             { id: "tuning", label: t("Tuning") },
             { id: "pack", label: t("Consolidation pack") },
           ]}
@@ -106,7 +119,7 @@ export function Match() {
             <>
               <Card
                 title={t("Pairs for review")}
-                sub={t("Select a pair to see why it scored as it did.")}
+                sub={t("Review a pair to compare the two records and see why it scored as it did.")}
                 action={<span className="mx-links">
                   <Field label={t("Minimum score (%)")}><Input value={minScore} onChange={(e) => setMinScore(e.target.value)} inputMode="decimal" /></Field>
                   <Button variant="secondary" disabled={busy || !(Number(minScore) > 0 && Number(minScore) <= 100)} onClick={() => setPending({ kind: "bulk" })}>{t("Bulk merge")}</Button>
@@ -114,21 +127,22 @@ export function Match() {
                 </span>}
               >
                 <DataTable<ReviewPair>
+                  id="match-pairs"
                   label={t("Pairs for review")}
                   rows={list}
                   rowKey={(p) => p.id}
-                  selected={open?.id}
-                  onSelect={(p) => setOpen(p)}
+                  selected={cur?.id}
+                  onSelect={(p) => { setOpen(p); setChoice({}); }}
                   columns={[
-                    { key: "a", label: t("Record A"), render: (p) => <FieldChip code={p.a} /> },
-                    { key: "b", label: t("Record B"), render: (p) => <FieldChip code={p.b} /> },
+                    { key: "a", label: t("Record A"), render: (p) => <span title={p.a}><FieldChip code={alphaOut(p.a)} description={keyDesc(p, "a")} /></span> },
+                    { key: "b", label: t("Record B"), render: (p) => <span title={p.b}><FieldChip code={alphaOut(p.b)} description={keyDesc(p, "b")} /></span> },
                     { key: "s", label: t("Score"), align: "end", sort: (p) => p.total, render: (p) => pct(p.total) },
                     { key: "band", label: t("Band"), render: (p) => <SeverityPill sev={BAND_SEV[p.band]} label={p.band === "auto_merge" ? t("Auto-merge") : p.band === "review" ? t("Review") : t("Low")} /> },
                     { key: "c", label: t("Constraint"), render: (p) => codeText(p.constraint) },
                     {
                       key: "x", label: t("Decision"), render: (p) => p.same_cluster ? t("Already merged") : (
                         <span className="mx-links">
-                          <Button variant="primary" disabled={busy} onClick={() => setPending({ kind: "merge", pair: p })}>{t("Merge")}</Button>
+                          <Button variant="secondary" onClick={() => { setOpen(p); setChoice({}); }}>{t("Review")}</Button>
                           <Button variant="ghost" disabled={busy} onClick={() => setPending({ kind: "dismiss", pair: p })}>{t("Not a duplicate")}</Button>
                           {p.a_record_id ? <Button variant="ghost" href={href(`/mdm/match/${p.a_record_id}`)}>{t("Cluster")}</Button> : null}
                         </span>
@@ -137,22 +151,37 @@ export function Match() {
                   ]}
                 />
               </Card>
-              {open && (
-                <Card title={t("Why {a} and {b} scored {s}", { a: open.a, b: open.b, s: pct(open.total) })} sub={open.explanation ? t("Rule fired: {r}", { r: open.explanation.fired }) : undefined}>
-                  {open.explanation ? (
-                    <DataTable
-                      label={t("Score by field")}
-                      rows={open.explanation.attributes}
-                      rowKey={(x) => x.field}
-                      columns={[
-                        { key: "f", label: t("Field"), render: (x) => <FieldChip code={x.field} description={describeField(x.field) ?? undefined} /> },
-                        { key: "a", label: t("Value A"), render: (x) => x.value_a },
-                        { key: "b", label: t("Value B"), render: (x) => x.value_b },
-                        { key: "sim", label: t("Similarity"), align: "end", render: (x) => (x.similarity === null ? t("n/a") : pct(x.similarity)) },
-                        { key: "w", label: t("Weight"), align: "end", render: (x) => x.weight },
-                        { key: "c", label: t("Contribution"), align: "end", render: (x) => x.contribution },
-                      ]}
-                    />
+              {cur && (
+                <Card
+                  title={t("Review {a} and {b}", { a: alphaOut(cur.a), b: alphaOut(cur.b) })}
+                  sub={cur.explanation ? t("Scored {s}. Rule fired: {r}", { s: pct(cur.total), r: cur.explanation.fired }) : t("Scored {s}", { s: pct(cur.total) })}
+                  action={cur.same_cluster ? undefined : <Button variant="primary" disabled={busy} onClick={() => setPending({ kind: "merge", pair: cur })}>{t("Merge")}</Button>}
+                >
+                  {cur.explanation ? (
+                    <div className="mx-col">
+                      <PairCompare
+                        headA={`${alphaOut(cur.a)} ${keyDesc(cur, "a") ?? ""}`.trim()}
+                        headB={`${alphaOut(cur.b)} ${keyDesc(cur, "b") ?? ""}`.trim()}
+                        differsLabel={t("Differs")}
+                        blankLabel={t("Blank")}
+                        pickLabel={(label, side) => t("Keep {field} from record {side}", { field: label, side: side.toUpperCase() })}
+                        fields={cur.explanation.attributes.map((x) => ({ field: x.field, label: describeField(x.field) ? `${x.field} ${describeField(x.field)}` : x.field, a: x.value_a, b: x.value_b }))}
+                        choice={choice}
+                        onChoose={(f, side) => setChoice((c) => ({ ...c, [f]: side }))}
+                      />
+                      <DataTable
+                        label={t("Score by field")}
+                        rows={cur.explanation.attributes}
+                        rowKey={(x) => x.field}
+                        columns={[
+                          { key: "f", label: t("Field"), render: (x) => <FieldChip code={x.field} description={describeField(x.field) ?? undefined} /> },
+                          { key: "sim", label: t("Similarity"), align: "end", render: (x) => (x.similarity === null ? t("n/a") : pct(x.similarity)) },
+                          { key: "w", label: t("Weight"), align: "end", render: (x) => x.weight },
+                          { key: "c", label: t("Contribution"), align: "end", render: (x) => x.contribution },
+                          { key: "why", label: t("Reason"), render: (x) => x.reason ?? (x.skipped ? t("Skipped") : x.threshold_met === false ? t("Below its threshold") : t("Compared")) },
+                        ]}
+                      />
+                    </div>
                   ) : <EmptyState heading={t("No explanation stored for this pair")} body={t("Run matching again to store why these two records match.")} />}
                 </Card>
               )}

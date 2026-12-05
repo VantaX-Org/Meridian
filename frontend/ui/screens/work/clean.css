@@ -18,7 +18,7 @@
 .mx-root .mx-clean-sheet { display: flex; gap: var(--mx-s3); align-items: baseline; }
 .mx-root .mx-clean-file { display: flex; flex-wrap: wrap; gap: var(--mx-s3); align-items: center; }
 .mx-root .mx-clean-why { display: grid; gap: var(--mx-s2); margin: 0; padding: 0; list-style: none; }
-.mx-root .mx-clean-chart { width: 100%; height: auto; }
+.mx-root .mx-clean-chart { inline-size: 100%; block-size: var(--mx-chart-h); display: block; }
 .mx-root .mx-clean-ledger-h { margin: var(--mx-s5) 0 var(--mx-s3); }
 .mx-root .mx-clean-sheet > .mx-code { flex: 0 0 64px; white-space: nowrap; }
 .mx-root .mx-clean-sheet strong, .mx-root .mx-clean-sheet b { white-space: nowrap; }

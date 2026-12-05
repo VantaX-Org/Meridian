@@ -1,0 +1,8 @@
+/* Findings: one filter row inside the table bar. Every control shares --mx-h-control and the bottom baseline. */
+.mx-root .mx-findbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--mx-s2); }
+.mx-root .mx-findbar input, .mx-root .mx-findbar select, .mx-root .mx-findbar button { height: var(--mx-h-control); }
+.mx-root .mx-findbar input { max-width: 14rem; }
+.mx-root .mx-findbar select { max-width: 14rem; }
+.mx-root .mx-findviews { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-s2); margin-bottom: var(--mx-s2); }
+.mx-root .mx-rule-id { display: block; font-family: var(--mx-font-mono); }
+.mx-root .mx-rule-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }

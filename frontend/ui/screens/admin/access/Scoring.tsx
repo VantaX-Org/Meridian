@@ -92,9 +92,26 @@ export function Scoring() {
           </Card>
           <Card title={t("Dimension weights")} sub={t("Weights add up to {n}. The score divides by the sum.", { n: fixed(sum(cfg.dimension_weights), 2) })}>
             <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void run(() => putScoring(cfg), t("Scoring saved."), ["settings"]); }}>
-              {Object.keys(cfg.dimension_weights).map((d) => (
-                <Num key={d} label={labelText(d)} value={cfg.dimension_weights[d as keyof typeof cfg.dimension_weights]} step={0.05} max={1} onChange={(v) => setW("dimension_weights", d, v)} />
-              ))}
+              <table className="ab-weights">
+                <thead><tr><th>{t("Dimension")}</th><th>{t("Weight")}</th><th>{t("Share")}</th></tr></thead>
+                <tbody>
+                  {Object.keys(cfg.dimension_weights).map((d) => {
+                    const w = cfg.dimension_weights[d as keyof typeof cfg.dimension_weights];
+                    return (
+                      <tr key={d}>
+                        <td><Code code={d} description={labelText(d)} /></td>
+                        <td className="ab-pct"><span className="ab-pct-in">
+                          <Input type="number" aria-label={t("Weight of {dimension} in percent", { dimension: labelText(d) })} step={1} min={0} max={100} value={Math.round(w * 1000) / 10} onChange={(e) => setW("dimension_weights", d, Number(e.target.value) / 100)} />%
+                        </span></td>
+                        <td><span className="mx-bar" role="img" aria-label={`${fixed(w * 100, 1)}%`}><span style={{ inlineSize: `${Math.min(100, w * 100)}%` }} /></span></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot data-tone={Math.abs(sum(cfg.dimension_weights) - 1) < 0.0005 ? "go" : "stop"}>
+                  <tr><td>{t("Total")}</td><td className="mx-num">{fixed(sum(cfg.dimension_weights) * 100, 1)}%</td><td>{Math.abs(sum(cfg.dimension_weights) - 1) < 0.0005 ? "" : t("The weights do not add up to 100. The score divides by the sum.")}</td></tr>
+                </tfoot>
+              </table>
               <Num label={t("Target score")} value={cfg.thresholds.target} max={100} onChange={(v) => setT("target", v)} />
               <Num label={t("Warning score")} value={cfg.thresholds.warning} max={100} onChange={(v) => setT("warning", v)} />
               <Num label={t("Critical score")} value={cfg.thresholds.critical} max={100} onChange={(v) => setT("critical", v)} />

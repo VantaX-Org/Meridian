@@ -187,7 +187,7 @@ function statusPage(): StatusPage {
 const diagnostics = (): Record<string, unknown> => ({
   generated_at: NOW,
   tenant_id: "00000000-0000-4000-8000-000000000001",
-  versions: { api: "0.1.1", frontend: "0.1.1", migrations_head: "099" },
+  versions: { api: "0.1.2", frontend: "0.1.2", migrations_head: "099" },
   licence: { valid: true, status: "active", tier: "enterprise", expiry_date: "2027-06-30", seats_used: 41, seat_limit: 50 },
   users: { total: 44, active: 41, service_accounts: 2, without_password: 6, scim_provisioned: 2 },
   systems: { count: 3, by_type: { ecc: 2, s4hana_cloud: 1 }, by_health: { healthy: 2, degraded: 1 } },

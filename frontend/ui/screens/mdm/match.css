@@ -1,0 +1,2 @@
+.mx-root .mx-matchbar { display: flex; align-items: flex-end; }
+.mx-root .mx-matchbar select { block-size: var(--mx-h-control); max-inline-size: 20rem; }

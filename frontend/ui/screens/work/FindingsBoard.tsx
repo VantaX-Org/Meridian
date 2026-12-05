@@ -5,10 +5,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteSavedView, exportFindings, getFindings, getFindingsAggregate, getRunCauseClusters, getSavedViews, postSavedView, searchWork, type FindingRow } from "@/lib/api/v2/findings";
 import { getGroups, postAcceptAll, postSetValue, postUndo, type WorkGroup } from "@/lib/api/v2/work";
 import { t } from "@/lib/v2/i18n";
+import { whole } from "@/lib/v2/format";
 import { labelText } from "@/lib/v2/labels";
 import { useCrumbs } from "@/ui/screens/flow";
-import { Button, Card, Chip, Confirm, DataTable, EmptyState, Field, Input, PageHeader, SeverityPill, Select, StatTile, UndoToast, useToast, ExportMenu } from "@/ui/kit";
+import { Button, Card, Chip, Confirm, DataTable, EmptyState, Field, Input, KpiStrip, PageHeader, SeverityPill, Select, UndoToast, useToast, ExportMenu } from "@/ui/kit";
 import { Gate, refreshV2, useQ } from "@/ui/screens/people/common";
+import "./findings.css";
 import { fieldText, sevLabel, sevOf } from "./shared";
 
 const ROUTE = "/work/findings";
@@ -66,37 +68,40 @@ export function FindingsBoard() {
   const share = (r: Row) => (r.group && r.group.records > 0 ? Math.round((r.group.proposed / r.group.records) * 100) : 0);
   const chosen = rows.filter((r) => picked.includes(r.id) && r.group).map((r) => r.group as WorkGroup);
 
+  const filterBar = (
+    <div className="mx-findbar">
+      <Field label={t("Object")}>
+        <Select value={module} onChange={(e) => setModule(e.target.value)} options={[{ value: "", label: t("All objects") }, ...modules.map((m) => ({ value: m, label: labelText(m) }))]} />
+      </Field>
+      <Field label={t("Severity")}>
+        <Select value={severity} onChange={(e) => setSeverity(e.target.value)} options={[{ value: "", label: t("All severities") }, ...SEVS.map((s) => ({ value: s, label: sevLabel(s) }))]} />
+      </Field>
+      <Field label={t("Find a record")}><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Record key or name")} /></Field>
+      <Field label={t("Save these filters as")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      <Button variant="secondary" disabled={!name.trim() || save.isPending} onClick={() => save.mutate()}>{t("Save view")}</Button>
+      <ExportMenu formats={[{ id: "csv", label: "CSV" }, { id: "xlsx", label: t("Excel") }]} count={rows.length} summary={t("The failing rules under these filters")} onExport={(f) => exportFindings(filter, f === "xlsx" ? "xlsx" : "csv")} />
+    </div>
+  );
+
   return (
     <>
       <PageHeader crumbs={crumbs("work", t("Findings"))} title={t("Findings")} context={t("Every failing rule, worst first. Open one to fix the whole group.")} />
       <div className="mx-col">
-        <dl className="mx-tiles">
-          <StatTile label={t("Failing rules")} value={agg.data?.total ?? "-"} note={t("Rules with at least one failing record")} />
-          <StatTile label={t("Records affected")} value={agg.data?.affected_records ?? "-"} note={t("Records that fail any rule")} />
-          <StatTile label={t("Critical")} value={agg.data?.severity.critical ?? "-"} note={t("Rules that block a load")} />
-        </dl>
-        <Card title={t("Views and filters")}>
+        <KpiStrip label={t("Findings summary")} cells={[
+          { label: t("Failing rules"), value: agg.data ? whole(agg.data.total) : null, note: t("Rules with at least one failing record") },
+          { label: t("Records affected"), value: agg.data ? whole(agg.data.affected_records) : null, note: t("Records that fail any rule") },
+          { label: t("Critical"), value: agg.data ? whole(agg.data.severity.critical) : null, note: t("Rules that block a load") },
+        ]} />
+        <Card title={t("Failing rules")} sub={t("Pick rows to fix several rules at once")}>
+          <div className="mx-findviews">
+            {(views.data?.views ?? []).map((v) => (
+              <span key={v.id} className="mx-chips">
+                <Chip selected={module === (v.filters.module ?? "") && severity === (v.filters.severity ?? "")} onClick={() => { setModule(v.filters.module ?? ""); setSeverity(v.filters.severity ?? ""); }}>{v.name}</Chip>
+                <Button variant="ghost" aria-label={t("Delete view {name}", { name: v.name })} onClick={() => drop.mutate(v.id)}>{t("Remove")}</Button>
+              </span>
+            ))}
+          </div>
           <div className="mx-col">
-            <div className="mx-chips">
-              {(views.data?.views ?? []).map((v) => (
-                <span key={v.id} className="mx-chips">
-                  <Chip selected={module === (v.filters.module ?? "") && severity === (v.filters.severity ?? "")} onClick={() => { setModule(v.filters.module ?? ""); setSeverity(v.filters.severity ?? ""); }}>{v.name}</Chip>
-                  <Button variant="ghost" aria-label={t("Delete view {name}", { name: v.name })} onClick={() => drop.mutate(v.id)}>{t("Remove")}</Button>
-                </span>
-              ))}
-            </div>
-            <div className="mx-chips">
-              <Field label={t("Object")}>
-                <Select value={module} onChange={(e) => setModule(e.target.value)} options={[{ value: "", label: t("All objects") }, ...modules.map((m) => ({ value: m, label: labelText(m) }))]} />
-              </Field>
-              <Field label={t("Severity")}>
-                <Select value={severity} onChange={(e) => setSeverity(e.target.value)} options={[{ value: "", label: t("All severities") }, ...SEVS.map((s) => ({ value: s, label: sevLabel(s) }))]} />
-              </Field>
-              <Field label={t("Find a record")}><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Record key or name")} /></Field>
-              <Field label={t("Save these filters as")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-              <Button variant="secondary" disabled={!name.trim() || save.isPending} onClick={() => save.mutate()}>{t("Save view")}</Button>
-              <ExportMenu formats={[{ id: "csv", label: "CSV" }, { id: "xlsx", label: t("Excel") }]} count={rows.length} summary={t("The failing rules under these filters")} onExport={(f) => exportFindings(filter, f === "xlsx" ? "xlsx" : "csv")} />
-            </div>
             {q.trim().length >= 2 ? (
               hits.data && hits.data.items.length > 0 ? (
                 <DataTable<(typeof hits.data.items)[number]>
@@ -108,18 +113,18 @@ export function FindingsBoard() {
                     { key: "k", label: t("Record"), render: (h) => h.record_key },
                     { key: "n", label: t("Name"), render: (h) => h.name ?? "" },
                     { key: "o", label: t("Object"), render: (h) => labelText(h.module) },
-                    { key: "i", label: t("Failing rules"), align: "end", render: (h) => h.issues },
+                    { key: "i", label: t("Failing rules"), align: "end", render: (h) => whole(h.issues) },
                   ]}
                 />
               ) : <p>{hits.isPending ? t("Searching") : t("No failing record matches.")}</p>
             ) : null}
           </div>
-        </Card>
-        <Card title={t("Failing rules")} sub={t("Pick rows to fix several rules at once")}>
           <Gate q={findings} label={t("Loading the findings")}>
             {() => rows.length === 0 ? <EmptyState heading={t("No findings")} body={t("No rule fails under these filters.")} /> : (
               <DataTable<Row>
                 label={t("Findings")}
+                id="findings"
+                lead={filterBar}
                 rows={rows}
                 rowKey={(r) => r.id}
                 height={420}
@@ -130,10 +135,10 @@ export function FindingsBoard() {
                 onSelect={(r) => setOpen(r.id)}
                 bulkActions={[{ id: "accept", label: t("Accept proposed fixes"), run: () => chosen.length > 0 && setAsk({ kind: "bulk", rules: chosen }) }]}
                 columns={[
-                  { key: "rule", label: t("Rule"), sort: (r) => r.check_id, render: (r) => `${r.check_id} ${r.business_name ?? ""}` },
+                  { key: "rule", label: t("Rule"), sort: (r) => r.check_id, render: (r) => <span title={`${r.check_id} ${r.business_name ?? ""}`}><span className="mx-rule-id">{r.check_id}</span><span className="mx-rule-text">{r.business_name ?? ""}</span></span> },
                   { key: "field", label: t("Field"), sort: (r) => r.group?.field ?? "", render: (r) => `${r.group?.field ?? ""} ${fieldText(r.group?.field, null)}` },
                   { key: "sev", label: t("Severity"), sort: (r) => SEVS.indexOf(r.severity), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
-                  { key: "n", label: t("Affected"), align: "end", sort: (r) => r.affected_count, render: (r) => r.affected_count },
+                  { key: "n", label: t("Affected"), align: "end", sort: (r) => r.affected_count, render: (r) => whole(r.affected_count) },
                   { key: "auto", label: t("Auto-fix share"), align: "end", sort: share, render: (r) => `${share(r)}%` },
                 ]}
               />
@@ -164,7 +169,7 @@ export function FindingsBoard() {
                 height={240}
                 columns={[
                   { key: "rules", label: t("Rules"), render: (x) => x.rule_ids.join(", ") },
-                  { key: "n", label: t("Records in common"), align: "end", sort: (x) => x.shared_records, render: (x) => x.shared_records },
+                  { key: "n", label: t("Records in common"), align: "end", sort: (x) => x.shared_records, render: (x) => whole(x.shared_records) },
                   { key: "cause", label: t("Shared cause"), render: (x) => x.shared_cause?.text ?? t("Not known") },
                   { key: "fix", label: t("Suggested fix"), render: (x) => x.suggested_fix?.text ?? t("None") },
                 ]}

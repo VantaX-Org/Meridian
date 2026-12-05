@@ -17,7 +17,7 @@ describe("brand", () => {
 
 describe("cycle", () => {
   it("places cards by step with counts", () => {
-    render(<CycleBoard names={["Pull", "Export", "Fix", "Import", "Score", "Load"]} objects={[card("mat", 3), card("cus", 3), card("sf", 6)]} label="Cycle" columnLabel={(s, n, c) => `${s} ${n} ${c}`} cardLabels={() => cl} emptyLabel="None" />);
+    render(<CycleBoard names={["Pull", "Export", "Fix", "Import", "Score", "Load"]} objects={[card("mat", 3), card("cus", 3), card("sf", 6)]} label="Cycle" columnLabel={(s, n, c) => `${s} ${n} ${c}`} cardLabels={() => cl} empty={() => "None"} />);
     expect(screen.getByRole("region", { name: "3 Fix 2" })).toBeTruthy();
     expect(screen.getAllByText("None")).toHaveLength(4);
   });

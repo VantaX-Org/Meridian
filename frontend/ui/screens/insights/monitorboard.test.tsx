@@ -20,7 +20,8 @@ describe("monitor board in fixture mode", () => {
     expect(screen.getAllByText("Field emptied").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: "Acknowledge" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: "Open" }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Acknowledge all low" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(await screen.findByRole("menuitem", { name: "Acknowledge all low" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Clean what broke" })).toBeTruthy();
     expect(screen.getByText("Quiet breaks")).toBeTruthy();
     expect(screen.getByText("MM021")).toBeTruthy();
@@ -29,7 +30,8 @@ describe("monitor board in fixture mode", () => {
   it("filters the monitor table by the severity cell that is pressed", async () => {
     renderWithQuery(<AletheiaProvider><MonitorBoard /></AletheiaProvider>);
     const all = await screen.findByRole("button", { name: "Monitors breaking" }, { timeout: 5000 });
-    expect(all.getAttribute("aria-pressed")).toBe("true");
+    // no cobalt tint on the first tile: it is not pressed unless a filter is on
+    expect(all.getAttribute("aria-pressed")).not.toBe("true");
     expect(screen.getByRole("columnheader", { name: /Usual range/ })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Last breach/ })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Baseline runs/ })).toBeTruthy();

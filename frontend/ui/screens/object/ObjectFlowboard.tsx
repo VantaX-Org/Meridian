@@ -116,13 +116,14 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
             <SeverityStrip
               tiles={d.bySev.filter((s) => s.sev !== "info").map((s) => ({ sev: s.sev, label: sevLabel(s.sev), rules: s.rules, records: t("{n} records", { n: compactCount(s.records) }) }))}
               rulesLabel={(n) => t("{n} rules", { n })}
+              onSelect={(sev) => window.location.assign(href(`/o/${system}/${module}/analysis?rules.f.severity=${sev}`))}
             />
           </Card>
         </div>
         <div className="mx-col">
           <Card title={t("Score by run")} action={<Button variant="ghost" href={href(`/o/${system}/${module}/trend`)}>{t("Trend")}</Button>}>
             {points.length > 1 ? (
-              <ChartFrame label={t("Score by run")} reading={(change === null ? "" : change >= 0 ? t("Up {n} points in {m} runs.", { n: fmt(change), m: withScore.length }) : t("Down {n} points in {m} runs.", { n: fmt(-change), m: withScore.length })) || t("Score by run")} rows={points} rowKey={(p) => String(p.n)}
+              <ChartFrame label={t("Score by run")} reading={change === null ? t("Score by run") : t("From {a} to {b} over {n} runs", { a: fmt(withScore[0].shown as number), b: fmt(withScore[withScore.length - 1].shown as number), n: withScore.length })} rows={points} rowKey={(p) => String(p.n)}
                 columns={[{ key: "n", label: t("Run") }, { key: "axis", label: t("Date") }, { key: "shown", label: t("Shown"), align: "end", render: (p) => (p.shown === null ? "" : fmt(p.shown)) }, { key: "measured", label: t("Measured"), align: "end", render: (p) => (p.measured === null ? "" : fmt(p.measured)) }]}>
                 <RunLines points={points} ariaLabel={t("Score by run")} labels={{ shown: t("Shown"), measured: t("Measured"), go: t("Go"), gate: t("Gate 70") }} onSelect={(p) => { const h = [...o.heads].reverse().find((x, i) => (x.run_number ?? i + 1) === p.n); if (h && h.id !== o.runId) window.location.assign(href(o.hrefWith(`/o/${system}/${module}`, { run: h.id }))); }} />
               </ChartFrame>

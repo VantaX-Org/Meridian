@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getAttention } from "@/lib/api/v2/attention";
@@ -14,6 +15,9 @@ import { objectPath } from "./links";
 
 const colName = (c: BoardCol): string => ({ pull: t("Pull"), export: t("Export to Excel"), fix: t("Fix"), import: t("Import"), rescore: t("Re-score"), load: t("Load") })[c];
 const colAction = (c: BoardCol): string => ({ pull: t("Pull data"), export: t("Export workbook"), fix: t("Open fixes"), import: t("Import workbook"), rescore: t("Re-score"), load: t("Load to target") })[c];
+const emptyReason = (c: BoardCol): string => ({ pull: t("No object is waiting for a pull."), export: t("No object is waiting for export."), fix: t("No object is being fixed in Excel."), import: t("No object is waiting for import."), rescore: t("No object is waiting for a new score."), load: t("No object is ready to load.") })[c];
+const emptyAction = (c: BoardCol): string => ({ pull: t("Pull an object"), export: t("Open objects"), fix: t("Open objects"), import: t("Import a workbook"), rescore: t("Open objects"), load: t("See what is held") })[c];
+const emptyHref = (c: BoardCol): string => (c === "load" ? "/o?zone=held" : "/o");
 const toneOf = (n: number | null): "go" | "watch" | "stop" => (n === null ? "stop" : n >= 85 ? "go" : n >= 70 ? "watch" : "stop");
 const sevLabel = (s: string): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : t("Info"));
 
@@ -69,15 +73,16 @@ export function Flowboard() {
       <PageHeader
         title={t("Where every object is in the clean cycle")}
         crumbs={[{ label: t("Home") }]}
-        meta={[scored ? t("{r} of {n} objects are ready to load. {h} are held under 85.", { r: count("ready"), n: rows.length, h: count("held") }) : t("No object has a score yet. Pull one to start."), t("Each column is a step. Move an object right until it loads."), strip?.records_checked != null && strip.rules_measured != null ? t("Latest run checked {n} records against {r} rules.", { n: int(strip.records_checked), r: int(strip.rules_measured) }) : null]}
+        lead={scored ? t("{r} of {n} objects are ready to load. {h} are held under 85.", { r: count("ready"), n: rows.length, h: count("held") }) : t("No object has a score yet. Pull one to start.")}
+        meta={[t("Each column is a step. Move an object right until it loads."), strip?.records_checked != null && strip.rules_measured != null ? t("Latest run checked {n} records against {r} rules.", { n: int(strip.records_checked), r: int(strip.rules_measured) }) : null]}
       />
       <KpiStrip label={t("Portfolio at a glance")} cells={[
-        { label: t("Critical rules over limit"), value: land.data?.sentence ? int(land.data.sentence.critical_over_tolerance) : null },
+        { label: t("Critical rules over limit"), value: land.data?.sentence ? int(land.data.sentence.critical_over_tolerance) : null, href: href("/work/findings?severity=critical") },
         { label: t("Open work"), value: cells.length ? int(cells.reduce((n, c) => n + (c.open_work ?? 0), 0)) : null, href: href("/work") },
         { label: t("Objects"), value: int(rows.length), href: href("/o") },
-        { label: t("Ready"), value: scored ? int(count("ready")) : null, note: t("Score 85 or more") },
-        { label: t("Held under 85"), value: scored ? int(count("held")) : null },
-        { label: t("Not scored yet"), value: int(count("none")) },
+        { label: t("Ready"), value: scored ? int(count("ready")) : null, note: t("Score 85 or more"), href: href("/o?zone=go") },
+        { label: t("Held under 85"), value: scored ? int(count("held")) : null, note: t("Score under 85"), href: href("/o?zone=held") },
+        { label: t("Not scored yet"), value: int(count("none")), note: t("Pull to score"), href: href("/o?zone=none") },
       ]} />
       {rows.length ? (
         <CycleBoard
@@ -90,10 +95,17 @@ export function Flowboard() {
             action: colAction(BOARD_COLS[d.step - 1]),
             notScored: t("Not scored yet"),
             ruler: t("Score against the 70 and 85 gates"),
-            delta: d.composite_score !== null && d.previous_score !== null ? t("{n} since last run", { n: (d.composite_score - d.previous_score >= 0 ? "+" : "") + (Math.round((d.composite_score - d.previous_score) * 10) / 10) }) : undefined,
+            delta: d.composite_score !== null && d.previous_score !== null ? (d.composite_score - d.previous_score >= 0 ? "+" : "") + (Math.round((d.composite_score - d.previous_score) * 10) / 10) : undefined,
           })}
           onAction={(d) => { const r = rows.find((x) => x.module === d.module); if (r) router.push(href(d.step === 3 ? `${objectPath(r, systems)}/clean` : objectPath(r, systems))); }}
-          emptyLabel={t("Nothing here")}
+          cardHref={(d) => { const r = rows.find((x) => x.module === d.module); return r ? href(objectPath(r, systems)) : undefined; }}
+          stepLabel={(step, name) => t("Step {n} of 6, {name}", { n: step, name })}
+          empty={(step) => (
+            <>
+              <p className="mx-cycle-e-t">{emptyReason(BOARD_COLS[step - 1])}</p>
+              <Link className="mx-cycle-e-a" href={href(emptyHref(BOARD_COLS[step - 1]))}>{emptyAction(BOARD_COLS[step - 1])}</Link>
+            </>
+          )}
         />
       ) : <EmptyState heading={t("No objects have run yet")} body={t("Pull an object to see its score here.")} action={<Button href={href("/o")}>{t("Open objects")}</Button>} />}
       <Card title={t("Needs your attention")} sub={att.data ? t("{n} items, most urgent first", { n: items.length }) : undefined}>

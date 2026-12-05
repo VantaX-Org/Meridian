@@ -9,8 +9,9 @@ import { getFindings } from "@/lib/api/v2/insights";
 import { getForesight, getReason, type Anomaly, type CausalRisk } from "@/lib/api/v2/aletheia-engine";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText, moduleText, moneyCompactText } from "@/lib/v2/labels";
-import { AletheiaMark, BandChart, BarList, Card, EmptyState, EvidenceNote, FieldChip, ScoreRuler, Skeleton, StatTile } from "@/ui/kit";
+import { AletheiaMark, BarList, Card, EmptyState, EvidenceNote, FieldChip, ScoreRuler, Skeleton, StatTile } from "@/ui/kit";
 import { compactCount, score, signed } from "../object/format";
+import { ForecastChart } from "./ForecastChart";
 import { day, sevLabel, sevOf, useQ } from "./shared";
 import "./insightsboard.css";
 
@@ -50,7 +51,7 @@ export function InsightsBoard() {
       <Card title={t("Where the score is going")} sub={t("Composite score per run, then the projection with its 95% band")} action={<AletheiaMark />}>
         {f && p?.available ? (
           <div className="ib-stack">
-            <BandChart label={t("Composite score per run, then the projection with its 95% band")} data={data} target={f.target} />
+            <ForecastChart label={t("Composite score per run, then the projection with its 95% band")} data={data} target={f.target} />
             <ScoreRuler ariaLabel={t("Score now on the ruler, gates at 70 and 85")} marks={[{ id: "now", label: t("Score now"), shown: p.latest ?? 0 }]} showName={false}
               labels={{ atRisk: t("At risk"), go: t("Go"), cap70: t("Gate 70, critical cap"), cap85: t("Gate 85, go"), measured: (n) => t("Measured {n}", { n }) }} />
             <dl className="mx-tiles">

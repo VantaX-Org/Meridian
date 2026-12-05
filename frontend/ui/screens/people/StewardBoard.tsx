@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getCleanModes, objectMode, putCleanMode, type CleanModeValue } from "@/lib/api/v2/cleaning";
 import { getStewardGaps, getStewardQueue, getStewardTeam, postAllocate, postUndoAuto, type QueueItem } from "@/lib/api/v2/steward-queue";
-import { relTime } from "@/lib/v2/format";
+import { relTime, whole } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
 import { BarList, Button, Card, Confirm, DataTable, EmptyState, Field, ModeSwitch, Select, TabPanel, Tabs, UndoToast, useToast, type ModeLabels } from "@/ui/kit";
@@ -102,7 +102,7 @@ export function StewardBoard() {
             <div className="mx-col">
               <Gate q={people} label={t("Loading the team")}>
                 {(p) => p.members.length === 0 ? <EmptyState heading={t("No team")} body={t("Nobody reports to you yet.")} /> : (
-                  <BarList label={t("Open fixes per person")} items={p.members.map((u) => ({ id: u.id, label: u.name ?? u.email ?? u.id, value: u.open_fixes }))} />
+                  <BarList label={t("Open fixes per person")} items={p.members.map((u) => ({ id: u.id, label: u.name ?? u.email ?? u.id, value: u.open_fixes, display: whole(u.open_fixes) }))} />
                 )}
               </Gate>
               <Gate q={team} label={t("Loading the queue")}>{(d) => queueTable(d.items, t("Team held fixes"))}</Gate>
@@ -143,7 +143,7 @@ export function StewardBoard() {
                       { key: "obj", label: t("Object"), render: (o) => labelText(o.module) },
                       { key: "mode", label: t("Mode"), render: (o) => (o.mode === "auto" ? t("Auto") : t("Manual")) },
                       { key: "gap", label: t("Gap"), render: (o) => (o.has_steward ? t("Held fixes without an owner") : t("No steward assigned")) },
-                      { key: "n", label: t("Without an owner"), align: "end", sort: (o) => o.unrouted, render: (o) => o.unrouted },
+                      { key: "n", label: t("Without an owner"), align: "end", sort: (o) => o.unrouted, render: (o) => whole(o.unrouted) },
                     ]}
                   />
                 );
@@ -161,7 +161,7 @@ export function StewardBoard() {
                     rowKey={(b) => b.id}
                     columns={[
                       { key: "name", label: t("Batch"), render: (b) => b.name },
-                      { key: "n", label: t("Fixes"), align: "end", sort: (b) => b.n, render: (b) => b.n },
+                      { key: "n", label: t("Fixes"), align: "end", sort: (b) => b.n, render: (b) => whole(b.n) },
                       { key: "act", label: "", render: (b) => <Button variant="secondary" disabled={undoAuto.isPending} onClick={() => setUndo(b)}>{t("Undo this batch")}</Button> },
                     ]}
                   />

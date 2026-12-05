@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import type { WorkGroup } from "@/lib/api/v2/work";
+import { whole } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import { useWorkGroups } from "@/lib/v2/work-queries";
 import { EmptyState, ErrorState, Skeleton } from "@/ui/kit";
@@ -35,12 +36,12 @@ export function RuleRail({ module, severity, picked, onPick, decided }: {
                     <span className="mx-fixrule-sq" role="img" aria-label={sevLabel(g.severity)} />
                     <code className="mx-code">{g.check_id}</code>
                     <span className="mx-fixrule-t">{g.message ?? ""}</span>
-                    <span className="mx-fixrule-c mx-num">{g.records}</span>
+                    <span className="mx-fixrule-c mx-num">{whole(g.records)}</span>
                   </span>
                   {pct !== null ? <span className="mx-fixrule-bar" aria-hidden="true"><i style={{ inlineSize: `${pct}%` }} /></span> : null}
                   <span className="mx-fixrule-n mx-muted">
-                    {g.field ? <>{g.field}, </> : null}{t("{n} proposed", { n: g.proposed })}
-                    {done ? <>, <b>{t("{n} decided", { n: done })}</b></> : null}
+                    {g.field ? <>{g.field}, </> : null}{t("{n} proposed", { n: whole(g.proposed) })}
+                    {done ? <>, <b>{t("{n} decided", { n: whole(done) })}</b></> : null}
                   </span>
                 </button>
               </li>

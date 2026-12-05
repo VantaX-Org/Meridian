@@ -106,7 +106,7 @@ export function DryRun() {
         <div className="mx-col">
           <Card title={t("Impact of a change")} sub={t("Runs the rule over the latest data and compares it with now.")}>
             <div className="mx-rules-form">
-              <Field label={t("Object")}><Input value={module} onChange={(e) => setModule(e.target.value)} /></Field>
+              <Field label={t("Object")} hint={moduleText(module)}><Input value={module} onChange={(e) => setModule(e.target.value)} /></Field>
               <Field label={t("Rule to change")} hint={t("The rule id, such as MM142. To test a new rule, draft it beside this and try it on the data.")}><Input value={ruleId} onChange={(e) => setRuleId(e.target.value)} /></Field>
               <Field label={t("Severity")}>
                 <Select value={severity} onChange={(e) => setSeverity(e.target.value)} options={[{ value: NO_CHANGE, label: t("Keep as is") }, ...SEVERITIES.map((s) => ({ value: s, label: sevLabel(s) }))]} />
@@ -140,7 +140,7 @@ export function DryRun() {
                   <StatTile label={t("Records failing")} value={compactCount(c.failing)} note={t("of {n} checked", { n: compactCount(c.population) })} />
                   <StatTile label={t("Pass rate")} value={pct(c.pass_rate)} note={c.grain ? t("One row per {grain}", { grain: c.grain }) : t("Share of checked records that pass")} />
                 </dl>
-              )) : <p className="mx-muted">{t("Nothing tried yet.")}</p>} />
+              )) : <p className="mx-muted">{t("Nothing tried yet. Example: field is empty, severity high, then Try it on the data. You see how many records would fail.")}</p>} />
           </Card>
           <Card title={t("Write a new rule")} sub={t("Describe it in words, then check and save the draft.")}>
             <div className="mx-rules-form">

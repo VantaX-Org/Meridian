@@ -321,8 +321,8 @@ export function InsightsScreen({ set = "findings" }: { set?: InsightSet }) {
   return (
     <div className="b8-page">
       {set === "findings"
-        ? <PageHeader crumbs={crumbs("insights")} title={t("Insights")} context={t("What Aletheia found in your data and where it is getting worse.")} actions={<InsightsNav here="insights" />} />
-        : <PageHeader crumbs={crumbs("insights", t("Cost and owners"))} title={t("Cost and owners")} context={t("What bad data costs, what cleaning saved and who owns the fix.")} actions={<InsightsNav here="money" />} />}
+        ? <PageHeader crumbs={crumbs("insights")} title={t("Insights")} context={t("What Aletheia found in your data and where it is getting worse.")} tabs={<InsightsNav here="insights" />} />
+        : <PageHeader crumbs={crumbs("insights", t("Cost and owners"))} title={t("Cost and owners")} context={t("What bad data costs, what cleaning saved and who owns the fix.")} tabs={<InsightsNav here="money" />} />}
       {set === "findings" && <Briefing />}
       {set === "findings" && <InsightsBoard />}
       <Tabs idBase="b8-ins" label={t("Insight views")} items={items} value={tab} onChange={(id) => setTab(id as TabId)} />

@@ -88,5 +88,5 @@ export { PairCompare, type PairField, type Survivor } from "./PairCompare";
 export { WaveList, type Wave, type WaveStatus } from "./WaveList";
 export { RuleBuilder, type RuleBuilderLabels, type RuleDraft, type RuleSeverity } from "./RuleBuilder";
 export { BrandArt } from "./BrandArt";
-export { TabBar } from "./TabBar";
+export { TabBar, phoneTabs, type TabBarProps } from "./TabBar";
 export { DelayedSkeleton, NoMatch, NotAssigned, NothingPulled, PullProgress, QueueClear, RowsRejected, SapUnreachable, StaleData } from "./DStates";

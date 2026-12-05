@@ -1,0 +1,2 @@
+/* Batch 4 (setup): sticky primary-action bar; the dock-clear inset keeps it above the floating dock. Tokens only. */
+.mx-root .su-bar { position: sticky; inset-block-end: var(--mx-dock-clear); z-index: 1; display: flex; justify-content: flex-end; padding: var(--mx-s3); background: var(--mx-sheet); box-shadow: var(--mx-elev-bar-up); border-radius: var(--mx-r2); }

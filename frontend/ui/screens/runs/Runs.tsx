@@ -240,8 +240,8 @@ export function Runs() {
   const crumbs = useCrumbs();
   return (
     <div className="mx-col">
-      <JobHairline />
       <PageHeader crumbs={crumbs("runs")} title={t("Runs")} context={t("{n, plural, one {# run} other {# runs}}", { n: facts.total })} actions={<Button onClick={() => sheet.open("cycle")}>{t("Start a run")}</Button>} />
+      <JobHairline />
       <Tabs idBase="runs-view" label={t("Runs views")} value={view} onChange={(v) => setView(v as (typeof VIEWS)[number])}
         items={[{ id: "runs", label: t("Runs") }, { id: "extract", label: t("Extract") }, { id: "jobs", label: t("Jobs") }, { id: "sets", label: t("Compare sets") }, { id: "full", label: t("Timeline") }]} />
       <div role="tabpanel" id={`runs-view-panel-${view}`} aria-labelledby={`runs-view-tab-${view}`} className="mx-col">

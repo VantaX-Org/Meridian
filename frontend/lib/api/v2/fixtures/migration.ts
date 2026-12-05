@@ -19,19 +19,19 @@ let runs = [
     id: "mig-0002", mode: "source_to_destination", source_system_id: ECC, dest_system_id: S4, source_version_id: "v-mm",
     target_release: "s4hana", target_connected: true, modules: ["material_master", "business_partner"], status: "analysed",
     readiness_verdict: "no-go", readiness_score: 87.4, critical_count: 3, records_total: 48_210, records_blocked: 6_071,
-    error_detail: null, created_at: "2026-10-30T06:12:00Z", completed_at: "2026-10-30T06:41:00Z",
+    error_detail: null, created_at: "2026-10-16T06:12:00Z", completed_at: "2026-10-16T06:41:00Z",
   },
   {
     id: "mig-0001", mode: "s4_dry_run", source_system_id: ECC, dest_system_id: null, source_version_id: "v-mm",
     target_release: "s4hana", target_connected: false, modules: ["material_master"], status: "analysed",
     readiness_verdict: "conditional", readiness_score: 92.1, critical_count: 0, records_total: 31_500, records_blocked: 2_488,
-    error_detail: null, created_at: "2026-10-22T09:03:00Z", completed_at: "2026-10-22T09:20:00Z",
+    error_detail: null, created_at: "2026-10-08T09:03:00Z", completed_at: "2026-10-08T09:20:00Z",
   },
   {
     id: "mig-0003", mode: "source_to_destination", source_system_id: ECC, dest_system_id: S4, source_version_id: "v-mm",
     target_release: "s4hana", target_connected: true, modules: ["material_master"], status: "analysed",
     readiness_verdict: "conditional", readiness_score: 90.3, critical_count: 0, records_total: 12_000, records_blocked: 410,
-    error_detail: null, created_at: "2026-10-20T07:00:00Z", completed_at: "2026-10-20T07:12:00Z",
+    error_detail: null, created_at: "2026-10-06T07:00:00Z", completed_at: "2026-10-06T07:12:00Z",
   },
 ];
 
@@ -69,8 +69,8 @@ let fieldMap: FieldMapping[] = [
   { id: "fm-4", module: "material_master", source_field: "MARC.PLIFZ", dest_system_type: "s4hana", dest_table: "MARC", dest_field: "PLIFZ", value_map: false, origin: "identity", transform_note: null, is_confirmed: false, source_def: def("NUMC", 3, "Planned delivery time in days"), target_def: def("DEC", 3, "Planned delivery time in days") },
 ];
 let valueMap: ValueEntry[] = [
-  { id: "vm-1", target_field: "MARA.MTART", source_value: "ZFRT", target_value: "FERT", note: "Finished goods", updated_at: "2026-10-28T10:00:00Z", status: "confirmed", proposed_by: "u-steward", decided_by: "u-owner" },
-  { id: "vm-2", target_field: "MARA.MTART", source_value: "ZROH", target_value: "ROH", note: "Raw materials", updated_at: "2026-11-02T09:00:00Z", status: "proposed", proposed_by: "u-steward", decided_by: null },
+  { id: "vm-1", target_field: "MARA.MTART", source_value: "ZFRT", target_value: "FERT", note: "Finished goods", updated_at: "2026-10-14T10:00:00Z", status: "confirmed", proposed_by: "u-steward", decided_by: "u-owner" },
+  { id: "vm-2", target_field: "MARA.MTART", source_value: "ZROH", target_value: "ROH", note: "Raw materials", updated_at: "2026-10-19T09:00:00Z", status: "proposed", proposed_by: "u-steward", decided_by: null },
 ];
 
 const field = (f: string, description: string, compared: number, differing: number, real = differing) => ({ field: f, description, in_target_extract: true, compared, matched: compared - differing, differing, expected_differences: differing - real, real_differences: real });
@@ -92,11 +92,11 @@ const reconRecords = [
 ] as const;
 const recon = {
   reconciliation_id: "rec-0001", run_id: "mig-0002", status: "done", error_detail: null, target_system_id: S4, target_version_id: "v-s4-3",
-  target_synced_at: "2026-11-02T04:10:00Z", created_at: "2026-11-02T06:00:00Z", completed_at: "2026-11-02T06:04:00Z", stale: false,
-  latest_target_synced_at: "2026-11-02T04:10:00Z", record_cap: 100,
-  summary: { tables: 3, comparable: 2, expected: 83_980, found: 83_782, missing: 198, unexpected: 3, differing_fields: 143, expected_differences: 122, real_differences: 21, basis: "snapshot", snapshot_export_id: "exp-0001", snapshot_exported_at: "2026-11-01T09:30:00Z" },
+  target_synced_at: "2026-10-19T04:10:00Z", created_at: "2026-10-19T06:00:00Z", completed_at: "2026-10-19T06:04:00Z", stale: false,
+  latest_target_synced_at: "2026-10-19T04:10:00Z", record_cap: 100,
+  summary: { tables: 3, comparable: 2, expected: 83_980, found: 83_782, missing: 198, unexpected: 3, differing_fields: 143, expected_differences: 122, real_differences: 21, basis: "snapshot", snapshot_export_id: "exp-0001", snapshot_exported_at: "2026-10-18T09:30:00Z" },
   automatic: true,
-  previous: { created_at: "2026-10-28T06:00:00Z", summary: { tables: 3, comparable: 2, expected: 83_980, found: 83_541, missing: 439, unexpected: 3, differing_fields: 201 } },
+  previous: { created_at: "2026-10-14T06:00:00Z", summary: { tables: 3, comparable: 2, expected: 83_980, found: 83_541, missing: 439, unexpected: 3, differing_fields: 201 } },
   tables: reconTables,
   scores: [
     { module: "material_master", source: 78.2, projected: 91.4, actual: 88.9, actual_reason: null, reasons: [
@@ -133,7 +133,7 @@ export const fixtureWorkbookReport = (): WorkbookReport => ({
 let templates: TargetTemplate[] = [{
   id: "tpl-0001", name: "Material cockpit", version: 2, filename: "material_cockpit.xlsx", size_bytes: 48_211,
   coverage: { columns: 5, matched: 4, sheets: [{ name: "Basic Data", table: "MARA", columns: 5, matched: 4, unmapped: [{ header: "Legacy group", id: "Legacy group", label: "Legacy group", mandatory: false }] }] },
-  column_map: {}, last_fill_at: "2026-11-02T10:00:00Z", last_fill_version_id: "v-0001", created_by: "u-me", created_at: "2026-11-01T09:00:00Z",
+  column_map: {}, last_fill_at: "2026-10-19T10:00:00Z", last_fill_version_id: "v-0001", created_by: "u-me", created_at: "2026-10-18T09:00:00Z",
 }];
 const templateFields = [
   { field: "MARA.MATKL", description: "Material Group", key: false, table_description: "General Material Data" },
@@ -143,7 +143,7 @@ let seq = 10;
 /** One downloaded load file: the S/4HANA migration cockpit file of run mig-0002, in wave 1. */
 const loadEvents: LoadEvent[] = [{
   id: "exp-0001", run_id: "mig-0002", export_format: "s4_migration_cockpit", record_count: 42_139, filename: "material_master_cockpit.xlsx",
-  exported_at: "2026-11-01T09:30:00Z", exported_by: "u-me", exported_by_label: "Resh Naidoo", modules: ["material_master", "business_partner"],
+  exported_at: "2026-10-18T09:30:00Z", exported_by: "u-me", exported_by_label: "Resh Naidoo", modules: ["material_master", "business_partner"],
   wave_id: "wave-1", wave_name: "Wave 1", wave_stage: "mock1", snapshot_kept: true,
 }];
 
@@ -152,7 +152,7 @@ const loadDecisions: Record<string, { decision: "approved" | "rejected"; at: str
 const loadApproval = (id: string) => {
   const d = loadDecisions[id];
   return {
-    run_id: id, prepared_by: "u-prep", prepared_by_label: "Pat Preparer", prepared_at: "2026-11-01T09:00:00Z",
+    run_id: id, prepared_by: "u-prep", prepared_by_label: "Pat Preparer", prepared_at: "2026-10-18T09:00:00Z",
     decision: d?.decision ?? null, decided_by: d ? "u-me" : null, decided_by_label: d ? "Resh Naidoo" : null,
     decided_at: d?.at ?? null, comment: d?.comment ?? null,
   };
