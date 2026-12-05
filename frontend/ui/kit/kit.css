@@ -756,7 +756,7 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-pc-flag { margin-inline-start: var(--mx-s2); color: var(--mx-watch); }
 .mx-root .mx-pc-pick { display: flex; gap: var(--mx-s2); align-items: center; }
 .mx-root .mx-waves { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mx-s2); }
-.mx-root .mx-wave { display: grid; grid-template-columns: var(--mx-s6) 1fr auto auto; gap: var(--mx-s1) var(--mx-s3); align-items: baseline; padding: var(--mx-s3); background: var(--mx-raised); border: 1px solid var(--mx-line); border-radius: var(--mx-r-card); box-shadow: var(--mx-elev-card); }
+.mx-root .mx-wave { display: grid; grid-template-columns: var(--mx-s6) minmax(0, 1fr) auto auto; gap: var(--mx-s1) var(--mx-s3); align-items: baseline; padding: var(--mx-s3); background: var(--mx-raised); border: 1px solid var(--mx-line); border-radius: var(--mx-r-card); box-shadow: var(--mx-elev-card); }
 .mx-root .mx-wave-t { font-weight: var(--mx-w-heading); }
 .mx-root .mx-wave-d { grid-column: 2 / -1; }
 .mx-root .mx-wave-s { padding: 0 var(--mx-s2); border-radius: var(--mx-r-control); border: 1px solid var(--mx-line-strong); }
@@ -772,6 +772,9 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 @media (max-width: 720px) {
   .mx-root .mx-shell[data-tabs] .mx-subbar { display: none; }
   .mx-root .mx-dock { display: none; }
+  /* The load order: the title (with its table chip) takes its own row, so the status and count never squeeze it. */
+  .mx-root .mx-wave-t { grid-column: 2 / -1; }
+  .mx-root .mx-wave-s { grid-column: 2; justify-self: start; }
   .mx-root .mx-shell:has(.mx-dock)::after { display: none; }
   .mx-root .mx-tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 16; min-block-size: var(--mx-nav-h); padding-block-end: env(safe-area-inset-bottom); background: var(--mx-surface); border-block-start: 1px solid var(--mx-line); box-shadow: var(--mx-elev-bar-up); }
   .mx-root .mx-tabbar-i { position: relative; display: grid; place-items: center; min-block-size: 3rem; padding: var(--mx-s2) var(--mx-s1); text-align: center; background: none; border: 0; color: var(--mx-ink-2); font: inherit; font-size: var(--mx-fs-small); text-decoration: none; cursor: pointer; }
@@ -800,10 +803,10 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 /* D-Systems: one card per system */
 .mx-root .mx-syscards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--mx-s4); }
 .mx-root .mx-syscard { min-inline-size: 0; display: grid; gap: var(--mx-s3); align-content: start; padding: var(--mx-s4); border: 1px solid var(--mx-border); border-radius: var(--mx-r-card); background: var(--mx-raised); box-shadow: var(--mx-elev-card); }
-.mx-root .mx-syscard header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-s2); }
+.mx-root .mx-syscard header { min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-s2); }
 .mx-root .mx-syscard h2 { margin: 0; font-size: var(--mx-fs-body); flex: 1 1 8rem; overflow-wrap: anywhere; }
-.mx-root .mx-syscard dl { display: grid; gap: var(--mx-s1); margin: 0; }
-.mx-root .mx-syscard dl > div { display: flex; justify-content: space-between; gap: var(--mx-s3); }
+.mx-root .mx-syscard dl { min-inline-size: 0; display: grid; gap: var(--mx-s1); margin: 0; }
+.mx-root .mx-syscard dl > div { min-inline-size: 0; display: flex; justify-content: space-between; gap: var(--mx-s3); }
 .mx-root .mx-syscard dt { color: var(--mx-ink-2); }
 .mx-root .mx-syscard dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
 .mx-root .mx-syscard footer { display: flex; flex-wrap: wrap; gap: var(--mx-s2); align-items: center; }
