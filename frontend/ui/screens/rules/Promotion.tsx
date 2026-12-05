@@ -13,7 +13,7 @@ import type { StatusTone } from "@/lib/v2/status-vocab";
 import { Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheiaScope, type Column } from "@/ui/kit";
 import { compactCount, pct, sevLabel } from "./format";
 import { useAct, usePromotionModules, usePromotionPreview, usePromotionThresholds } from "./queries";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 
 const BUCKETS: PromotionBucket[] = ["promote", "review", "skip_unused", "needs_value_set"];
 const bucketLabel = (b: PromotionBucket) => (b === "promote" ? t("Ready to switch on") : b === "review" ? t("Needs a look") : b === "skip_unused" ? t("Field not used") : t("Needs a value set"));

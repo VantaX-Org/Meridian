@@ -90,7 +90,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | PAY_SCALE_AREA | Pay scale area | y | 2 / 2 | EC1312, EC186 |  |
 | EMPEMPLOYMENT | PAY_SCALE_GROUP | Pay scale group | y | 2 / 2 | EC186, EC187 |  |
 | EMPEMPLOYMENT | PAY_SCALE_LEVEL | Pay scale level | y | 1 / 1 | EC187 |  |
-| EMPEMPLOYMENT | COUNTRY_OF_COMPANY | Country of the legal entity on the job record | y | 22 / 22 | EC1000, EC1002, EC1308, EC1309, EC1310, EC1311 +16 more |  |
+| EMPEMPLOYMENT | COUNTRY_OF_COMPANY | Country of the legal entity on the job record | y | 24 / 24 | EC1000, EC1002, EC1308, EC1309, EC1310, EC1311 +18 more |  |
 | EMPEMPLOYMENT | TIMEZONE | Time zone | y | 3 / 3 | EC189, EC373, EC496 |  |
 | EMPEMPLOYMENT | ORIGINAL_START_DATE | Original start date (first hire) | y | 5 / 5 | EC1294, EC193, EC594, EC618, EC636 |  |
 | EMPEMPLOYMENT | SENIORITY_DATE | Seniority start date | y | 3 / 3 | EC194, EC593, EC596 |  |
@@ -405,7 +405,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PERINFO | SALUTATION | Salutation | y | 2 / 2 | EC054, EC135 |  |
 | PERINFO | GENDER | Gender | y | 35 / 35 | EC021, EC119, EC1297, EC1298, EC135, EC147 +29 more |  |
 | PERINFO | MARITAL_STATUS | Marital status | y | 1 / 1 | EC055 |  |
-| PERINFO | NATIONALITY | Nationality | y | 5 / 5 | EC036, EC052, EC1304, EC605, EC721 |  |
+| PERINFO | NATIONALITY | Nationality | y | 9 / 9 | EC036, EC052, EC1304, EC1308, EC1309, EC1310 +3 more |  |
 | PERINFO | DATE_OF_BIRTH | Date of birth | y | 31 / 31 | EC022, EC059, EC079, EC080, EC083, EC084 +25 more |  |
 | PERINFO | NATIONAL_ID | National ID (primary) | y | 110 / 110 | EC037, EC062, EC087, EC088, EC089, EC090 +104 more |  |
 | PERINFO | NATIONAL_ID_COUNTRY | Country that issued the national ID | y | 108 / 108 | EC087, EC088, EC089, EC090, EC091, EC092 +102 more |  |
@@ -552,8 +552,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | EMPWORKPERMIT | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1009 |  |
-| EMPWORKPERMIT | USERID |  | y | 3 / 3 | EC497, EC498, EC503 |  |
-| EMPWORKPERMIT | COUNTRY |  | y | 4 / 4 | EC1304, EC218, EC499, EC503 |  |
+| EMPWORKPERMIT | USERID |  | y | 7 / 7 | EC1308, EC1309, EC1310, EC1311, EC497, EC498 +1 more |  |
+| EMPWORKPERMIT | COUNTRY |  | y | 8 / 8 | EC1304, EC1308, EC1309, EC1310, EC1311, EC218 +2 more |  |
 | EMPWORKPERMIT | DOCUMENT_TYPE |  | y | 2 / 2 | EC500, EC503 |  |
 | EMPWORKPERMIT | DOCUMENT_NUMBER |  | y | 4 / 4 | EC1303, EC216, EC502, EC503 |  |
 | EMPWORKPERMIT | ISSUE_DATE |  | y | 4 / 4 | EC215, EC501, EC506, EC685 |  |
