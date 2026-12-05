@@ -12,7 +12,7 @@ import { listPolicyPacks } from "@/lib/api/v2/step10";
 import { listProposedRules, PROPOSED_KEY } from "@/lib/api/v2/match-rules";
 import { getRuleFeedback } from "@/lib/api/v2/work-analytics";
 import { getRuleReads } from "@/lib/api/v2/lineage";
-import { getPromotionModules, getPromotionPreview } from "@/lib/api/v2/rule-promotion";
+import { getPromotionModules, getPromotionPreview, getPromotionThresholds } from "@/lib/api/v2/rule-promotion";
 
 const STALE = 30_000;
 const opts = { staleTime: STALE, retry: false } as const;
@@ -39,6 +39,7 @@ export function useVersionDiff(id: string, version: number | null) {
   return useQuery({ queryKey: key("diff", fx, id, version), queryFn: () => getRuleVersionDiff(id, version ?? 0), enabled: version !== null, ...opts });
 }
 export function usePromotionModules() { const fx = useFixture(); return useQuery({ queryKey: key("promotion", fx), queryFn: getPromotionModules, ...opts }); }
+export function usePromotionThresholds() { const fx = useFixture(); return useQuery({ queryKey: key("promotion-thresholds", fx), queryFn: getPromotionThresholds, ...opts }); }
 export function usePromotionPreview(module: string | null) {
   const fx = useFixture();
   return useQuery({ queryKey: key("promotion-preview", fx, module), queryFn: () => getPromotionPreview(module ?? ""), enabled: Boolean(module), ...opts });
