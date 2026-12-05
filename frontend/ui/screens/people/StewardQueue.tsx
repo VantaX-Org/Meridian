@@ -17,10 +17,12 @@ const conf = (v: number | null) => (v === null ? "" : `${Math.round(v * 100)}%`)
 const CLOSED = ["resolved", "rejected"];
 
 /** The steward queue: filter by status, open an item, approve, reject or escalate it, or approve the confident ones together. */
-export function StewardQueue() {
+export function StewardQueue({ status: ext, onStatus }: { status?: string | null; onStatus?: (s: string | null) => void } = {}) {
   const qc = useQueryClient();
   const toast = useToast();
-  const [status, setStatus] = useState<string>("open");
+  const [own, setOwn] = useState<string>("open");
+  const status = ext ?? own;
+  const setStatus = (s: string) => { setOwn(s); onStatus?.(s); };
   const [sel, setSel] = useState<StewardItem | null>(null);
   const q = useQ(["steward-queue", status], () => listStewardQueue({ status }));
   const done = (msg: string) => { toast(msg, "good"); setSel(null); void refreshV2(qc); };

@@ -145,8 +145,9 @@ export function FixScreen({ scope }: { scope?: string }) {
 
   const toolbar = (
     <div className="mx-links">
+      <Button variant="primary" disabled={busy || !all.length} onClick={() => setLoad(true)}>{t("Create load file")}</Button>
       <ExportMenu label={t("Export workbook")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportFixSheet(exportQueryOf(state))} />
-      <Button disabled={busy} onClick={() => setImporting(true)}>{t("Import workbook")}</Button>
+      <Button variant="secondary" disabled={busy} onClick={() => setImporting(true)}>{t("Import workbook")}</Button>
       <ImportDialog open={importing} onClose={() => setImporting(false)} label={t("Import workbook")} closeLabel={t("Close")}
         accept=".xlsx" fileLabel={t("Choose the fix sheet")} hint={t("Drop the fix sheet you filled in.")} target={t("PROD")}
         apply={async (f) => {

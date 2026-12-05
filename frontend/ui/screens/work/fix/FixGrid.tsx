@@ -126,7 +126,7 @@ export function FixGrid({ rows, state, module, drafts, fullRules, decide, hasMor
       },
     },
     ...(rows.some((r) => typeof r.value_at_risk === "number") ? [{
-      key: "value", label: t("Value at risk"), width: 130, value: (r: WorkRow) => r.value_at_risk ?? -1,
+      key: "value", label: t("Value at risk"), width: 150, value: (r: WorkRow) => r.value_at_risk ?? -1,
       render: (r: WorkRow) => (typeof r.value_at_risk === "number" ? <span className="mx-num">{formatMoneyCompact(r.value_at_risk)}</span> : <span className="mx-muted">-</span>),
     } satisfies Column<WorkRow>] : []),
     ...(rows.some((r) => source(r) !== "-") ? [{ key: "source", label: t("Source"), width: 110, value: source, render: source } satisfies Column<WorkRow>] : []),
