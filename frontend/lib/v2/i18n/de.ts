@@ -17285,4 +17285,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "85 or more": "85 oder mehr",
   "Filter by score": "Nach Bewertung filtern",
   "All scores": "Alle Bewertungen",
+  "Every score shows the rules behind it and the records that failed them.": "Jede Bewertung zeigt die zugrunde liegenden Regeln und die Datensätze, die sie nicht bestanden haben.",
+  "Held under 70": "Unter 70 zurückgehalten",
+  "Steps in one clean cycle": "Schritte in einem Bereinigungszyklus",
 };

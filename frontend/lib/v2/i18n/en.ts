@@ -17284,6 +17284,9 @@ export const en = {
   "85 or more": "85 or more",
   "Filter by score": "Filter by score",
   "All scores": "All scores",
+  "Every score shows the rules behind it and the records that failed them.": "Every score shows the rules behind it and the records that failed them.",
+  "Held under 70": "Held under 70",
+  "Steps in one clean cycle": "Steps in one clean cycle",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

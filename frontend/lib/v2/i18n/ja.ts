@@ -17285,4 +17285,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "85 or more": "85 以上",
   "Filter by score": "スコアで絞り込む",
   "All scores": "すべてのスコア",
+  "Every score shows the rules behind it and the records that failed them.": "すべてのスコアに、根拠となるルールと、そのルールを満たさなかったレコードが表示されます。",
+  "Held under 70": "70 未満は保留",
+  "Steps in one clean cycle": "1 回のクリーンサイクルのステップ数",
 };
