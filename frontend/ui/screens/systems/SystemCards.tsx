@@ -67,19 +67,21 @@ function SystemCard({ s, onRemove }: { s: SAPSystemExtended; onRemove: (s: SAPSy
       </header>
       <dl>
         <div><dt>{t("Type")}</dt><dd>{typeLabel(s.system_type)}</dd></div>
-        <div><dt>{t("Host")}</dt><dd>{s.host ?? s.base_url ?? t("Not set")}</dd></div>
+        <div><dt>{t("Host")}</dt><dd>{s.host ?? s.base_url ? <span className="sy-host"><code className="mx-code" title={(s.host ?? s.base_url) as string}>{s.host ?? s.base_url}</code><Button variant="ghost" aria-label={t("Copy host")} onClick={() => void navigator.clipboard?.writeText((s.host ?? s.base_url) as string)}>{t("Copy")}</Button></span> : t("Not set")}</dd></div>
         <div><dt>{t("Client")}</dt><dd>{s.client ?? t("Not set")}</dd></div>
         <div><dt>{t("Role")}</dt><dd>{s.migration_target ? t("Paired target") : s.role === "target" ? t("Target") : t("Source")}</dd></div>
         <div><dt>{t("Last sync")}</dt><dd>{when(s.last_sync_at)}</dd></div>
       </dl>
       {result ? <p role="status" className={result.ok ? undefined : "mx-error"}>{result.ok ? t("{name} answered.", { name: s.name }) : t("{name} did not answer: {why}", { name: s.name, why: result.message })}</p> : null}
       {s.health_message && !result && s.health_status !== "healthy" ? <p className="mx-muted">{s.health_message}</p> : null}
-      {manage ? <Toggle label={t("Target of a paired move")} checked={!!s.migration_target} disabled={busy !== null} onChange={(on) => void pair(on)} /> : null}
+      {manage ? <div className="mx-col"><Toggle label={t("Target of a paired move")} checked={!!s.migration_target} disabled={busy !== null} onChange={(on) => void pair(on)} /><p className="mx-muted">{t("Turn this on when the system receives the data of a paired move. Runs then compare source and target.")}</p></div> : null}
       <footer>
-        <Button variant="secondary" disabled={busy !== null} onClick={() => void test()}>{busy === "test" ? t("Testing") : t("Test connection")}</Button>
-        <Button variant="ghost" onClick={() => setOpen(true)}>{t("Modules and runs")}</Button>
-        {run ? <Button variant="ghost" disabled={busy !== null} onClick={() => void sync()}>{busy === "sync" ? t("Starting") : t("Sync now")}</Button> : null}
-        {manage ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, onClick: () => onRemove(s) }]} /> : null}
+        {run ? <Button variant="secondary" disabled={busy !== null} onClick={() => void sync()}>{busy === "sync" ? t("Starting") : t("Sync now")}</Button> : null}
+        <ActionMenu label={t("More actions")} items={[
+          { id: "test", label: busy === "test" ? t("Testing") : t("Test connection"), disabled: busy !== null, onClick: () => void test() },
+          { id: "mods", label: t("Modules and runs"), onClick: () => setOpen(true) },
+          ...(manage ? [{ id: "del", label: t("Delete"), danger: true, onClick: () => onRemove(s) }] : []),
+        ]} />
       </footer>
       {open ? <SystemSheet s={s} onClose={() => setOpen(false)} /> : null}
     </article>

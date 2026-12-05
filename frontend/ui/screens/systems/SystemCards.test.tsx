@@ -32,7 +32,8 @@ describe("D-Systems cards", () => {
     const { container } = renderWithQuery(<AletheiaProvider><Systems /></AletheiaProvider>);
     await vi.waitFor(() => expect(container.querySelector("article.mx-syscard")).toBeTruthy());
     const card = container.querySelector("article.mx-syscard") as HTMLElement;
-    fireEvent.click(within(card).getByRole("button", { name: /Test connection/ }));
+    fireEvent.click(within(card).getByRole("button", { name: "More actions" }));
+    fireEvent.click(within(card).getByRole("menuitem", { name: /Test connection/ }));
     await vi.waitFor(() => expect(card.querySelector("p[role='status']")?.textContent).toBeTruthy());
   });
 
@@ -41,7 +42,8 @@ describe("D-Systems cards", () => {
     const { container } = renderWithQuery(<AletheiaProvider><Systems /></AletheiaProvider>);
     await vi.waitFor(() => expect(container.querySelector("article.mx-syscard")).toBeTruthy());
     const card = container.querySelector("article.mx-syscard") as HTMLElement;
-    fireEvent.click(within(card).getByRole("button", { name: "Modules and runs" }));
+    fireEvent.click(within(card).getByRole("button", { name: "More actions" }));
+    fireEvent.click(within(card).getByRole("menuitem", { name: "Modules and runs" }));
     expect(await screen.findByRole("button", { name: "Run health check" })).toBeTruthy();
     expect(await screen.findByText("Recent scheduled runs")).toBeTruthy();
   });

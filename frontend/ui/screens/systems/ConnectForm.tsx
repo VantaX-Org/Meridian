@@ -11,6 +11,7 @@ import {
 } from "@/lib/connection-form";
 import type { SystemType } from "@/types/api";
 import { Button, Card, ErrorState, Field, Input, Select, useToast } from "@/ui/kit";
+import "./systems.css";
 import { errMsg } from "./shared";
 
 /**
@@ -72,6 +73,10 @@ export function ConnectForm({ onConnected }: { onConnected: (s: { id: string; na
             <Field label={t("System name")} error={err("name")}><Input value={v.name} placeholder={t("ECC Production")} onChange={(e) => set("name", e.target.value)} /></Field>
             <Field label={t("System type")}><Select value={v.system_type} options={TYPES.map((o) => ({ value: o.value, label: tx(o.label) }))} onChange={(e) => setType(e.target.value)} /></Field>
             <Field label={t("Environment")}><Select value={v.environment} options={ENVIRONMENTS.map((o) => ({ value: o.value, label: tx(o.label) }))} onChange={(e) => set("environment", e.target.value)} /></Field>
+          </div>
+        </Card>
+        <Card title={t("Sign-in details")}>
+          <div className="mx-col">
             {rfc ? (
               <>
                 <Field label={t("Host")} hint={tx(HINT.host)} error={err("host")}><Input value={v.host} placeholder="sap-ecc.example.invalid" onChange={(e) => set("host", e.target.value)} /></Field>
@@ -104,8 +109,8 @@ export function ConnectForm({ onConnected }: { onConnected: (s: { id: string; na
                 {type === "ariba" ? <Field label={t("API key")} hint={tx(HINT.api_key)} error={err("api_key")}><Input type="password" value={v.api_key} autoComplete="new-password" placeholder="********" onChange={(e) => set("api_key", e.target.value)} /></Field> : null}
               </>
             )}
-            {result ? <p role="status" className="mx-muted">{result.ok ? t("Connected.") : t("Not connected.")} {result.message}</p> : null}
-            <div className="mx-links">
+            {result ? <p role="status" className="sy-banner" data-tone={result.ok ? "good" : "bad"}>{result.ok ? t("Connected.") : t("Not connected.")} {result.message}</p> : null}
+            <div className="mx-links sy-bar">
               <Button variant="secondary" disabled={busy !== null} onClick={test}>{busy === "test" ? t("Testing") : t("Test connection")}</Button>
               <Button variant="primary" disabled={busy !== null} onClick={register}>{busy === "register" ? t("Connecting") : t("Connect system")}</Button>
             </div>

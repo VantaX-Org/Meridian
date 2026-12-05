@@ -10,7 +10,7 @@ import { formatModuleName } from "@/lib/format";
 import { exportRulesBulk, importRulesBulk } from "@/lib/api/v2/roles";
 import type { Rule } from "@/lib/api/rules";
 import { bytesToBase64 } from "@/lib/api/download";
-import { Button, Chip, DataTable, EmptyState, ErrorState, FieldChip, ImportDialog, PageHeader, Search, Select, SeverityPill, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, type Column, ExportMenu } from "@/ui/kit";
+import { Button, Chip, DataTable, EmptyState, ErrorState, FieldChip, ImportDialog, PageHeader, Search, Select, SeverityPill, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, type Column, ActionMenu, TabPanel, Tabs } from "@/ui/kit";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, ruleCheck, SEVERITIES, sevLabel } from "./format";
 import { useRuleLibrary, useRulesSummary } from "./queries";
@@ -84,11 +84,14 @@ export function Rules() {
         context={lib.data ? t("{n} rules across {m} objects, {on} switched on, {own} written by your team or mined from your data.", { n: compactCount(rules.length), m: compactCount(modules.length), on: compactCount(enabled), own: compactCount(own) }) : t("Every check Meridian runs, and the tools to write, tune and switch them on.")}
         actions={
           <>
-            <Button variant="secondary" href={href("/rules/dry-run")}>{t("Write a rule")}</Button>
+            <Button variant="primary" href={href("/rules/dry-run")}>{t("Write a rule")}</Button>
             <Button variant="secondary" href={href("/rules/promotion")}>{t("Rule promotion")}</Button>
-            <Button variant="secondary" href={href("/admin/scoring")}>{t("Scoring weights and thresholds")}</Button>
-            <ExportMenu label={t("Export rules")} formats={[{ id: "yaml", label: t("YAML") }, { id: "xlsx", label: t("Excel workbook") }]} onExport={(f) => exportRulesBulk(f as "yaml" | "xlsx")} />
-            <Button variant="secondary" onClick={() => setImporting(true)}>{t("Import rules")}</Button>
+            <ActionMenu label={t("More")} items={[
+              { id: "scoring", label: t("Scoring weights and thresholds"), onClick: () => router.push(href("/admin/scoring")) },
+              { id: "yaml", label: `${t("Export rules")}: ${t("YAML")}`, onClick: () => void exportRulesBulk("yaml") },
+              { id: "xlsx", label: `${t("Export rules")}: ${t("Excel workbook")}`, onClick: () => void exportRulesBulk("xlsx") },
+              { id: "import", label: t("Import rules"), onClick: () => setImporting(true) },
+            ]} />
           </>
         }
       />
@@ -106,10 +109,9 @@ export function Rules() {
           return t("Rules imported") + ": " + r.valid;
         }} />
 
-      <div className="mx-rules-row" role="group" aria-label={t("Rule views")}>
-        {VIEWS.map((v) => <Chip key={v} selected={v === view} onClick={() => go(v)}>{viewLabel(v)}</Chip>)}
-      </div>
+      <Tabs idBase="rules-view" label={t("Rule views")} value={view} onChange={(v) => go(v as View)} items={VIEWS.map((v) => ({ id: v, label: viewLabel(v) }))} />
 
+      <TabPanel idBase="rules-view" value={view} className="mx-col">
       {view === "drafts" ? <DraftsView /> : null}
       {view === "learned" ? <LearnedView modules={modules} /> : null}
       {view === "coverage" ? <CoverageView modules={modules} /> : null}
@@ -122,7 +124,7 @@ export function Rules() {
           <>
             <dl className="mx-tiles">
               <StatTile label={t("Rules")} value={compactCount(rules.length)} note={t("In the rule library")} />
-              <StatTile label={t("Switched on")} value={compactCount(enabled)} bar={rules.length ? enabled / rules.length : 0} note={t("of {n} rules", { n: compactCount(rules.length) })} />
+              <StatTile label={t("Switched on")} value={compactCount(enabled)} bar={rules.length ? (enabled / rules.length) * 100 : 0} barTone="pass" note={t("of {n} rules", { n: compactCount(rules.length) })} />
               <StatTile label={t("Objects covered")} value={compactCount(modules.length)} note={t("Objects with at least one rule")} />
               <StatTile label={t("Records failing")} value={compactCount(failing)} note={t("Summed over rules, latest run")} />
             </dl>
@@ -139,6 +141,7 @@ export function Rules() {
           </>
         )
       ) : null}
+      </TabPanel>
     </div>
   );
 }

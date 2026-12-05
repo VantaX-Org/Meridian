@@ -17269,4 +17269,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Attribute it means": "Bedeutetes Attribut",
   "A field the engine holds, such as MARC.WERKS.": "Ein Feld, das die Engine kennt, etwa MARC.WERKS.",
   "Teach": "Lehren",
+  "Compare {run}: pick A or B": "{run} vergleichen: A oder B wählen",
+  "Copy host": "Host kopieren",
+  "Licensed": "Lizenziert",
+  "Nothing tried yet. Example: field is empty, severity high, then Try it on the data. You see how many records would fail.": "Noch nichts versucht. Beispiel: Feld ist leer, Schweregrad hoch, dann Auf den Daten testen. Sie sehen, wie viele Datensätze durchfallen würden.",
+  "Sign-in details": "Anmeldedaten",
+  "Turn this on when the system receives the data of a paired move. Runs then compare source and target.": "Aktivieren Sie dies, wenn das System die Daten einer gekoppelten Migration erhält. Läufe vergleichen dann Quelle und Ziel.",
 };

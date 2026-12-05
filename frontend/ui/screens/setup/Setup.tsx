@@ -13,6 +13,7 @@ import { useLiveRuns } from "@/lib/api/next/live-runs";
 import { Button, Card, Confirm, EmptyState, ErrorState, FieldChip, PageHeader, Stepper, useToast } from "@/ui/kit";
 import { DelayedSkeleton, PullProgress, SapUnreachable } from "@/ui/kit/DStates";
 import { useCrumbs } from "@/ui/screens/flow";
+import "./setup.css";
 import { ConnectForm } from "@/ui/screens/systems/ConnectForm";
 import { errMsg } from "@/ui/screens/systems/shared";
 
@@ -89,8 +90,13 @@ export function Setup() {
           ) : (
             <div className="mx-col">
               <p>{t("{company}, {tier} tier, {used} of {seats} seats in use, {days} days left.", { company: lic.data.company_name, tier: lic.data.tier, used: lic.data.seats_used, seats: lic.data.seats, days: lic.data.days_remaining })}</p>
-              <div className="mx-row" role="list" aria-label={t("Licensed objects")}>{lic.data.enabled_modules.map((m) => <FieldChip key={m} code={m} description={moduleText(m)} />)}</div>
-              <Button onClick={() => setStep(1)} disabled={!lic.data.valid}>{t("Confirm licence")}</Button>
+              <div className="mx-table">
+                <table aria-label={t("Licensed objects")}>
+                  <thead><tr><th scope="col">{t("Module")}</th><th scope="col">{t("Status")}</th></tr></thead>
+                  <tbody>{lic.data.enabled_modules.map((m) => <tr key={m}><td><FieldChip code={m} description={moduleText(m)} /></td><td>{t("Licensed")}</td></tr>)}</tbody>
+                </table>
+              </div>
+              <div className="su-bar"><Button onClick={() => setStep(1)} disabled={!lic.data.valid}>{t("Confirm licence")}</Button></div>
               {!lic.data.valid ? <p className="mx-muted">{t("The licence is not valid. Ask your administrator to load a new one.")}</p> : null}
             </div>
           )}
@@ -125,7 +131,7 @@ export function Setup() {
                   </li>
                 ))}
               </ul>
-              <Button onClick={() => setStep(3)} disabled={picked.length === 0}>{t("Continue")}</Button>
+              <div className="su-bar"><Button onClick={() => setStep(3)} disabled={picked.length === 0}>{t("Continue")}</Button></div>
             </div>
           )}
         </Card>
@@ -136,7 +142,7 @@ export function Setup() {
           {!job ? (
             <div className="mx-col">
               <p>{t("Meridian will pull {count} objects from {system}. You can stop at any time.", { count: picked.length, system: sys.name })}</p>
-              <Button onClick={() => void start()} disabled={busy}>{busy ? t("Starting") : t("Start the first pull")}</Button>
+              <div className="su-bar"><Button onClick={() => void start()} disabled={busy}>{busy ? t("Starting") : t("Start the first pull")}</Button></div>
             </div>
           ) : run && run.state !== "completed" && run.state !== "failed" && run.state !== "cancelled" ? (
             <PullProgress object={picked.map(moduleText).join(", ")} done={run.rows ?? 0} total={Math.max(run.rows ?? 0, run.step?.total ?? 0, 1)} onStop={() => setStopAsk(true)} />

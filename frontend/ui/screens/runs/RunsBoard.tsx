@@ -14,7 +14,7 @@ import { moduleText } from "@/lib/v2/labels";
 import { useLandscape, useReceipt } from "@/lib/v2/queries";
 import { useTimeline } from "@/lib/v2/runs-queries";
 import { systemForModule } from "@/lib/v2/score";
-import { Button, Card, Chip, CountryGates, EmptyState, ErrorState, Skeleton, StatTile, useAletheiaScope, useSheet, ExportMenu } from "@/ui/kit";
+import { Button, Card, Chip, CountryGates, EmptyState, ErrorState, Field, Select, Skeleton, StatTile, useAletheiaScope, useSheet, ExportMenu } from "@/ui/kit";
 import type { CountryScore } from "@/lib/api/v2/runs";
 import { countryNote, countryRows } from "@/lib/v2/country";
 import { compactCount, dqsOf, score, signed } from "../object/format";
@@ -42,7 +42,7 @@ export function ByCountry({ data }: { data?: CountryScore[] | null }) {
 export function MiniRuler({ shown, measured, name }: { shown: number; measured: number; name: string }) {
   return (
     <span className="rn-mini" role="img" aria-label={name}>
-      <i className="rn-mini-gate" style={{ insetInlineStart: pos(70) }} />
+      <i className="rn-mini-gate" style={{ insetInlineStart: pos(70) }} /><i className="rn-mini-gate" style={{ insetInlineStart: pos(85) }} />
       {measured !== shown && <i className="rn-mini-meas" style={{ insetInlineStart: pos(measured) }} />}
       <i className="rn-mini-dot" style={{ insetInlineStart: pos(shown) }} />
     </span>
@@ -106,9 +106,9 @@ export function RunsBoard() {
 
   return (
     <section className="rn-board" aria-label={t("Runs of one object")} data-testid="runs-board">
-      <div className="mx-chips" role="group" aria-label={t("Object")}>
-        {objects.map((o) => <Chip key={o.module} selected={o.module === mod} onClick={() => { setChosen(o.module); setPickA(null); setPickB(null); }}>{moduleText(o.module)}</Chip>)}
-      </div>
+      <Field label={t("Object")} hint={moduleText(mod ?? "")}>
+        <Select value={mod ?? ""} options={objects.map((o) => ({ value: o.module, label: moduleText(o.module) }))} onChange={(e) => { setChosen(e.target.value); setPickA(null); setPickB(null); }} />
+      </Field>
       <Card title={t("All runs")} sub={t("Newest {shown} of {total} runs of {object}", { shown: rows.length, total: runs.data?.pages[0]?.total ?? heads.length, object: moduleText(mod ?? "") })}
         action={<span className="rn-row-actions"><Button onClick={() => sheet.open("cycle")}>{t("Run now")}</Button>{head && <ExportMenu label={t("Export run {n}", { n: head.run_number ?? "" })} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportRuns("xlsx", { system_id: system?.id })} />}</span>}>
         {runs.isLoading ? <Skeleton lines={4} label={t("Loading the runs")} /> : runs.isError ? <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => void runs.refetch()} /> : rows.length === 0 ? <EmptyState heading={t("No runs yet")} body={t("Start a run to see this object on the ruler.")} /> : (
@@ -124,7 +124,7 @@ export function RunsBoard() {
                   <td className="rn-num">{measured !== null ? score(measured) : ""}</td>
                   <td className="rn-num" data-tone={change === null ? undefined : change >= 0 ? "good" : "bad"}>{change !== null ? signed(change) : ""}</td>
                   <td>
-                    <span className="rn-row-actions">
+                    <span className="rn-row-actions" role="group" aria-label={t("Compare {run}: pick A or B", { run: num(h) })}>
                       <Chip selected={a?.id === h.id} onClick={() => setPickA(h.id)}>{t("A")}</Chip>
                       <Chip selected={b?.id === h.id} onClick={() => setPickB(h.id)}>{t("B")}</Chip>
                     </span>

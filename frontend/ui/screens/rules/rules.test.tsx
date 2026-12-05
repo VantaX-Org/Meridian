@@ -36,7 +36,7 @@ describe("rules screens", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Rules" })).toBeTruthy();
     await waitFor(() => expect(within(screen.getByRole("grid")).getAllByRole("row").length).toBeGreaterThan(1));
     expect(screen.getByRole("link", { name: "Rule promotion" }).getAttribute("href")).toContain("/rules/promotion");
-    expect(screen.getByRole("link", { name: "Scoring weights and thresholds" }).getAttribute("href")).toContain("/admin/scoring");
+    expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
   });
 
   it("opens the Aletheia chat scoped to the library", async () => {

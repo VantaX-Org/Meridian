@@ -7,7 +7,7 @@
 .mx-root .rn-board-table td[data-tone="bad"] { color: var(--mx-bad-ink); }
 .mx-root .rn-board-go { margin: var(--mx-s3) 0 0; }
 .mx-root .rn-country h3 { margin: 0 0 var(--mx-s2); font-size: 12px; font-weight: 600; color: var(--mx-ink-2); }
-.mx-root .rn-mini { position: relative; display: block; inline-size: 160px; block-size: 10px; border-radius: 3px; background: var(--mx-border); }
+.mx-root .rn-mini { position: relative; display: block; inline-size: 96px; block-size: 10px; border-radius: 3px; background: var(--mx-border); }
 .mx-root .rn-mini > i { position: absolute; }
 .mx-root .rn-mini-gate { inset-block: -3px; inline-size: 1px; background: var(--mx-ink-3); }
 .mx-root .rn-mini-meas { inset-block: 1px; inline-size: 8px; margin-inline-start: -4px; border: 1.5px solid var(--mx-ink-3); border-radius: 50%; box-sizing: border-box; block-size: 8px; background: var(--mx-surface); }
