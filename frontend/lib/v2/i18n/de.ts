@@ -1305,6 +1305,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Medium": "Mittel",
   "Low": "Niedrig",
   "Info": "Info",
+  "Good": "Gut",
   "SAP hard constraint": "Harte SAP-Bedingung",
   "S/4HANA migration": "S/4HANA-Migration",
   "Best practice": "Best Practice",

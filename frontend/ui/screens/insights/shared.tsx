@@ -29,11 +29,11 @@ export const money = (n: number | null | undefined, cur?: string | null): string
 };
 export const day = (iso: string | null | undefined): string => (iso ? formatDate(iso, "date") : t("n/a"));
 
-const SEV = new Set(["critical", "high", "medium", "low", "info"]);
+const SEV = new Set(["critical", "high", "medium", "low", "info", "good"]);
 export const sevOf = (s: string | null | undefined): Severity => (s && SEV.has(s) ? (s as Severity) : "info");
 export const sevLabel = (s: string | null | undefined): string => {
   const v = sevOf(s);
-  return v === "critical" ? t("Critical") : v === "high" ? t("High") : v === "medium" ? t("Medium") : v === "low" ? t("Low") : t("Info");
+  return v === "critical" ? t("Critical") : v === "high" ? t("High") : v === "medium" ? t("Medium") : v === "low" ? t("Low") : v === "good" ? t("Good") : t("Info");
 };
 
 /** Human text for a module code: material_master reads "Material master". The code stays beside it. */

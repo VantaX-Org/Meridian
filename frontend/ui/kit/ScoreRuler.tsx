@@ -101,8 +101,10 @@ export function ScoreRuler({ marks, labels, ariaLabel, from = 0, width, zones, f
     );
   }
   // Zone names sit above the track, in their own line over the gate labels, never in the row band.
-  const rowH = 34, top = zones ? 46 : 30, bandH = 8;
-  const H = top + bandH + 40 + marks.length * rowH + 6;
+  const compact = from === 50 || W < 520;
+  // Compact (from 50, or a narrow box): two text lines above the bar and the measured label below it, so nothing shares a line.
+  const rowH = compact ? 64 : 34, top = zones ? 46 : 30, bandH = 8;
+  const H = top + bandH + (compact ? 62 : 40) + marks.length * rowH + 6;
   const ticks: number[] = [];
   for (let n = from; n <= 100; n += 10) ticks.push(n);
   const fs = from === 50 ? 10 : 11;
@@ -112,14 +114,15 @@ export function ScoreRuler({ marks, labels, ariaLabel, from = 0, width, zones, f
       <rect className="mx-ruler-z" data-tone="watch" x={x(70)} y={top} width={x(85) - x(70)} height={bandH} rx={4} />
       <rect className="mx-ruler-z" data-tone="go" x={x(85)} y={top} width={x(100) - x(85)} height={bandH} rx={4} />
       {[70, 85].map((g) => <line key={g} className="mx-ruler-gate" x1={x(g)} x2={x(g)} y1={top - 6} y2={top + bandH + 6} />)}
-      <text className="mx-ruler-t" x={x(70)} y={top - 14} textAnchor="middle" fontSize={fs}>{labels.cap70}</text>
-      <text className="mx-ruler-t" x={x(85)} y={top - 14} textAnchor="middle" fontSize={fs}>{labels.cap85}</text>
+      {/* Compact: the gates are about 50 px apart, so the gate names would collide. Show the bare numbers. */}
+      <text className="mx-ruler-t" x={x(70)} y={top - 14} textAnchor="middle" fontSize={fs}>{compact ? 70 : labels.cap70}</text>
+      <text className="mx-ruler-t" x={x(85)} y={top - 14} textAnchor="middle" fontSize={fs}>{compact ? 85 : labels.cap85}</text>
       {ticks.map((n) => <text key={n} className="mx-ruler-ax" x={x(n)} y={top + bandH + 20} textAnchor="middle" fontSize={fs}>{n}</text>)}
       {zones ? ([[from, 70, zones.noGo, "stop"], [70, 85, zones.atRisk, "watch"], [85, 100, zones.go, "go"]] as const).map(([a, b, name, k]) => (
         <text key={k} className="mx-ruler-zone" data-zone={k} x={(x(a) + x(b)) / 2} y={top - 30} textAnchor="middle" fontSize={fs}>{name}</text>
       )) : null}
       {marks.map((m, i) => {
-        const cy = top + bandH + 50 + i * rowH;
+        const cy = top + bandH + (compact ? 72 : 50) + i * rowH;
         const capped = m.measured != null && m.measured > m.shown;
         const t = m.tone ?? tone(m.shown);
         const sx = x(m.shown);
@@ -134,7 +137,7 @@ export function ScoreRuler({ marks, labels, ariaLabel, from = 0, width, zones, f
               <>
                 <line className="mx-ruler-tether" x1={sx} x2={x(m.measured as number)} y1={cy} y2={cy} data-testid="ruler-tether" />
                 <circle className="mx-ruler-hollow" data-testid="ruler-hollow" cx={x(m.measured as number)} cy={cy} r={5} />
-                <text className="mx-ruler-t" x={x(m.measured as number) + 10} y={cy + 4} fontSize={fs}>{labels.measured(Math.round(m.measured as number))}</text>
+                <text className="mx-ruler-t" x={compact ? x(m.measured as number) + 5 : x(m.measured as number) + 10} y={compact ? cy + 22 : cy + 4} textAnchor={compact ? "end" : undefined} fontSize={fs}>{labels.measured(Math.round(m.measured as number))}</text>
                 <rect className="mx-ruler-solid" x={sx - 38} y={cy - 11} width={38} height={22} rx={5} />
                 <text className="mx-ruler-solid-t" x={sx - 19} y={cy + 4} textAnchor="middle" fontSize={fs + 1}>{Math.round(m.shown)}</text>
               </>
@@ -165,8 +168,8 @@ export function ScoreRuler({ marks, labels, ariaLabel, from = 0, width, zones, f
                 <text className="mx-ruler-ax" x={x(first.value)} y={cy + 20} textAnchor="middle" fontSize={fs}>{first.label}</text>
               </g>
             ) : null}
-            {showName ? <text className="mx-ruler-name" x={x(from)} y={cy - 14} fontSize={fs}>{m.label}</text> : null}
-            {capped && m.caption ? <text className="mx-ruler-cap" data-testid="ruler-caption" x={x(100)} y={cy - 14} textAnchor="end" fontSize={fs}>{m.caption}</text> : null}
+            {showName ? <text className="mx-ruler-name" x={x(from)} y={compact && m.caption && capped ? cy - 30 : cy - 14} fontSize={fs}>{m.label}</text> : null}
+            {capped && m.caption ? <text className="mx-ruler-cap" data-testid="ruler-caption" x={compact ? x(from) : x(100)} y={compact ? cy - 17 : cy - 14} textAnchor={compact ? "start" : "end"} fontSize={fs}>{m.caption}</text> : null}
           </g>
         );
         return m.href ? <a key={m.id} href={m.href} className="mx-ruler-link" aria-label={m.label}>{row}</a> : row;

@@ -28,12 +28,12 @@ const APPROVERS = new Set(["programme_lead", "data_owner", "admin"]);
 
 type Base = Omit<Person, "approvals_waiting" | "name" | "email" | "role" | "id" | "is_me">;
 const BASE: Record<string, Base> = {
-  "u-me": { objects_owned: [{ module: "material_master", label: "Material master", as: "steward" }], open_work: 38, overdue: 3, sla_hours: 72, breaches_this_month: 1, last_action_at: "2026-10-16T08:55:00Z" },
-  "u-rg": { objects_owned: [{ module: "material_master", label: "Material master", as: "owner" }, { module: "accounts_payable", label: "Accounts payable", as: "owner" }], open_work: 12, overdue: 0, sla_hours: 72, breaches_this_month: 0, last_action_at: "2026-10-15T16:20:00Z" },
-  "u-an": { objects_owned: [{ module: "material_master", label: "Material master", as: "steward" }, { module: "mm_purchasing", label: "MM purchasing", as: "steward" }], open_work: 214, overdue: 31, sla_hours: 24, breaches_this_month: 9, last_action_at: "2026-10-16T08:12:00Z" },
-  "u-tm": { objects_owned: [{ module: "business_partner", label: "Business partner", as: "owner" }, { module: "accounts_payable", label: "Accounts payable", as: "owner" }, { module: "accounts_receivable", label: "Accounts receivable", as: "owner" }], open_work: 6, overdue: 0, sla_hours: 72, breaches_this_month: 0, last_action_at: "2026-10-15T11:05:00Z" },
-  "u-pk": { objects_owned: [{ module: "fi_gl", label: "FI general ledger", as: "owner" }, { module: "asset_accounting", label: "Asset accounting", as: "owner" }], open_work: 0, overdue: 0, sla_hours: null, breaches_this_month: 0, last_action_at: "2026-09-30T14:48:00Z" },
-  "u-sd": { objects_owned: [], open_work: 0, overdue: 0, sla_hours: null, breaches_this_month: 0, last_action_at: "2026-10-14T07:30:00Z" },
+  "u-me": { objects_owned: [{ module: "material_master", label: "Material master", as: "steward" }], open_work: 38, overdue: 3, sla_hours: 72, breaches_this_month: 1, last_action_at: "2026-07-31T08:55:00Z" },
+  "u-rg": { objects_owned: [{ module: "material_master", label: "Material master", as: "owner" }, { module: "accounts_payable", label: "Accounts payable", as: "owner" }], open_work: 12, overdue: 0, sla_hours: 72, breaches_this_month: 0, last_action_at: "2026-07-30T16:20:00Z" },
+  "u-an": { objects_owned: [{ module: "material_master", label: "Material master", as: "steward" }, { module: "mm_purchasing", label: "MM purchasing", as: "steward" }], open_work: 214, overdue: 31, sla_hours: 24, breaches_this_month: 9, last_action_at: "2026-07-31T08:12:00Z" },
+  "u-tm": { objects_owned: [{ module: "business_partner", label: "Business partner", as: "owner" }, { module: "accounts_payable", label: "Accounts payable", as: "owner" }, { module: "accounts_receivable", label: "Accounts receivable", as: "owner" }], open_work: 6, overdue: 0, sla_hours: 72, breaches_this_month: 0, last_action_at: "2026-07-30T11:05:00Z" },
+  "u-pk": { objects_owned: [{ module: "fi_gl", label: "FI general ledger", as: "owner" }, { module: "asset_accounting", label: "Asset accounting", as: "owner" }], open_work: 0, overdue: 0, sla_hours: null, breaches_this_month: 0, last_action_at: "2026-07-15T14:48:00Z" },
+  "u-sd": { objects_owned: [], open_work: 0, overdue: 0, sla_hours: null, breaches_this_month: 0, last_action_at: "2026-07-29T07:30:00Z" },
 };
 
 /** GET /people: the caller's row first, then by open work. Approvals waiting are the draft batches a person did not build. */
@@ -141,7 +141,7 @@ export function deletePolicyFixture(id: string): null {
   policies = p.module == null ? policies.map((x) => (x === p ? { ...base, id: null, is_default: true } : x)) : policies.filter((x) => x !== p);
   return null;
 }
-const buildSettings = (): TriageSettings => ({ timezone: "Africa/Johannesburg", work_days: [1, 2, 3, 4, 5], work_start: "08:00:00", work_end: "17:00:00", holidays: ["2026-12-25", "2026-12-26"], fallback_user_id: null });
+const buildSettings = (): TriageSettings => ({ timezone: "Africa/Johannesburg", work_days: [1, 2, 3, 4, 5], work_start: "08:00:00", work_end: "17:00:00", holidays: ["2026-10-09", "2026-10-10"], fallback_user_id: null });
 let settings = buildSettings();
 export const settingsFixture = (): TriageSettings => settings;
 export function putSettingsFixture(body: TriageSettings): TriageSettings {

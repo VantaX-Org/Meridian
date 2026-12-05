@@ -11,7 +11,7 @@ const cite = (n: number[], cur: number) => [
   ...n.map((k) => ({ run_id: `run-${k}`, run_number: k, run_at: `2026-10-${String(k + 10).padStart(2, "0")}T04:10:00+00:00`, role: "baseline" as const })),
   { run_id: `run-${cur}`, run_number: cur, run_at: `2026-10-${String(cur + 10).padStart(2, "0")}T04:10:00+00:00`, role: "current" as const },
 ];
-const base = { version_id: "run-12", run_number: 12, baseline_runs: 6, method: "mad", source: "run" as const, status: "open" as const, baseline_effect: null, snoozed_until: null, decided_by: null, decided_at: null, note: null, detected_at: "2026-10-22T04:30:00+00:00", citations: cite([6, 7, 8, 9, 10, 11], 12) };
+const base = { version_id: "run-12", run_number: 12, baseline_runs: 6, method: "mad", source: "run" as const, status: "open" as const, baseline_effect: null, snoozed_until: null, decided_by: null, decided_at: null, note: null, detected_at: "2026-08-06T04:30:00+00:00", citations: cite([6, 7, 8, 9, 10, 11], 12) };
 const say = (s: string[]) => ({ source: "template" as const, sentences: s, dropped: 0 });
 
 const BREAKS: LearnedBreak[] = [
@@ -32,7 +32,7 @@ const BREAKS: LearnedBreak[] = [
   },
   {
     ...base, id: "lm-4", module: "material_master", kind: "score_drop", metric: "score", subject_code: "", subject_description: null,
-    severity: "low", expected_low: 86.4, expected_high: 89.6, median: 88.1, observed: 84.9, status: "acknowledged", decided_by: "Demo steward", decided_at: "2026-10-22T09:00:00+00:00",
+    severity: "low", expected_low: 86.4, expected_high: 89.6, median: 88.1, observed: 84.9, status: "acknowledged", decided_by: "Demo steward", decided_at: "2026-08-06T09:00:00+00:00",
     explanation: say(["Material master: the score fell to 84.9; the usual range is 86.4 to 89.6.", "The baseline is the median of 6 earlier runs, 88.1."]),
   },
   {
@@ -71,7 +71,7 @@ const INTERIM: LearnedBreak[] = [
   {
     ...base, id: "lm-i1", version_id: "run-13", run_number: 13, source: "interim", module: "sd_customer_master", kind: "volume_drop", metric: "records",
     subject_code: "", subject_description: null, severity: "high", expected_low: 11_800, expected_high: 12_600, median: 12_200, observed: 4_100,
-    detected_at: "2026-10-23T09:15:00+00:00", citations: cite([7, 8, 9, 10, 11, 12], 13),
+    detected_at: "2026-08-07T09:15:00+00:00", citations: cite([7, 8, 9, 10, 11, 12], 13),
     explanation: say([
       "Found between full runs: the extraction landed 4,100 rows before its analysis finished. Compared with the rows of earlier syncs of this object, not with a finished run.",
       "SD customer master: records checked fell to 4,100; the usual range is 11,800 to 12,600.",
@@ -89,15 +89,15 @@ const THRESHOLDS: MonitorThreshold[] = [
     module: "material_master", metric: "fail_rate", subject_code: "MM014", subject_description: "Base unit not valid",
     min_effect: 5.25, floor: 2, ceiling: 6, window_days: 90,
     moves: [
-      { break_id: "lm-0b", run_number: 11, decision: "expected", effect: 5, result: "raised", min_effect_after: 5.25, decided_by: "Demo steward", decided_at: "2026-10-21T09:00:00+00:00" },
-      { break_id: "lm-0a", run_number: 9, decision: "expected", effect: 3, result: "raised", min_effect_after: 3.15, decided_by: "Demo steward", decided_at: "2026-10-12T09:00:00+00:00" },
+      { break_id: "lm-0b", run_number: 11, decision: "expected", effect: 5, result: "raised", min_effect_after: 5.25, decided_by: "Demo steward", decided_at: "2026-08-05T09:00:00+00:00" },
+      { break_id: "lm-0a", run_number: 9, decision: "expected", effect: 3, result: "raised", min_effect_after: 3.15, decided_by: "Demo steward", decided_at: "2026-07-27T09:00:00+00:00" },
     ],
   },
   {
     module: "material_master", metric: "fail_rate", subject_code: "MM021", subject_description: "Material group missing",
     min_effect: 4.2, floor: 2, ceiling: 6, window_days: 90,
     moves: [
-      { break_id: "lm-0c", run_number: 10, decision: "expected", effect: 4, result: "raised", min_effect_after: 4.2, decided_by: "Demo steward", decided_at: "2026-10-16T09:00:00+00:00" },
+      { break_id: "lm-0c", run_number: 10, decision: "expected", effect: 4, result: "raised", min_effect_after: 4.2, decided_by: "Demo steward", decided_at: "2026-07-31T09:00:00+00:00" },
     ],
   },
 ];
@@ -152,9 +152,9 @@ export function learnedMonitorsWrite(method: string, path: string, body: unknown
   const b = mem.get(m[1]);
   if (!b) throw Object.assign(new Error("Break not found"), { status: 404, response: { status: 404, data: { detail: "Break not found" } } });
   const x = (body ?? {}) as { effect?: "exclude" | "accept"; days?: number; note?: string };
-  const stamp = { decided_by: "Demo steward", decided_at: "2026-10-23T08:00:00+00:00", note: x.note ?? null };
+  const stamp = { decided_by: "Demo steward", decided_at: "2026-08-07T08:00:00+00:00", note: x.note ?? null };
   if (m[2] === "acknowledge") Object.assign(b, stamp, { status: "acknowledged" });
   if (m[2] === "expected") Object.assign(b, stamp, { status: "expected", baseline_effect: x.effect ?? "exclude" });
-  if (m[2] === "snooze") Object.assign(b, stamp, { status: "snoozed", snoozed_until: "2026-11-06T08:00:00+00:00" });
+  if (m[2] === "snooze") Object.assign(b, stamp, { status: "snoozed", snoozed_until: "2026-08-21T08:00:00+00:00" });
   return { ...b };
 }

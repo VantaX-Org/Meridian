@@ -21,7 +21,7 @@ const seed = (): Survivorship => ({
   picks: [
     {
       domain: "material_master", sap_object_key: "MAT-000103", field: "MARA.MEINS", field_text: "Base unit of measure", recommended_source: "SYS_B", confidence: 0.74,
-      reasoning: "SYS_B holds a value extracted 2026-11-03; the other source holds a value of a different shape.", verified: true, checks: ok, applied: false, state: "pending",
+      reasoning: "SYS_B holds a value extracted 2026-08-18; the other source holds a value of a different shape.", verified: true, checks: ok, applied: false, state: "pending",
       candidates: [
         { source_system: "SYS_A", shape: "AAA", length: 3, blank: false, picked: false },
         { source_system: "SYS_B", shape: "AA", length: 2, blank: false, picked: true },
@@ -37,7 +37,7 @@ const seed = (): Survivorship => ({
     },
     {
       domain: "material_master", sap_object_key: "MAT-000101", field: "MARA.MTART", field_text: "Material type", recommended_source: "SYS_A", confidence: 0.82,
-      reasoning: "SYS_A holds a value extracted 2026-11-04; 1 of the other 2 sources hold the same value.", verified: true, checks: ok, applied: true, state: "pending",
+      reasoning: "SYS_A holds a value extracted 2026-08-19; 1 of the other 2 sources hold the same value.", verified: true, checks: ok, applied: true, state: "pending",
       candidates: [
         { source_system: "SYS_A", shape: "AAAA", length: 4, blank: false, picked: true },
         { source_system: "SYS_B", shape: "AAAA", length: 4, blank: false, picked: false },
@@ -63,10 +63,10 @@ const seedAccuracy = (): SurvivorshipAccuracy => ({
     { domain: "sd_customer_master", field: "KNA1.SORTL", field_text: "Search term", accepted: 10, overridden: 4, pending: 0, acceptance_rate: 0.7143, override_rate: 0.2857 },
   ],
   by_week: [
-    { week: "2026-10-12", accepted: 5, overridden: 3, pending: 0, acceptance_rate: 0.625, override_rate: 0.375 },
-    { week: "2026-10-19", accepted: 8, overridden: 2, pending: 0, acceptance_rate: 0.8, override_rate: 0.2 },
-    { week: "2026-10-26", accepted: 10, overridden: 1, pending: 0, acceptance_rate: 0.9091, override_rate: 0.0909 },
-    { week: "2026-11-02", accepted: 8, overridden: 0, pending: 0, acceptance_rate: 1, override_rate: 0 },
+    { week: "2026-07-27", accepted: 5, overridden: 3, pending: 0, acceptance_rate: 0.625, override_rate: 0.375 },
+    { week: "2026-08-03", accepted: 8, overridden: 2, pending: 0, acceptance_rate: 0.8, override_rate: 0.2 },
+    { week: "2026-08-10", accepted: 10, overridden: 1, pending: 0, acceptance_rate: 0.9091, override_rate: 0.0909 },
+    { week: "2026-08-17", accepted: 8, overridden: 0, pending: 0, acceptance_rate: 1, override_rate: 0 },
   ],
   reason_codes: [
     { code: "wrong_source", text: "This source is not the right one for the field" },

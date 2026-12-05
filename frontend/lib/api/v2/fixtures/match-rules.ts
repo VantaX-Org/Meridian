@@ -43,8 +43,8 @@ const sorted = () => [...list()].sort((a, b) => a.domain.localeCompare(b.domain)
 let proposed: ProposedRule[] | null = null;
 const proposals = (): ProposedRule[] =>
   (proposed ??= [
-    { id: "pr-1", tenant_id: TENANT, domain: "business_partner", proposed_rule: { field: "POST_CODE1", match_type: "exact", weight: 15, threshold: 1 }, rationale: "Stewards rejected 14 pairs with the same name in different post codes. Comparing the post code would have kept them apart.", supporting_correction_count: 14, status: "pending", created_at: "2026-10-29T06:00:00Z" },
-    { id: "pr-2", tenant_id: TENANT, domain: "material_master", proposed_rule: { field: "MATKL", match_type: "exact", weight: 10, threshold: 1 }, rationale: "Stewards merged 11 pairs that share a material group and a similar description but scored below the merge band.", supporting_correction_count: 11, status: "pending", created_at: "2026-10-30T06:00:00Z" },
+    { id: "pr-1", tenant_id: TENANT, domain: "business_partner", proposed_rule: { field: "POST_CODE1", match_type: "exact", weight: 15, threshold: 1 }, rationale: "Stewards rejected 14 pairs with the same name in different post codes. Comparing the post code would have kept them apart.", supporting_correction_count: 14, status: "pending", created_at: "2026-08-13T06:00:00Z" },
+    { id: "pr-2", tenant_id: TENANT, domain: "material_master", proposed_rule: { field: "MATKL", match_type: "exact", weight: 10, threshold: 1 }, rationale: "Stewards merged 11 pairs that share a material group and a similar description but scored below the merge band.", supporting_correction_count: 11, status: "pending", created_at: "2026-08-14T06:00:00Z" },
   ]);
 
 export function matchRead(path: string): unknown {

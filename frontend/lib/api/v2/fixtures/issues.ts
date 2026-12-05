@@ -33,7 +33,8 @@ function refuse(detail: string, code = 400): never {
   throw Object.assign(new Error(detail), { status: code, response: { status: code, data: { detail } } });
 }
 
-const day = (d: number, h = 2) => `2026-10-${String(d).padStart(2, "0")}T${String(h).padStart(2, "0")}:10:00+00:00`;
+// 77 days before October, so every fixture date stays on or before 2026-10-20
+const day = (d: number, h = 2) => `2026-${d <= 16 ? "07" : "08"}-${String(d <= 16 ? d + 15 : d - 16).padStart(2, "0")}T${String(h).padStart(2, "0")}:10:00+00:00`;
 const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2 };
 
 let issues: Issue[] | null = null;
@@ -45,7 +46,7 @@ function state(): Issue[] {
     id: `issue-${i + 1}`, scope: "ecc_prd", module, check_id, record_key, severity, status,
     resolution: status === "accepted" ? "accepted_risk" : status === "resolved" ? "fixed_in_source" : null,
     assigned_to: who, assignee_email: who ? USERS[who] : null, first_seen_at: day(first), last_seen_at: day(30),
-    resolved_at: status === "resolved" ? day(29, 9) : null, reopened_count: reopened, due_at: due == null ? null : `2026-11-${String(due).padStart(2, "0")}T17:00:00+00:00`,
+    resolved_at: status === "resolved" ? day(29, 9) : null, reopened_count: reopened, due_at: due == null ? null : `2026-08-${String(15 + due).padStart(2, "0")}T17:00:00+00:00`,
     sla_state: sla, message, field,
   }));
   events = new Map(issues.map((x) => [x.id, [

@@ -23,7 +23,7 @@ const STEPS: Record<string, { step: CycleStep; downloaded?: boolean; stale?: boo
   asset_accounting: { step: "pull", stale: true }, plant_maintenance: { step: "pull", stale: true },
 };
 const OWNERS = ["Data office", "Finance data team", "Supply chain data team", null];
-const NOW = Date.parse("2026-10-20T08:00:00Z");
+const NOW = Date.parse("2026-08-04T08:00:00Z");
 const DAY = 86_400_000;
 const hex = (n: number, w: number) => n.toString(16).padStart(w, "0");
 

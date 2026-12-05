@@ -19,7 +19,7 @@ const emptyReason = (c: BoardCol): string => ({ pull: t("No object is waiting fo
 const emptyAction = (c: BoardCol): string => ({ pull: t("Pull an object"), export: t("Open objects"), fix: t("Open objects"), import: t("Import a workbook"), rescore: t("Open objects"), load: t("See what is held") })[c];
 const emptyHref = (c: BoardCol): string => (c === "load" ? "/o?zone=held" : "/o");
 const toneOf = (n: number | null): "go" | "watch" | "stop" => (n === null ? "stop" : n >= 85 ? "go" : n >= 70 ? "watch" : "stop");
-const sevLabel = (s: string): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : t("Info"));
+const sevLabel = (s: string): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : s === "good" ? t("Good") : t("Info"));
 
 /** Flowboard home: one column per clean-cycle step, one card per object in the column of its current step. */
 export function Flowboard() {

@@ -10,7 +10,7 @@ import type {
 export const NONE_MINING = Symbol("not a mining path");
 
 const RUN = "d3229ded-0708-4967-9dfb-1b7f4fada953";
-const AT = "2026-10-30T02:14:00+00:00";
+const AT = "2026-08-14T02:14:00+00:00";
 const refuse = (status: number, detail: string): never => {
   throw Object.assign(new Error(detail), { status, response: { status, data: { detail } } });
 };

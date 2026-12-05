@@ -57,7 +57,7 @@ function preview(module: string): PromotionPreview {
 export function rulePromotionRead(path: string, params: Record<string, string | number | boolean | undefined>): unknown {
   if (path === "/rule-promotion/modules") {
     const modules: PromotionModule[] = Object.entries(state).map(([module, rows]) => ({
-      module, generated: rows.length, promoted: rows.filter((x) => x.promoted).length, summary: counts(rows), evaluated_at: "2026-10-30T04:12:00+00:00",
+      module, generated: rows.length, promoted: rows.filter((x) => x.promoted).length, summary: counts(rows), evaluated_at: "2026-08-14T04:12:00+00:00",
     }));
     return { modules };
   }

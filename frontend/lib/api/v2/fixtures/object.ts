@@ -109,9 +109,9 @@ function scope(id: string): RuleScope {
   if (!r || !x) throw new FixtureNotFound(`/rules/${id}/scope`);
   const table = (r.field ?? "").split(".")[0] || null;
   const objects: RuleScope["objects"] = [
-    { system_id: ECC.id, system_name: ECC.name, module: MM, label: "Material master", run_id: CURRENT_RUN, run_at: "2026-10-16T05:17:00Z", severity: r.severity, failing: r.affected_count, checked: r.total_count, pass_rate: r.pass_rate },
+    { system_id: ECC.id, system_name: ECC.name, module: MM, label: "Material master", run_id: CURRENT_RUN, run_at: "2026-07-31T05:17:00Z", severity: r.severity, failing: r.affected_count, checked: r.total_count, pass_rate: r.pass_rate },
   ];
-  if (id === "MM142") objects.push({ system_id: ECC.id, system_name: ECC.name, module: "mm_purchasing", label: "MM purchasing", run_id: CURRENT_RUN, run_at: "2026-10-16T05:17:00Z", severity: "high", failing: 572, checked: 22640, pass_rate: 97.47 });
+  if (id === "MM142") objects.push({ system_id: ECC.id, system_name: ECC.name, module: "mm_purchasing", label: "MM purchasing", run_id: CURRENT_RUN, run_at: "2026-07-31T05:17:00Z", severity: "high", failing: 572, checked: 22640, pass_rate: 97.47 });
   const failing = objects.reduce((s, o) => s + o.failing, 0);
   const features: ScopeFeature[] = FEATURES.filter((f) => f.rules.includes(id)).map((f) => ({ feature: f.feature, status: f.status, system_id: ECC.id }));
   const contracts: ScopeContract[] = [];
@@ -120,9 +120,9 @@ function scope(id: string): RuleScope {
   const versions: RuleScope["versions"] =
     id === "MM142"
       ? [
-          { version: 4, state: "active", created_at: "2026-09-09T08:12:00Z", author: "K. Mokoena", approved_by: "T. van der Merwe", note: "Domain list refreshed from the SAP check table" },
-          { version: 3, state: "retired", created_at: "2026-06-02T09:40:00Z", author: "K. Mokoena", approved_by: "T. van der Merwe", note: "Tolerance set to 25 rows" },
-          { version: 1, state: "retired", created_at: "2026-03-03T07:30:00Z", author: "House-rule miner", approved_by: "T. van der Merwe", note: "Generated from the SAP data dictionary" },
+          { version: 4, state: "active", created_at: "2026-06-24T08:12:00Z", author: "K. Mokoena", approved_by: "T. van der Merwe", note: "Domain list refreshed from the SAP check table" },
+          { version: 3, state: "retired", created_at: "2026-03-17T09:40:00Z", author: "K. Mokoena", approved_by: "T. van der Merwe", note: "Tolerance set to 25 rows" },
+          { version: 1, state: "retired", created_at: "2025-12-16T07:30:00Z", author: "House-rule miner", approved_by: "T. van der Merwe", note: "Generated from the SAP data dictionary" },
         ]
       : [];
   return {
@@ -158,7 +158,7 @@ function ruleHistory(id: string): { rule_id: string; runs: RuleRun[] } {
   const x = EXTRA[id];
   if (!r || !x) throw new FixtureNotFound(`/rules/${id}/history`);
   const rows: RuleRun[] = [
-    { version_id: CURRENT_RUN, run_at: "2026-10-16T05:17:00Z", module: MM, severity: r.severity, affected_count: r.affected_count, total_count: r.total_count, pass_rate: r.pass_rate, hit_rate: Math.round((r.affected_count / r.total_count) * 10000) / 100, suppressed: false },
+    { version_id: CURRENT_RUN, run_at: "2026-07-31T05:17:00Z", module: MM, severity: r.severity, affected_count: r.affected_count, total_count: r.total_count, pass_rate: r.pass_rate, hit_rate: Math.round((r.affected_count / r.total_count) * 10000) / 100, suppressed: false },
     { version_id: runs[2].id, run_at: runs[2].run_at, module: MM, severity: r.severity, affected_count: x.prior, total_count: r.total_count, pass_rate: Math.round((1 - x.prior / r.total_count) * 10000) / 100, hit_rate: Math.round((x.prior / r.total_count) * 10000) / 100, suppressed: false },
   ];
   return { rule_id: id, runs: rows };
@@ -260,8 +260,8 @@ function groups(): { version_id: string; built: boolean; total: number; groups: 
 const LEARNED: LearnedProposal[] = [
   { id: "lp-001", module: MM, kind: "dependency", table_name: "MARC", determinant: "MARA.MTART", field: "MARC.DISMM", confidence: 0.97, support_rows: 48212, violations: 1894, sample_keys: ["MATNR=000000000000000211"], status: "pending" },
   { id: "lp-002", module: MM, kind: "value_set", table_name: "MARA", determinant: null, field: "MARA.SPART", confidence: 0.99, support_rows: 60410, violations: 188, sample_keys: ["MATNR=000000000000000342"], status: "pending" },
-  { id: "lp-003", module: MM, kind: "null", source: "fixes", table_name: "MARA", determinant: null, field: "MARA.MEINS", confidence: 1, support_rows: 30, violations: 0, sample_keys: ["MATNR=000000000000000100", "MATNR=000000000000000117", "MATNR=000000000000000125", "MATNR=000000000000000131", "MATNR=000000000000000148"], status: "pending", evidence: { count: 30, sample_keys: ["MATNR=000000000000000100", "MATNR=000000000000000117", "MATNR=000000000000000125", "MATNR=000000000000000131", "MATNR=000000000000000148"], first_at: "2026-10-12T09:14:00Z", last_at: "2026-10-16T15:02:00Z", who: ["a.naidoo@example.com"], fix_value: "EA", pattern: "blank", invalid_value: null } },
-  { id: "lp-004", module: MM, kind: "invalid_value", source: "fixes", table_name: "MARA", determinant: null, field: "MARA.GEWEI", confidence: 1, support_rows: 26, violations: 0, sample_keys: ["MATNR=000000000000000203", "MATNR=000000000000000211", "MATNR=000000000000000232", "MATNR=000000000000000240", "MATNR=000000000000000257"], status: "pending", evidence: { count: 26, sample_keys: ["MATNR=000000000000000203", "MATNR=000000000000000211", "MATNR=000000000000000232", "MATNR=000000000000000240", "MATNR=000000000000000257"], first_at: "2026-10-09T08:40:00Z", last_at: "2026-10-15T11:20:00Z", who: ["a.naidoo@example.com", "demo.user@example.com"], fix_value: "KG", pattern: "same invalid value", invalid_value: "K.G" } },
+  { id: "lp-003", module: MM, kind: "null", source: "fixes", table_name: "MARA", determinant: null, field: "MARA.MEINS", confidence: 1, support_rows: 30, violations: 0, sample_keys: ["MATNR=000000000000000100", "MATNR=000000000000000117", "MATNR=000000000000000125", "MATNR=000000000000000131", "MATNR=000000000000000148"], status: "pending", evidence: { count: 30, sample_keys: ["MATNR=000000000000000100", "MATNR=000000000000000117", "MATNR=000000000000000125", "MATNR=000000000000000131", "MATNR=000000000000000148"], first_at: "2026-07-27T09:14:00Z", last_at: "2026-07-31T15:02:00Z", who: ["a.naidoo@example.com"], fix_value: "EA", pattern: "blank", invalid_value: null } },
+  { id: "lp-004", module: MM, kind: "invalid_value", source: "fixes", table_name: "MARA", determinant: null, field: "MARA.GEWEI", confidence: 1, support_rows: 26, violations: 0, sample_keys: ["MATNR=000000000000000203", "MATNR=000000000000000211", "MATNR=000000000000000232", "MATNR=000000000000000240", "MATNR=000000000000000257"], status: "pending", evidence: { count: 26, sample_keys: ["MATNR=000000000000000203", "MATNR=000000000000000211", "MATNR=000000000000000232", "MATNR=000000000000000240", "MATNR=000000000000000257"], first_at: "2026-07-24T08:40:00Z", last_at: "2026-07-30T11:20:00Z", who: ["a.naidoo@example.com", "demo.user@example.com"], fix_value: "KG", pattern: "same invalid value", invalid_value: "K.G" } },
   { id: "lp-005", module: MM, kind: "dependency", table_name: "MARC", determinant: "MARC.WERKS", field: "MARC.DISPO", confidence: 0.98, support_rows: 52004, violations: 812, sample_keys: ["MATNR=000000000000004410;WERKS=1000"], status: "pending" },
 ];
 
@@ -321,7 +321,7 @@ export const DRAFTS: RuleDraft[] = [
     proposed_rule: { id: "ZR000412", message: "Net weight above gross weight", severity: "high", dimension: "consistency", field: "MARA.NTGEW", check_class: "cross_field_check", fail_when: "NTGEW > BRGEW" },
     rationale: "AI-assisted draft by A. Naidoo",
     status: "draft",
-    created_at: "2026-10-14T09:12:00Z",
+    created_at: "2026-07-29T09:12:00Z",
   },
 ];
 
@@ -355,7 +355,7 @@ function reconcile(id: string, run: string | undefined): Reconcile {
     module: MM,
     label: "Material master",
     run_id: run,
-    run_at: "2026-10-16T05:17:00Z",
+    run_at: "2026-07-31T05:17:00Z",
     run_label: "Run of 16 Oct 2026",
     check_class: x.cls,
     message: r.name,
