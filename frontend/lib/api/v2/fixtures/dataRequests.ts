@@ -24,7 +24,7 @@ const summary = (): RequestSummary => {
   const approved = count("approved");
   return {
     id: "req-1", version_id: "v-1", module: "material_master", owner_id: "owner-1", owner_name: "Sam Owner", due_date: "2030-01-31", note: "Please fill the material type.",
-    created_at: "2026-11-10T08:00:00+00:00", total, open: count("open"), submitted: count("submitted"), approved, rejected: count("rejected"),
+    created_at: "2026-08-25T08:00:00+00:00", total, open: count("open"), submitted: count("submitted"), approved, rejected: count("rejected"),
     status: total && approved === total ? "approved" : count("open") === 0 && count("rejected") === 0 ? "submitted" : "open",
   };
 };

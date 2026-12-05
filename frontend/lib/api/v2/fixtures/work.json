@@ -21,7 +21,7 @@
       "assignee_email": null,
       "top_message": "Material type is mandatory - determines procurement and storage behaviour",
       "top_field": "MARA.MTART",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 12390
     },
@@ -42,7 +42,7 @@
       "assignee_email": null,
       "top_message": "Base unit of measure MEINS must reference a valid entry in T006",
       "top_field": "MARA.MEINS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "EA",
       "value_at_risk": 11120
     },
@@ -63,7 +63,7 @@
       "assignee_email": null,
       "top_message": "Base unit of measure MEINS must reference a valid entry in T006",
       "top_field": "MARA.MEINS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 10880
     },
@@ -84,7 +84,7 @@
       "assignee_email": null,
       "top_message": "Base unit of measure MEINS must reference a valid entry in T006",
       "top_field": "MARA.MEINS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "EA",
       "value_at_risk": 10530
     },
@@ -105,7 +105,7 @@
       "assignee_email": null,
       "top_message": "Material type is mandatory - determines procurement and storage behaviour",
       "top_field": "MARA.MTART",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 9350
     },
@@ -126,7 +126,7 @@
       "assignee_email": null,
       "top_message": "Material type is mandatory - determines procurement and storage behaviour",
       "top_field": "MARA.MTART",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 9140
     },
@@ -147,7 +147,7 @@
       "assignee_email": null,
       "top_message": "Material type is mandatory - determines procurement and storage behaviour",
       "top_field": "MARA.MTART",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 8850
     },
@@ -168,7 +168,7 @@
       "assignee_email": null,
       "top_message": "Base unit of measure MEINS must reference a valid entry in T006",
       "top_field": "MARA.MEINS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "EA",
       "value_at_risk": 8000
     },
@@ -189,7 +189,7 @@
       "assignee_email": null,
       "top_message": "Base unit of measure MEINS must reference a valid entry in T006",
       "top_field": "MARA.MEINS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 7780
     },
@@ -210,7 +210,7 @@
       "assignee_email": null,
       "top_message": "Gross weight is recommended for shipping and transportation planning",
       "top_field": "MARA.BRGEW",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 7420
     },
@@ -231,7 +231,7 @@
       "assignee_email": null,
       "top_message": "Material group is required for reporting and procurement",
       "top_field": "MARA.MATKL",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "0420",
       "value_at_risk": 7070
     },
@@ -252,7 +252,7 @@
       "assignee_email": null,
       "top_message": "Material group is required for reporting and procurement",
       "top_field": "MARA.MATKL",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 6880
     },
@@ -273,7 +273,7 @@
       "assignee_email": null,
       "top_message": "Valuation class is mandatory for FI account determination",
       "top_field": "MBEW.BKLAS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "3000",
       "value_at_risk": 6770
     },
@@ -294,7 +294,7 @@
       "assignee_email": null,
       "top_message": "Material type is mandatory - determines procurement and storage behaviour",
       "top_field": "MARA.MTART",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 6720
     },
@@ -315,7 +315,7 @@
       "assignee_email": null,
       "top_message": "Base unit of measure MEINS must reference a valid entry in T006",
       "top_field": "MARA.MEINS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "EA",
       "value_at_risk": 5870
     },
@@ -336,7 +336,7 @@
       "assignee_email": null,
       "top_message": "Base unit of measure MEINS must reference a valid entry in T006",
       "top_field": "MARA.MEINS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "EA",
       "value_at_risk": 5740
     },
@@ -357,7 +357,7 @@
       "assignee_email": null,
       "top_message": "Procurement type must be E (in-house), F (external), or X (both)",
       "top_field": "MARC.BESKZ",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 5670
     },
@@ -378,7 +378,7 @@
       "assignee_email": null,
       "top_message": "Gross weight is recommended for shipping and transportation planning",
       "top_field": "MARA.BRGEW",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 5640
     },
@@ -399,7 +399,7 @@
       "assignee_email": null,
       "top_message": "Base unit of measure MEINS must reference a valid entry in T006",
       "top_field": "MARA.MEINS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 5560
     },
@@ -420,7 +420,7 @@
       "assignee_email": null,
       "top_message": "Procurement type must be E (in-house), F (external), or X (both)",
       "top_field": "MARC.BESKZ",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 5520
     },
@@ -441,7 +441,7 @@
       "assignee_email": null,
       "top_message": "Gross weight is recommended for shipping and transportation planning",
       "top_field": "MARA.BRGEW",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 5480
     },
@@ -462,7 +462,7 @@
       "assignee_email": null,
       "top_message": "Material group is required for reporting and procurement",
       "top_field": "MARA.MATKL",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "0420",
       "value_at_risk": 5190
     },
@@ -483,7 +483,7 @@
       "assignee_email": null,
       "top_message": "Valuation class is mandatory for FI account determination",
       "top_field": "MBEW.BKLAS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 5110
     },
@@ -504,7 +504,7 @@
       "assignee_email": null,
       "top_message": "Material group is required for reporting and procurement",
       "top_field": "MARA.MATKL",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "0420",
       "value_at_risk": 5070
     },
@@ -525,7 +525,7 @@
       "assignee_email": null,
       "top_message": "Valuation class is mandatory for FI account determination",
       "top_field": "MBEW.BKLAS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "3000",
       "value_at_risk": 4990
     },
@@ -546,7 +546,7 @@
       "assignee_email": null,
       "top_message": "Material group is required for reporting and procurement",
       "top_field": "MARA.MATKL",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 4910
     },
@@ -567,7 +567,7 @@
       "assignee_email": null,
       "top_message": "MRP type (plant level) must exist in T438A",
       "top_field": "MARC.DISMM",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 4840
     },
@@ -588,7 +588,7 @@
       "assignee_email": null,
       "top_message": "Valuation class is mandatory for FI account determination",
       "top_field": "MBEW.BKLAS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "3000",
       "value_at_risk": 4830
     },
@@ -609,7 +609,7 @@
       "assignee_email": null,
       "top_message": "Externally procured, MRP-planned material has no purchasing group",
       "top_field": "MARC.EKGRP",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "P01",
       "value_at_risk": 4740
     },
@@ -630,7 +630,7 @@
       "assignee_email": null,
       "top_message": "MRP type (plant level) must exist in T438A",
       "top_field": "MARC.DISMM",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 4730
     },
@@ -651,7 +651,7 @@
       "assignee_email": null,
       "top_message": "Externally procured, MRP-planned material has no purchasing group",
       "top_field": "MARC.EKGRP",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 4580
     },
@@ -672,7 +672,7 @@
       "assignee_email": null,
       "top_message": "MRP type (plant level) must exist in T438A",
       "top_field": "MARC.DISMM",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 4580
     },
@@ -693,7 +693,7 @@
       "assignee_email": null,
       "top_message": "Base unit of measure MEINS must reference a valid entry in T006",
       "top_field": "MARA.MEINS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "EA",
       "value_at_risk": 4220
     },
@@ -714,7 +714,7 @@
       "assignee_email": null,
       "top_message": "Procurement type must be E (in-house), F (external), or X (both)",
       "top_field": "MARC.BESKZ",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 4160
     },
@@ -735,7 +735,7 @@
       "assignee_email": null,
       "top_message": "Gross weight is recommended for shipping and transportation planning",
       "top_field": "MARA.BRGEW",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 4130
     },
@@ -756,7 +756,7 @@
       "assignee_email": null,
       "top_message": "Procurement type must be E (in-house), F (external), or X (both)",
       "top_field": "MARC.BESKZ",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 4070
     },
@@ -777,7 +777,7 @@
       "assignee_email": null,
       "top_message": "Gross weight is recommended for shipping and transportation planning",
       "top_field": "MARA.BRGEW",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 4040
     },
@@ -798,7 +798,7 @@
       "assignee_email": null,
       "top_message": "Procurement type must be E (in-house), F (external), or X (both)",
       "top_field": "MARC.BESKZ",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 3940
     },
@@ -819,7 +819,7 @@
       "assignee_email": null,
       "top_message": "Valuation class is mandatory for FI account determination",
       "top_field": "MBEW.BKLAS",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 3670
     },
@@ -840,7 +840,7 @@
       "assignee_email": null,
       "top_message": "Externally procured, MRP-planned material has no purchasing group",
       "top_field": "MARC.EKGRP",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "P01",
       "value_at_risk": 3480
     },
@@ -861,7 +861,7 @@
       "assignee_email": null,
       "top_message": "MRP type (plant level) must exist in T438A",
       "top_field": "MARC.DISMM",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 3480
     },
@@ -882,7 +882,7 @@
       "assignee_email": null,
       "top_message": "Externally procured, MRP-planned material has no purchasing group",
       "top_field": "MARC.EKGRP",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": "P01",
       "value_at_risk": 3390
     },
@@ -903,7 +903,7 @@
       "assignee_email": null,
       "top_message": "MRP type (plant level) must exist in T438A",
       "top_field": "MARC.DISMM",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 3390
     },
@@ -924,7 +924,7 @@
       "assignee_email": null,
       "top_message": "Externally procured, MRP-planned material has no purchasing group",
       "top_field": "MARC.EKGRP",
-      "first_seen_at": "2026-08-14T05:11:00Z",
+      "first_seen_at": "2026-05-29T05:11:00Z",
       "suggested_value": null,
       "value_at_risk": 2560
     }

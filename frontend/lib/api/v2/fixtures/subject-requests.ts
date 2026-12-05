@@ -40,7 +40,7 @@ const rid = (): string => `00000000-0000-4000-8000-${String(++seq).padStart(12, 
 
 function record(kind: "access" | "erasure", dry: boolean, c: Record<string, number>, extractRows: number, reason: string | null = null): string {
   const id = rid();
-  ledger = [{ request_id: id, kind, dry_run: dry, key_count: Object.keys(c).length ? 1 : 0, rows_by_table: c, extract_rows: extractRows, reason, status: "done", actor: "admin@example.invalid", created_at: "2026-11-05T09:00:00Z" }, ...ledger];
+  ledger = [{ request_id: id, kind, dry_run: dry, key_count: Object.keys(c).length ? 1 : 0, rows_by_table: c, extract_rows: extractRows, reason, status: "done", actor: "admin@example.invalid", created_at: "2026-08-20T09:00:00Z" }, ...ledger];
   return id;
 }
 
@@ -62,7 +62,7 @@ export function subjectWrite(method: string, path: string, body: unknown): unkno
     if (String((body as { reason?: string } | undefined)?.reason ?? "").trim().length < 10) throw new Refused(400, "reason_required", "Give a reason of at least 10 characters.");
     const hit = held.find((h) => h.request_id === lift[1] && h.active_keys > 0);
     if (!hit) throw new Refused(404, "suppression_unknown", "No active suppression for that request.");
-    held = held.map((h) => (h === hit ? { ...h, active_keys: 0, lifted_at: "2026-11-05T10:00:00Z", lifted_by: "admin@example.invalid", lift_reason: String((body as { reason: string }).reason) } : h));
+    held = held.map((h) => (h === hit ? { ...h, active_keys: 0, lifted_at: "2026-08-20T10:00:00Z", lifted_by: "admin@example.invalid", lift_reason: String((body as { reason: string }).reason) } : h));
     return { request_id: lift[1], lifted: hit.active_keys };
   }
   const b = (body ?? {}) as { subject?: string; dry_run?: boolean; confirm?: string; reason?: string; dry_run_id?: string };
@@ -89,7 +89,7 @@ export function subjectWrite(method: string, path: string, body: unknown): unkno
     const id = record("erasure", false, c, EXTRACTS.rows, b.reason ?? null);
     erased = true;
     dryId = null;
-    held = [{ request_id: id, key_fields: ["MATNR"], keys: 1, dropped: 0, last_dropped_at: null, created_at: "2026-11-05T09:00:00Z", created_by: "admin@example.invalid", active_keys: 1, lifted_at: null, lifted_by: null, lift_reason: null }, ...held];
+    held = [{ request_id: id, key_fields: ["MATNR"], keys: 1, dropped: 0, last_dropped_at: null, created_at: "2026-08-20T09:00:00Z", created_by: "admin@example.invalid", active_keys: 1, lifted_at: null, lifted_by: null, lift_reason: null }, ...held];
     const out: SubjectErase = { request_id: id, dry_run: false, keys: ["MATNR=SYNTH-0001"], rows_by_table: c, extracts: EXTRACTS, total_rows: total(c, EXTRACTS), complete: true };
     return out;
   }

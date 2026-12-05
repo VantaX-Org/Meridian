@@ -53,7 +53,7 @@ const mk = (list: string, field: string, s: string, t: string, status: MappingSt
   seq += 1;
   return {
     id: `rd-${seq}`, list, target_field: field, source_code: s, source_text: text(def.source, s), target_code: t, target_text: text(def.target, t), status,
-    note: null, proposed_by: by, decided_by: decidedBy, decided_at: decidedBy ? "2026-11-02T09:30:00+00:00" : null,
+    note: null, proposed_by: by, decided_by: decidedBy, decided_at: decidedBy ? "2026-08-17T09:30:00+00:00" : null,
   };
 };
 
@@ -136,7 +136,7 @@ function usage(d: Def): RefUsage {
   const filled = fields.reduce((n, f) => n + f.filled, 0);
   const covered = fields.reduce((n, f) => n + f.covered, 0);
   return {
-    id: d.id, table: d.table, version_id: `ver-${d.id}`, run_at: "2026-11-08T05:00:00+00:00", fields,
+    id: d.id, table: d.table, version_id: `ver-${d.id}`, run_at: "2026-08-23T05:00:00+00:00", fields,
     orphans: [...orphans.values()].sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)), orphans_complete: complete,
     unused: [...known].filter((c) => !used.has(c)).sort(), unused_certain: complete, codes: known.size, used: used.size,
     filled, covered, covered_share: filled ? Math.round((covered / filled) * 10000) / 10000 : null, covered_at_least: !complete,
@@ -203,7 +203,7 @@ export function referenceDataWrite(method: string, path: string, body: unknown):
     const approve = (body as { decision: string }).decision === "approve";
     row.status = approve ? "confirmed" : "rejected";
     row.decided_by = ME;
-    row.decided_at = "2026-11-04T08:00:00+00:00";
+    row.decided_at = "2026-08-19T08:00:00+00:00";
     return { id: row.id, status: row.status };
   }
   if (path === "/reference-data/suggest") {

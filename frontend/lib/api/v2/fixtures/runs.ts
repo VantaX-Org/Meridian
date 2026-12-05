@@ -185,7 +185,7 @@ function head(k: number): VersionHead {
 function failedHead(): VersionHead {
   return {
     id: FAILED_RUN,
-    run_at: "2026-10-12T05:10:00Z",
+    run_at: "2026-07-27T05:10:00Z",
     label: null,
     run_number: null,
     parent_version_id: null,
@@ -453,9 +453,9 @@ function jobs(): Job[] {
       tables: [{ table: "EmpEmployment", status: "failed", rows: 0, expected: null }],
       error: "OData refused credentials (HTTP 401). Check the client id and secret in the system settings.",
       result: null,
-      started_at: unix("2026-10-15T09:12:00Z"),
-      updated_at: unix("2026-10-15T09:12:04Z"),
-      finished_at: unix("2026-10-15T09:12:04Z"),
+      started_at: unix("2026-07-30T09:12:00Z"),
+      updated_at: unix("2026-07-30T09:12:04Z"),
+      finished_at: unix("2026-07-30T09:12:04Z"),
       system_id: SF.id,
       modules: ["employee_central"],
       retry: state.retried.has("dl-failed-sf") ? undefined : { via: "extract", body: { system_id: SF.id, modules: ["employee_central"] } },
@@ -474,9 +474,9 @@ function jobs(): Job[] {
       tables: [],
       error: null,
       result: null,
-      started_at: unix("2026-10-16T05:05:18Z"),
-      updated_at: unix("2026-10-16T05:17:00Z"),
-      finished_at: unix("2026-10-16T05:17:00Z"),
+      started_at: unix("2026-07-31T05:05:18Z"),
+      updated_at: unix("2026-07-31T05:17:00Z"),
+      finished_at: unix("2026-07-31T05:17:00Z"),
       system_id: ECC.id,
       version_id: R8,
     },
@@ -494,9 +494,9 @@ function jobs(): Job[] {
       tables: TABLES_ECC,
       error: null,
       result: null,
-      started_at: unix("2026-10-16T04:29:40Z"),
-      updated_at: unix("2026-10-16T04:41:00Z"),
-      finished_at: unix("2026-10-16T04:41:00Z"),
+      started_at: unix("2026-07-31T04:29:40Z"),
+      updated_at: unix("2026-07-31T04:41:00Z"),
+      finished_at: unix("2026-07-31T04:41:00Z"),
       system_id: ECC.id,
       version_id: R8,
       modules: MODULES,
@@ -515,9 +515,9 @@ function jobs(): Job[] {
       tables: [],
       error: null,
       result: null,
-      started_at: unix("2026-10-12T06:00:00Z"),
-      updated_at: unix("2026-10-12T06:03:20Z"),
-      finished_at: unix("2026-10-12T06:03:20Z"),
+      started_at: unix("2026-07-27T06:00:00Z"),
+      updated_at: unix("2026-07-27T06:03:20Z"),
+      finished_at: unix("2026-07-27T06:03:20Z"),
       system_id: ECC.id,
     },
   );
@@ -534,11 +534,11 @@ function startedJob(kind: Job["kind"], id: string, label: string, systemId: stri
 // ── Systems ──────────────────────────────────────────────────────────────────────────────────
 
 export function systemsExtended(): SAPSystemExtended[] {
-  const base = { sysnr: null, username: null, company_id: null, auth_type: null, token_url: null, description: null, is_active: true, config_last_synced_at: null, config_sync_status: null, created_at: "2026-06-01T08:00:00Z", updated_at: "2026-10-16T04:41:00Z", last_sync_at: null, last_sync_status: null, discovery_status: null, discovered_at: null, base_url: null, host: null, last_health_check: null, sap_release: null, last_analysis_at: null, role: "source", target_system_id: null, extraction_path: "table_reader", read_function: null } as const;
+  const base = { sysnr: null, username: null, company_id: null, auth_type: null, token_url: null, description: null, is_active: true, config_last_synced_at: null, config_sync_status: null, created_at: "2026-03-16T08:00:00Z", updated_at: "2026-07-31T04:41:00Z", last_sync_at: null, last_sync_status: null, discovery_status: null, discovered_at: null, base_url: null, host: null, last_health_check: null, sap_release: null, last_analysis_at: null, role: "source", target_system_id: null, extraction_path: "table_reader", read_function: null } as const;
   return [
-    { ...base, id: ECC.id, name: ECC.name, system_type: "ecc", host: "ecc-prd.example.internal", client: "100", sysnr: "00", auth_type: "rfc", environment: "PRD", health_status: "healthy", health_message: "RFC connection succeeded (client 100, 41 ms)", last_health_check: "2026-10-29T06:30:00Z", config_last_synced_at: "2026-10-12T06:03:20Z", config_sync_status: "completed", last_sync_at: "2026-10-16T04:41:00Z", last_sync_status: "completed" },
-    { ...base, id: S4.id, name: S4.name, system_type: "s4hana_onprem", host: "s4-sbx.example.internal", client: "200", sysnr: "00", auth_type: "rfc", extraction_path: "auto", read_function: "auto", environment: "QAS", health_status: "healthy", health_message: "RFC connection succeeded (client 200, 55 ms)", last_health_check: "2026-10-29T06:30:00Z", last_sync_at: "2026-10-14T22:10:00Z", last_sync_status: "completed" },
-    { ...base, id: SF.id, name: SF.name, system_type: "successfactors", client: null, base_url: "https://api.example.successfactors.com/odata/v2", company_id: "MERIDIANDEMO", auth_type: "oauth2_client_credentials", environment: "PRD", health_status: "auth_failed", health_message: "OData refused credentials (HTTP 401)", last_health_check: "2026-10-15T09:12:04Z" },
+    { ...base, id: ECC.id, name: ECC.name, system_type: "ecc", host: "ecc-prd.example.internal", client: "100", sysnr: "00", auth_type: "rfc", environment: "PRD", health_status: "healthy", health_message: "RFC connection succeeded (client 100, 41 ms)", last_health_check: "2026-08-13T06:30:00Z", config_last_synced_at: "2026-07-27T06:03:20Z", config_sync_status: "completed", last_sync_at: "2026-07-31T04:41:00Z", last_sync_status: "completed" },
+    { ...base, id: S4.id, name: S4.name, system_type: "s4hana_onprem", host: "s4-sbx.example.internal", client: "200", sysnr: "00", auth_type: "rfc", extraction_path: "auto", read_function: "auto", environment: "QAS", health_status: "healthy", health_message: "RFC connection succeeded (client 200, 55 ms)", last_health_check: "2026-08-13T06:30:00Z", last_sync_at: "2026-07-29T22:10:00Z", last_sync_status: "completed" },
+    { ...base, id: SF.id, name: SF.name, system_type: "successfactors", client: null, base_url: "https://api.example.successfactors.com/odata/v2", company_id: "MERIDIANDEMO", auth_type: "oauth2_client_credentials", environment: "PRD", health_status: "auth_failed", health_message: "OData refused credentials (HTTP 401)", last_health_check: "2026-07-30T09:12:04Z" },
   ];
 }
 
@@ -568,7 +568,7 @@ export function objectsOf(systemId: string): { system_type: string; objects: Sys
           config_tables: [],
           scope_filters: [],
           date_window: [],
-          last_download: analysed || systemId === S4.id ? { version_id: analysed ? RUNS[0].id : "s4-extract", at: analysed ? "2026-10-16T04:41:00Z" : "2026-10-14T22:10:00Z", status: "complete", records: recordsAt(module, 8) } : null,
+          last_download: analysed || systemId === S4.id ? { version_id: analysed ? RUNS[0].id : "s4-extract", at: analysed ? "2026-07-31T04:41:00Z" : "2026-07-29T22:10:00Z", status: "complete", records: recordsAt(module, 8) } : null,
         })),
   };
 }
@@ -601,7 +601,7 @@ function extractionsOf(systemId: string): { versions: SystemVersion[]; download:
   if (systemId === S4.id) {
     return {
       versions: [
-        { id: "s4-extract", run_at: "2026-10-14T22:10:00Z", label: null, status: "extracted", objects: ["material_master", "business_partner"], scope: {}, records: { material_master: 142310, business_partner: 70170 }, analysed_at: null, rule_set: null, baseline: false, analysable: true, dqs: {}, field_status: [], extraction_complete: true, coverage: { read: 9, issues: [] }, outliers: {} },
+        { id: "s4-extract", run_at: "2026-07-29T22:10:00Z", label: null, status: "extracted", objects: ["material_master", "business_partner"], scope: {}, records: { material_master: 142310, business_partner: 70170 }, analysed_at: null, rule_set: null, baseline: false, analysable: true, dqs: {}, field_status: [], extraction_complete: true, coverage: { read: 9, issues: [] }, outliers: {} },
       ],
       download: null,
     };
@@ -612,12 +612,12 @@ function extractionsOf(systemId: string): { versions: SystemVersion[]; download:
 export function profilesOf(systemId: string): SyncProfile[] {
   if (systemId === ECC.id) {
     return [
-      { id: "p-ecc-1", system_id: ECC.id, domain: "material_master", tables: ["MARA", "MAKT", "MARC", "MBEW"], schedule_cron: "0 4 * * 1", active: true, last_run_at: "2026-10-16T04:41:00Z", next_run_at: "2026-10-30T04:00:00Z", extraction_mode: "delta" },
-      { id: "p-ecc-2", system_id: ECC.id, domain: "business_partner", tables: ["BUT000", "ADRC"], schedule_cron: "0 4 * * 1", active: true, last_run_at: "2026-10-16T04:41:00Z", next_run_at: "2026-10-30T04:00:00Z", extraction_mode: "full" },
+      { id: "p-ecc-1", system_id: ECC.id, domain: "material_master", tables: ["MARA", "MAKT", "MARC", "MBEW"], schedule_cron: "0 4 * * 1", active: true, last_run_at: "2026-07-31T04:41:00Z", next_run_at: "2026-08-14T04:00:00Z", extraction_mode: "delta" },
+      { id: "p-ecc-2", system_id: ECC.id, domain: "business_partner", tables: ["BUT000", "ADRC"], schedule_cron: "0 4 * * 1", active: true, last_run_at: "2026-07-31T04:41:00Z", next_run_at: "2026-08-14T04:00:00Z", extraction_mode: "full" },
     ];
   }
   if (systemId === S4.id) {
-    return [{ id: "p-s4-1", system_id: S4.id, domain: "material_master", tables: ["MARA", "MARC"], schedule_cron: null, active: false, last_run_at: "2026-10-14T22:10:00Z", next_run_at: null, extraction_mode: "full" }];
+    return [{ id: "p-s4-1", system_id: S4.id, domain: "material_master", tables: ["MARA", "MARC"], schedule_cron: null, active: false, last_run_at: "2026-07-29T22:10:00Z", next_run_at: null, extraction_mode: "full" }];
   }
   return [];
 }
@@ -625,8 +625,8 @@ export function profilesOf(systemId: string): SyncProfile[] {
 /** GET /systems/{id}/runs: the sync runs of the system's profiles, newest first. */
 export function syncRunsOf(systemId: string) {
   return profilesOf(systemId).flatMap((p, i) => [
-    { id: `sr-${p.id}-b`, profile_id: p.id, started_at: "2026-10-16T04:00:00Z", completed_at: "2026-10-16T04:41:00Z", rows_extracted: 142310 - i * 70000, findings_delta: -214, golden_records_updated: 0, status: "completed", error_detail: null, ai_quality_score: 0.82 },
-    { id: `sr-${p.id}-a`, profile_id: p.id, started_at: "2026-10-09T04:00:00Z", completed_at: "2026-10-09T04:12:00Z", rows_extracted: 0, findings_delta: 0, golden_records_updated: 0, status: "failed", error_detail: "RFC connection timed out.", ai_quality_score: null },
+    { id: `sr-${p.id}-b`, profile_id: p.id, started_at: "2026-07-31T04:00:00Z", completed_at: "2026-07-31T04:41:00Z", rows_extracted: 142310 - i * 70000, findings_delta: -214, golden_records_updated: 0, status: "completed", error_detail: null, ai_quality_score: 0.82 },
+    { id: `sr-${p.id}-a`, profile_id: p.id, started_at: "2026-07-24T04:00:00Z", completed_at: "2026-07-24T04:12:00Z", rows_extracted: 0, findings_delta: 0, golden_records_updated: 0, status: "failed", error_detail: "RFC connection timed out.", ai_quality_score: null },
   ]).sort((a, b) => b.started_at.localeCompare(a.started_at));
 }
 
@@ -640,8 +640,8 @@ function configLoadOf(systemId: string): ConfigLoad | { status: "never_loaded" }
     origin: "manual",
     status: "completed",
     error: null,
-    created_at: "2026-10-12T06:00:00Z",
-    finished_at: "2026-10-12T06:03:20Z",
+    created_at: "2026-07-27T06:00:00Z",
+    finished_at: "2026-07-27T06:03:20Z",
     flows_derived: true,
     config_status: "with_gaps",
     areas: [],
@@ -661,7 +661,7 @@ function fixtureExtractTarget() {
   return {
     target_system_id: "sys-target",
     templates: [
-      { module: "material_master", template_id: "tpl-1", template_name: "Material load v2", status: "filled", format: "xlsx", filled_at: "2026-10-15T09:20:00Z", summary: { rows: 120, ready: 112, held: 8, cleansed: 14, stale_fixes: 2 }, download_url: "/x" },
+      { module: "material_master", template_id: "tpl-1", template_name: "Material load v2", status: "filled", format: "xlsx", filled_at: "2026-07-30T09:20:00Z", summary: { rows: 120, ready: 112, held: 8, cleansed: 14, stale_fixes: 2 }, download_url: "/x" },
       { module: "customer_master", template_id: "tpl-2", template_name: "Customer load", status: "skipped", error: "delta run; refill from full version" },
       { module: "employee_central", template_id: "tpl-3", template_name: "Employee load", status: "failed", error: "No mapped columns" },
     ],
@@ -843,7 +843,7 @@ export function fixtureAction(name: string, args: Record<string, unknown>): unkn
 /** GET /runs/{id}/steps: the analysis steps with their timings; the failed run stops at the checks with its error. */
 function stepsOf(requested: string) {
   const id = canon(requested);
-  const run = id === FAILED_RUN ? { run_at: "2026-10-15T09:12:00Z" } : RUNS.find((r) => r.id === id);
+  const run = id === FAILED_RUN ? { run_at: "2026-07-30T09:12:00Z" } : RUNS.find((r) => r.id === id);
   if (!run) throw new FixtureNotFound(`/runs/${id}/steps`);
   const plan: [string, number][] = [["Load data", 41_000], ["Run checks", 512_000], ["Insights", 96_000], ["Build report", 28_000]];
   let at = Date.parse(run.run_at);
@@ -911,7 +911,7 @@ function monitorOf(module: string) {
     trigger: manual ? "manual" : "scheduled",
     requested_by_label: manual ? "Fixture user" : null,
     cadence: { cron: manual ? null : "0 5 * * 1", active: manual ? null : freshness !== "paused", interval_seconds: manual ? null : 604_800, profile_id: manual ? null : "prof-ecc-weekly" },
-    next_run_at: manual || freshness === "paused" ? null : "2026-10-23T05:00:00Z",
+    next_run_at: manual || freshness === "paused" ? null : "2026-08-07T05:00:00Z",
     freshness,
     baseline: { kind: "pinned" as const, version_id: BASELINE_DEFAULT, run_at: RUNS.find((r) => r.id === BASELINE_DEFAULT)?.run_at ?? null },
     drift: {

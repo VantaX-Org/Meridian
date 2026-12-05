@@ -114,9 +114,9 @@ const fb = (check_id: string, false_positive: number, real: number) => ({
 });
 const ruleFeedback = [fb("MM035", 214, 61), fb("MM142", 88, 302), fb("MM003", 41, 517), fb("MM302", 12, 96), fb("MM015", 3, 210)];
 const fbReasons = [
-  { reason: "Plant is closed; the material is kept only for history", records: 132, last_at: "2026-10-28T09:14:00Z" },
-  { reason: "Value comes from the vendor catalogue and is correct", records: 57, last_at: "2026-10-27T15:02:00Z" },
-  { reason: "Covered by a global setting in customising", records: 25, last_at: "2026-10-22T11:40:00Z" },
+  { reason: "Plant is closed; the material is kept only for history", records: 132, last_at: "2026-08-12T09:14:00Z" },
+  { reason: "Value comes from the vendor catalogue and is correct", records: 57, last_at: "2026-08-11T15:02:00Z" },
+  { reason: "Covered by a global setting in customising", records: 25, last_at: "2026-08-06T11:40:00Z" },
 ];
 
 export function workAnalyticsRead(path: string, params: Record<string, unknown> = {}): unknown {

@@ -32,7 +32,7 @@ let seq = 0;
 let conns: DbConnection[] | null = null;
 const list = (): DbConnection[] =>
   (conns ??= [
-    { id: "xdb-1", name: "Inventory replica", engine: "postgres", host: "inventory-db.example.test", port: 5432, database: "inventory", username: "meridian_ro", ssl_mode: "require", created_at: "2026-10-18T09:00:00Z", last_tested_at: "2026-10-19T09:00:00Z", last_test_ok: 1, last_loaded_at: null },
+    { id: "xdb-1", name: "Inventory replica", engine: "postgres", host: "inventory-db.example.test", port: 5432, database: "inventory", username: "meridian_ro", ssl_mode: "require", created_at: "2026-08-02T09:00:00Z", last_tested_at: "2026-08-03T09:00:00Z", last_test_ok: 1, last_loaded_at: null },
   ]);
 const one = (id: string): DbConnection => list().find((c) => c.id === id) ?? (() => { throw new Refused(404, "Connection not found"); })();
 
@@ -49,7 +49,7 @@ export function externalDbWrite(method: string, path: string, body: unknown): un
     const host = String(b.host ?? "");
     if (/^(169\.254\.|127\.|localhost)/.test(host)) throw new Refused(422, "That address is not allowed.");
     if (list().some((c) => c.name === b.name)) throw new Refused(409, "name_taken");
-    const c: DbConnection = { id: `xdb-${++seq + 1}`, name: String(b.name), engine: "postgres", host, port: Number(b.port) || 5432, database: String(b.database), username: String(b.username), ssl_mode: b.ssl_mode as DbConnection["ssl_mode"], created_at: "2026-10-20T08:00:00Z", last_tested_at: null, last_test_ok: null, last_loaded_at: null };
+    const c: DbConnection = { id: `xdb-${++seq + 1}`, name: String(b.name), engine: "postgres", host, port: Number(b.port) || 5432, database: String(b.database), username: String(b.username), ssl_mode: b.ssl_mode as DbConnection["ssl_mode"], created_at: "2026-08-04T08:00:00Z", last_tested_at: null, last_test_ok: null, last_loaded_at: null };
     list().push(c);
     return structuredClone(c);
   }
@@ -62,7 +62,7 @@ export function externalDbWrite(method: string, path: string, body: unknown): un
   }
   if (method !== "POST") return NONE_EXTERNAL_DB;
   if (m[2] === "/test") {
-    c.last_tested_at = "2026-10-20T08:00:00Z";
+    c.last_tested_at = "2026-08-04T08:00:00Z";
     c.last_test_ok = 1;
     return { ok: true, error: null };
   }
@@ -71,7 +71,7 @@ export function externalDbWrite(method: string, path: string, body: unknown): un
     return { columns: COLUMNS, rows: ROWS } satisfies DbPreview;
   }
   if (m[2] === "/load") {
-    c.last_loaded_at = "2026-10-20T08:00:00Z";
+    c.last_loaded_at = "2026-08-04T08:00:00Z";
     return { version_id: "fx-xdb-v1", job_id: null, status: "queued", rows: ROWS.length, truncated: false } satisfies DbLoaded;
   }
   return NONE_EXTERNAL_DB;

@@ -1304,6 +1304,7 @@ export const en = {
   "Medium": "Medium",
   "Low": "Low",
   "Info": "Info",
+  "Good": "Good",
   "SAP hard constraint": "SAP hard constraint",
   "S/4HANA migration": "S/4HANA migration",
   "Best practice": "Best practice",

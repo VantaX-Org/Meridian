@@ -19,7 +19,7 @@ const TABLES: Profile["tables"] = [
       { field: "MATKL", stats: S({ blank: 412, distinct: 63, min_length: 3, max_length: 9, ddic_type: "CHAR", ddic_length: 9, description: "Material group", top_values: [{ value: "Z-PARTS", count: 1730 }, { value: "Z-HYD", count: 540 }, { value: "Z-ELEC", count: 388 }] }) },
       { field: "MEINS", stats: S({ blank: 0, distinct: 6, min_length: 2, max_length: 3, ddic_type: "UNIT", ddic_length: 3, description: "Base unit of measure", top_values: [{ value: "EA", count: 3620 }, { value: "L", count: 280 }, { value: "KG", count: 190 }] }) },
       { field: "BRGEW", stats: S({ blank: 1290, distinct: 811, ddic_type: "QUAN", ddic_length: 13, description: "Gross weight", numeric: { min: 0, max: 18450, mean: 42.7, non_numeric: 0 }, masked: true, mask_reason: "not_code_like" }) },
-      { field: "ERSDA", stats: S({ blank: 0, distinct: 2902, min_length: 8, max_length: 8, ddic_type: "DATS", ddic_length: 8, description: "Created on", dates: { min: "2009-03-02", max: "2026-06-18", invalid: 0 }, masked: true, mask_reason: "not_code_like" }) },
+      { field: "ERSDA", stats: S({ blank: 0, distinct: 2902, min_length: 8, max_length: 8, ddic_type: "DATS", ddic_length: 8, description: "Created on", dates: { min: "2009-03-02", max: "2026-04-02", invalid: 0 }, masked: true, mask_reason: "not_code_like" }) },
     ],
   },
   {

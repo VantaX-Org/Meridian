@@ -11,10 +11,11 @@ import { DIMENSIONS, type RuleRow } from "@/lib/api/v2/types";
 import { useObjectRules, useReceipt } from "@/lib/v2/queries";
 import { useWorkGroups } from "@/lib/v2/object-queries";
 import { t } from "@/lib/v2/i18n";
+import type { Severity } from "@/ui/kit";
 import { dqsOf } from "./format";
 import type { ObjectRun } from "./useObjectRun";
 
-export const SEV_ORDER = ["critical", "high", "medium", "low", "info"] as const;
+export const SEV_ORDER: readonly Severity[] = ["critical", "high", "medium", "low", "info"];
 const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
 const day = (iso: string) => formatDate(iso, "day");
