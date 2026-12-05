@@ -475,7 +475,7 @@ def client(monkeypatch):
     from api.routes.assistant import router
 
     monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")
-    monkeypatch.setattr(a, "DbSources", lambda db, tenant: FakeSources())
+    monkeypatch.setattr(a, "DbSources", lambda db, tenant, allowed=None: FakeSources())
     app = FastAPI()
     app.include_router(router)
 
@@ -526,7 +526,7 @@ def test_a_named_run_wins_over_the_current_state():
 
 def test_route_passes_the_current_scope(client, monkeypatch):
     src = FakeSources()
-    monkeypatch.setattr(a, "DbSources", lambda db, tenant: src)
+    monkeypatch.setattr(a, "DbSources", lambda db, tenant, allowed=None: src)
     assert _post(client, {"question": "How has the score moved?", "scope": "current"}).status_code == 200
     assert ("overview", None, None, True) in src.calls
     assert _post(client, {"question": "score", "scope": "everything"}).status_code == 422

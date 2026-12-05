@@ -52,7 +52,7 @@ EXAMPLES = (
 
 INTENTS = ("help", "score", "weakest_objects", "top_rules", "critical", "readiness", "root_causes", "fixes",
            "owners", "changes", "rule", "record", "value_at_risk", "forecast", "progress", "found", "sentinel", "retrieval",
-           "refused")
+           "fact_graph", "refused")
 
 #: Retrieval answers from the matching figures only when they cover at least this share of the question's words.
 MIN_COVERAGE = 0.5
@@ -259,8 +259,20 @@ class DbSources:
     """The Insights services over the request's session, run as ``api/routes/insights.py`` runs them: the
     tenant set on the session (``_rls``), then ``db.run_sync``. A tenant with no finished run reads None."""
 
-    def __init__(self, db: Any, tenant: Any) -> None:
-        self.db, self.tenant = db, tenant
+    def __init__(self, db: Any, tenant: Any, allowed: Optional[frozenset[str]] = None) -> None:
+        #: the caller's readable objects (None: every object); filters what the engine's fact graph answers
+        self.db, self.tenant, self.allowed = db, tenant, allowed
+
+    async def fact_graph(self, question: str) -> Optional[dict]:
+        """The engine sidecar's fact-graph Proof for ``question``, filtered to the caller's objects; None when the
+        engine is off or did not answer."""
+        from fastapi.concurrency import run_in_threadpool
+
+        from api.services import aletheia_engine as engine
+        from api.services.aletheia_records import filter_proof
+
+        res = await run_in_threadpool(engine.chat, question)
+        return filter_proof(res["result"] or {}, self.allowed) if res.get("available") else None
 
     async def _agg(self, fn: Any, *args: Any, **kw: Any) -> Optional[dict]:
         from fastapi import HTTPException
@@ -1058,7 +1070,8 @@ async def _retrieval(src: Sources, question: str, vid: Optional[str], m: Match, 
         pool += out.get("facts") or []
     picked, coverage = retrieve(question, pool)
     if coverage < MIN_COVERAGE:
-        return help_answer(run, intent="refused", lead="Your figures do not answer that.")
+        graph = await _fact_graph(src, question, run, m)
+        return graph or help_answer(run, intent="refused", lead="Your figures do not answer that.")
     text = " ".join(f["statement"].rstrip(".") + "." for f in picked)
     links, seen = [], set()
     for f in picked:
@@ -1067,6 +1080,40 @@ async def _retrieval(src: Sources, question: str, vid: Optional[str], m: Match, 
             links.append({"label": f"Open {f['source'].lower()}", "href": f["href"]})
     phrased = await _phrase(text, picked, tenant_id)
     return _answer("retrieval", phrased or text, run, links=links[:3], facts=picked, coverage=coverage, ai=bool(phrased))
+
+
+#: The engine's fact graph answers a question only at this confidence or above.
+MIN_FACT_CONFIDENCE = 0.5
+
+
+async def _fact_graph(src: Sources, question: str, run: Optional[str], m: Match) -> Optional[dict]:
+    """The answer from Meridian's own Aletheia engine sidecar (its fact graph over the extracts sent to it), when
+    the figures do not cover the question. Deterministic: the engine's answer and the facts it rests on, never
+    reworded by a language model (the records behind them stay on premise). None when the engine is off, the
+    answer was withheld for the caller's object access, or it rests on no fact."""
+    ask_graph = getattr(src, "fact_graph", None)
+    if ask_graph is None:
+        return None
+    try:
+        proof = await ask_graph(question)
+    except Exception:
+        logger.exception("assistant could not ask the fact graph")
+        return None
+    if not proof or proof.get("withheld") or not proof.get("answer") or not proof.get("facts_retrieved"):
+        return None
+    confidence = float(proof.get("confidence") or 0)
+    if confidence < MIN_FACT_CONFIDENCE:
+        return None
+    href = _href(f"/objects/{m.module}", run, tab="monitor") if m.module else "/admin/engine"
+    facts = [fact(f"{f.get('entity')} {f.get('attribute')}: {f.get('value')}",
+                  f"Aletheia fact graph, {f.get('source') or 'engine'} v{f.get('version') or 1}", href)
+             for f in proof["facts_retrieved"][:MAX_FACTS]]
+    # the engine's own answer is evidence too: it is derived from the facts above, by the engine, not by a model
+    facts.append(fact(str(proof["answer"]), f"Aletheia fact graph answer, confidence {confidence:.2f}", href))
+    links = [{"label": "Open object monitor", "href": href}] if m.module else []
+    links.append({"label": "Open the engine's fact graph", "href": "/admin/engine"})
+    return _answer("fact_graph", str(proof["answer"]), run, links=links, facts=facts,
+                   coverage=float(proof.get("epistemic_coverage") or confidence))
 
 
 # ── the model, only to reword facts it is given ──────────────────────────────
