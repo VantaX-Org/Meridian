@@ -54,7 +54,7 @@ PREDICATE_KEYS = (
     "allowed", "allowed_values", "reference", "reference_table", "reference_field",
     "reference_values", "left_values", "right_values", "valid_values_with_labels",
     "pattern", "format", "normalize", "case_insensitive", "multi_value", "ranges",
-    "countries", "country_field", "street_field", "scope_field",
+    "countries", "country_field", "street_field", "scope_field", "id_qualifiers", "parent_qualifiers",
     "group_by", "group_field", "groups", "amount", "group_keys", "sign_field", "child_when",
     "id_field", "keys", "unique_across", "across_blank", "block_by", "block_fields", "max_block", "determinant",
     "evidence_key", "exact_rule", "specs", "split_field", "compare", "condition", "kind", "family",

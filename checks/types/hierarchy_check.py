@@ -7,7 +7,11 @@ exists_check's job); records without a parent are out of scope.
 
 Optional ``scope_field`` makes the walk per scope (a follow-up material chain is per plant:
 MARC.WERKS), and ``max_depth`` also fails every record whose chain to the top has more than
-that many links (a supersession chain of five hops is a maintenance problem, not a loop)."""
+that many links (a supersession chain of five hops is a maintenance problem, not a loop).
+
+Optional ``id_qualifiers`` / ``parent_qualifiers`` (equal-length lists) widen the node key when a
+node is more than one field: a KNVH customer hierarchy node is customer plus sales area
+(KUNNR/VKORG/VTWEG/SPART) and its parent is HKUNNR/HVKORG/HVTWEG/HSPART."""
 
 import pandas as pd
 
@@ -19,7 +23,8 @@ class HierarchyCheck(BaseCheck):
     default_dimension = "consistency"
 
     def columns(self) -> list[str]:
-        return [self.rule["id_field"], self.rule["field"]] + ([self.rule["scope_field"]] if self.rule.get("scope_field") else [])
+        return ([self.rule["id_field"], self.rule["field"]] + ([self.rule["scope_field"]] if self.rule.get("scope_field") else [])
+                + list(self.rule.get("id_qualifiers") or []) + list(self.rule.get("parent_qualifiers") or []))
 
     def evaluate(self, df: pd.DataFrame) -> Evaluation:
         ids = df[self.rule["id_field"]].astype("string").str.strip()
@@ -28,6 +33,11 @@ class HierarchyCheck(BaseCheck):
         if self.rule.get("scope_field"):
             scope = df[self.rule["scope_field"]].astype("string").str.strip().fillna("") + "|"
             ids, parents = scope + ids, scope + parents
+        for q_id, q_parent in zip(self.rule.get("id_qualifiers") or [], self.rule.get("parent_qualifiers") or []):
+            ids = ids + "|" + df[q_id].astype("string").str.strip().fillna("")
+            parents = parents + "|" + df[q_parent].astype("string").str.strip().fillna("")
+        # ponytail: one parent per node key (last row wins); several dated KNVH rows per node walk only the
+        # last one, so scope the rule to current rows (applies_when on DATBI) rather than resolving validity here
         up = dict(zip(ids[population], parents[population]))
         in_loop: set[str] = set()
         done: set[str] = set()

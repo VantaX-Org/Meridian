@@ -47,6 +47,10 @@ edges:
   - {parent: KNA1, child: ADR6,  join: {ADDRNUMBER: ADRNR}, cardinality: one, prefer: {FLGDEFAULT: "X"}}
   # contact persons (KNVK holds both customer and vendor contacts)
   - {parent: KNA1, child: KNVK,  join: {KUNNR: KUNNR}, cardinality: many}
+  - {parent: KNA1, child: KNVH,  join: {KUNNR: KUNNR}, cardinality: many}
+  - {parent: KNVV, child: KNVH,  join: {KUNNR: KUNNR, VKORG: VKORG, VTWEG: VTWEG, SPART: SPART}, cardinality: many}
+  - {parent: KNA1, child: T077D, join: {KTOKD: KTOKD}, cardinality: one}
+  - {parent: T077D, child: NRIV, join: {NRRANGENR: NUMKR}, cardinality: one, filter: {OBJECT: DEBITOR}}
   - {parent: LFA1, child: KNVK,  join: {LIFNR: LIFNR}, cardinality: many}
   # sales-area partner functions, tax classification per country, unloading points
   - {parent: KNA1, child: KNVP,  join: {KUNNR: KUNNR}, cardinality: many}

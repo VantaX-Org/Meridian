@@ -615,8 +615,7 @@ def prove(rule: dict, dictionary) -> tuple[str, str]:
             # a loop plus a long chain: the loop pair fails, so does the head of the chain (expected: 8 in scope)
             n = int(rule["max_depth"]) + 2
             chain = [{i: f"C{k}", f: f"C{k + 1}"} for k in range(n)]
-            if rule.get("scope_field"):
-                chain = [{**r, rule["scope_field"]: "P1"} for r in chain]
+            chain = [{**r, **same} for r in chain]
             return _verify(rule, dictionary, rows + chain, (3 + n, 2 + 2), live)
         return _verify(rule, dictionary, rows, (3, 2), live)
     if rule.get("check_class") == "group_sum_check":
