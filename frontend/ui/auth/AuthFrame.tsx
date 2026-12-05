@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { t } from "@/lib/v2/i18n";
 import { productName, useTenantTheme } from "@/lib/v2/theme";
+import { BrandArt } from "@/ui/kit/BrandArt";
 import "./auth.css";
 
 const appVersion = process.env.NEXT_PUBLIC_APP_VERSION;
@@ -45,8 +46,17 @@ export function AuthFrame({ title, lead, children }: { title: string; lead?: Rea
   const theme = useTenantTheme();
   const titleRef = useRef<HTMLHeadingElement>(null);
   useWindowTitle(titleRef);
+  const steps = [t("Pull"), t("Export to Excel"), t("Fix"), t("Import"), t("Re-score"), t("Load")];
   return (
     <main className="mx-auth" id="main">
+      <aside className="mx-auth-art" aria-label={productName(theme)}>
+        <h2>{t("Know what is ready before you load it.")}</h2>
+        <p>{t("Meridian scores your SAP master data, tells you in plain words what holds each object back, and takes it through one clean cycle until it passes the gate.")}</p>
+        <BrandArt />
+        <ol className="mx-auth-steps" aria-label={t("Clean cycle")}>
+          {steps.map((x, i) => <li key={x}><span className="mx-num">{i + 1}</span>{x}</li>)}
+        </ol>
+      </aside>
       <div className="mx-auth-wrap">
         <span className="mx-auth-brand" data-testid={theme?.customised ? "tenant-brand" : undefined}>
           {/* eslint-disable-next-line @next/next/no-img-element -- the tenant's logo, served by the API */}

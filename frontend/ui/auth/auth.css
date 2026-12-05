@@ -3,8 +3,8 @@
  * forced password change: one centred solid card on the plain ground, the mark and product name above it, the version
  * under it. Same --mx tokens as the rest of the app.
  */
-.mx-root .mx-auth { min-block-size: 100dvh; display: grid; place-items: center; padding: var(--mx-s5) var(--mx-s4); background: var(--mx-bg); }
-.mx-root .mx-auth-wrap { inline-size: 100%; max-inline-size: 28rem; display: grid; gap: var(--mx-s4); justify-items: stretch; }
+.mx-root .mx-auth { min-block-size: 100dvh; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); place-items: center; padding: 0; background: var(--mx-bg); }
+.mx-root .mx-auth-wrap { inline-size: 100%; max-inline-size: 28rem; margin: var(--mx-s5) var(--mx-s4); box-sizing: border-box; display: grid; gap: var(--mx-s4); justify-items: stretch; }
 .mx-root .mx-auth-brand { justify-self: center; display: inline-flex; align-items: center; gap: var(--mx-s2); font-weight: var(--mx-w-heading); font-size: var(--mx-fs-title); color: var(--mx-ink); min-inline-size: 0; overflow-wrap: anywhere; }
 .mx-root .mx-auth-col { display: grid; gap: var(--mx-s3); inline-size: 100%; box-sizing: border-box; }
 .mx-root .mx-auth-card { display: grid; gap: var(--mx-s4); padding: var(--mx-s6) var(--mx-s5); background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: var(--mx-r-card); }
@@ -39,3 +39,14 @@
 @media (max-width: 480px) {
   .mx-root .mx-auth-card { padding: var(--mx-s5) var(--mx-s4); }
 }
+.mx-root .mx-auth-art { align-self: stretch; justify-self: stretch; display: grid; align-content: center; gap: var(--mx-s4); padding: var(--mx-s7) var(--mx-s6); margin: 0; max-block-size: none; background: var(--mx-panel); color: var(--mx-on-panel); }
+.mx-root .mx-auth-art h2 { margin: 0; font-size: var(--mx-fs-display); line-height: var(--mx-lh-h1); font-weight: var(--mx-w-heading); max-inline-size: 18ch; }
+.mx-root .mx-auth-art p { margin: 0; color: var(--mx-on-panel); max-inline-size: 56ch; }
+.mx-root .mx-auth-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--mx-s2) var(--mx-s4); }
+.mx-root .mx-auth-steps li { display: flex; align-items: center; gap: var(--mx-s2); }
+.mx-root .mx-auth-steps .mx-num { color: var(--mx-panel-blue); }
+@media (max-width: 720px) {
+  .mx-root .mx-auth { grid-template-columns: minmax(0, 1fr); }
+  .mx-root .mx-auth-art { display: none; }
+}
+.mx-root .mx-main:has(> .mx-auth) { padding: 0; }

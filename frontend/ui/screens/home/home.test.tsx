@@ -92,6 +92,12 @@ describe("Objects", () => {
     expect(await screen.findByText("No object matches")).toBeTruthy();
   });
 
+  it("shows the readiness map and the change columns", async () => {
+    wrap(<Objects />);
+    expect(await screen.findByLabelText("Readiness of every object")).toBeTruthy();
+    expect(await screen.findByText("Previous")).toBeTruthy();
+  });
+
   it("shows each object's name once with its module code beside it", async () => {
     window.history.replaceState(null, "", "/o?fixture=1");
     wrap(<Objects />);
