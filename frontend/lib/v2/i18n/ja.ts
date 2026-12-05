@@ -17318,4 +17318,10 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Reports at a glance": "レポートの概要",
   "Reports built": "作成済みレポート",
   "{name} by {who}": "{name}、作成者 {who}",
+  "Compare {run}: pick A or B": "{run} を比較: A か B を選択",
+  "Copy host": "ホストをコピー",
+  "Licensed": "ライセンス済み",
+  "Nothing tried yet. Example: field is empty, severity high, then Try it on the data. You see how many records would fail.": "まだ試していません。例: 項目が空、重大度は高、そのあと「データで試す」を押します。不合格になる件数が分かります。",
+  "Sign-in details": "サインイン情報",
+  "Turn this on when the system receives the data of a paired move. Runs then compare source and target.": "このシステムがペア移行のデータを受け取る場合にオンにします。実行では移行元と移行先を比較します。",
 };

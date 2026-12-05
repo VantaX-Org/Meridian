@@ -17317,6 +17317,12 @@ export const en = {
   "Reports at a glance": "Reports at a glance",
   "Reports built": "Reports built",
   "{name} by {who}": "{name} by {who}",
+  "Compare {run}: pick A or B": "Compare {run}: pick A or B",
+  "Copy host": "Copy host",
+  "Licensed": "Licensed",
+  "Nothing tried yet. Example: field is empty, severity high, then Try it on the data. You see how many records would fail.": "Nothing tried yet. Example: field is empty, severity high, then Try it on the data. You see how many records would fail.",
+  "Sign-in details": "Sign-in details",
+  "Turn this on when the system receives the data of a paired move. Runs then compare source and target.": "Turn this on when the system receives the data of a paired move. Runs then compare source and target.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

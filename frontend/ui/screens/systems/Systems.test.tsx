@@ -28,11 +28,11 @@ describe("Systems screens (fixture)", () => {
     open("/s?fixture=1");
     renderWithQuery(<AletheiaProvider><Systems /></AletheiaProvider>);
     await screen.findByRole("heading", { level: 1, name: "Systems" });
-    const tiles = document.querySelector("dl[aria-label='System summary']");
+    const tiles = document.querySelector("[aria-label='System summary']");
     expect(tiles).toBeTruthy();
-    const stats = [...tiles!.querySelectorAll(".mx-stat")];
+    const stats = [...tiles!.querySelectorAll(".mx-kpi")];
     expect(stats.map((s) => s.querySelector("dt")?.textContent)).toEqual(["Connected systems", "Healthy systems", "Systems that need attention", "Latest sync"]);
-    for (const s of stats) expect(s.querySelector("dd.mx-muted")?.textContent).toBeTruthy();
+    for (const s of stats) expect(s.querySelector("dd.mx-kpi-n")?.textContent).toBeTruthy();
     expect(stats[0].textContent).toMatch(/\d+ sources and \d+ targets/);
   });
 

@@ -9,8 +9,9 @@ import { runKeys, useSystemsExtended } from "@/lib/v2/runs-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import type { SAPSystemExtended } from "@/types/api";
-import { Button, Confirm, EmptyState, ErrorState, PageHeader, Search, Skeleton, StatTile, useAletheiaScope, useToast } from "@/ui/kit";
+import { Button, Confirm, EmptyState, ErrorState, KpiStrip, PageHeader, Search, Skeleton, useAletheiaScope, useToast } from "@/ui/kit";
 import { NoMatch } from "@/ui/kit/DStates";
+import "./systems.css";
 import { SystemCards } from "./SystemCards";
 import { errMsg, staleSync, when } from "./shared";
 
@@ -21,12 +22,12 @@ export function SystemTiles({ systems }: { systems: SAPSystemExtended[] }) {
   const attention = systems.filter((s) => (s.health_status && s.health_status !== "healthy" && s.health_status !== "unknown") || staleSync(s.health_status, s.last_sync_at));
   const last = systems.map((s) => s.last_sync_at).filter((d): d is string => !!d).sort().at(-1) ?? null;
   return (
-    <dl className="mx-tiles" aria-label={t("System summary")}>
-      <StatTile label={t("Connected systems")} value={systems.length} note={t("{s} sources and {t} targets", { s: systems.length - targets, t: targets })} />
-      <StatTile label={t("Healthy systems")} value={healthy} bar={systems.length ? (healthy / systems.length) * 100 : 0} barTone="pass" note={t("Answered their last connection test")} />
-      <StatTile label={t("Systems that need attention")} value={attention.length} note={attention.length ? attention.map((s) => s.name).join(", ") : t("No system is failing or behind on sync")} />
-      <StatTile label={t("Latest sync")} value={when(last)} note={t("Most recent extraction across all systems")} />
-    </dl>
+    <KpiStrip label={t("System summary")} cells={[
+      { label: t("Connected systems"), value: systems.length, note: t("{s} sources and {t} targets", { s: systems.length - targets, t: targets }) },
+      { label: t("Healthy systems"), value: healthy, note: t("Answered their last connection test") },
+      { label: t("Systems that need attention"), value: attention.length, note: attention.length ? attention.map((s) => s.name).join(", ") : t("No system is failing or behind on sync") },
+      { label: t("Latest sync"), value: when(last), note: t("Most recent extraction across all systems") },
+    ]} />
   );
 }
 
@@ -86,7 +87,7 @@ export function Systems() {
       ) : (
         <div className="mx-col">
           <SystemTiles systems={systems} />
-          <Search value={find} onChange={setFind} label={t("Search systems")} clearLabel={t("Clear search")} placeholder={t("Name, host or type")} />
+          <div className="sy-find"><Search value={find} onChange={setFind} label={t("Search systems")} clearLabel={t("Clear search")} placeholder={t("Name, host or type")} /></div>
           {rows.length ? <SystemCards systems={rows} onRemove={setDrop} /> : <NoMatch onClear={() => setFind("")} />}
         </div>
       )}
