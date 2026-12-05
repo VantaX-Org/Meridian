@@ -8,9 +8,17 @@ from api.main import app
 from api.routes.reports import _CATALOGUE
 
 
+def _routes(routes):
+    # Newer FastAPI keeps an included router nested under ``original_router`` instead of flattening it.
+    for r in routes:
+        if hasattr(r, "original_router"):
+            yield from _routes(r.original_router.routes)
+        yield r
+
+
 def _get_patterns() -> list[re.Pattern[str]]:
     out = []
-    for r in app.routes:
+    for r in _routes(app.routes):
         if isinstance(r, APIRoute) and "GET" in r.methods:
             out.append(re.compile("^" + re.sub(r"\{[^}]+\}", "[^/]+", re.escape(r.path).replace(r"\{", "{").replace(r"\}", "}")) + "$"))
     return out
