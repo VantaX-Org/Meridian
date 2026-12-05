@@ -96,6 +96,9 @@ edges:
   - {parent: T025, child: MBEW, join: {BKLAS: BKLAS}, cardinality: many}
   # the plant's country (T001W.LAND1): commodity codes and other country-bound values are compared per country
   - {parent: T001W, child: MARC, join: {WERKS: WERKS}, cardinality: many}
+  # the WM warehouse number a storage location is managed in (T320): a WM-managed storage location needs the
+  # material's warehouse view (MLGN) for that warehouse
+  - {parent: T320, child: MARD, join: {WERKS: WERKS, LGORT: LGORT}, cardinality: many}
 
   # ── Batches ────────────────────────────────────────────────────────────
   - {parent: MARA, child: MCH1, join: {MATNR: MATNR}, cardinality: many}

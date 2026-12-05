@@ -235,6 +235,7 @@ def _check_lines(rule: dict, details: dict) -> tuple[list[dict], list[dict], lis
                                                                       "normalize": rule.get("normalize")},
                       "words": f"Two or more records share the same {', '.join(cols)}"
                                + (f" with different {rule['unique_across']}" if rule.get("unique_across") else "")
+                               + (" (blank counts as a value)" if rule.get("across_blank") else "")
                                + "; in SE16N, output only these fields with the number of entries per value"})
     elif cc == "exists_check":
         cols = list(rule.get("fields") or [field])
