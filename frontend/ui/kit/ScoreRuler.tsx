@@ -1,3 +1,8 @@
+"use client";
+
+import { useRef } from "react";
+import { useBoxSize } from "./PlotLayer";
+
 export type RulerTone = "go" | "watch" | "stop";
 export interface RulerMark {
   id: string;
@@ -58,14 +63,18 @@ export function ScoreRuler({ marks, labels, ariaLabel, from = 0, width, zones, f
   /** One thin bar for a strip: gate labels above it, the marks on it, no ticks, zone words or names. Shows the first mark only. */
   slim?: boolean;
 }) {
-  const W = width ?? (from === 50 ? 290 : 1000);
+  // Draw at 1:1 CSS pixels: the viewBox is the measured width (W plus the 20 px pad each side), so text stays 11px.
+  const ref = useRef<SVGSVGElement>(null);
+  const fallbackW = (width ?? (from === 50 ? 290 : 1000)) + 40;
+  const measured = useBoxSize(ref, { w: fallbackW, h: 0 }).w;
+  const W = Math.max(120, measured - 40);
   const x = (s: number) => ((Math.min(100, Math.max(from, s)) - from) * W) / (100 - from);
   if (slim) {
     const m = marks[0];
     const y = 8, h = 8, cy = y + h / 2;
     const capped = !!m && m.measured != null && m.measured > m.shown;
     return (
-      <svg className="mx-ruler" data-slim="" viewBox={`-20 0 ${W + 40} 36`} role="img" aria-label={ariaLabel}>
+      <svg ref={ref} className="mx-ruler" data-slim="" viewBox={`-20 0 ${W + 40} 36`} role="img" aria-label={ariaLabel}>
         <rect className="mx-ruler-z" data-tone="stop" x={x(from)} y={y} width={x(70) - x(from)} height={h} rx={4} />
         <rect className="mx-ruler-z" data-tone="watch" x={x(70)} y={y} width={x(85) - x(70)} height={h} rx={4} />
         <rect className="mx-ruler-z" data-tone="go" x={x(85)} y={y} width={x(100) - x(85)} height={h} rx={4} />
@@ -91,13 +100,14 @@ export function ScoreRuler({ marks, labels, ariaLabel, from = 0, width, zones, f
       </svg>
     );
   }
-  const rowH = 34, top = 30, bandH = 8;
+  // Zone names sit above the track, in their own line over the gate labels, never in the row band.
+  const rowH = 34, top = zones ? 46 : 30, bandH = 8;
   const H = top + bandH + 40 + marks.length * rowH + 6;
   const ticks: number[] = [];
   for (let n = from; n <= 100; n += 10) ticks.push(n);
   const fs = from === 50 ? 10 : 11;
   return (
-    <svg className="mx-ruler" viewBox={`-20 0 ${W + 40} ${H}`} role={marks.some((m) => m.href) ? "group" : "img"} aria-label={ariaLabel} data-compact={from === 50 ? "" : undefined}>
+    <svg ref={ref} className="mx-ruler" viewBox={`-20 0 ${W + 40} ${H}`} role={marks.some((m) => m.href) ? "group" : "img"} aria-label={ariaLabel} data-compact={from === 50 ? "" : undefined}>
       <rect className="mx-ruler-z" data-tone="stop" x={x(from)} y={top} width={x(70) - x(from)} height={bandH} rx={4} />
       <rect className="mx-ruler-z" data-tone="watch" x={x(70)} y={top} width={x(85) - x(70)} height={bandH} rx={4} />
       <rect className="mx-ruler-z" data-tone="go" x={x(85)} y={top} width={x(100) - x(85)} height={bandH} rx={4} />
@@ -106,10 +116,10 @@ export function ScoreRuler({ marks, labels, ariaLabel, from = 0, width, zones, f
       <text className="mx-ruler-t" x={x(85)} y={top - 14} textAnchor="middle" fontSize={fs}>{labels.cap85}</text>
       {ticks.map((n) => <text key={n} className="mx-ruler-ax" x={x(n)} y={top + bandH + 20} textAnchor="middle" fontSize={fs}>{n}</text>)}
       {zones ? ([[from, 70, zones.noGo, "stop"], [70, 85, zones.atRisk, "watch"], [85, 100, zones.go, "go"]] as const).map(([a, b, name, k]) => (
-        <text key={k} className="mx-ruler-zone" data-zone={k} x={(x(a) + x(b)) / 2} y={top + bandH + 36} textAnchor="middle" fontSize={fs}>{name}</text>
+        <text key={k} className="mx-ruler-zone" data-zone={k} x={(x(a) + x(b)) / 2} y={top - 30} textAnchor="middle" fontSize={fs}>{name}</text>
       )) : null}
       {marks.map((m, i) => {
-        const cy = top + bandH + 54 + i * rowH;
+        const cy = top + bandH + 50 + i * rowH;
         const capped = m.measured != null && m.measured > m.shown;
         const t = m.tone ?? tone(m.shown);
         const sx = x(m.shown);

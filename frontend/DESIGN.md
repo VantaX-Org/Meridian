@@ -71,6 +71,7 @@ that uses roles is correct in both themes.
 | Role | Tokens | Use for |
 | --- | --- | --- |
 | Page and surfaces | `--mx-bg`, `--mx-surface`, `--mx-surface-2` | the page behind everything; cards, sheets and tables; a quiet inset such as a table header or a code block |
+| Depth tiers | `--mx-recess`, `--mx-sheet`, `--mx-raised`, `--mx-hilite` | the fills of the five tiers in Elevation and overlays below |
 | Lines | `--mx-border`, `--mx-border-strong` | hairlines between rows and around cards; the edge of an input or a selected row |
 | Ink | `--mx-ink`, `--mx-ink-2`, `--mx-ink-3` | headings and values; body text; captions, axis labels and placeholders. All three pass 4.5:1 on every surface |
 | Accent | `--mx-accent`, `--mx-accent-soft`, `--mx-focus` | the one primary action, links and the selected item; its soft fill behind a selected row; the focus ring |
@@ -85,16 +86,17 @@ Never colour a severity with a status token or the reverse.
 
 ## Type scale
 
-One family, Geist, at six sizes. Use the size for the job and do not invent sizes in between.
+One family, Geist, at seven sizes. Use the size for the job and do not invent sizes in between.
 
 | Token | Size | Line | Use for |
 | --- | --- | --- | --- |
-| `--mx-fs-display` | 36px | | the one large number on a score or a home card |
-| `--mx-fs-h1` | 28px | `--mx-lh-h1` | the page title in `PageHeader`, once per page |
-| `--mx-fs-title` | 17px | `--mx-lh-title` | card, sheet and section titles |
-| `--mx-fs-body` | 15px | `--mx-lh-body` | body text, table cells, inputs and buttons |
-| `--mx-fs-small` | 13px | `--mx-lh-small` | captions, hints, table headers and chip text |
-| `--mx-fs-micro` | 11px | | axis ticks and counts inside a badge only |
+| `--mx-fs-score` | 56px | | the one hero score on an object page |
+| `--mx-fs-display` | 28px | | the one large number on a score or a home card |
+| `--mx-fs-h1` | 22px | `--mx-lh-h1` (28px) | the page title in `PageHeader`, once per page |
+| `--mx-fs-title` | 15px | `--mx-lh-title` (22px) | card, sheet and section titles; the score on an object card |
+| `--mx-fs-body` | 13px | `--mx-lh-body` (20px) | body text, table cells, inputs and buttons |
+| `--mx-fs-small` | 12px | `--mx-lh-small` (16px) | captions, hints, table headers, chip text and the card sub line |
+| `--mx-fs-micro` | 11px | | every chart label (axis, gate, zone, value), gate tick labels and counts inside a badge |
 
 Weights are `--mx-w-label` (500) for labels and buttons and `--mx-w-heading` (600) for headings. Numbers in tables
 and tiles use tabular figures so columns line up. SAP identifiers (field names, table names, rule codes) use
@@ -105,28 +107,48 @@ Geist Mono through `FieldChip`, always with their description beside them.
 Spacing is a 4px grid: `--mx-s1` 4px, `--mx-s2` 8px, `--mx-s3` 12px, `--mx-s4` 16px, `--mx-s5` 24px, `--mx-s6` 32px, `--mx-s7` 48px.
 `--mx-s7` is the gap between page sections only. Grid rows are `--mx-row` (32px, compact) or `--mx-row-comfort` (40px).
 Inside a component use `s1` to `s3`; between components in a card use `s4`; between cards and sections use `s5` or
-`s6`. The page gutter is `--mx-gutter` (16px), the same on phone and desktop.
+`s6`. The page gutter is `--mx-page-gutter`: 24px on desktop, 16px (`--mx-gutter`) at 768px and below.
 
-Every control (button, input, select, chip row) is `--mx-h-control` (36px) high, so controls line up in a row.
-Corners are `--mx-r-control` (8px) for controls, `--mx-r-card` (14px) for cards and sheets, and `--mx-r-pill` for
-pills, badges and the primary button.
+Every control (button, input, select, chip row) is `--mx-h-control` (32px) high, so controls line up in a row.
+Corners are `--mx-r-chip` (4px) for chips, `--mx-r-control` (6px) for controls, `--mx-r-card` (8px) for cards,
+`--mx-r-panel` (12px) for modals and sheets, and `--mx-r-pill` for pills, badges and the primary button.
+
+Charts are `--mx-chart-h` (220px) high, `--mx-chart-h-phone` (160px) below 720px. Every chart draws in CSS pixels:
+it measures its box with a ResizeObserver (`useBoxSize` in `PlotLayer.tsx`) and its viewBox equals that box, so text
+stays 11px and lines 1.5px at every width. Gates are dashed lines with their label at the right end inside the plot.
 
 ## Elevation and overlays
 
-There are two levels and no others. `--mx-elev-1` is a hairline lift for cards that sit on the page. `--mx-elev-2`
-is for things that float above the page: sheets, menus, the command palette and toasts. A floating layer always has
-`--mx-scrim` behind it when it takes focus (sheet, dialog, palette) and none when it does not (menu, toast).
+Depth comes from five surface tiers. Each tier has one fill and one shadow token, defined for light, dark and
+system dark in `tokens.css`. Never set a shadow or a fill outside these pairs.
+
+| Tier | Name | Fill | Shadow | Used by |
+| --- | --- | --- | --- | --- |
+| 0r | Recess | `--mx-recess` | `--mx-elev-inset` | board columns, wells, the inset a card list sits in |
+| 1 | Sheet | `--mx-sheet` | `--mx-elev-1` | panels and cards that sit flat on the page, the top bar once scrolled |
+| 2 | Raised | `--mx-raised` | `--mx-elev-card`, `-hover`, `-press` | object cards, system cards, wave rows: anything you can open or press |
+| 3 | Popover | `--mx-sheet` | `--mx-elev-2`, no border | menus, the command palette, toasts, the resting Aletheia dock (`--mx-elev-dock`) |
+| 4 | Modal | `--mx-sheet` | `--mx-elev-3`, `--mx-r-panel` corners | dialogs and sheets, always over `--mx-scrim` |
+
+In dark mode a higher tier is lighter: `--mx-raised` sits above `--mx-recess`, and `--mx-hilite` adds a top light edge.
+The phone tab bar casts `--mx-elev-bar-up` and sits at z-index 16. A focused field adds `--mx-focus-halo` around its ring.
+A floating layer has `--mx-scrim` behind it when it takes focus (sheet, dialog, palette) and none when it does not
+(menu, toast).
 
 ## Motion
 
-Four durations and three curves, all in `tokens.css`. Hover, press, row focus and chip toggle use `--mx-dur-instant`
-(80ms). Popovers, menus and toast entry use `--mx-dur` (140ms). Side panels, sheets, the bulk bar and dialogs use
-`--mx-dur-panel` (220ms). A changing value (the score marker travelling, a bar growing, a number counting) uses
-`--mx-dur-value` (600ms). Entering uses `--mx-ease`, leaving uses `--mx-ease-exit` and runs at the next shorter
-duration, a changing value uses `--mx-ease-value`. Motion explains a change of place or value. It never decorates,
-never loops and never delays content. Under `prefers-reduced-motion: reduce`, `tokens.css` sets every duration to
-zero and turns off the kit transitions, so a component that times its motion with these tokens needs no check of
-its own.
+All durations and curves live in `tokens.css`. Hover, press, row focus and chip toggle use `--mx-dur-instant` (80ms).
+Popovers, menus and toast entry use `--mx-dur` (120ms). A list entering on first paint uses `--mx-dur-enter` (180ms),
+staggered by `--mx-stagger` (30ms) per item through `--i` (the component caps `--i` at 6). Side panels, sheets, the
+bulk bar and dialogs use `--mx-dur-panel` (200ms). A card that moved between cycle columns rises over `--mx-dur-move`
+(240ms). A changing value (the score marker travelling, a bar growing, a number counting) uses `--mx-dur-value`
+(400ms). Skeletons shimmer over `--mx-dur-skel` (1400ms).
+
+A tier 2 surface lifts by `--mx-lift` (-1px) on hover and scales to `--mx-press` (0.985) on press. Every button, card,
+tab and phone tab has an `:active` state. Entering uses `--mx-ease`, leaving uses `--mx-ease-exit`, a changing value
+uses `--mx-ease-value`. Motion explains a change of place or value. It never decorates, never loops and never delays
+content. Under `prefers-reduced-motion: reduce`, `tokens.css` sets every duration and the stagger to zero and turns
+off the lift and press, so a component that times its motion with these tokens needs no check of its own.
 
 ## Choosing a component
 

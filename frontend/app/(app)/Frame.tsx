@@ -13,7 +13,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { PATHS } from "@/lib/next/nav-defaults";
 import { DemoBar, PageMetaDefaults, EnvBadge, Sheet, Standalone, useDocumentLang } from "@/ui/kit";
 import { useRegisteredCommands } from "@/ui/kit/paletteContext";
-import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, SheetHost, ToastHost, useAletheia } from "@/ui/kit";
+import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, phoneTabs, SheetHost, ToastHost, useAletheia } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { Banners, FailedJobLine, HealthWord, usePaletteSearch, ViewAsSheet } from "@/ui/shell/parts";
 import { CHORD_MAP, envOf, useShellMeta, LocaleClock, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
@@ -74,6 +74,7 @@ function Shell({ children }: { children: ReactNode }) {
       const key = e.key.toLowerCase();
       if (armed && Date.now() - armed < 1200 && CHORDS[key]) { armed = 0; e.preventDefault(); router.push(withFixture(CHORDS[key], fx)); return; }
       if (key === "?") { e.preventDefault(); setKeys(true); return; }
+      if (key === "/") { const dock = document.querySelector<HTMLInputElement>(".mx-dock-in"); if (dock) { e.preventDefault(); dock.focus(); } return; }
       armed = key === "g" ? Date.now() : 0;
     };
     document.addEventListener("keydown", k);
@@ -121,12 +122,12 @@ function Shell({ children }: { children: ReactNode }) {
       userMenuLabel={t("Account menu")}
       menu={menu}
       more={{ label: t("More"), items: moreItems }}
-      tabBar={{ label: t("Phone navigation"), tabs: sections.filter((x) => x.id !== "load"), more: { label: t("More"), items: [...sections.filter((x) => x.id === "load"), ...moreItems] } }}
+      tabBar={phoneTabs(sections, moreItems, t("Phone navigation"), t("More"))}
       search={{ label: t("Jump to"), hint, onOpen: () => setPalette(true) }}
       dock={chat.open ? null : (
         <AletheiaDock
           scope={chat.scope?.label ?? t("Asking about the whole landscape")}
-          placeholder={t("Ask Aletheia about this page")}
+          placeholder={t("Ask Aletheia")}
           inputLabel={t("Ask a question")}
           send={t("Send")}
           onOpen={() => chat.setOpen(true)}

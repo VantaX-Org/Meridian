@@ -93,6 +93,7 @@ export function Flowboard() {
             delta: d.composite_score !== null && d.previous_score !== null ? t("{n} since last run", { n: (d.composite_score - d.previous_score >= 0 ? "+" : "") + (Math.round((d.composite_score - d.previous_score) * 10) / 10) }) : undefined,
           })}
           onAction={(d) => { const r = rows.find((x) => x.module === d.module); if (r) router.push(href(d.step === 3 ? `${objectPath(r, systems)}/clean` : objectPath(r, systems))); }}
+          cardHref={(d) => { const r = rows.find((x) => x.module === d.module); return r ? href(objectPath(r, systems)) : undefined; }}
           emptyLabel={t("Nothing here")}
         />
       ) : <EmptyState heading={t("No objects have run yet")} body={t("Pull an object to see its score here.")} action={<Button href={href("/o")}>{t("Open objects")}</Button>} />}

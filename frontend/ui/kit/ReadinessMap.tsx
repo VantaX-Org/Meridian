@@ -1,3 +1,8 @@
+"use client";
+
+import { useRef } from "react";
+import { useBoxSize } from "./PlotLayer";
+
 export interface ReadinessItem { module: string; label: string; composite_score: number }
 const tone = (s: number) => (s >= 85 ? "go" : s >= 70 ? "watch" : "stop");
 
@@ -5,7 +10,10 @@ const tone = (s: number) => (s >= 85 ? "go" : s >= 70 ? "watch" : "stop");
 export function ReadinessMap({ items, ariaLabel, zoneLabels }: { items: ReadinessItem[]; ariaLabel: string; zoneLabels: { stop: string; watch: string; go: string } }) {
   const sorted = [...items].sort((a, b) => a.composite_score - b.composite_score);
   const lo = Math.min(60, Math.max(0, Math.floor((sorted[0]?.composite_score ?? 0) / 10) * 10 - 10));
-  const W = 600, LABEL = 160;
+  // 1:1 CSS pixels: the viewBox is the measured width, so labels stay 11px at every width.
+  const ref = useRef<SVGSVGElement>(null);
+  const LABEL = 160;
+  const W = Math.max(160, useBoxSize(ref, { w: 760, h: 0 }).w - LABEL);
   const px = (v: number) => (v - lo) * (W / (100 - lo));
   const rows: number[] = [];
   const lastX: number[] = [];
@@ -17,7 +25,7 @@ export function ReadinessMap({ items, ariaLabel, zoneLabels }: { items: Readines
   const depth = Math.max(1, ...rows.map((r) => r + 1));
   const H = 40 + depth * 22;
   return (
-    <svg className="mx-rmap" viewBox={`0 0 ${W + LABEL} ${H}`} role="img" aria-label={ariaLabel}>
+    <svg ref={ref} className="mx-rmap" viewBox={`0 0 ${W + LABEL} ${H}`} role="img" aria-label={ariaLabel}>
       {([[lo, 70, "stop", zoneLabels.stop], [70, 85, "watch", zoneLabels.watch], [85, 100, "go", zoneLabels.go]] as const).map(([a, b, k, name]) => (
         <g key={k}>
           <rect className="mx-ruler-z" data-tone={k} x={px(a)} y={0} width={px(b) - px(a)} height={20} />
