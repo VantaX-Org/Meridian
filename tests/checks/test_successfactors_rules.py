@@ -18,10 +18,10 @@ EXPECTED_COUNTS = {
     "employee_central": 1185,  # EC728-EC781 field sweep (less EC768), EC900-EC906 contact and job history, full-coverage field sweep
     "compensation": 230,  # COMP137 deleted; tombstoned, see tests/test_sf_comp_depth_rules.py DELETED
     "recruiting_onboarding": 95,
-    "learning_management": 85,
-    "performance_goals": 87,
-    "succession_planning": 87,
-    "time_attendance": 85,
+    "learning_management": 95,  # batch 6: LMS092-LMS101
+    "performance_goals": 105,  # batch 6: PERF091-PERF108
+    "succession_planning": 97,  # batch 6: SUC092-SUC101
+    "time_attendance": 101,  # batch 6: TIME092-TIME107
     "benefits": 107,
     "payroll_integration": 266,
 }
@@ -142,12 +142,12 @@ def test_ec_null_check_finds_failures_with_enrichment():
 # ---- Test 5: Total rule count across all SF modules ----
 
 def test_total_sf_rule_count():
-    """Total across all 9 SF modules should be 2227 rules."""
+    """Total across all 9 SF modules should be 2281 rules."""
     total = 0
     for module_name in EXPECTED_COUNTS:
         rules = _load_rules(module_name)
         total += len(rules)
-    assert total == 2227, f"Expected 2227 total SF rules, got {total}"
+    assert total == 2281, f"Expected 2281 total SF rules, got {total}"
 
 
 # ---- Test 6: domain_value_check rules have valid_values_with_labels ----

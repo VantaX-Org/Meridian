@@ -75,3 +75,79 @@ Counts are the new rules only. The matrix lists, for each view, the tables its r
 - `ONBOARDINGCANDIDATEINFO.TASK_COMPLETION` is string typed; the numeric rule was dropped.
 - `FOCOMPANY.STATUS` and `FODEPARTMENT.STATUS` value sets are not known, so no rule was written.
 - Code-fit rules for location, position, department and job codes were removed: Employee Central codes are alphanumeric by design and are mapped on replication, so a pattern rule flags every record.
+
+## SuccessFactors depth batch 6
+
+Batch 6 adds 54 rules to succession, performance and goals, learning and time, after a field-by-field sweep of the canonical SuccessFactors dictionary. Every rule has a failing and a passing fixture in `tests/test_sf_depth_rules_batch6.py`. Decided by NXT Jidoku.
+
+| Rule | Severity | Check | What it flags |
+|---|---|---|---|
+| SUC092 | low | domain_value_check | `SUCCESSIONCANDIDATE.IS_CURRENT`: Current-record flag is not true or false |
+| SUC093 | low | cross_field_check | `SUCCESSIONCANDIDATE.EFFECTIVE_START_DATE`: Nomination takes effect before it was made |
+| SUC094 | low | cross_field_check | `SUCCESSIONCANDIDATE.EFFECTIVE_START_DATE`: Nomination takes effect more than a year from today |
+| SUC095 | low | regex_check | `SUCCESSIONCANDIDATE.DEVELOPMENT_PLAN_ID`: Development plan ID has spaces or characters not allowed in an ID |
+| SUC096 | low | cross_field_check | `SUCCESSIONCANDIDATE.IMPACT_OF_LOSS`: Emergency successor named while impact of loss is low |
+| SUC097 | medium | cross_field_check | `SUCCESSIONCANDIDATE.SUCCESSOR_TYPE`: External successor is an active employee |
+| SUC098 | low | cross_field_check | `SUCCESSIONCANDIDATE.RANKING`: Successor ranking is above 10 |
+| SUC099 | medium | cross_field_check | `SUCCESSIONCANDIDATE.NINE_BOX_RATING`: Top nine-box placement with low potential or low performance |
+| SUC100 | medium | cross_field_check | `SUCCESSIONCANDIDATE.NINE_BOX_RATING`: Bottom nine-box placement with high potential or top performance |
+| SUC101 | low | cross_field_check | `SUCCESSIONCANDIDATE.CALIBRATION_STATUS`: Calibration in progress for more than 180 days |
+| PERF091 | medium | regex_check | `PMREVIEWRESULT.FORM_ORIGINATOR`: Form originator is not a valid user ID |
+| PERF092 | medium | regex_check | `GOALPLAN.MODIFIER`: Goal last modifier is not a valid user ID |
+| PERF093 | medium | regex_check | `GOALPLAN.CURRENT_OWNER`: Goal owner is not a valid user ID |
+| PERF094 | low | domain_value_check | `PMREVIEWRESULT.IS_RATED`: Rated flag is not true or false |
+| PERF095 | low | cross_field_check | `PMREVIEWRESULT.STEP_DUE_DATE`: Route step due date is after the form due date |
+| PERF096 | medium | null_check | `PMREVIEWRESULT.REVIEW_DUE_DATE`: Open review form has no due date |
+| PERF097 | medium | null_check | `PMREVIEWRESULT.REVIEW_END_DATE`: Review form has no review period end date |
+| PERF098 | medium | cross_field_check | `PMREVIEWRESULT.SIGNOFF_DATE`: Form signed off before it was created |
+| PERF099 | low | regex_check | `PMREVIEWRESULT.FORM_TITLE`: Form title has leading, trailing or double spaces |
+| PERF100 | medium | cross_field_check | `GOALPLAN.CASCADED_FROM`: Goal is cascaded from itself |
+| PERF101 | low | cross_field_check | `GOALPLAN.GOAL_METRIC`: Goal metric is a placeholder (N/A, NONE, TBD, -, TEST ...) |
+| PERF102 | medium | cross_field_check | `GOALPLAN.GOAL_NAME`: Goal name is a placeholder (N/A, NONE, TBD, -, TEST ...) |
+| PERF103 | medium | cross_field_check | `GOALPLAN.GOAL_PLAN_ID`: Goal plan ID is zero or negative |
+| PERF104 | medium | cross_field_check | `PMREVIEWRESULT.FORM_DATA_ID`: Form data ID is zero or negative |
+| PERF105 | low | cross_field_check | `GOALPLAN.LAST_MODIFIED`: Goal last changed date is in the future |
+| PERF106 | low | cross_field_check | `GOALPLAN.GOAL_WEIGHT`: Goal weight looks like a fraction (between 0 and 1) instead of a percentage |
+| PERF107 | low | cross_field_check | `PMREVIEWRESULT.REVIEW_END_DATE`: Review period is longer than one year |
+| PERF108 | medium | cross_field_check | `PMREVIEWRESULT.SIGNOFF_DATE`: Form that is not started or in progress has a sign-off date |
+| LMS092 | medium | domain_value_check | `LEARNINGCOMPLETION.ITEM_TYPE`: Learning history item type is not a known item type |
+| LMS093 | low | cross_field_check | `LEARNINGCOMPLETION.REVISION_DATE`: Learning history revision date is in the future |
+| LMS094 | low | cross_field_check | `LEARNINGASSIGNMENT.COURSE_TITLE`: Course title is a placeholder (N/A, NONE, TBD, -, TEST ...) |
+| LMS095 | low | regex_check | `LEARNINGASSIGNMENT.ASSIGNMENT_TYPE`: Assignment type has spaces or characters not allowed in a code |
+| LMS096 | low | cross_field_check | `LEARNINGASSIGNMENT.CURRICULUM_ID`: Curriculum ID set on an item that is a class or external event |
+| LMS097 | medium | regex_check | `LEARNINGCOMPLETION.COURSE_ID`: Learning history item ID has spaces or characters not allowed in an item ID |
+| LMS098 | medium | regex_check | `LEARNINGCOMPLETION.USERID`: Learning history user ID is not a valid user ID |
+| LMS099 | low | cross_field_check | `LEARNINGCOMPLETION.PASSING_SCORE`: Score recorded with no passing score |
+| LMS100 | low | cross_field_check | `LEARNINGASSIGNMENT.CLASS_START_DATE`: Class dates set on an online item |
+| LMS101 | low | cross_field_check | `LEARNINGASSIGNMENT.EXPIRATION_DATE`: Assignment expires before it is due |
+| TIME092 | low | domain_value_check | `TIMESHEET.UNDETERMINED_END`: Undetermined-end flag is not true or false |
+| TIME093 | low | domain_value_check | `TIMESHEET.ACCOUNT_CLOSED`: Time account closed flag is not true or false |
+| TIME094 | medium | domain_value_check | `TIMESHEET.TIME_RECORDING_VARIANT`: Time recording variant is not DURATION or CLOCK_TIME |
+| TIME095 | medium | regex_check | `TIMESHEET.WORK_SCHEDULE`: Work schedule code has spaces or characters not allowed in an external code |
+| TIME096 | medium | regex_check | `TIMESHEET.HOLIDAY_CALENDAR`: Holiday calendar code has spaces or characters not allowed in an external code |
+| TIME097 | medium | regex_check | `TIMESHEET.TIME_TYPE_PROFILE`: Time type profile code has spaces or characters not allowed in an external code |
+| TIME098 | medium | regex_check | `TIMESHEET.TIME_RECORDING_PROFILE`: Time recording profile code has spaces or characters not allowed in an external code |
+| TIME099 | medium | cross_field_check | `TIMESHEET.QUANTITY_IN_DAYS`: Quantity in days set on a row that is not an absence |
+| TIME100 | medium | cross_field_check | `TIMESHEET.ABSENCE_HOURS`: Absence hours recorded with no absence type |
+| TIME101 | medium | cross_field_check | `TIMESHEET.ENTRY_TIME_TYPE`: Same time type used as attendance time type and absence type |
+| TIME102 | low | cross_field_check | `TIMESHEET.ENTRY_START_TIME`: Clock times recorded for an employee who records duration |
+| TIME103 | high | null_check | `TIMESHEET.ABSENCE_START_DATE`: Absence has no start date |
+| TIME104 | high | cross_field_check | `TIMESHEET.ABSENCE_END_DATE`: Absence has no end date and is not marked undetermined end |
+| TIME105 | low | cross_field_check | `TIMESHEET.LAST_MODIFIED_DATE`: Last changed date is in the future |
+| TIME106 | medium | null_check | `TIMESHEET.ACCOUNT_END_DATE`: Time account has no end date |
+| TIME107 | high | cross_field_check | `TIMESHEET.TIME_ACCOUNT_TYPE`: Time account has no time account type |
+
+### Not written, and why
+
+- Emergency successor who is not ready now: SUC062 already covers it, so the draft rule was dropped as a duplicate.
+- Goal weight above 100 and below 0, sign-off before the review period, step due before creation, learning expiry before assignment and calibration in the future: existing rules already cover these.
+
+### Absent fields
+
+These fields are not in `sap/dictionaries/canonical/successfactors.yaml`, so no rule uses them:
+
+- Goal tasks, milestones and `kpiExpectedAchievement`.
+- The value set of `FORM_TEMPLATE_TYPE` is not known, so no domain rule was written.
+- TalentPool and Nomination fields beyond the pool code.
+- Unmapped `learningHistory` fields.
+- EmployeeTime `deductionQuantity` and `cancellationWorkflowRequestId`.

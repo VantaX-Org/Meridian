@@ -1763,3 +1763,168 @@ rules:
       __other__: Confirm whether the nomination ended. Extend it if it should continue, or remove it from the succession plan.
     record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: nomination
       ended {SUCCESSIONCANDIDATE.EFFECTIVE_END_DATE}. Extend or remove it.'
+  - id: SUC092
+    field: SUCCESSIONCANDIDATE.IS_CURRENT
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Record in force today
+      'false': History or future-dated record
+    severity: low
+    dimension: validity
+    message: Current-record flag is not true or false
+    why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+      score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+      with any other value (blank, Yes, X, 1) breaks that split.
+    rule_authority: best_practice
+    sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the live nomination with
+      history.
+    fix_map:
+      __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: current-record
+      flag ''{actual_value}''. Re-extract or restore true/false.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: SUC093
+    field: SUCCESSIONCANDIDATE.EFFECTIVE_START_DATE
+    check_class: cross_field_check
+    fail_when: '`SUCCESSIONCANDIDATE.EFFECTIVE_START_DATE` < `SUCCESSIONCANDIDATE.NOMINATED_DATE`.dt.normalize()'
+    severity: low
+    dimension: consistency
+    message: Nomination takes effect before it was made
+    why_it_matters: A nomination can only be in force from the day it was made. An effective start earlier than the nomination
+      date is a back-dated record or a date from another field, and makes the nominee look like a successor before anyone named
+      them.
+    rule_authority: best_practice
+    sap_impact: Historical bench strength and succession audit are wrong.
+    fix_map:
+      __other__: Set the effective start to on or after the nomination date.
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: effective
+      {SUCCESSIONCANDIDATE.EFFECTIVE_START_DATE} before nominated {SUCCESSIONCANDIDATE.NOMINATED_DATE}.'
+  - id: SUC094
+    field: SUCCESSIONCANDIDATE.EFFECTIVE_START_DATE
+    check_class: cross_field_check
+    fail_when: (`SUCCESSIONCANDIDATE.EFFECTIVE_START_DATE` - @today).dt.days > 365
+    severity: low
+    dimension: timeliness
+    message: Nomination takes effect more than a year from today
+    why_it_matters: Nominations take effect when they are approved. A start more than a year ahead is a typed year or a planning
+      date put in the wrong field, and the nominee is missing from the bench until then.
+    rule_authority: best_practice
+    sap_impact: The successor does not show in today's succession plan.
+    fix_map:
+      __other__: Correct the effective start date.
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: effective
+      {SUCCESSIONCANDIDATE.EFFECTIVE_START_DATE} is over a year ahead.'
+  - id: SUC095
+    field: SUCCESSIONCANDIDATE.DEVELOPMENT_PLAN_ID
+    check_class: regex_check
+    pattern: ^[A-Za-z0-9._-]{1,128}$
+    severity: low
+    dimension: validity
+    message: Development plan ID has spaces or characters not allowed in an ID
+    why_it_matters: The development plan ID links the nominee to their development goals. IDs use letters, digits, dot, dash
+      and underscore. Free text there (for example a plan description) matches no development plan.
+    rule_authority: best_practice
+    sap_impact: The nominee development plan link is lost on load.
+    fix_map:
+      __other__: Replace the value with the development plan ID.
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: development
+      plan ''{actual_value}'' is not an ID.'
+  - id: SUC096
+    field: SUCCESSIONCANDIDATE.IMPACT_OF_LOSS
+    check_class: cross_field_check
+    fail_when: (`SUCCESSIONCANDIDATE.IMPACT_OF_LOSS` == 'LOW') & `SUCCESSIONCANDIDATE.EMERGENCY_SUCCESSOR_FLAG`.str.lower().isin(['y','true'])
+    severity: low
+    dimension: consistency
+    message: Emergency successor named while impact of loss is low
+    why_it_matters: Emergency successors are named where losing the incumbent would hurt the business. An emergency successor
+      on a record that rates impact of loss as LOW means one of the two is wrong.
+    rule_authority: best_practice
+    sap_impact: Critical-role coverage and risk reports disagree.
+    fix_map:
+      __other__: Confirm the impact of loss, or remove the emergency flag.
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: emergency
+      successor with impact of loss LOW.'
+  - id: SUC097
+    field: SUCCESSIONCANDIDATE.SUCCESSOR_TYPE
+    check_class: cross_field_check
+    fail_when: (`SUCCESSIONCANDIDATE.SUCCESSOR_TYPE` == 'EXTERNAL') & `EMPEMPLOYMENT.STATUS`.isin(['A'])
+    severity: medium
+    dimension: consistency
+    message: External successor is an active employee
+    why_it_matters: An EXTERNAL successor is someone from outside the company. A nominee who has an active employment record
+      is internal, so the type is wrong and internal bench strength is understated.
+    rule_authority: best_practice
+    sap_impact: Internal bench strength and talent pool reports are understated.
+    fix_map:
+      __other__: Set the successor type to INTERNAL.
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: type EXTERNAL
+      but nominee has employment status {EMPEMPLOYMENT.STATUS}.'
+  - id: SUC098
+    field: SUCCESSIONCANDIDATE.RANKING
+    check_class: cross_field_check
+    fail_when: '`SUCCESSIONCANDIDATE.RANKING` > 10'
+    severity: low
+    dimension: accuracy
+    message: Successor ranking is above 10
+    why_it_matters: The ranking orders successors for one position. A position rarely has more than a handful; a ranking above
+      10 is a score, a percentage or a typo in the rank field.
+    rule_authority: best_practice
+    sap_impact: The succession org chart orders successors wrongly.
+    fix_map:
+      __other__: Set the rank of the nominee among the successors for this position.
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: ranking {actual_value}.'
+  - id: SUC099
+    field: SUCCESSIONCANDIDATE.NINE_BOX_RATING
+    check_class: cross_field_check
+    fail_when: (`SUCCESSIONCANDIDATE.NINE_BOX_RATING`.astype('string') == '9') & ((`SUCCESSIONCANDIDATE.POTENTIAL_RATING` ==
+      'LOW') | (`SUCCESSIONCANDIDATE.PERFORMANCE_RATING`.astype('string') == '1'))
+    severity: medium
+    dimension: consistency
+    message: Top nine-box placement with low potential or low performance
+    why_it_matters: Box 9 of the nine-box grid is high performance and high potential. A nominee in box 9 with LOW potential
+      or a performance rating of 1 is placed by hand or from an old grid, and the talent review is wrong.
+    rule_authority: best_practice
+    sap_impact: Calibration and talent pools treat a low-rated nominee as top talent.
+    fix_map:
+      __other__: Recalibrate the nominee, or correct the potential or performance rating.
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: box 9 with
+      potential {SUCCESSIONCANDIDATE.POTENTIAL_RATING}, performance {SUCCESSIONCANDIDATE.PERFORMANCE_RATING}.'
+  - id: SUC100
+    field: SUCCESSIONCANDIDATE.NINE_BOX_RATING
+    check_class: cross_field_check
+    fail_when: (`SUCCESSIONCANDIDATE.NINE_BOX_RATING`.astype('string') == '1') & ((`SUCCESSIONCANDIDATE.POTENTIAL_RATING` ==
+      'HIGH') | (`SUCCESSIONCANDIDATE.PERFORMANCE_RATING`.astype('string') == '5'))
+    severity: medium
+    dimension: consistency
+    message: Bottom nine-box placement with high potential or top performance
+    why_it_matters: Box 1 of the nine-box grid is low performance and low potential. A nominee in box 1 with HIGH potential
+      or a performance rating of 5 is placed by hand or from an old grid.
+    rule_authority: best_practice
+    sap_impact: Calibration and talent pools miss top talent.
+    fix_map:
+      __other__: Recalibrate the nominee, or correct the potential or performance rating.
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: box 1 with
+      potential {SUCCESSIONCANDIDATE.POTENTIAL_RATING}, performance {SUCCESSIONCANDIDATE.PERFORMANCE_RATING}.'
+  - id: SUC101
+    field: SUCCESSIONCANDIDATE.CALIBRATION_STATUS
+    check_class: cross_field_check
+    fail_when: (`SUCCESSIONCANDIDATE.CALIBRATION_STATUS` == 'IN_PROGRESS') & ((@today - `SUCCESSIONCANDIDATE.CALIBRATION_DATE`.dt.normalize()).dt.days
+      > 180)
+    severity: low
+    dimension: timeliness
+    message: Calibration in progress for more than 180 days
+    why_it_matters: A calibration session runs for days or weeks, not half a year. A nominee whose calibration has been IN_PROGRESS
+      for more than 180 days is in an abandoned session, so the talent ratings were never finalised.
+    rule_authority: best_practice
+    sap_impact: Talent ratings stay draft; succession and pool decisions rest on uncalibrated ratings.
+    fix_map:
+      __other__: Finish or close the calibration session, then set the status to CALIBRATED or NOT_STARTED.
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: calibration
+      in progress since {SUCCESSIONCANDIDATE.CALIBRATION_DATE}.'
