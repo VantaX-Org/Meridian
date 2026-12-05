@@ -12,9 +12,9 @@
    "rules": 1198
   },
   "material_master": {
-   "benchmarked": 547,
-   "perfect": 547,
-   "rules": 1298
+   "benchmarked": 552,
+   "perfect": 552,
+   "rules": 1306
   },
   "sd_customer_master": {
    "benchmarked": 515,
@@ -12938,6 +12938,97 @@
    "module": "material_master",
    "reason": "exists_check needs reference data or a second dataset",
    "rule_id": "MM1518"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "material_master",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "MM1519"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "material_master",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "MM1520"
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "uniqueness_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 20,
+   "module": "material_master",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "MM1521",
+   "true_positives": 20
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "uniqueness_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 20,
+   "module": "material_master",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "MM1522",
+   "true_positives": 20
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "uniqueness_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 20,
+   "module": "material_master",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "MM1523",
+   "true_positives": 20
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "uniqueness_check",
+   "module": "material_master",
+   "reason": "MBEW.MATNR is a key or join field",
+   "rule_id": "MM1524"
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "uniqueness_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 20,
+   "module": "material_master",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "MM1525",
+   "true_positives": 20
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "uniqueness_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 20,
+   "module": "material_master",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "MM1526",
+   "true_positives": 20
   },
   {
    "benchmarkable": true,

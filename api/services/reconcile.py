@@ -101,6 +101,9 @@ def _context_lines(applies_when: dict, as_of: Optional[date]) -> tuple[list[dict
         if "contains_any" in allowed:
             vals = [f"*{v}*" for v in allowed["contains_any"]]
             lines.append(_line(t, f, "CP", vals, "population", f"{col} contains any of {', '.join(str(v) for v in allowed['contains_any'])}"))
+        if allowed.get("not_contains"):
+            vals = [f"*{v}*" for v in allowed["not_contains"]]
+            lines.append(_line(t, f, "NP", vals, "population", f"{col} contains none of {', '.join(str(v) for v in allowed['not_contains'])}"))
         for key, op, sign in (("older_than_days", "LT", "before"), ("within_days", "GE", "on or after")):
             if key not in allowed:
                 continue
@@ -425,7 +428,7 @@ def _op_words(ln: dict) -> str:
     if op == "not_in":
         return "is none of " + ", ".join(vals) + " (multiple selection, exclude single values)"
     words = {"EQ": "equals", "NE": "does not equal", "GT": "is greater than", "LT": "is less than",
-             "GE": "is at least", "LE": "is at most", "CP": "matches the pattern"}
+             "GE": "is at least", "LE": "is at most", "CP": "matches the pattern", "NP": "does not match the pattern"}
     return f"{words.get(op, op)} {', '.join(vals)}"
 
 

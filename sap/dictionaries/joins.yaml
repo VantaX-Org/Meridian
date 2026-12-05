@@ -94,6 +94,8 @@ edges:
   # account category reference of its material type)
   - {parent: T134, child: MARA, join: {MTART: MTART}, cardinality: many}
   - {parent: T025, child: MBEW, join: {BKLAS: BKLAS}, cardinality: many}
+  # the plant's country (T001W.LAND1): commodity codes and other country-bound values are compared per country
+  - {parent: T001W, child: MARC, join: {WERKS: WERKS}, cardinality: many}
 
   # ── Batches ────────────────────────────────────────────────────────────
   - {parent: MARA, child: MCH1, join: {MATNR: MATNR}, cardinality: many}

@@ -174,11 +174,32 @@ Eleven rules (MM1508 to MM1518) check that the extensions of one material agree 
 
 ### Not covered yet (batch 4)
 
-- Missing sales or storage location extensions by material type (for example FERT or HAWA without MVKE). The engine has no "not contains" condition, so these rules would flag the same records as the status-based rules MM330 and MM333.
-- Warehouse (MLGN) deltas, and a missing MLGN where the storage location is warehouse managed. This needs a join to T320.
-- Z-field and wrong-purpose use of standard fields. This needs the source Z configuration.
-- Price unit (`MBEW.PEINH`) and other valuation deltas.
-- `MARC.STAWN` deltas within one country. This needs a plant-to-country join.
+Batch 4 closed most of this list. See the next section.
+
+## Batch 4: missing extensions, warehouse and country deltas
+
+Eight rules (MM1519 to MM1526) are in this batch. Tests are in `tests/test_mm_depth_rules_r5.py`. Each rule has a fixture with bad data that it must flag and a fixture with clean data that it must pass.
+
+| Rule | Field | What it checks |
+|---|---|---|
+| MM1519 | `MARA.MATNR` | A finished or trading good (`MARA.MTART` FERT or HAWA) has no sales data in `MVKE`. Materials whose maintenance status (`MARA.VPSTA`) already contains V are skipped. Materials flagged for deletion are skipped. |
+| MM1520 | `MARC.WERKS` | A plant of a finished or trading good has no storage location in `MARD`. Plants whose maintenance status (`MARC.PSTAT`) already contains L are skipped. Plants flagged for deletion are skipped. |
+| MM1521 | `MLGN.LVSME` | Warehouse management unit differs between the warehouse numbers of one material. |
+| MM1522 | `MLGN.LHMG1` | Loading equipment quantity differs between the warehouse numbers of one material. |
+| MM1523 | `MLGN.LHME1` | Unit of the loading equipment quantity differs between the warehouse numbers of one material. |
+| MM1524 | `MBEW.PEINH` | Price unit differs between the valuation areas of one material. Split-valuation rows are skipped. |
+| MM1525 | `MARC.STAWN` | Commodity code differs between the plants of one material in the same country (`T001W.LAND1`). |
+| MM1526 | `MARC.HERKL` | Country of origin differs between the plants of one material. |
+
+### Engine changes
+
+- `applies_when` has a new `not_contains` condition. A row is in scope when its value contains none of the listed codes. A blank value stays in scope. MM1519 and MM1520 use it so that they do not flag the records that MM330 and MM333 already flag.
+- `sap/dictionaries/joins.yaml` has a new edge from `T001W` to `MARC` on `WERKS`. Rules can now group plant data by country.
+
+### Not covered yet (batch 5)
+
+- A missing MLGN where the storage location is warehouse managed. This needs `T320` (storage location to warehouse number). `T320` is not in any dictionary in the repository, so the rule is not built.
+- Z-field and wrong-purpose use of fields. The dictionary has only the standard SAP fields whose names start with Z (for example `MARA.ZEINR` and `MBEW.ZKPRS`). Customer Z fields are found at run time from the connected system by `checks/ztables.py` and `checks/source_config.py`. No static rule can name them.
 
 ## Other limits
 

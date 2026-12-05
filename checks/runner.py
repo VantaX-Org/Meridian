@@ -92,7 +92,8 @@ def apply_context(df: pd.DataFrame, applies_when: dict | None, as_of: Any = None
         values = _context_values(df, field, norm)
         if isinstance(allowed, dict):
             # Operators: contains_any (multi-value code strings such as
-            # LFB1.ZWELS "CT"), not_in, populated, gt (numeric), startswith,
+            # LFB1.ZWELS "CT"), not_contains (none of the codes; blank stays in
+            # scope), not_in, populated, gt (numeric), startswith,
             # older_than_days / within_days (dates relative to the run's as-of date),
             # open_ended (date never ends: blank or SAP's 31.12.9999 in any form
             # the connector delivers it — YYYYMMDD, ISO date, or ISO timestamp).
@@ -100,6 +101,9 @@ def apply_context(df: pd.DataFrame, applies_when: dict | None, as_of: Any = None
                 # one vectorised substring match: a Python call per row took over a minute at MARC grain
                 pattern = "|".join(re.escape(str(v)) for v in allowed["contains_any"])
                 mask &= values.str.contains(pattern, regex=True, na=False).astype(bool) if allowed["contains_any"] else False
+            if allowed.get("not_contains"):
+                pattern = "|".join(re.escape(str(v)) for v in allowed["not_contains"])
+                mask &= ~values.str.contains(pattern, regex=True, na=False).astype(bool)
             if "not_in" in allowed:
                 mask &= ~values.isin({str(v).strip() for v in allowed["not_in"]}).fillna(False)
             if allowed.get("populated"):
