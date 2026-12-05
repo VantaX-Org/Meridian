@@ -77,6 +77,36 @@ const reason = {
   engine: { available: false, reason: "not_configured", anomalies: [], risks: [], evidence: { inputs: ["9 run-level measures and failure counts of 14 rules over 12 runs (scores and counts only, no record values)"], method: "Aletheia dynamic reasoning over one snapshot of run-level aggregates.", confidence: null } },
 };
 
+/** Sentinel (GET /aletheia/sentinel): the spiking layer senses the latest run is new, the failing-rule count jumped. */
+const sentinelMeasures = "9 run-level measures of material_master over 12 runs (scores and counts only, no record values)";
+const sentinelSpan = { runs: 12, first_run: foresightRuns[0].run_at, last_run: foresightRuns[11].run_at };
+const sentinel = (module: string) => ({
+  lineage: engineDrivers.lineage, labels: engineDrivers.labels, module,
+  latest: { version_id: "v-12", label: "Run 12", run_at: foresightRuns[11].run_at },
+  verdict: "novel",
+  basis: [{ metric: "failing_rules", expected: 30.0, observed: 41.0, z: 3.6 }],
+  runs: foresightRuns,
+  novelty: {
+    available: true, reason: null,
+    surprises: [{ metric: "failing_rules", version_id: "v-12", label: "Run 12", run_at: foresightRuns[11].run_at, expected: 30.0, observed: 41.0, z: 3.6, severity: "high" }],
+    methodology: ["Spiking cortical-column encoder over each run's measures", "JEPA latent dynamics predict the next run", "Surprise above 2.5 robust deviations is flagged"],
+    evidence: { inputs: [sentinelMeasures], method: "Aletheia world model: a spiking cortical-column encoder plus JEPA latent dynamics trained on this object's run trend; a run is novel when its surprise is more than 2.5 robust deviations above the median. The spiking network senses novelty, it does not answer why.", confidence: null, ...sentinelSpan },
+  },
+  drift: {
+    available: true, reason: null,
+    ranges: [
+      { metric: "failing_rules", mean: 30.4, low: 25.1, high: 35.7, n: 12, latest: 41, outside: true },
+      { metric: "composite", mean: 83.0, low: 77.4, high: 88.6, n: 12, latest: 87.4, outside: false },
+    ],
+    evidence: { inputs: [sentinelMeasures], method: "Aletheia learned normal range per measure (POST /learn): the mean plus or minus two standard deviations over this object's runs; a measure whose latest value falls outside its range has drifted.", confidence: null, ...sentinelSpan },
+  },
+  deterministic: {
+    available: true, reason: null,
+    anomalies: [{ metric: "failing_rules", version_id: "v-12", label: "Run 12", run_at: foresightRuns[11].run_at, expected: 30.0, observed: 41.0, z: 3.1, severity: "high" }],
+    evidence: { inputs: [sentinelMeasures], method: "Each run-level measure is compared with the runs before it: z = (observed - mean of earlier runs) / standard deviation of earlier runs, flagged at |z| of 2.5 or more.", confidence: null, ...sentinelSpan },
+  },
+});
+
 const impact = [
   { feature: "Automatic payment run", l1: "procure_to_pay", status: "blocked", record_count: 1_412, value_per_record: 850, value_at_risk: 1_200_200, causing_rules: ["MM035", { check_id: "MM142", severity: "critical" }] },
   { feature: "MRP planning run", l1: "plan_to_produce", status: "degraded", record_count: 2_904, value_per_record: 320, value_at_risk: 929_280, causing_rules: ["MM003"] },
@@ -236,5 +266,6 @@ export function insightsRead(path: string, params: Record<string, unknown> = {})
   if (path === "/aletheia/engine") return structuredClone(engineStatus);
   if (path === "/aletheia/foresight") return structuredClone(foresight);
   if (path === "/aletheia/reason") return structuredClone(reason);
+  if (path === "/aletheia/sentinel") return sentinel(String(params.module ?? "material_master"));
   return NONE_INSIGHTS;
 }

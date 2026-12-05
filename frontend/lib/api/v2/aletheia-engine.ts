@@ -5,6 +5,7 @@
  *   GET /insights/engine-drivers    normal ranges and lead/lag links the engine learned from the run trend
  *   GET /aletheia/foresight         composite projection with a 95% band and go-live date, plus engine surprises
  *   GET /aletheia/reason            anomalies and causal risks over the run history, plus the engine's reasoning layer
+ *   GET /aletheia/sentinel          per object: spiking novelty, learned drift and the deterministic z-score on the latest run
  *
  * Both answer when the engine is off; the body says why. Only run-level scores and counts reach the engine.
  */
@@ -119,3 +120,27 @@ export interface CleaningPlan {
 /** GET /aletheia/cleaning-plan: why each rule fails, the suggested fix, fix batches and what changed since the last run. */
 export const getCleaningPlan = (module: string, versionId?: string | null) =>
   v2Get<CleaningPlan>("/aletheia/cleaning-plan", versionId ? { module, version_id: versionId } : { module });
+
+/** Learned value against observed value for one measure on the latest run: z for novelty and unusual, low/high for drift. */
+export interface SentinelBasis { metric: string; expected: number | null; observed: number | null; z?: number | null; low?: number | null; high?: number | null }
+export type SentinelVerdict = "novel" | "drift" | "unusual" | "steady" | "too_few_runs";
+/**
+ * The sentinel for one object: does the latest run look like the runs before it? Novelty comes from the engine's spiking
+ * encoder (it senses that something is new, never why), drift from the learned normal ranges, unusual from Meridian's
+ * own z-score. Each layer answers on its own and says why when it is off.
+ */
+export interface Sentinel {
+  lineage: string;
+  labels: Record<string, string>;
+  module: string;
+  latest: { version_id: string | null; label: string | null; run_at: string | null } | null;
+  verdict: SentinelVerdict;
+  basis: SentinelBasis[];
+  runs: { version_id: string | null; label: string | null; run_at: string | null; composite: number | null }[];
+  novelty: { available: boolean; reason?: EngineOffReason | null; surprises: Surprise[]; methodology: string[]; evidence: Evidence };
+  drift: { available: boolean; reason?: EngineOffReason | null; ranges: EngineRange[]; evidence: Evidence };
+  deterministic: { available: boolean; reason?: "too_few_runs" | null; anomalies: Anomaly[]; evidence: Evidence };
+}
+
+/** GET /aletheia/sentinel: novelty, drift and the deterministic check on one object's run trend. Aggregates only. */
+export const getSentinel = (module: string) => v2Get<Sentinel>("/aletheia/sentinel", { module, limit: 12 });

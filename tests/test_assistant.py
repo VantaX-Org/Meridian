@@ -112,6 +112,15 @@ class FakeSources:
              "forecast_90d": 85.0, "trend": "declining", "confidence": 60.0, "points": 4, "span_days": 30.0},
         ]}
 
+    async def sentinel(self, module):
+        self.calls.append(("sentinel", module))
+        return None if self.empty else {
+            "module": module or "all objects", "verdict": "novel",
+            "latest": {"version_id": RUN, "label": "Run 6", "run_at": "2026-10-25T08:00:00+00:00"},
+            "basis": [{"metric": "failing_rules", "expected": 10.0, "observed": 30.0, "z": 5.0}],
+            "runs": [{"version_id": RUN}] * 6, "novelty": {"available": True, "reason": None},
+        }
+
     async def burndown(self, vid, module):
         return None if self.empty else {
             "version_id": RUN, "today": "2026-10-25", "open_now": 840, "open_records": 840, "fixed_7d": 210,
@@ -237,6 +246,7 @@ def _shape(out: dict) -> None:
     ("What is the value at risk?", "value_at_risk"),
     ("What will the score be in 30 days?", "forecast"),
     ("When will the open records be fixed?", "progress"),
+    ("Is anything unusual in material master?", "sentinel"),
 ])
 def test_every_intent_answers_in_shape(question, intent):
     out = ask(question)
@@ -597,3 +607,23 @@ def test_the_model_sees_only_aggregated_fact_statements(monkeypatch):
     prompt = system["content"] + user["content"]
     for raw in (SECRET_KEY, SECRET_VALUE, "LIFNR", "NAME1", "sample_failing_records", "record_key", "sample_values"):
         assert raw not in prompt
+
+
+def test_sentinel_names_the_novel_measure_and_says_it_does_not_explain():
+    src = FakeSources()
+    out = ask("Aletheia, any spike in material master?", src=src)
+    assert out["intent"] == "sentinel" and ("sentinel", "material_master") in src.calls
+    assert "novel" in out["answer"] and "failing rules at 30 against an expected 10" in out["answer"]
+    assert "does not say why" in out["answer"] and out["grounded"]
+    assert out["links"][0]["label"] == "Open monitor"
+
+
+def test_sentinel_steady_says_when_the_spiking_check_is_off():
+    class Steady(FakeSources):
+        async def sentinel(self, module):
+            return {"verdict": "steady", "latest": {"version_id": RUN}, "basis": [], "runs": [{}] * 5,
+                    "novelty": {"available": False, "reason": "not_configured"}}
+
+    out = ask("Has quality drifted?", src=Steady())
+    assert out["intent"] == "sentinel" and "nothing is out of the ordinary" in out["answer"]
+    assert "spiking novelty check is off (not configured)" in out["answer"] and out["grounded"]
