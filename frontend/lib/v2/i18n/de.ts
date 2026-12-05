@@ -17269,4 +17269,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Attribute it means": "Bedeutetes Attribut",
   "A field the engine holds, such as MARC.WERKS.": "Ein Feld, das die Engine kennt, etwa MARC.WERKS.",
   "Teach": "Lehren",
+  "Weight of {dimension} in percent": "Gewicht von {dimension} in Prozent",
+  "Chain intact": "Kette intakt",
+  "Chain broken": "Kette gebrochen",
+  "Last verified {when}.": "Zuletzt geprüft {when}.",
+  "Audit chain": "Audit-Kette",
+  "Entries in the filter": "Einträge im Filter",
+  "Entries {first} to {last}": "Einträge {first} bis {last}",
+  "The weights do not add up to 100. The score divides by the sum.": "Die Gewichte ergeben nicht 100. Der Score teilt durch die Summe.",
 };

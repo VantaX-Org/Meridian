@@ -110,7 +110,8 @@ export function withSuccessFactors(l: Landscape): Landscape {
     records_checked: (l.status_strip.records_checked ?? 0) + records,
     rules_measured: (l.status_strip.rules_measured ?? 0) + sf.cells.reduce((n, c) => n + (c.rules_measured ?? 0), 0),
   };
-  return { ...l, systems, objects: [...l.objects, ...sf.objects], cells, counts, status_strip };
+  const sentence = { ...l.sentence, objects: cells.length, held_under_85: cells.filter((c) => (c.score ?? 0) < 85).length };
+  return { ...l, systems, objects: [...l.objects, ...sf.objects], cells, counts, status_strip, sentence };
 }
 const work = workJson as unknown as WorkPage;
 const runs = runsJson as unknown as RunList;

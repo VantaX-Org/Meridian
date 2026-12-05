@@ -17268,6 +17268,14 @@ export const en = {
   "Attribute it means": "Attribute it means",
   "A field the engine holds, such as MARC.WERKS.": "A field the engine holds, such as MARC.WERKS.",
   "Teach": "Teach",
+  "Weight of {dimension} in percent": "Weight of {dimension} in percent",
+  "Chain intact": "Chain intact",
+  "Chain broken": "Chain broken",
+  "Last verified {when}.": "Last verified {when}.",
+  "Audit chain": "Audit chain",
+  "Entries in the filter": "Entries in the filter",
+  "Entries {first} to {last}": "Entries {first} to {last}",
+  "The weights do not add up to 100. The score divides by the sum.": "The weights do not add up to 100. The score divides by the sum.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

@@ -9,7 +9,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { overallWord, statusWord } from "@/lib/v2/status";
 import { statusOf } from "@/lib/v2/status-vocab";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, PageHeader, Skeleton, useAletheiaScope } from "@/ui/kit";
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, PageHeader, Skeleton, Timeline, useAletheiaScope } from "@/ui/kit";
 
 const matches = (c: HelpChapter, q: string) => {
   const n = q.trim().toLowerCase();
@@ -65,7 +65,7 @@ export function Help() {
       <Card title={t("What is new")} sub={u ? t("Installed {cur}, latest {latest}.", { cur: u.current_version, latest: u.latest_version }) : undefined}>
         {u?.release_notes ? <p>{u.release_notes}</p> : null}
         {h.whatsNew.length ? (
-          <ul>{h.whatsNew.slice(0, 5).map((w) => <li key={w.step}><strong>{w.date}</strong> {w.text}</li>)}</ul>
+          <Timeline label={t("What is new")} events={h.whatsNew.slice(0, 5).map((w) => ({ id: w.step, at: w.date, title: <><Badge tone="neutral">{w.ref}</Badge> {w.text}</> }))} />
         ) : !u?.release_notes ? <EmptyState heading={t("No release notes yet")} body={t("Notes appear here when a release is published.")} /> : null}
       </Card>
       <Card title={t("The guide")}>

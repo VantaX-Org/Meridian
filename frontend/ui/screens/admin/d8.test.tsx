@@ -28,7 +28,7 @@ describe("design D admin additions", () => {
   it("Audit verifies the chain", async () => {
     wrap(<Audit />);
     expect(await screen.findByText("Tamper check")).toBeTruthy();
-    expect(await screen.findByText("Intact")).toBeTruthy();
+    expect(await screen.findByText("Chain intact")).toBeTruthy();
   });
 
   it("Schedules shows the automation chain card", async () => {

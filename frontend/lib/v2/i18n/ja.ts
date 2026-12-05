@@ -17269,4 +17269,12 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Attribute it means": "意味する属性",
   "A field the engine holds, such as MARC.WERKS.": "エンジンが持つ項目 (例: MARC.WERKS)。",
   "Teach": "教える",
+  "Weight of {dimension} in percent": "{dimension} の重み (パーセント)",
+  "Chain intact": "チェーンは正常",
+  "Chain broken": "チェーンが破損",
+  "Last verified {when}.": "最終確認 {when}。",
+  "Audit chain": "監査チェーン",
+  "Entries in the filter": "フィルター内の件数",
+  "Entries {first} to {last}": "{first} から {last} 番",
+  "The weights do not add up to 100. The score divides by the sum.": "重みの合計が100ではありません。スコアは合計で割られます。",
 };
