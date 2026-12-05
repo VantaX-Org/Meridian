@@ -17198,6 +17198,22 @@ export const en = {
   "The weights add up to {n}. They must add up to 100.": "The weights add up to {n}. They must add up to 100.",
   "Type {name} exactly.": "Type {name} exactly.",
   "Type the tenant name to continue": "Type the tenant name to continue",
+  "Export view": "Export view",
+  "No run chosen": "No run chosen",
+  "The record number for the record fix sheet": "The record number for the record fix sheet",
+  "Needs a record": "Needs a record",
+  "Merges without review": "Merges without review",
+  "Below the review floor": "Below the review floor",
+  "Cluster detail": "Cluster detail",
+  "Cluster detail could not be loaded": "Cluster detail could not be loaded",
+  "Loading the cluster": "Loading the cluster",
+  "Review floor": "Review floor",
+  "Suggested survivor": "Suggested survivor",
+  "None suggested": "None suggested",
+  "No members in this cluster": "No members in this cluster",
+  "Run matching again to rebuild this cluster.": "Run matching again to rebuild this cluster.",
+  "Cluster members": "Cluster members",
+  "Match scores": "Match scores",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

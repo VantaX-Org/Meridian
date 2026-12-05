@@ -12,7 +12,7 @@ const enc = encodeURIComponent;
 export type { CatalogueEntry, ReportFilePage, ReportSchedule, ReportScheduleInput, ScheduleOptions, MigrationWave };
 
 /** GET /reports/catalogue: every report kind with the address that builds it for the run and object chosen. */
-export const getCatalogue = (q: { version_id?: string; module?: string; compare?: string } = {}): Promise<CatalogueEntry[]> => v2Get("/reports/catalogue", q);
+export const getCatalogue = (q: { version_id?: string; module?: string; compare?: string; record?: string } = {}): Promise<CatalogueEntry[]> => v2Get("/reports/catalogue", q);
 export const getReportHistory = (q: { kind?: string; limit?: number; offset?: number } = {}): Promise<ReportFilePage> => v2Get("/reports/history", q);
 export const deleteReportFile = (id: string): Promise<void> => v2Send("DELETE", `/reports/history/${enc(id)}`);
 export const downloadReportFile = (id: string, name: string): Promise<string> => v2Download(`/reports/history/${enc(id)}/download`, undefined, name);

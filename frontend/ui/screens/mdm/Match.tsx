@@ -12,6 +12,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useAcrossSystems, useConsolidationPack, useMatchCalibration, useMatchPairs } from "@/lib/v2/mdm-queries";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, useAletheiaScope, ExportMenu } from "@/ui/kit";
 import { MatchBoard } from "./MatchBoard";
+import { ClusterDetail } from "./ClusterDetail";
 import { DEFAULT_DOMAIN, DomainSelect, codeText, day, pct, useAct, useHref } from "./shared";
 
 type Tab = "review" | "clusters" | "constraints" | "tuning" | "pack";
@@ -30,6 +31,7 @@ export function Match() {
   const [reason, setReason] = useState("");
   const [minScore, setMinScore] = useState("90");
   const [open, setOpen] = useState<ReviewPair | null>(null);
+  const [cluster, setCluster] = useState<string | null>(null);
   const [dry, setDry] = useState<Awaited<ReturnType<typeof matchTuningDryRun>> | null>(null);
   const pairs = useMatchPairs(domain, 50);
   const across = useAcrossSystems(domain);
@@ -158,6 +160,26 @@ export function Match() {
           )
         )}
         {tab === "clusters" && <MatchBoard domain={domain} />}
+        {tab === "clusters" && (
+          <Card title={t("Cross-system clusters")} sub={t("Duplicates whose records sit in different connected systems.")}>
+            {across.isError ? <ErrorState heading={t("Cross-system clusters could not be loaded")} retryLabel={t("Try again")} onRetry={() => void across.refetch()} /> : (across.data?.clusters ?? []).length === 0 ? <EmptyState heading={t("No cross-system clusters")} body={t("Run matching on at least two systems to find clusters across them.")} /> : (
+              <DataTable
+                label={t("Cross-system clusters")}
+                rows={across.data?.clusters ?? []}
+                rowKey={(c) => c.id}
+                columns={[
+                  { key: "m", label: t("Records"), render: (c) => c.members.map((m) => m.key).join(", ") },
+                  { key: "s", label: t("Systems"), render: (c) => Array.from(new Set(c.members.map((m) => m.system_name ?? m.system_id ?? ""))).join(", ") },
+                  { key: "p", label: t("Pairs"), align: "end", render: (c) => c.pairs },
+                  { key: "b", label: t("Best score"), align: "end", sort: (c) => c.best, render: (c) => pct(c.best) },
+                  { key: "st", label: t("State"), render: (c) => (c.merged ? t("Merged") : t("Open")) },
+                  { key: "g", label: t("Graph"), render: (c) => { const g = c.members.find((m) => m.golden_record_id)?.golden_record_id; return g ? <><Button variant="ghost" onClick={() => setCluster(g)}>{t("Cluster detail")}</Button><Button variant="ghost" href={href(`/mdm/match/${g}`)}>{t("Open graph")}</Button></> : ""; } },
+                ]}
+              />
+            )}
+            <ClusterDetail domain={domain} goldenId={cluster} onClose={() => setCluster(null)} />
+          </Card>
+        )}
         {tab === "constraints" && (
           <Card title={t("Pair constraints")} sub={t("Pairs a steward decided. Clear one to offer it again.")}>
             {cons.isError ? <ErrorState heading={t("Pair constraints could not be loaded")} retryLabel={t("Try again")} onRetry={() => void cons.refetch()} /> : (cons.data ?? []).length === 0 ? <EmptyState heading={t("No pair constraints")} body={t("Add a must-link or cannot-link to control how two records match.")} /> : (
