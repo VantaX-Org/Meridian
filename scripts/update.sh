@@ -312,7 +312,7 @@ reapply_https_nginx() {
 sync_deployment_files() {
     [[ -n "${MERIDIAN_UPDATE_REEXEC:-}" ]] && return 0
     local stage cid compose_dir changed_self=false
-    stage=$(mktemp -d)
+    stage=$(mktemp -d "${TMPDIR:-/tmp}/meridian-update.XXXXXX")  # BSD mktemp -d ignores TMPDIR
     cid=$(docker create "ghcr.io/vantax-org/meridian-api:${TARGET_TAG}") \
         || { warn "Could not read deployment files from the new image — keeping current ones"; return 0; }
     if ! docker cp "$cid:/deploy/." "$stage/" 2>/dev/null; then
