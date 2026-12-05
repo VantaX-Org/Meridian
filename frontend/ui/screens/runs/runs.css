@@ -12,3 +12,8 @@
 .mx-root .rn-num { font-variant-numeric: tabular-nums; text-align: end; }
 /* Virtual tables assume a fixed row height, so chips in a cell stay on one line. */
 .mx-root .mx-table .rn-chips { flex-wrap: nowrap; overflow: hidden; max-inline-size: 36rem; }
+/* Phone (390px): list rows stack their actions under the text. */
+@media (max-width: 40rem) {
+  .mx-root .rn-list li { flex-wrap: wrap; align-items: flex-start; }
+  .mx-root .rn-grow { overflow-wrap: anywhere; }
+}

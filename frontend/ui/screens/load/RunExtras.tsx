@@ -11,7 +11,7 @@ import {
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
 import { Button, Confirm, DataTable, EmptyState, Field, FieldChip, FileDrop, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { Gate, humanize } from "./common";
 import { invalidateLoad } from "./hooks";
 

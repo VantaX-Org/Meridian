@@ -22,3 +22,7 @@
 .mx-flow-key [data-tone]::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: var(--mx-s1); border-radius: var(--mx-r-pill); background: var(--mx-ink-3); vertical-align: middle; }
 .mx-flow-key [data-tone="pass"]::before { background: var(--mx-good); }
 .mx-flow-key [data-tone="crit"]::before { background: var(--mx-bad); }
+/* Phone (390px): the graph scrolls inside its own box, never the page. */
+@media (max-width: 40rem) {
+  .mx-flow { max-inline-size: 100%; overscroll-behavior-x: contain; }
+}

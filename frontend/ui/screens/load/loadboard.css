@@ -5,3 +5,8 @@
 .mx-root .lb-list { display: grid; gap: var(--mx-s2); margin: var(--mx-s2) 0 0; padding: 0; list-style: none; }
 .mx-root .lb-board [data-tone="good"] { color: var(--mx-good-ink); }
 .mx-root .lb-board [data-tone="bad"] { color: var(--mx-bad-ink); }
+/* Phone (390px): long codes and file names break instead of scrolling the page. */
+@media (max-width: 40rem) {
+  .mx-root .lb-board, .mx-root .lb-list li { min-inline-size: 0; overflow-wrap: anywhere; }
+  .mx-root .lb-actions { display: flex; }
+}

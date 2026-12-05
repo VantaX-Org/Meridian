@@ -4,7 +4,7 @@ import "./rules.css";
 import { useState } from "react";
 import { t } from "@/lib/v2/i18n";
 import { Button, Field, Input, Select, StatTile, Textarea, Toggle, EmptyState, DiffView } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { RULE_VERSION_TRANSITIONS } from "@/lib/api/rule-authoring";
 import { createRuleVersion, endSuppression, setRuleEnabled, transitionRuleVersion, type RuleVersionState } from "@/lib/api/v2/rulelib";
 import { draftTunedVersion } from "@/lib/api/v2/pilot";
