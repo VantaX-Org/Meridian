@@ -134,6 +134,8 @@ def test_auto_mode_routing_allocation_and_undo(owner: Engine, monkeypatch: pytes
         lead, member, outsider = ({"x-test-uid": u[n]} for n in ("lead", "member", "outsider"))
         mine = (await c.get("/api/v1/cleansing/queue", headers=lead)).json()["items"]
         assert {i["id"] for i in mine} == held
+        why = {i["id"]: i["held_reason"] for i in mine}
+        assert why == {ids["medium"]: "low_confidence", ids["blank"]: "no_value", ids["manual_rule"]: "manual_mode"}
         team = (await c.get("/api/v1/cleansing/team", headers=lead)).json()["members"]
         assert {m["id"] for m in team} == {u["member"], u["sub"]}
 
@@ -161,6 +163,9 @@ def test_auto_mode_routing_allocation_and_undo(owner: Engine, monkeypatch: pytes
         assert ec["mode"] == "auto" and ec["has_steward"] and ec["unrouted"] == 0
 
         admin = {"x-test-uid": u["admin"]}
+        b = (await c.get("/api/v1/cleansing/auto-batches?module=employee_central", headers=admin)).json()["batches"]
+        assert [(x["id"], x["items"], x["auto_accepted"], x["held"], x["unrouted"]) for x in b] == [(bid, 4, 1, 3, 0)]
+        assert (await c.get("/api/v1/cleansing/auto-batches?module=material_master", headers=admin)).json() == {"batches": []}
         r = await c.post(f"/api/v1/cleansing/batches/{bid}/undo-auto", headers=admin)
         assert r.status_code == 200 and r.json()["undone"] == 1
         assert (await c.post(f"/api/v1/cleansing/batches/{uuid.uuid4()}/undo-auto",
