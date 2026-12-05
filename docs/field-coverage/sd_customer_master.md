@@ -622,9 +622,9 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNVH | DATAB | Start of validity period for assignment | y | 2 / 2 | SDCM1307, SDCM1308 |  |
 | KNVH | DATBI | End of validity period for the assignment | y | 9 / 9 | SDCM1302, SDCM1303, SDCM1304, SDCM1305, SDCM1306, SDCM1307 +3 more |  |
 | KNVH | HKUNNR | Customer number of the higher-level customer hierarchy | y | 3 / 3 | SDCM1302, SDCM1303, SDCM1304 |  |
-| KNVH | HVKORG | Higher-level sales organization | y | 3 / 3 | SDCM1302, SDCM1303, SDCM1304 |  |
-| KNVH | HVTWEG | Higher-level distribution channel | y | 3 / 3 | SDCM1302, SDCM1303, SDCM1304 |  |
-| KNVH | HSPART | Higher-level division | y | 3 / 3 | SDCM1302, SDCM1303, SDCM1304 |  |
+| KNVH | HVKORG | Higher-level sales organization | y | 4 / 3 | DXRe3530ed9, SDCM1302, SDCM1303, SDCM1304 |  |
+| KNVH | HVTWEG | Higher-level distribution channel | y | 4 / 3 | DXR0cd0ab80, SDCM1302, SDCM1303, SDCM1304 |  |
+| KNVH | HSPART | Higher-level division | y | 4 / 3 | DXR74822abc, SDCM1302, SDCM1303, SDCM1304 |  |
 | KNVH | GRPNO | Number of the routine used for copying | y | 1 / 1 | SDCM1311 |  |
 | KNVH | BOKRE | ID: Customer is to receive rebates | y | 2 / 2 | SDCM1313, SDCM1316 |  |
 | KNVH | PRFRE | Relevant for Pricing ID | y | 2 / 2 | SDCM1314, SDCM1315 |  |
