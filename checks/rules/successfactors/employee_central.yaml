@@ -20514,3 +20514,163 @@ rules:
   fix_map:
     __other__: Move the value to the address lines (for example the P.O. Box) and clear the postal code.
   record_fix_template: 'Person {PERADDRESS.PERSON_ID}: Botswana address has a postal code.'
+- id: EC1308
+  field: EMPEMPLOYMENT.USERID
+  fields:
+  - EMPEMPLOYMENT.USERID
+  - EMPEMPLOYMENT.COUNTRY_OF_COMPANY
+  check_class: exists_check
+  target_table: EMPWORKPERMIT
+  target_fields:
+  - USERID
+  - COUNTRY
+  applies_when:
+    EMPEMPLOYMENT.COUNTRY_OF_COMPANY:
+    - ZAF
+    EMPEMPLOYMENT.STATUS:
+    - A
+    - U
+    - P
+    - S
+    PERINFO.NATIONALITY:
+      populated: true
+      not_in:
+      - ZAF
+    PERINFO.SECOND_NATIONALITY:
+      not_in:
+      - ZAF
+    PERINFO.THIRD_NATIONALITY:
+      not_in:
+      - ZAF
+  severity: high
+  dimension: completeness
+  message: Non-South Africa national employed in South Africa has no South Africa work permit on file
+  why_it_matters: Under the Immigration Act 13 of 2002 an employer may only employ a foreign national who holds a valid work permit or visa for
+    South Africa. An active employee whose nationalities do not include South Africa needs a South Africa work permit record.
+  rule_authority: statutory
+  sap_impact: Work-permit expiry alerts and immigration compliance reports miss the employee; the employer carries the
+    penalty for an undocumented foreign worker.
+  fix_map:
+    __other__: Add the employee's South Africa work permit in Employee Central, or correct the nationality if the employee is
+      a South Africa citizen.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: employed in ZAF with no ZAF work permit on file.'
+- id: EC1309
+  field: EMPEMPLOYMENT.USERID
+  fields:
+  - EMPEMPLOYMENT.USERID
+  - EMPEMPLOYMENT.COUNTRY_OF_COMPANY
+  check_class: exists_check
+  target_table: EMPWORKPERMIT
+  target_fields:
+  - USERID
+  - COUNTRY
+  applies_when:
+    EMPEMPLOYMENT.COUNTRY_OF_COMPANY:
+    - BWA
+    EMPEMPLOYMENT.STATUS:
+    - A
+    - U
+    - P
+    - S
+    PERINFO.NATIONALITY:
+      populated: true
+      not_in:
+      - BWA
+    PERINFO.SECOND_NATIONALITY:
+      not_in:
+      - BWA
+    PERINFO.THIRD_NATIONALITY:
+      not_in:
+      - BWA
+  severity: high
+  dimension: completeness
+  message: Non-Botswana national employed in Botswana has no Botswana work permit on file
+  why_it_matters: Under the Botswana Employment of Non-Citizens Act an employer may only employ a foreign national who holds a valid work permit or visa for
+    Botswana. An active employee whose nationalities do not include Botswana needs a Botswana work permit record.
+  rule_authority: statutory
+  sap_impact: Work-permit expiry alerts and immigration compliance reports miss the employee; the employer carries the
+    penalty for an undocumented foreign worker.
+  fix_map:
+    __other__: Add the employee's Botswana work permit in Employee Central, or correct the nationality if the employee is
+      a Botswana citizen.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: employed in BWA with no BWA work permit on file.'
+- id: EC1310
+  field: EMPEMPLOYMENT.USERID
+  fields:
+  - EMPEMPLOYMENT.USERID
+  - EMPEMPLOYMENT.COUNTRY_OF_COMPANY
+  check_class: exists_check
+  target_table: EMPWORKPERMIT
+  target_fields:
+  - USERID
+  - COUNTRY
+  applies_when:
+    EMPEMPLOYMENT.COUNTRY_OF_COMPANY:
+    - MOZ
+    EMPEMPLOYMENT.STATUS:
+    - A
+    - U
+    - P
+    - S
+    PERINFO.NATIONALITY:
+      populated: true
+      not_in:
+      - MOZ
+    PERINFO.SECOND_NATIONALITY:
+      not_in:
+      - MOZ
+    PERINFO.THIRD_NATIONALITY:
+      not_in:
+      - MOZ
+  severity: high
+  dimension: completeness
+  message: Non-Mozambique national employed in Mozambique has no Mozambique work permit on file
+  why_it_matters: Under the Mozambique Labour Law (Lei 13/2023) and its foreign-worker quota rules an employer may only employ a foreign national who holds a valid work permit or visa for
+    Mozambique. An active employee whose nationalities do not include Mozambique needs a Mozambique work permit record.
+  rule_authority: statutory
+  sap_impact: Work-permit expiry alerts and immigration compliance reports miss the employee; the employer carries the
+    penalty for an undocumented foreign worker.
+  fix_map:
+    __other__: Add the employee's Mozambique work permit in Employee Central, or correct the nationality if the employee is
+      a Mozambique citizen.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: employed in MOZ with no MOZ work permit on file.'
+- id: EC1311
+  field: EMPEMPLOYMENT.USERID
+  fields:
+  - EMPEMPLOYMENT.USERID
+  - EMPEMPLOYMENT.COUNTRY_OF_COMPANY
+  check_class: exists_check
+  target_table: EMPWORKPERMIT
+  target_fields:
+  - USERID
+  - COUNTRY
+  applies_when:
+    EMPEMPLOYMENT.COUNTRY_OF_COMPANY:
+    - NAM
+    EMPEMPLOYMENT.STATUS:
+    - A
+    - U
+    - P
+    - S
+    PERINFO.NATIONALITY:
+      populated: true
+      not_in:
+      - NAM
+    PERINFO.SECOND_NATIONALITY:
+      not_in:
+      - NAM
+    PERINFO.THIRD_NATIONALITY:
+      not_in:
+      - NAM
+  severity: high
+  dimension: completeness
+  message: Non-Namibia national employed in Namibia has no Namibia work permit on file
+  why_it_matters: Under the Namibia Immigration Control Act 7 of 1993 an employer may only employ a foreign national who holds a valid work permit or visa for
+    Namibia. An active employee whose nationalities do not include Namibia needs a Namibia work permit record.
+  rule_authority: statutory
+  sap_impact: Work-permit expiry alerts and immigration compliance reports miss the employee; the employer carries the
+    penalty for an undocumented foreign worker.
+  fix_map:
+    __other__: Add the employee's Namibia work permit in Employee Central, or correct the nationality if the employee is
+      a Namibia citizen.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: employed in NAM with no NAM work permit on file.'
