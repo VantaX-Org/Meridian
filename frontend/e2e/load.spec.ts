@@ -46,15 +46,16 @@ for (const [path, title] of ROUTES) {
   });
 }
 
-test("/load shows the load plan as lanes and opens a blocked run", async ({ page }) => {
+test("/load shows the load plan in dependency order and opens a blocked run", async ({ page }) => {
   await page.goto("/load?fixture=1", NAV);
-  const lanes = page.getByRole("list", { name: "Load plan" });
-  await expect(lanes).toBeVisible(NAV);
-  const blocked = lanes.getByRole("listitem", { name: "Blocked" });
-  await expect(blocked.getByRole("article")).toHaveCount(2);
-  await expect(blocked.getByText("G/L accounts")).toBeVisible();
-  await expect(lanes.getByRole("listitem", { name: "Ready to load" }).getByText("Waits for: G/L accounts")).toBeVisible();
-  await expect(page.getByRole("img", { name: "Load plan: Blocked 2, Not checked yet 2, Ready to load 2" })).toBeVisible();
-  await blocked.getByRole("link", { name: "Open the run" }).first().click();
+  const plan = page.getByRole("region", { name: "Load plan" });
+  const order = plan.getByRole("list", { name: "Load order" });
+  await expect(order).toBeVisible(NAV);
+  await expect(order.getByRole("listitem")).toHaveCount(6);
+  const blocked = order.getByRole("listitem").filter({ hasText: "Blocked" });
+  await expect(blocked).toHaveCount(2);
+  await expect(blocked.first()).toContainText("G/L accounts");
+  await expect(plan.getByRole("heading", { name: "G/L accounts waits for 3 configuration tables" })).toBeVisible();
+  await blocked.first().getByRole("link", { name: "Open the run" }).click();
   await expect(page).toHaveURL(/\/load\/runs\/run-gl-7/, NAV);
 });

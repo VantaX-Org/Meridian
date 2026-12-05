@@ -32,7 +32,7 @@ const toast = (page: Page, text: string | RegExp) => expect(page.getByRole("stat
 
 async function exportVia(page: Page, menu: string) {
   await page.getByRole("button", { name: menu }).first().click();
-  await page.getByRole("button", { name: /^Export/ }).last().click();
+  await page.getByRole("dialog", { name: menu }).getByRole("button", { name: /^Export/ }).click();
   await toast(page, /Saved|The file is ready/);
 }
 
@@ -93,7 +93,9 @@ test("maps: add, confirm and delete a field mapping, then propose a value mappin
   await expect(page.getByText("MARA.ZZE2E").first()).toBeVisible();
   const confirm = page.getByRole("switch", { name: "Confirmed MARA.ZZE2E" }).or(page.getByLabel("Confirmed MARA.ZZE2E"));
   await confirm.first().click();
-  await page.getByRole("button", { name: "Delete mapping MARA.ZZE2E" }).click();
+  await page.getByRole("row").filter({ hasText: "MARA.ZZE2E" }).getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete mapping MARA.ZZE2E" }).click();
+  await page.getByRole("alertdialog", { name: "Delete this field mapping?" }).getByRole("button", { name: "Delete" }).click();
   await toast(page, "Mapping deleted");
 
   await page.getByRole("tab", { name: /Value map/ }).click();
@@ -123,10 +125,13 @@ test("pairs: create a pair, then remove it", async ({ page }) => {
   await pick("Target system", 1);
   await dlg.getByRole("button", { name: "Create pair" }).click();
   await expect(page.getByRole("status").first()).toBeVisible({ timeout: 15_000 });
-  const before = await page.getByRole("button", { name: "Remove" }).count();
-  await page.getByRole("button", { name: "Remove" }).last().click();
-  await page.getByRole("alertdialog").getByRole("button", { name: /Remove/ }).last().click();
-  await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(before - 1, { timeout: 15_000 });
+  // Each pair row keeps Remove under its "More actions" menu.
+  const more = page.getByRole("main").getByRole("button", { name: "More actions" });
+  const before = await more.count();
+  await more.last().click();
+  await page.getByRole("menuitem", { name: "Remove" }).click();
+  await page.getByRole("alertdialog", { name: "Remove this pair?" }).getByRole("button", { name: "Remove" }).click();
+  await expect(more).toHaveCount(before - 1, { timeout: 15_000 });
 });
 
 test("pair: run, switch tabs, filter and export the differences", async ({ page }) => {

@@ -281,28 +281,34 @@ test("workflows and request analytics", async ({ page }) => {
   expect(errs).toEqual([]);
 });
 
-test("monitor: tabs, chips, acknowledge and controls", async ({ page }) => {
+test("monitor: tabs, severity chips, acknowledge and controls", async ({ page }) => {
   let errs = await go(page, "/monitor");
   await expect(main(page).getByRole("tab", { name: "Feed" })).toBeVisible(NAV);
-  await main(page).getByRole("button", { name: "Material master" }).first().click();
-  await expect(main(page).getByRole("button", { name: "Material master" }).first()).toHaveAttribute("aria-pressed", "true");
-  await main(page).getByRole("button", { name: "All objects" }).first().click();
+  const high = main(page).getByRole("button", { name: "High", exact: true });
+  await high.click();
+  await expect(high).toHaveAttribute("aria-pressed", "true");
+  await main(page).getByRole("button", { name: "Monitors breaking", exact: true }).click();
+  await expect(high).not.toHaveAttribute("aria-pressed", "true");
   const ack = main(page).getByRole("button", { name: "Acknowledge", exact: true });
   const n = await ack.count();
   if (n) {
     await ack.first().click();
     await expect.poll(() => ack.count(), NAV).toBeLessThan(n);
   }
-  const low = main(page).getByRole("button", { name: "Acknowledge all low" });
-  if (await low.count()) {
+  await main(page).getByRole("button", { name: "More" }).click();
+  const low = page.getByRole("menuitem", { name: "Acknowledge all low" });
+  if (await low.isEnabled()) {
     await low.click();
     await expect(page.locator(".mx-toasts .mx-toast").last()).toBeVisible();
+  } else {
+    await page.keyboard.press("Escape");
   }
   for (const tab of ["Objects", "After a clean", "Learned", "Field shifts", "Feed"]) {
     await main(page).getByRole("tab", { name: tab }).click();
     await expect(main(page).getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
   }
-  await main(page).getByRole("link", { name: "Controls" }).first().click();
+  await main(page).getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Open the controls" }).click();
   await expect(page).toHaveURL(/\/monitor\/controls/, NAV);
   expect(errs).toEqual([]);
 

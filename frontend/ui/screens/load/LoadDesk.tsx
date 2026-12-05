@@ -178,7 +178,7 @@ function Batches() {
         {rows.length ? (
           <DataTable id="desk-batches" label={t("Remediation batches")} rows={rows} rowKey={(b) => b.id}
             columns={[
-              { key: "n", label: t("Batch"), render: (b) => <Link href={href(`/work/batches/${b.id}`)}>{b.name}</Link> },
+              { key: "n", label: t("Batch"), render: (b) => <Link href={href(`/approvals?batch=${encodeURIComponent(b.id)}`)}>{b.name}</Link> },
               { key: "s", label: t("Status"), render: (b) => <Badge tone={b.status === "exported" ? "good" : b.status === "draft" ? "neutral" : "info"}>{humanize(b.status)}</Badge> },
               { key: "i", label: t("Fixes"), align: "end", sort: (b) => b.items, render: (b) => b.items },
               { key: "a", label: t("High confidence"), align: "end", sort: (b) => b.auto_approvable, render: (b) => b.auto_approvable },

@@ -58,7 +58,7 @@ for (const path of ROUTES) {
       await expect(tabs.nth(i)).toHaveAttribute("aria-selected", "true");
       await expect(main.getByRole("tabpanel").first()).toBeVisible();
     }
-    await main.getByRole("button", { name: "Ask Aletheia" }).first().click();
+    await page.getByRole("button", { name: "Ask Aletheia", exact: true }).click();
     const chat = page.getByRole("dialog").filter({ hasText: "Aletheia" }).last();
     await expect(chat).toBeVisible();
     await chat.getByRole("textbox").first().fill("What should I fix first?");
@@ -75,7 +75,7 @@ test("master data hub links reach every screen", async ({ page }) => {
   expect(hrefs.length).toBeGreaterThanOrEqual(12);
   await main.getByRole("link", { name: "Golden records" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Golden records" })).toBeVisible(NAV);
-  await page.getByRole("main").getByRole("link").first().click();
+  await page.getByRole("main").getByRole("link", { name: /MATNR=/ }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: /MATNR=/ })).toBeVisible(NAV);
 });
 
@@ -97,7 +97,8 @@ test("match review: merge, not a duplicate, propose, constraint clear and consol
   const pairs = main.getByRole("group", { name: "Pairs for review" });
   await expect(pairs.getByRole("row").nth(1)).toBeVisible(NAV);
   const confirm = (title: string) => page.getByRole("alertdialog", { name: title }).getByRole("button", { name: "Confirm" }).click();
-  await pairs.getByRole("button", { name: "Merge", exact: true }).first().click();
+  // The first pair opens in the review card below the table; Merge sits on that card.
+  await main.getByRole("button", { name: "Merge", exact: true }).click();
   await confirm("Merge this pair?");
   await toast(page, "Pair merged");
   await pairs.getByRole("button", { name: "Not a duplicate" }).first().click();
@@ -188,13 +189,15 @@ test("reference data: approve a mapping", async ({ page }) => {
 
 test("rules: switch views, filter severity and export the library", async ({ page }) => {
   const main = await open(page, "/rules");
+  const views = main.getByRole("tablist", { name: "Rule views" });
   for (const v of ["Drafts", "Learned", "Coverage", "Policy packs", "Fix drafts", "Library"]) {
-    await main.getByRole("group", { name: "Rule views" }).getByRole("button", { name: v, exact: true }).click();
-    await expect(main.getByRole("group", { name: "Rule views" }).getByRole("button", { name: v, exact: true })).toHaveAttribute("aria-pressed", "true");
+    await views.getByRole("tab", { name: v, exact: true }).click();
+    await expect(views.getByRole("tab", { name: v, exact: true })).toHaveAttribute("aria-selected", "true");
   }
   await main.getByRole("button", { name: /^Critical/ }).click();
   await expect(main.getByRole("group", { name: "Rule library" }).getByRole("row").nth(1)).toBeVisible(NAV);
-  await exportFile(page, "Export rules");
+  // The bulk export under More calls the API; the table's own export is the client-side file.
+  await exportFile(page, "Export view");
 });
 
 test("try a rule change: impact, draft, try, save", async ({ page }) => {
@@ -207,8 +210,9 @@ test("try a rule change: impact, draft, try, save", async ({ page }) => {
   await main.getByRole("textbox", { name: "What should the rule check?" }).fill("Every material has a base unit of measure");
   await main.getByRole("button", { name: "Draft the rule" }).click();
   await expect(main.getByRole("textbox", { name: "Rule definition" })).not.toHaveValue("");
-  await main.getByRole("button", { name: "Try it on the data" }).click();
-  await main.getByRole("button", { name: "Save as draft" }).click();
+  const write = main.getByRole("region", { name: "Write a new rule" });
+  await write.getByRole("button", { name: "Try it on the data" }).click();
+  await write.getByRole("button", { name: "Save as draft" }).click();
   await toast(page, "Draft saved");
 });
 
