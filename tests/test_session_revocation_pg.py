@@ -71,7 +71,9 @@ def dev_user(owner: Engine) -> tuple[str, str, str]:
 
 @pytest.fixture
 def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
-    """The auth router behind the real LocalAuthMiddleware and its real token_version lookup."""
+    """The auth router behind the real LocalAuthMiddleware and its real token_version lookup, without the
+    Redis-backed IP limiters: every TestClient request comes from one address, so the shared ten-per-minute
+    login budget made these tests fail when they ran after other login tests (order dependency)."""
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
@@ -83,6 +85,9 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     app = FastAPI()
     app.include_router(auth.router)
     app.add_middleware(mw.LocalAuthMiddleware)
+    for dep in (auth._login_rate_limit, auth._invite_rate_limit, auth._reset_rate_limit,
+                auth._change_password_rate_limit, auth._forgot_rate_limit):
+        app.dependency_overrides[dep] = lambda: None
     return TestClient(app)
 
 

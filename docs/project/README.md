@@ -12,6 +12,7 @@ Release notes are in [docs/releases/](../releases/README.md). The hand-over to t
 | [requirements-traceability.md](requirements-traceability.md) | Each capability, where it is built and how it is tested |
 | [solution-design-summary.md](solution-design-summary.md) | Short design summary with links to the full architecture and security documents |
 | [test-strategy-and-report.md](test-strategy-and-report.md) | Test layers, counts and current test state |
+| [system-test-plan.md](system-test-plan.md) | Full system test plan with the zero-defect exit gate, traceability, gaps and the 4 December 2026 baseline |
 | [cutover-and-go-live-plan.md](cutover-and-go-live-plan.md) | Pre-checks, freeze, deployment, verification, rollback and hyper-care |
 | [raid-log.md](raid-log.md) | Risks, assumptions, issues and dependencies |
 | [decision-log.md](decision-log.md) | Decisions found in the repository and git history |
@@ -28,6 +29,7 @@ All documents were written on 9 November 2026 against branch `chore/go-live-and-
 | requirements-traceability.md | Draft for review | Product owner |
 | solution-design-summary.md | Draft for review | Engineering lead |
 | test-strategy-and-report.md | Draft. The signed-in go-live acceptance run is still to be done. | Test lead |
+| system-test-plan.md | Draft for review, written 4 December 2026 | Test lead |
 | cutover-and-go-live-plan.md | Draft for review | Release manager |
 | raid-log.md | Live document | Project manager |
 | decision-log.md | Live document | Project manager |

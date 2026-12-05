@@ -79,7 +79,10 @@ class _Stub(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def sidecar(monkeypatch):
-    srv = HTTPServer(("127.0.0.1", 0), _Stub)
+    try:
+        srv = HTTPServer(("127.0.0.1", 0), _Stub)
+    except PermissionError:  # sandboxed runner forbids binding a local port
+        pytest.skip("environment: local port binding not permitted (sandbox); runs in CI")
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     monkeypatch.setenv("ALETHEIA_URL", f"http://127.0.0.1:{srv.server_port}")
     monkeypatch.setenv("ALETHEIA_TOKEN", "t0k")
