@@ -752,3 +752,15 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
   .mx-root .mx-help-grid { grid-template-columns: minmax(0, 1fr); }
   .mx-root .mx-help-grid > nav { position: static; max-block-size: 14rem; }
 }
+
+/* D-Systems: one card per system */
+.mx-root .mx-syscards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--mx-s4); }
+.mx-root .mx-syscard { min-inline-size: 0; display: grid; gap: var(--mx-s3); align-content: start; padding: var(--mx-s4); border: 1px solid var(--mx-border); border-radius: var(--mx-r-card); background: var(--mx-surface); }
+.mx-root .mx-syscard header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-s2); }
+.mx-root .mx-syscard h2 { margin: 0; font-size: var(--mx-fs-body); flex: 1 1 8rem; overflow-wrap: anywhere; }
+.mx-root .mx-syscard dl { display: grid; gap: var(--mx-s1); margin: 0; }
+.mx-root .mx-syscard dl > div { display: flex; justify-content: space-between; gap: var(--mx-s3); }
+.mx-root .mx-syscard dt { color: var(--mx-ink-2); }
+.mx-root .mx-syscard dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+.mx-root .mx-syscard footer { display: flex; flex-wrap: wrap; gap: var(--mx-s2); align-items: center; }
+.mx-root .mx-syscard p { margin: 0; }

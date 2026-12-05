@@ -75,6 +75,9 @@ export interface SystemPatch {
 export const registerSystem = (body: ConnectionBody): Promise<SAPSystem> => v2Send<SAPSystem>("POST", "/systems", body);
 /** PUT /systems/{id} */
 export const updateSystem = (id: string, body: SystemPatch): Promise<SAPSystem> => v2Send<SAPSystem>("PUT", `/systems/${encodeURIComponent(id)}`, body);
+/** PATCH /systems/{id}/migration-target: marks the system as the target of a paired move, or clears the mark. */
+export const setMigrationTarget = (id: string, enabled: boolean): Promise<{ id: string; migration_target: boolean }> =>
+  v2Send("PATCH", `/systems/${encodeURIComponent(id)}/migration-target`, { enabled });
 /** DELETE /systems/{id}: the credentials and schedules go with it; extracted runs and findings stay. */
 export const deleteSystem = (id: string): Promise<void> => v2Send<void>("DELETE", `/systems/${encodeURIComponent(id)}`);
 /** POST /systems/test-connection: tries a draft that is not saved. */

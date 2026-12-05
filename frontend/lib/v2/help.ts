@@ -194,6 +194,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/s": "v2:systems",
   "/s/[id]": "v2:systems",
   "/s/new": "v2:systems",
+  "/setup": "v2:systems",
   "/people": "v2:people",
   "/people/assignments": "v2:people",
   "/people/team": "v2:people",
