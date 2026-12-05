@@ -20674,3 +20674,35 @@ rules:
     __other__: Add the employee's Namibia work permit in Employee Central, or correct the nationality if the employee is
       a Namibia citizen.
   record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: employed in NAM with no NAM work permit on file.'
+- id: EC1312
+  field: EMPEMPLOYMENT.PAY_SCALE_AREA
+  check_class: cross_field_check
+  fail_when: "`EMPEMPLOYMENT.PAY_SCALE_AREA`.notna() & `FOPAYSCALEAREA.COUNTRY`.notna() & `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`.isin(['ZAF', 'BWA', 'MOZ', 'NAM']) & (`FOPAYSCALEAREA.COUNTRY` != `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`)"
+  applies_when:
+    EMPEMPLOYMENT.ASSIGNMENT_CLASS:
+      not_in: [GA]
+  severity: high
+  dimension: consistency
+  message: Pay scale area belongs to a different country than the employee's legal entity
+  why_it_matters: A pay scale area is defined for one country's collective agreements. An employee of a South African, Botswana, Mozambique or Namibia legal entity on another country's pay scale area is paid against the wrong tariff structure.
+  rule_authority: best_practice
+  sap_impact: Pay scale tables (T510) and indirect valuation of basic pay read the wrong country grouping; Employee Central Payroll replication of infotype 0008 fails or pays the wrong tariff.
+  fix_map:
+    __other__: Assign a pay scale area of the legal entity's country, or correct the country on the pay scale area.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: pay scale area {EMPEMPLOYMENT.PAY_SCALE_AREA} is for {FOPAYSCALEAREA.COUNTRY}, legal entity country is {EMPEMPLOYMENT.COUNTRY_OF_COMPANY}.'
+- id: EC1313
+  field: EMPEMPLOYMENT.PAY_SCALE_TYPE
+  check_class: cross_field_check
+  fail_when: "`EMPEMPLOYMENT.PAY_SCALE_TYPE`.notna() & `FOPAYSCALETYPE.COUNTRY`.notna() & `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`.isin(['ZAF', 'BWA', 'MOZ', 'NAM']) & (`FOPAYSCALETYPE.COUNTRY` != `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`)"
+  applies_when:
+    EMPEMPLOYMENT.ASSIGNMENT_CLASS:
+      not_in: [GA]
+  severity: high
+  dimension: consistency
+  message: Pay scale type belongs to a different country than the employee's legal entity
+  why_it_matters: A pay scale type names a collective agreement of one country. An employee of a South African, Botswana, Mozambique or Namibia legal entity on another country's pay scale type is bound to an agreement that does not apply to them.
+  rule_authority: best_practice
+  sap_impact: Pay scale groups and levels resolve against the wrong agreement; Employee Central Payroll replication of infotype 0008 fails or applies the wrong tariff progression.
+  fix_map:
+    __other__: Assign a pay scale type of the legal entity's country, or correct the country on the pay scale type.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: pay scale type {EMPEMPLOYMENT.PAY_SCALE_TYPE} is for {FOPAYSCALETYPE.COUNTRY}, legal entity country is {EMPEMPLOYMENT.COUNTRY_OF_COMPANY}.'

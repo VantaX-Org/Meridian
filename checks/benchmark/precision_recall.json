@@ -20402,18 +20402,11 @@
    "true_positives": 10
   },
   {
-   "benchmarkable": true,
+   "benchmarkable": false,
    "check_class": "null_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 10,
    "module": "employee_central",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "EC670",
-   "true_positives": 10
+   "reason": "FOPAYSCALEAREA.CODE is a key or join field",
+   "rule_id": "EC670"
   },
   {
    "benchmarkable": true,
@@ -20430,18 +20423,11 @@
    "true_positives": 10
   },
   {
-   "benchmarkable": true,
+   "benchmarkable": false,
    "check_class": "null_check",
-   "f1": 1.0,
-   "false_negatives": 0,
-   "false_positives": 0,
-   "injected": 10,
    "module": "employee_central",
-   "precision": 1.0,
-   "recall": 1.0,
-   "records": 40,
-   "rule_id": "EC672",
-   "true_positives": 10
+   "reason": "FOPAYSCALETYPE.CODE is a key or join field",
+   "rule_id": "EC672"
   },
   {
    "benchmarkable": true,

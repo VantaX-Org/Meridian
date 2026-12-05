@@ -86,8 +86,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | CONTRACT_END_DATE | Fixed-term contract end date | y | 4 / 4 | EC190, EC191, EC505, EC760 |  |
 | EMPEMPLOYMENT | PROBATION_END_DATE | Probation period end date | y | 1 / 1 | EC192 |  |
 | EMPEMPLOYMENT | PAY_GROUP | Pay group | y | 4 / 3 | DXRe2ae5cd9, EC185, EC199, EC370 |  |
-| EMPEMPLOYMENT | PAY_SCALE_TYPE | Pay scale type | y | 1 / 1 | EC186 |  |
-| EMPEMPLOYMENT | PAY_SCALE_AREA | Pay scale area | y | 1 / 1 | EC186 |  |
+| EMPEMPLOYMENT | PAY_SCALE_TYPE | Pay scale type | y | 2 / 2 | EC1313, EC186 |  |
+| EMPEMPLOYMENT | PAY_SCALE_AREA | Pay scale area | y | 2 / 2 | EC1312, EC186 |  |
 | EMPEMPLOYMENT | PAY_SCALE_GROUP | Pay scale group | y | 2 / 2 | EC186, EC187 |  |
 | EMPEMPLOYMENT | PAY_SCALE_LEVEL | Pay scale level | y | 1 / 1 | EC187 |  |
 | EMPEMPLOYMENT | COUNTRY_OF_COMPANY | Country of the legal entity on the job record | y | 22 / 22 | EC1000, EC1002, EC1308, EC1309, EC1310, EC1311 +16 more |  |
@@ -100,7 +100,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | OK_TO_REHIRE | Eligible for rehire | y | 3 / 3 | EC601, EC602, EC766 |  |
 | EMPEMPLOYMENT | IS_CONTINGENT_WORKER | Contingent worker flag | y | 3 / 3 | EC185, EC199, EC230 |  |
 | EMPEMPLOYMENT | IS_PRIMARY | Primary employment (concurrent employment); not in the standard property list | y | 2 / 2 | EC198, EC449 |  |
-| EMPEMPLOYMENT | ASSIGNMENT_CLASS | ST standard, GA global assignment, PH higher duty, ... | y | 2 / 2 | EC200, EC511 |  |
+| EMPEMPLOYMENT | ASSIGNMENT_CLASS | ST standard, GA global assignment, PH higher duty, ... | y | 4 / 4 | EC1312, EC1313, EC200, EC511 |  |
 | EMPEMPLOYMENT | PAY_GRADE | Pay grade | y | 2 / 1 | DXR8d2d77ce, EC642 |  |
 | EMPEMPLOYMENT | WORK_SCHEDULE | Work schedule code | y | 1 / 1 | EC374 |  |
 | EMPEMPLOYMENT | HOLIDAY_CALENDAR | Holiday calendar code | y | 1 / 1 | EC375 |  |
