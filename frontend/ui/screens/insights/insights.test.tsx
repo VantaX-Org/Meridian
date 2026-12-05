@@ -70,6 +70,16 @@ describe("monitor after a clean", () => {
   });
 });
 
+describe("monitor objects", () => {
+  it("shows one object's monitor with its trend and the thresholds link", async () => {
+    window.history.replaceState(null, "", "/insights/monitor?fixture=1&view=objects");
+    renderWithQuery(wrap(<Monitor />));
+    expect(await screen.findByText("One object", {}, { timeout: 5000 })).toBeTruthy();
+    expect((await screen.findAllByText("Newly failing", {}, { timeout: 5000 })).length).toBeGreaterThan(1);
+    expect(screen.getByRole("link", { name: "Set alert thresholds in admin" }).getAttribute("href")).toBe("/admin/settings");
+  });
+});
+
 describe("no insight screen has more than five views", () => {
   it.each([
     ["Insights", <InsightsScreen key="i" />],

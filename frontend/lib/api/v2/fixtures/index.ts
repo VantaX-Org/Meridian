@@ -29,6 +29,8 @@ import { NONE_REQ, requestsDownload, requestsRead, requestsWrite, resetRequestsF
 import { externalDbRead, externalDbWrite, NONE_EXTERNAL_DB } from "./external-db";
 import { configDownload, configMatchRead, configRead, configWrite, NONE_CONFIG } from "./config";
 import { cleaningRead, cleaningWrite, NONE_CLEANING, resetCleaningFixture } from "./cleaning";
+import { NONE_FINDINGS, findingsRead, findingsWrite, resetFindingsFixture } from "./findings";
+import { NONE_STEWARDQ, resetStewardQueueFixture, stewardQueueRead, stewardQueueWrite } from "./steward-queue";
 import { matchRead, matchWrite, NONE_MATCH } from "./match-rules";
 import { mdmHealthRead, NONE_MDM_HEALTH } from "./mdm-health";
 import { NONE_WORK_ANALYTICS, workAnalyticsRead } from "./work-analytics";
@@ -44,6 +46,7 @@ import { linksRead, NONE_LINKS } from "./links";
 import { catalogueRead, NONE_CATALOGUE } from "./catalogue";
 import { attentionRead, NONE_ATTENTION } from "./attention";
 import { materialsRead, NONE_MATERIALS } from "./materials";
+import { extensionsRead, NONE_EXTENSIONS } from "./extensions";
 import { issuesRead, issuesWrite, NONE_ISSUES, resetIssuesFixture } from "./issues";
 import { exceptionsRead, exceptionsWrite, NONE_EXCEPTIONS, resetExceptionsFixture } from "./exceptions";
 import { NONE_TRIAGE, resetTriageFixture, triageRead, triageWrite } from "./triage";
@@ -52,6 +55,7 @@ import { automationRead, NONE_AUTOMATION } from "./automation";
 import { NONE_MAINTENANCE, maintenanceRead, maintenanceWrite, resetMaintenanceFixture } from "./maintenance";
 import { NONE_LLM, llmRead, llmWrite, resetLlmFixture } from "./llm";
 import { NONE_PROFILE, profileRead, profileWrite, resetProfileFixture } from "./profile";
+import { NONE_SOURCE_CONFIG, sourceConfigRead } from "./source-config";
 import { NONE_CONNECTIVITY, connectivityRead, connectivityWrite, resetConnectivityFixture } from "./connectivity";
 import { NONE_SYNC_TRIGGER, resetSyncTriggerFixture, syncTriggerRead, syncTriggerWrite } from "./syncTrigger";
 import { NONE_SIMULATIONS, simulationsRead, simulationsWrite, resetSimulationsFixture } from "./simulations";
@@ -206,6 +210,8 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
     // the API refuses with 409 and this detail while live write-back is off (api/routes/writeback.py approve_writeback)
     throw new Error("Live SAP write-back is off on this deployment. Deliver the fixes with the export.");
   }
+  const wbReject = /^\/writeback\/reject\/([^/]+)$/.exec(path);
+  if (method === "POST" && wbReject) return { id: wbReject[1], status: "rejected", reason: String((body as { reason?: string } | null)?.reason ?? "") } as T;
   const req = requestsWrite(method, path, body);
   if (req !== NONE_REQ) return req as T;
   const aw = insightsWrite(method, path, body);
@@ -223,6 +229,10 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
   if (dw !== NONE_DESIGN) return dw as T;
   const cl = cleaningWrite(method, path, (body ?? {}) as Record<string, unknown>);
   if (cl !== NONE_CLEANING) return cl as T;
+  const sq = stewardQueueWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (sq !== NONE_STEWARDQ) return sq as T;
+  const fnw = findingsWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (fnw !== NONE_FINDINGS) return fnw as T;
   const pd = discoveryWrite(method, path, body);
   if (pd !== NONE_DISCOVERY) return pd as T;
   const rpw = rulePromotionWrite(method, path, body);
@@ -284,6 +294,8 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
     if (method === "POST" && path === "/actions/undo") return wf.undoFixture(body as { action_id: string });
     const batch = /^\/remediation\/batches\/([^/]+)\/(approve|send-back)$/.exec(path);
     if (method === "POST" && batch) return wf.batchFixture(batch[2] as "approve" | "send-back", decodeURIComponent(batch[1]), (body as { note?: string } | undefined)?.note, (body as { without_blank?: boolean } | undefined)?.without_blank === true);
+    const accept = /^\/remediation\/batches\/([^/]+)\/accept-high-confidence$/.exec(path);
+    if (method === "POST" && accept) return wf.acceptHighConfidenceFixture(decodeURIComponent(accept[1]));
     const reassign = /^\/remediation\/batches\/([^/]+)\/reassign$/.exec(path);
     if (method === "POST" && reassign) return { batch_id: decodeURIComponent(reassign[1]), reassigned: 3, action_id: "fx-reassign" };
     const send = /^\/remediation\/batches\/([^/]+)\/export$/.exec(path);
@@ -350,6 +362,8 @@ export const resetWorkFixture = (): void => {
   resetConnectivityFixture();
   resetSimulationsFixture();
   resetCleaningFixture();
+  resetStewardQueueFixture();
+  resetFindingsFixture();
   resetDiscoveryFixture();
 };
 export { resetStep9Fixture, resetStep10Fixture };
@@ -484,6 +498,8 @@ export function fixtureResponse<T>(path: string, params: Params): T {
 }
 
 function fixtureResponseRaw<T>(path: string, params: Params): T {
+  const ext = extensionsRead(path, params);
+  if (ext !== NONE_EXTENSIONS) return ext as T;
   const rec = recordsRead(path, params);
   if (rec !== NONE_RECORDS) return rec as T;
   const wbq = wbRead(path, params);
@@ -514,6 +530,10 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (cfm !== NONE_CONFIG) return cfm as T;
   const cl = cleaningRead(path, params);
   if (cl !== NONE_CLEANING) return live(cl) as T;
+  const sq = stewardQueueRead(path, params);
+  if (sq !== NONE_STEWARDQ) return live(sq) as T;
+  const fnr = findingsRead(path, params);
+  if (fnr !== NONE_FINDINGS) return live(fnr) as T;
   const pd = discoveryRead(path, params);
   if (pd !== NONE_DISCOVERY) return live(pd) as T;
   const rpr = rulePromotionRead(path, params);
@@ -580,6 +600,8 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (llm !== NONE_LLM) return llm as T;
   const pf = profileRead(path, params);
   if (pf !== NONE_PROFILE) return pf as T;
+  const scf = sourceConfigRead(path, params);
+  if (scf !== NONE_SOURCE_CONFIG) return scf as T;
   const cn = connectivityRead(path);
   if (cn !== NONE_CONNECTIVITY) return live(cn) as T;
   const str = syncTriggerRead(path);
@@ -640,6 +662,8 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
     if (path === "/work/back-after-clean") return wf.backAfterCleanFixture();
     const events = /^\/remediation\/batches\/([^/]+)\/events$/.exec(path);
     if (events) return wf.batchEventsFixture(decodeURIComponent(events[1]));
+    const pkgs = /^\/remediation\/batches\/([^/]+)\/packages$/.exec(path);
+    if (pkgs) return wf.batchPackagesFixture(decodeURIComponent(pkgs[1]));
     const batchOne = /^\/remediation\/batches\/([^/]+)$/.exec(path);
     if (batchOne) return wf.batchFixtureDetail(decodeURIComponent(batchOne[1]));
     if (path === "/writeback/approvals") return { approvals: fxWritebacks, live_enabled: false };

@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { exportAudit } from "@/lib/api/v2/admin";
-import { useAudit, useAuditActors } from "@/lib/v2/admin-queries";
+import { useAiAudit, useAudit, useAuditActors, useAuditVerify } from "@/lib/v2/admin-queries";
+import { labelText } from "@/lib/v2/labels";
 import { t } from "@/lib/v2/i18n";
-import { Button, ExportMenu, Card, Code, DataTable, Field, Input, Select, EmptyState } from "@/ui/kit";
+import { Button, ExportMenu, Card, Code, DataTable, Field, Input, Select, EmptyState, ErrorState, Skeleton, StatTile, TabPanel, Tabs } from "@/ui/kit";
 import { Row, Sec, when } from "./shared";
 
 const PAGE = 50;
@@ -14,15 +15,38 @@ export function Audit() {
   const [action, setAction] = useState("");
   const [entity, setEntity] = useState("");
   const [offset, setOffset] = useState(0);
+  const [tab, setTab] = useState("trail");
   const params = { actor_user_id: actor || undefined, action: action || undefined, entity_type: entity || undefined, limit: PAGE, offset };
   const q = useAudit(params);
   const actors = useAuditActors();
+  const verify = useAuditVerify();
   const rows = q.data?.entries ?? [];
   const total = q.data?.total ?? 0;
   return (
     <Sec title={t("Audit log")} scope="audit" q={[q]} context={t("{n} entries", { n: total })}
       facts={[t("{n} audit entries match the filter.", { n: total })]}
       actions={<ExportMenu personalData formats={[{ id: "csv", label: t("CSV") }, { id: "xlsx", label: t("Excel workbook") }]} onExport={async (f) => { await exportAudit(f as "csv" | "xlsx", params); }} />}>
+      <Tabs idBase="audit" label={t("Audit views")} value={tab} onChange={setTab}
+        items={[{ id: "trail", label: t("Audit trail") }, { id: "llm", label: t("LLM calls") }]} />
+      <TabPanel idBase="audit" value={tab} className="mx-col">
+      {tab === "llm" ? <LlmCalls /> : (<>
+      <Card title={t("Tamper check")} sub={t("Each audit entry is chained to the one before it. The check walks the chain and reports the first break.")}
+        action={<Button variant="secondary" disabled={verify.isFetching} onClick={() => void verify.refetch()}>{t("Check again")}</Button>}>
+        {verify.isError ? <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => void verify.refetch()} />
+          : !verify.data ? <Skeleton lines={2} label={t("Loading {screen}", { screen: t("Tamper check") })} />
+          : (
+            <>
+              <dl className="mx-tiles">
+                <StatTile label={t("Chain")} value={verify.data.ok ? t("Intact") : t("Broken")} note={verify.data.ok ? undefined : t("The chain breaks. See the first breaks below.")} />
+                <StatTile label={t("Entries checked")} value={verify.data.rows_checked} />
+                <StatTile label={t("Payloads erased")} value={verify.data.payloads_erased} />
+              </dl>
+              {verify.data.errors.length > 0 && (
+                <ul className="mx-col">{verify.data.errors.map((e) => <li key={e}>{e}</li>)}</ul>
+              )}
+            </>
+          )}
+      </Card>
       <Row>
         <Field label={t("Actor")}>
           <Select value={actor} onChange={(e) => { setActor(e.target.value); setOffset(0); }}
@@ -47,6 +71,49 @@ export function Audit() {
           <Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>{t("Next")}</Button>
         </Row>
       </Card>
+      </>)}
+      </TabPanel>
     </Sec>
+  );
+}
+
+/** Every LLM call the agents made (GET /audit/llm): which service, model, tokens and latency, and how often a deterministic rule answered first. */
+function LlmCalls() {
+  const [offset, setOffset] = useState(0);
+  const q = useAiAudit({ limit: PAGE, offset });
+  if (q.isLoading) return <Skeleton lines={6} label={t("Loading {screen}", { screen: t("LLM calls") })} />;
+  if (q.isError || !q.data) return <ErrorState request={t("LLM calls")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
+  const { entries, total, cache } = q.data;
+  return (
+    <>
+      <Card title={t("LLM calls")} sub={t("{from} to {to} of {total}", { from: total ? offset + 1 : 0, to: Math.min(offset + PAGE, total), total })}>
+        {entries.length === 0 ? <EmptyState heading={t("No LLM calls are logged.")} body={t("Calls appear here once an agent asks the language model for help.")} /> : (
+          <DataTable label={t("LLM calls")} rows={entries} rowKey={(r) => r.id} height={420}
+            columns={[
+              { key: "called_at", label: t("When"), render: (r) => when(r.called_at), sort: (r) => r.called_at },
+              { key: "service", label: t("Service"), render: (r) => <Code code={r.service_name} description={labelText(r.service_name)} /> },
+              { key: "model", label: t("Model"), render: (r) => r.model_version ?? "" },
+              { key: "tokens", label: t("Tokens"), align: "end", render: (r) => r.token_count ?? "" },
+              { key: "latency", label: t("Latency ms"), align: "end", render: (r) => r.latency_ms ?? "" },
+              { key: "result", label: t("Result"), render: (r) => r.success ? t("Answered") : <Code code={t("Failed")} description={r.skip_reason ?? ""} /> },
+              { key: "deterministic", label: t("Rule answered first"), render: (r) => r.deterministic_hit ? t("Yes") : t("No") },
+            ]} />
+        )}
+        <Row>
+          <Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>{t("Previous")}</Button>
+          <Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>{t("Next")}</Button>
+        </Row>
+      </Card>
+      {cache.length > 0 && (
+        <Card title={t("Decisions by service")} sub={t("How many decisions each service made, and how many a deterministic rule settled without the model.")}>
+          <DataTable label={t("Decisions by service")} rows={cache} rowKey={(r) => r.service_name} height={240}
+            columns={[
+              { key: "service", label: t("Service"), render: (r) => <Code code={r.service_name} description={labelText(r.service_name)} /> },
+              { key: "decisions", label: t("Decisions"), align: "end", render: (r) => r.decisions },
+              { key: "deterministic", label: t("Settled by a rule"), align: "end", render: (r) => r.deterministic },
+            ]} />
+        </Card>
+      )}
+    </>
   );
 }

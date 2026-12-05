@@ -13,6 +13,7 @@ import { objectsLine, roleWord, slaMet, slaWord, sortPeople } from "@/lib/v2/peo
 import { Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, useAletheiaScope, useSheet, useToast, PageHeader } from "@/ui/kit";
 import { Gate, day, refreshV2, useQ } from "./common";
 import { useTeamOptions } from "./TeamAccess";
+import { AccessCard } from "./AccessCard";
 
 const SECTIONS = [
   { href: "/people/stewardship", label: () => t("Stewardship") },
@@ -144,6 +145,7 @@ export function People() {
           )}
         </Gate>
       </Card>
+      <AccessCard />
       <ShareCard />
     </>
   );

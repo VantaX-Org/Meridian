@@ -1,7 +1,7 @@
 """cleansing modes and fix allocation
 
-Revision ID: 188
-Revises: 187
+Revision ID: 189
+Revises: 188
 Create Date: 2026-12-03
 
 Each object (module), and optionally a single rule inside it, runs in Manual or Auto
@@ -18,8 +18,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import UUID
 
-revision: str = "188"
-down_revision: Union[str, None] = "187"
+revision: str = "189"
+down_revision: Union[str, None] = "188"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -175,6 +175,8 @@ def _multivariate(table: str, specs: list[dict], frames: TableFrames) -> dict | 
     flagged above its 0.999 quantile or THRESHOLD squared, whichever is stricter.
     Each flagged row names the fields driving its distance."""
     df = frames.frames.get(table)
+    if df is None:
+        return None
     mine = [s for s in specs if s["grain"] == table and len(s["value"]) == 1 and s["value"][0] in df.columns]
     if len(mine) < 2:
         return None
@@ -200,7 +202,7 @@ def _multivariate(table: str, specs: list[dict], frames: TableFrames) -> dict | 
     X = pd.DataFrame({c: logs[c] for c in chosen}).dropna()
     for s in mine:
         if s["value"][0] in chosen:
-            for u in (u for u in s["per"] if u.startswith(f"{table}.") and u.split(".")[1] not in _CODE + _ORG):
+            for u in (u for u in s["per"] if u in head.columns and u.startswith(f"{table}.") and u.split(".")[1] not in _CODE + _ORG):
                 ucol = head.loc[X.index, u].astype("string").str.strip()
                 X = X[(ucol == ucol.mode().iat[0]).to_numpy()] if not ucol.dropna().empty else X
     if len(X) < 5 * MIN_GROUP:
@@ -225,12 +227,12 @@ def _multivariate(table: str, specs: list[dict], frames: TableFrames) -> dict | 
     contrib = z * (z @ inv)  # per-field share of each distance
     rk = record_keys(head.loc[X.index[flagged]], [f"{table}.{k}" for k in frames.dictionary.keys(table)
                                                    if f"{table}.{k}" in head.columns])
-    rows = [{"record_key": str(rk.iat[n]), "distance": round(float(d2[i]), 2),
+    rows: list[dict[str, Any]] = [{"record_key": str(rk.iat[n]), "distance": round(float(d2[i]), 2),
              "values": {c: round(float(10 ** x[i, j]), 4) for j, c in enumerate(chosen)},
              "drivers": dict(sorted(((c, round(float(contrib[i, j] / contrib[i].sum()), 3))
-                                     for j, c in enumerate(chosen)), key=lambda kv: -kv[1]))}
+                                     for j, c in enumerate(chosen)), key=lambda kv: -float(kv[1])))}
             for n, i in enumerate(flagged)]
-    rows.sort(key=lambda r: -r["distance"])
+    rows.sort(key=lambda r: -float(r["distance"]))
     return {"label": f"Combination of {', '.join(chosen)} vs. other {table} records", "checked": len(x),
             "outliers": len(rows), "top": rows[:MAX_REPORTED]}
 

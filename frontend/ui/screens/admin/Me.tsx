@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getMyDeliveries, sendTestNotification } from "@/lib/api/v2/admin";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, DataTable, Badge, useSheet } from "@/ui/kit";
+import { Button, Card, DataTable, Badge, EmptyState, useSheet } from "@/ui/kit";
 import { statusOf } from "@/lib/v2/status-vocab";
 import { PrefsForm } from "./PrefsForm";
 import { Row, Sec, useAct, when } from "./ops/shared";
@@ -28,7 +28,7 @@ export function Me() {
       actions={<Button variant="secondary" href="/me/notifications">{t("Inbox")}</Button>}>
       <Card title={t("Preferences")}><PrefsForm /></Card>
       <Card title={t("Notification log")} action={<Button variant="ghost" disabled={busy} onClick={() => run(() => sendTestNotification(), t("Test notification sent."))}>{t("Send a test")}</Button>}>
-        {rows.length === 0 ? <p className="mx-muted">{t("Nothing has been sent to you yet.")}</p> : (
+        {rows.length === 0 ? <EmptyState heading={t("Nothing has been sent to you yet.")} /> : (
           <DataTable label={t("Notification log")} rows={rows} rowKey={(r) => r.id} height={280}
             columns={[
               { key: "kind", label: t("Kind"), render: (r) => `${word(KIND, r.kind)} (${word(CHANNEL, r.channel)})` },

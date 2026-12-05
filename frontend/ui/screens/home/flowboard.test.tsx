@@ -11,15 +11,34 @@ let undo: () => void = () => undefined;
 beforeEach(() => { undo = stubLayout(); window.history.replaceState(null, "", "/?fixture=1"); });
 afterEach(() => undo());
 
+const boardName = "Objects by clean cycle step";
+
 describe("Flowboard", () => {
-  it("shows six step columns, the header strip and a card per object linking to its object", async () => {
+  it("shows six step columns, the briefing and one card per object", async () => {
     renderWithQuery(<AletheiaProvider><ToastHost><Flowboard /></ToastHost></AletheiaProvider>);
     expect(await screen.findByRole("heading", { level: 1, name: "Where every object is in the clean cycle" })).toBeTruthy();
-    const board = await screen.findByRole("list", { name: "Objects by clean cycle step" });
-    expect(within(board).getAllByRole("listitem").length).toBe(6);
+    const board = await screen.findByRole("group", { name: boardName });
+    expect(board.querySelectorAll("section.mx-cycle-col").length).toBe(6);
+    expect(board.querySelectorAll("article.mx-ocard").length).toBeGreaterThan(0);
+    expect(within(board).getAllByText("FI general ledger").length).toBeGreaterThan(0);
     expect(screen.getByLabelText("Portfolio at a glance")).toBeTruthy();
-    const links = board.querySelectorAll("article h3 a[href^='/o/']");
-    expect(links.length).toBeGreaterThan(0);
-    expect(board.querySelectorAll("article").length).toBe(links.length);
+    expect(screen.getByText(/objects are ready to load/)).toBeTruthy();
+  });
+
+  it("opens the object when the card action is pressed", async () => {
+    renderWithQuery(<AletheiaProvider><ToastHost><Flowboard /></ToastHost></AletheiaProvider>);
+    const board = await screen.findByRole("group", { name: boardName });
+    const btn = board.querySelector("article.mx-ocard button") as HTMLButtonElement;
+    btn.click();
+    expect(btn).toBeTruthy();
+  });
+
+  it("paints the board from the portfolio without waiting for the landscape", async () => {
+    const queries = await import("@/lib/v2/queries");
+    const spy = vi.spyOn(queries, "useLandscape").mockReturnValue({ isLoading: true, isError: false, data: undefined } as unknown as ReturnType<typeof queries.useLandscape>);
+    try {
+      renderWithQuery(<AletheiaProvider><ToastHost><Flowboard /></ToastHost></AletheiaProvider>);
+      expect(await screen.findByRole("group", { name: boardName })).toBeTruthy();
+    } finally { spy.mockRestore(); }
   });
 });

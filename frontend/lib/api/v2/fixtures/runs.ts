@@ -163,7 +163,11 @@ function head(k: number): VersionHead {
   const summary: NonNullable<VersionHead["dqs_summary"]> = {};
   for (const m of MODULES) {
     const s = shownAt(m, k);
-    summary[m] = { total_checks: rulesAt(m, k), composite_score: s.score, raw_score: measuredAt(m, k), capped: s.capped };
+    const by_country = ["ZAF", "NAM", "BWA", "MOZ"].map((c, i) => {
+      const records = 4200 - i * 900, sc = s.score === null ? null : Math.max(0, Math.min(100, s.score + 3 - i * 4));
+      return { country: c, records, failing_records: sc === null ? 0 : Math.round(records * (100 - sc) / 100), score: sc };
+    });
+    summary[m] = { total_checks: rulesAt(m, k), composite_score: s.score, raw_score: measuredAt(m, k), capped: s.capped, by_country };
   }
   return {
     id: run.id,

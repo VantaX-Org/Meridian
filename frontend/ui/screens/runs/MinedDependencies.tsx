@@ -7,7 +7,7 @@ import { acceptMinedRule, type Dependency, type Severity } from "@/lib/api/v2/pr
 import { errorSentence } from "@/lib/api/v2/client";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, DataTable, EmptyState, FieldChip, Select, useToast, type Column } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 
 const SEVS: Severity[] = ["critical", "high", "medium", "low"];
 const sevName = (s: Severity) => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : t("Low"));

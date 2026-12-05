@@ -7,7 +7,7 @@ import { errorSentence } from "@/lib/api/v2/client";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Select, Skeleton, Stepper, ErrorState, Textarea, useToast } from "@/ui/kit";
 import { Gate, refreshV2, useQ } from "@/ui/screens/people/common";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { ObjChip } from "./ObjChip";
 import { fieldText } from "./shared";
 

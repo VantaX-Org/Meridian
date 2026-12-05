@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { keepPreviousData, useQuery, type QueryClient } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
+import { useCurrentUser } from "@/context/auth-context";
 import type { Landscape } from "@/lib/api/v2/types";
 import { currentLang, tx } from "./i18n";
 import { getAttentionCount } from "@/lib/api/v2/attention";
@@ -28,7 +29,13 @@ export function useLandscape(run: string | null) {
   const fixture = useFixture();
   // Object names come from the API in English; the interface's language names them (Materialstamm, 品目マスタ).
   const lang = currentLang();
-  const select = useCallback((l: Landscape): Landscape => (lang === "en" ? l : { ...l, objects: l.objects.map((o) => ({ ...o, label: tx(o.label) })) }), [lang]);
+  // The server already leaves out objects not assigned to the caller; the assigned set from /auth/me narrows it here too.
+  const mine = useCurrentUser()?.objects;
+  const select = useCallback((l: Landscape): Landscape => {
+    const own = mine ? new Set(mine) : null;
+    const objects = (own ? l.objects.filter((o) => own.has(o.module)) : l.objects).map((o) => (lang === "en" ? o : { ...o, label: tx(o.label) }));
+    return { ...l, objects, cells: own ? l.cells.filter((c) => own.has(c.module)) : l.cells };
+  }, [lang, mine]);
   return useQuery({ queryKey: v2Keys.landscape(fixture, run), queryFn: () => getLandscape(run), staleTime: STALE, select });
 }
 

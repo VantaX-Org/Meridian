@@ -15,7 +15,7 @@ import type { ZAnomaly, ZCustomRule, ZDormant, ZDrift, ZGhost, ZMapping, ZProfil
 import type { ModuleCoverage, Rule, RuleSuppression } from "@/lib/api/rules";
 import type { SurvivorshipRule } from "@/lib/api/survivorship";
 import type { ModelRecord } from "@/lib/api/process-designer";
-import type { ModelSummary, ModelVersionRow, ProcessModelDocument, L4, L5 } from "@/types/process-model";
+import type { ModelSummary, ModelVersionRow, ProcessModelDocument, ProcessVariant, L4, L5 } from "@/types/process-model";
 import type { RuleDraft } from "../object";
 import { systemsExtended, profilesOf, objectsOf } from "./runs";
 import { SURVIVORSHIP } from "./mdm";
@@ -33,8 +33,10 @@ export const NOT_MINE = Symbol("not-sys6b");
 /** An error shaped like the API's, so errorSentence and the designer's saveFailure read it. */
 class FixtureHttp extends Error {
   response: { status: number; data: unknown };
+  status: number;
   constructor(status: number, data: unknown, message = "Request failed") {
     super(message);
+    this.status = status;
     this.response = { status, data };
   }
 }
@@ -470,6 +472,22 @@ export function sys6bRead(path: string, params: Params): unknown {
     const offset = Number(params.offset ?? 0);
     return { rules: all.slice(offset, offset + limit), total: all.length, limit, offset };
   }
+  if (path === "/rules/summary") {
+    const by = new Map<string, { category: string; severity: string; enabled: boolean; source: string; count: number }>();
+    for (const r of libRules().map(ruleRow)) {
+      const k = `${r.category}|${r.severity}|${r.enabled}|${r.source ?? "yaml"}`;
+      const e = by.get(k) ?? { category: String(r.category), severity: r.severity, enabled: r.enabled, source: r.source ?? "yaml", count: 0 };
+      e.count += 1;
+      by.set(k, e);
+    }
+    return { summary: [...by.values()] };
+  }
+  const one = /^\/rules\/([^/]+)$/.exec(path);
+  if (one && !["coverage", "export", "mined", "bulk"].includes(one[1])) {
+    const row = libRules().map(ruleRow).find((r) => r.id === decodeURIComponent(one[1]));
+    if (!row) throw detail(404, "Rule not found");
+    return row;
+  }
   const cov = /^\/rules\/coverage\/([^/]+)$/.exec(path);
   if (cov) return moduleCoverage(decodeURIComponent(cov[1]));
   if (path === "/rule-suppressions") return { suppressions: [...st.suppressions] };
@@ -489,6 +507,15 @@ export function sys6bRead(path: string, params: Params): unknown {
     const m = st.models.get(decodeURIComponent(mv[1]));
     if (!m) throw detail(404, "Model not found");
     return m.versions.map<ModelVersionRow>((v, i) => ({ version_no: i + 1, note: v.note, created_by: "A. Naidoo", created_at: "2026-10-12T09:00:00Z" })).reverse();
+  }
+  const vr = /^\/process-designer\/variants\/([^/]+)$/.exec(path);
+  if (vr) {
+    const l4 = referenceDoc().l1[0]?.l2[0]?.l3[0]?.l4[0];
+    const row = (id: string, value: string, doc_count: number, classification: ProcessVariant["classification"]): ProcessVariant => ({
+      id, version_id: decodeURIComponent(vr[1]), process_id: referenceDoc().l1[0]?.id ?? "", l4_id: l4?.id ?? null, sap_table: "VBAK", sap_field: "AUART", value, doc_count,
+      first_seen: "2026-01-04", last_seen: "2026-10-09", classification, config_table: "TVAK", evidence: "extracted",
+    });
+    return [row("var-1", "OR", 18240, "implemented"), row("var-2", "ZOR", 3120, "customer_specific"), row("var-3", "RE", 410, "dormant")];
   }
   const mo = /^\/process-designer\/models\/([^/]+)$/.exec(path);
   if (mo) {
@@ -544,6 +571,14 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
       st.deleted.add(id);
       return null;
     }
+  }
+  const mt = /^\/systems\/([^/]+)\/migration-target$/.exec(path);
+  if (method === "PATCH" && mt) {
+    const id = decodeURIComponent(mt[1]);
+    if (!allSystems().some((s) => s.id === id)) throw detail(404, "System not found");
+    const on = b.enabled === true;
+    st.patched.set(id, { ...(st.patched.get(id) ?? {}), role: on ? "target" : "source", updated_at: iso() });
+    return { id, migration_target: on };
   }
   const sy = /^\/systems\/([^/]+)\/sync$/.exec(path);
   if (method === "POST" && sy) {
@@ -601,6 +636,16 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
     return { id: r.id, status: "created" };
   }
 
+  if (method === "POST" && path === "/rules/dry-run") {
+    if (!b.field && !b.fields) throw detail(422, "Name the field to check");
+    const population = 48210;
+    const failing = b.check_class === "null_check" ? 1180 : 3980;
+    return { population, failing, pass_rate: (population - failing) / population, grain: "MATNR", sample_keys: ["000000000010004211", "000000000010004390", "000000000010005018"], error: null };
+  }
+  if (method === "POST" && path === "/rules/custom") {
+    if (!String(b.message ?? "").trim()) throw detail(422, "Give the rule a message");
+    return { id: nextId("CUS"), name: String(b.message) };
+  }
   const pe = /^\/rules\/([^/]+)$/.exec(path);
   if (method === "PATCH" && pe) {
     st.enabled.set(decodeURIComponent(pe[1]), Boolean(b.enabled));
@@ -684,6 +729,15 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
     const rec: ModelRecord = { id: nextId("pm"), name, status: "draft", current_version: 1, updated_at: iso(), created_by: "Demo user", created_at: iso() };
     st.models.set(rec.id, { rec, versions: [{ note: `Created from ${from === "reference" ? "reference" : `model ${from}`}`, doc }] });
     return { model: rec, version_no: 1 };
+  }
+  const ad = /^\/process-designer\/models\/([^/]+)\/adopt-variant$/.exec(path);
+  if (method === "POST" && ad) {
+    const m = st.models.get(decodeURIComponent(ad[1]));
+    if (!m) throw detail(404, "Model not found");
+    if (!b.variant_id || !b.l4_id) throw detail(422, "Name a variant and a step");
+    m.versions.push({ note: `Adopted variant ${String(b.variant_id)}`, doc: structuredClone(m.versions.at(-1)?.doc ?? referenceDoc()) });
+    m.rec = { ...m.rec, current_version: m.versions.length, updated_at: iso() };
+    return { model: m.rec, version_no: m.versions.length };
   }
   const mm = /^\/process-designer\/models\/([^/]+)$/.exec(path);
   if (mm) {

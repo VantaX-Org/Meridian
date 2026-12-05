@@ -18,6 +18,14 @@ describe("signed-out pages on the shared tokens", () => {
     expect(next).toBeTruthy();
   });
 
+  it("shows the brand art panel beside the form on the licence page", async () => {
+    const { container } = render(<LicenceErrorPage />);
+    await screen.findByRole("button", { name: "Retry" });
+    expect(container.querySelector(".mx-auth-art")).toBeTruthy();
+    expect(container.querySelector(".mx-auth-art ol")?.children.length).toBe(6);
+    expect(container.querySelector(".mx-auth-wrap")).toBeTruthy();
+  });
+
   it("draws Retry with the kit button and still reloads the app root", async () => {
     const replace = vi.fn();
     const before = window.location;

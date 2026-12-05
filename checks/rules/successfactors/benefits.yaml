@@ -1797,3 +1797,74 @@ rules:
         pattern: '[\s-]'
         repl: ''
       confidence: medium
+  - id: BEN112
+    field: DEPENDENT.NATIONAL_ID
+    check_class: regex_check
+    pattern: ^\d{9}$
+    applies_when:
+      DEPENDENT.NATIONAL_ID_COUNTRY:
+      - BWA
+    auto_fix:
+      steps:
+      - op: regex_replace
+        pattern: '[\s-]'
+        repl: ''
+      confidence: medium
+    severity: medium
+    dimension: validity
+    message: Dependent's Botswana Omang number is not 9 digits
+    why_it_matters: A Botswana Omang number has exactly 9 digits. Medical aid and pension funds register dependents by Omang.
+    rule_authority: statutory
+    sap_impact: Medical aid and fund registrations for the dependent are rejected.
+    fix_map:
+      __other__: Correct the dependent's Omang number from their identity card (digits only).
+    record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: Botswana ID is not
+      9 digits.'
+  - id: BEN113
+    field: DEPENDENT.NATIONAL_ID
+    check_class: regex_check
+    pattern: ^\d{11}$
+    applies_when:
+      DEPENDENT.NATIONAL_ID_COUNTRY:
+      - NAM
+    auto_fix:
+      steps:
+      - op: regex_replace
+        pattern: '[\s-]'
+        repl: ''
+      confidence: medium
+    severity: medium
+    dimension: validity
+    message: Dependent's Namibian ID number is not 11 digits
+    why_it_matters: A Namibian ID number has exactly 11 digits. Medical aid and pension funds register dependents by ID number.
+    rule_authority: statutory
+    sap_impact: Medical aid and fund registrations for the dependent are rejected.
+    fix_map:
+      __other__: Correct the dependent's ID number from their identity card (digits only).
+    record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: Namibian ID is not
+      11 digits.'
+  - id: BEN114
+    field: DEPENDENT.NATIONAL_ID
+    check_class: regex_check
+    pattern: ^\d{12}[A-Z]$
+    applies_when:
+      DEPENDENT.NATIONAL_ID_COUNTRY:
+      - MOZ
+    auto_fix:
+      steps:
+      - op: regex_replace
+        pattern: '[\s-]'
+        repl: ''
+      - op: upper
+      confidence: medium
+    severity: medium
+    dimension: validity
+    message: Dependent's Mozambique BI number is not 12 digits and a letter
+    why_it_matters: A Mozambique BI number has 12 digits and a final check letter. INSS and medical schemes register dependents
+      by BI.
+    rule_authority: statutory
+    sap_impact: INSS and medical scheme registrations for the dependent are rejected.
+    fix_map:
+      __other__: Correct the dependent's BI number from their identity card.
+    record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: Mozambique BI is not
+      12 digits and a letter.'

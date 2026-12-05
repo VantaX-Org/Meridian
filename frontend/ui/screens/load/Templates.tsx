@@ -9,7 +9,7 @@ import {
   checkTemplate, downloadBlankTemplate, downloadTemplateFile, exportTemplate, getTemplateFields, saveTemplateMapping, uploadTemplate,
   type TargetTemplate, type WorkbookReport,
 } from "@/lib/api/v2/migration";
-import { Button, Card, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, StatTile, useAletheiaScope, useToast, ExportMenu, ImportDialog } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, PageHeader, Select, StatTile, useAletheiaScope, useToast, ExportMenu, ImportDialog } from "@/ui/kit";
 import { Gate, humanize, when, useBack } from "./common";
 import { invalidateLoad, useLoadPlan, useTemplateList } from "./hooks";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
@@ -93,7 +93,7 @@ export function Templates() {
             <ExportMenu label={t("Download")} formats={[{ id: "kept", label: t("The kept file"), hint: t("As it was uploaded") }, { id: "filled", label: t("Filled template"), hint: t("With the current fields") }]}
               onExport={(f) => (f === "kept" ? downloadTemplateFile(mod, cur) : exportTemplate(mod, cur, "xlsx"))} />
           </div>
-          {fields.isError ? <p role="alert" className="mx-muted">{t("The target fields could not be loaded")} <Button variant="ghost" onClick={() => void fields.refetch()}>{t("Retry")}</Button></p> : null}
+          {fields.isError ? <ErrorState heading={t("The target fields could not be loaded")} retryLabel={t("Retry")} onRetry={() => void fields.refetch()} /> : null}
           {unmapped.length ? (
             <DataTable<Unmapped>
               label={t("Columns without a target field")}

@@ -5,6 +5,7 @@ analysis_versions.dqs_summary by run_checks.py with a failing-check count
 from findings, for one run. No new scoring logic — see api/services/scoring.py
 for tier()/scoring_config(), which this reuses unchanged.
 """
+import asyncio
 import uuid
 from datetime import datetime
 from typing import Literal, Optional
@@ -32,7 +33,7 @@ from api.routes import sync_trigger
 from api.routes.sync_trigger import module_label
 from api.services.rbac import Scope, export_scopes, require_permission, scope_from_path, scopes_cover
 from api.services.scoring import (DEFAULT_THRESHOLDS, critical_over_tolerance, effective_weights,
-                                  scoring_config, tier)
+                                  resolve_thresholds, scoring_config, tier, with_bands)
 from api.services.version_status import FINISHED
 from api.services.cost_model_meta import CostModelOut, meta_of as cost_model_meta
 from api.services.not_found import require_object
@@ -71,6 +72,8 @@ class ObjectSummaryOut(BaseModel):
     dimension_scores: dict[str, float] = {}
     # where the object stands in the clean cycle (api/services/cycle_state.py); None when the run has no lineage
     cycle: Optional[dict] = None
+    band: Optional[str] = None                # target | warning | critical: composite_score vs the overall thresholds
+    dimension_bands: dict[str, str] = {}      # dimension -> target | warning | critical, for measured dimensions
 
 
 class ObjectsListOut(BaseModel):
@@ -101,7 +104,9 @@ async def _resolve_run(db: AsyncSession, tenant: Tenant, run: str) -> Optional[s
 
 
 async def _version_summary(db: AsyncSession, tenant: Tenant, run_id: str) -> tuple[dict, dict]:
-    """(dqs_summary of the run, tenant scoring thresholds); 404 when the run is not this tenant's."""
+    """(dqs_summary of the run, tenant scoring thresholds); 404 when the run is not this tenant's.
+    Each module's summary carries ``band``, ``dimension_bands`` and banded ``by_country`` rows against the
+    tenant's quality_thresholds (module row, else '*', else the composite thresholds)."""
     version = (await db.execute(text(
         "SELECT dqs_summary FROM analysis_versions WHERE id = :v AND tenant_id = :t"
     ), {"v": run_id, "t": str(tenant.id)})).fetchone()
@@ -109,7 +114,13 @@ async def _version_summary(db: AsyncSession, tenant: Tenant, run_id: str) -> tup
         raise HTTPException(404, "Run not found")
     raw_scoring = (await db.execute(text("SELECT dqs_weights FROM tenants WHERE id = :t"),
                                     {"t": str(tenant.id)})).scalar() or {}
-    return version[0] or {}, scoring_config(raw_scoring)["thresholds"]
+    thresholds = scoring_config(raw_scoring)["thresholds"]
+    rows = [dict(r) for r in (await db.execute(text(
+        "SELECT module, dimension, target, warning, critical FROM quality_thresholds WHERE tenant_id = :t"
+    ), {"t": str(tenant.id)})).mappings().all()]
+    summary = {m: with_bands(s, resolve_thresholds(rows, m, thresholds)) if isinstance(s, dict) else s
+               for m, s in (version[0] or {}).items()}
+    return summary, thresholds
 
 
 def _worst_dimension(mod_summary: dict) -> Optional[str]:
@@ -249,6 +260,9 @@ async def list_objects(run: str = Query(..., alias="run"),
             "owner": owners.get(module),
             "dimension_scores": _measured_dimensions(mod_summary),
             "cycle": cycles.get(module),
+            "band": mod_summary.get("band"),
+            "dimension_bands": {d: b for d, b in (mod_summary.get("dimension_bands") or {}).items()
+                                if d in _measured_dimensions(mod_summary)},
         })
     if sort != "module":
         objects = sort_by_measured(objects, descending=sort == "-measured")
@@ -641,6 +655,11 @@ class ObjectDetailOut(BaseModel):
     breaches: list[str] = []                 # check_ids of the critical rules over tolerance (codes for cap_reason)
     dimension_scores: dict[str, float]
     rules: list[ObjectRuleOut]
+    band: Optional[str] = None                # target | warning | critical: composite_score vs the overall thresholds
+    dimension_bands: dict[str, str] = {}      # dimension -> band, for measured dimensions
+    # clean-record share of the driving object per country (worker-computed; None on runs before it or when
+    # the object has no country source); rows: country, records, failing_records, score, band
+    by_country: Optional[list[dict]] = None
 
 
 @router.get("/{module}", response_model=ObjectDetailOut, dependencies=[Depends(require_permission("view", scope=scope_from_path))])
@@ -675,6 +694,10 @@ async def get_object(module: str, run: uuid.UUID = Query(..., alias="run"),
         "measured_score": measured_of(mod_summary),
         "dimension_scores": {d: v for d, v in (mod_summary.get("dimension_scores") or {}).items()
                              if (mod_summary.get("dimension_coverage") or {}).get(d) != 0},  # coverage 0: not measured
+        "band": mod_summary.get("band"),
+        "dimension_bands": {d: b for d, b in (mod_summary.get("dimension_bands") or {}).items()
+                            if (mod_summary.get("dimension_coverage") or {}).get(d) != 0},
+        "by_country": mod_summary.get("by_country"),
         "rules": [
             {"check_id": r[0], "severity": r[1], "dimension": r[2], "affected_count": r[3],
              "total_count": r[4], "pass_rate": float(r[5]) if r[5] is not None else None}
@@ -894,6 +917,53 @@ async def get_object_receipt(module: str, run: Optional[uuid.UUID] = Query(None,
     }
 
 
+def _source_frames(path: Optional[str], dictionary, module: str) -> tuple[list[str], dict]:
+    """(the module's tables, {table: frame with bare columns}) from a run's extracted dataset; no dataset, no
+    frames: the dictionary still answers, usage is reported as not extracted."""
+    import pandas as pd
+    from checks.frames import tables_of, unprefix
+    from checks.runner import get_required_columns
+    try:
+        names = sorted(tables_of(get_required_columns(module)))
+    except FileNotFoundError:
+        return [], {}
+    if not path:
+        return names, {}
+    from workers.dataset import load_dataset
+    try:
+        tf = load_dataset(path, dictionary, [module], tables=set(names))[0]
+    except ValueError as e:
+        if not str(e).startswith("No table parquet files"):  # a storage fault must not read as "no data"
+            raise
+        return names, {}
+    return names, {t: unprefix(t, df) for t, df in tf.frames.items() if t in names and isinstance(df, pd.DataFrame)}
+
+
+@router.get("/{module}/source-config", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def get_object_source_config(module: str, run: Optional[uuid.UUID] = Query(None, alias="run"),
+                                   db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    """What the source system's own configuration says about the object's customer fields (checks/source_config):
+    label, data element, check table, fill rate and the groups that fill each, where the definition came from, the
+    include/append structure, customer tables, extracted columns the dictionary does not know and target-mandatory
+    fields the source cannot feed."""
+    from api.routes.rule_authoring import _dictionary
+    from checks.source_config import field_meanings
+    await _rls(db, tenant)
+    await require_object(db, tenant.id, module)
+    run_id = str(run) if run else await latest_run(db, tenant.id, module=module)
+    if run_id is None:
+        raise HTTPException(404, f"{_label(module)} has not been measured in any run yet.")
+    meta = (await db.execute(text("SELECT metadata FROM analysis_versions WHERE id = :v AND tenant_id = :t"),
+                             {"v": run_id, "t": str(tenant.id)})).scalar()
+    if meta is None and run:
+        raise HTTPException(404, f"{_label(module)} has no run {run_id}.")
+    meta = meta or {}
+    dictionary = await _dictionary(db, meta)
+    names, frames = await asyncio.to_thread(_source_frames, meta.get("dataset_path"), dictionary, module)
+    out = field_meanings(names, dictionary, frames)
+    return {"module": module, "run_id": run_id, "extracted": bool(frames), **out}
+
+
 @router.get("/{module}/monitor", response_model=ObjectMonitorOut,
             dependencies=[Depends(require_permission("view", scope=scope_from_path))])
 async def monitor_object(module: str, run: Optional[uuid.UUID] = Query(None, alias="run"),
@@ -945,3 +1015,32 @@ async def export_object(module: str, run: uuid.UUID = Query(..., alias="run"),
         ],
     )
     return xlsx_response(data, xlsx_filename(f"object-{module}", str(run)))
+
+
+@router.get("/{module}/extensions", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def get_object_extensions(module: str, run: uuid.UUID = Query(..., alias="run"),
+                                record: Optional[str] = Query(None, max_length=64),
+                                db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    """Extension deltas of one run: fields where a record's plants, valuation areas, company codes or sales
+    areas disagree, evaluated by the module's extension_delta rules on the run's extracted dataset."""
+    from starlette.concurrency import run_in_threadpool
+    from api.routes.rule_authoring import _dictionary
+    from api.services import extensions
+
+    if module not in extensions.MODULES:
+        raise HTTPException(404, f"{_label(module)} has no extensions to compare.")
+    await _rls(db, tenant)
+    await require_object(db, tenant.id, module)
+    row = (await db.execute(text("SELECT id, metadata FROM analysis_versions WHERE id = :v AND tenant_id = :t"),
+                            {"v": str(run), "t": str(tenant.id)})).fetchone()
+    path = (row[1] or {}).get("dataset_path") if row else None
+    if not path:
+        raise HTTPException(409, f"This run holds no extracted dataset for {_label(module)}.")
+    d = await _dictionary(db, row[1])
+
+    def load() -> dict:
+        from workers.dataset import load_dataset
+        frames = load_dataset(path, d, [module], tables=extensions.MODULES[module])[0]
+        return extensions.build(frames, module, record.strip() if record else None)
+
+    return {**(await run_in_threadpool(load)), "version_id": str(run)}

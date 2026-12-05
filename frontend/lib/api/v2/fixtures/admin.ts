@@ -3,7 +3,7 @@
  * kept in memory, so a write in the screen shows in the next read; `resetAdminFixture()` restores the starting point
  * for tests. Names, numbers and dates are invented for the demo tenant and are stable, so screenshots repeat.
  */
-import type { User, UserGrant } from "@/types/api";
+import type { DimensionScores, User, UserGrant } from "@/types/api";
 import type { ApiKey } from "@/lib/api/api-keys";
 import type { AuditEntry } from "@/lib/api/audit";
 import type { FieldMapping } from "@/lib/api/field-mappings";
@@ -99,6 +99,7 @@ interface State {
   profiles: Record<string, Profile[]>;
   runSchedules: RunSchedule[];
   tenant: { name: string; currency: string };
+  dqsWeights: DimensionScores | null;
   update: { current_version: string; latest_version: string; update_available: boolean; release_notes: string; updater_configured: boolean; progress: string };
   seq: number;
 }
@@ -297,6 +298,7 @@ function build(): State {
       { id: "rs-2", name: null, system_id: SYS_ECC, system_name: "ECC production", domain: "business_partner", modules: ["business_partner"], tables: ["BUT000", "ADRC"], cadence: { cron: "30 2 * * *", preset: null }, schedule_cron: "30 2 * * *", scope: {}, extraction_mode: "full", active: false, status: "paused", last_run_at: ago(9, 2), next_run_at: null },
     ],
     tenant: { name: "Demo Corp", currency: "ZAR" },
+    dqsWeights: null,
     update: { current_version: "0.1.1", latest_version: "0.1.2", update_available: true, release_notes: "Faster ledger filters, report schedules in the new interface and a fix for retention previews.", updater_configured: true, progress: "idle" },
     seq: 100,
   };
@@ -492,15 +494,17 @@ const CATALOGUE: Omit<CatalogueEntry, "url" | "last_built_at">[] = [
   { id: "rules", name: "Rule catalogue", format: "PDF", about: "One object's validation rules, with severity, dimension and SAP field.", sections: ["Rules"], page_estimate: 60, requires: ["module"] },
   { id: "dictionary", name: "Data dictionary", format: "PDF", about: "The SAP tables and fields Meridian reads, by table and object.", sections: ["Fields by table"], page_estimate: 40, requires: [] },
   { id: "object", name: "Object report", format: "PDF", about: "One object's rules and fields for one run.", sections: ["Object"], page_estimate: 6, requires: ["run", "module"] },
+  { id: "record", name: "Record fix sheet", format: "PDF", about: "One record's fixes.", sections: ["Failing rules by view", "Fixes"], page_estimate: 1, requires: ["run", "record"] },
 ];
 
 function catalogue(params: Record<string, unknown>): CatalogueEntry[] {
   const v = text(params.version_id);
   const m = text(params.module);
+  const rec = text(params.record);
   return CATALOGUE.map((c) => {
-    const ready = (!c.requires.includes("run") || v) && (!c.requires.includes("module") || m);
+    const ready = (!c.requires.includes("run") || v) && (!c.requires.includes("module") || m) && (!c.requires.includes("record") || rec);
     const ext = c.format.toLowerCase();
-    const url = !ready ? null : c.id === "board" ? `/api/v1/reports/board/${v}.pdf` : c.id === "workbook" ? `/api/v1/reports/${v}/workbook.xlsx${m ? `?module=${m}` : ""}` : c.id === "object" ? `/api/v1/reports/object/${v}/${m}.pdf` : c.id === "analysis" ? `/api/v1/reports/analysis/${v}.pdf`
+    const url = !ready ? null : c.id === "board" ? `/api/v1/reports/board/${v}.pdf` : c.id === "workbook" ? `/api/v1/reports/${v}/workbook.xlsx${m ? `?module=${m}` : ""}` : c.id === "object" ? `/api/v1/reports/object/${v}/${m}.pdf` : c.id === "record" ? `/api/v1/reports/record/${v}/${encodeURIComponent(rec)}.pdf` : c.id === "analysis" ? `/api/v1/reports/analysis/${v}.pdf`
       : c.id === "owners" ? `/api/v1/reports/owners/${v}.pdf` : c.id === "trend" ? `/api/v1/reports/trend.pdf?version_id=${v}&runs=12`
       : c.id === "rules" ? `/api/v1/reports/rules.pdf?module=${m}` : c.id === "dictionary" ? `/api/v1/reports/dictionary.pdf${m ? `?module=${m}` : ""}` : `/api/v1/reports/${c.id}.${ext}`;
     return { ...c, url, last_built_at: st().history.find((h) => h.kind === c.id)?.created_at ?? null };
@@ -510,7 +514,7 @@ function catalogue(params: Record<string, unknown>): CatalogueEntry[] {
 function scheduleOptions() {
   return {
     timezone: "Africa/Johannesburg",
-    types: CATALOGUE.filter((c) => c.id !== "object").map((c) => ({ id: c.id, name: c.name, format: c.format.toLowerCase() as "pdf" | "xlsx" | "json", needs_run: false, needs_module: false })),
+    types: CATALOGUE.filter((c) => c.id !== "object" && c.id !== "record").map((c) => ({ id: c.id, name: c.name, format: c.format.toLowerCase() as "pdf" | "xlsx" | "json", needs_run: false, needs_module: false })),
     users: st().users.filter((u) => u.is_active).map((u) => ({ id: u.id, label: u.name, detail: u.email })),
     channels: st().channels.map((c) => ({ id: c.id, label: `${c.kind}: ${c.target}` })),
     systems: [{ id: SYS_ECC, label: "ECC production" }, { id: SYS_S4, label: "S/4HANA sandbox" }],
@@ -656,7 +660,7 @@ export function adminFixtureResponse(path: string, params: Record<string, unknow
     if (!found) throw new AdminNotFound(path);
     return clone(found);
   }
-  if (path === "/settings") return { name: s.tenant.name, currency: s.tenant.currency, licensed_modules: (s.licence.enabled_modules as string[]), planner_config: s.planner, dqs_weights: null, alert_thresholds: s.thresholds, notification_config: s.digest, stripe_customer_id: null, live_writeback: false };
+  if (path === "/settings") return { name: s.tenant.name, currency: s.tenant.currency, licensed_modules: (s.licence.enabled_modules as string[]), planner_config: s.planner, dqs_weights: s.dqsWeights, alert_thresholds: s.thresholds, notification_config: s.digest, stripe_customer_id: null, live_writeback: false };
   if (path === "/settings/scoring") return clone(s.scoring);
   if (path === "/settings/quality-thresholds") return qualityView(s);
   if (path === "/settings/cost-model") return { defaults: s.cost, tenant: s.cost, effective: clone(s.cost) };
@@ -693,6 +697,7 @@ export function adminFixtureResponse(path: string, params: Record<string, unknow
     const offset = Number(params.offset ?? 0);
     return { entries: clone(all.slice(offset, offset + limit)), total: all.length, limit, offset };
   }
+  if (path === "/audit/verify") return { ok: true, rows_checked: s.audit.length, first_seq: 1, last_seq: s.audit.length, errors: [], payloads_erased: 0 };
   if (path === "/audit/actors") {
     const ids = new Set(s.audit.map((e) => e.actor_user_id));
     return { actors: s.users.filter((u) => ids.has(u.id)).map((u) => ({ id: u.id, name: u.name })).sort((a, b) => a.name.localeCompare(b.name)) };
@@ -998,6 +1003,12 @@ export function adminFixtureWrite(method: string, path: string, body: unknown, p
   }
   if (method === "PUT" && path === "/settings/cost-model") {
     s.cost = clone(b);
+    return { status: "ok" };
+  }
+  if (method === "PATCH" && path === "/settings/dqs-weights") {
+    const w = b as unknown as DimensionScores;
+    if (Math.abs(Object.values(w).reduce((n, v) => n + Number(v), 0) - 100) > 0.01) throw new AdminRefused(422, "Weights must sum to 100");
+    s.dqsWeights = clone(w);
     return { status: "ok" };
   }
   if (method === "PATCH" && path === "/settings/alert-thresholds") {

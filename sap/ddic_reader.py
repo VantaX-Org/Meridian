@@ -131,10 +131,19 @@ def read_tables(conn, tables: list[str], language: str = "E") -> tuple[dict[str,
             status.append({"table": t, "status": "not_found"})
             continue
         fields = []
+        structures: dict[str, Optional[str]] = {}  # include/append structure -> ".INCLUDE"/".APPEND" if stated
         for f in dfies:
             name = (f.get("FIELDNAME") or "").strip()
-            if not name or name.startswith("."):
+            prec = (f.get("PRECFIELD") or "").strip()
+            if name.startswith("."):
+                struct = prec or (f.get("ROLLNAME") or "").strip()
+                if struct:
+                    structures[struct] = name.split()[0].upper()
                 continue
+            if not name:
+                continue
+            if prec:
+                structures.setdefault(prec, None)
             fields.append({
                 "pos": int(f.get("POSITION") or 0),
                 "name": name,
@@ -150,6 +159,8 @@ def read_tables(conn, tables: list[str], language: str = "E") -> tuple[dict[str,
                 "conversion_exit": (f.get("CONVEXIT") or "").strip() or None,
                 "has_fixed_values": (f.get("VALEXI") or "").strip() == "X",
                 "customer_field": name.startswith(("ZZ", "YY")),
+                # DFIES-PRECFIELD: the .INCLUDE/.APPEND structure the field came from
+                "include": prec or None,
             })
         m = meta.get(t, {})
         out[t] = {
@@ -160,11 +171,29 @@ def read_tables(conn, tables: list[str], language: str = "E") -> tuple[dict[str,
             "fields": sorted(fields, key=lambda x: x["pos"]),
             "foreign_keys": [],
             "customer_table": t.startswith(_CUSTOMER_PREFIXES),
+            "includes": [{"name": n, "row": r} for n, r in sorted(structures.items())],
         }
         status.append({"table": t, "status": "live", "fields": len(fields)})
 
     _attach_check_fields(conn, out)
+    _attach_structure_classes(conn, out)
     return out, status
+
+
+def _attach_structure_classes(conn, tables: dict[str, dict]) -> None:
+    """DD02L TABCLASS of each include/append structure: APPEND (append structure) or INTTAB (include)."""
+    names = sorted({i["name"] for t in tables.values() for i in t.get("includes", [])})
+    classes: dict[str, str] = {}
+    for batch in _chunks(names, 40):
+        try:
+            df = conn.read_table_full("DD02L", ["TABNAME", "TABCLASS"], ["TABNAME"],
+                                      where=_in_clause("TABNAME", batch) + " AND AS4LOCAL = 'A'")
+            classes.update(zip(df.get("TABNAME", []), df.get("TABCLASS", [])))
+        except SAPConnectorError as e:
+            logger.warning(f"DD02L structure class read failed: {e}")
+    for t in tables.values():
+        for i in t.get("includes", []):
+            i["tabclass"] = (classes.get(i["name"]) or "").strip() or None
 
 
 def _attach_check_fields(conn, tables: dict[str, dict]) -> None:

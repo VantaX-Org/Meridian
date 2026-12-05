@@ -117,6 +117,15 @@ class ActiveProgress(BaseModel):
     runs: list[RunProgress]
 
 
+class JobOut(BaseModel):
+    """A job registry record; the fields every record has, the rest passed through."""
+    model_config = ConfigDict(extra="allow")
+    id: str
+    kind: str
+    status: str
+    label: Optional[str] = None
+
+
 @router.get("/active/progress", response_model=ActiveProgress)
 async def active_progress(tenant: Tenant = Depends(get_tenant)):
     """Every queued and running job of the tenant, plus those finished in the last two minutes, with truthful
@@ -139,7 +148,7 @@ async def job_progress(job_id: str, tenant: Tenant = Depends(get_tenant)):
     return compute_progress(job)
 
 
-@router.get("/{job_id}")
+@router.get("/{job_id}", response_model=JobOut)
 async def get_job(job_id: str, tenant: Tenant = Depends(get_tenant)):
     job = jobs.get_job(str(tenant.id), job_id)
     if job is None:
@@ -251,7 +260,7 @@ def _revoke(task_ids: list[str]) -> bool:
         return False
 
 
-@router.post("/{job_id}/cancel", dependencies=[Depends(require_any_permission("manage_settings", "trigger_sync"))])
+@router.post("/{job_id}/cancel", response_model=JobOut, dependencies=[Depends(require_any_permission("manage_settings", "trigger_sync"))])
 async def cancel_job(job_id: str, request: Request, tenant: Tenant = Depends(get_tenant),
                      db: AsyncSession = Depends(get_db)):
     """Cancel a queued or running job: revoke its Celery tasks (terminating a running one), mark it ``cancelled`` with who

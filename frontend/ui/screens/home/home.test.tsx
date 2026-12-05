@@ -92,6 +92,21 @@ describe("Objects", () => {
     expect(await screen.findByText("No object matches")).toBeTruthy();
   });
 
+  it("shows the readiness map and the change columns", async () => {
+    wrap(<Objects />);
+    expect(await screen.findByLabelText("Readiness of every object")).toBeTruthy();
+    expect(await screen.findByText("Previous")).toBeTruthy();
+  });
+
+  it("shows each object's name once with its module code beside it", async () => {
+    window.history.replaceState(null, "", "/o?fixture=1");
+    wrap(<Objects />);
+    const table = await screen.findByRole("group", { name: "Objects" });
+    const row = (await within(table).findByText("FI general ledger")).closest("tr")!;
+    expect(row.querySelector("code")?.textContent).toBe("fi_gl");
+    expect(within(row).getAllByText("FI general ledger").length).toBe(1);
+  });
+
   it("charts how the scores spread", async () => {
     window.history.replaceState(null, "", "/o?fixture=1");
     wrap(<Objects />);

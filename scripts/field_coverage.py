@@ -47,7 +47,7 @@ OBJECTS: dict[str, dict] = {
         "title": "ECC customer master",
         "system": "ecc",
         "tables": ["KNA1", "KNB1", "KNB5", "KNBK", "KNBW", "KNVV", "KNVP", "KNVI", "KNVA", "KNVD",
-                   "KNVK", "KNAS", "KNKK", "KNKA", "TIBAN", "ADRC", "ADR2", "ADR3", "ADR6",
+                   "KNVK", "KNVH", "KNAS", "KNKK", "KNKA", "TIBAN", "ADRC", "ADR2", "ADR3", "ADR6",
                    "UKMBP_CMS", "UKMBP_CMS_SGM", "CVI_CUST_LINK"],
     },
     "business_partner": {

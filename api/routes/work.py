@@ -19,7 +19,7 @@ import logging
 import re
 import uuid
 from functools import lru_cache
-from typing import Literal, NamedTuple, Optional
+from typing import Any, Literal, NamedTuple, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
@@ -2151,7 +2151,7 @@ def _merge_duplicates(rows, key: bytes = b"") -> list[dict]:
                 seen[k] = r
             out.append(r)
             continue
-        if _SEVERITY_RANK.get(r.get("severity"), 9) < _SEVERITY_RANK.get(win.get("severity"), 9):
+        if _SEVERITY_RANK.get(str(r.get("severity")), 9) < _SEVERITY_RANK.get(str(win.get("severity")), 9):
             out[out.index(win)] = r
             seen[k] = r
             sibs[id(r)] = sibs.pop(id(win), []) + [win]
@@ -2182,7 +2182,7 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
         parts = dict(fs.split_key(r["record_key"]))
         r.update({f"key:{k}": parts.get(k) for k in keys})
         r.update(object_name=module_label(r["module"]), record_text=fs.readable_key(r["record_key"]),
-                 field_name=fs.field_label(r["field"]), sap_field=fs.sap_field(r["field"]), sf_location=fs.sf_location(r["field"]), sap_location=fs.customer_location(r["field"], r.get("module")), current_text=fs.with_meaning(r["current_value"], allowed),
+                 field_name=fs.field_label(r["field"]), sap_field=fs.sap_field(r["field"]), sf_location=fs.sf_location(r["field"]), sap_location=fs.customer_location(r["field"], r.get("module")) or fs.mm_location(r["field"]), current_text=fs.with_meaning(r["current_value"], allowed),
                  suggested_text=fs.with_meaning(r["suggested_value"], allowed), possible=fs.possible_values(allowed),
                  options=fs.options(r.get("suggested_value"), allowed), rule_text=_rule_text(r["check_id"]),
                  current_code=r["current_value"],
@@ -2203,8 +2203,8 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
                       help="The standard Employee Central screen that holds the field. Your tenant may name it differently.")]
           if any(r.get("sf_location") for r in rows) else []),
         *([ColumnSpec(key="sap_location", header="Where to fix in SAP",
-                      help="The standard SAP transaction and screen tab that holds the field, with the S/4 Business "
-                           "Partner equivalent. Your system's screen layout may move a field.")]
+                      help="The standard SAP transaction and screen tab (or material master view) that holds the field, with "
+                           "the S/4 equivalent. Your system's screen layout may move a field.")]
           if any(r.get("sap_location") for r in rows) else []),
         ColumnSpec(key="rule_text", header="Rule", help="The rule's id and its own words."),
         ColumnSpec(key="message", header="Problem", help="Why this record fails the rule."),
@@ -2400,7 +2400,7 @@ async def import_sheet(
     for name in wb.sheetnames:
         it = wb[name].iter_rows(values_only=True)
         header = [str(h or "").strip() for h in next(it, ())]
-        col = {key: header.index(h) for key, h in _SHEET_COLUMNS if h in header}
+        col: dict[str, Any] = {key: header.index(h) for key, h in _SHEET_COLUMNS if h in header}
         if required <= set(col):
             if meta and fs.schema_hash(header) != meta.get("schema"):
                 raise HTTPException(status_code=422, detail=f"Sheet '{name}': the import columns were moved, renamed "
@@ -2529,7 +2529,7 @@ async def import_sheet(
                     if typed is None:
                         continue  # the row's own field column is unchanged: nothing was entered for it
                     i.value = typed
-                    warnings.append(f"{label[id(i)]}: '{typed}' read from the {found['field']} column; next time put "
+                    warnings.append(f"{label[id(i)]}: '{typed}' read from the {(found or {}).get('field')} column; next time put "
                                     "it in New value")
                 if found is None:
                     if id(i) in sibling:

@@ -1,8 +1,11 @@
 """Client for Meridian's own Aletheia engine sidecar (the `aletheia` service in docker/docker-compose.customer.yml).
 
 The engine is optional. Every call degrades to None on any failure, so Meridian keeps working when the sidecar is
-absent, unreachable or unlicensed, and the screens say which. Only aggregates are ever sent: run-level scores and
-counts from the trend series, keyed by metric name. No extracted record, field value or free text leaves Meridian.
+absent, unreachable or unlicensed, and the screens say which. Trend calls send aggregates only: run-level scores
+and counts keyed by metric name. Since the owner's decision of 5 Dec 2026 ("it's all on premise") a run's records
+also go to this self-hosted sidecar, written by the worker into the engine's data folder (api/services/aletheia_records.py),
+never to an external or vendor LLM. Fact-graph answers (chat, search, standing, foresight, learn) come back here and
+are filtered by the caller's object access in the route before any screen shows them.
 
 Env: ALETHEIA_URL (compose sets http://aletheia:8000), ALETHEIA_TOKEN (the sidecar's CORTEX0_TOKEN, needed for
 writes), ALETHEIA_TENANT (the engine tenant Meridian learns into, default "meridian").
@@ -13,6 +16,8 @@ import json
 import os
 import time
 from datetime import datetime, timezone
+import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Optional
 
@@ -40,8 +45,9 @@ def _tenant() -> str:
     return os.environ.get("ALETHEIA_TENANT") or "meridian"
 
 
-def _call(path: str, body: Optional[dict] = None, timeout: float = _TIMEOUT) -> Optional[dict]:
-    """GET (or POST when body is given) a JSON path on the sidecar. None on any failure, never raises."""
+def _call(path: str, body: Optional[dict] = None, timeout: float = _TIMEOUT, error_body: bool = False) -> Optional[dict]:
+    """GET (or POST when body is given) a JSON path on the sidecar. None on any failure, never raises. With
+    error_body, an HTTP error that carries a JSON body (teach answers 400 with the reason) returns that body."""
     if not _url():
         return None
     headers = {"Accept": "application/json"}
@@ -56,6 +62,13 @@ def _call(path: str, body: Optional[dict] = None, timeout: float = _TIMEOUT) -> 
         req = urllib.request.Request(_url() + path, data=data, headers=headers, method="POST" if data else "GET")
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        if not error_body:
+            return None
+        try:
+            return json.loads(e.read() or b"{}")
+        except Exception:
+            return None
     except Exception:
         return None
 
@@ -205,3 +218,52 @@ def reason(runs: list[dict], aggregates: dict) -> dict:
     route, so past the gate it is not called and answers not_configured. Once the contract is known: post
     `aggregates` with a 30s timeout, cache 600s by body, engine_error when _call returns None, drop money figures."""
     return _gate(len(runs), REASON_MIN_RUNS) or {"available": False, "reason": "not_configured"}
+
+
+# ── the fact graph: standing answers, foresight, chat, search, what to learn, teach ──
+# Each answer is the engine's own payload under "result", or available False plus the gate's reason. The routes
+# filter every result by the caller's object access (api/services/aletheia_records.filter_items / filter_proof).
+
+_FACT_TIMEOUT = 15
+
+
+def _fact(path: str, body: Optional[dict] = None, error_body: bool = False) -> dict:
+    off = _gate(1, 0)
+    if off:
+        return off
+    res = _call(f"/api/{_tenant()}{path}", body, timeout=_FACT_TIMEOUT, error_body=error_body)
+    if res is None:
+        return {"available": False, "reason": "engine_error"}
+    return {"available": True, "result": res}
+
+
+def standing() -> dict:
+    """Every answer the engine has given, re-checked against the current extract: stands, revised or withdrawn, with
+    the shelf life it promised (GET /api/{tenant}/standing)."""
+    return _fact("/standing")
+
+
+def foresight(days: int = 7) -> dict:
+    """Standing answers most likely to move within `days`, with what usually moves first (GET .../foresight)."""
+    return _fact(f"/foresight?days={max(1, min(int(days), 90))}")
+
+
+def to_learn() -> dict:
+    """The words people asked about that the engine could not ground, with what each would unlock (GET .../learn)."""
+    return _fact("/learn")
+
+
+def chat(q: str) -> dict:
+    """A grounded fact-graph answer with its proof: facts retrieved, coverage, confidence (GET .../chat?q=)."""
+    return _fact("/chat?q=" + urllib.parse.quote(q[:500]))
+
+
+def memory_search(q: str) -> dict:
+    """Fact-graph nodes matching `q` (GET .../memory/search?q=)."""
+    return _fact("/memory/search?q=" + urllib.parse.quote(q[:200]))
+
+
+def teach(term: str, attribute: str, forget: bool = False) -> dict:
+    """Teach the engine a word for an attribute it knows, or forget one (POST .../teach, write role). An answer the
+    engine refused comes back as result {ok: False, error, known}."""
+    return _fact("/teach", {"term": term[:80], "attribute": attribute[:120], "forget": bool(forget)}, error_body=True)

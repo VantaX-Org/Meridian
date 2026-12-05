@@ -99,15 +99,41 @@ TARGET_OK_SQL = TEAM_CTE + """
     SELECT CAST(:to AS uuid) = CAST(:actor AS uuid)
         OR EXISTS (SELECT 1 FROM team t JOIN users u ON u.id = t.id WHERE t.id = CAST(:to AS uuid) AND u.is_active)"""
 
+# Why auto mode held an item, by the same tests AUTO_ACCEPT_SQL applies, first failing test wins. not_applied: the item
+# passes every test now but was not accepted (auto acceptance undone, or the mode switched on after the batch).
+HELD_REASON_OF = f"""CASE WHEN {MODE_OF.format(t="it")} <> 'auto' THEN 'manual_mode'
+         WHEN it.proposal_source IS DISTINCT FROM 'rule' THEN 'not_rule_proposal'
+         WHEN it.confidence IS DISTINCT FROM 'high' THEN 'low_confidence'
+         WHEN NOT {has_value_sql("it.proposed_value")} THEN 'no_value'
+         ELSE 'not_applied' END"""
+
 QUEUE_SQL = """
     SELECT it.id, it.batch_id, b.name AS batch_name, it.module, it.check_id, it.record_key, it.field,
            it.current_value, it.proposed_value, it.proposal_source, it.confidence, it.basis, it.assigned_to,
-           u.email AS assignee_email, it.assigned_at, it.assigned_by, {mode} AS mode
+           u.email AS assignee_email, it.assigned_at, it.assigned_by, {mode} AS mode, {held} AS held_reason
       FROM remediation_items it
       JOIN remediation_batches b ON b.id = it.batch_id AND b.status = 'draft'
       LEFT JOIN users u ON u.id = it.assigned_to
      WHERE it.tenant_id = CAST(:tid AS uuid) AND NOT it.accepted AND {who}
-     ORDER BY it.module, it.check_id, it.record_key LIMIT :limit""".replace("{mode}", MODE_OF.format(t="it"))
+     ORDER BY it.module, it.check_id, it.record_key LIMIT :limit""".replace("{mode}", MODE_OF.format(t="it")) \
+    .replace("{held}", HELD_REASON_OF)
+
+# Batches auto mode acted on (at least one auto acceptance), newest first, with what it accepted and what it held.
+# :module keeps batches holding that object's fixes; :vid batches made from that run's findings (filter.version_id).
+AUTO_BATCHES_SQL = """
+    SELECT b.id, b.name, b.status, b.created_at, b.filter->>'version_id' AS version_id,
+           ARRAY_REMOVE(ARRAY_AGG(DISTINCT it.module), NULL) AS modules, COUNT(it.id) AS items,
+           COUNT(it.id) FILTER (WHERE it.accepted AND EXISTS (SELECT 1 FROM remediation_events e
+                 WHERE e.item_id = it.id AND e.action = 'auto_accepted')) AS auto_accepted,
+           COUNT(it.id) FILTER (WHERE NOT it.accepted) AS held,
+           COUNT(it.id) FILTER (WHERE NOT it.accepted AND it.assigned_to IS NULL) AS unrouted
+      FROM remediation_batches b JOIN remediation_items it ON it.batch_id = b.id
+     WHERE b.tenant_id = CAST(:tid AS uuid)
+       AND EXISTS (SELECT 1 FROM remediation_events e WHERE e.batch_id = b.id AND e.action = 'auto_accepted')
+       AND (CAST(:module AS text) IS NULL OR EXISTS (SELECT 1 FROM remediation_items m
+             WHERE m.batch_id = b.id AND m.module = CAST(:module AS text)))
+       AND (CAST(:vid AS text) IS NULL OR b.filter->>'version_id' = CAST(:vid AS text))
+     GROUP BY b.id ORDER BY b.created_at DESC LIMIT :limit"""
 
 # Objects with fixes or a mode, how many fixes are held without a steward, and whether anyone stewards them.
 GAPS_SQL = """

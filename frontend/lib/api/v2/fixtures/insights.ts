@@ -77,6 +77,36 @@ const reason = {
   engine: { available: false, reason: "not_configured", anomalies: [], risks: [], evidence: { inputs: ["9 run-level measures and failure counts of 14 rules over 12 runs (scores and counts only, no record values)"], method: "Aletheia dynamic reasoning over one snapshot of run-level aggregates.", confidence: null } },
 };
 
+/** Sentinel (GET /aletheia/sentinel): the spiking layer senses the latest run is new, the failing-rule count jumped. */
+const sentinelMeasures = "9 run-level measures of material_master over 12 runs (scores and counts only, no record values)";
+const sentinelSpan = { runs: 12, first_run: foresightRuns[0].run_at, last_run: foresightRuns[11].run_at };
+const sentinel = (module: string) => ({
+  lineage: engineDrivers.lineage, labels: engineDrivers.labels, module,
+  latest: { version_id: "v-12", label: "Run 12", run_at: foresightRuns[11].run_at },
+  verdict: "novel",
+  basis: [{ metric: "failing_rules", expected: 30.0, observed: 41.0, z: 3.6 }],
+  runs: foresightRuns,
+  novelty: {
+    available: true, reason: null,
+    surprises: [{ metric: "failing_rules", version_id: "v-12", label: "Run 12", run_at: foresightRuns[11].run_at, expected: 30.0, observed: 41.0, z: 3.6, severity: "high" }],
+    methodology: ["Spiking cortical-column encoder over each run's measures", "JEPA latent dynamics predict the next run", "Surprise above 2.5 robust deviations is flagged"],
+    evidence: { inputs: [sentinelMeasures], method: "Aletheia world model: a spiking cortical-column encoder plus JEPA latent dynamics trained on this object's run trend; a run is novel when its surprise is more than 2.5 robust deviations above the median. The spiking network senses novelty, it does not answer why.", confidence: null, ...sentinelSpan },
+  },
+  drift: {
+    available: true, reason: null,
+    ranges: [
+      { metric: "failing_rules", mean: 30.4, low: 25.1, high: 35.7, n: 12, latest: 41, outside: true },
+      { metric: "composite", mean: 83.0, low: 77.4, high: 88.6, n: 12, latest: 87.4, outside: false },
+    ],
+    evidence: { inputs: [sentinelMeasures], method: "Aletheia learned normal range per measure (POST /learn): the mean plus or minus two standard deviations over this object's runs; a measure whose latest value falls outside its range has drifted.", confidence: null, ...sentinelSpan },
+  },
+  deterministic: {
+    available: true, reason: null,
+    anomalies: [{ metric: "failing_rules", version_id: "v-12", label: "Run 12", run_at: foresightRuns[11].run_at, expected: 30.0, observed: 41.0, z: 3.1, severity: "high" }],
+    evidence: { inputs: [sentinelMeasures], method: "Each run-level measure is compared with the runs before it: z = (observed - mean of earlier runs) / standard deviation of earlier runs, flagged at |z| of 2.5 or more.", confidence: null, ...sentinelSpan },
+  },
+});
+
 const impact = [
   { feature: "Automatic payment run", l1: "procure_to_pay", status: "blocked", record_count: 1_412, value_per_record: 850, value_at_risk: 1_200_200, causing_rules: ["MM035", { check_id: "MM142", severity: "critical" }] },
   { feature: "MRP planning run", l1: "plan_to_produce", status: "degraded", record_count: 2_904, value_per_record: 320, value_at_risk: 929_280, causing_rules: ["MM003"] },
@@ -171,6 +201,10 @@ export function insightsWrite(method: string, path: string, body: unknown): unkn
     return { ...b, owner_name: null, steward_name: null, updated_at: "2026-11-01T08:00:00Z" };
   }
   if (method !== "POST") return NONE_INSIGHTS_WRITE;
+  if (path === "/aletheia/fact-graph/teach") {
+    const b = body as { term: string; attribute: string; forget?: boolean };
+    return { lineage: "Meridian's own Aletheia engine sidecar.", available: true, reason: null, withheld: 0, result: { ok: true, term: b.term, attribute: b.attribute, forget: Boolean(b.forget) } };
+  }
   if (path === "/remediation/batches") {
     const b = body as { name: string };
     return { id: "batch-aletheia-1", name: b.name, status: "draft", item_count: 0 };
@@ -193,13 +227,59 @@ export function insightsWrite(method: string, path: string, body: unknown): unkn
 /** Aletheia cleaning plan (GET /aletheia/cleaning-plan), built by api/services/aletheia_cleaning.py on real material rules with synthetic counts. */
 const cleaningPlan = {"version_id": "v-12", "run_label": "Run 12", "module": "material_master", "items": [{"rule": "MM003", "message": "Material type is mandatory - determines procurement and storage behaviour", "field": "MARA.MTART", "field_label": "MARA.MTART (Material type)", "severity": "critical", "dimension": "completeness", "check_class": "null_check", "affected": 2904, "total": 48210, "pass_rate": 0.9398, "kind": "fill", "explanation": "2,904 of 48,210 records fail MM003 because the field is empty and the rule makes it mandatory. Of the 44 listed, 44 are blank.", "pattern": {"listed": 44, "blank": 44, "masks": [], "leading_ws": 0, "trailing_ws": 0, "inner_ws": 0, "case": {"upper": 0, "lower": 0, "mixed": 0, "none": 0}}, "suggestion": null}, {"rule": "MM002", "message": "Material number must be 1-40 printable ASCII characters, no lowercase, no leading or trailing space", "field": "MARA.MATNR", "field_label": "MARA.MATNR (Material Number)", "severity": "critical", "dimension": "validity", "check_class": "regex_check", "affected": 184, "total": 48210, "pass_rate": 0.9962, "kind": "auto", "explanation": "184 of 48,210 records fail MM002 because the value does not match the format the rule requires. Of the 60 listed, the most common shape is ~aa-999 (20), 40 carry leading or trailing spaces, 60 are not in upper case.", "pattern": {"listed": 60, "blank": 0, "masks": [{"mask": "~aa-999", "count": 20}, {"mask": "aa-999", "count": 20}, {"mask": "aa-999~", "count": 20}], "leading_ws": 20, "trailing_ws": 20, "inner_ws": 0, "case": {"upper": 0, "lower": 60, "mixed": 0, "none": 0}}, "suggestion": {"value": "strip, upper (confidence medium)", "source": "rule_auto_fix", "covered": 184, "base": 184, "confidence": 60, "evidence": "Rule MM002 carries an automatic fix rated medium; it applies to all 184 failing records and is checked again on the next run."}}, {"rule": "MM006", "message": "Industry sector must be a valid SAP industry code (A, C, M, P, V)", "field": "MARA.MBRSH", "field_label": "MARA.MBRSH (Industry sector)", "severity": "high", "dimension": "validity", "check_class": "domain_value_check", "affected": 58, "total": 48210, "pass_rate": 0.9988, "kind": "auto", "explanation": "58 of 48,210 records fail MM006 because the value is not one of the values the rule allows. Of the 58 listed, the most common shape is A (58).", "pattern": {"listed": 58, "blank": 0, "masks": [{"mask": "A", "count": 58}], "leading_ws": 0, "trailing_ws": 0, "inner_ws": 0, "case": {"upper": 58, "lower": 0, "mixed": 0, "none": 0}}, "suggestion": {"value": "M", "source": "value_fix_map", "covered": 50, "base": 58, "confidence": 86, "evidence": "The rule allows one value; 50 of 58 listed failing values map to it."}}, {"rule": "MM142", "message": "Base unit of measure MEINS must reference a valid entry in T006", "field": "MARA.MEINS", "field_label": "MARA.MEINS (Base Unit of Measure)", "severity": "high", "dimension": "consistency", "check_class": "referential_check", "affected": 37, "total": 48210, "pass_rate": 0.9992, "kind": "auto", "explanation": "37 of 48,210 records fail MM142 because the value does not exist in the table it must point to. Of the 10 listed, the most common shape is AAA (10).", "pattern": {"listed": 10, "blank": 0, "masks": [{"mask": "AAA", "count": 10}], "leading_ws": 0, "trailing_ws": 0, "inner_ws": 0, "case": {"upper": 10, "lower": 0, "mixed": 0, "none": 0}}, "suggestion": {"value": "strip, upper (confidence medium)", "source": "rule_auto_fix", "covered": 37, "base": 37, "confidence": 60, "evidence": "Rule MM142 carries an automatic fix rated medium; it applies to all 37 failing records and is checked again on the next run."}}], "batches": [{"id": "auto:MARA.MATNR", "kind": "auto", "field": "MARA.MATNR", "field_label": "MARA.MATNR (Material Number)", "rules": ["MM002"], "affected": 184, "suggested": 1, "instruction": "Review the suggested value for MARA.MATNR (Material Number) on 184 records (rules MM002), then accept it in one batch. Meridian checks every record again on the next run.", "evidence": "1 rule on MARA.MATNR, 184 failing records in this run."}, {"id": "auto:MARA.MBRSH", "kind": "auto", "field": "MARA.MBRSH", "field_label": "MARA.MBRSH (Industry sector)", "rules": ["MM006"], "affected": 58, "suggested": 1, "instruction": "Review the suggested value for MARA.MBRSH (Industry sector) on 58 records (rules MM006), then accept it in one batch. Meridian checks every record again on the next run.", "evidence": "1 rule on MARA.MBRSH, 58 failing records in this run."}, {"id": "auto:MARA.MEINS", "kind": "auto", "field": "MARA.MEINS", "field_label": "MARA.MEINS (Base Unit of Measure)", "rules": ["MM142"], "affected": 37, "suggested": 1, "instruction": "Review the suggested value for MARA.MEINS (Base Unit of Measure) on 37 records (rules MM142), then accept it in one batch. Meridian checks every record again on the next run.", "evidence": "1 rule on MARA.MEINS, 37 failing records in this run."}, {"id": "fill:MARA.MTART", "kind": "fill", "field": "MARA.MTART", "field_label": "MARA.MTART (Material type)", "rules": ["MM003"], "affected": 2904, "suggested": 0, "instruction": "Fill the mandatory field MARA.MTART (Material type) on 2,904 records (rules MM003). Start with the sheet Required fields missing; it lists the records with the most blanks first.", "evidence": "1 rule on MARA.MTART, 2,904 failing records in this run."}], "changes": {"available": true, "previous": {"version_id": "v-11", "label": "Run 11", "run_at": "2026-10-26T08:00:00Z"}, "new": [{"rule": "MM006", "before": 0, "after": 58}], "resolved": [{"rule": "MM035", "before": 96, "after": 0}], "worse": [{"rule": "MM003", "before": 2530, "after": 2904}], "better": [{"rule": "MM002", "before": 260, "after": 184}], "narrative": "Failing records rose from 2,923 to 3,183 since Run 11. 1 rule now passes. 1 rule fails for the first time. MM003 grew most, from 2,530 to 2,904. MM002 improved most, from 260 to 184."}, "engine": {"available": true, "reason": null, "ranges": [{"rule": "MM003", "mean": 2612.0, "low": 2380.0, "high": 2844.0, "n": 3, "latest": 2904.0, "outside": true}], "runs": 3, "evidence": {"inputs": ["Failure counts of 5 rules over 3 runs of this object (rule ids and counts only, no record values)"], "method": "Aletheia self-learning (POST /learn) of each rule's normal range of failing records; the latest run is flagged when it sits outside.", "confidence": null, "runs": 3, "first_run": "2026-10-19T08:00:00Z", "last_run": "2026-11-02T08:00:00Z"}}};
 
+/** The fact graph (GET /aletheia/fact-graph/*): material and customer runs sent to the sidecar, answers re-checked on the new extract. */
+const FG = "Meridian's own Aletheia engine sidecar, filtered to the objects the caller is assigned.";
+const factGraph = (result: unknown, withheld = 0) => ({ lineage: FG, available: true, reason: null, withheld, result });
+const factRead: Record<string, unknown> = {
+  "/aletheia/fact-graph/records": factGraph({
+    objects: [
+      { tenant_id: "t-1", module: "material_master", version_id: "v-12", records: 48210, total: 48210, run_at: "2026-11-10T06:00:00Z", written_at: "2026-11-10T06:42:00Z" },
+      { tenant_id: "t-1", module: "business_partner", version_id: "v-12", records: 18640, total: 18640, run_at: "2026-11-10T06:00:00Z", written_at: "2026-11-10T06:31:00Z" },
+    ],
+    switched_off: [],
+  }),
+  "/aletheia/fact-graph/standing": factGraph({
+    checked: 3, stands: 1, revised: 1, withdrawn: 1,
+    answers: [
+      { query: "How many material_master records have no material type?", said_at: "2026-11-03T08:00:00Z", status: "withdrawn", was: "2,530 records", answer: null, moved: ["material_master:MARA.MTART"], why: ["The new extract changed the facts this answer rested on."] },
+      { query: "Which plant holds most material_master records?", said_at: "2026-11-03T08:00:00Z", status: "revised", was: "Plant 1000 (61%)", answer: "Plant 1000 (64%)", moved: ["material_master:MARC.WERKS"], why: [] },
+      { query: "How many business_partner records lack a tax number?", said_at: "2026-11-03T08:00:00Z", status: "stands", was: "412", answer: "412", moved: [], why: [] },
+    ],
+  }),
+  "/aletheia/fact-graph/foresight": factGraph({
+    days: 7,
+    at_risk: [{ query: "Which plant holds most material_master records?", answer: "Plant 1000 (64%)", risk: 0.42 }],
+    unrated: [{ query: "How many business_partner records lack a tax number?", watched_days: 2.5 }],
+  }),
+  "/aletheia/fact-graph/learn": factGraph({ learn: [{ term: "plant", questions: 4, unlocks: 3, example: "Which plant holds most material_master records?" }, { term: "tax number", questions: 2, unlocks: 1, example: "How many business_partner records lack a tax number?" }] }),
+};
+const factProof = {
+  answer: "2,904 material_master records have no material type (MARA.MTART), up from 2,530 in Run 11.",
+  withheld: false, confidence: 0.91, epistemic_coverage: 0.86, basis: "graph", shelf_life: { expected_days: 7.4 },
+  facts_retrieved: [
+    { fact_id: "f-1", entity: "material_master:run v-12", attribute: "MARA.MTART blank", value: 2904, source: "extract", version: 12, verified_at: "2026-11-10T06:42:00Z" },
+    { fact_id: "f-2", entity: "material_master:run v-11", attribute: "MARA.MTART blank", value: 2530, source: "extract", version: 11, verified_at: "2026-11-03T06:40:00Z" },
+  ],
+};
+
 export function insightsRead(path: string, params: Record<string, unknown> = {}): unknown {
+  if (path in factRead) return structuredClone(factRead[path]);
+  if (path === "/aletheia/fact-graph/chat") return factGraph(structuredClone(factProof));
+  if (path === "/aletheia/fact-graph/search") return factGraph({ results: [{ id: "n-1", label: `material_master ${String(params.q ?? "")}`, kind: "entity" }] });
   if (path === "/aletheia/cleaning-plan") return structuredClone(cleaningPlan);
   if (path === "/insights/findings") {
     const m = params.module;
     // A fresh array each read: acting unshifts into `acted`, and a reused reference would hide the new row from the cache.
     const mine = <T extends { module: string }>(rows: T[]) => rows.filter((r) => !m || r.module === m);
     return { currency: "ZAR", findings: mine([across, ...found]), changes: mine(changes), acted: mine(acted as { module: string }[]) };
+  }
+  if (path === "/insights/rules") {
+    const rows = [across, ...found].filter((f) => f.module === "material_master").slice(0, Number(params.limit ?? 12)).map((f) => ({
+      check_id: f.check_id, name: f.name, module: f.module, severity: f.severity, dimension: f.dimension, field: f.field,
+      affected: f.affected, total: f.total, pass_rate: f.total ? Math.round((10_000 * (f.total - f.affected)) / f.total) / 10_000 : null,
+      impact: f.impact, auto_fix_pct: f.auto_fix_pct, delta_affected: f.delta_affected,
+    }));
+    return { version_id: "v-12", rows };
   }
   if (path === "/insights/impact") return { version_id: null, scope: "current", version_ids: ["v-12"], rows: impact };
   if (path === "/insights/proven-cost") return {
@@ -236,5 +316,6 @@ export function insightsRead(path: string, params: Record<string, unknown> = {})
   if (path === "/aletheia/engine") return structuredClone(engineStatus);
   if (path === "/aletheia/foresight") return structuredClone(foresight);
   if (path === "/aletheia/reason") return structuredClone(reason);
+  if (path === "/aletheia/sentinel") return sentinel(String(params.module ?? "material_master"));
   return NONE_INSIGHTS;
 }

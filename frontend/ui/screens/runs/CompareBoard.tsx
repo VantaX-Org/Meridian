@@ -7,7 +7,7 @@
 import { useMultiCompare } from "@/lib/api/next/runs";
 import { DIMENSIONS } from "@/lib/api/v2/types";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Card, ErrorState, FieldChip, ScoreRuler, Skeleton, StatTile, useAletheiaScope } from "@/ui/kit";
+import { Card, EmptyState, ErrorState, FieldChip, ScoreRuler, Skeleton, StatTile, useAletheiaScope } from "@/ui/kit";
 import { compactCount, score, signed } from "../object/format";
 import { answer } from "./answers";
 import { moduleText } from "@/lib/v2/labels";
@@ -79,7 +79,7 @@ export function CompareBoard({ a, b, module }: { a: string; b: string; module: s
         </Card>
       )}
       <Card title={t("Rules that moved")} sub={t("Failing records, fewer left, more right")}>
-        {moved.length === 0 ? <p className="mx-muted">{t("No rule moved between these two runs.")}</p> : (
+        {moved.length === 0 ? <EmptyState heading={t("No rule moved between these two runs.")} /> : (
           <>
             <ul className="rn-cmp-rules">
               {moved.map(({ r, delta }) => (

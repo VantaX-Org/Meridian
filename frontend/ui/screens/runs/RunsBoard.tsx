@@ -14,7 +14,9 @@ import { moduleText } from "@/lib/v2/labels";
 import { useLandscape, useReceipt } from "@/lib/v2/queries";
 import { useTimeline } from "@/lib/v2/runs-queries";
 import { systemForModule } from "@/lib/v2/score";
-import { Button, Card, Chip, EmptyState, ErrorState, Skeleton, StatTile, useAletheiaScope, useSheet, ExportMenu } from "@/ui/kit";
+import { Button, Card, Chip, CountryGates, EmptyState, ErrorState, Skeleton, StatTile, useAletheiaScope, useSheet, ExportMenu } from "@/ui/kit";
+import type { CountryScore } from "@/lib/api/v2/runs";
+import { countryNote, countryRows } from "@/lib/v2/country";
 import { compactCount, dqsOf, score, signed } from "../object/format";
 import { answer } from "./answers";
 import { runPath } from "./util";
@@ -23,6 +25,18 @@ import { formatDate } from "@/lib/format";
 
 const LO = 50, HI = 100;
 const pos = (n: number) => `${Math.min(100, Math.max(0, ((n - LO) / (HI - LO)) * 100))}%`;
+
+/** A run's clean-record share per country against the 70 and 85 gates, when the API sends by_country; nothing otherwise. */
+export function ByCountry({ data }: { data?: CountryScore[] | null }) {
+  const rows = countryRows(data);
+  if (!rows.length) return null;
+  return (
+    <div className="rn-country" data-testid="runs-by-country">
+      <h3>{t("Score by country")}</h3>
+      <CountryGates rows={rows} label={t("Score by country")} note={countryNote} noScore={t("Not scored")} />
+    </div>
+  );
+}
 
 /** One run's place on the 50 to 100 stretch of the ruler: the 70 gate, the measured tick and the shown dot. */
 export function MiniRuler({ shown, measured, name }: { shown: number; measured: number; name: string }) {
@@ -130,6 +144,7 @@ export function RunsBoard() {
           {cover !== null && <StatTile label={t("Coverage")} value={`${score(cover <= 1 ? cover * 100 : cover)}%`} note={t("Share of the object the run covered")} />}
         </dl>
       )}
+      {head && <ByCountry data={head.dqs_summary?.[mod ?? ""]?.by_country} />}
     </section>
   );
 }

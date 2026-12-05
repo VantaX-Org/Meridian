@@ -37,6 +37,7 @@ _GROUP_CLASSES = {
     "group_range_check": "{field} must stay within the range learned for its {group}.",
     "count_per_parent_check": "The number of rows per parent record that carry {field} must stay within the allowed count.",
     "all_children_check": "When every child record of a parent is flagged, {field} on the parent must be flagged too.",
+    "extension_delta": "{field} must agree across the record's plant, company code or sales area extensions.",
     "interval_check": "The validity periods ({start} to {end}) of one {group} must not overlap{gaps}.",
     "hierarchy_check": "Following {field} from record to record by {id_field} must never come back to a record already on the path.",
     "reconciliation_check": "The total of {field} must equal the total of {target}.",
@@ -100,6 +101,9 @@ def _context_lines(applies_when: dict, as_of: Optional[date]) -> tuple[list[dict
         if "contains_any" in allowed:
             vals = [f"*{v}*" for v in allowed["contains_any"]]
             lines.append(_line(t, f, "CP", vals, "population", f"{col} contains any of {', '.join(str(v) for v in allowed['contains_any'])}"))
+        if allowed.get("not_contains"):
+            vals = [f"*{v}*" for v in allowed["not_contains"]]
+            lines.append(_line(t, f, "NP", vals, "population", f"{col} contains none of {', '.join(str(v) for v in allowed['not_contains'])}"))
         for key, op, sign in (("older_than_days", "LT", "before"), ("within_days", "GE", "on or after")):
             if key not in allowed:
                 continue
@@ -231,6 +235,7 @@ def _check_lines(rule: dict, details: dict) -> tuple[list[dict], list[dict], lis
                                                                       "normalize": rule.get("normalize")},
                       "words": f"Two or more records share the same {', '.join(cols)}"
                                + (f" with different {rule['unique_across']}" if rule.get("unique_across") else "")
+                               + (" (blank counts as a value)" if rule.get("across_blank") else "")
                                + "; in SE16N, output only these fields with the number of entries per value"})
     elif cc == "exists_check":
         cols = list(rule.get("fields") or [field])
@@ -424,7 +429,7 @@ def _op_words(ln: dict) -> str:
     if op == "not_in":
         return "is none of " + ", ".join(vals) + " (multiple selection, exclude single values)"
     words = {"EQ": "equals", "NE": "does not equal", "GT": "is greater than", "LT": "is less than",
-             "GE": "is at least", "LE": "is at most", "CP": "matches the pattern"}
+             "GE": "is at least", "LE": "is at most", "CP": "matches the pattern", "NP": "does not match the pattern"}
     return f"{words.get(op, op)} {', '.join(vals)}"
 
 

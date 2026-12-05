@@ -9,14 +9,16 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useLandscape } from "@/lib/v2/queries";
 import { DASH, int } from "@/lib/v2/score";
 import {
-  Badge, Button, Card, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, HeroSkeleton, PageHeader, ScoreRuler, SeverityPill, SeverityStrip, Skeleton, Stepper,
+  Badge, Button, Card, ChartFrame, CountryGates, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, HeroSkeleton, PageHeader, RunLines, ScoreRuler, SeverityPill, SeverityStrip, Skeleton, Stepper,
   useAletheia, useAletheiaScope, type Column, type Severity,
 } from "@/ui/kit";
 import { BOARD_COLS, boardCol, boardStatus, type BoardCol } from "@/ui/screens/home/board";
 import { objectPath } from "@/ui/screens/home/links";
 import { ObjectTabNav } from "@/ui/screens/object-tabs/TabFrame";
+import { countryNote, countryRows } from "@/lib/v2/country";
+import { ObjectModeSwitch } from "./ObjectModeSwitch";
 import { answerFor } from "./answers";
-import { compactCount, score as fmt } from "./format";
+import { compactCount, dqsOf, score as fmt } from "./format";
 import { promptsFor } from "./ObjectScreen";
 import { sevLabel } from "./RuleGrid";
 import { SEV_ORDER, useObjectData } from "./useObjectData";
@@ -38,6 +40,9 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
   const href = (path: string) => withFixture(path, fx);
   const fixHref = (seg: "proposed" | "manual", rule?: string) => href(d.fixPath(seg, rule));
   const prompts = promptsFor(d);
+  const points = [...o.heads].reverse().map((h, i) => ({ n: h.run_number ?? i + 1, axis: formatDate(h.run_at, "date"), shown: dqsOf(h, o.module), measured: h.dqs_summary?.[o.module]?.raw_score ?? null }));
+  const withScore = points.filter((p) => p.shown !== null);
+  const change = withScore.length > 1 ? (withScore[withScore.length - 1].shown as number) - (withScore[0].shown as number) : null;
 
   useAletheiaScope({
     key: `${system}/${module}`,
@@ -74,6 +79,7 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
   const status = boardStatus({ composite_score: d.now });
   const steps = BOARD_COLS.map((c) => ({ id: c, label: colName(c) }));
   const labels = { atRisk: t("At risk"), go: t("Go"), cap70: t("Cap at 70"), cap85: t("Cap at 85"), measured: (n: number) => t("Measured {n}", { n }) };
+  const byCountry = countryRows(o.run?.dqs_summary?.[o.module]?.by_country);
   const marks = d.now === null ? [] : [{ id: "object", label: o.label, shown: d.now, measured: null }];
 
   const columns: Column<FieldRow>[] = [
@@ -92,7 +98,7 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
         stepper={<Stepper label={t("Where this object is in the clean cycle")} current={col ? BOARD_COLS.indexOf(col) : -1} steps={steps} />}
         meta={[o.systemName, o.run?.run_at ? t("As of {date}", { date: formatDate(o.run.run_at, "datetime") }) : null, d.cell ? t("{n} records checked against {m} rules", { n: compactCount(d.cell.records_checked ?? 0), m: d.measured }) : null]}
         actions={onLatest
-          ? <Button variant="primary" href={href(`/o/${system}/${module}/clean`)}>{t("Continue: Fix")}</Button>
+          ? <><ObjectModeSwitch module={o.module} label={o.label} /><Button variant="secondary" href={fixHref("proposed")}>{t("Fix records")}</Button><Button variant="primary" href={href(`/o/${system}/${module}/clean`)}>{t("Continue: Fix")}</Button></>
           : <Button variant="primary" href={o.hrefWith(`/o/${system}/${module}`, { run: latest })}>{t("Open the current run to act")}</Button>}
       />
       <ObjectTabNav o={o} system={system} module={module} active="overview" />
@@ -102,8 +108,9 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
           <Card title={t("DQS by country")} sub={t("Gates at 70 and 85")}>
             <p className="mx-hero-n" data-testid="object-dqs">{d.now === null ? DASH : fmt(d.now)}</p>
             <ScoreRuler marks={marks} labels={labels} ariaLabel={t("Score of this object against the gates")} showName={false} />
-            {/* ponytail: no endpoint returns DQS per country yet; show the whole-object ruler and say so. */}
-            <p className="mx-muted" data-testid="country-gap">{t("Per-country scores are not reported for this object yet. The ruler shows the whole object.")}</p>
+            {byCountry.length
+              ? <CountryGates rows={byCountry} label={t("DQS by country")} note={countryNote} noScore={DASH} />
+              : <p className="mx-muted" data-testid="country-gap">{t("Per-country scores are not reported for this object yet. The ruler shows the whole object.")}</p>}
           </Card>
           <Card title={t("Failing rules by severity")} action={<Button variant="ghost" href={href(`/o/${system}/${module}/analysis`)}>{t("Full analysis")}</Button>}>
             <SeverityStrip
@@ -113,6 +120,14 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
           </Card>
         </div>
         <div className="mx-col">
+          <Card title={t("Score by run")} action={<Button variant="ghost" href={href(`/o/${system}/${module}/trend`)}>{t("Trend")}</Button>}>
+            {points.length > 1 ? (
+              <ChartFrame label={t("Score by run")} reading={(change === null ? "" : change >= 0 ? t("Up {n} points in {m} runs.", { n: fmt(change), m: withScore.length }) : t("Down {n} points in {m} runs.", { n: fmt(-change), m: withScore.length })) || t("Score by run")} rows={points} rowKey={(p) => String(p.n)}
+                columns={[{ key: "n", label: t("Run") }, { key: "axis", label: t("Date") }, { key: "shown", label: t("Shown"), align: "end", render: (p) => (p.shown === null ? "" : fmt(p.shown)) }, { key: "measured", label: t("Measured"), align: "end", render: (p) => (p.measured === null ? "" : fmt(p.measured)) }]}>
+                <RunLines points={points} ariaLabel={t("Score by run")} labels={{ shown: t("Shown"), measured: t("Measured"), go: t("Go"), gate: t("Gate 70") }} onSelect={(p) => { const h = [...o.heads].reverse().find((x, i) => (x.run_number ?? i + 1) === p.n); if (h && h.id !== o.runId) window.location.assign(href(o.hrefWith(`/o/${system}/${module}`, { run: h.id }))); }} />
+              </ChartFrame>
+            ) : <p>{t("Not enough runs to draw a trend yet.")}</p>}
+          </Card>
           <Card title={t("Ask Aletheia")} sub={t("Scoped to {object}", { object: o.label })}>
             <div className="mx-links" role="group" aria-label={t("Suggested questions")}>
               {prompts.map((p) => <Button key={p.id} variant="secondary" onClick={() => chat.ask(p.text)}>{p.text}</Button>)}

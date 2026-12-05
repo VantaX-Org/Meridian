@@ -73,6 +73,11 @@ export function getAcrossSystems(domain: string, limit = 50): Promise<CrossSyste
   return v2Get<CrossSystemList>("/match-scores/across-systems", { domain, limit });
 }
 
+/** GET /match-scores/clusters: the duplicate clusters of an object, with their member records and best score. */
+export function getMatchClusters(domain: string, limit = 50): Promise<CrossSystemList> {
+  return v2Get<CrossSystemList>("/match-scores/clusters", { domain, limit });
+}
+
 export function getMatchPair(id: string): Promise<ReviewPairDetail> {
   return v2Get<ReviewPairDetail>(`/match-scores/${encodeURIComponent(id)}`);
 }

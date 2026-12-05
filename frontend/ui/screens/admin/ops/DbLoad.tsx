@@ -9,7 +9,7 @@ import { getTriggerModules } from "@/lib/api/v2/syncTrigger";
 import { refreshDbConnections, useDbTables } from "@/lib/v2/external-db-queries";
 import { t } from "@/lib/v2/i18n";
 import { statusOf } from "@/lib/v2/status-vocab";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, Select, Skeleton, StatTile, Stepper, Textarea } from "@/ui/kit";
 import { Row } from "./shared";
 

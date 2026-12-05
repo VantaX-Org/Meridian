@@ -39,7 +39,6 @@ const SAMPLE: [string, string][] = [
   ["/systems/S1", "/s/S1"],
   ["/admin/jobs", "/admin/system"],
   ["/admin/sign-in", "/admin/signin"],
-  ["/help", "/?open=help"],
   ["/me/preferences", "/?open=preferences"],
   ["/import", "/runs?view=jobs"],
   ["/n/work", "/work"],

@@ -12,6 +12,7 @@ import { whole } from "@/lib/v2/format";
 import { Button, Card, Chip, DataTable, FieldChip, SeverityPill, StatTile, useToast, EmptyState } from "@/ui/kit";
 import { errMsg, Gate, when } from "./shared";
 import { ProcessCard, RediscoverCard } from "./ConfigProcess";
+import { ConfigFindingsCard } from "./ConfigFindings";
 
 export function ConfigTab({ id }: { id: string }) {
   const qc = useQueryClient();
@@ -67,6 +68,9 @@ export function ConfigTab({ id }: { id: string }) {
           </Gate>
         </Card>
       ) : null}
+      <ConfigFindingsCard kind="alignment" system={id} />
+      <ConfigFindingsCard kind="ghost" system={id} />
+      <ConfigFindingsCard kind="shadow" system={id} />
       <ProcessCard />
       <RediscoverCard />
       <Card title={t("Configuration drift")}>

@@ -26,6 +26,7 @@ from checks.types.format_check import FormatCheck
 from checks.types.field_status_check import FieldStatusCheck
 from checks.types.uniqueness_check import UniquenessCheck
 from checks.types.value_placement_check import ValuePlacementCheck
+from checks.types.field_fitness_check import FieldFitnessCheck
 from checks.types.balance_check import BalanceCheck
 from checks.types.country_format_check import CountryFormatCheck
 from checks.types.aggregate_check import AggregateCheck
@@ -39,6 +40,7 @@ from checks.types.group_sum_check import GroupSumCheck, child_sums
 from checks.types.group_range_check import GroupRangeCheck
 from checks.types.count_per_parent_check import CountPerParentCheck
 from checks.types.all_children_check import AllChildrenCheck
+from checks.types.extension_delta import ExtensionDeltaCheck
 from checks.types.char_set_check import CharSetCheck
 from checks.types.contact_check import ContactCheck
 
@@ -90,7 +92,8 @@ def apply_context(df: pd.DataFrame, applies_when: dict | None, as_of: Any = None
         values = _context_values(df, field, norm)
         if isinstance(allowed, dict):
             # Operators: contains_any (multi-value code strings such as
-            # LFB1.ZWELS "CT"), not_in, populated, gt (numeric), startswith,
+            # LFB1.ZWELS "CT"), not_contains (none of the codes; blank stays in
+            # scope), not_in, populated, gt (numeric), startswith,
             # older_than_days / within_days (dates relative to the run's as-of date),
             # open_ended (date never ends: blank or SAP's 31.12.9999 in any form
             # the connector delivers it — YYYYMMDD, ISO date, or ISO timestamp).
@@ -98,6 +101,9 @@ def apply_context(df: pd.DataFrame, applies_when: dict | None, as_of: Any = None
                 # one vectorised substring match: a Python call per row took over a minute at MARC grain
                 pattern = "|".join(re.escape(str(v)) for v in allowed["contains_any"])
                 mask &= values.str.contains(pattern, regex=True, na=False).astype(bool) if allowed["contains_any"] else False
+            if allowed.get("not_contains"):
+                pattern = "|".join(re.escape(str(v)) for v in allowed["not_contains"])
+                mask &= ~values.str.contains(pattern, regex=True, na=False).astype(bool)
             if "not_in" in allowed:
                 mask &= ~values.isin({str(v).strip() for v in allowed["not_in"]}).fillna(False)
             if allowed.get("populated"):
@@ -139,6 +145,7 @@ REGISTRY: dict[str, type[BaseCheck]] = {
     "field_status_check": FieldStatusCheck,
     "uniqueness_check": UniquenessCheck,
     "value_placement_check": ValuePlacementCheck,
+    "field_fitness_check": FieldFitnessCheck,
     "balance_check": BalanceCheck,
     "country_format_check": CountryFormatCheck,
     "aggregate_check": AggregateCheck,
@@ -152,13 +159,15 @@ REGISTRY: dict[str, type[BaseCheck]] = {
     "group_range_check": GroupRangeCheck,
     "count_per_parent_check": CountPerParentCheck,
     "all_children_check": AllChildrenCheck,
+    "extension_delta": ExtensionDeltaCheck,
     "char_set_check": CharSetCheck,
     "contact_check": ContactCheck,
 }
 
 # check types judging a group of rows together: only sound on a complete extract
 _WHOLE_GROUP = {"balance_check", "aggregate_check", "interval_check", "hierarchy_check",
-                "group_sum_check", "reconciliation_check", "count_per_parent_check", "all_children_check"}
+                "group_sum_check", "reconciliation_check", "count_per_parent_check", "all_children_check",
+                "extension_delta"}
 
 # A presence check failing at least this fraction of its population is describing an
 # unmaintained field rather than per-record defects (see _unmaintained).
@@ -324,7 +333,10 @@ def _owner_keys(rule: dict, check_cls, frames, grain: str | None) -> list[str]:
     if len(owners) != 1 or grain in owners:
         return []
     owner = owners.pop()
-    return [f"{owner}.{k}" for k in frames.dictionary.keys(owner) or []]
+    keys = frames.dictionary.keys(owner) or []
+    if len(keys) >= len(frames.dictionary.keys(grain) or []):
+        return []  # a text or sibling table (SKAT, EQKT keyed by SPRAS too), not a parent: keep the grain
+    return [f"{owner}.{k}" for k in keys]
 
 
 def rule_columns(rule: dict) -> list[str]:
@@ -535,6 +547,8 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
                 return rule, None  # the child table is not in the extract
             rule = stats
         cols, g, excl, optional = _frame_inputs(rule, check_cls, frames, suppressed)
+        # the state flags a failing record keeps: the same tables the lazy frame decodes them from
+        rule = {**rule, "_status_tables": [g] if g else tables_of(cols)}
         cf = (rule.get("_cost") or {}).get("field")
         # parent-table flags (LFA1.LOEVM for an LFB1 rule), the cost field (EKPO.NETWR) and auto_fix
         # inputs join at the same grain, in one build; else cost falls back to severity and
@@ -558,8 +572,9 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
             return rule, None  # a table/field this rule needs is not in the extract
         frame, grain, key_cols = built
         if frames.lazy and key_cols:
-            # what the lazy frame held for this rule alone: the rule's columns and the grain's key,
-            # not what the group's shared frame gained or the join keys; masks then copy only these
+            # what the frame holds for this rule alone: the rule's columns and the grain's key, not what
+            # the group's shared frame gained or the join keys, so lazy and eager runs give the same
+            # record context; masks then copy only these
             keep = set(cols) | set(optional) | set(key_cols) | set(_owner_keys(rule, check_cls, frames, grain))
             frame = frame[[c for c in frame.columns if c in keep]]
         norm = frames._norm if frames.lazy and grain else None
@@ -647,6 +662,8 @@ def _frame_inputs(rule: dict, check_cls: type[BaseCheck], frames: TableFrames,
     if hidden and rule.get("check_class") != "field_status_check":
         # the system's own field status hides this field for these groups: nothing to fill there
         excl = excl + [{"id": "hidden_by_field_status", "fields": hidden[0], "values": sorted(hidden[1])}]
+    # records another rule already flags for the same field (checks/field_fitness.dedupe): blamed once there
+    excl = excl + list(rule.get("covered_by") or [])
     cf = (rule.get("_cost") or {}).get("field")
     # read when their table is joined anyway: optional check inputs, exclusion flags,
     # the cost field and auto_fix inputs (a lazily decoded frame holds nothing else)
@@ -657,7 +674,9 @@ def _frame_inputs(rule: dict, check_cls: type[BaseCheck], frames: TableFrames,
                                   + [c for c in record_context.columns(rule) if c not in cols]
                                   # active / inactive / blocked state per failing record
                                   + [c for c in record_context.status_columns([g] if g else tables_of(cols))
-                                     if c not in cols]))
+                                     if c not in cols]
+                                  # the owner's keys, so a lazy frame can re-grain to it like an eager one
+                                  + [c for c in _owner_keys(rule, check_cls, frames, g) if c not in cols]))
     return cols, g, excl, optional
 
 

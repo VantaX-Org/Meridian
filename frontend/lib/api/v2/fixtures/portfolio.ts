@@ -6,6 +6,7 @@
 import landscapeJson from "./landscape.json";
 import type { Landscape } from "../types";
 import type { CycleStep, PortfolioRow } from "@/lib/api/next/portfolio";
+import { formatModuleName } from "@/lib/format";
 
 export const NONE_PORTFOLIO = Symbol("no-portfolio-fixture");
 type Params = Record<string, string | number | boolean | undefined>;
@@ -34,7 +35,7 @@ function build(): PortfolioRow[] {
     const runAt = new Date(NOW - ((i * 5) % 40) * DAY).toISOString();
     rows.push({
       module: mod,
-      label: mod.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()),
+      label: formatModuleName(mod),
       version_id: `f0000000-0000-4000-8000-${hex(i, 12)}`,
       run_at: runAt,
       system_id: cell.system_id,

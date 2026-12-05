@@ -41,11 +41,16 @@ edges:
   - {parent: KNA1, child: KNKA,  join: {KUNNR: KUNNR}, cardinality: one}
   - {parent: KNA1, child: KNVD,  join: {KUNNR: KUNNR}, cardinality: many}
   - {parent: KNA1, child: KNVV,  join: {KUNNR: KUNNR}, cardinality: many}
+  - {parent: TVKO, child: KNVV,  join: {VKORG: VKORG}, cardinality: many}
   - {parent: KNA1, child: KNBK,  join: {KUNNR: KUNNR}, cardinality: one}
   - {parent: KNA1, child: ADRC,  join: {ADDRNUMBER: ADRNR}, cardinality: one}
   - {parent: KNA1, child: ADR6,  join: {ADDRNUMBER: ADRNR}, cardinality: one, prefer: {FLGDEFAULT: "X"}}
   # contact persons (KNVK holds both customer and vendor contacts)
   - {parent: KNA1, child: KNVK,  join: {KUNNR: KUNNR}, cardinality: many}
+  - {parent: KNA1, child: KNVH,  join: {KUNNR: KUNNR}, cardinality: many}
+  - {parent: KNVV, child: KNVH,  join: {KUNNR: KUNNR, VKORG: VKORG, VTWEG: VTWEG, SPART: SPART}, cardinality: many}
+  - {parent: KNA1, child: T077D, join: {KTOKD: KTOKD}, cardinality: one}
+  - {parent: T077D, child: NRIV, join: {NRRANGENR: NUMKR}, cardinality: one, filter: {OBJECT: DEBITOR}}
   - {parent: LFA1, child: KNVK,  join: {LIFNR: LIFNR}, cardinality: many}
   # sales-area partner functions, tax classification per country, unloading points
   - {parent: KNA1, child: KNVP,  join: {KUNNR: KUNNR}, cardinality: many}
@@ -77,6 +82,7 @@ edges:
   # ── Material master ────────────────────────────────────────────────────
   - {parent: MARA, child: MAKT, join: {MATNR: MATNR}, cardinality: one, prefer: {SPRAS: "E"}}
   - {parent: MARA, child: MARC, join: {MATNR: MATNR}, cardinality: many}
+  - {parent: T001W, child: MARC, join: {WERKS: WERKS}, cardinality: many}
   - {parent: MARC, child: MARD, join: {MATNR: MATNR, WERKS: WERKS}, cardinality: many}
   - {parent: MARC, child: MBEW, join: {MATNR: MATNR, BWKEY: WERKS}, cardinality: one, prefer: {BWTAR: ""}}
   - {parent: MARA, child: MVKE, join: {MATNR: MATNR}, cardinality: many}
@@ -88,6 +94,15 @@ edges:
   - {parent: MARA, child: MLAN, join: {MATNR: MATNR}, cardinality: many}
   - {parent: MARC, child: MKAL, join: {MATNR: MATNR, WERKS: WERKS}, cardinality: many}
   - {parent: MARC, child: MAPL, join: {MATNR: MATNR, WERKS: WERKS}, cardinality: many}
+  # material type and valuation class above the material (OMSK: the valuation class must carry the
+  # account category reference of its material type)
+  - {parent: T134, child: MARA, join: {MTART: MTART}, cardinality: many}
+  - {parent: T025, child: MBEW, join: {BKLAS: BKLAS}, cardinality: many}
+  # the plant's country (T001W.LAND1): commodity codes and other country-bound values are compared per country
+  - {parent: T001W, child: MARC, join: {WERKS: WERKS}, cardinality: many}
+  # the WM warehouse number a storage location is managed in (T320): a WM-managed storage location needs the
+  # material's warehouse view (MLGN) for that warehouse
+  - {parent: T320, child: MARD, join: {WERKS: WERKS, LGORT: LGORT}, cardinality: many}
 
   # ── Batches ────────────────────────────────────────────────────────────
   - {parent: MARA, child: MCH1, join: {MATNR: MATNR}, cardinality: many}
@@ -283,6 +298,10 @@ edges:
   - {parent: EMPEMPLOYMENT, child: FODIVISION, join: {EXTERNAL_CODE: DIVISION}, cardinality: one, prefer: {IS_CURRENT: "true"}}
   - {parent: EMPEMPLOYMENT, child: FOBUSINESSUNIT, join: {EXTERNAL_CODE: BUSINESS_UNIT}, cardinality: one, prefer: {IS_CURRENT: "true"}}
   - {parent: EMPEMPLOYMENT, child: FOCOSTCENTER, join: {EXTERNAL_CODE: COST_CENTER}, cardinality: one, prefer: {IS_CURRENT: "true"}}
+  # EmpJob.payScaleArea / payScaleType hold the PayScaleArea / PayScaleType code; both FOs carry the country
+  # of the collective agreement (SF depth batch 5, pay scale country rules).
+  - {parent: EMPEMPLOYMENT, child: FOPAYSCALEAREA, join: {CODE: PAY_SCALE_AREA}, cardinality: one, prefer: {IS_CURRENT: "true"}}
+  - {parent: EMPEMPLOYMENT, child: FOPAYSCALETYPE, join: {CODE: PAY_SCALE_TYPE}, cardinality: one, prefer: {IS_CURRENT: "true"}}
   # USERACCOUNT and EMPJOBHIST's own foundation-object attributes (EC239+ depth pack):
   # EMPEMPLOYMENT stays the anchor/first parent for POSITION and FOJOBCODE (unchanged
   # resolution for all pre-existing rules), these are additional cardinality-one edges

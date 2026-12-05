@@ -66,6 +66,10 @@ def field_label(field: Optional[str]) -> Optional[str]:
         desc = get_field_description(table, name)
         if desc and desc != field:
             return desc
+        from sap.ddic import get_dictionary  # canonical views (SuccessFactors, Concur, Ariba) describe their fields
+        f = get_dictionary().field(table.upper(), name.upper())
+        if f and f.description:
+            return f.description
     return key_label(name) if name in _KEY_LABELS else field
 
 
@@ -159,10 +163,15 @@ def sf_location(field: Optional[str]) -> Optional[str]:
     foundation objects (FO*); None for any other table."""
     table = str(field or "").split(".", 1)[0].upper()
     if table in SF_LOCATIONS:
-        return SF_LOCATIONS[table]
-    if table.startswith("FO"):
-        return "Admin Center › Manage Organization, Pay and Job Structures"
-    return None
+        where = SF_LOCATIONS[table]
+    elif table.startswith("FO"):
+        where = "Admin Center › Manage Organization, Pay and Job Structures"
+    else:
+        return None
+    label = field_label(field) if "." in str(field) else None
+    # name the field itself: a steward on the profile looks for "Extension", not PERPHONE.EXTENSION (mmbatho 2026-12-03)
+    return f"{where} › field \"{label}\" (open the record's edit dialog if the field is not on the summary view)" \
+        if label and label != field else where
 
 
 # Where a steward edits each customer master table: the ECC transaction and its standard screen tab, with the S/4
@@ -232,6 +241,51 @@ def customer_location(field: Optional[str], module: Optional[str] = None) -> Opt
     if table in _CUSTOMER_ADDRESS and module == "sd_customer_master":
         return _XD_GEN + _CUSTOMER_ADDRESS[table]
     return None
+
+
+# Where a steward edits each material master table in SAP: MM02 and the standard view (tab) that holds the
+# field, as SAP delivers it (OMS9 can rename or hide views). Field entries win over the table's default view.
+# S/4HANA shows the same views in Manage Product Master Data. Tables not listed get no location.
+_MM = "MM02 › "
+_MM_TABLES: dict[str, str] = {
+    "MARA": "Basic data 1", "MAKT": "Basic data 1 (or Additional data › Descriptions)",
+    "MARM": "Additional data › Units of measure", "MEAN": "Additional data › Additional EANs",
+    "MLAN": "Sales: sales org. 1 (Tax classification)", "MVKE": "Sales: sales org. 1 / Sales: sales org. 2",
+    "MARC": "MRP 1", "MARD": "Plant data / stor. 1", "MBEW": "Accounting 1", "CKMLHD": "Accounting 1",
+    "MLGN": "Warehouse mgmt 1", "MLGT": "Warehouse mgmt 2 (storage type data)", "MDMA": "MRP 1 › MRP areas",
+    "MKAL": "MRP 4 › Production versions (or C223)", "QMAT": "Quality management › Insp. setup",
+    "AUSP": "Classification (or CL20N)", "KSSK": "Classification (or CL20N)", "INOB": "Classification (or CL20N)",
+}
+_MM_VIEWS = {
+    "Purchasing": "MARA.EKWSL MARA.BSTME MARC.EKGRP MARC.KAUTB MARC.KORDB MARC.USEQU MARC.MMSTA MARC.MMSTD "
+                  "MARC.WEBAZ MARC.INSMK",
+    "Basic data 2": "MARA.NORMT MARA.ZEINR MARA.ZEIAR MARA.ZEIVR MARA.ZEIFO MARA.FERTH MARA.FORMT",
+    "Sales: general/plant": "MARA.TRAGR MARC.LADGR MARC.SERNP MARA.MTPOS_MARA",
+    "Sales: sales org. 1": "MARA.MSTAV MARA.MSTDV",
+    "Plant data / stor. 1": "MARA.MHDRZ MARA.MHDHB MARA.MHDLP MARA.IPRKZ MARA.RDMHD MARA.TEMPB MARA.RAUBE "
+                            "MARA.BEHVO MARA.STOFF MARC.XCHPF",
+    "Plant data / stor. 2": "MARC.PRCTR",
+    "Quality management": "MARA.QMPUR MARC.QMATV MARC.QMATA MARC.SSQSS MARC.QZGTP MARC.QSSYS",
+    "MRP 2": "MARC.BESKZ MARC.SOBSL MARC.LGPRO MARC.LGFSB MARC.DZEIT MARC.PLIFZ MARC.FHORI MARC.EISBE MARC.SHZET "
+             "MARC.RGEKZ MARC.SCHGT MARC.KZKUP",
+    "MRP 3": "MARC.STRGR MARC.VRMOD MARC.VINT1 MARC.VINT2 MARC.MISKZ MARC.PERKZ MARC.PERIV MARC.MTVFP",
+    "MRP 4": "MARC.SBDKZ MARC.ALTSL MARC.SAUFT MARC.SFEPR MARC.KZAUS MARC.AUSDT MARC.NFMAT MARD.DISKZ MARD.LSOBS "
+             "MARD.LMINB MARD.LBSTF",
+    "Work scheduling": "MARC.FEVOR MARC.UNETO MARC.UEETO MARC.UEETK MARC.SFCPF",
+    "Foreign trade import": "MARC.STAWN MARC.HERKL MARC.HERKR",
+    "Costing 1": "MARC.LOSGR MARC.AWSLS MARC.NCOST MARC.SOBSK MBEW.EKALR MBEW.HKMAT MBEW.HRKFT MBEW.KOSGR",
+    "Costing 2": "MBEW.ZPLPR MBEW.ZPLP1 MBEW.ZPLP2 MBEW.ZPLP3 MBEW.ZPLD1 MBEW.ZPLD2 MBEW.ZPLD3 MBEW.ZKPRS MBEW.ZKDAT",
+    "Accounting 2": "MBEW.BWPRS MBEW.BWPS1 MBEW.VJBWS MBEW.BWPEI",
+    "Warehouse mgmt 2": "MLGN.LGBKZ MLGN.LTKZE MLGN.LTKZA",
+}
+_MM_FIELDS = {f: v for v, fs in _MM_VIEWS.items() for f in fs.split()}
+
+
+def mm_location(field: Optional[str]) -> Optional[str]:
+    """The SAP material master screen (MM02 view) to fix a ``TABLE.FIELD`` in; None for any other table."""
+    f = str(field or "").upper()
+    view = _MM_FIELDS.get(f) or _MM_TABLES.get(f.split(".", 1)[0])
+    return _MM + view if view else None
 
 
 _STATUS_KEYS = ("employee.status", "EMPJOBHIST.STATUS")

@@ -5,10 +5,11 @@
  *   GET /insights/engine-drivers    normal ranges and lead/lag links the engine learned from the run trend
  *   GET /aletheia/foresight         composite projection with a 95% band and go-live date, plus engine surprises
  *   GET /aletheia/reason            anomalies and causal risks over the run history, plus the engine's reasoning layer
+ *   GET /aletheia/sentinel          per object: spiking novelty, learned drift and the deterministic z-score on the latest run
  *
  * Both answer when the engine is off; the body says why. Only run-level scores and counts reach the engine.
  */
-import { v2Get } from "./client";
+import { v2Get, v2Send } from "./client";
 
 export interface EngineLicence {
   valid: boolean;
@@ -119,3 +120,64 @@ export interface CleaningPlan {
 /** GET /aletheia/cleaning-plan: why each rule fails, the suggested fix, fix batches and what changed since the last run. */
 export const getCleaningPlan = (module: string, versionId?: string | null) =>
   v2Get<CleaningPlan>("/aletheia/cleaning-plan", versionId ? { module, version_id: versionId } : { module });
+
+/** Learned value against observed value for one measure on the latest run: z for novelty and unusual, low/high for drift. */
+export interface SentinelBasis { metric: string; expected: number | null; observed: number | null; z?: number | null; low?: number | null; high?: number | null }
+export type SentinelVerdict = "novel" | "drift" | "unusual" | "steady" | "too_few_runs";
+/**
+ * The sentinel for one object: does the latest run look like the runs before it? Novelty comes from the engine's spiking
+ * encoder (it senses that something is new, never why), drift from the learned normal ranges, unusual from Meridian's
+ * own z-score. Each layer answers on its own and says why when it is off.
+ */
+export interface Sentinel {
+  lineage: string;
+  labels: Record<string, string>;
+  module: string;
+  latest: { version_id: string | null; label: string | null; run_at: string | null } | null;
+  verdict: SentinelVerdict;
+  basis: SentinelBasis[];
+  runs: { version_id: string | null; label: string | null; run_at: string | null; composite: number | null }[];
+  novelty: { available: boolean; reason?: EngineOffReason | null; surprises: Surprise[]; methodology: string[]; evidence: Evidence };
+  drift: { available: boolean; reason?: EngineOffReason | null; ranges: EngineRange[]; evidence: Evidence };
+  deterministic: { available: boolean; reason?: "too_few_runs" | null; anomalies: Anomaly[]; evidence: Evidence };
+}
+
+/** GET /aletheia/sentinel: novelty, drift and the deterministic check on one object's run trend. Aggregates only. */
+export const getSentinel = (module: string) => v2Get<Sentinel>("/aletheia/sentinel", { module, limit: 12 });
+
+/**
+ * The engine's fact graph over the records each run sends to the self-hosted sidecar (never to an external model).
+ * Every read is filtered to the objects the caller is assigned; withheld counts what was left out.
+ */
+export interface FactGraph<T> { lineage: string; available: boolean; reason?: EngineOffReason | null; withheld: number; result: T | null }
+
+export interface RecordSend { tenant_id: string; module: string; version_id: string; records: number; total: number; run_at: string | null; written_at: string }
+export interface RecordSends { objects: RecordSend[]; switched_off: string[] }
+
+export type StandingStatus = "stands" | "revised" | "withdrawn" | "live" | "unchecked";
+export interface StandingAnswer { query: string; said_at: string | number | null; status: StandingStatus; was?: string | null; answer?: string | null; moved?: string[]; why?: string[] }
+export interface Standing { checked: number; stands: number; revised: number; withdrawn: number; answers: StandingAnswer[] }
+
+export interface AtRisk { query: string; answer?: string | null; risk: number }
+export interface FactForesight { days: number; at_risk: AtRisk[]; unrated: { query: string; watched_days: number }[] }
+
+export interface ToLearn { term: string; questions: number; unlocks?: number; example?: string | null }
+export interface FactsToLearn { learn: ToLearn[] }
+
+export interface Fact { fact_id: string; entity: string; attribute: string; value: string | number | boolean | null; source: string; version: number | null; verified_at: string | null }
+export interface FactProof {
+  answer: string | null; withheld: boolean; confidence?: number | null; epistemic_coverage?: number | null; basis?: string | null;
+  facts_retrieved: Fact[]; shelf_life?: { expected_days: number | null } | null;
+}
+/** A fact-graph node the search matched: its id, label and kind (entity, attribute, value, source). */
+export interface FactSearch { results: { id: string; label: string | null; kind: string | null }[] }
+
+export const getRecordSends = () => v2Get<FactGraph<RecordSends>>("/aletheia/fact-graph/records");
+export const getStanding = () => v2Get<FactGraph<Standing>>("/aletheia/fact-graph/standing");
+export const getFactForesight = (days = 7) => v2Get<FactGraph<FactForesight>>("/aletheia/fact-graph/foresight", { days });
+export const getToLearn = () => v2Get<FactGraph<FactsToLearn>>("/aletheia/fact-graph/learn");
+export const searchFacts = (q: string, module?: string) => v2Get<FactGraph<FactSearch>>("/aletheia/fact-graph/search", module ? { q, module } : { q });
+export const askFactGraph = (q: string, module?: string) => v2Get<FactGraph<FactProof>>("/aletheia/fact-graph/chat", module ? { q, module } : { q });
+/** POST /aletheia/fact-graph/teach: tell the engine which attribute a word means (needs manage_rules). */
+export const teachTerm = (body: { term: string; attribute: string; forget?: boolean }) =>
+  v2Send<FactGraph<{ ok: boolean; error?: string; known?: string[] }>>("POST", "/aletheia/fact-graph/teach", body);

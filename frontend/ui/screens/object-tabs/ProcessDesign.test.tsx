@@ -5,7 +5,7 @@ import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import type { ProcessModelDocument } from "@/types/process-model";
-import { ProcessDesign, moduleActivities } from "./ProcessDesign";
+import { ProcessDesign, moduleActivities, variantShare } from "./ProcessDesign";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 vi.mock("@/context/auth-context", () => ({ useAuth: () => ({ user: null, logout: () => undefined }) }));
@@ -57,5 +57,21 @@ describe("ProcessDesign", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Delete Plant model" }));
     fireEvent.click(await screen.findByRole("button", { name: "Delete model" }));
     expect(await screen.findByText("Plant model deleted. Runs and readiness already computed stay.")).toBeTruthy();
+  });
+
+  it("variantShare is each variant's whole-percent share of documents, zero when none", () => {
+    const all = [{ doc_count: 75 }, { doc_count: 25 }];
+    expect(variantShare(all[0], all)).toBe(75);
+    expect(variantShare({ doc_count: 0 }, [{ doc_count: 0 }])).toBe(0);
+  });
+
+  it("lists versions and variants of the open model and adopts one after the confirmation", async () => {
+    renderWithQuery(<AletheiaProvider><ProcessDesign o={{ ...o, runId: "r1" } as ObjectRun} system="ecc-production" module="material_master" /></AletheiaProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: "Open Group process model" }));
+    expect(await screen.findByRole("list", { name: "Versions" })).toBeTruthy();
+    expect(await screen.findByText("18240")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Adopt variant ZOR" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Adopt as new version" }));
+    await vi.waitFor(() => expect(screen.queryByText("Adopt variant ZOR?")).toBeNull());
   });
 });

@@ -96,8 +96,17 @@ def _old_exclude(frame: pd.DataFrame, rules: list[dict], frames: TableFrames | N
                 counts[f"unverified_{x['id']}"] = int((~out).sum())
                 continue
             hit = v.isin(_status_values(x, frames))
+        elif x.get("after_run_date"):
+            # semantics, not a speedup: a record dated after the run is judged on a later run
+            d = pd.to_datetime(v.str.replace("-", "", regex=False).str[:8], format="%Y%m%d", errors="coerce")
+            hit = (d > population._run_date(frames)).fillna(False).astype(bool)
+        elif x.get("values"):
+            hit = v.isin([str(a) for a in x["values"]])
         else:
-            hit = v.isin([str(a) for a in x["values"]]) if x.get("values") else v.ne("") & v.ne("00000000")
+            # semantics, not a speedup: a composite entry excludes only when every one of its flags is set
+            hit = pd.Series(True, index=frame.index)
+            for p in parts:
+                hit &= p.ne("") & p.ne("00000000")
         hit &= ~out
         if hit.any():
             counts[x["id"]] = counts.get(x["id"], 0) + int(hit.sum())

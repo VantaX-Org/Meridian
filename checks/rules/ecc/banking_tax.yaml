@@ -5074,3 +5074,52 @@ rules:
   fix_map:
     __other__: Re-save the address in FI02 (bank master) so a committed address number is assigned.
   record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: ADRNR is not a committed address number.'
+- id: BKT286
+  field: LFA1.STCEG
+  grain: LFA1
+  check_class: format_check
+  format: eu_vat
+  severity: high
+  dimension: validity
+  applies_when:
+    LFA1.LAND1: &eu_vat_checksum
+    - AT
+    - BE
+    - DE
+    - DK
+    - FI
+    - FR
+    - GR
+    - HR
+    - IT
+    - LU
+    - NL
+    - PL
+    - PT
+    - SE
+    - SI
+  message: Vendor VAT number (LFA1.STCEG) fails the national check digit
+  why_it_matters: Each of these EU countries builds a check digit into its VAT number. A number that fails it was mistyped or
+    made up, so the VIES lookup fails and the vendor cannot be confirmed as a taxable business.
+  rule_authority: regulatory
+  sap_impact: Input VAT on the vendor's invoices is at risk; EC sales/purchase lists carry an invalid number.
+  fix_map:
+    __other__: Re-key the VAT number from the vendor's invoice or VIES confirmation in XK02 > Control > VAT Reg. No.
+  record_fix_template: 'Vendor {LFA1.LIFNR}: VAT number LFA1.STCEG fails the {LFA1.LAND1} check digit.'
+- id: BKT287
+  field: KNA1.STCEG
+  grain: KNA1
+  check_class: format_check
+  format: eu_vat
+  severity: high
+  dimension: validity
+  applies_when:
+    KNA1.LAND1: *eu_vat_checksum
+  message: Customer VAT number (KNA1.STCEG) fails the national check digit
+  why_it_matters: Each of these EU countries builds a check digit into its VAT number. A number that fails it was mistyped or
+    made up, so the VIES lookup fails and zero-rated intra-EU supplies to the customer cannot be supported.
+  rule_authority: regulatory
+  sap_impact: Zero-rated intra-EU invoices carry an invalid customer VAT number; the VAT exemption can be denied on audit.
+  fix_map:
+    __other__: Re-key the VAT number from the customer's VIES confirmation in XD02 > Control data > VAT Reg. No.
+  record_fix_template: 'Customer {KNA1.KUNNR}: VAT number KNA1.STCEG fails the {KNA1.LAND1} check digit.'

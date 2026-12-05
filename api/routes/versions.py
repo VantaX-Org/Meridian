@@ -12,6 +12,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
+from api.routes.objects import _version_summary
 from api.services import jobs
 from api.services.extract_target import ExtractTargetOut, TemplateFillOut
 from api.services.paging import order_by, page_meta
@@ -78,6 +79,12 @@ class CompareSetsSummaryOut(BaseModel):
     v2: str
     totals: dict[str, int]
     checks: list[dict[str, Any]]
+
+
+class CompareMultiOut(BaseModel):
+    """Each consecutive pair of the runs, oldest first, with its compare-sets totals."""
+    runs: list[str]
+    steps: list[CompareSetsSummaryOut]
 
 
 class CompareSetsListOut(BaseModel):
@@ -532,7 +539,7 @@ async def compare_sets_summary(
     return {"v1": str(vid1), "v2": str(vid2), **await cs.counts(db, vid1, vid2, earlier)}
 
 
-@router.get("/versions/compare/multi", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+@router.get("/versions/compare/multi", response_model=CompareMultiOut, dependencies=[Depends(require_permission("view", scope=scope_from_path))])
 async def compare_multi(
     runs: str = Query(..., description="Two to ten run ids, oldest first, comma separated"),
     db: AsyncSession = Depends(get_db),
@@ -855,7 +862,11 @@ async def get_version(
     if not version:
         raise HTTPException(status_code=404, detail="Version not found")
 
-    return _version_to_response(version)
+    out = _version_to_response(version)
+    if version.dqs_summary:
+        # each module gains band, dimension_bands and banded by_country rows (tenant quality_thresholds)
+        out.dqs_summary, _ = await _version_summary(db, tenant, str(vid))
+    return out
 
 
 @router.patch("/versions/{version_id}", response_model=VersionResponse, dependencies=[Depends(require_permission("analyse", scope=scope_from_path))])

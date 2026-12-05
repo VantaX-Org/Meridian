@@ -78,10 +78,13 @@ async def test_predict(owner, monkeypatch):
         assert p["objects"][0]["seconds"] == 10_000.0  # only its own run
 
 
+REDIS = os.environ.get("REDIS_URL", "redis://127.0.0.1:6399/0")  # CI's Redis service; a fixed 6399 skipped there
+
+
 def _local_redis():
     try:
         import redis
-        r = redis.from_url("redis://127.0.0.1:6399/0", socket_connect_timeout=1)
+        r = redis.from_url(REDIS, socket_connect_timeout=1)
         r.ping()
         return r
     except Exception:  # noqa: BLE001
@@ -92,10 +95,10 @@ def _local_redis():
 async def test_queue_position(owner, monkeypatch):
     r = _local_redis()
     if r is None:
-        pytest.skip("no local Redis on 6399")
+        pytest.skip("environment: no Redis at REDIS_URL; runs in CI against the Redis service")
     from api.services import jobs, task_progress
 
-    monkeypatch.setenv("REDIS_URL", "redis://127.0.0.1:6399/0")
+    monkeypatch.setenv("REDIS_URL", REDIS)
     monkeypatch.setattr(task_progress, "_redis_instance", None)
     s = seed_tenant(owner)
     tid = s["tid"]

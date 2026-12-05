@@ -743,7 +743,7 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                     "WHERE source IN ('mined', 'custom') AND enabled AND module = ANY(:m) ORDER BY name"),
                     {"m": list(modules)})]
         # misplaced values, placeholders, swaps, dead-in-text records (checks/value_placement.py)
-        from checks import config_rules, country_rules, value_placement
+        from checks import config_rules, country_rules, field_fitness, value_placement
         from checks.runner import _find_module_yaml
         # overlay modules (S/4HANA readiness) re-judge tables other modules own:
         # no generated rules, profiling, cleaning, mining or golden records of their own
@@ -756,17 +756,24 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             cv_setting = session.execute(text("SELECT value FROM tenant_settings WHERE tenant_id = :t "
                                               "AND key = 'contact_verify'"), {"t": str(tenant_id)}).scalar()
         cv_setting = json.loads(cv_setting) if isinstance(cv_setting, str) else (cv_setting or {})
+        all_static: list[dict] = []
         for m in data_modules:
             try:
                 static = yaml.safe_load(_find_module_yaml(m).read_text()).get("rules", [])
             except FileNotFoundError:
                 continue
+            all_static += static
             vp_rules += value_placement.generate(m, static, dictionary)
+            vp_rules += field_fitness.generate(m, static, dictionary)  # MU- misuse / TR- target readiness
+            with Session(engine) as session:  # TR-*-WB: the new system's migration workbook, when one is stored
+                session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
+                vp_rules += field_fitness.stored_workbook_rules(session, str(tenant_id), m, dictionary)
             vp_rules += country_rules.generate(m, static, fs_config, dictionary)  # T005 / BNKA
             vp_rules += config_rules.generate(m, fs_config, dictionary)  # T685A / T582A
             if cv_setting.get("mx"):
                 vp_rules += mx_rules(static)
-        fs_rules = fs_rules + vp_rules + authored + mined_rules
+        # one blame per blank mandatory field: FS-REQ before TR-REQ before REQ-WB
+        fs_rules = field_fitness.dedupe(fs_rules + vp_rules, all_static) + authored + mined_rules
         # A referential rule whose check table is itself an extracted data table (MARA.MATNR,
         # LFA1.LIFNR, MLAN.MATNR) must judge against the extract's full frame. The config load
         # reads only T* customising tables, so _live_reference_values cannot supply these — fill
@@ -833,6 +840,15 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         employees: dict[str, dict] = {}  # built once, on the first stored record (record_context.employee_index)
 
         fails: dict[str, dict[str, set]] = {}  # module -> rule -> failing keys, for cause clusters
+
+        def countries(tracker) -> dict | None:
+            """The driving object's record countries, for the clean-record by_country figure (best effort)."""
+            try:
+                return record_context.record_countries(frames, tracker.anchor, tracker.fields)
+            except Exception as e:
+                reraise_soft_limit(e)
+                logger.warning(f"record countries of {tracker.anchor} not read: {e}")
+                return None
 
         def fold(check_id: str, field: str, keys: Iterable[str]) -> None:
             for col in rule_fields.get(check_id) or ([field] if field and "." in field else []):
@@ -951,7 +967,7 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             module_dqs = score_all_modules(lifecycle.for_scoring(results, sup_rules, sup_records), tenant_weights,
                                            {module_name: skips[module_name]})[module_name].model_dump()
             if module_name in trackers:
-                module_dqs.update(trackers[module_name].result())
+                module_dqs.update(trackers[module_name].result(countries(trackers[module_name])))
             entry = {"checks": {r.check_id: [r.grain, r.field] for r in results}, "skips": skips[module_name],
                      "outliers": module_outliers, "dqs": module_dqs,
                      "lost": sorted(lost & {r.check_id for r in results})}
@@ -1080,10 +1096,10 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         dqs_summary = {mod: result.model_dump() for mod, result in dqs_results.items()}
         for mod, tracker in trackers.items():
             if mod in dqs_summary:
-                dqs_summary[mod].update(tracker.result())
+                dqs_summary[mod].update(tracker.result(countries(tracker)))
         for mod, entry in resumed.items():  # clean records of a resumed module: as its checkpoint stored them
             if mod in dqs_summary:
-                dqs_summary[mod].update({k: entry["dqs"].get(k) for k in ("clean_record_pct", "clean_records")
+                dqs_summary[mod].update({k: entry["dqs"].get(k) for k in ("clean_record_pct", "clean_records", "by_country")
                                          if k in entry["dqs"]})
 
         # Step 9: findings of the post-passes (every module's were stored at its checkpoint)
@@ -1196,6 +1212,16 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                     except Exception as e:
                         reraise_soft_limit(e)
                         logger.error(f"baseline monitor failed for {version_id}: {e}", exc_info=True)
+                    try:  # Aletheia sentinel: alert once per run when an object's latest run is novel or drift
+                        from api.services import monitor
+                        with session.begin_nested():
+                            hit = monitor.notify_sentinel(session, str(tenant_id), str(version_id),
+                                                          sorted(dqs_summary))
+                        if hit:
+                            logger.info(f"sentinel alert for {version_id}: {hit}")
+                    except Exception as e:
+                        reraise_soft_limit(e)
+                        logger.error(f"sentinel alert failed for {version_id}: {e}", exc_info=True)
             except Exception as e:
                 reraise_soft_limit(e)
                 session.rollback()  # batches already committed stay; the failed one is discarded
@@ -1438,6 +1464,15 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         except Exception as e:
             reraise_soft_limit(e)
             logger.warning(f"Failed to enqueue run_config_intelligence (non-fatal): {e}")
+
+        # The run's records to Meridian's own Aletheia engine sidecar (self-hosted, never an external model):
+        # a new extract changes the engine's data signature, so its standing answers are re-checked.
+        try:
+            from workers.tasks.aletheia_records import send_records
+            send_records.delay(version_id, tenant_id, data_modules, parquet_path)
+        except Exception as e:
+            reraise_soft_limit(e)
+            logger.warning(f"Failed to enqueue aletheia send_records (non-fatal): {e}")
 
         # Data contracts (quality / volume / schema) against this run
         try:

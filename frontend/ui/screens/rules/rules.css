@@ -11,3 +11,7 @@
 .mx-root .mx-rule-tx { fill: var(--mx-ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
 .mx-root .mx-rl-gate { stroke: var(--mx-border); stroke-width: 1; }
 .mx-root .mx-rule-foot { margin: 0; }
+/* Phone (390px): rule names, fields and conditions wrap inside the card. */
+@media (max-width: 40rem) {
+  .mx-root .mx-rules-item, .mx-root .mx-rules-row > * { min-inline-size: 0; overflow-wrap: anywhere; }
+}

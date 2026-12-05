@@ -1,7 +1,7 @@
 """remediation item basis
 
-Revision ID: 189
-Revises: 188
+Revision ID: 190
+Revises: 189
 Create Date: 2026-12-03
 
 remediation_items.basis holds the evidence behind a proposed value in plain words, for
@@ -18,8 +18,8 @@ from typing import Sequence, Union
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "189"
-down_revision: Union[str, None] = "188"
+revision: str = "190"
+down_revision: Union[str, None] = "189"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

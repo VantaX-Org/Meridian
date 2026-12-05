@@ -48,4 +48,13 @@ def test_routes() -> None:
     assert paths >= {("/api/v1/cleansing/modes", "GET"), ("/api/v1/cleansing/modes", "PUT"),
                      ("/api/v1/cleansing/queue", "GET"), ("/api/v1/cleansing/team", "GET"),
                      ("/api/v1/cleansing/allocate", "POST"), ("/api/v1/cleansing/gaps", "GET"),
-                     ("/api/v1/cleansing/batches/{batch_id}/undo-auto", "POST")}
+                     ("/api/v1/cleansing/batches/{batch_id}/undo-auto", "POST"),
+                     ("/api/v1/cleansing/auto-batches", "GET")}
+
+
+def test_queue_says_why_an_item_is_held() -> None:
+    from api.services.cleansing_mode import QUEUE_SQL
+
+    assert "AS held_reason" in QUEUE_SQL and "{held}" not in QUEUE_SQL and "{mode}" not in QUEUE_SQL
+    for code in ("manual_mode", "not_rule_proposal", "low_confidence", "no_value", "not_applied"):
+        assert f"'{code}'" in QUEUE_SQL

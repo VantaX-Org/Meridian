@@ -1,5 +1,5 @@
-import { Reports } from "@/ui/screens/admin/Reports";
+import { ReportsD } from "@/ui/screens/admin/ReportsD";
 
 export default function Page() {
-  return <Reports />;
+  return <ReportsD />;
 }

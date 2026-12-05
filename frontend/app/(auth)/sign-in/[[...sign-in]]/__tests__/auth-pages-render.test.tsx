@@ -43,7 +43,7 @@ describe("signed-out pages render in the one frame", () => {
     const { container } = render(<SignInPage />);
     expect(container.querySelector("main.mx-auth .mx-auth-card h1")?.textContent).toBe("Sign in");
     expect(container.querySelector(".mx-auth-brand")?.textContent).toContain("Meridian");
-    expect(container.querySelector("aside")).toBeNull();
+    expect(container.querySelector("aside.mx-auth-art")).toBeTruthy();
     expect(container.querySelector("[class*='m-card'], [class*='m-motion']")).toBeNull();
   });
 
