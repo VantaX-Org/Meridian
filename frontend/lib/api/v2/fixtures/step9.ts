@@ -112,7 +112,7 @@ const CONTACT: ContactVerification = {
   rules: [
     {
       check_id: "SDCM939", module: "sd_customer_master", message: "Customer email address is not a valid address (RFC 5321/5322)", field: "ADR6.SMTP_ADDR",
-      affected: 3, total: 1240, pass_rate: 99.8, fixes: 0, checked_at: "2026-11-10T06:00:00Z",
+      affected: 3, total: 1240, pass_rate: 99.8, fixes: 0, checked_at: "2026-10-16T06:00:00Z",
       reasons: { bad_domain: { count: 2, text: "Domain is not a valid host name (letters, digits, hyphens, at least one dot)" }, no_at: { count: 1, text: "Address has no single @ between a local part and a domain" } },
       samples: [
         { record_key: "ADDRNUMBER=0000100001", value: "***", reason: "bad_domain", reason_text: "Domain is not a valid host name (letters, digits, hyphens, at least one dot)" },
@@ -121,7 +121,7 @@ const CONTACT: ContactVerification = {
     },
     {
       check_id: "SDCM942", module: "sd_customer_master", message: "Customer postal code does not match its country's format", field: "KNA1.PSTLZ",
-      affected: 4, total: 1180, pass_rate: 99.7, fixes: 2, checked_at: "2026-11-10T06:00:00Z",
+      affected: 4, total: 1180, pass_rate: 99.7, fixes: 2, checked_at: "2026-10-16T06:00:00Z",
       reasons: { postcode_layout: { count: 2, text: "Postal code is valid but not in its country's standard layout (spacing or case)" }, postcode_format: { count: 2, text: "Postal code does not match the format of its country" } },
       samples: [
         { record_key: "KUNNR=C-0001", value: "sw1a1aa", reason: "postcode_layout", reason_text: "Postal code is valid but not in its country's standard layout (spacing or case)" },
@@ -130,7 +130,7 @@ const CONTACT: ContactVerification = {
     },
     {
       check_id: "BP902", module: "business_partner", message: "Business partner phone number is not plausible for its country (E.164)", field: "ADR2.TEL_NUMBER",
-      affected: 0, total: 860, pass_rate: 100, fixes: 0, checked_at: "2026-11-10T06:00:00Z", reasons: {}, samples: [],
+      affected: 0, total: 860, pass_rate: 100, fixes: 0, checked_at: "2026-10-16T06:00:00Z", reasons: {}, samples: [],
     },
   ],
 };

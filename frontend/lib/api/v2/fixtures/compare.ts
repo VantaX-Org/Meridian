@@ -60,7 +60,7 @@ const summary = { tables: 3, comparable: 2, in_source: 42_520, in_target: 42_360
 
 const comparison: Comparison = {
   id: "cmp-0002", pair_id: "pair-0001", status: "done", progress: { stage: "done", done: 3, total: 3 }, error: null,
-  created_at: "2026-11-10T06:00:00Z", completed_at: "2026-11-10T06:04:00Z", summary, tables, scores,
+  created_at: "2026-10-16T06:00:00Z", completed_at: "2026-10-16T06:04:00Z", summary, tables, scores,
   config: {
     available: true, only_in_source: ["T001L"], only_in_target: [],
     objects: [

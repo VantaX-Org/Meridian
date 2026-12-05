@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { FIXTURE_TODAY } from "./index";
 import landscapeJson from "./landscape.json";
 import sfJson from "./sf-landscape.json";
 import { portfolioRead, stepFor } from "./portfolio";
@@ -28,6 +30,16 @@ describe("fixture counts reconcile", () => {
   it("fills all six Home board columns", () => {
     const cols = new Set(page.objects.map((o) => boardCol(o as never)));
     expect([...cols].sort()).toEqual(["export", "fix", "import", "load", "pull", "rescore"]);
+  });
+
+  it("dates nothing on the Load and Monitor screens after the fixture clock", () => {
+    const end = `${FIXTURE_TODAY}T23:59:59Z`;
+    for (const f of ["migration", "compare", "step9", "b8"]) {
+      const stamps = readFileSync(`lib/api/v2/fixtures/${f}.ts`, "utf8").match(/2026-\d\d-\d\dT\d\d:\d\d:\d\dZ/g) ?? [];
+      expect(stamps.filter((d) => d > end), f).toEqual([]);
+    }
+    const rows = page.objects as unknown as { run_at: string | null; cycle?: { since: string; downloaded_at: string | null } }[];
+    for (const r of rows) for (const d of [r.run_at, r.cycle?.since, r.cycle?.downloaded_at]) if (d) expect(d <= end).toBe(true);
   });
 
   it("gives the runs ledger and the runs board one total for the same scope", () => {
