@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { downloadWorkbook, downloadWorkbooks, startObjects, usePortfolio, type CycleStep, type PortfolioRow } from "@/lib/api/next/portfolio";
@@ -14,6 +15,7 @@ import { formatDate, formatInt } from "@/lib/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { int } from "@/lib/v2/score";
 import { Button, Card, Chip, Confirm, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, PageHeader, ReadinessMap, Search, Skeleton, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
+import { inZone, zoneCounts, ZONES, type Zone } from "./board";
 import { actionLabel, cycleHints, objectPath, readinessLabel, STEPS, stepLabel } from "./links";
 
 const SHOWN_MAX = 50;
@@ -30,6 +32,10 @@ export function Objects() {
   const [pick, setPick] = useState<string | null>(null);
   const [keys, setKeys] = useState<string[]>([]);
   const [ask, setAsk] = useState(false);
+  const router = useRouter();
+  const zp = useSearchParams().get("zone");
+  const zone: Zone | null = zp === "go" || zp === "watch" || zp === "stop" || zp === "held" || zp === "none" ? zp : null;
+  const setZone = (z: Zone | null) => router.replace(withFixture(z ? `/o?zone=${z}` : "/o", fx));
   const pf = usePortfolio({ q, step: step ?? undefined }, true);
   const all = usePortfolio({}, true);
   const pinned = useRunParam();
@@ -38,9 +44,8 @@ export function Objects() {
   const cells = land.data?.cells ?? [];
   const nameOf = (m: string) => land.data?.objects.find((o) => o.module === m)?.label ?? m;
   const sysOf = (id: string) => systems.find((s) => s.id === id)?.name ?? t("n/a");
-  const scores = cells.map((c) => c.raw_score ?? c.score);
-  const within = (test: (v: number) => boolean) => scores.filter((v) => v !== null && test(v)).length;
-  const rows = useMemo(() => pf.data?.objects ?? [], [pf.data]);
+  const zc = zoneCounts(all.data?.objects ?? []);
+  const rows = useMemo(() => (pf.data?.objects ?? []).filter((r) => inZone(r, zone)), [pf.data, zone]);
   const key = (r: PortfolioRow) => `${r.system_id}/${r.module}`;
   const sel = rows.find((r) => key(r) === pick) ?? null;
   const sysName = (r: PortfolioRow) => systems.find((s) => s.id === r.system_id)?.name ?? t("n/a");
@@ -76,11 +81,11 @@ export function Objects() {
         </>}
       />
       <KpiStrip label={t("Objects at a glance")} cells={[
-        { label: t("Objects"), value: land.data ? int(cells.length) : null },
-        { label: t("Ready"), value: land.data ? int(within((v) => v >= 85)) : null, note: t("Score 85 or more") },
-        { label: t("At risk"), value: land.data ? int(within((v) => v >= 70 && v < 85)) : null, note: t("Score 70 to 85") },
-        { label: t("Not ready"), value: land.data ? int(within((v) => v < 70)) : null, note: t("Score under 70") },
-        { label: t("Not scored"), value: land.data ? int(scores.filter((v) => v === null).length) : null },
+        { label: t("Objects"), value: all.data ? int(zc.all) : null, href: href("/o") },
+        { label: t("Ready"), value: all.data ? int(zc.go) : null, note: t("Score 85 or more"), href: href("/o?zone=go") },
+        { label: t("At risk"), value: all.data ? int(zc.watch) : null, note: t("Score 70 to 85"), href: href("/o?zone=watch") },
+        { label: t("Not ready"), value: all.data ? int(zc.stop) : null, note: t("Score under 70"), href: href("/o?zone=stop") },
+        { label: t("Not scored"), value: all.data ? int(zc.none) : null, note: t("Pull to score"), href: href("/o?zone=none") },
       ]} />
       {pinned ? (
         <p className="mx-muted" role="status" data-testid="objects-pinned">
@@ -90,12 +95,12 @@ export function Objects() {
       <Lead
         tab="objects"
         title={t("How the scores spread")}
-        sentence={t("{n} objects by measured score, out of 100.", { n: cells.length })}
+        sentence={t("{n} objects by score, out of 100.", { n: zc.all })}
         bars={[
-          { id: "good", label: t("90 or more"), value: within((v) => v >= 90), tone: "good" },
-          { id: "warn", label: t("70 to 90"), value: within((v) => v >= 70 && v < 90), tone: "warn" },
-          { id: "bad", label: t("Under 70"), value: within((v) => v < 70), tone: "bad" },
-          { id: "none", label: t("Not scored"), value: scores.filter((v) => v === null).length },
+          { id: "good", label: t("85 or more"), value: zc.go, tone: "good" },
+          { id: "warn", label: t("70 to 85"), value: zc.watch, tone: "warn" },
+          { id: "bad", label: t("Under 70"), value: zc.stop, tone: "bad" },
+          { id: "none", label: t("Not scored"), value: zc.none },
         ]}
       />
       {pinned ? (
@@ -130,10 +135,14 @@ export function Objects() {
           <Chip selected={step === null} onClick={() => setStep(null)} count={all.data?.total}>{t("All steps")}</Chip>
           {STEPS.map((s) => <Chip key={s} selected={step === s} onClick={() => setStep(s)} count={counts(s)}>{stepLabel(s)}</Chip>)}
         </div>
+        <div className="mx-chips" role="group" aria-label={t("Filter by score")}>
+          <Chip selected={zone === null} onClick={() => setZone(null)}>{t("All scores")}</Chip>
+          {ZONES.map((z) => <Chip key={z} selected={zone === z} onClick={() => setZone(z)} count={zc[z]}>{z === "go" ? t("Ready") : z === "watch" ? t("At risk") : z === "stop" ? t("Not ready") : t("Not scored")}</Chip>)}
+        </div>
       </Card>
       {pf.isLoading ? <Skeleton lines={8} label={t("Loading objects")} />
         : pf.isError ? <ErrorState heading={t("The objects could not be loaded")} retryLabel={t("Try again")} onRetry={() => void pf.refetch()} />
-        : !rows.length ? <EmptyState heading={t("No object matches")} body={t("Clear the search or the step filter.")} action={<Button onClick={() => { setQ(""); setStep(null); }}>{t("Clear filters")}</Button>} />
+        : !rows.length ? <EmptyState heading={t("No object matches")} body={t("Clear the search or the step filter.")} action={<Button onClick={() => { setQ(""); setStep(null); setZone(null); }}>{t("Clear filters")}</Button>} />
         : (
           <DataTable<PortfolioRow>
             id="objects"

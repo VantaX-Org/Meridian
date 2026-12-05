@@ -424,7 +424,8 @@ html[data-theme="dark"] .mx-root {
   animation-delay: calc(var(--mx-stagger) * var(--i, 0));
 }
 /* D motion: a card that moved between cycle columns rises in over 240ms. */
-.mx-root .mx-cycle-col .mx-ocard[data-moved="true"], .mx-root .mx-ocard[data-moved="true"] { animation: mx-rise var(--mx-dur-move) var(--mx-ease); }
+.mx-root .mx-cycle-col .mx-ocard[data-moved="true"], .mx-root .mx-ocard[data-moved="true"] { animation: mx-rise var(--mx-dur-move) var(--mx-ease), mx-moved-fade 1s var(--mx-ease) 1; }
+@keyframes mx-moved-fade { from { border-color: var(--mx-accent); box-shadow: 0 0 0 2px var(--mx-accent-soft); } }
 /* Tier 3 popovers and tier 4 modals enter; the scrim fades. */
 .mx-root .mx-menu,
 .mx-root .mx-pop-panel,
