@@ -20588,7 +20588,7 @@ rules:
     fix_map:
       __other__: Set the central posting block or deletion flag in XD05/XD06, or correct the text if the customer is in use.
     record_fix_template: 'Customer {KNA1.KUNNR}: search term reads as not-to-be-used but the record is not blocked or flagged for deletion.'
-  - id: SDCM1290
+  - id: SDCM1302
     field: KNVH.HKUNNR
     check_class: hierarchy_check
     grain: KNVH
@@ -20610,7 +20610,7 @@ rules:
     fix_map:
       __other__: Display the hierarchy in VDH1N and reassign one node in the loop to the correct higher-level customer in VDH1N/VDH2N.
     record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}), hierarchy type {KNVH.HITYP}: higher-level customer {KNVH.HKUNNR} is part of a loop.'
-  - id: SDCM1291
+  - id: SDCM1303
     field: KNVH.HKUNNR
     check_class: exists_check
     grain: KNVH
@@ -20631,7 +20631,7 @@ rules:
     fix_map:
       __other__: Extend the higher-level customer to the higher-level sales area in XD01/XD02, or reassign the node to an existing higher-level customer in VDH1N.
     record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}): higher-level customer {KNVH.HKUNNR} does not exist in sales area {KNVH.HVKORG}/{KNVH.HVTWEG}/{KNVH.HSPART}.'
-  - id: SDCM1292
+  - id: SDCM1304
     field: KNVH.HKUNNR
     check_class: exists_check
     grain: KNVH
@@ -20656,7 +20656,7 @@ rules:
     fix_map:
       __other__: Reassign the node to an active higher-level customer in VDH1N, or remove the deletion flag of the higher-level sales area in XD06.
     record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}): higher-level customer {KNVH.HKUNNR} is flagged for deletion in {KNVH.HVKORG}/{KNVH.HVTWEG}/{KNVH.HSPART}.'
-  - id: SDCM1293
+  - id: SDCM1305
     field: KNVH.KUNNR
     check_class: exists_check
     grain: KNVH
@@ -20681,7 +20681,7 @@ rules:
     fix_map:
       __other__: Delimit the node's assignment in VDH1N (and move any lower-level nodes), or remove the deletion flag if the sales area is still in use.
     record_fix_template: 'Customer {KNVH.KUNNR}: hierarchy node {KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART} is flagged for deletion but still assigned under {KNVH.HKUNNR}.'
-  - id: SDCM1294
+  - id: SDCM1306
     field: KNVH.KUNNR
     check_class: exists_check
     grain: KNVH
@@ -20702,7 +20702,7 @@ rules:
     fix_map:
       __other__: Extend the customer to the sales area in XD01/XD02, or remove the node from the hierarchy in VDH1N.
     record_fix_template: 'Customer {KNVH.KUNNR}: hierarchy node {KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART} has no sales area record in KNVV.'
-  - id: SDCM1295
+  - id: SDCM1307
     field: KNVH.DATAB
     check_class: interval_check
     grain: KNVH
@@ -20721,7 +20721,7 @@ rules:
     fix_map:
       __other__: Display the node's history in VDH1N and delimit the older assignment so the periods follow each other.
     record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}), hierarchy type {KNVH.HITYP}: validity periods overlap.'
-  - id: SDCM1296
+  - id: SDCM1308
     field: KNVH.DATBI
     check_class: cross_field_check
     grain: KNVH
@@ -20739,7 +20739,7 @@ rules:
     fix_map:
       __other__: Correct the validity dates of the assignment in VDH1N, or delete the row if it is not needed.
     record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}): hierarchy assignment valid from {KNVH.DATAB} to {KNVH.DATBI}.'
-  - id: SDCM1297
+  - id: SDCM1309
     field: KNA1.KUNNR
     check_class: cross_field_check
     grain: KNA1
@@ -20757,7 +20757,7 @@ rules:
     fix_map:
       __other__: Change the account group to one whose range contains the number (XD07), or extend the number range interval in XDN1 before conversion.
     record_fix_template: 'Customer {KNA1.KUNNR}: account group {KNA1.KTOKD} uses range {T077D.NUMKR} ({NRIV.FROMNUMBER}-{NRIV.TONUMBER}); the number is outside it.'
-  - id: SDCM1298
+  - id: SDCM1310
     field: KNVK.PARNR
     check_class: exists_check
     grain: KNVK
@@ -20779,7 +20779,7 @@ rules:
     fix_map:
       __other__: Run CVI synchronisation for the customer (MDS_LOAD_COCKPIT) including contact persons, or delete contacts that are no longer needed before conversion.
     record_fix_template: 'Customer {KNVK.KUNNR}: contact person {KNVK.PARNR} has no CVI contact link to the customer''s business partner.'
-  - id: SDCM1299
+  - id: SDCM1311
     field: KNVH.GRPNO
     check_class: regex_check
     pattern: ^[0-9]{1,3}$
@@ -20793,7 +20793,7 @@ rules:
     fix_map:
       __other__: Correct the value so it is a routine number of up to three digits, or reassign the node in VDH1N so the system sets it.
     record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}), hierarchy type {KNVH.HITYP}: copy routine number is not a number of up to three digits (value: ''{actual_value}'').'
-  - id: SDCM1300
+  - id: SDCM1312
     field: KNVH.HZUOR
     check_class: regex_check
     pattern: ^[0-9]{1,2}$
@@ -20807,7 +20807,7 @@ rules:
     fix_map:
       __other__: Correct the value so it is a hierarchy assignment number of up to two digits, or reassign the node in VDH1N so the system sets it.
     record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}), hierarchy type {KNVH.HITYP}: assignment to hierarchy is not a number of up to two digits (value: ''{actual_value}'').'
-  - id: SDCM1301
+  - id: SDCM1313
     field: KNVH.BOKRE
     check_class: domain_value_check
     grain: KNVH
@@ -20827,7 +20827,7 @@ rules:
     fix_map:
       __other__: Set KNVH.BOKRE to X or clear it in VDH1N and correct the interface that wrote the value.
     record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}), hierarchy type {KNVH.HITYP}: rebate relevance flag holds {actual_value}, which is neither X nor empty.'
-  - id: SDCM1302
+  - id: SDCM1314
     field: KNVH.PRFRE
     check_class: domain_value_check
     grain: KNVH
@@ -20847,7 +20847,7 @@ rules:
     fix_map:
       __other__: Set KNVH.PRFRE to X or clear it in VDH1N and correct the interface that wrote the value.
     record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}), hierarchy type {KNVH.HITYP}: pricing relevance flag holds {actual_value}, which is neither X nor empty.'
-  - id: SDCM1303
+  - id: SDCM1315
     field: KNVH.PRFRE
     check_class: cross_field_check
     grain: KNVH
@@ -20868,7 +20868,7 @@ rules:
     fix_map:
       __other__: Decide which setting is right, set it in XD02 for the sales area, and reassign the node in VDH1N so the hierarchy takes it over.
     record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}): hierarchy node pricing relevance ''{KNVH.PRFRE}'' differs from sales area value ''{KNVV.PRFRE}''.'
-  - id: SDCM1304
+  - id: SDCM1316
     field: KNVH.BOKRE
     check_class: cross_field_check
     grain: KNVH

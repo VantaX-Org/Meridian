@@ -374,8 +374,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 |---|---|---|---|---|---|---|
 | KNVV | KUNNR | Customer Number | y | 35 / 34 | SDCM1262, SDCM1263, SDCM1264, SDCM1265, SDCM1266, SDCM1267 +29 more |  |
 | KNVV | VKORG | Sales Organization | y | 34 / 33 | SDCM026, SDCM1262, SDCM1263, SDCM1264, SDCM1265, SDCM1266 +28 more |  |
-| KNVV | VTWEG | Distribution Channel | y | 18 / 17 | SDCM027, SDCM1291, SDCM1292, SDCM1293, SDCM1294, SDCM205 +12 more |  |
-| KNVV | SPART | Division | y | 16 / 15 | SDCM028, SDCM1291, SDCM1292, SDCM1293, SDCM1294, SDCM205 +10 more |  |
+| KNVV | VTWEG | Distribution Channel | y | 18 / 17 | SDCM027, SDCM1303, SDCM1304, SDCM1305, SDCM1306, SDCM205 +12 more |  |
+| KNVV | SPART | Division | y | 16 / 15 | SDCM028, SDCM1303, SDCM1304, SDCM1305, SDCM1306, SDCM205 +10 more |  |
 | KNVV | ERNAM | Name of Person who Created the Object | y | 1 / 1 | SDCM706 |  |
 | KNVV | ERDAT | Date on which the record was created | y | 3 / 3 | SDCM100, SDCM707, SDCM708 |  |
 | KNVV | BEGRU | Authorization Group | y | 1 / 1 | SDCM947 |  |
@@ -418,10 +418,10 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | KNVV | KVGR3 | Customer group 3 | y | 1 / 1 | SDCM218 |  |
 | KNVV | KVGR4 | Customer group 4 | y | 1 / 1 | SDCM219 |  |
 | KNVV | KVGR5 | Customer group 5 | y | 1 / 1 | SDCM220 |  |
-| KNVV | BOKRE | ID: Customer is to receive rebates | y | 4 / 4 | SDCM1199, SDCM1304, SDCM719, SDCM721 |  |
+| KNVV | BOKRE | ID: Customer is to receive rebates | y | 4 / 4 | SDCM1199, SDCM1316, SDCM719, SDCM721 |  |
 | KNVV | BOIDT | Start of validity per.for the rebate index for the customer | y | 1 / 1 | SDCM1199 |  |
 | KNVV | KURST | Exchange Rate Type | y | 1 / 1 | SDCM215 |  |
-| KNVV | PRFRE | Relevant for Pricing ID | y | 2 / 2 | SDCM1303, SDCM723 |  |
+| KNVV | PRFRE | Relevant for Pricing ID | y | 2 / 2 | SDCM1315, SDCM723 |  |
 | KNVV | PRAT1 | ID for product attribute 1 | y | 1 / 1 | SDCM1073 |  |
 | KNVV | PRAT2 | ID for product attribute 2 | y | 1 / 1 | SDCM1074 |  |
 | KNVV | PRAT3 | ID for product attribute 3 | y | 1 / 1 | SDCM1075 |  |
@@ -536,8 +536,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNVK | PARNR | Number of contact person | y | 5 / 5 | SDCM1282, SDCM1298, SDCM230, SDCM454, SDCM455 |  |
-| KNVK | KUNNR | Customer Number | y | 5 / 5 | SDCM1282, SDCM1298, SDCM234, SDCM456, SDCM457 |  |
+| KNVK | PARNR | Number of contact person | y | 5 / 5 | SDCM1282, SDCM1310, SDCM230, SDCM454, SDCM455 |  |
+| KNVK | KUNNR | Customer Number | y | 5 / 5 | SDCM1282, SDCM1310, SDCM234, SDCM456, SDCM457 |  |
 | KNVK | NAMEV | First name | y | 3 / 3 | SDCM1282, SDCM451, SDCM457 |  |
 | KNVK | NAME1 | Name 1 | y | 4 / 4 | SDCM1282, SDCM457, SDCM458, SDCM459 |  |
 | KNVK | ORT01 | City | y | 1 / 1 | SDCM982 |  |
@@ -614,21 +614,21 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| KNVH | HITYP | Customer Hierarchy Category | y | 2 / 2 | SDCM1290, SDCM1295 |  |
-| KNVH | KUNNR | Customer | y | 4 / 4 | SDCM1290, SDCM1293, SDCM1294, SDCM1295 |  |
-| KNVH | VKORG | Sales Organization | y | 4 / 4 | SDCM1290, SDCM1293, SDCM1294, SDCM1295 |  |
-| KNVH | VTWEG | Distribution Channel | y | 4 / 4 | SDCM1290, SDCM1293, SDCM1294, SDCM1295 |  |
-| KNVH | SPART | Division | y | 4 / 4 | SDCM1290, SDCM1293, SDCM1294, SDCM1295 |  |
-| KNVH | DATAB | Start of validity period for assignment | y | 2 / 2 | SDCM1295, SDCM1296 |  |
-| KNVH | DATBI | End of validity period for the assignment | y | 9 / 9 | SDCM1290, SDCM1291, SDCM1292, SDCM1293, SDCM1294, SDCM1295 +3 more |  |
-| KNVH | HKUNNR | Customer number of the higher-level customer hierarchy | y | 3 / 3 | SDCM1290, SDCM1291, SDCM1292 |  |
-| KNVH | HVKORG | Higher-level sales organization | y | 3 / 3 | SDCM1290, SDCM1291, SDCM1292 |  |
-| KNVH | HVTWEG | Higher-level distribution channel | y | 3 / 3 | SDCM1290, SDCM1291, SDCM1292 |  |
-| KNVH | HSPART | Higher-level division | y | 3 / 3 | SDCM1290, SDCM1291, SDCM1292 |  |
-| KNVH | GRPNO | Number of the routine used for copying | y | 1 / 1 | SDCM1299 |  |
-| KNVH | BOKRE | ID: Customer is to receive rebates | y | 2 / 2 | SDCM1301, SDCM1304 |  |
-| KNVH | PRFRE | Relevant for Pricing ID | y | 2 / 2 | SDCM1302, SDCM1303 |  |
-| KNVH | HZUOR | Assignment to Hierarchy | y | 1 / 1 | SDCM1300 |  |
+| KNVH | HITYP | Customer Hierarchy Category | y | 2 / 2 | SDCM1302, SDCM1307 |  |
+| KNVH | KUNNR | Customer | y | 4 / 4 | SDCM1302, SDCM1305, SDCM1306, SDCM1307 |  |
+| KNVH | VKORG | Sales Organization | y | 4 / 4 | SDCM1302, SDCM1305, SDCM1306, SDCM1307 |  |
+| KNVH | VTWEG | Distribution Channel | y | 4 / 4 | SDCM1302, SDCM1305, SDCM1306, SDCM1307 |  |
+| KNVH | SPART | Division | y | 4 / 4 | SDCM1302, SDCM1305, SDCM1306, SDCM1307 |  |
+| KNVH | DATAB | Start of validity period for assignment | y | 2 / 2 | SDCM1307, SDCM1308 |  |
+| KNVH | DATBI | End of validity period for the assignment | y | 9 / 9 | SDCM1302, SDCM1303, SDCM1304, SDCM1305, SDCM1306, SDCM1307 +3 more |  |
+| KNVH | HKUNNR | Customer number of the higher-level customer hierarchy | y | 3 / 3 | SDCM1302, SDCM1303, SDCM1304 |  |
+| KNVH | HVKORG | Higher-level sales organization | y | 3 / 3 | SDCM1302, SDCM1303, SDCM1304 |  |
+| KNVH | HVTWEG | Higher-level distribution channel | y | 3 / 3 | SDCM1302, SDCM1303, SDCM1304 |  |
+| KNVH | HSPART | Higher-level division | y | 3 / 3 | SDCM1302, SDCM1303, SDCM1304 |  |
+| KNVH | GRPNO | Number of the routine used for copying | y | 1 / 1 | SDCM1311 |  |
+| KNVH | BOKRE | ID: Customer is to receive rebates | y | 2 / 2 | SDCM1313, SDCM1316 |  |
+| KNVH | PRFRE | Relevant for Pricing ID | y | 2 / 2 | SDCM1314, SDCM1315 |  |
+| KNVH | HZUOR | Assignment to Hierarchy | y | 1 / 1 | SDCM1312 |  |
 
 ### KNAS
 
@@ -914,8 +914,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| CVI_CUST_LINK | PARTNER_GUID | Business Partner GUID | y | 2 / 2 | SDCM1298, SDCM761 |  |
-| CVI_CUST_LINK | CUSTOMER | Customer Number | y | 3 / 3 | SDCM1247, SDCM1298, SDCM761 |  |
+| CVI_CUST_LINK | PARTNER_GUID | Business Partner GUID | y | 2 / 2 | SDCM1310, SDCM761 |  |
+| CVI_CUST_LINK | CUSTOMER | Customer Number | y | 3 / 3 | SDCM1247, SDCM1310, SDCM761 |  |
 | CVI_CUST_LINK | CRUSER | User who created the object | y | 1 / 1 | SDCM1239 |  |
 | CVI_CUST_LINK | CRDAT | Date on which the object was created | y | 3 / 3 | SDCM1239, SDCM1240, SDCM1241 |  |
 | CVI_CUST_LINK | CRTIM | Time at which the object was created | y | 1 / 1 | SDCM1241 |  |

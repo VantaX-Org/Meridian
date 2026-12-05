@@ -1,4 +1,4 @@
-"""Customer master depth rules round 6 (SDCM1290-SDCM1298): the KNVH customer hierarchy (loops,
+"""Customer master depth rules round 6 (SDCM1302-SDCM1310): the KNVH customer hierarchy (loops,
 parent and node sales areas that are missing or flagged for deletion, overlapping and inverted
 validity), the customer number inside its account group's number range (KNA1 -> T077D -> NRIV),
 and the CVI contact link of each KNVK contact person."""
@@ -70,77 +70,77 @@ def test_ids_contiguous_and_fully_enriched():
 
 def test_hierarchy_loop_flagged():
     # A -> B -> A loops; C -> A hangs off the loop and is not in it
-    assert fire("SDCM1290", hier([("A", "B"), ("B", "A"), ("C", "A")], knvv("A", "B", "C"))) == 2
+    assert fire("SDCM1302", hier([("A", "B"), ("B", "A"), ("C", "A")], knvv("A", "B", "C"))) == 2
 
 
 def test_hierarchy_without_loop_passes():
-    assert fire("SDCM1290", hier([("A", "B"), ("B", "T"), ("C", "A")], knvv("A", "B", "C", "T"))) == 0
+    assert fire("SDCM1302", hier([("A", "B"), ("B", "T"), ("C", "A")], knvv("A", "B", "C", "T"))) == 0
 
 
 def test_same_customer_in_other_sales_area_is_not_a_loop():
     # A in 1000 reports to B in 1000; B in 1000 reports to A in sales org 2000: a different node
     t = hier([("A", "B"), ("B", "A")], knvv("A", "B"), HVKORG=["1000", "2000"])
-    assert fire("SDCM1290", t) == 0
+    assert fire("SDCM1302", t) == 0
 
 
 def test_delimited_assignment_not_walked():
     t = hier([("A", "B"), ("B", "A")], knvv("A", "B"), DATBI=["99991231", "20210101"])
-    assert fire("SDCM1290", t) == 0
+    assert fire("SDCM1302", t) == 0
 
 
 def test_parent_missing_flagged():
     # B is not a customer at all; T exists in the sales area
-    assert fire("SDCM1291", hier([("A", "B"), ("C", "T")], knvv("A", "C", "T"))) == 1
+    assert fire("SDCM1303", hier([("A", "B"), ("C", "T")], knvv("A", "C", "T"))) == 1
 
 
 def test_parent_existing_passes_and_top_node_out_of_scope():
-    assert fire("SDCM1291", hier([("A", "T"), ("T", "")], knvv("A", "T"))) == 0
+    assert fire("SDCM1303", hier([("A", "T"), ("T", "")], knvv("A", "T"))) == 0
 
 
 def test_parent_sales_area_deleted_flagged():
-    assert fire("SDCM1292", hier([("A", "T"), ("C", "U")], knvv("A", "C", "T", "U", loevm=["", "", "X", ""]))) == 1
+    assert fire("SDCM1304", hier([("A", "T"), ("C", "U")], knvv("A", "C", "T", "U", loevm=["", "", "X", ""]))) == 1
 
 
 def test_parent_sales_area_active_passes():
-    assert fire("SDCM1292", hier([("A", "T")], knvv("A", "T"))) == 0
+    assert fire("SDCM1304", hier([("A", "T")], knvv("A", "T"))) == 0
 
 
 def test_node_sales_area_deleted_flagged():
-    assert fire("SDCM1293", hier([("A", "T"), ("C", "T")], knvv("A", "C", "T", loevm=["X", "", ""]))) == 1
+    assert fire("SDCM1305", hier([("A", "T"), ("C", "T")], knvv("A", "C", "T", loevm=["X", "", ""]))) == 1
 
 
 def test_node_sales_area_active_passes():
-    assert fire("SDCM1293", hier([("A", "T")], knvv("A", "T"))) == 0
+    assert fire("SDCM1305", hier([("A", "T")], knvv("A", "T"))) == 0
 
 
 def test_node_without_sales_area_flagged():
-    assert fire("SDCM1294", hier([("A", "T"), ("C", "T")], knvv("A", "T"))) == 1
+    assert fire("SDCM1306", hier([("A", "T"), ("C", "T")], knvv("A", "T"))) == 1
 
 
 def test_node_with_sales_area_passes():
-    assert fire("SDCM1294", hier([("A", "T"), ("C", "T")], knvv("A", "C", "T"))) == 0
+    assert fire("SDCM1306", hier([("A", "T"), ("C", "T")], knvv("A", "C", "T"))) == 0
 
 
 def test_overlapping_validity_flagged():
     t = hier([("A", "T"), ("A", "U")], knvv("A", "T", "U"), DATAB=["20200101", "20230101"],
              DATBI=["20241231", "99991231"])
-    assert fire("SDCM1295", t) >= 1
+    assert fire("SDCM1307", t) >= 1
 
 
 def test_consecutive_validity_passes():
     t = hier([("A", "T"), ("A", "U")], knvv("A", "T", "U"), DATAB=["20200101", "20230101"],
              DATBI=["20221231", "99991231"])
-    assert fire("SDCM1295", t) == 0
+    assert fire("SDCM1307", t) == 0
 
 
 def test_inverted_validity_flagged():
     t = hier([("A", "T"), ("C", "T")], knvv("A", "C", "T"), DATAB=["20200101", "20230101"],
              DATBI=["99991231", "20221231"])
-    assert fire("SDCM1296", t) == 1
+    assert fire("SDCM1308", t) == 1
 
 
 def test_valid_dates_pass():
-    assert fire("SDCM1296", hier([("A", "T")], knvv("A", "T"))) == 0
+    assert fire("SDCM1308", hier([("A", "T")], knvv("A", "T"))) == 0
 
 
 def number_range(kunnr, loevm=None):
@@ -157,15 +157,15 @@ def number_range(kunnr, loevm=None):
 
 def test_customer_number_outside_range_flagged():
     # the supplier range 01 would contain 0000200001; only the DEBITOR range counts
-    assert fire("SDCM1297", number_range(["0000100005", "0000200001"])) == 1
+    assert fire("SDCM1309", number_range(["0000100005", "0000200001"])) == 1
 
 
 def test_customer_number_inside_range_passes():
-    assert fire("SDCM1297", number_range(["0000100005", "0000199999"])) == 0
+    assert fire("SDCM1309", number_range(["0000100005", "0000199999"])) == 0
 
 
 def test_deleted_customer_outside_range_skipped():
-    assert fire("SDCM1297", number_range(["0000100005", "0000200001"], loevm=["", "X"])) == 0
+    assert fire("SDCM1309", number_range(["0000100005", "0000200001"], loevm=["", "X"])) == 0
 
 
 def contacts(linked_customer):
@@ -182,9 +182,9 @@ def contacts(linked_customer):
 
 
 def test_contact_linked_under_its_customer_passes():
-    assert fire("SDCM1298", contacts("C1")) == 0
+    assert fire("SDCM1310", contacts("C1")) == 0
 
 
 def test_contact_linked_under_other_customer_flagged():
     # the link exists, but under a business partner of another customer; the vendor contact is out of scope
-    assert fire("SDCM1298", contacts("C9")) == 1
+    assert fire("SDCM1310", contacts("C9")) == 1

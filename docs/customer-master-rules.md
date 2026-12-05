@@ -197,39 +197,39 @@ Already covered, so not repeated: partner existence, blocked partners, payer, bi
 
 Gaps left for batch 5 were handled in batch 5 (below), except those listed there.
 
-## Batch 5: customer hierarchy, number ranges and CVI contacts (SDCM1290-SDCM1298)
+## Batch 5: customer hierarchy, number ranges and CVI contacts (SDCM1302-SDCM1310)
 
 Batch 5 adds 9 rules. Tests are in `tests/test_customer_depth_rules_r6.py`. KNVH was added to the ECC dictionary and to the sd_customer_master extraction. New join edges: KNA1 to KNVH (KUNNR), KNA1 to T077D (KTOKD) and T077D to NRIV (NRRANGENR = NUMKR, filtered to OBJECT DEBITOR).
 
 A hierarchy node is a customer in a sales area, so `hierarchy_check` gained `id_qualifiers` and `parent_qualifiers`. With them the walk keys a node on KUNNR, VKORG, VTWEG and SPART, and its parent on HKUNNR, HVKORG, HVTWEG and HSPART. Without them a customer in two sales areas would look like a loop.
 
-- **Hierarchy loop (SDCM1290):** a node that reaches itself by following its parents within one hierarchy type (HITYP). Only current assignments (DATBI open-ended) of customers not flagged for deletion are walked.
-- **Parent node missing (SDCM1291):** the parent customer and sales area do not exist in KNVV. A parent that is missing from KNA1 is also missing from KNVV, so this one rule covers both and the node is not flagged twice.
-- **Parent sales area flagged for deletion (SDCM1292):** the parent exists in KNVV but carries LOEVM. Disjoint from SDCM1291.
-- **Node sales area flagged for deletion (SDCM1293):** the node's own sales area carries LOEVM while the hierarchy assignment is still current. KNVH has no deletion flag of its own, so this is how a deleted node shows up.
-- **Node sales area missing (SDCM1294):** the node's customer and sales area do not exist in KNVV. Disjoint from SDCM1293.
-- **Overlapping validity (SDCM1295):** two assignments of the same node in the same hierarchy type whose DATAB to DATBI periods overlap.
-- **Validity ends before it starts (SDCM1296):** DATBI earlier than DATAB. These rows are out of scope for SDCM1295, so they are not flagged twice.
-- **Customer number outside its number range (SDCM1297):** KNA1.KUNNR lies outside NRIV FROMNUMBER to TONUMBER of the range assigned to the account group in T077D.NUMKR. Supplier ranges (OBJECT KREDITOR) are ignored. The comparison is on the internal, zero-padded number, which is how both fields are stored.
-- **Contact without CVI contact link (SDCM1298):** a KNVK contact person of a converted customer has no CVI_CUST_CT_LINK row under that customer's business partner. Customer Vendor Integration then cannot create the contact person relationship.
+- **Hierarchy loop (SDCM1302):** a node that reaches itself by following its parents within one hierarchy type (HITYP). Only current assignments (DATBI open-ended) of customers not flagged for deletion are walked.
+- **Parent node missing (SDCM1303):** the parent customer and sales area do not exist in KNVV. A parent that is missing from KNA1 is also missing from KNVV, so this one rule covers both and the node is not flagged twice.
+- **Parent sales area flagged for deletion (SDCM1304):** the parent exists in KNVV but carries LOEVM. Disjoint from SDCM1303.
+- **Node sales area flagged for deletion (SDCM1305):** the node's own sales area carries LOEVM while the hierarchy assignment is still current. KNVH has no deletion flag of its own, so this is how a deleted node shows up.
+- **Node sales area missing (SDCM1306):** the node's customer and sales area do not exist in KNVV. Disjoint from SDCM1305.
+- **Overlapping validity (SDCM1307):** two assignments of the same node in the same hierarchy type whose DATAB to DATBI periods overlap.
+- **Validity ends before it starts (SDCM1308):** DATBI earlier than DATAB. These rows are out of scope for SDCM1307, so they are not flagged twice.
+- **Customer number outside its number range (SDCM1309):** KNA1.KUNNR lies outside NRIV FROMNUMBER to TONUMBER of the range assigned to the account group in T077D.NUMKR. Supplier ranges (OBJECT KREDITOR) are ignored. The comparison is on the internal, zero-padded number, which is how both fields are stored.
+- **Contact without CVI contact link (SDCM1310):** a KNVK contact person of a converted customer has no CVI_CUST_CT_LINK row under that customer's business partner. Customer Vendor Integration then cannot create the contact person relationship.
 
 Gaps left after batch 5:
 
-- **BUT050 against KNVK:** there is no direct key between them. The path is KNVK.PARNR to CVI_CUST_CT_LINK (PARTNER_GUID, PERSON_GUID), then BUT000 by GUID, then BUT050 PARTNER1 and PARTNER2. The engine has no multi-hop GUID join, so no joins.yaml edge was added. SDCM1298 checks the CVI link itself, and the business partner pack (BP237-BP239) checks link integrity.
-- **Contacts of customers not yet converted:** SDCM1298 also fires when the customer itself has no CVI_CUST_LINK row. The root cause is reported by the S/4 readiness pack.
+- **BUT050 against KNVK:** there is no direct key between them. The path is KNVK.PARNR to CVI_CUST_CT_LINK (PARTNER_GUID, PERSON_GUID), then BUT000 by GUID, then BUT050 PARTNER1 and PARTNER2. The engine has no multi-hop GUID join, so no joins.yaml edge was added. SDCM1310 checks the CVI link itself, and the business partner pack (BP237-BP239) checks link integrity.
+- **Contacts of customers not yet converted:** SDCM1310 also fires when the customer itself has no CVI_CUST_LINK row. The root cause is reported by the S/4 readiness pack.
 - **KNVH field coverage:** KNVH is not yet in `scripts/field_coverage.py`. KNVH.GRPNO, BOKRE, PRFRE and HZUOR are not checked by a rule (KNA1.HZUOR is, by SDCM1005). Handled in batch 6.
-- **Number ranges extracted with leading zeros stripped:** SDCM1297 compares stored values as text. An extractor that applies the ALPHA output conversion would break numeric ranges.
+- **Number ranges extracted with leading zeros stripped:** SDCM1309 compares stored values as text. An extractor that applies the ALPHA output conversion would break numeric ranges.
 
 Field sweep of KNA1, KNB1, KNVV, KNVP, KNVI, KNB5 and KNBK: every extracted field is already named by at least one rule, and the remaining candidates (ALTKN, KNRZA, KNRZB, FISKN, WERKS, KNRZE) already have rules (SDCM519, SDCM525, SDCM818, SDCM819, SDCM1005, SDCM1117). No new sweep rules were needed.
 
-## Batch 6: customer hierarchy field depth and hierarchy-to-sales-area deltas (SDCM1299-SDCM1304)
+## Batch 6: customer hierarchy field depth and hierarchy-to-sales-area deltas (SDCM1311-SDCM1316)
 
 Batch 6 adds 6 rules. Tests are in `tests/test_customer_depth_rules_r7.py`. KNVH is now in `scripts/field_coverage.py`, and a join edge from KNVV to KNVH (KUNNR, VKORG, VTWEG, SPART) lets a hierarchy node read its own sales area.
 
-- **Copy routine number (SDCM1299):** KNVH.GRPNO is NUMC3, so only up to three digits are valid.
-- **Assignment to hierarchy (SDCM1300):** KNVH.HZUOR is NUMC2, the same check SDCM1005 makes for KNA1.HZUOR.
-- **Rebate and pricing flags (SDCM1301, SDCM1302):** KNVH.BOKRE and KNVH.PRFRE are XFELD checkboxes, so only X or empty are valid.
-- **Pricing and rebate relevance delta (SDCM1303, SDCM1304):** a current hierarchy node whose PRFRE or BOKRE differs from the same flag on its sales area (KNVV). VDH1N copies the flags when the node is assigned and does not follow later changes in XD02. Only current assignments (DATBI open-ended) of active customers and active sales areas are in scope. Nodes with no sales area are SDCM1294's finding and are not flagged twice.
+- **Copy routine number (SDCM1311):** KNVH.GRPNO is NUMC3, so only up to three digits are valid.
+- **Assignment to hierarchy (SDCM1312):** KNVH.HZUOR is NUMC2, the same check SDCM1005 makes for KNA1.HZUOR.
+- **Rebate and pricing flags (SDCM1313, SDCM1314):** KNVH.BOKRE and KNVH.PRFRE are XFELD checkboxes, so only X or empty are valid.
+- **Pricing and rebate relevance delta (SDCM1315, SDCM1316):** a current hierarchy node whose PRFRE or BOKRE differs from the same flag on its sales area (KNVV). VDH1N copies the flags when the node is assigned and does not follow later changes in XD02. Only current assignments (DATBI open-ended) of active customers and active sales areas are in scope. Nodes with no sales area are SDCM1306's finding and are not flagged twice.
 
 Sweep of the other customer tables the extractor reads (KNVA, KNVD, KNKK, KNKA, UKMBP_CMS, UKMBP_CMS_SGM, KNAS, ADRC, ADR2, ADR3, ADR6, KNVK, TIBAN, CVI_CUST_LINK): every dictionary field is already named by at least one rule, so the field coverage report shows 100%. Company-code and sales-area extension deltas are covered by SDCM1252-SDCM1276, central-address deltas by SDCM413-SDCM424, and wrong-purpose text by SDCM1285-SDCM1289. No new rules were needed there.
 
