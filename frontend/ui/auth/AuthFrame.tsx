@@ -53,6 +53,12 @@ export function AuthFrame({ title, lead, children }: { title: string; lead?: Rea
         <h2>{t("Know what is ready before you load it.")}</h2>
         <p>{t("Meridian scores your SAP master data, tells you in plain words what holds each object back, and takes it through one clean cycle until it passes the gate.")}</p>
         <BrandArt />
+        <p>{t("Every score shows the rules behind it and the records that failed them.")}</p>
+        <dl className="mx-auth-figs">
+          <div><dt>70</dt><dd>{t("Held under 70")}</dd></div>
+          <div><dt>85</dt><dd>{t("85 or more")}</dd></div>
+          <div><dt>6</dt><dd>{t("Steps in one clean cycle")}</dd></div>
+        </dl>
         <ol className="mx-auth-steps" aria-label={t("Clean cycle")}>
           {steps.map((x, i) => <li key={x}><span className="mx-num">{i + 1}</span>{x}</li>)}
         </ol>

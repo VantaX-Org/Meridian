@@ -19,6 +19,10 @@ describe("ScoreRuler", () => {
     const g = container.querySelector(".mx-ruler-gate") as SVGLineElement;
     expect(Number(g.getAttribute("y2")) - Number(g.getAttribute("y1"))).toBe(8 + 12);
   });
+  it("projected and actual together draw the bracket between them", () => {
+    render(<ScoreRuler ariaLabel="Scores" labels={{ ...labels, projected: (n) => `Projected ${n}`, actual: (n) => `Actual ${n}` }} marks={[{ id: "a", label: "Material", shown: 70, projected: 88, actual: 84 }]} />);
+    expect(screen.getByTestId("ruler-bracket")).toBeTruthy();
+  });
   it("uncapped mark has no hollow mark", () => {
     render(<ScoreRuler ariaLabel="Scores" labels={labels} marks={[{ id: "a", label: "Customer", shown: 88 }]} />);
     expect(screen.queryByTestId("ruler-hollow")).toBeNull();
