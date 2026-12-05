@@ -40,20 +40,25 @@ def test_every_route_in_these_files_has_a_gate():
         assert "scim_context" in names or "_session" in names, route.path
 
 
+# Fixed, not uuid4(): a random id changes the test id, so PYTEST_SHARD (crc32 of the id) would
+# run the case in no shard or in two.
+_ID = "00000000-0000-4000-8000-000000000001"
+
+
 @pytest.mark.parametrize("method,path,body", [
     ("post", "/api/v1/people/balance/plan", {}),
     ("post", "/api/v1/people/balance/apply", {"moves": []}),
     ("post", "/api/v1/exceptions", {}),
-    ("put", f"/api/v1/exceptions/{uuid.uuid4()}/escalate", {}),
-    ("post", f"/api/v1/exceptions/{uuid.uuid4()}/comment", {}),
+    ("put", f"/api/v1/exceptions/{_ID}/escalate", {}),
+    ("post", f"/api/v1/exceptions/{_ID}/comment", {}),
     ("post", "/api/v1/exceptions/rules", {}),
-    ("put", f"/api/v1/exceptions/rules/{uuid.uuid4()}", {}),
+    ("put", f"/api/v1/exceptions/rules/{_ID}", {}),
     ("get", "/api/v1/exceptions/billing", None),
     ("get", "/api/v1/reports/schedules", None),
     ("post", "/api/v1/reports/schedules", {}),
-    ("delete", f"/api/v1/reports/schedules/{uuid.uuid4()}", None),
-    ("post", f"/api/v1/reports/schedules/{uuid.uuid4()}/run", None),
-    ("post", f"/api/v1/jobs/{uuid.uuid4()}/cancel", None),
+    ("delete", f"/api/v1/reports/schedules/{_ID}", None),
+    ("post", f"/api/v1/reports/schedules/{_ID}/run", None),
+    ("post", f"/api/v1/jobs/{_ID}/cancel", None),
 ])
 def test_viewer_gets_403(method, path, body):
     c = _client(balance, exceptions, report_library, jobs)

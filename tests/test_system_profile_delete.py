@@ -34,7 +34,7 @@ class _DB:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("sid,pid", [("not-a-uuid", str(uuid.uuid4())), (str(uuid.uuid4()), "nope")])
+@pytest.mark.parametrize("sid,pid", [("not-a-uuid", "00000000-0000-4000-8000-000000000001"), ("00000000-0000-4000-8000-000000000002", "nope")])
 async def test_non_uuid_ids_are_404_without_a_query(sid, pid):
     db = _DB()
     with pytest.raises(HTTPException) as exc:
