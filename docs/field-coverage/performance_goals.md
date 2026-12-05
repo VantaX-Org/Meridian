@@ -34,25 +34,25 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | GOALPLAN | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | PERF086 |  |
-| GOALPLAN | GOAL_ID |  | y | 4 / 4 | PERF013, PERF034, PERF041, PERF063 |  |
+| GOALPLAN | GOAL_ID |  | y | 5 / 5 | PERF013, PERF034, PERF041, PERF063, PERF100 |  |
 | GOALPLAN | USERID |  | y | 3 / 3 | PERF007, PERF019, PERF032 |  |
-| GOALPLAN | GOAL_NAME |  | y | 4 / 4 | PERF008, PERF032, PERF064, PERF082 |  |
-| GOALPLAN | GOAL_METRIC |  | y | 3 / 3 | PERF012, PERF082, PERF083 |  |
+| GOALPLAN | GOAL_NAME |  | y | 5 / 5 | PERF008, PERF032, PERF064, PERF082, PERF102 |  |
+| GOALPLAN | GOAL_METRIC |  | y | 4 / 4 | PERF012, PERF082, PERF083, PERF101 |  |
 | GOALPLAN | GOAL_STATUS |  | y | 10 / 10 | PERF024, PERF025, PERF036, PERF042, PERF043, PERF049 +4 more |  |
-| GOALPLAN | GOAL_WEIGHT |  | y | 4 / 4 | PERF011, PERF016, PERF042, PERF043 |  |
+| GOALPLAN | GOAL_WEIGHT |  | y | 5 / 5 | PERF011, PERF016, PERF042, PERF043, PERF106 |  |
 | GOALPLAN | TARGET_DATE |  | y | 7 / 7 | PERF010, PERF021, PERF029, PERF046, PERF049, PERF070 +1 more |  |
 | GOALPLAN | GOAL_START_DATE | Goal start date | y | 7 / 7 | PERF029, PERF030, PERF031, PERF032, PERF045, PERF069 +1 more |  |
 | GOALPLAN | GOAL_CATEGORY | Goal category (individual/team/organizational/development) | y | 2 / 2 | PERF037, PERF038 |  |
-| GOALPLAN | CASCADED_FROM | Parent goal this goal was cascaded/aligned from | y | 2 / 2 | PERF034, PERF041 |  |
+| GOALPLAN | CASCADED_FROM | Parent goal this goal was cascaded/aligned from | y | 3 / 3 | PERF034, PERF041, PERF100 |  |
 | GOALPLAN | COMPLETION_PERCENT | Percent of goal achievement recorded against its metric | y | 4 / 4 | PERF035, PERF036, PERF068, PERF084 |  |
-| GOALPLAN | GOAL_PLAN_ID | Goal plan (template) the goal belongs to | y | 2 / 2 | PERF044, PERF048 |  |
+| GOALPLAN | GOAL_PLAN_ID | Goal plan (template) the goal belongs to | y | 3 / 3 | PERF044, PERF048, PERF103 |  |
 | GOALPLAN | PLAN_START_DATE | Goal plan period start | y | 5 / 5 | PERF044, PERF045, PERF047, PERF070, PERF085 |  |
 | GOALPLAN | PLAN_END_DATE | Goal plan period end (plan due date) | y | 4 / 4 | PERF046, PERF047, PERF069, PERF085 |  |
-| GOALPLAN | LAST_MODIFIED | Goal last modified | y | 2 / 2 | PERF071, PERF087 |  |
+| GOALPLAN | LAST_MODIFIED | Goal last modified | y | 3 / 3 | PERF071, PERF087, PERF105 |  |
 | GOALPLAN | VISIBILITY_FLAG | 0 public / 1 private goal | y | 1 / 1 | PERF062 |  |
 | GOALPLAN | ACTUAL_ACHIEVEMENT | Actual achievement recorded against the metric | y | 2 / 2 | PERF067, PERF083 |  |
-| GOALPLAN | CURRENT_OWNER | User currently owning the goal | y | 2 / 2 | PERF065, PERF066 |  |
-| GOALPLAN | MODIFIER | User who last modified the goal | y | 1 / 1 | PERF087 |  |
+| GOALPLAN | CURRENT_OWNER | User currently owning the goal | y | 3 / 3 | PERF065, PERF066, PERF093 |  |
+| GOALPLAN | MODIFIER | User who last modified the goal | y | 2 / 2 | PERF087, PERF092 |  |
 
 ### PMREVIEWRESULT
 
@@ -60,21 +60,21 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 |---|---|---|---|---|---|---|
 | PMREVIEWRESULT | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | PERF088 |  |
 | PMREVIEWRESULT | USERID |  | y | 4 / 4 | PERF001, PERF015, PERF020, PERF078 |  |
-| PMREVIEWRESULT | REVIEW_PERIOD |  | y | 9 / 9 | PERF003, PERF015, PERF017, PERF018, PERF039, PERF054 +3 more |  |
+| PMREVIEWRESULT | REVIEW_PERIOD |  | y | 10 / 10 | PERF003, PERF015, PERF017, PERF018, PERF039, PERF054 +4 more |  |
 | PMREVIEWRESULT | REVIEW_DATE |  | y | 4 / 4 | PERF005, PERF017, PERF057, PERF075 |  |
-| PMREVIEWRESULT | FORM_STATUS |  | y | 12 / 12 | PERF002, PERF006, PERF017, PERF023, PERF026, PERF027 +6 more |  |
+| PMREVIEWRESULT | FORM_STATUS |  | y | 14 / 14 | PERF002, PERF006, PERF017, PERF023, PERF026, PERF027 +8 more |  |
 | PMREVIEWRESULT | OVERALL_RATING |  | y | 5 / 5 | PERF002, PERF022, PERF028, PERF060, PERF061 |  |
 | PMREVIEWRESULT | MANAGER_RATING |  | y | 4 / 4 | PERF006, PERF027, PERF058, PERF060 |  |
 | PMREVIEWRESULT | SELF_RATING |  | y | 3 / 3 | PERF023, PERF027, PERF059 |  |
 | PMREVIEWRESULT | FORM_TEMPLATE_ID | Review form template | y | 3 / 3 | PERF033, PERF078, PERF089 |  |
-| PMREVIEWRESULT | SIGNOFF_DATE | Employee sign-off date | y | 3 / 3 | PERF039, PERF040, PERF056 |  |
-| PMREVIEWRESULT | FORM_DATA_ID | Form instance ID | y | 2 / 2 | PERF076, PERF077 |  |
+| PMREVIEWRESULT | SIGNOFF_DATE | Employee sign-off date | y | 5 / 5 | PERF039, PERF040, PERF056, PERF098, PERF108 |  |
+| PMREVIEWRESULT | FORM_DATA_ID | Form instance ID | y | 3 / 3 | PERF076, PERF077, PERF104 |  |
 | PMREVIEWRESULT | FORM_TEMPLATE_TYPE | Template type such as Review or 360 | y | 1 / 1 | PERF089 |  |
-| PMREVIEWRESULT | FORM_TITLE | Form title | y | 1 / 1 | PERF090 |  |
-| PMREVIEWRESULT | REVIEW_END_DATE | Review period end | y | 2 / 2 | PERF054, PERF078 |  |
-| PMREVIEWRESULT | REVIEW_DUE_DATE | Form due date | y | 2 / 2 | PERF055, PERF080 |  |
-| PMREVIEWRESULT | CREATION_DATE | Form launched on | y | 3 / 3 | PERF057, PERF072, PERF074 |  |
+| PMREVIEWRESULT | FORM_TITLE | Form title | y | 2 / 2 | PERF090, PERF099 |  |
+| PMREVIEWRESULT | REVIEW_END_DATE | Review period end | y | 4 / 4 | PERF054, PERF078, PERF097, PERF107 |  |
+| PMREVIEWRESULT | REVIEW_DUE_DATE | Form due date | y | 4 / 4 | PERF055, PERF080, PERF095, PERF096 |  |
+| PMREVIEWRESULT | CREATION_DATE | Form launched on | y | 4 / 4 | PERF057, PERF072, PERF074, PERF098 |  |
 | PMREVIEWRESULT | CURRENT_STEP | Route-map step the form sits in | y | 1 / 1 | PERF053 |  |
-| PMREVIEWRESULT | STEP_DUE_DATE | Due date of the current route-map step | y | 2 / 2 | PERF052, PERF074 |  |
-| PMREVIEWRESULT | FORM_ORIGINATOR | User who launched the form | y | 1 / 1 | PERF073 |  |
-| PMREVIEWRESULT | IS_RATED | Form carries an overall rating | y | 1 / 1 | PERF061 |  |
+| PMREVIEWRESULT | STEP_DUE_DATE | Due date of the current route-map step | y | 3 / 3 | PERF052, PERF074, PERF095 |  |
+| PMREVIEWRESULT | FORM_ORIGINATOR | User who launched the form | y | 2 / 2 | PERF073, PERF091 |  |
+| PMREVIEWRESULT | IS_RATED | Form carries an overall rating | y | 2 / 2 | PERF061, PERF094 |  |
