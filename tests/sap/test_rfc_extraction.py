@@ -113,6 +113,27 @@ def test_read_table_full_halves_page_size_on_a_database_error():
     assert len(out) == len(df)
 
 
+def test_read_table_full_halves_page_size_on_dbsql_sql_code_4():
+    # MARC on HANA: wide pages fail with DBSQL_SQL_ERROR SQL code 4 (out of memory) against TDDAT
+    df = pd.DataFrame({"MATNR": [f"{i:018d}" for i in range(30)], "WERKS": "0001", "PSTAT": "K"})
+    conn = FakeRFCConnector({"MARC": df.sample(frac=1, random_state=1)})
+    call = conn._conn.call
+
+    def limited(fm, **p):
+        if fm == "RFC_READ_TABLE" and p.get("ROWCOUNT", 0) > 2000:
+            raise FakeRFCError("3 (rc=3): key=DBSQL_SQL_ERROR, message=SQL error SQL code: 4 occurred "
+                               "while accessing table TDDAT.")
+        return call(fm, **p)
+    conn._conn.call = limited
+    out = conn.read_table_full("MARC", ["MATNR", "WERKS", "PSTAT"], ["MATNR", "WERKS"], page_size=8000)
+    assert len(out) == len(df) and not out.duplicated(["MATNR", "WERKS"]).any()
+
+
+def test_other_sql_errors_are_not_out_of_memory():
+    from sap.rfc import _out_of_memory
+    assert not _out_of_memory(Exception("key=DBSQL_SQL_ERROR, message=SQL error SQL code: 42 occurred"))
+
+
 def test_live_snapshot_reads_dictionary_and_customer_tables():
     tadir = pd.DataFrame({"PGMID": ["R3TR", "R3TR"], "OBJECT": ["TABL", "TABL"], "OBJ_NAME": ["ZMM_EXT", "LFA1"]})
     dd02l = pd.DataFrame({"TABNAME": ["ZMM_EXT", "LFA1"], "AS4LOCAL": ["A", "A"], "TABCLASS": ["TRANSP", "TRANSP"],
