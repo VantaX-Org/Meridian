@@ -17324,4 +17324,12 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Nothing tried yet. Example: field is empty, severity high, then Try it on the data. You see how many records would fail.": "まだ試していません。例: 項目が空、重大度は高、そのあと「データで試す」を押します。不合格になる件数が分かります。",
   "Sign-in details": "サインイン情報",
   "Turn this on when the system receives the data of a paired move. Runs then compare source and target.": "このシステムがペア移行のデータを受け取る場合にオンにします。実行では移行元と移行先を比較します。",
+  "Weight of {dimension} in percent": "{dimension} の重み (パーセント)",
+  "Chain intact": "チェーンは正常",
+  "Chain broken": "チェーンが破損",
+  "Last verified {when}.": "最終確認 {when}。",
+  "Audit chain": "監査チェーン",
+  "Entries in the filter": "フィルター内の件数",
+  "Entries {first} to {last}": "{first} から {last} 番",
+  "The weights do not add up to 100. The score divides by the sum.": "重みの合計が100ではありません。スコアは合計で割られます。",
 };

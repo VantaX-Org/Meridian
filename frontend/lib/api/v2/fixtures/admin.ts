@@ -299,7 +299,7 @@ function build(): State {
     ],
     tenant: { name: "Demo Corp", currency: "ZAR" },
     dqsWeights: null,
-    update: { current_version: "0.1.1", latest_version: "0.1.2", update_available: true, release_notes: "Faster ledger filters, report schedules in the new interface and a fix for retention previews.", updater_configured: true, progress: "idle" },
+    update: { current_version: "0.1.2", latest_version: "0.1.2", update_available: false, release_notes: "Faster ledger filters, report schedules in the new interface and a fix for retention previews.", updater_configured: true, progress: "idle" },
     seq: 100,
   };
 }

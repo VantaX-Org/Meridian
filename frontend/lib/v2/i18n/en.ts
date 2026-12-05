@@ -17323,6 +17323,14 @@ export const en = {
   "Nothing tried yet. Example: field is empty, severity high, then Try it on the data. You see how many records would fail.": "Nothing tried yet. Example: field is empty, severity high, then Try it on the data. You see how many records would fail.",
   "Sign-in details": "Sign-in details",
   "Turn this on when the system receives the data of a paired move. Runs then compare source and target.": "Turn this on when the system receives the data of a paired move. Runs then compare source and target.",
+  "Weight of {dimension} in percent": "Weight of {dimension} in percent",
+  "Chain intact": "Chain intact",
+  "Chain broken": "Chain broken",
+  "Last verified {when}.": "Last verified {when}.",
+  "Audit chain": "Audit chain",
+  "Entries in the filter": "Entries in the filter",
+  "Entries {first} to {last}": "Entries {first} to {last}",
+  "The weights do not add up to 100. The score divides by the sum.": "The weights do not add up to 100. The score divides by the sum.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

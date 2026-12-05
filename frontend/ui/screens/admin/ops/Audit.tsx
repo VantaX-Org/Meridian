@@ -5,7 +5,7 @@ import { exportAudit } from "@/lib/api/v2/admin";
 import { useAiAudit, useAudit, useAuditActors, useAuditVerify } from "@/lib/v2/admin-queries";
 import { labelText } from "@/lib/v2/labels";
 import { t } from "@/lib/v2/i18n";
-import { Button, ExportMenu, Card, Code, DataTable, Field, Input, Select, EmptyState, ErrorState, Skeleton, StatTile, TabPanel, Tabs } from "@/ui/kit";
+import { Button, ExportMenu, Card, Code, DataTable, Field, Input, Select, EmptyState, ErrorState, KpiStrip, Skeleton, TabPanel, Tabs } from "@/ui/kit";
 import { Row, Sec, when } from "./shared";
 
 const PAGE = 50;
@@ -36,33 +36,38 @@ export function Audit() {
           : !verify.data ? <Skeleton lines={2} label={t("Loading {screen}", { screen: t("Tamper check") })} />
           : (
             <>
-              <dl className="mx-tiles">
-                <StatTile label={t("Chain")} value={verify.data.ok ? t("Intact") : t("Broken")} note={verify.data.ok ? undefined : t("The chain breaks. See the first breaks below.")} />
-                <StatTile label={t("Entries checked")} value={verify.data.rows_checked} />
-                <StatTile label={t("Payloads erased")} value={verify.data.payloads_erased} />
-              </dl>
+              <p className="mx-verify" data-tone={verify.data.ok ? "go" : "stop"} role="status">
+                <strong>{verify.data.ok ? t("Chain intact") : t("Chain broken")}</strong>{" "}
+                {t("Last verified {when}.", { when: when(new Date(verify.dataUpdatedAt).toISOString()) })}
+                {verify.data.ok ? "" : ` ${t("The chain breaks. See the first breaks below.")}`}
+              </p>
+              <KpiStrip label={t("Audit chain")} cells={[
+                { label: t("Entries checked"), value: verify.data.rows_checked, note: t("Entries {first} to {last}", { first: verify.data.first_seq ?? 0, last: verify.data.last_seq ?? 0 }) },
+                { label: t("Payloads erased"), value: verify.data.payloads_erased },
+                { label: t("Entries in the filter"), value: total },
+              ]} />
               {verify.data.errors.length > 0 && (
                 <ul className="mx-col">{verify.data.errors.map((e) => <li key={e}>{e}</li>)}</ul>
               )}
             </>
           )}
       </Card>
-      <Row>
-        <Field label={t("Actor")}>
-          <Select value={actor} onChange={(e) => { setActor(e.target.value); setOffset(0); }}
-            options={[{ value: "", label: t("Everyone") }, ...(actors.data?.actors ?? []).map((a) => ({ value: a.id, label: a.name }))]} />
-        </Field>
-        <Field label={t("Action")}><Input value={action} onChange={(e) => { setAction(e.target.value); setOffset(0); }} /></Field>
-        <Field label={t("Entity type")}><Input value={entity} onChange={(e) => { setEntity(e.target.value); setOffset(0); }} /></Field>
-      </Row>
       <Card title={t("Entries")} sub={t("{from} to {to} of {total}", { from: total ? offset + 1 : 0, to: Math.min(offset + PAGE, total), total })}>
+        <Row>
+          <Field label={t("Actor")}>
+            <Select value={actor} onChange={(e) => { setActor(e.target.value); setOffset(0); }}
+              options={[{ value: "", label: t("Everyone") }, ...(actors.data?.actors ?? []).map((a) => ({ value: a.id, label: a.name }))]} />
+          </Field>
+          <Field label={t("Action")}><Input value={action} onChange={(e) => { setAction(e.target.value); setOffset(0); }} /></Field>
+          <Field label={t("Entity type")}><Input value={entity} onChange={(e) => { setEntity(e.target.value); setOffset(0); }} /></Field>
+        </Row>
         {rows.length === 0 ? <EmptyState heading={t("No audit entries match.")} body={t("Change the filter or the dates to see more entries.")} /> : (
           <DataTable label={t("Audit entries")} rows={rows} rowKey={(r) => r.id} height={420}
             columns={[
               { key: "created_at", label: t("When"), render: (r) => when(r.created_at), sort: (r) => r.created_at },
               { key: "actor", label: t("Actor"), render: (r) => r.actor_email ?? t("System") },
               { key: "action", label: t("Action"), render: (r) => <Code code={r.action} description={`${r.method} ${r.path}`} /> },
-              { key: "entity", label: t("Entity"), render: (r) => r.entity_type ? <Code code={r.entity_type} description={r.entity_id ?? ""} /> : "" },
+              { key: "entity", label: t("Entity"), render: (r) => r.entity_type ? <><Code code={r.entity_type} description={labelText(r.entity_type)} />{r.entity_id ? <span className="mx-muted mx-num"> {r.entity_id}</span> : null}</> : "" },
               { key: "status", label: t("Status"), align: "end", render: (r) => r.status_code },
             ]} />
         )}

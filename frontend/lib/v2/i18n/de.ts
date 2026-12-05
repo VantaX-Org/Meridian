@@ -17324,4 +17324,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Nothing tried yet. Example: field is empty, severity high, then Try it on the data. You see how many records would fail.": "Noch nichts versucht. Beispiel: Feld ist leer, Schweregrad hoch, dann Auf den Daten testen. Sie sehen, wie viele Datensätze durchfallen würden.",
   "Sign-in details": "Anmeldedaten",
   "Turn this on when the system receives the data of a paired move. Runs then compare source and target.": "Aktivieren Sie dies, wenn das System die Daten einer gekoppelten Migration erhält. Läufe vergleichen dann Quelle und Ziel.",
+  "Weight of {dimension} in percent": "Gewicht von {dimension} in Prozent",
+  "Chain intact": "Kette intakt",
+  "Chain broken": "Kette gebrochen",
+  "Last verified {when}.": "Zuletzt geprüft {when}.",
+  "Audit chain": "Audit-Kette",
+  "Entries in the filter": "Einträge im Filter",
+  "Entries {first} to {last}": "Einträge {first} bis {last}",
+  "The weights do not add up to 100. The score divides by the sum.": "Die Gewichte ergeben nicht 100. Der Score teilt durch die Summe.",
 };

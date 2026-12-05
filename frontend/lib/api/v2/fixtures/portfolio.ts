@@ -4,6 +4,7 @@
  * score and freshness; trends and movement come from a fixed formula of the row index, never random, so tests and screenshots are stable. No names of people.
  */
 import landscapeJson from "./landscape.json";
+import sfLandscapeJson from "./sf-landscape.json";
 import type { Landscape } from "../types";
 import type { CycleStep, PortfolioRow } from "@/lib/api/next/portfolio";
 import { formatModuleName } from "@/lib/format";
@@ -11,9 +12,18 @@ import { formatModuleName } from "@/lib/format";
 export const NONE_PORTFOLIO = Symbol("no-portfolio-fixture");
 type Params = Record<string, string | number | boolean | undefined>;
 
-const CELLS = (landscapeJson as unknown as Landscape).cells;
+/** ECC production plus the SuccessFactors run: the same 24 cells GET /landscape returns. */
+const CELLS = [...(landscapeJson as unknown as Landscape).cells, ...(sfLandscapeJson as unknown as Landscape).cells];
+/** Where the demo objects sit in the cycle, so every Home board column holds a card: compare+pass loads, compare otherwise re-scores,
+ *  upload imports, clean with downloaded_at is being fixed, clean without it waits to export, anything else pulls. */
+const STEPS: Record<string, { step: CycleStep; downloaded?: boolean; stale?: boolean }> = {
+  business_partner: { step: "clean", downloaded: true }, controlling: { step: "clean", downloaded: true }, employee_central: { step: "clean", downloaded: true },
+  accounts_payable: { step: "upload" }, compensation: { step: "upload" },
+  sd_customer_master: { step: "compare" }, learning_management: { step: "compare" }, sd_sales_orders: { step: "score" },
+  asset_accounting: { step: "pull", stale: true }, plant_maintenance: { step: "pull", stale: true },
+};
 const OWNERS = ["Data office", "Finance data team", "Supply chain data team", null];
-const NOW = Date.parse("2026-11-12T08:00:00Z");
+const NOW = Date.parse("2026-10-20T08:00:00Z");
 const DAY = 86_400_000;
 const hex = (n: number, w: number) => n.toString(16).padStart(w, "0");
 
@@ -30,8 +40,9 @@ function build(): PortfolioRow[] {
     const mod = cell.module;
     const score = cell.score ?? 0;
     const trend = [4, 3, 2, 1, 0].map((k) => (k ? Math.max(0, Math.min(99, score - k * 2 - ((i + k) % 3))) : score));
-    const stale = (i * 5) % 40 > 30;
-    const step = stepFor(cell.score, stale);
+    const o = STEPS[mod];
+    const stale = o ? Boolean(o.stale) : (i * 5) % 40 > 30;
+    const step = o ? o.step : stepFor(cell.score, stale);
     const runAt = new Date(NOW - ((i * 5) % 40) * DAY).toISOString();
     rows.push({
       module: mod,
@@ -45,7 +56,7 @@ function build(): PortfolioRow[] {
       capped: Boolean(cell.capped),
       readiness: score >= 85 ? "pass" : score >= 70 ? "warn" : "fail",
       step,
-      cycle: { number: 1 + (i % 4), step, since: new Date(NOW - (i % 9) * DAY).toISOString(), parent_run: step === "pull" ? null : `f0000000-0000-4000-8001-${hex(i, 12)}`, downloaded_at: null, downloaded_by: null },
+      cycle: { number: 1 + (i % 4), step, since: new Date(NOW - (i % 9) * DAY).toISOString(), parent_run: step === "pull" ? null : `f0000000-0000-4000-8001-${hex(i, 12)}`, downloaded_at: o?.downloaded ? new Date(NOW - 2 * DAY).toISOString() : null, downloaded_by: null },
       run_number: 5,
       owner: OWNERS[i % OWNERS.length],
       trend,
