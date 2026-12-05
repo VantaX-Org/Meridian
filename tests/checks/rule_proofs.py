@@ -264,7 +264,8 @@ _NID_BY_COUNTRY = {"POL": "44051401359", "ROU": "1800101221144", "CHN": "1101051
                    "SWE": "811218-9876", "NOR": "01010101006", "FIN": "131052-308T", "BEL": "85073003328",
                    "ITA": "RSSMRA85T10A562S", "MEX": "HEGG560427MVZRRL04", "FRA": "255081416802538",
                    "KOR": "850730-1234567", "DNK": "300785-1231", "CZE": "7103192745", "SVK": "7103192745",
-                   "BGR": "8507301206", "GRC": "30078512345", "AUT": "1237010180"}
+                   "BGR": "8507301206", "GRC": "30078512345", "AUT": "1237010180",
+                   "NAM": ["00010110012", "85010110012"]}  # 000101 = the 20000101 date probe; 850101 mismatches it
 # a cross_field_check comparing a slice of a column (IBAN prefix at [0:2], or a BIC/SWIFT
 # country code at [4:6], etc.) mapped through ``@iso_alpha3`` (an alpha-2 -> alpha-3 country
 # map, checks/types/cross_field_check.py) to a plain Country-FO field: neither generic char
@@ -382,7 +383,8 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
             # a national ID compared with the birth date (cross_field_check): a well-formed
             # specimen for the rule's country, or no generated record ever parses as a date
             for cc in (rule.get("applies_when") or {}).get("PERINFO.NATIONAL_ID_COUNTRY") or []:
-                vals += [_NID_BY_COUNTRY[cc]] if cc in _NID_BY_COUNTRY else []
+                nid = _NID_BY_COUNTRY.get(cc, [])
+                vals += [nid] if isinstance(nid, str) else nid
             vals += [str(v) for v in (rule.get("allowed_values") or [])][:4]
             vals += [str(v) for v in (rule.get("reference_values") or [])][:4]
             if rule.get("format"):

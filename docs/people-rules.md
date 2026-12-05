@@ -75,3 +75,21 @@ Counts are the new rules only. The matrix lists, for each view, the tables its r
 - `ONBOARDINGCANDIDATEINFO.TASK_COMPLETION` is string typed; the numeric rule was dropped.
 - `FOCOMPANY.STATUS` and `FODEPARTMENT.STATUS` value sets are not known, so no rule was written.
 - Code-fit rules for location, position, department and job codes were removed: Employee Central codes are alphanumeric by design and are mapped on replication, so a pattern rule flags every record.
+
+## SuccessFactors depth batch 3: Komatsu countries
+
+Batch 3 adds 21 rules for the Komatsu SuccessFactors countries South Africa (ZAF), Botswana (BWA), Mozambique (MOZ) and Namibia (NAM). Each rule is scoped by `applies_when` to its country, so rows from other countries are not in its population. Fixtures with one clean and one bad row are in `tests/test_sf_depth_rules_batch3.py`.
+
+| Area | Rules | What they check |
+|---|---|---|
+| National ID (statutory) | EC1295 to EC1302 | Botswana Omang: 9 digits, gender digit 1 or 2, gender digit against `PERINFO.GENDER`. Namibia: 11 digits, YYMMDD prefix is a valid date and equals the date of birth. Mozambique BI: 12 digits and a check letter. |
+| Wrong-purpose field use | EC1303, EC1307, PAY224 | Work permit number equal to the national ID; a postal code on a Botswana address (Botswana has no postal codes); an IBAN for a ZAF, BWA or NAM bank account (these countries pay by branch code and account number). |
+| Cross-entity | EC1304, EC1305, PAY223 | Work permit for the person's own nationality; legal entity currency against its country (ZAR, BWP, MZN, NAD); payment currency against the bank country (NAD or ZAR for Namibia). |
+| Bank and address validity | PAY225 to PAY227, EC1306 | Mozambique IBAN `MZ59` and 21 digits; 6-digit branch codes for Namibia and Botswana when no IBAN is given; 4-digit Mozambique postal code. |
+| Dependents | BEN112 to BEN114 | Dependent national ID format for Botswana, Namibia and Mozambique (South Africa is BEN111). |
+
+The new address and IBAN rules are in the GDPR `contact` and `employee_bank` classes of `sap/policy_packs.yaml`.
+
+Not written, because the field is not in the SuccessFactors data dictionary: employee tax number (SARS, BURS, NamRA, Mozambique NUIT), social security numbers (UIF, INSS, Namibia SSC), pension fund membership and the phone country code on `PERPHONE`. A retirement-age rule was not written, because an active employee above the statutory age is not a data defect. Namibian postal codes were not checked, because the format is not uniform. An overlap rule on `EMPGLOBALASSIGNMENT` was not written, because the table is keyed by `USERID` alone (each global assignment has its own user), so EC085 on `EMPEMPLOYMENT` already covers overlapping employments per person.
+
+Fix messages name the person or employee but do not repeat national IDs, dates of birth, IBANs, branch codes or postal codes.

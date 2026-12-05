@@ -20275,3 +20275,242 @@ rules:
   fix_map:
     __other__: Correct the hire date or the original start date so the first hire is the earliest date.
   record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: hire date {EMPEMPLOYMENT.HIRE_DATE} is before original start date {EMPEMPLOYMENT.ORIGINAL_START_DATE}.'
+- id: EC1295
+  field: PERINFO.NATIONAL_ID
+  check_class: regex_check
+  pattern: ^\d{9}$
+  applies_when:
+    PERINFO.NATIONAL_ID_COUNTRY:
+    - BWA
+  auto_fix:
+    steps:
+    - op: regex_replace
+      pattern: '[\s-]'
+      repl: ''
+    confidence: medium
+  severity: high
+  dimension: validity
+  message: Botswana Omang number is not 9 digits
+  why_it_matters: The Botswana national identity card (Omang) number has exactly 9 digits. Any other length or letters means
+    the number was typed wrong or a passport number was entered.
+  rule_authority: statutory
+  sap_impact: BURS PAYE returns and pension fund registrations reject the employee's identity number.
+  fix_map:
+    __other__: Correct the Omang number from the identity card (9 digits, no spaces).
+  record_fix_template: 'Person {PERINFO.PERSON_ID}: Botswana ID is not 9 digits.'
+- id: EC1296
+  field: PERINFO.NATIONAL_ID
+  check_class: regex_check
+  pattern: ^(?!\d{4}[^12]\d{4}$)
+  applies_when:
+    PERINFO.NATIONAL_ID_COUNTRY:
+    - BWA
+  severity: high
+  dimension: validity
+  message: Botswana Omang number has an invalid gender digit
+  why_it_matters: The fifth digit of an Omang number is 1 for a male and 2 for a female holder. Any other value means the
+    number is not a valid Omang.
+  rule_authority: statutory
+  sap_impact: BURS and fund registrations reject the identity number.
+  fix_map:
+    __other__: Correct the Omang number from the identity card.
+  record_fix_template: 'Person {PERINFO.PERSON_ID}: Botswana ID has a fifth digit other than 1 or
+    2.'
+- id: EC1297
+  field: PERINFO.NATIONAL_ID
+  check_class: regex_check
+  pattern: ^(?!\d{4}2\d{4}$)
+  applies_when:
+    PERINFO.NATIONAL_ID_COUNTRY:
+    - BWA
+    PERINFO.GENDER:
+    - M
+  severity: medium
+  dimension: consistency
+  message: Botswana Omang gender digit says female but the person is recorded as male
+  why_it_matters: The fifth Omang digit 2 belongs to a female holder. A male person with that digit has either the wrong gender
+    or another person's number.
+  rule_authority: statutory
+  sap_impact: Identity verification against the Botswana civil register fails.
+  fix_map:
+    __other__: Check the identity card and correct the gender or the Omang number.
+  record_fix_template: 'Person {PERINFO.PERSON_ID}: gender M but Omang has the female digit.'
+- id: EC1298
+  field: PERINFO.NATIONAL_ID
+  check_class: regex_check
+  pattern: ^(?!\d{4}1\d{4}$)
+  applies_when:
+    PERINFO.NATIONAL_ID_COUNTRY:
+    - BWA
+    PERINFO.GENDER:
+    - F
+  severity: medium
+  dimension: consistency
+  message: Botswana Omang gender digit says male but the person is recorded as female
+  why_it_matters: The fifth Omang digit 1 belongs to a male holder. A female person with that digit has either the wrong gender
+    or another person's number.
+  rule_authority: statutory
+  sap_impact: Identity verification against the Botswana civil register fails.
+  fix_map:
+    __other__: Check the identity card and correct the gender or the Omang number.
+  record_fix_template: 'Person {PERINFO.PERSON_ID}: gender F but Omang has the male digit.'
+- id: EC1299
+  field: PERINFO.NATIONAL_ID
+  check_class: regex_check
+  pattern: ^\d{11}$
+  applies_when:
+    PERINFO.NATIONAL_ID_COUNTRY:
+    - NAM
+  auto_fix:
+    steps:
+    - op: regex_replace
+      pattern: '[\s-]'
+      repl: ''
+    confidence: medium
+  severity: high
+  dimension: validity
+  message: Namibian ID number is not 11 digits
+  why_it_matters: A Namibian national identity number has exactly 11 digits, starting with the holder's date of birth as YYMMDD.
+  rule_authority: statutory
+  sap_impact: NamRA PAYE returns and Social Security Commission registrations reject the identity number.
+  fix_map:
+    __other__: Correct the Namibian ID number from the identity card (11 digits, no spaces).
+  record_fix_template: 'Person {PERINFO.PERSON_ID}: Namibian ID is not 11 digits.'
+- id: EC1300
+  field: PERINFO.NATIONAL_ID
+  check_class: cross_field_check
+  fail_when: (`PERINFO.NATIONAL_ID`.str.slice(0, 6) != ((`PERINFO.DATE_OF_BIRTH`.dt.year % 100).astype('Int64').astype('string[python]').fillna('').str.zfill(2)
+    + `PERINFO.DATE_OF_BIRTH`.dt.month.astype('Int64').astype('string[python]').fillna('').str.zfill(2) + `PERINFO.DATE_OF_BIRTH`.dt.day.astype('Int64').astype('string[python]').fillna('').str.zfill(2)))
+    & `PERINFO.DATE_OF_BIRTH`.notna() & `PERINFO.NATIONAL_ID`.str.fullmatch('[0-9]{11}')
+  applies_when:
+    PERINFO.NATIONAL_ID_COUNTRY:
+    - NAM
+  severity: medium
+  dimension: consistency
+  message: Namibian ID number does not start with the date of birth
+  why_it_matters: The first six digits of a Namibian ID number are the holder's date of birth (YYMMDD). A mismatch means the
+    date of birth or the ID number is wrong.
+  rule_authority: statutory
+  sap_impact: Age-based entitlements and identity verification use the wrong date.
+  fix_map:
+    __other__: Check the identity card and correct the date of birth or the ID number.
+  record_fix_template: 'Person {PERINFO.PERSON_ID}: Namibian ID does not start with the date of birth.'
+- id: EC1301
+  field: PERINFO.NATIONAL_ID
+  check_class: regex_check
+  pattern: ^(?!\d{2}(1[3-9]|[2-9]\d|00)\d{7}$|\d{4}(00|3[2-9]|[4-9]\d)\d{5}$)
+  applies_when:
+    PERINFO.NATIONAL_ID_COUNTRY:
+    - NAM
+  severity: high
+  dimension: validity
+  message: Namibian ID number does not start with a valid date
+  why_it_matters: The first six digits of a Namibian ID number are YYMMDD. A month above 12 or a day above 31 cannot be a
+    birth date.
+  rule_authority: statutory
+  sap_impact: NamRA and the Social Security Commission reject the identity number.
+  fix_map:
+    __other__: Correct the Namibian ID number from the identity card.
+  record_fix_template: 'Person {PERINFO.PERSON_ID}: Namibian ID has an impossible birth date prefix.'
+- id: EC1302
+  field: PERINFO.NATIONAL_ID
+  check_class: regex_check
+  pattern: ^\d{12}[A-Z]$
+  applies_when:
+    PERINFO.NATIONAL_ID_COUNTRY:
+    - MOZ
+  auto_fix:
+    steps:
+    - op: regex_replace
+      pattern: '[\s-]'
+      repl: ''
+    - op: upper
+    confidence: medium
+  severity: high
+  dimension: validity
+  message: Mozambique BI number is not 12 digits and a letter
+  why_it_matters: The Mozambique identity card (Bilhete de Identidade) number has 12 digits followed by one check letter.
+  rule_authority: statutory
+  sap_impact: INSS registration and NUIT checks reject the identity number.
+  fix_map:
+    __other__: Correct the BI number from the identity card (12 digits and the final letter, no spaces).
+  record_fix_template: 'Person {PERINFO.PERSON_ID}: Mozambique BI is not 12 digits and a letter.'
+- id: EC1303
+  field: EMPWORKPERMIT.DOCUMENT_NUMBER
+  check_class: cross_field_check
+  fail_when: '`EMPWORKPERMIT.DOCUMENT_NUMBER`.notna() & (`EMPWORKPERMIT.DOCUMENT_NUMBER`.str.strip() == `PERINFO.NATIONAL_ID`.str.strip())'
+  severity: medium
+  dimension: accuracy
+  message: Work permit number is the person's national ID number
+  why_it_matters: A work permit has its own document number from the immigration authority. Entering the national ID in the
+    permit number field uses the field for the wrong purpose and leaves the real permit unrecorded.
+  rule_authority: best_practice
+  sap_impact: Permit expiry tracking and immigration audits point at the wrong document.
+  fix_map:
+    __other__: Enter the permit number from the work permit document.
+  record_fix_template: 'Employee {EMPWORKPERMIT.USERID}: permit number equals the national
+    ID.'
+- id: EC1304
+  field: EMPWORKPERMIT.COUNTRY
+  check_class: cross_field_check
+  fail_when: '`EMPWORKPERMIT.COUNTRY`.notna() & (`EMPWORKPERMIT.COUNTRY` == `PERINFO.NATIONALITY`)'
+  severity: medium
+  dimension: consistency
+  message: Work permit is recorded for the person's own country of nationality
+  why_it_matters: A citizen does not need a work permit in their own country. A permit for the country of nationality means
+    the permit country or the nationality is wrong.
+  rule_authority: best_practice
+  sap_impact: Immigration compliance reports list citizens as foreign workers, or miss the real permit country.
+  fix_map:
+    __other__: Correct the permit country, or the nationality if the person is a foreign national.
+  record_fix_template: 'Employee {EMPWORKPERMIT.USERID}: work permit for {EMPWORKPERMIT.COUNTRY}, which is the nationality.'
+- id: EC1305
+  field: FOCOMPANY.CURRENCY
+  check_class: cross_field_check
+  grain: FOCOMPANY
+  fail_when: '`FOCOMPANY.CURRENCY`.notna() & (((`FOCOMPANY.COUNTRY` == ''ZAF'') & (`FOCOMPANY.CURRENCY` != ''ZAR'')) | ((`FOCOMPANY.COUNTRY`
+    == ''BWA'') & (`FOCOMPANY.CURRENCY` != ''BWP'')) | ((`FOCOMPANY.COUNTRY` == ''MOZ'') & (`FOCOMPANY.CURRENCY` != ''MZN''))
+    | ((`FOCOMPANY.COUNTRY` == ''NAM'') & (`FOCOMPANY.CURRENCY` != ''NAD'')))'
+  severity: high
+  dimension: consistency
+  message: Legal entity currency is not the local currency of its country
+  why_it_matters: Legal entities in South Africa, Botswana, Mozambique and Namibia pay and report in ZAR, BWP, MZN and NAD.
+    Another currency on the company default makes every new pay component start in the wrong currency.
+  rule_authority: statutory
+  sap_impact: Pay components and payroll replication default to the wrong currency for the whole entity.
+  fix_map:
+    __other__: Set the legal entity currency to the local currency of its country.
+  record_fix_template: 'Company {FOCOMPANY.EXTERNAL_CODE}: country {FOCOMPANY.COUNTRY} with currency {FOCOMPANY.CURRENCY}.'
+- id: EC1306
+  field: PERADDRESS.ZIPCODE
+  check_class: regex_check
+  pattern: ^\d{4}$
+  applies_when:
+    PERADDRESS.COUNTRY:
+    - MOZ
+  severity: low
+  dimension: validity
+  message: Mozambique postal code is not 4 digits
+  why_it_matters: Mozambique postal codes have 4 digits.
+  rule_authority: best_practice
+  sap_impact: Address validation and payslip delivery use a malformed postal code.
+  fix_map:
+    __other__: Correct the postal code to the 4-digit Mozambique code.
+  record_fix_template: 'Person {PERADDRESS.PERSON_ID}: Mozambique postal code ''{PERADDRESS.ZIPCODE}'' is not 4 digits.'
+- id: EC1307
+  field: PERADDRESS.ZIPCODE
+  check_class: cross_field_check
+  fail_when: '`PERADDRESS.ZIPCODE`.notna() & (`PERADDRESS.ZIPCODE`.str.strip() != '''')'
+  applies_when:
+    PERADDRESS.COUNTRY:
+    - BWA
+  severity: low
+  dimension: accuracy
+  message: Botswana address has a postal code
+  why_it_matters: Botswana has no postal code system. A value in the postal code field is a P.O. Box number or other text
+    in the wrong field.
+  rule_authority: best_practice
+  sap_impact: Address output prints a false postal code, and the real box or plot number is lost from its proper line.
+  fix_map:
+    __other__: Move the value to the address lines (for example the P.O. Box) and clear the postal code.
+  record_fix_template: 'Person {PERADDRESS.PERSON_ID}: Botswana address has a postal code.'

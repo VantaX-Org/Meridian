@@ -7,9 +7,9 @@
    "rules": 376
   },
   "employee_central": {
-   "benchmarked": 714,
-   "perfect": 714,
-   "rules": 1185
+   "benchmarked": 718,
+   "perfect": 718,
+   "rules": 1198
   },
   "material_master": {
    "benchmarked": 541,
@@ -26112,6 +26112,125 @@
    "module": "employee_central",
    "reason": "a field appears in more than one condition",
    "rule_id": "EC1294"
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "regex_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
+   "module": "employee_central",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC1295",
+   "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "regex_check",
+   "module": "employee_central",
+   "reason": "no matching and non-matching sample derivable from the pattern",
+   "rule_id": "EC1296"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "regex_check",
+   "module": "employee_central",
+   "reason": "no matching and non-matching sample derivable from the pattern",
+   "rule_id": "EC1297"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "regex_check",
+   "module": "employee_central",
+   "reason": "no matching and non-matching sample derivable from the pattern",
+   "rule_id": "EC1298"
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "regex_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
+   "module": "employee_central",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC1299",
+   "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "condition not modelled: `PERINFO.NATIONAL_ID`.str.slice(0, 6) != ((`PERINFO.DATE_OF_",
+   "rule_id": "EC1300"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "regex_check",
+   "module": "employee_central",
+   "reason": "no matching and non-matching sample derivable from the pattern",
+   "rule_id": "EC1301"
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "regex_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
+   "module": "employee_central",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC1302",
+   "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "condition not modelled: `EMPWORKPERMIT.DOCUMENT_NUMBER`.str.strip() == `PERINFO.NATI",
+   "rule_id": "EC1303"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "character comparison EMPWORKPERMIT.COUNTRY/PERINFO.NATIONALITY not modelled",
+   "rule_id": "EC1304"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "fail_when is not a conjunction of simple conditions",
+   "rule_id": "EC1305"
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "regex_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 10,
+   "module": "employee_central",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC1306",
+   "true_positives": 10
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "condition not modelled: `PERADDRESS.ZIPCODE`.str.strip() != ''",
+   "rule_id": "EC1307"
   },
   {
    "benchmarkable": true,
