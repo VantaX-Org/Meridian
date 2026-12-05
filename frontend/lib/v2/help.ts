@@ -140,6 +140,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/work": "v2:work",
   "/work/analytics": "v2:monitoring",
   "/work/exceptions": "v2:work",
+  "/work/findings": "v2:work",
   "/work/triage": "v2:work",
   "/work/requests": "v2:rules",
   "/approvals": "v2:approvals",

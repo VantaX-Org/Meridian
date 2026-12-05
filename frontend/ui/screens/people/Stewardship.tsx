@@ -6,6 +6,7 @@ import { t } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
 import { BarList, Card, DataTable, EmptyState, PageHeader, StatTile, useAletheiaScope } from "@/ui/kit";
 import { Gate, useQ } from "./common";
+import { StewardBoard } from "./StewardBoard";
 import { StewardQueue } from "./StewardQueue";
 
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? t("n/a") : `${Math.round(v * (v <= 1 ? 100 : 1))}%`);
@@ -67,6 +68,7 @@ export function Stewardship() {
                 />
               )}
             </Card>
+            <StewardBoard />
             <StewardQueue />
           </div>
         )}

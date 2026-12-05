@@ -29,6 +29,8 @@ import { NONE_REQ, requestsDownload, requestsRead, requestsWrite, resetRequestsF
 import { externalDbRead, externalDbWrite, NONE_EXTERNAL_DB } from "./external-db";
 import { configDownload, configMatchRead, configRead, configWrite, NONE_CONFIG } from "./config";
 import { cleaningRead, cleaningWrite, NONE_CLEANING, resetCleaningFixture } from "./cleaning";
+import { NONE_FINDINGS, findingsRead, findingsWrite, resetFindingsFixture } from "./findings";
+import { NONE_STEWARDQ, resetStewardQueueFixture, stewardQueueRead, stewardQueueWrite } from "./steward-queue";
 import { matchRead, matchWrite, NONE_MATCH } from "./match-rules";
 import { mdmHealthRead, NONE_MDM_HEALTH } from "./mdm-health";
 import { NONE_WORK_ANALYTICS, workAnalyticsRead } from "./work-analytics";
@@ -227,6 +229,10 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
   if (dw !== NONE_DESIGN) return dw as T;
   const cl = cleaningWrite(method, path, (body ?? {}) as Record<string, unknown>);
   if (cl !== NONE_CLEANING) return cl as T;
+  const sq = stewardQueueWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (sq !== NONE_STEWARDQ) return sq as T;
+  const fnw = findingsWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (fnw !== NONE_FINDINGS) return fnw as T;
   const pd = discoveryWrite(method, path, body);
   if (pd !== NONE_DISCOVERY) return pd as T;
   const rpw = rulePromotionWrite(method, path, body);
@@ -356,6 +362,8 @@ export const resetWorkFixture = (): void => {
   resetConnectivityFixture();
   resetSimulationsFixture();
   resetCleaningFixture();
+  resetStewardQueueFixture();
+  resetFindingsFixture();
   resetDiscoveryFixture();
 };
 export { resetStep9Fixture, resetStep10Fixture };
@@ -522,6 +530,10 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (cfm !== NONE_CONFIG) return cfm as T;
   const cl = cleaningRead(path, params);
   if (cl !== NONE_CLEANING) return live(cl) as T;
+  const sq = stewardQueueRead(path, params);
+  if (sq !== NONE_STEWARDQ) return live(sq) as T;
+  const fnr = findingsRead(path, params);
+  if (fnr !== NONE_FINDINGS) return live(fnr) as T;
   const pd = discoveryRead(path, params);
   if (pd !== NONE_DISCOVERY) return live(pd) as T;
   const rpr = rulePromotionRead(path, params);
