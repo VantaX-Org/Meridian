@@ -7,11 +7,12 @@ import {
   type EngineOffReason, type FactGraph, type StandingStatus,
 } from "@/lib/api/v2/aletheia-engine";
 import { useFixture } from "@/lib/api/v2/fixture";
+import { formatInt } from "@/lib/format";
 import { useEngineStatus } from "@/lib/v2/admin-queries";
 import { t } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
 import { Button, Card, Code, DataTable, Field, Input, StatTile } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { Row, Sec, day, when, useAct } from "./shared";
 
 const off = (r?: EngineOffReason) => ({
@@ -112,7 +113,7 @@ export function FactGraphCards() {
             columns={[
               { key: "m", label: t("Object"), render: (r) => <Code code={r.module} description={moduleText(r.module)} /> },
               { key: "v", label: t("Run"), render: (r) => <Code code={r.version_id} /> },
-              { key: "n", label: t("Records"), align: "end", render: (r) => r.records.toLocaleString() },
+              { key: "n", label: t("Records"), align: "end", render: (r) => formatInt(r.records) },
               { key: "d", label: t("Run date"), render: (r) => day(r.run_at) },
               { key: "w", label: t("Sent"), render: (r) => when(r.written_at) },
             ]} />
@@ -182,14 +183,14 @@ export function FactGraphCards() {
             ]} />
         )}
       </Card>
-      <Card title={t("Terms to teach")} sub={t("Words people asked about that the engine could not answer, and how many questions teaching each would unlock.")}>
+      <Card title={t("Terms to teach")} sub={t("Words people asked about that the engine could not answer, and how many questions teaching each would answer.")}>
         <Note r={ln.data} />
         {ln.data?.result && (
           <DataTable label={t("Terms to teach")} rows={ln.data.result.learn} rowKey={(r) => r.term} height={180}
             columns={[
               { key: "t", label: t("Term"), render: (r) => r.term },
               { key: "q", label: t("Questions"), align: "end", render: (r) => String(r.questions) },
-              { key: "u", label: t("Would unlock"), align: "end", render: (r) => String(r.unlocks ?? "") },
+              { key: "u", label: t("Would answer"), align: "end", render: (r) => String(r.unlocks ?? "") },
               { key: "x", label: t("Example"), render: (r) => r.example ?? "" },
             ]} />
         )}
