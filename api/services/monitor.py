@@ -140,8 +140,9 @@ def notify(session, tenant_id: str, version_id: str, summary: dict) -> None:
     from workers.tasks.send_user_invitation import _resolve_app_base_url
     alert = build_alert("immediate", version_id, None, None, set(), 0, 0, _resolve_app_base_url(),
                         regressed_records=n)
-    for ch in _channels(session, "immediate_critical") if alert else []:
-        deliver(ch, alert)
+    if alert:
+        for ch in _channels(session, "immediate_critical"):
+            deliver(ch, alert)
 
 
 SENTINEL_ALERT_VERDICTS = ("novel", "drift")
@@ -191,8 +192,9 @@ def notify_sentinel(session, tenant_id: str, version_id: str, modules: list[str]
         base = _resolve_app_base_url()
         alert = build_alert("immediate", version_id, None, None, set(), 0, 0, base, sentinel={
             "module": module, "verdict": out["verdict"], "summary": "; ".join(top), "link": f"{base}{link}"})
-        for ch in _channels(session, "immediate_critical") if alert else []:
-            deliver(ch, alert)
+        if alert:
+            for ch in _channels(session, "immediate_critical"):
+                deliver(ch, alert)
         alerted.append(module)
     if alerted:
         session.execute(text("UPDATE analysis_versions SET metadata = COALESCE(metadata,'{}'::jsonb) || "
