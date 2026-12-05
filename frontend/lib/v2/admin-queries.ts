@@ -179,7 +179,7 @@ export const useReportHistory = (kind?: string) => {
   const f = useFixture();
   return useRead(k(f, "reports", "history", kind ?? ""), () => rep.getReportHistory({ kind, limit: 100 }));
 };
-export const useCatalogue = (q: { version_id?: string; module?: string; compare?: string }) => {
+export const useCatalogue = (q: { version_id?: string; module?: string; compare?: string; record?: string }) => {
   const f = useFixture();
   return useRead(k(f, "reports", "catalogue", q), () => rep.getCatalogue(q));
 };

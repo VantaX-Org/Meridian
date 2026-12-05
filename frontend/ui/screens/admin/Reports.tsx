@@ -5,6 +5,7 @@ import { buildReport, createSchedule, deleteReportFile, deleteSchedule, download
 import type { ScheduleCadence } from "@/lib/api/reports";
 import { formatInt } from "@/lib/format";
 import { useCatalogue, useExportOptions, useReportHistory, useScheduleOptions, useSchedules } from "@/lib/v2/admin-queries";
+import { useTimeline } from "@/lib/v2/runs-queries";
 import { exportRequest } from "@/lib/v2/export-centre";
 import { t } from "@/lib/v2/i18n";
 import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, Sheet, Toggle, useSheet, ExportMenu } from "@/ui/kit";
@@ -14,7 +15,10 @@ const kb = (n: number) => `${formatInt(Math.max(1, Math.round(n / 1024)))} KB`;
 
 /** Reports: build a report, find a built one, schedule one, or export a dataset. */
 export function Reports() {
-  const cat = useCatalogue({});
+  const [runId, setRunId] = useState("");
+  const [record, setRecord] = useState("");
+  const runs = useTimeline(null, 20);
+  const cat = useCatalogue({ version_id: runId || undefined, record: record.trim() || undefined });
   const hist = useReportHistory();
   const sch = useSchedules();
   const opt = useScheduleOptions();
@@ -48,6 +52,15 @@ export function Reports() {
       facts={[t("{n} reports can be built.", { n: entries.length }), t("{n} schedules are set.", { n: schedules.length })]}
       actions={<Button variant="secondary" onClick={() => sheet.open("report")}>{t("Report guide")}</Button>}>
       <Card title={t("Build a report")}>
+        <Row>
+          <Field label={t("Run")}>
+            <Select value={runId} onChange={(e) => setRunId(e.target.value)}
+              options={[{ value: "", label: t("No run chosen") }, ...[...(runs.data?.runs ?? [])].reverse().map((r) => ({ value: r.id, label: r.label ?? when(r.run_at) }))]} />
+          </Field>
+          <Field label={t("Record")} hint={t("The record number for the record fix sheet")}>
+            <Input value={record} onChange={(e) => setRecord(e.target.value)} />
+          </Field>
+        </Row>
         <DataTable label={t("Reports")} rows={entries} rowKey={(r) => r.id} height={320}
           columns={[
             { key: "name", label: t("Report"), render: (r) => <Code code={r.id} description={r.name} /> },
@@ -56,7 +69,7 @@ export function Reports() {
             { key: "last", label: t("Last built"), render: (r) => (r.last_built_at ? when(r.last_built_at) : t("Never")) },
             { key: "act", label: t("Actions"), render: (r) => (r.url
               ? <Button variant="secondary" disabled={busy} onClick={() => run(() => buildReport(r), t("Report built."))}>{t("Build")}</Button>
-              : <span className="mx-muted">{t("Needs a run first")}</span>) },
+              : <span className="mx-muted">{runId && r.requires.includes("record") ? t("Needs a record") : t("Needs a run first")}</span>) },
           ]} />
       </Card>
       <Card title={t("Built files")}>

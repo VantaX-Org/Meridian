@@ -5,6 +5,8 @@ import { t } from "@/lib/v2/i18n";
 import { whole } from "@/lib/v2/format";
 import { Confirm } from "./Confirm";
 import { Popover } from "./Popover";
+import { ExportMenu } from "./ExportMenu";
+import { exportGrid } from "@/lib/api/v2/roles";
 import type { GridApi } from "./useGridState";
 
 export interface Column<T> {
@@ -54,7 +56,7 @@ const write = (k: string, v: unknown) => { try { window.localStorage.setItem(k, 
  * A table that renders only the rows in view (fixed `rowHeight`, scroll box `height`), with a sticky header, sortable
  * columns, one selected row and arrow-key navigation (Up, Down, Home, End; Enter or Space selects).
  */
-export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selected: selectedProp, onSelect, height = 360, rowHeight = 32, expand, id, selection, selectedKeys, onSelectedKeys, bulkActions, matching, onSelectAllMatching, paging, footer, toolbar, grid: gridApi, filters, lead, viewMenu, groupSum, stickyFirst, bulkBar, density, rowHref, presets }: {
+export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selected: selectedProp, onSelect, height = 360, rowHeight = 32, expand, id, selection, selectedKeys, onSelectedKeys, bulkActions, matching, onSelectAllMatching, paging, footer, toolbar, grid: gridApi, filters, lead, viewMenu, groupSum, stickyFirst, bulkBar, density, rowHref, presets, exportView = true }: {
   columns: Column<T>[]; rows: T[]; rowKey: (row: T) => string; label: string;
   selected?: string | null; onSelect?: (row: T) => void; height?: number; rowHeight?: number;
   /** v2: a stable table id turns on the toolbar (views, columns, density) and keeps the user's choices per table. */
@@ -90,6 +92,8 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
   expand?: { id: string | null; height: number; render: (row: T) => ReactNode };
   /** Built-in views listed before the user's own. They cannot be renamed or deleted; `?view=` opens them too. */
   presets?: TablePreset[];
+  /** With an `id` and no own `toolbar`, the bar offers "Export view": the visible columns and the sorted, filtered rows as XLSX. False hides it. */
+  exportView?: boolean;
 }) {
   const [localSort, setLocalSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
   const [localFilters, setLocalFilters] = useState<Record<string, string[]>>({});
@@ -161,6 +165,23 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, sort, allColumns, active]);
   type Item = { kind: "row"; row: T; key: string } | { kind: "group"; key: string; count: number; sum: number | null };
+  /** A cell as plain text for export: the column's value, else what it renders when that is text, else the row's field. */
+  const cellText = (c: Column<T>, r: T): string | number => {
+    if (c.value || c.sort || !c.render) return val(c, r);
+    const x = c.render(r);
+    return typeof x === "string" || typeof x === "number" ? x : val(c, r);
+  };
+  const exportCurrent = () => {
+    const cols = columns.filter((c) => c.label.trim());
+    return exportGrid({
+      title: (label || id || "").slice(0, 80),
+      route: (id ?? "").slice(0, 64),
+      columns: cols.map((c) => ({ key: c.key, header: c.label.slice(0, 120) })),
+      rows: sorted.map((r) => Object.fromEntries(cols.map((c) => [c.key, cellText(c, r)]))),
+      filters: Object.fromEntries(Object.entries(active).filter(([, v]) => v.length).map(([k, v]) => [k, v.join(", ")])),
+      total: paging?.total,
+    });
+  };
   const items = useMemo<Item[]>(() => {
     const gc = groupKey ? allColumns.find((c) => c.key === groupKey) : undefined;
     if (!gc) return sorted.map((row) => ({ kind: "row", row, key: rowKey(row) }));
@@ -453,6 +474,7 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
           {Object.values(active).some((v) => v.length) ? <button type="button" className="mx-btn" data-variant="ghost" onClick={() => (gridApi ? gridApi.clearFilters() : setLocalFilters({}))}>{t("Clear filters")}</button> : null}
           <span className="mx-dt-grow" />
           {toolbar}
+          {id && !toolbar && exportView ? <ExportMenu label={t("Export view")} formats={[{ id: "xlsx", label: "XLSX" }]} count={sorted.length} onExport={exportCurrent} /> : null}
           {viewMenu && id ? (
             <Popover label={t("View")} align="end" trigger={<>{t("View")}{modified ? <span className="mx-dt-mod"> {t("Modified")}</span> : null}</>} panelClassName="mx-dt-viewmenu">
               {(close) => (

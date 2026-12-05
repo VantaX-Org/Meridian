@@ -11,6 +11,7 @@ import { describeField, describeTable } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useAcrossSystems, useConsolidationPack, useMatchCalibration, useMatchPairs } from "@/lib/v2/mdm-queries";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, useAletheiaScope, ExportMenu } from "@/ui/kit";
+import { ClusterDetail } from "./ClusterDetail";
 import { DEFAULT_DOMAIN, DomainSelect, codeText, day, pct, useAct, useHref } from "./shared";
 
 type Tab = "review" | "clusters" | "constraints" | "tuning" | "pack";
@@ -29,6 +30,7 @@ export function Match() {
   const [reason, setReason] = useState("");
   const [minScore, setMinScore] = useState("90");
   const [open, setOpen] = useState<ReviewPair | null>(null);
+  const [cluster, setCluster] = useState<string | null>(null);
   const [dry, setDry] = useState<Awaited<ReturnType<typeof matchTuningDryRun>> | null>(null);
   const pairs = useMatchPairs(domain, 50);
   const across = useAcrossSystems(domain);
@@ -169,10 +171,11 @@ export function Match() {
                   { key: "p", label: t("Pairs"), align: "end", render: (c) => c.pairs },
                   { key: "b", label: t("Best score"), align: "end", sort: (c) => c.best, render: (c) => pct(c.best) },
                   { key: "st", label: t("State"), render: (c) => (c.merged ? t("Merged") : t("Open")) },
-                  { key: "g", label: t("Graph"), render: (c) => { const g = c.members.find((m) => m.golden_record_id)?.golden_record_id; return g ? <Button variant="ghost" href={href(`/mdm/match/${g}`)}>{t("Open graph")}</Button> : ""; } },
+                  { key: "g", label: t("Graph"), render: (c) => { const g = c.members.find((m) => m.golden_record_id)?.golden_record_id; return g ? <><Button variant="ghost" onClick={() => setCluster(g)}>{t("Cluster detail")}</Button><Button variant="ghost" href={href(`/mdm/match/${g}`)}>{t("Open graph")}</Button></> : ""; } },
                 ]}
               />
             )}
+            <ClusterDetail domain={domain} goldenId={cluster} onClose={() => setCluster(null)} />
           </Card>
         )}
         {tab === "constraints" && (
