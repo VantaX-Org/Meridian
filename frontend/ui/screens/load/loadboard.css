@@ -10,3 +10,21 @@
   .mx-root .lb-board, .mx-root .lb-list li { min-inline-size: 0; overflow-wrap: anywhere; }
   .mx-root .lb-actions { display: flex; }
 }
+
+/* Lost in the load: a bracket under the ruler between the projected and the actual score (ruler from 50 to 100, 20px pad each side). */
+.mx-root .lb-ruler { position: relative; }
+.mx-root .lb-lost { position: relative; block-size: var(--mx-s6); margin-inline: calc(var(--mx-s4) + var(--mx-s1)); }
+.mx-root .lb-lost::before {
+  content: ""; position: absolute; inset-block: 0 var(--mx-s4);
+  inset-inline-start: calc((var(--lb-lo) - 50) * 2%); inset-inline-end: calc(100% - (var(--lb-hi) - 50) * 2%);
+  border: 1.5px solid var(--mx-bad-ink); border-block-start: 0; border-radius: 0 0 var(--mx-r-chip) var(--mx-r-chip);
+}
+.mx-root .lb-lost-t { position: absolute; inset-block-end: 0; inset-inline-start: calc((var(--lb-lo) - 50) * 2%); color: var(--mx-bad-ink); font-size: 11px; white-space: nowrap; }
+/* Diverging bar per rule: a tick at the source rate, a fill to the target rate. */
+.mx-root .lb-div { position: relative; display: block; inline-size: 100%; min-inline-size: 7rem; block-size: 8px; border-radius: var(--mx-r-chip); background: var(--mx-line); }
+.mx-root .lb-div::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: var(--lb-lo); inset-inline-end: calc(100% - var(--lb-hi)); border-radius: var(--mx-r-chip); background: var(--mx-good-ink); }
+.mx-root .lb-div[data-tone="bad"]::before { background: var(--mx-bad-ink); }
+.mx-root .lb-div::after { content: ""; position: absolute; inset-block: -3px; inset-inline-start: var(--lb-src); inline-size: 2px; background: var(--mx-ink); }
+/* The kit ruler places the projected diamond and actual square by translateX only; drop them onto the single row (zones header: row 0 sits 104px down). */
+.mx-root .lb-ruler .mx-ruler-proj, .mx-root .lb-ruler .mx-ruler-act { transform: translateY(104px); }
+.mx-root .lb-legend { margin: 0; color: var(--mx-ink-2); font-size: 11px; }

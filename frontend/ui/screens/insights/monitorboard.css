@@ -21,3 +21,9 @@
   .mx-root .mb-row, .mx-root .mb-line, .mx-root .mb-figs { min-inline-size: 0; overflow-wrap: anywhere; }
   .mx-root .mb-actions { display: flex; }
 }
+/* Learned monitors: the usual-range min and max labels read at 11px; the card head stacks under 720px. */
+.mx-root .mb-cell .mb-note { font-size: var(--mx-fs-micro); }
+@media (max-width: 45rem) {
+  .mx-root .mb-board .mx-card-h { flex-direction: column; align-items: stretch; }
+  .mx-root .mb-board .mx-card-h .mb-actions { justify-content: flex-start; }
+}

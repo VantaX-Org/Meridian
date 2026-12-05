@@ -5,10 +5,11 @@ import { getForesight, getReason, type Anomaly, type Evidence, type Foresight, t
 import { getForecast, getPredictive } from "@/lib/api/v2/analytics";
 import { getHeatmap } from "@/lib/api/v2/score";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { AletheiaMark, BandChart, BarList, Card, EmptyState, EvidenceNote, FieldChip, PageHeader, Select, SeverityPill, StatTile, TrendArea, buildBody, useAletheiaScope, type AletheiaAnswer, type AskContext } from "@/ui/kit";
+import { AletheiaMark, BarList, Card, EmptyState, EvidenceNote, FieldChip, PageHeader, Select, SeverityPill, StatTile, buildBody, useAletheiaScope, type AletheiaAnswer, type AskContext } from "@/ui/kit";
 import { streamAnswer } from "@/ui/kit/aletheia/stream";
 import { useState } from "react";
 import { labelText } from "@/lib/v2/labels";
+import { ForecastChart } from "./ForecastChart";
 import { PlanCard } from "./PlanCards";
 import { Gate, InsightsNav, Mod, Tbl, day, modText, n0, n1, sevLabel, sevOf, useQ } from "./shared";
 
@@ -27,7 +28,12 @@ function ModuleForecast({ module }: { module: string }) {
             <StatTile label={t("In 30 days")} value={n1(f.forecast_30d)} note={t("{a} to {b}", { a: n1(f.forecast_30d_low), b: n1(f.forecast_30d_high) })} />
             <StatTile label={t("In 90 days")} value={n1(f.forecast_90d)} note={t("{a} to {b}", { a: n1(f.forecast_90d_low), b: n1(f.forecast_90d_high) })} />
           </dl>
-          <TrendArea label={t("Fitted score history")} emptyLabel={t("No history")} points={f.history.map((p) => ({ axis: t("Day {d}", { d: String(p.day) }), title: t("Day {d}", { d: String(p.day) }), value: p.score }))} />
+          <ForecastChart label={t("Fitted score history")} target={null} data={[
+            ...f.history.map((p) => ({ axis: t("Day {d}", { d: String(p.day) }), value: p.score })),
+            { axis: t("In 7 days"), point: f.forecast_7d, low: f.forecast_7d_low, high: f.forecast_7d_high },
+            { axis: t("In 30 days"), point: f.forecast_30d, low: f.forecast_30d_low, high: f.forecast_30d_high },
+            { axis: t("In 90 days"), point: f.forecast_90d, low: f.forecast_90d_low, high: f.forecast_90d_high },
+          ]} />
           <p className="mx-muted">{t("Based on {n} runs over {d} days. Confidence {c}, which is the width of the 7 day band, not a probability.", { n: n0(f.points), d: n0(f.span_days), c: n0(f.confidence) })}</p>
           {f.contributing_factors.length ? <ul className="b8-list">{f.contributing_factors.map((c) => <li key={c}>{c}</li>)}</ul> : null}
         </div>
@@ -99,7 +105,7 @@ function ForesightCard({ q }: { q: ReturnType<typeof useQ<Foresight>> }) {
               <StatTile label={t("Go-live target")} value={n1(f.target)} note={p.go_live?.earliest ? t("{a} to {b}", { a: day(p.go_live.earliest), b: day(p.go_live.latest) }) : undefined} />
             </dl>
             <p>{goLiveLine(f)}</p>
-            <BandChart label={t("Composite score per run, then the projection with its 95% band")} data={data} target={f.target} />
+            <ForecastChart label={t("Composite score per run, then the projection with its 95% band")} data={data} target={f.target} />
             <EvidenceNote ev={p.evidence} testId="foresight-evidence" />
             <h3 className="mx-card-t">{t("Runs the engine did not expect")}</h3>
             {f.engine.available
@@ -181,7 +187,7 @@ export function Forecast() {
   return (
     <div className="b8-page">
       <PageHeader crumbs={crumbs("insights",t("Forecast"))} title={t("Forecast")} context={t("Where each object's score is heading, with the band it should stay in.")}
-        actions={<InsightsNav here="forecast" />} />
+        tabs={<InsightsNav here="forecast" />} />
       <Card title={t("Object forecast")} action={mods.length ? <Select aria-label={t("Object")} value={mod ?? ""} onChange={(e) => setPicked(e.target.value)} options={mods.map((m) => ({ value: m, label: modText(m) }))} /> : undefined}>
         {mod ? <ModuleForecast module={mod} /> : <EmptyState heading={t("No object to forecast")} body={t("Objects appear after the first scored run.")} />}
       </Card>

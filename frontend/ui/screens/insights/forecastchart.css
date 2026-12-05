@@ -1,0 +1,5 @@
+.mx-root .fc-legend { display: flex; flex-wrap: wrap; gap: var(--mx-s3); margin: var(--mx-s2) 0 0; padding: 0; list-style: none; font-size: var(--mx-fs-micro); color: var(--mx-ink-2); }
+.mx-root .fc-legend li { display: inline-flex; align-items: center; gap: var(--mx-s2); }
+.mx-root .fc-key { inline-size: 14px; block-size: 0; border-block-start: 1.5px solid var(--mx-chart-1); }
+.mx-root .fc-key[data-k="proj"] { border-block-start: 1.5px dashed var(--mx-aletheia); }
+.mx-root .fc-key[data-k="band"] { block-size: 8px; border: 0; background: var(--mx-chart-band); border-radius: var(--mx-r-chip); }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { buildReport, createSchedule, deleteReportFile, deleteSchedule, downloadReportFile, runScheduleNow, startExport, updateSchedule, type ExportFormat, type ReportSchedule } from "@/lib/api/v2/reports";
 import type { ScheduleCadence } from "@/lib/api/reports";
 import { formatInt } from "@/lib/format";
@@ -14,7 +14,7 @@ import { Row, Sec, useAct, when } from "./ops/shared";
 const kb = (n: number) => `${formatInt(Math.max(1, Math.round(n / 1024)))} KB`;
 
 /** Reports: build a report, find a built one, schedule one, or export a dataset. */
-export function Reports() {
+export function Reports({ lead }: { lead?: ReactNode } = {}) {
   const [runId, setRunId] = useState("");
   const [record, setRecord] = useState("");
   const runs = useTimeline(null, 20);
@@ -51,6 +51,7 @@ export function Reports() {
       context={t("{n} reports, {m} built files", { n: entries.length, m: hist.data?.total ?? files.length })}
       facts={[t("{n} reports can be built.", { n: entries.length }), t("{n} schedules are set.", { n: schedules.length })]}
       actions={<Button variant="secondary" onClick={() => sheet.open("report")}>{t("Report guide")}</Button>}>
+      {lead}
       <Card title={t("Build a report")}>
         <Row>
           <Field label={t("Run")}>
@@ -72,7 +73,7 @@ export function Reports() {
               : <span className="mx-muted">{runId && r.requires.includes("record") ? t("Needs a record") : t("Needs a run first")}</span>) },
           ]} />
       </Card>
-      <Card title={t("Built files")}>
+      <div id="built-files"><Card title={t("Built files")}>
         {files.length === 0 ? <EmptyState heading={t("No report has been built yet.")} body={t("Build a report to see it here.")} /> : (
           <DataTable label={t("Built files")} rows={files} rowKey={(r) => r.id} height={320}
             columns={[
@@ -89,8 +90,8 @@ export function Reports() {
               ) },
             ]} />
         )}
-      </Card>
-      <Card title={t("Schedules")}>
+      </Card></div>
+      <div id="report-schedules"><Card title={t("Schedules")}>
         {schedules.length === 0 ? <EmptyState heading={t("No report schedules yet.")} body={t("Add a schedule to send a report on a regular day.")} /> : (
           <DataTable label={t("Report schedules")} rows={schedules} rowKey={(r) => r.id} height={280}
             columns={[
@@ -115,7 +116,7 @@ export function Reports() {
           <Button variant="primary" disabled={busy || !name.trim() || !k}
             onClick={() => run(async () => { await createSchedule({ name: name.trim(), kind: k, params: { scope: "latest" }, cadence, time_of_day: time, recipient_user_ids: [], recipient_channel_ids: [], enabled: true }); setName(""); }, t("Schedule added."))}>{t("Add schedule")}</Button>
         </Row>
-      </Card>
+      </Card></div>
       <Card title={t("Export centre")} sub={t("Write one dataset to a file.")}>
         <Row>
           <Field label={t("Dataset")}><Select value={ds} onChange={(e) => setDataset(e.target.value)} options={sets.map((x) => ({ value: x.id, label: x.name }))} /></Field>

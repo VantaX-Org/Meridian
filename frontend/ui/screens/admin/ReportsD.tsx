@@ -6,41 +6,92 @@
  * Gap: no report builder or template endpoint, so "build your own" is the export centre below (dataset, format, run).
  */
 import { useState } from "react";
-import { buildReport } from "@/lib/api/v2/reports";
+import { buildReport, downloadReportFile } from "@/lib/api/v2/reports";
 import { createShareLink } from "@/lib/api/v2/roles";
 import { getDigestNumbers, listDigests } from "@/lib/api/v2/step10";
-import { useCatalogue } from "@/lib/v2/admin-queries";
+import { useCatalogue, useReportHistory, useSchedules } from "@/lib/v2/admin-queries";
+import { useTimeline } from "@/lib/v2/runs-queries";
 import { t } from "@/lib/v2/i18n";
 import { useRuleText } from "@/lib/v2/sys-queries";
-import { BarList, Badge, Button, Card, Code, FieldChip, Input } from "@/ui/kit";
+import { BarList, Badge, Button, Card, EmptyState, FieldChip, Input, KpiStrip } from "@/ui/kit";
+import { useHref } from "../load/common";
 import { Gate, money, n0, useQ } from "../insights/shared";
 import { Reports } from "./Reports";
-import { Row, useAct } from "./ops/shared";
+import { Row, useAct, when } from "./ops/shared";
+import "./reports.css";
 
-/** Catalogue cards grouped by file format. */
+/** First page of a report as a small SVG: a page with a title bar, text lines and a block, in tokens only. */
+function Thumb({ format }: { format: string }) {
+  return (
+    <svg className="rp-thumb" viewBox="0 0 60 78" role="img" aria-label={t("First page of a {format} report", { format })}>
+      <rect x="1" y="1" width="58" height="76" rx="3" fill="var(--mx-surface)" stroke="var(--mx-border-strong)" />
+      <rect x="8" y="9" width="30" height="5" rx="1.5" fill="var(--mx-accent)" />
+      <rect x="8" y="20" width="44" height="2.5" rx="1" fill="var(--mx-border-strong)" />
+      <rect x="8" y="26" width="38" height="2.5" rx="1" fill="var(--mx-border-strong)" />
+      <rect x="8" y="36" width="44" height="22" rx="2" fill="var(--mx-accent-soft)" />
+      <rect x="8" y="64" width="30" height="2.5" rx="1" fill="var(--mx-border-strong)" />
+    </svg>
+  );
+}
+
+/** Catalogue cards grouped by file format, each built for the latest run. */
 export function ReportLibrary() {
-  const cat = useCatalogue({});
+  const href = useHref();
+  const runs = useTimeline(null, 20);
+  const latest = runs.data?.runs.at(-1)?.id;
+  const cat = useCatalogue({ version_id: latest });
+  const hist = useReportHistory();
   const { run, busy } = useAct("reports");
   const rows = cat.data ?? [];
+  const files = hist.data?.items ?? [];
   const formats = [...new Set(rows.map((r) => r.format))];
+  const noRun = !runs.isLoading && !latest;
   return (
     <Card title={t("Report library")} sub={t("Every report by type. Build one to add it to Built files.")}>
       <Gate q={cat} empty={rows.length === 0} emptyHeading={t("No reports are available")} emptyBody={t("Reports appear once a run has been scored.")}>
+        {noRun ? <EmptyState heading={t("No run has been scored yet")} body={t("A report is built from a run. Start one to build reports.")} action={<Button variant="primary" href={href("/runs")}>{t("Start a run")}</Button>} /> : null}
         {formats.map((f) => (
           <section key={f} className="b8-stack" aria-label={f}>
             <h3 className="mx-muted">{t("{format} reports", { format: f })}</h3>
-            <div className="mx-grid">
-              {rows.filter((r) => r.format === f).map((r) => (
-                <Card key={r.id} title={r.name} sub={r.about}>
-                  <Row><Code code={r.id} description={r.name} /><Badge>{t("{n} sections", { n: r.sections.length })}</Badge></Row>
-                  <Button variant="secondary" disabled={busy || !r.url} onClick={() => run(() => buildReport(r), t("Report built."))}>{r.url ? t("Build") : t("Needs a run first")}</Button>
-                </Card>
-              ))}
+            <div className="rp-grid">
+              {rows.filter((r) => r.format === f).map((r) => {
+                const last = files.find((x) => x.kind === r.id);
+                return (
+                  <Card key={r.id} title={r.name} sub={r.about}>
+                    <div className="rp-card">
+                      <Thumb format={r.format} />
+                      <div className="rp-meta">
+                        <div className="mx-chips"><Badge>{r.format}</Badge><Badge>{t("{n} sections", { n: r.sections.length })}</Badge></div>
+                        <p className="mx-muted">{r.last_built_at ? t("Last built {when} by {who}", { when: when(r.last_built_at), who: last?.created_by_label ?? t("the schedule") }) : t("Never built")}</p>
+                      </div>
+                    </div>
+                    <Row>
+                      <Button variant="secondary" disabled={busy || !r.url} onClick={() => run(() => buildReport(r), t("Report built."))}>{r.url ? t("Build") : r.requires.includes("run") && !latest ? t("Needs a run first") : t("Pick an object or record below")}</Button>
+                      {last ? <Button variant="ghost" disabled={busy} onClick={() => run(() => downloadReportFile(last.id, last.file_name).then(() => undefined), t("Report opened."))}>{t("Open last")}</Button> : null}
+                    </Row>
+                  </Card>
+                );
+              })}
             </div>
           </section>
         ))}
       </Gate>
     </Card>
+  );
+}
+
+/** Page KPIs: reports built, the last build, and schedules, each with a link to its list. */
+export function ReportKpis() {
+  const hist = useReportHistory();
+  const sch = useSchedules();
+  const files = hist.data?.items ?? [];
+  const last = files[0];
+  return (
+    <KpiStrip label={t("Reports at a glance")} cells={[
+      { label: t("Reports built"), value: n0(hist.data?.total ?? files.length), href: "#built-files" },
+      { label: t("Last built"), value: last ? when(last.created_at) : t("Never"), note: last ? t("{name} by {who}", { name: last.name, who: last.created_by_label ?? t("the schedule") }) : undefined, href: "#built-files" },
+      { label: t("Scheduled"), value: n0((sch.data ?? []).length), href: "#report-schedules" },
+    ]} />
   );
 }
 
@@ -87,11 +138,6 @@ export function ShareReports() {
 
 export function ReportsD() {
   return (
-    <div className="b8-stack">
-      <ReportLibrary />
-      <ExecutivePack />
-      <ShareReports />
-      <Reports />
-    </div>
+    <Reports lead={<><ReportKpis /><ReportLibrary /><ExecutivePack /><ShareReports /></>} />
   );
 }
