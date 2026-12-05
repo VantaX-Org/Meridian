@@ -32,7 +32,7 @@ class AdminRefused extends Error {
   }
 }
 
-const NOW = "2026-10-20T08:00:00Z";
+const NOW = "2026-08-04T08:00:00Z";
 const ago = (days: number, hour = 8): string => {
   const d = new Date(Date.parse(NOW) - days * 86_400_000);
   d.setUTCHours(hour, 12, 0, 0);
@@ -222,7 +222,7 @@ function build(): State {
     name: String(name),
     version_id: i === 5 ? null : "d3229ded-0708-4967-9dfb-1b7f4fada953",
     run_label: i === 5 ? null : "Run of 16 Oct 2026",
-    run_at: i === 5 ? null : "2026-10-16T05:17:00Z",
+    run_at: i === 5 ? null : "2026-07-31T05:17:00Z",
     format: format as ReportFile["format"],
     file_name: `${String(kind)}-2026-10-${String(16 - i).padStart(2, "0")}.${String(format)}`,
     size_bytes: Number(size),
@@ -234,12 +234,12 @@ function build(): State {
     can_delete: true,
   }));
   const schedules: ReportSchedule[] = [
-    mkSchedule("sch-1", { name: "Board pack for the steering committee", kind: "board", format: "pdf", params: { scope: "latest", module: null }, cadence: "weekly", time_of_day: "07:00", weekday: 0, day_of_month: null, timezone: "Africa/Johannesburg", recipient_user_ids: ["u-2"], recipient_channel_ids: ["ch-1"], enabled: true }, { last: "sent", lastAt: ago(2, 5), next: "2026-10-26T05:00:00Z" }),
-    mkSchedule("sch-2", { name: "Analyst workbook, monthly", kind: "workbook", format: "xlsx", params: { scope: "latest", module: null }, cadence: "monthly", time_of_day: "06:30", weekday: null, day_of_month: 1, timezone: "Africa/Johannesburg", recipient_user_ids: ["u-3", "u-4"], recipient_channel_ids: [], enabled: true }, { last: "partial", lastAt: ago(19, 4), next: "2026-11-01T04:30:00Z" }),
+    mkSchedule("sch-1", { name: "Board pack for the steering committee", kind: "board", format: "pdf", params: { scope: "latest", module: null }, cadence: "weekly", time_of_day: "07:00", weekday: 0, day_of_month: null, timezone: "Africa/Johannesburg", recipient_user_ids: ["u-2"], recipient_channel_ids: ["ch-1"], enabled: true }, { last: "sent", lastAt: ago(2, 5), next: "2026-08-10T05:00:00Z" }),
+    mkSchedule("sch-2", { name: "Analyst workbook, monthly", kind: "workbook", format: "xlsx", params: { scope: "latest", module: null }, cadence: "monthly", time_of_day: "06:30", weekday: null, day_of_month: 1, timezone: "Africa/Johannesburg", recipient_user_ids: ["u-3", "u-4"], recipient_channel_ids: [], enabled: true }, { last: "partial", lastAt: ago(19, 4), next: "2026-08-16T04:30:00Z" }),
     mkSchedule("sch-3", { name: "Trend report, daily", kind: "trend", format: "pdf", params: { scope: SYS_ECC, module: null }, cadence: "daily", time_of_day: "08:00", weekday: null, day_of_month: null, timezone: "Africa/Johannesburg", recipient_user_ids: [], recipient_channel_ids: ["ch-2"], enabled: false }, { last: "failed", lastAt: ago(9, 6), next: null }),
   ];
   const waves: MigrationWave[] = [
-    wave("w-1", "Wave 1: finance foundations", ["fi_gl", "asset_accounting", "controlling", "accounts_payable"], "2026-11-16", "mock2", { v: "no_go", s: 71.4 }),
+    wave("w-1", "Wave 1: finance foundations", ["fi_gl", "asset_accounting", "controlling", "accounts_payable"], "2026-08-31", "mock2", { v: "no_go", s: 71.4 }),
     wave("w-2", "Wave 2: master data", ["material_master", "business_partner", "accounts_receivable"], "2027-01-18", "mock1", { v: "at_risk", s: 78.9 }),
     wave("w-3", "Wave 3: operations", ["mm_purchasing", "sd_sales_orders", "plant_maintenance"], null, "plan", { v: null, s: null }),
   ];
@@ -275,7 +275,7 @@ function build(): State {
     ],
     planner: { minutes_per_record: 2, investigation_hours: 1, cleaning_item_hours: 0.5, exception_hours: 2, sprint_hours: 60, cost_per_record: 38, currency: "ZAR" },
     cost: { currency: "ZAR", severity: { critical: { per_record: 120 }, high: { per_record: 60 }, medium: { per_record: 25 }, low: { per_record: 5 } }, modules: {}, rules: {}, features: { MIGO: 38, ME21N: 55, VF01: 72 }, impact: { duplicate_payment: { unit_cost: 4200, factor: 1, mitigation: 0.6 } }, config_alignment: { ghost_config: 150 }, subscription_monthly: 48000 },
-    retention: { policy: { versions_days: 365, reports_days: 180, audit_days: null, keep_baseline: true, keep_latest_per_system: 3 }, enforcement: { flag_enabled: true, dry_run_until: "2026-10-24T00:00:00Z", enforced: false } },
+    retention: { policy: { versions_days: 365, reports_days: 180, audit_days: null, keep_baseline: true, keep_latest_per_system: 3 }, enforcement: { flag_enabled: true, dry_run_until: "2026-08-08T00:00:00Z", enforced: false } },
     mappings,
     reference: { [SYS_ECC]: [{ kind: "postal-codes", records: 48210, countries: ["ZA", "DE", "GB"] }], [SYS_S4]: [] },
     audit,
@@ -666,7 +666,7 @@ export function adminFixtureResponse(path: string, params: Record<string, unknow
   if (path === "/settings/cost-model") return { defaults: s.cost, tenant: s.cost, effective: clone(s.cost) };
   if (path === "/settings/cost-model/features") return { features: [{ feature: "MIGO", l1: "Procure to pay" }, { feature: "ME21N", l1: "Procure to pay" }, { feature: "VF01", l1: "Order to cash" }, { feature: "FB01", l1: "Record to report" }] };
   if (path === "/settings/retention") return clone(s.retention);
-  if (path === "/settings/retention/preview") return { items: [{ version_id: "b0000000-0000-4000-8000-000000000000", label: null, run_at: "2026-08-28T05:11:00Z", system_id: SYS_ECC, blocked_reason: null, rows_by_table: { findings: 18420, record_issues: 9210 }, bytes_freed: 48_000_000 }], generated_at: "2026-10-20T08:00:00Z" };
+  if (path === "/settings/retention/preview") return { items: [{ version_id: "b0000000-0000-4000-8000-000000000000", label: null, run_at: "2026-06-12T05:11:00Z", system_id: SYS_ECC, blocked_reason: null, rows_by_table: { findings: 18420, record_issues: 9210 }, bytes_freed: 48_000_000 }], generated_at: "2026-08-04T08:00:00Z" };
   if (path === "/settings/purge-log") return { items: [{ id: "pl-1", kind: "version", target_id: "b0000000", dry_run: true, rows_by_table: { findings: 18420 }, bytes_freed: 48_000_000, blocked_reason: null, actor_email: null, created_at: ago(1, 2) }] };
   if (path === "/field-mappings") {
     const list = s.mappings.filter((m) => (!params.module || m.module === params.module) && (params.is_mapped === undefined || String(m.is_mapped) === String(params.is_mapped)) && (!params.search || `${m.standard_field} ${m.standard_label ?? ""} ${m.customer_field ?? ""}`.toLowerCase().includes(text(params.search).toLowerCase())));
@@ -713,9 +713,9 @@ export function adminFixtureResponse(path: string, params: Record<string, unknow
   if (path === "/me/notifications/deliveries")
     return {
       items: [
-        { id: "dl-3", channel: "in_app", kind: "test", status: "sent", error: null, created_at: "2026-10-16T05:12:00Z" },
-        { id: "dl-2", channel: "email", kind: "test", status: "no_backend", error: null, created_at: "2026-10-16T05:12:00Z" },
-        { id: "dl-1", channel: "email", kind: "critical", status: "failed", error: "SMTP 550: mailbox unavailable", created_at: "2026-10-15T07:40:00Z" },
+        { id: "dl-3", channel: "in_app", kind: "test", status: "sent", error: null, created_at: "2026-07-31T05:12:00Z" },
+        { id: "dl-2", channel: "email", kind: "test", status: "no_backend", error: null, created_at: "2026-07-31T05:12:00Z" },
+        { id: "dl-1", channel: "email", kind: "critical", status: "failed", error: "SMTP 550: mailbox unavailable", created_at: "2026-07-30T07:40:00Z" },
       ],
     };
   if (path === "/reports/catalogue") return catalogue(params);
@@ -1021,10 +1021,10 @@ export function adminFixtureWrite(method: string, path: string, body: unknown, p
   }
   if (method === "PUT" && path === "/settings/retention") {
     s.retention.policy = clone(b);
-    s.retention.enforcement = { ...s.retention.enforcement, dry_run_until: "2026-10-27T00:00:00Z", enforced: false };
+    s.retention.enforcement = { ...s.retention.enforcement, dry_run_until: "2026-08-11T00:00:00Z", enforced: false };
     return clone(s.retention);
   }
-  if (method === "POST" && path === "/settings/retention/preview") return { items: [], generated_at: "2026-10-20T08:00:00Z" };
+  if (method === "POST" && path === "/settings/retention/preview") return { items: [], generated_at: "2026-08-04T08:00:00Z" };
   const purgeV = /^\/versions\/([^/]+)$/.exec(path);
   if (purgeV && method === "DELETE") {
     const id = decodeURIComponent(purgeV[1]);
@@ -1135,7 +1135,7 @@ export function adminFixtureWrite(method: string, path: string, body: unknown, p
   if (method === "POST" && path === "/reports/exports") return { job_id: nextId("job") };
   if (method === "POST" && path === "/reports/schedules") {
     const i = b as unknown as ReportScheduleInput;
-    const sch = mkSchedule(nextId("sch"), i, { last: null, lastAt: null, next: "2026-10-27T05:00:00Z" });
+    const sch = mkSchedule(nextId("sch"), i, { last: null, lastAt: null, next: "2026-08-11T05:00:00Z" });
     s.schedules.push(sch);
     return clone(sch);
   }
@@ -1146,7 +1146,7 @@ export function adminFixtureWrite(method: string, path: string, body: unknown, p
     if (!cur) throw new AdminNotFound(path);
     if (sch[2]) return { queued: true, due_at: NOW };
     if (method === "PUT") {
-      const next = mkSchedule(id, b as unknown as ReportScheduleInput, { last: cur.last_status, lastAt: cur.last_run_at, next: cur.next_run_at ?? "2026-10-27T05:00:00Z" });
+      const next = mkSchedule(id, b as unknown as ReportScheduleInput, { last: cur.last_status, lastAt: cur.last_run_at, next: cur.next_run_at ?? "2026-08-11T05:00:00Z" });
       s.schedules = s.schedules.map((x) => (x.id === id ? next : x));
       return clone(next);
     }
@@ -1220,7 +1220,7 @@ export function fixtureDownload(path: string, params: Record<string, unknown>, f
     const def = CATALOGUE.find((c) => c.id === kind);
     const ext = def?.format.toLowerCase() ?? "pdf";
     const n = s.history.length + 1;
-    const file: ReportFile = { id: nextId("rf"), kind, name: def?.name ?? "Report", version_id: text(params.version_id) || "d3229ded-0708-4967-9dfb-1b7f4fada953", run_label: "Run of 16 Oct 2026", run_at: "2026-10-16T05:17:00Z", format: ext as ReportFile["format"], file_name: `${kind}-fixture-${n}.${ext}`, size_bytes: 1_250_000, source: "download", schedule_id: null, created_by: "u-1", created_by_label: "Demo user", created_at: NOW, can_delete: true };
+    const file: ReportFile = { id: nextId("rf"), kind, name: def?.name ?? "Report", version_id: text(params.version_id) || "d3229ded-0708-4967-9dfb-1b7f4fada953", run_label: "Run of 16 Oct 2026", run_at: "2026-07-31T05:17:00Z", format: ext as ReportFile["format"], file_name: `${kind}-fixture-${n}.${ext}`, size_bytes: 1_250_000, source: "download", schedule_id: null, created_by: "u-1", created_by_label: "Demo user", created_at: NOW, can_delete: true };
     s.history.unshift(file);
     return { name: file.file_name, text: `Fixture ${def?.name ?? "report"} (${ext}).\n` };
   }

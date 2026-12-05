@@ -87,7 +87,7 @@
 .mx-root [data-sev="medium"] { --sev: var(--mx-sev-medium); }
 .mx-root [data-sev="low"] { --sev: var(--mx-sev-low); }
 .mx-root [data-sev="info"] { --sev: var(--mx-ink-3); }
-.mx-root [data-sev="good"] { --sev: var(--mx-good); }
+.mx-root [data-sev="good"] { --sev: var(--mx-sev-good); }
 .mx-root .mx-bar > span[data-sev] { background: var(--sev); }
 .mx-root .mx-dims li { display: grid; grid-template-columns: 7rem 1fr 3rem; gap: var(--mx-s3); align-items: center; font-size: var(--mx-fs-small); padding-block: var(--mx-s1); }
 .mx-root .mx-dims li > .mx-num { text-align: end; }
@@ -351,6 +351,9 @@
 .mx-root { --mx-dock-h: 3.5rem; --mx-nav-h: 3.5rem; --mx-dock-clear: calc(var(--mx-dock-h) + var(--mx-s4) * 2); }
 /* Everything that reaches the viewport bottom stops at --mx-dock-clear, so the floating dock never covers content. */
 .mx-root .mx-main { padding-block-end: var(--mx-dock-clear); }
+/* Mid-scroll the dock still floats, so it sits on a band the page background paints: rows and columns scroll under the band, never half behind the pill. The dock is hidden under 720px, so the band is too. */
+.mx-root { --mx-dock-band: var(--mx-dock-clear); }
+.mx-root .mx-shell:has(.mx-dock)::after { content: ""; position: fixed; inset-inline: 0; inset-block-end: 0; block-size: var(--mx-dock-band); background: var(--mx-bg); border-block-start: 1px solid var(--mx-line); z-index: 14; pointer-events: none; }
 /* Focus and anchor jumps stop above the dock. html sits outside .mx-root, so the rem values mirror --mx-dock-clear. */
 html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 /* G2: at rest the dock is a compact pill at the inline end; it widens to the full bar on focus, on '/', and while it has text. */
@@ -769,6 +772,7 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 @media (max-width: 720px) {
   .mx-root .mx-shell[data-tabs] .mx-subbar { display: none; }
   .mx-root .mx-dock { display: none; }
+  .mx-root .mx-shell:has(.mx-dock)::after { display: none; }
   .mx-root .mx-tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 16; min-block-size: var(--mx-nav-h); padding-block-end: env(safe-area-inset-bottom); background: var(--mx-surface); border-block-start: 1px solid var(--mx-line); box-shadow: var(--mx-elev-bar-up); }
   .mx-root .mx-tabbar-i { position: relative; display: grid; place-items: center; min-block-size: 3rem; padding: var(--mx-s2) var(--mx-s1); text-align: center; background: none; border: 0; color: var(--mx-ink-2); font: inherit; font-size: var(--mx-fs-small); text-decoration: none; cursor: pointer; }
   .mx-root .mx-tabbar-i[aria-current="page"] { color: var(--mx-accent); font-weight: var(--mx-w-heading); }

@@ -1305,6 +1305,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Medium": "中",
   "Low": "低",
   "Info": "情報",
+  "Good": "良好",
   "SAP hard constraint": "SAP の必須制約",
   "S/4HANA migration": "S/4HANA 移行",
   "Best practice": "ベストプラクティス",

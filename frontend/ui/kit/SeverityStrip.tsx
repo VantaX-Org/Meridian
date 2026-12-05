@@ -1,7 +1,7 @@
 import { t } from "@/lib/v2/i18n";
 import { whole } from "@/lib/v2/format";
 
-export type Severity = "critical" | "high" | "medium" | "low" | "info";
+export type Severity = "critical" | "high" | "medium" | "low" | "info" | "good";
 export interface SeverityTile { sev: Severity; label: string; rules: number; records: string }
 
 /** A strip of tiles, one per severity: failing rule count and affected records. With `onSelect` each tile is a filter button; hover shows the count and its share of all failing rules. */

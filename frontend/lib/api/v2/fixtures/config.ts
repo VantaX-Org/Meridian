@@ -9,8 +9,8 @@ import type { AlignmentFinding, ConfigElement, ProcessHealth, ProcessStep } from
 export const NONE_CONFIG = Symbol("not a config path");
 
 const RUN = "d3229ded-0708-4967-9dfb-1b7f4fada953";
-const FIRST = "2025-11-03T06:00:00Z";
-const LAST = "2026-10-30T22:00:00Z";
+const FIRST = "2025-08-18T06:00:00Z";
+const LAST = "2026-08-14T22:00:00Z";
 
 // module, element_type, reference table, [value, transactions] ...
 const RAW: [string, string, string, [string, number][]][] = [

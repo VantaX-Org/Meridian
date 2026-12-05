@@ -196,8 +196,8 @@ function withOpenDelta(l: Landscape): Landscape {
 
 /** A write in fixture mode (POST, PUT, DELETE): applied to the in-memory work fixture. */
 const fxWritebacks = [
-  { id: "wb-1", finding_id: "f-1", version_id: null, requested_by: "u-ana", records_updated: 12, sap_host: "sap-ecc.example.com", created_at: "2026-10-16T08:00:00Z", check_id: "MM022", module: "material_master", rule_message: "Material group is blank.", requested_by_name: "Ana Roberts" },
-  { id: "wb-2", finding_id: "f-2", version_id: null, requested_by: "u-me", records_updated: 4, sap_host: "sap-ecc.example.com", created_at: "2026-10-16T09:00:00Z", check_id: "MM031", module: "material_master", rule_message: "Base unit is blank.", requested_by_name: "Demo user" },
+  { id: "wb-1", finding_id: "f-1", version_id: null, requested_by: "u-ana", records_updated: 12, sap_host: "sap-ecc.example.com", created_at: "2026-07-31T08:00:00Z", check_id: "MM022", module: "material_master", rule_message: "Material group is blank.", requested_by_name: "Ana Roberts" },
+  { id: "wb-2", finding_id: "f-2", version_id: null, requested_by: "u-me", records_updated: 4, sap_host: "sap-ecc.example.com", created_at: "2026-07-31T09:00:00Z", check_id: "MM031", module: "material_master", rule_message: "Base unit is blank.", requested_by_name: "Demo user" },
 ];
 export function fixtureWrite<T>(method: string, path: string, body: unknown, params: Params): T {
   const recw = recordsWrite(method, path, body);
@@ -468,7 +468,7 @@ function forecastRead(path: string): unknown {
 // so the demo always looks current: last run yesterday, due dates ahead, history behind.
 // ponytail: readers already built on Date.now() are marked live and left alone; a reader that mixes both
 // keeps its literals as written. Move such a reader's literals to Date.now() offsets if they start to look stale.
-export const FIXTURE_TODAY = "2026-10-20";
+export const FIXTURE_TODAY = "2026-08-04";
 const DAY = 86_400_000;
 const liveOut = new WeakSet<object>();
 const live = <V,>(v: V): V => { if (v && typeof v === "object") liveOut.add(v as object); return v; };

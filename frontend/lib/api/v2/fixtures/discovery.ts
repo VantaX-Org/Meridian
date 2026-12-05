@@ -75,7 +75,7 @@ function catalogue(systemId: string): CatalogueEntry[] {
       in_progress: mining && minable.includes(l1) ? { id: mining.id, status: mining.status, job_id: `job-${mining.id}`, error: null } : null,
       failed: l1 === "MDG" && minable.includes(l1) ? { id: "pd-run-mdg", status: "failed", job_id: "job-pd-run-mdg", error: "Table USMD120C is not readable with this connection's authorisations." } : null,
       dq_defects: m ? m[9] : null,
-      dq_version_id: m ? "v-2026-10-30" : null,
+      dq_version_id: m ? "v-2026-08-14" : null,
       licence_blocked: false,
       sources: (SOURCES[l1] ?? []).map(([table, rows]) => ({ table, rows, partial: false })),
     };
@@ -103,7 +103,7 @@ function runs(systemId: string, l1: string | undefined): RunSummary[] {
   if (systemId !== ECC) return [];
   const done: RunSummary[] = MINED.map(([l, id, h]) => ({
     id, l1: l, mode: "incremental", status: "completed", coverage: "observed",
-    window_from: "2025-11-01", window_to: "2026-10-30", error: null, started_at: ago(h + 1), finished_at: ago(h),
+    window_from: "2025-08-16", window_to: "2026-08-14", error: null, started_at: ago(h + 1), finished_at: ago(h),
   }));
   return [...queued, ...done].filter((r) => !l1 || r.l1 === l1);
 }
@@ -197,11 +197,11 @@ const CONFORMANCE: Conformance = {
 };
 
 const CASES = [
-  ["4500018231/00010", "2026-09-02T08:14:00Z", "2026-09-11T15:40:00Z", 7, "v1a7c0"],
-  ["4500018244/00010", "2026-09-02T09:02:00Z", "2026-09-19T10:12:00Z", 9, "v3a7c2"],
-  ["4500018260/00020", "2026-09-03T11:31:00Z", "2026-09-10T08:55:00Z", 5, "v2a7c1"],
-  ["4500018302/00010", "2026-09-04T07:48:00Z", "2026-09-16T13:20:00Z", 6, "v4a7c3"],
-  ["4500018317/00010", "2026-09-04T14:05:00Z", "2026-09-08T09:30:00Z", 4, "v5a7c4"],
+  ["4500018231/00010", "2026-06-17T08:14:00Z", "2026-06-26T15:40:00Z", 7, "v1a7c0"],
+  ["4500018244/00010", "2026-06-17T09:02:00Z", "2026-07-04T10:12:00Z", 9, "v3a7c2"],
+  ["4500018260/00020", "2026-06-18T11:31:00Z", "2026-06-25T08:55:00Z", 5, "v2a7c1"],
+  ["4500018302/00010", "2026-06-19T07:48:00Z", "2026-07-01T13:20:00Z", 6, "v4a7c3"],
+  ["4500018317/00010", "2026-06-19T14:05:00Z", "2026-06-23T09:30:00Z", 4, "v5a7c4"],
 ] as const;
 const cases = (runId: string, variant: string | undefined) => {
   const items = runId === "pd-run-ptp" ? CASES.filter((c) => !variant || c[4] === variant).map(([case_id, first_ts, last_ts, events, v]) => ({ case_id, first_ts, last_ts, events, variant: v })) : [];

@@ -20,7 +20,7 @@ export function recordsRead(path: string, params: Record<string, unknown>): unkn
       tables: ["MARA", "T006"],
       joins: [{ parent: "MARA", child: "T006", on: [["MEINS", "MSEHI"]], cardinality: "many_to_one" }],
       glossary_terms: [{ id: "g-meins", business_name: "Base unit of measure", sap_table: "MARA", sap_field: "MEINS" }],
-      owners: [{ kind: "object", ref: "material_master", owner_user_id: "u-1", owner_name: "Thandi Mokoena", steward_user_id: null, steward_name: null, updated_at: "2026-11-02T09:00:00Z" }],
+      owners: [{ kind: "object", ref: "material_master", owner_user_id: "u-1", owner_name: "Thandi Mokoena", steward_user_id: null, steward_name: null, updated_at: "2026-08-17T09:00:00Z" }],
     };
   }
   const m = RECORD.exec(path);

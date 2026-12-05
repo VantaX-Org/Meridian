@@ -82,7 +82,7 @@ export function analyticsRead(path: string): unknown {
   if (path === "/analytics/mdm-health") return {
     days: 56,
     data: [78.1, 79.4, 80.2, 80.9, 82.3, 83.0, 84.2].map((s, i) => ({
-      snapshot_date: `2026-11-0${i + 1}`, mdm_health_score: s, golden_record_coverage_pct: 61 + i, avg_match_confidence: 0.82 + i / 100,
+      snapshot_date: `2026-08-${String(16 + i)}`, mdm_health_score: s, golden_record_coverage_pct: 61 + i, avg_match_confidence: 0.82 + i / 100,
       steward_sla_compliance_pct: 90 + i / 2, source_consistency_pct: 88 + i / 3, backlog_count: 640 - i * 31,
       ai_projected_score: i === 6 ? 86.5 : null, ai_narrative: i === 6 ? "Backlog is falling faster than inflow." : null, ai_risk_flags: i === 6 ? [] : null,
     })),

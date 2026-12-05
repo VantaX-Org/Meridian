@@ -38,22 +38,22 @@ function mtartEvidence(value: string): DdicEvidence {
   };
 }
 
-// Seven days to 2026-10-20. The earliest days predate the warned count, so warned and passed are null there.
+// Seven days to 2026-08-04. The earliest days predate the warned count, so warned and passed are null there.
 const DAYS: FirewallDay[] = [
-  { day: "2026-10-14", checked: 22, blocked: 3, warned: null, passed: null },
-  { day: "2026-10-15", checked: 31, blocked: 4, warned: null, passed: null },
-  { day: "2026-10-16", checked: 38, blocked: 6, warned: 7, passed: 25 },
-  { day: "2026-10-17", checked: 12, blocked: 1, warned: 3, passed: 8 },
-  { day: "2026-10-18", checked: 0, blocked: 0, warned: 0, passed: 0 },
-  { day: "2026-10-19", checked: 66, blocked: 11, warned: 14, passed: 41 },
-  { day: "2026-10-20", checked: 80, blocked: 14, warned: 19, passed: 47 },
+  { day: "2026-07-29", checked: 22, blocked: 3, warned: null, passed: null },
+  { day: "2026-07-30", checked: 31, blocked: 4, warned: null, passed: null },
+  { day: "2026-07-31", checked: 38, blocked: 6, warned: 7, passed: 25 },
+  { day: "2026-08-01", checked: 12, blocked: 1, warned: 3, passed: 8 },
+  { day: "2026-08-02", checked: 0, blocked: 0, warned: 0, passed: 0 },
+  { day: "2026-08-03", checked: 66, blocked: 11, warned: 14, passed: 41 },
+  { day: "2026-08-04", checked: 80, blocked: 14, warned: 19, passed: 47 },
 ];
 
 let calls = 3;
 
 // Requests the gate opened in this session, newest first, keyed by candidate content (the real key is an HMAC of it).
 const SEED: GateRequest[] = [
-  { id: "00000000-0000-4000-8000-000000000a01", object: "material", title: "Entry gate: new material, 2 rule failure(s)", status: "in_approval", created_at: "2026-10-19T09:12:00Z" },
+  { id: "00000000-0000-4000-8000-000000000a01", object: "material", title: "Entry gate: new material, 2 rule failure(s)", status: "in_approval", created_at: "2026-08-03T09:12:00Z" },
 ];
 let opened: { key: string; req: GateRequest }[] = [];
 
@@ -70,7 +70,7 @@ export function dqFirewallRead(path: string): unknown {
     block_severity: "critical",
     calls_24h: calls,
     calls_7d: calls + 11,
-    last_call_at: "2026-10-20T07:42:00Z",
+    last_call_at: "2026-08-04T07:42:00Z",
     days: DAYS,
     top_rules: RULES.map((r, i) => ({ rule_id: r.id, description: r.message, blocked: [14, 9, 4][i] })),
     requests: [...opened.map((o) => o.req), ...SEED],
@@ -155,7 +155,7 @@ function routeToSteward(out: FirewallVerdict, records: Record<string, unknown>[]
       object: "material",
       title: `Entry gate: new material, ${rec.failures.length} rule failure(s)`,
       status: "in_approval",
-      created_at: "2026-10-20T07:50:00Z",
+      created_at: "2026-08-04T07:50:00Z",
     };
     opened = [{ key, req }, ...opened];
     rec.steward_request = { request_id: req.id, status: req.status, existing: false };

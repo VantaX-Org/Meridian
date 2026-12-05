@@ -15,7 +15,7 @@ import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { useBackAfterClean } from "./hooks";
 import { TabFrame, objectPath, useTabChat } from "./TabFrame";
 
-export const sevLabel = (s: string): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : t("Info"));
+export const sevLabel = (s: string): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : s === "good" ? t("Good") : t("Info"));
 export const recordPath = (system: string, module: string, key: string) => objectPath(system, module, `records/${encodeURIComponent(key)}`);
 
 /** The module of each rule id, read from the rules library ("MM142: text" names the rule). */
