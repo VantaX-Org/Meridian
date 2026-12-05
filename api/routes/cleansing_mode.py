@@ -72,7 +72,8 @@ async def set_mode(body: ModeBody, request: Request, db: AsyncSession = Depends(
 async def queue(request: Request, scope: Literal["mine", "team"] = "mine",
                 limit: int = Query(500, ge=1, le=5000), db: AsyncSession = Depends(get_db),
                 tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("view"))):
-    """Held fixes in draft batches: mine, or held by anyone reporting to me."""
+    """Held fixes in draft batches: mine, or held by anyone reporting to me, each with why auto mode held it
+    (held_reason: manual_mode, not_rule_proposal, low_confidence, no_value or not_applied)."""
     actor = _actor(request)
     await _rls(db, tenant)
     who = ("it.assigned_to = CAST(:actor AS uuid)" if scope == "mine"
@@ -80,6 +81,18 @@ async def queue(request: Request, scope: Literal["mine", "team"] = "mine",
     sql = (cm.TEAM_CTE if scope == "team" else "") + cm.QUEUE_SQL.replace("{who}", who)
     rows = (await db.execute(text(sql), {"tid": str(tenant.id), "actor": actor, "limit": limit})).mappings().all()
     return {"scope": scope, "items": [_row(r) for r in rows]}
+
+
+@router.get("/auto-batches")
+async def auto_batches(module: Optional[str] = Query(None, max_length=100), version_id: Optional[uuid.UUID] = None,
+                       limit: int = Query(100, ge=1, le=1000), db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("view"))):
+    """Batches auto mode acted on, newest first: status, items, auto accepted, held and unrouted counts."""
+    await _rls(db, tenant)
+    rows = (await db.execute(text(cm.AUTO_BATCHES_SQL), {
+        "tid": str(tenant.id), "module": module, "vid": str(version_id) if version_id else None,
+        "limit": limit})).mappings().all()
+    return {"batches": [_row(r) for r in rows]}
 
 
 @router.get("/team")

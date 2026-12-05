@@ -37,6 +37,8 @@ export interface TimelineObject {
   findings_new?: number | null;
   /** Net fall in failing records against the previous run of the system; null with no previous run. */
   findings_closed?: number | null;
+  /** Failing rules against the previous run of the system: new, resolved, unchanged; null with no previous run. */
+  finding_delta?: { new: number; resolved: number; unchanged: number } | null;
   /** Priced cost of the open findings; null when nothing could be priced, never invented. */
   value_at_risk?: { amount: number; currency: string } | null;
 }
