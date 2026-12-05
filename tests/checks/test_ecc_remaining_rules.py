@@ -18,7 +18,7 @@ EXPECTED_COUNTS = {
     "hcm": 834,
     "controlling": 334,
     "mm_purchasing": 1038,  # PUR031 removed (no ECC field); XP2P001-002 moved in from cross_module
-    "sd_customer_master": 1013,  # includes SDCM939-942 contact verification, SDCM943-949, SDCM1248-1263, SDCM1264-1294
+    "sd_customer_master": 1020,  # includes SDCM939-942 contact verification, SDCM943-949, SDCM1248-1263, SDCM1264-1294, SDCM1295-1301
     "sd_sales_orders": 1236,
     "production_planning": 870,  # PP420-1002 field-coverage pass
     "project_system": 625,  # PS172-625 field-coverage pass
