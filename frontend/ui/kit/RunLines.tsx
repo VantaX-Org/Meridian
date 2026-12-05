@@ -52,7 +52,7 @@ export function RunLines({ points, labels, ariaLabel, onSelect }: { points: RunP
             {hasMeasured ? <polyline className="mx-rl-measured" points={line("measured")} fill="none" /> : null}
             <polyline className="mx-rl-shown" points={line("shown")} fill="none" />
             {points.map((p, i) => (p.shown === null || i !== points.length - 1 ? null : <circle key={i} className="mx-rl-dot" cx={x(i)} cy={y(p.shown)} r={3} />))}
-            {points.map((p, i) => ((points.length - 1 - i) % every === 0 ? <text key={`a${i}`} className="mx-ruler-ax" x={x(i)} y={H - 4} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}>{p.axis}</text> : null))}
+            {points.map((p, i) => ((points.length - 1 - i) % every === 0 ? <text key={`a${i}`} className="mx-ruler-ax" x={x(i)} y={H - 4} textAnchor={i === 0 ? "start" : "middle"}>{p.axis}</text> : null))}
             <title>{hasMeasured ? `${labels.shown}, ${labels.measured}` : labels.shown}</title>
           </svg>
         );
