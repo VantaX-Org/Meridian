@@ -16,6 +16,7 @@ from api.services import aletheia_cleaning as cleaning
 from api.services import aletheia_engine as engine
 from api.services import aletheia_foresight as foresight
 from api.services import aletheia_reason as reasoning
+from api.services import aletheia_sentinel as sentinel_svc
 from api.services import insights_aggregate as agg
 from api.services.rbac import require_permission
 from api.services.scoring import scoring_config
@@ -351,3 +352,71 @@ async def get_cleaning_plan(module: str, version_id: Optional[uuid.UUID] = None,
         raise HTTPException(status_code=404, detail="No run of this object yet.")
     data = await _agg(db, tenant, cleaning.load, str(vid), module)
     return await run_in_threadpool(cleaning.build, data)
+
+
+class SentinelRun(BaseModel):
+    version_id: str | None = None
+    label: str | None = None
+    run_at: str | None = None
+
+
+class SentinelBasis(BaseModel):
+    metric: Any = None
+    expected: Any = None
+    observed: Any = None
+    z: Any = None
+    low: Any = None
+    high: Any = None
+
+
+class SentinelNovelty(BaseModel):
+    available: bool
+    reason: str | None = None
+    surprises: list[Surprise]
+    methodology: list[str]
+    evidence: Evidence
+
+
+class SentinelDrift(BaseModel):
+    available: bool
+    reason: str | None = None
+    ranges: list[EngineRange]
+    evidence: Evidence
+
+
+class SentinelDeterministic(BaseModel):
+    available: bool
+    reason: str | None = None
+    anomalies: list[Anomaly]
+    evidence: Evidence
+
+
+class Sentinel(BaseModel):
+    """One object's run trend through the spiking sentinel (novelty), the learned ranges (drift) and the
+    deterministic z-score. verdict: novel | drift | unusual | steady | too_few_runs."""
+    module: str
+    lineage: str
+    labels: dict[str, str]
+    latest: SentinelRun | None = None
+    verdict: str
+    basis: list[SentinelBasis]
+    runs: list[ForesightRun]
+    novelty: SentinelNovelty
+    drift: SentinelDrift
+    deterministic: SentinelDeterministic
+
+
+@router.get("/api/v1/aletheia/sentinel", response_model=Sentinel, dependencies=[Depends(require_permission("view"))])
+async def get_sentinel(module: str, version_id: Optional[uuid.UUID] = None, system_id: Optional[str] = None,
+                       limit: int = Query(12, ge=3, le=50), db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant)):
+    """Whether the latest run of one object looks like its earlier runs. The spiking network senses novelty and the
+    learned ranges show drift; neither explains the cause, the rule findings do. Only this object's run-level scores
+    and counts go to the engine, never record values. Answers 200 with the engine off: the deterministic layer stays."""
+    from api.services.pdf_reports import _modules
+
+    if module not in _modules():
+        raise HTTPException(status_code=422, detail=f"Unknown module: {module}")
+    trend = await _agg(db, tenant, agg.trends, version_id and str(version_id), system_id, limit, module)
+    out = await run_in_threadpool(sentinel_svc.sentinel, trend["runs"], module)
+    return {"lineage": trend["lineage"], "labels": engine.METRICS, **out}
