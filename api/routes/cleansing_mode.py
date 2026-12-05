@@ -33,6 +33,26 @@ class AllocateBody(BaseModel):
     to_user: uuid.UUID
 
 
+class ModeRow(BaseModel):
+    module: str
+    rule_id: Optional[str] = None
+    mode: str
+    set_at: Optional[str] = None
+    set_by: Optional[str] = None
+
+
+class ModesOut(BaseModel):
+    default: str
+    modes: list[ModeRow]
+
+
+class ModeSetOut(BaseModel):
+    module: str
+    rule_id: Optional[str] = None
+    mode: str
+    set_by: Optional[str] = None
+
+
 def _actor(request: Request) -> str:
     uid = current_user_id(request)
     if not uid:
@@ -40,7 +60,7 @@ def _actor(request: Request) -> str:
     return uid
 
 
-@router.get("/modes")
+@router.get("/modes", response_model=ModesOut)
 async def list_modes(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                      _perm: str = Depends(require_permission("view"))):
     """Every mode set, object rows first. Objects and rules not listed run in manual."""
@@ -52,7 +72,7 @@ async def list_modes(db: AsyncSession = Depends(get_db), tenant: Tenant = Depend
     return {"default": "manual", "modes": [_row(r) for r in rows]}
 
 
-@router.put("/modes")
+@router.put("/modes", response_model=ModeSetOut)
 async def set_mode(body: ModeBody, request: Request, db: AsyncSession = Depends(get_db),
                    tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("manage_settings"))):
     """Set an object's mode, or one rule's mode inside it.
