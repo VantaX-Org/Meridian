@@ -9,7 +9,7 @@
  *
  * Both answer when the engine is off; the body says why. Only run-level scores and counts reach the engine.
  */
-import { v2Get } from "./client";
+import { v2Get, v2Send } from "./client";
 
 export interface EngineLicence {
   valid: boolean;
@@ -144,3 +144,40 @@ export interface Sentinel {
 
 /** GET /aletheia/sentinel: novelty, drift and the deterministic check on one object's run trend. Aggregates only. */
 export const getSentinel = (module: string) => v2Get<Sentinel>("/aletheia/sentinel", { module, limit: 12 });
+
+/**
+ * The engine's fact graph over the records each run sends to the self-hosted sidecar (never to an external model).
+ * Every read is filtered to the objects the caller is assigned; withheld counts what was left out.
+ */
+export interface FactGraph<T> { lineage: string; available: boolean; reason?: EngineOffReason | null; withheld: number; result: T | null }
+
+export interface RecordSend { tenant_id: string; module: string; version_id: string; records: number; total: number; run_at: string | null; written_at: string }
+export interface RecordSends { objects: RecordSend[]; switched_off: string[] }
+
+export type StandingStatus = "stands" | "revised" | "withdrawn" | "live" | "unchecked";
+export interface StandingAnswer { query: string; said_at: string | number | null; status: StandingStatus; was?: string | null; answer?: string | null; moved?: string[]; why?: string[] }
+export interface Standing { checked: number; stands: number; revised: number; withdrawn: number; answers: StandingAnswer[] }
+
+export interface AtRisk { query: string; answer?: string | null; risk: number }
+export interface FactForesight { days: number; at_risk: AtRisk[]; unrated: { query: string; watched_days: number }[] }
+
+export interface ToLearn { term: string; questions: number; unlocks?: number; example?: string | null }
+export interface FactsToLearn { learn: ToLearn[] }
+
+export interface Fact { fact_id: string; entity: string; attribute: string; value: string | number | boolean | null; source: string; version: number | null; verified_at: string | null }
+export interface FactProof {
+  answer: string | null; withheld: boolean; confidence?: number | null; epistemic_coverage?: number | null; basis?: string | null;
+  facts_retrieved: Fact[]; shelf_life?: { expected_days: number | null } | null;
+}
+/** A fact-graph node the search matched: its id, label and kind (entity, attribute, value, source). */
+export interface FactSearch { results: { id: string; label: string | null; kind: string | null }[] }
+
+export const getRecordSends = () => v2Get<FactGraph<RecordSends>>("/aletheia/fact-graph/records");
+export const getStanding = () => v2Get<FactGraph<Standing>>("/aletheia/fact-graph/standing");
+export const getFactForesight = (days = 7) => v2Get<FactGraph<FactForesight>>("/aletheia/fact-graph/foresight", { days });
+export const getToLearn = () => v2Get<FactGraph<FactsToLearn>>("/aletheia/fact-graph/learn");
+export const searchFacts = (q: string, module?: string) => v2Get<FactGraph<FactSearch>>("/aletheia/fact-graph/search", module ? { q, module } : { q });
+export const askFactGraph = (q: string, module?: string) => v2Get<FactGraph<FactProof>>("/aletheia/fact-graph/chat", module ? { q, module } : { q });
+/** POST /aletheia/fact-graph/teach: tell the engine which attribute a word means (needs manage_rules). */
+export const teachTerm = (body: { term: string; attribute: string; forget?: boolean }) =>
+  v2Send<FactGraph<{ ok: boolean; error?: string; known?: string[] }>>("POST", "/aletheia/fact-graph/teach", body);

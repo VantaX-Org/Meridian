@@ -1465,6 +1465,15 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             reraise_soft_limit(e)
             logger.warning(f"Failed to enqueue run_config_intelligence (non-fatal): {e}")
 
+        # The run's records to Meridian's own Aletheia engine sidecar (self-hosted, never an external model):
+        # a new extract changes the engine's data signature, so its standing answers are re-checked.
+        try:
+            from workers.tasks.aletheia_records import send_records
+            send_records.delay(version_id, tenant_id, data_modules, parquet_path)
+        except Exception as e:
+            reraise_soft_limit(e)
+            logger.warning(f"Failed to enqueue aletheia send_records (non-fatal): {e}")
+
         # Data contracts (quality / volume / schema) against this run
         try:
             from workers.tasks.evaluate_contracts import evaluate_contracts
