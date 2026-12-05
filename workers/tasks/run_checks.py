@@ -1212,6 +1212,16 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                     except Exception as e:
                         reraise_soft_limit(e)
                         logger.error(f"baseline monitor failed for {version_id}: {e}", exc_info=True)
+                    try:  # Aletheia sentinel: alert once per run when an object's latest run is novel or drift
+                        from api.services import monitor
+                        with session.begin_nested():
+                            hit = monitor.notify_sentinel(session, str(tenant_id), str(version_id),
+                                                          sorted(dqs_summary))
+                        if hit:
+                            logger.info(f"sentinel alert for {version_id}: {hit}")
+                    except Exception as e:
+                        reraise_soft_limit(e)
+                        logger.error(f"sentinel alert failed for {version_id}: {e}", exc_info=True)
             except Exception as e:
                 reraise_soft_limit(e)
                 session.rollback()  # batches already committed stay; the failed one is discarded

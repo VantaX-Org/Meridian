@@ -87,3 +87,86 @@ async def test_route_reads_the_object_trend_and_validates(monkeypatch, engine_of
     with pytest.raises(HTTPException) as e:
         await route.get_sentinel("not_a_module", None, None, 12, None, tenant)
     assert e.value.status_code == 422
+
+
+# --- monitor alert: novel or drift on the latest run raises one monitor notice per run and object ---------------
+
+class _Session:
+    """Holds one run's metadata.sentinel_alert; answers the read and records the write."""
+    def __init__(self) -> None:
+        self.alerted: list[str] | None = None
+
+    def execute(self, stmt, params=None):
+        sql = str(stmt)
+        if sql.startswith("UPDATE"):
+            import json as _json
+            self.alerted = _json.loads(params["m"])
+        alerted = self.alerted
+
+        class _R:
+            def first(self):
+                return (alerted,)
+        return _R()
+
+
+@pytest.fixture
+def alert_env(monkeypatch):
+    from api.services import insights_aggregate, notifications
+    from workers.tasks import send_notifications, send_user_invitation
+    sent: dict[str, list] = {"notices": [], "channels": []}
+    monkeypatch.setattr(insights_aggregate, "trends",
+                        lambda s, t, v, sys, n, m: {"lineage": "L", "runs": _runs([70, 70.5, 69.8, 70.2, 70.1, 50])})
+    monkeypatch.setattr(notifications, "create_notification_sync", lambda **kw: sent["notices"].append(kw) or "n1")
+    monkeypatch.setattr(send_notifications, "_channels", lambda s, kind: ["slack"])
+    monkeypatch.setattr(send_notifications, "deliver", lambda ch, alert: sent["channels"].append(alert))
+    monkeypatch.setattr(send_user_invitation, "_resolve_app_base_url", lambda: "https://m.example")
+    return sent
+
+
+def _drift(monkeypatch) -> None:
+    monkeypatch.setattr(engine, "surprises", lambda runs: OFF)
+    monkeypatch.setattr(engine, "learn_trend", lambda runs: {"available": True, "ranges": [
+        {"metric": "composite", "mean": 70, "low": 69, "high": 71, "n": 6, "latest": 50, "outside": True}]})
+
+
+def test_sentinel_alert_on_drift_once_per_run(monkeypatch, alert_env) -> None:
+    from api.services import monitor
+    _drift(monkeypatch)
+    s = _Session()
+    assert monitor.notify_sentinel(s, "t1", "v5", ["material_master"]) == ["material_master"]
+    n = alert_env["notices"][0]
+    assert n["type"] == "monitor" and n["user_id"] is None and "drift" in n["title"]
+    assert "Composite data quality score 50, normal range 69 to 71" in n["body"]
+    assert "learned normal range" in n["body"] and "Over 6 run(s)" in n["body"]
+    assert n["link"] == "/o/_/material-master?run=v5"
+    alert = alert_env["channels"][0]
+    assert alert["triggers"] == ["sentinel"] and alert["sentinel"]["verdict"] == "drift"
+    assert alert["sentinel"]["link"] == "https://m.example/o/_/material-master?run=v5"
+    assert s.alerted == ["material_master"]
+    # the same run again: already alerted, nothing new
+    assert monitor.notify_sentinel(s, "t1", "v5", ["material_master"]) == []
+    assert len(alert_env["notices"]) == 1 and len(alert_env["channels"]) == 1
+
+
+def test_sentinel_alert_on_novel_names_the_spiking_evidence(monkeypatch, alert_env) -> None:
+    from api.services import monitor
+    monkeypatch.setattr(engine, "surprises", lambda runs: {"available": True, "surprises": [
+        {"metric": "failing_rules", "version_id": "v5", "expected": 10, "observed": 30, "z": 5.0}]})
+    monkeypatch.setattr(engine, "learn_trend", lambda runs: OFF)
+    assert monitor.notify_sentinel(_Session(), "t1", "v5", ["material_master"]) == ["material_master"]
+    n = alert_env["notices"][0]
+    assert "novel" in n["title"] and "Failing rules 30, expected 10, z 5.0" in n["body"]
+    assert "spiking" in n["body"]
+
+
+def test_no_sentinel_alert_when_steady_unusual_or_not_latest(monkeypatch, alert_env, engine_off) -> None:
+    from api.services import monitor
+    from api.services import insights_aggregate
+    assert monitor.notify_sentinel(_Session(), "t1", "v5", ["material_master"]) == []  # unusual only
+    monkeypatch.setattr(insights_aggregate, "trends",
+                        lambda s, t, v, sys, n, m: {"lineage": "L", "runs": _runs([70, 70.5, 69.8, 70.2, 70.1, 70])})
+    assert monitor.notify_sentinel(_Session(), "t1", "v5", ["material_master"]) == []  # steady
+    _drift(monkeypatch)
+    s = _Session()
+    assert monitor.notify_sentinel(s, "t1", "v9", ["material_master"]) == []  # this run is not the latest
+    assert alert_env["notices"] == [] and alert_env["channels"] == [] and s.alerted is None
