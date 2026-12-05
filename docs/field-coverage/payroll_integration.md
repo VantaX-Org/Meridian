@@ -39,14 +39,14 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PAYMENTINFO | EXTERNAL_CODE |  | y | 1 / 1 | PAY130 |  |
 | PAYMENTINFO | PAY_TYPE | Main payment method or expenses | y | 3 / 3 | PAY049, PAY052, PAY207 |  |
 | PAYMENTINFO | PAYMENT_METHOD |  | y | 1 / 1 | PAY035 |  |
-| PAYMENTINFO | BANK_COUNTRY |  | y | 80 / 80 | PAY037, PAY046, PAY047, PAY048, PAY054, PAY055 +74 more |  |
+| PAYMENTINFO | BANK_COUNTRY |  | y | 85 / 85 | PAY037, PAY046, PAY047, PAY048, PAY054, PAY055 +79 more |  |
 | PAYMENTINFO | BANK |  | y | 2 / 2 | PAY038, PAY039 |  |
 | PAYMENTINFO | BIC | SWIFT/BIC | y | 2 / 2 | PAY043, PAY216 |  |
-| PAYMENTINFO | IBAN |  | y | 80 / 80 | PAY039, PAY044, PAY048, PAY054, PAY055, PAY056 +74 more |  |
+| PAYMENTINFO | IBAN |  | y | 84 / 84 | PAY039, PAY044, PAY048, PAY054, PAY055, PAY056 +78 more |  |
 | PAYMENTINFO | ACCOUNT_NUMBER |  | y | 35 / 35 | PAY037, PAY038, PAY039, PAY052, PAY090, PAY091 +29 more |  |
-| PAYMENTINFO | ROUTING_NUMBER | Routing / sort code / BSB / branch code | y | 12 / 12 | PAY115, PAY116, PAY117, PAY118, PAY119, PAY120 +6 more |  |
+| PAYMENTINFO | ROUTING_NUMBER | Routing / sort code / BSB / branch code | y | 14 / 14 | PAY115, PAY116, PAY117, PAY118, PAY119, PAY120 +8 more |  |
 | PAYMENTINFO | ACCOUNT_OWNER |  | y | 3 / 3 | PAY128, PAY129, PAY134 |  |
-| PAYMENTINFO | CURRENCY |  | y | 4 / 4 | PAY036, PAY045, PAY050, PAY144 |  |
+| PAYMENTINFO | CURRENCY |  | y | 5 / 5 | PAY036, PAY045, PAY050, PAY144, PAY223 |  |
 | PAYMENTINFO | PERCENT |  | y | 3 / 3 | PAY040, PAY042, PAY207 |  |
 | PAYMENTINFO | AMOUNT |  | y | 3 / 3 | PAY041, PAY042, PAY207 |  |
 | PAYMENTINFO | JOB_COUNTRY | Job country | y | 1 / 1 | PAY221 |  |

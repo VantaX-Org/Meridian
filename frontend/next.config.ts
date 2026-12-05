@@ -34,7 +34,6 @@ export const REDIRECTS: Redirect[] = [
   r("/design", "/"),
   r("/search", "/"),
   r("/features", "/?open=help"),
-  r("/help", "/?open=help"),
   r("/docs", "/?open=help"),
   r("/me/preferences", "/?open=preferences"),
   r("/command-centre", "/runs"),

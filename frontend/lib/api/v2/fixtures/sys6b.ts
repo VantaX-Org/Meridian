@@ -572,6 +572,14 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
       return null;
     }
   }
+  const mt = /^\/systems\/([^/]+)\/migration-target$/.exec(path);
+  if (method === "PATCH" && mt) {
+    const id = decodeURIComponent(mt[1]);
+    if (!allSystems().some((s) => s.id === id)) throw detail(404, "System not found");
+    const on = b.enabled === true;
+    st.patched.set(id, { ...(st.patched.get(id) ?? {}), role: on ? "target" : "source", updated_at: iso() });
+    return { id, migration_target: on };
+  }
   const sy = /^\/systems\/([^/]+)\/sync$/.exec(path);
   if (method === "POST" && sy) {
     const active = profilesFor(decodeURIComponent(sy[1])).filter((p) => p.active);

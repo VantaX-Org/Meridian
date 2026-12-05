@@ -140,6 +140,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/work": "v2:work",
   "/work/analytics": "v2:monitoring",
   "/work/exceptions": "v2:work",
+  "/work/findings": "v2:work",
   "/work/triage": "v2:work",
   "/work/requests": "v2:rules",
   "/approvals": "v2:approvals",
@@ -194,6 +195,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/s": "v2:systems",
   "/s/[id]": "v2:systems",
   "/s/new": "v2:systems",
+  "/setup": "v2:systems",
   "/people": "v2:people",
   "/people/assignments": "v2:people",
   "/people/team": "v2:people",
@@ -208,6 +210,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/kit": "v2:administration",
   "/share/[token]": "v2:persona-auditor",
   "/status": "v2:administration",
+  "/help": "v2:overview",
 };
 
 /** The panels a `?open=` value opens, by its kind, and the chapter that explains each. They win over the route. */

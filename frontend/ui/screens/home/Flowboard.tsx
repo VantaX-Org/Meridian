@@ -1,24 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getAttention } from "@/lib/api/v2/attention";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
-import { usePortfolio, type PortfolioRow } from "@/lib/api/next/portfolio";
+import { usePortfolio } from "@/lib/api/next/portfolio";
 import { useLandscape } from "@/lib/v2/queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { int } from "@/lib/v2/score";
-import { Badge, Button, Card, EmptyState, ErrorState, KpiStrip, MasterList, PageHeader, ScoreRuler, Skeleton, useAletheiaScope, type RulerMark, type Severity } from "@/ui/kit";
+import { Button, Card, CycleBoard, EmptyState, ReadinessMap, ErrorState, KpiStrip, MasterList, PageHeader, ScoreRuler, Skeleton, useAletheiaScope, type CycleStep, type RulerMark, type Severity } from "@/ui/kit";
 import { BOARD_COLS, boardCol, boardStatus, type BoardCol, type BoardStatus } from "./board";
 import { objectPath } from "./links";
 
 const colName = (c: BoardCol): string => ({ pull: t("Pull"), export: t("Export to Excel"), fix: t("Fix"), import: t("Import"), rescore: t("Re-score"), load: t("Load") })[c];
 const colAction = (c: BoardCol): string => ({ pull: t("Pull data"), export: t("Export workbook"), fix: t("Open fixes"), import: t("Import workbook"), rescore: t("Re-score"), load: t("Load to target") })[c];
-const statusText = (s: BoardStatus): string => (s === "ready" ? t("Ready") : s === "held" ? t("Held under 85") : t("Not scored yet"));
 const toneOf = (n: number | null): "go" | "watch" | "stop" => (n === null ? "stop" : n >= 85 ? "go" : n >= 70 ? "watch" : "stop");
 const sevLabel = (s: string): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : t("Info"));
-const statusTone = (s: BoardStatus) => (s === "ready" ? "go" : s === "held" ? "watch" : "neutral");
 
 /** Flowboard home: one column per clean-cycle step, one card per object in the column of its current step. */
 export function Flowboard() {
@@ -66,14 +63,13 @@ export function Flowboard() {
     text: `${i.title}. ${i.detail}`,
     countLabel: i.action_label,
   }));
-  const byCol = (c: BoardCol): PortfolioRow[] => rows.filter((r) => boardCol(r) === c);
 
   return (
     <div className="mx-home">
       <PageHeader
         title={t("Where every object is in the clean cycle")}
         crumbs={[{ label: t("Home") }]}
-        meta={[t("Each column is a step. Move an object right until it loads."), strip?.records_checked != null && strip.rules_measured != null ? t("Latest run checked {n} records against {r} rules.", { n: int(strip.records_checked), r: int(strip.rules_measured) }) : null]}
+        meta={[scored ? t("{r} of {n} objects are ready to load. {h} are held under 85.", { r: count("ready"), n: rows.length, h: count("held") }) : t("No object has a score yet. Pull one to start."), t("Each column is a step. Move an object right until it loads."), strip?.records_checked != null && strip.rules_measured != null ? t("Latest run checked {n} records against {r} rules.", { n: int(strip.records_checked), r: int(strip.rules_measured) }) : null]}
       />
       <KpiStrip label={t("Portfolio at a glance")} cells={[
         { label: t("Critical rules over limit"), value: land.data?.sentence ? int(land.data.sentence.critical_over_tolerance) : null },
@@ -83,39 +79,38 @@ export function Flowboard() {
         { label: t("Held under 85"), value: scored ? int(count("held")) : null },
         { label: t("Not scored yet"), value: int(count("none")) },
       ]} />
+      {rows.length ? (
+        <CycleBoard
+          label={t("Objects by clean cycle step")}
+          names={BOARD_COLS.map(colName) as [string, string, string, string, string, string]}
+          objects={rows.map((r) => ({ module: r.module, label: r.label, composite_score: r.composite_score, previous_score: r.previous_score, step: (BOARD_COLS.indexOf(boardCol(r)) + 1) as CycleStep, run_number: r.run_number ?? 0, trend: r.trend }))}
+          columnLabel={(_s, name, n) => `${name}, ${n}`}
+          cardLabels={(d) => ({
+            run: d.run_number ? t("Run {n}", { n: d.run_number }) : t("No run yet"),
+            action: colAction(BOARD_COLS[d.step - 1]),
+            notScored: t("Not scored yet"),
+            ruler: t("Score against the 70 and 85 gates"),
+            delta: d.composite_score !== null && d.previous_score !== null ? t("{n} since last run", { n: (d.composite_score - d.previous_score >= 0 ? "+" : "") + (Math.round((d.composite_score - d.previous_score) * 10) / 10) }) : undefined,
+          })}
+          onAction={(d) => { const r = rows.find((x) => x.module === d.module); if (r) router.push(href(d.step === 3 ? `${objectPath(r, systems)}/clean` : objectPath(r, systems))); }}
+          emptyLabel={t("Nothing here")}
+        />
+      ) : <EmptyState heading={t("No objects have run yet")} body={t("Pull an object to see its score here.")} action={<Button href={href("/o")}>{t("Open objects")}</Button>} />}
       <Card title={t("Needs your attention")} sub={att.data ? t("{n} items, most urgent first", { n: items.length }) : undefined}>
         {att.isError ? <ErrorState heading={t("The list could not be loaded")} retryLabel={t("Try again")} onRetry={() => void att.refetch()} />
           : attRows.length ? <MasterList label={t("Attention items")} rows={attRows} selectedId={null} onSelect={(id) => { const it = items.find((x) => x.id === id); if (it) router.push(href(it.href)); }} />
           : <EmptyState heading={t("Nothing needs you")} body={t("No approvals, failures or overdue items are waiting.")} />}
       </Card>
+      {scored ? (
+        <Card title={t("Readiness map")} sub={t("Every scored object against the 70 and 85 gates.")}>
+          <ReadinessMap items={rows.filter((r) => r.composite_score !== null).map((r) => ({ module: r.module, label: r.label, composite_score: r.composite_score as number }))} ariaLabel={t("Readiness of every object")} zoneLabels={{ stop: t("At risk"), watch: t("Cap at 85"), go: t("Go") }} />
+        </Card>
+      ) : null}
       {marks.length ? (
         <Card title={t("Where every object stands")} sub={t("Gates at 70 and 85. A hollow mark is the measured score before a cap.")}>
           <ScoreRuler marks={marks} labels={labels} ariaLabel={t("Score of every object against the gates")} />
         </Card>
       ) : null}
-      {rows.length ? (
-        <div className="mx-board" role="list" aria-label={t("Objects by clean cycle step")}>
-          {BOARD_COLS.map((c, i) => {
-            const list = byCol(c);
-            return (
-              <section key={c} className="mx-board-col" role="listitem" aria-label={colName(c)}>
-                <h2 className="mx-board-h"><span className="mx-board-n">{i + 1}</span>{colName(c)}<span className="mx-board-c mx-num">{list.length}</span></h2>
-                {list.map((r, j) => {
-                  const s = boardStatus(r);
-                  return (
-                    <article key={r.module + r.system_id} className="mx-board-card">
-                      <h3><Link href={href(objectPath(r, systems))}>{r.label}</Link></h3>
-                      <p className="mx-board-dqs"><span className="mx-num" data-band={r.band ?? undefined}>{r.composite_score === null ? "—" : int(r.composite_score)}</span> {t("DQS")}</p>
-                      <Badge tone={statusTone(s)}>{statusText(s)}</Badge>
-                      <Button variant={j === 0 ? "primary" : "secondary"} href={href(c === "fix" ? `${objectPath(r, systems)}/clean` : objectPath(r, systems))}>{colAction(c)}</Button>
-                    </article>
-                  );
-                })}
-              </section>
-            );
-          })}
-        </div>
-      ) : <EmptyState heading={t("No objects have run yet")} body={t("Pull an object to see its score here.")} action={<Button href={href("/o")}>{t("Open objects")}</Button>} />}
     </div>
   );
 }

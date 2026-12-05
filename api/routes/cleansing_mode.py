@@ -7,7 +7,7 @@ people (api/services/cleansing_mode.py).
 from __future__ import annotations
 
 import uuid
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -53,6 +53,30 @@ class ModeSetOut(BaseModel):
     set_by: Optional[str] = None
 
 
+class QueueOut(BaseModel):
+    scope: str
+    items: list[dict[str, Any]]
+
+
+class TeamOut(BaseModel):
+    members: list[dict[str, Any]]
+
+
+class AllocateOut(BaseModel):
+    allocated: int
+    skipped: int
+    to_user: str
+
+
+class GapsOut(BaseModel):
+    objects: list[dict[str, Any]]
+
+
+class UndoAutoOut(BaseModel):
+    id: str
+    undone: int
+
+
 def _actor(request: Request) -> str:
     uid = current_user_id(request)
     if not uid:
@@ -88,11 +112,12 @@ async def set_mode(body: ModeBody, request: Request, db: AsyncSession = Depends(
             "set_by": current_user_label()}
 
 
-@router.get("/queue")
+@router.get("/queue", response_model=QueueOut)
 async def queue(request: Request, scope: Literal["mine", "team"] = "mine",
                 limit: int = Query(500, ge=1, le=5000), db: AsyncSession = Depends(get_db),
                 tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("view"))):
-    """Held fixes in draft batches: mine, or held by anyone reporting to me."""
+    """Held fixes in draft batches: mine, or held by anyone reporting to me, each with why auto mode held it
+    (held_reason: manual_mode, not_rule_proposal, low_confidence, no_value or not_applied)."""
     actor = _actor(request)
     await _rls(db, tenant)
     who = ("it.assigned_to = CAST(:actor AS uuid)" if scope == "mine"
@@ -102,7 +127,19 @@ async def queue(request: Request, scope: Literal["mine", "team"] = "mine",
     return {"scope": scope, "items": [_row(r) for r in rows]}
 
 
-@router.get("/team")
+@router.get("/auto-batches")
+async def auto_batches(module: Optional[str] = Query(None, max_length=100), version_id: Optional[uuid.UUID] = None,
+                       limit: int = Query(100, ge=1, le=1000), db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("view"))):
+    """Batches auto mode acted on, newest first: status, items, auto accepted, held and unrouted counts."""
+    await _rls(db, tenant)
+    rows = (await db.execute(text(cm.AUTO_BATCHES_SQL), {
+        "tid": str(tenant.id), "module": module, "vid": str(version_id) if version_id else None,
+        "limit": limit})).mappings().all()
+    return {"batches": [_row(r) for r in rows]}
+
+
+@router.get("/team", response_model=TeamOut)
 async def team(request: Request, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                _perm: str = Depends(require_permission("view"))):
     """Everyone reporting to me, directly or through others, with their open fixes."""
@@ -112,7 +149,7 @@ async def team(request: Request, db: AsyncSession = Depends(get_db), tenant: Ten
     return {"members": [_row(r) for r in rows]}
 
 
-@router.post("/allocate")
+@router.post("/allocate", response_model=AllocateOut)
 async def allocate(body: AllocateBody, request: Request, db: AsyncSession = Depends(get_db),
                    tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("apply"))):
     """Give fixes I hold, or my team holds, to myself or someone reporting to me."""
@@ -133,7 +170,7 @@ async def allocate(body: AllocateBody, request: Request, db: AsyncSession = Depe
     return {"allocated": len(ids), "skipped": len(body.item_ids) - len(ids), "to_user": str(body.to_user)}
 
 
-@router.get("/gaps")
+@router.get("/gaps", response_model=GapsOut)
 async def gaps(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                _perm: str = Depends(require_permission("view"))):
     """Objects with no steward, and fixes waiting with nobody to route to."""
@@ -142,7 +179,7 @@ async def gaps(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_
     return {"objects": [_row(r) for r in rows]}
 
 
-@router.post("/batches/{batch_id}/undo-auto")
+@router.post("/batches/{batch_id}/undo-auto", response_model=UndoAutoOut)
 async def undo_auto(batch_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db),
                     tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("approve"))):
     """Take back what auto mode accepted in a draft batch; a person's own acceptances stay."""

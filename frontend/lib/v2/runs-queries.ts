@@ -21,6 +21,7 @@ import {
   type VersionsQuery,
 } from "@/lib/api/v2/runs";
 import { getCompareRecordKeys, getCompareRecords, getFindingRecords, getRunSteps, type CompareKeysQuery } from "@/lib/api/v2/run-ops";
+import { listSystemModules } from "@/lib/api/v2/connectivity";
 import { JOBS_QUERY_OPTIONS } from "@/hooks/use-jobs";
 
 /** Query keys of the step 3 reads. Every key starts with "v2" and carries the fixture flag, like the landscape keys. */
@@ -138,6 +139,11 @@ export function useV2Job(id: string) {
 export function useSystemsExtended() {
   const fixture = useFixture();
   return useQuery({ queryKey: runKeys.systems(fixture), queryFn: getSystemsExtended, staleTime: 30_000 });
+}
+
+export function useSystemModules(id: string, enabled = true) {
+  const fixture = useFixture();
+  return useQuery({ queryKey: ["v2", "system-modules", fixture, id] as const, queryFn: () => listSystemModules(id), staleTime: 15_000, enabled: enabled && !!id });
 }
 
 export function useSystemExtractions(id: string, enabled = true) {

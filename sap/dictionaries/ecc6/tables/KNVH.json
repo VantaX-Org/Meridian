@@ -1,0 +1,253 @@
+{
+ "table": "KNVH",
+ "description": "Customer Hierarchies",
+ "category": "",
+ "delivery_class": "",
+ "source": "sapdatasheet.org (SAP ECC 6.0 standard DDIC)",
+ "fields": [
+  {
+   "pos": 1,
+   "name": "MANDT",
+   "key": true,
+   "data_element": "MANDT",
+   "domain": "MANDT",
+   "type": "CLNT",
+   "length": 3,
+   "decimals": 0,
+   "description": "Client",
+   "check_table": "T000"
+  },
+  {
+   "pos": 2,
+   "name": "HITYP",
+   "key": true,
+   "data_element": "HITYP_KH",
+   "domain": "HITYP",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Customer Hierarchy Category",
+   "check_table": "THIT"
+  },
+  {
+   "pos": 3,
+   "name": "KUNNR",
+   "key": true,
+   "data_element": "KUNNR_KH",
+   "domain": "KUNNR",
+   "type": "CHAR",
+   "length": 10,
+   "decimals": 0,
+   "description": "Customer",
+   "check_table": "KNA1"
+  },
+  {
+   "pos": 4,
+   "name": "VKORG",
+   "key": true,
+   "data_element": "VKORG",
+   "domain": "VKORG",
+   "type": "CHAR",
+   "length": 4,
+   "decimals": 0,
+   "description": "Sales Organization",
+   "check_table": "TVKO"
+  },
+  {
+   "pos": 5,
+   "name": "VTWEG",
+   "key": true,
+   "data_element": "VTWEG",
+   "domain": "VTWEG",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Distribution Channel",
+   "check_table": "TVTW"
+  },
+  {
+   "pos": 6,
+   "name": "SPART",
+   "key": true,
+   "data_element": "SPART",
+   "domain": "SPART",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Division",
+   "check_table": "TSPA"
+  },
+  {
+   "pos": 7,
+   "name": "DATAB",
+   "key": true,
+   "data_element": "DATAB_KH",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Start of validity period for assignment",
+   "check_table": null
+  },
+  {
+   "pos": 8,
+   "name": "DATBI",
+   "key": false,
+   "data_element": "DATBI_KH",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "End of validity period for the assignment",
+   "check_table": null
+  },
+  {
+   "pos": 9,
+   "name": "HKUNNR",
+   "key": false,
+   "data_element": "HKUNNR_KH",
+   "domain": "KUNNR",
+   "type": "CHAR",
+   "length": 10,
+   "decimals": 0,
+   "description": "Customer number of the higher-level customer hierarchy",
+   "check_table": "KNA1"
+  },
+  {
+   "pos": 10,
+   "name": "HVKORG",
+   "key": false,
+   "data_element": "HVKORG",
+   "domain": "VKORG",
+   "type": "CHAR",
+   "length": 4,
+   "decimals": 0,
+   "description": "Higher-level sales organization",
+   "check_table": "TVKO"
+  },
+  {
+   "pos": 11,
+   "name": "HVTWEG",
+   "key": false,
+   "data_element": "HVTWEG",
+   "domain": "VTWEG",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Higher-level distribution channel",
+   "check_table": "TVTW"
+  },
+  {
+   "pos": 12,
+   "name": "HSPART",
+   "key": false,
+   "data_element": "HSPART",
+   "domain": "SPART",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Higher-level division",
+   "check_table": "TSPA"
+  },
+  {
+   "pos": 13,
+   "name": "GRPNO",
+   "key": false,
+   "data_element": "GRPNO",
+   "domain": "GRPNO",
+   "type": "NUMC",
+   "length": 3,
+   "decimals": 0,
+   "description": "Number of the routine used for copying",
+   "check_table": "*"
+  },
+  {
+   "pos": 14,
+   "name": "BOKRE",
+   "key": false,
+   "data_element": "BOKRE",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "ID: Customer is to receive rebates",
+   "check_table": null
+  },
+  {
+   "pos": 15,
+   "name": "PRFRE",
+   "key": false,
+   "data_element": "PRFRE",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Relevant for Pricing ID",
+   "check_table": null
+  },
+  {
+   "pos": 16,
+   "name": "HZUOR",
+   "key": false,
+   "data_element": "HZUOR",
+   "domain": "HZUOR",
+   "type": "NUMC",
+   "length": 2,
+   "decimals": 0,
+   "description": "Assignment to Hierarchy",
+   "check_table": null
+  }
+ ],
+ "foreign_keys": [
+  {
+   "field": "HITYP",
+   "foreign_table": "THIT",
+   "foreign_field": "HITYP"
+  },
+  {
+   "field": "HKUNNR",
+   "foreign_table": "KNA1",
+   "foreign_field": "KUNNR"
+  },
+  {
+   "field": "HSPART",
+   "foreign_table": "TSPA",
+   "foreign_field": "SPART"
+  },
+  {
+   "field": "HVKORG",
+   "foreign_table": "TVKO",
+   "foreign_field": "VKORG"
+  },
+  {
+   "field": "HVTWEG",
+   "foreign_table": "TVTW",
+   "foreign_field": "VTWEG"
+  },
+  {
+   "field": "KUNNR",
+   "foreign_table": "KNA1",
+   "foreign_field": "KUNNR"
+  },
+  {
+   "field": "MANDT",
+   "foreign_table": "T000",
+   "foreign_field": "MANDT"
+  },
+  {
+   "field": "SPART",
+   "foreign_table": "TSPA",
+   "foreign_field": "SPART"
+  },
+  {
+   "field": "VKORG",
+   "foreign_table": "TVKO",
+   "foreign_field": "VKORG"
+  },
+  {
+   "field": "VTWEG",
+   "foreign_table": "TVTW",
+   "foreign_field": "VTWEG"
+  }
+ ]
+}

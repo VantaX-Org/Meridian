@@ -81,6 +81,12 @@ class CompareSetsSummaryOut(BaseModel):
     checks: list[dict[str, Any]]
 
 
+class CompareMultiOut(BaseModel):
+    """Each consecutive pair of the runs, oldest first, with its compare-sets totals."""
+    runs: list[str]
+    steps: list[CompareSetsSummaryOut]
+
+
 class CompareSetsListOut(BaseModel):
     """One page of v2's failing records against v1, each with its change, reason and values in both runs."""
     model_config = ConfigDict(extra="allow")
@@ -533,7 +539,7 @@ async def compare_sets_summary(
     return {"v1": str(vid1), "v2": str(vid2), **await cs.counts(db, vid1, vid2, earlier)}
 
 
-@router.get("/versions/compare/multi", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+@router.get("/versions/compare/multi", response_model=CompareMultiOut, dependencies=[Depends(require_permission("view", scope=scope_from_path))])
 async def compare_multi(
     runs: str = Query(..., description="Two to ten run ids, oldest first, comma separated"),
     db: AsyncSession = Depends(get_db),

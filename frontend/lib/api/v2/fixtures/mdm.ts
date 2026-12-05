@@ -592,6 +592,7 @@ export function mdmFixture(path: string, params: Params): unknown {
   }
   if (path === "/match-scores") return pairList(params);
   if (path === "/match-scores/across-systems") return acrossSystems(params);
+  if (path === "/match-scores/clusters") { const r: Record<string, unknown> = { ...(acrossSystems(params) as Record<string, unknown>) }; delete r.by_systems; return r; }
   const pair = /^\/match-scores\/([^/]+)$/.exec(path);
   if (pair) return pairDetail(decodeURIComponent(pair[1]));
   if (path === "/survivorship-rules") return { rules: params.domain === MM ? SURVIVORSHIP : [], total: params.domain === MM ? SURVIVORSHIP.length : 0 };

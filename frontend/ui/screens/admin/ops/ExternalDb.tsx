@@ -5,7 +5,7 @@ import { useState } from "react";
 import { type SslMode, createDbConnection, deleteDbConnection, testDbConnection } from "@/lib/api/v2/external-db";
 import { refreshDbConnections, useDbConnections, useDbTables } from "@/lib/v2/external-db-queries";
 import { t } from "@/lib/v2/i18n";
-import { ActionMenu, Button, Card, Code, Confirm, DataTable, Field, Input, Select, useToast, EmptyState } from "@/ui/kit";
+import { ActionMenu, Button, Card, Code, Confirm, DataTable, Field, Input, Select, useToast, EmptyState, ErrorState, DelayedSkeleton } from "@/ui/kit";
 import { DbLoad } from "./DbLoad";
 import { Row, Sec, errText, when } from "./shared";
 
@@ -50,7 +50,7 @@ export function ExternalDb() {
       </Card>
       {open && (
         <Card title={t("Tables")}>
-          {tables.isLoading ? <p className="mx-muted">{t("Loading tables")}</p> : tables.isError ? <p className="mx-muted">{t("Tables could not be read.")}</p>
+          {tables.isLoading ? <DelayedSkeleton lines={3} label={t("Loading tables")} /> : tables.isError ? <ErrorState heading={t("Tables could not be read.")} retryLabel={t("Retry")} onRetry={() => void tables.refetch()} />
             : (tables.data?.tables ?? []).length === 0 ? <EmptyState heading={t("No tables found.")} body={t("Check the connection and its schema, then try again.")} /> : (
               <DataTable label={t("Tables")} rows={tables.data?.tables ?? []} rowKey={(r) => `${r.schema}.${r.name}`} height={260}
                 columns={[

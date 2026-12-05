@@ -22,4 +22,10 @@ describe("narrow screens", () => {
   it("chips in a virtual table row never wrap past the fixed row height", () => {
     expect(css("screens/runs/runs.css")).toMatch(/\.mx-table \.rn-chips \{[^}]*flex-wrap: nowrap/);
   });
+  it("D boards carry a phone (390px) layout", () => {
+    for (const f of ["admin/adminboard.css", "load/loadboard.css", "insights/monitorboard.css", "rules/rules.css", "runs/runs.css", "mdm/catalogue/flow.css", "work/clean.css"]) {
+      expect(css(`screens/${f}`), f).toMatch(/@media \(max-width: 40rem\)/);
+    }
+    expect(css("screens/work/clean.css")).toMatch(/@media \(max-width: 40rem\) \{[^@]*\.mx-clean-row \{ grid-template-columns: minmax\(0, 1fr\) auto auto; \}/);
+  });
 });

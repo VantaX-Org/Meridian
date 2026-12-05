@@ -9,7 +9,8 @@ import { useCompareSets, useCompareSummary, useRun, type Change, type CompareRec
 import { Button, Card, Chip, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, Skeleton, StatTile, useAletheiaScope, type Column } from "@/ui/kit";
 import { answer } from "./answers";
 import { CompareBoard } from "./CompareBoard";
-import { CompareObject } from "./CompareObject";
+import { CompareObject, capRuns } from "./CompareObject";
+import { CompareSteps } from "./CompareSteps";
 import { JobHairline } from "./JobHairline";
 import { modulesOf, runPath, runTitle } from "./util";
 import "./runs.css";
@@ -74,6 +75,7 @@ export function RunCompare({ a, b, runs, objects }: { a: string; b: string; runs
           <DataTable columns={cols} rows={rows} rowKey={(r) => `${r.check_id}/${r.record_key}/${r.change}`} label={t("Changed records")} height={420} />
         )}
       </Card>
+      {runs && capRuns(runs).length > 2 ? <CompareSteps ids={capRuns(runs)} /> : null}
       <CompareObject ids={runs?.length ? runs : [a, b]} objects={objects} />
     </div>
   );

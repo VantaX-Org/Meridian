@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.services import assistant
-from api.services.object_access import module_of, require_object
+from api.services.object_access import module_of, objects_for_request, require_object
 from api.services.rbac import require_permission
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["assistant"])
@@ -93,7 +93,7 @@ async def _answer(body: AskBody, db: AsyncSession, tenant: Tenant, request: Requ
     # A steward or analyst asks about one of their objects; an answer across every object is never built for them.
     require_object(request, body.module or module_of(body.check_id) or module_of(body.record_key))
     return await assistant.ask(body.question, str(body.version_id) if body.version_id else None, body.module,
-                               assistant.DbSources(db, tenant), str(tenant.id),
+                               assistant.DbSources(db, tenant, objects_for_request(request)), str(tenant.id),
                                current=body.scope == "current" and body.version_id is None,
                                check_id=body.check_id, record_key=body.record_key)
 

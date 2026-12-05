@@ -1485,3 +1485,278 @@ rules:
       - op: strip
       - op: lower
       confidence: high
+  - id: TIME092
+    field: TIMESHEET.UNDETERMINED_END
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Absence has no end date yet
+      'false': Absence has a fixed end date
+    severity: low
+    dimension: validity
+    message: Undetermined-end flag is not true or false
+    why_it_matters: Undetermined-end flag is a boolean in SuccessFactors. The OData import accepts only true or false; Yes,
+      Y, X, 1 or a blank that comes back from a cleansed workbook is rejected or read as false.
+    rule_authority: best_practice
+    sap_impact: The import rejects the record, or the flag is read as false and the record behaves differently after the load.
+    fix_map:
+      __other__: Set the flag to true or false.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: undetermined-end flag ''{actual_value}''. Set true
+      or false.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: TIME093
+    field: TIMESHEET.ACCOUNT_CLOSED
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Time account closed for booking
+      'false': Time account open
+    severity: low
+    dimension: validity
+    message: Time account closed flag is not true or false
+    why_it_matters: Time account closed flag is a boolean in SuccessFactors. The OData import accepts only true or false; Yes,
+      Y, X, 1 or a blank that comes back from a cleansed workbook is rejected or read as false.
+    rule_authority: best_practice
+    sap_impact: The import rejects the record, or the flag is read as false and the record behaves differently after the load.
+    fix_map:
+      __other__: Set the flag to true or false.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: account closed flag ''{actual_value}''. Set true or
+      false.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: TIME094
+    field: TIMESHEET.TIME_RECORDING_VARIANT
+    check_class: domain_value_check
+    allowed_values:
+    - DURATION
+    - CLOCK_TIME
+    valid_values_with_labels:
+      DURATION: Hours recorded as a duration
+      CLOCK_TIME: Start and end clock times recorded
+    severity: medium
+    dimension: validity
+    message: Time recording variant is not DURATION or CLOCK_TIME
+    why_it_matters: 'The time recording variant decides how attendances are captured: as a number of hours (DURATION) or as
+      start and end clock times (CLOCK_TIME). Time Tracking knows only these two values; anything else cannot be mapped to a
+      time recording profile, so the time sheet cannot be validated or valuated.'
+    rule_authority: best_practice
+    sap_impact: Time sheet valuation and overtime calculation fail; the employee cannot record time after the load.
+    fix_map:
+      __other__: 'Set the variant from the employee time recording profile: DURATION or CLOCK_TIME.'
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: recording variant ''{actual_value}''. Use DURATION
+      or CLOCK_TIME.'
+  - id: TIME095
+    field: TIMESHEET.WORK_SCHEDULE
+    check_class: regex_check
+    pattern: ^[A-Za-z0-9._-]{1,128}$
+    severity: medium
+    dimension: validity
+    message: Work schedule code has spaces or characters not allowed in an external code
+    why_it_matters: The work schedule on the time information is an external code that must match a configured object in Time
+      Management. External codes use letters, digits, dot, dash and underscore only, up to 128 characters. A code with spaces
+      or other characters is a name or a legacy value, not a code, so it matches nothing.
+    rule_authority: best_practice
+    sap_impact: The Job Information import rejects the work schedule, or the employee has no valid work schedule and time valuation
+      fails.
+    fix_map:
+      __other__: Replace the value with the external code of the work schedule from Time Management configuration.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: work schedule ''{actual_value}'' is not a valid code.'
+  - id: TIME096
+    field: TIMESHEET.HOLIDAY_CALENDAR
+    check_class: regex_check
+    pattern: ^[A-Za-z0-9._-]{1,128}$
+    severity: medium
+    dimension: validity
+    message: Holiday calendar code has spaces or characters not allowed in an external code
+    why_it_matters: The holiday calendar on the time information is an external code that must match a configured object in
+      Time Management. External codes use letters, digits, dot, dash and underscore only, up to 128 characters. A code with
+      spaces or other characters is a name or a legacy value, not a code, so it matches nothing.
+    rule_authority: best_practice
+    sap_impact: The Job Information import rejects the holiday calendar, or the employee has no valid holiday calendar and time
+      valuation fails.
+    fix_map:
+      __other__: Replace the value with the external code of the holiday calendar from Time Management configuration.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: holiday calendar ''{actual_value}'' is not a valid
+      code.'
+  - id: TIME097
+    field: TIMESHEET.TIME_TYPE_PROFILE
+    check_class: regex_check
+    pattern: ^[A-Za-z0-9._-]{1,128}$
+    severity: medium
+    dimension: validity
+    message: Time type profile code has spaces or characters not allowed in an external code
+    why_it_matters: The time type profile on the time information is an external code that must match a configured object in
+      Time Management. External codes use letters, digits, dot, dash and underscore only, up to 128 characters. A code with
+      spaces or other characters is a name or a legacy value, not a code, so it matches nothing.
+    rule_authority: best_practice
+    sap_impact: The Job Information import rejects the time type profile, or the employee has no valid time type profile and
+      time valuation fails.
+    fix_map:
+      __other__: Replace the value with the external code of the time type profile from Time Management configuration.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: time type profile ''{actual_value}'' is not a valid
+      code.'
+  - id: TIME098
+    field: TIMESHEET.TIME_RECORDING_PROFILE
+    check_class: regex_check
+    pattern: ^[A-Za-z0-9._-]{1,128}$
+    severity: medium
+    dimension: validity
+    message: Time recording profile code has spaces or characters not allowed in an external code
+    why_it_matters: The time recording profile on the time information is an external code that must match a configured object
+      in Time Management. External codes use letters, digits, dot, dash and underscore only, up to 128 characters. A code with
+      spaces or other characters is a name or a legacy value, not a code, so it matches nothing.
+    rule_authority: best_practice
+    sap_impact: The Job Information import rejects the time recording profile, or the employee has no valid time recording profile
+      and time valuation fails.
+    fix_map:
+      __other__: Replace the value with the external code of the time recording profile from Time Management configuration.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: time recording profile ''{actual_value}'' is not a
+      valid code.'
+  - id: TIME099
+    field: TIMESHEET.QUANTITY_IN_DAYS
+    check_class: cross_field_check
+    fail_when: '`TIMESHEET.QUANTITY_IN_DAYS`.notna() & `TIMESHEET.ABSENCE_TYPE`.isna()'
+    severity: medium
+    dimension: consistency
+    message: Quantity in days set on a row that is not an absence
+    why_it_matters: Quantity in days is the length of an absence in days. On an attendance row (no absence type) the field has
+      no meaning; a value there is usually a legacy day count put in the wrong column, which double counts time.
+    rule_authority: best_practice
+    sap_impact: Time valuation counts the day twice, or the import rejects a day quantity on an attendance.
+    fix_map:
+      __other__: Clear the day quantity, or set the absence type if the row is an absence.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: quantity {TIMESHEET.QUANTITY_IN_DAYS} days with no
+      absence type.'
+  - id: TIME100
+    field: TIMESHEET.ABSENCE_HOURS
+    check_class: cross_field_check
+    fail_when: (`TIMESHEET.ABSENCE_HOURS` > 0) & `TIMESHEET.ABSENCE_TYPE`.isna()
+    severity: medium
+    dimension: consistency
+    message: Absence hours recorded with no absence type
+    why_it_matters: Absence hours belong to an absence (EmployeeTime with a time type of category absence). Hours in this column
+      with no absence type cannot be valuated or deducted from a time account, and are often attendance hours put in the wrong
+      field.
+    rule_authority: best_practice
+    sap_impact: Hours are lost on load or deducted from no time account; leave balances are wrong.
+    fix_map:
+      __other__: Set the absence type, or move the hours to the attendance hours field.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: {TIMESHEET.ABSENCE_HOURS} absence hours with no absence
+      type.'
+  - id: TIME101
+    field: TIMESHEET.ENTRY_TIME_TYPE
+    check_class: cross_field_check
+    fail_when: '`TIMESHEET.ENTRY_TIME_TYPE` == `TIMESHEET.ABSENCE_TYPE`'
+    severity: medium
+    dimension: consistency
+    message: Same time type used as attendance time type and absence type
+    why_it_matters: 'A time type has one category: attendance or absence. The same code on both the attendance entry and the
+      absence of one row means one of the two is the wrong type, and the hours are valuated twice or under the wrong rules.'
+    rule_authority: best_practice
+    sap_impact: Pay and time accounts count the hours twice or under the wrong rules.
+    fix_map:
+      __other__: Set the attendance time type and the absence type to the correct, different codes.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: time type {TIMESHEET.ENTRY_TIME_TYPE} used for both
+      attendance and absence.'
+  - id: TIME102
+    field: TIMESHEET.ENTRY_START_TIME
+    check_class: cross_field_check
+    fail_when: (`TIMESHEET.TIME_RECORDING_VARIANT` == 'DURATION') & `TIMESHEET.ENTRY_START_TIME`.notna()
+    severity: low
+    dimension: consistency
+    message: Clock times recorded for an employee who records duration
+    why_it_matters: An employee on the DURATION recording variant records hours only. Start and end times on those rows come
+      from another system or from a variant change, and Time Tracking ignores or rejects them.
+    rule_authority: best_practice
+    sap_impact: The import rejects clock times for a duration recorder, or the employee is on the wrong recording variant.
+    fix_map:
+      __other__: Clear the clock times, or change the time recording variant to CLOCK_TIME if the employee records clock times.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: clock time {TIMESHEET.ENTRY_START_TIME} on a DURATION
+      recorder.'
+  - id: TIME103
+    field: TIMESHEET.ABSENCE_START_DATE
+    check_class: null_check
+    applies_when:
+      TIMESHEET.ABSENCE_ID:
+        populated: true
+    severity: high
+    dimension: completeness
+    message: Absence has no start date
+    why_it_matters: Every absence (EmployeeTime) has a start date. Without it the absence cannot be placed in time, deducted
+      from a time account or valuated for pay.
+    rule_authority: best_practice
+    sap_impact: EmployeeTime import rejects the absence.
+    fix_map:
+      __blank__: Set the absence start date from the source absence record.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: absence {TIMESHEET.ABSENCE_ID} has no start date.'
+  - id: TIME104
+    field: TIMESHEET.ABSENCE_END_DATE
+    check_class: cross_field_check
+    fail_when: '`TIMESHEET.ABSENCE_ID`.notna() & `TIMESHEET.ABSENCE_END_DATE`.isna() & ~`TIMESHEET.UNDETERMINED_END`.astype(''string'').str.lower().isin([''true'',''y'',''1'',''x''])'
+    severity: high
+    dimension: completeness
+    message: Absence has no end date and is not marked undetermined end
+    why_it_matters: An absence needs an end date unless it is flagged as having an undetermined end (for example long illness).
+      With neither, the absence length is unknown and the import rejects it.
+    rule_authority: best_practice
+    sap_impact: EmployeeTime import rejects the absence; leave deduction cannot be calculated.
+    fix_map:
+      __other__: Set the absence end date, or set undetermined end to true if the end is not yet known.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: absence {TIMESHEET.ABSENCE_ID} has no end date.'
+  - id: TIME105
+    field: TIMESHEET.LAST_MODIFIED_DATE
+    check_class: cross_field_check
+    fail_when: '`TIMESHEET.LAST_MODIFIED_DATE`.dt.normalize() > @today'
+    severity: low
+    dimension: accuracy
+    message: Last changed date is in the future
+    why_it_matters: The last changed date is a system timestamp. A future value means a wrong server clock, a time zone shift
+      or a date put in the wrong column on extract, and delta loads that use the timestamp skip or repeat the record.
+    rule_authority: best_practice
+    sap_impact: Delta extraction and audit history are wrong for the record.
+    fix_map:
+      __other__: Re-extract the record, or correct the timestamp to the real last change.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: last changed {TIMESHEET.LAST_MODIFIED_DATE} is in
+      the future.'
+  - id: TIME106
+    field: TIMESHEET.ACCOUNT_END_DATE
+    check_class: null_check
+    applies_when:
+      TIMESHEET.TIME_ACCOUNT_ID:
+        populated: true
+    severity: medium
+    dimension: completeness
+    message: Time account has no end date
+    why_it_matters: Every time account has a validity end. The account type creates it with a fixed period (for example one
+      leave year). An account with no end date cannot be closed, carried forward or paid out at the period end.
+    rule_authority: best_practice
+    sap_impact: Time account import rejects the account, or period-end processing skips it.
+    fix_map:
+      __blank__: Set the account end date from the time account type validity.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: time account {TIMESHEET.TIME_ACCOUNT_ID} has no end
+      date.'
+  - id: TIME107
+    field: TIMESHEET.TIME_ACCOUNT_TYPE
+    check_class: cross_field_check
+    fail_when: '`TIMESHEET.TIME_ACCOUNT_ID`.notna() & `TIMESHEET.TIME_ACCOUNT_TYPE`.isna()'
+    severity: high
+    dimension: consistency
+    message: Time account has no time account type
+    why_it_matters: A time account is always of one time account type, which sets its unit, period and booking rules. An account
+      ID with no type cannot be created in Time Management.
+    rule_authority: best_practice
+    sap_impact: Time account import rejects the account; the balance is lost.
+    fix_map:
+      __other__: Set the time account type from the source account.
+    record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: time account {TIMESHEET.TIME_ACCOUNT_ID} has no type.'

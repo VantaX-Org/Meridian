@@ -9,3 +9,12 @@
 .mx-root .ab-row-actions { display: inline-flex; align-items: center; gap: var(--mx-s1); white-space: nowrap; }
 .mx-root .ab-dir { display: grid; gap: var(--mx-s4); }
 .mx-root .ab-dir h3 { margin: 0 0 var(--mx-s2); color: var(--mx-ink-2); }
+/* Phone (390px): row actions wrap instead of pushing the page sideways. */
+@media (max-width: 40rem) {
+  .mx-root .ab-row-actions { flex-wrap: wrap; white-space: normal; }
+  .mx-root .ab-chips li { overflow-wrap: anywhere; }
+}
+/* Admin ops forms (ops/shared.tsx Row, ops/TriageConfig.tsx). */
+.mx-root .ab-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--mx-s3); }
+.mx-root .ab-form { display: grid; gap: var(--mx-s3); }
+.mx-root .ab-fieldset { display: grid; gap: var(--mx-s2); border: 0; padding: 0; margin: 0; }

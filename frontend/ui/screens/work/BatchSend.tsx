@@ -10,7 +10,7 @@ import type { BatchRow } from "@/lib/v2/batches";
 import { whole } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import { Button, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, Skeleton, StatTile, Stepper, Textarea, useToast } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { displayKey } from "@/lib/v2/work";
 
 const FORMATS: ExportFormat[] = ["cockpit_xlsx", "cockpit_csv", "mass_change_csv", "ltmc_xlsx", "mass_maintenance_zip"];

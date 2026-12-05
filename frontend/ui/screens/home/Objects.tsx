@@ -13,7 +13,7 @@ import { Lead } from "@/ui/screens/object-tabs/Lead";
 import { formatDate, formatInt } from "@/lib/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { int } from "@/lib/v2/score";
-import { Button, Card, Chip, Confirm, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, PageHeader, Search, Skeleton, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
+import { Button, Card, Chip, Confirm, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, PageHeader, ReadinessMap, Search, Skeleton, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { actionLabel, cycleHints, objectPath, readinessLabel, STEPS, stepLabel } from "./links";
 
 const SHOWN_MAX = 50;
@@ -70,7 +70,7 @@ export function Objects() {
       <PageHeader
         title={t("Objects")}
         crumbs={[{ label: t("Objects") }]}
-        meta={[pf.data ? t("{n} objects, each at its newest run", { n: pf.data.total }) : null, pinned ? t("Pinned to one run") : null]}
+        meta={[all.data?.objects.some((r) => r.composite_score !== null) ? t("{r} of {n} objects are ready to load. {h} are held under 85.", { r: all.data.objects.filter((r) => (r.composite_score ?? 0) >= 85).length, n: all.data.objects.length, h: all.data.objects.filter((r) => r.composite_score !== null && r.composite_score < 85).length }) : null, pf.data ? t("{n} objects, each at its newest run", { n: pf.data.total }) : null, pinned ? t("Pinned to one run") : null]}
         actions={<>
           <ExportMenu formats={[{ id: "xlsx", label: t("Excel workbooks"), hint: t("One cleaning workbook per object") }]} disabled={!rows.length || rows.length > SHOWN_MAX} count={rows.length} summary={rows.length > SHOWN_MAX ? t("Narrow the list to {n} objects or fewer.", { n: SHOWN_MAX }) : undefined} onExport={() => downloadWorkbooks(rows)} />
         </>}
@@ -119,6 +119,11 @@ export function Objects() {
             />
           )
       ) : <>
+      {all.data?.objects.some((r) => r.composite_score !== null) ? (
+        <Card title={t("Readiness map")} sub={t("Every scored object against the 70 and 85 gates.")}>
+          <ReadinessMap items={all.data.objects.filter((r) => r.composite_score !== null).map((r) => ({ module: r.module, label: r.label, composite_score: r.composite_score as number }))} ariaLabel={t("Readiness of every object")} zoneLabels={{ stop: t("At risk"), watch: t("Cap at 85"), go: t("Go") }} />
+        </Card>
+      ) : null}
       <Card title={t("Find an object")}>
         <Search value={q} onChange={setQ} label={t("Search objects")} clearLabel={t("Clear search")} placeholder={t("Search by object name")} />
         <div className="mx-chips" role="group" aria-label={t("Filter by cycle step")}>
@@ -150,6 +155,8 @@ export function Objects() {
               { key: "label", label: t("Object"), sort: (r) => r.label, render: (r) => <><a href={href(objectPath(r, systems))} onClick={(e) => e.stopPropagation()}><strong>{r.label}</strong></a> <FieldChip code={r.module} /></> },
               { key: "system", label: t("System"), sort: sysName, render: sysName },
               { key: "score", label: t("Score"), align: "end", sort: (r) => r.composite_score ?? -1, render: (r) => <span className="mx-num">{r.composite_score === null ? t("n/a") : Math.round(r.composite_score)}</span> },
+              { key: "prev", label: t("Previous"), align: "end", sort: (r) => r.previous_score ?? -1, render: (r) => <span className="mx-num">{r.previous_score === null ? t("n/a") : Math.round(r.previous_score)}</span> },
+              { key: "chg", label: t("Change"), align: "end", sort: (r) => (r.composite_score !== null && r.previous_score !== null ? r.composite_score - r.previous_score : -999), render: (r) => <span className="mx-num">{r.composite_score === null || r.previous_score === null ? t("n/a") : (r.composite_score - r.previous_score >= 0 ? "+" : "") + Math.round((r.composite_score - r.previous_score) * 10) / 10}</span> },
               { key: "ready", label: t("Readiness"), sort: (r) => r.readiness ?? "", render: (r) => readinessLabel(r.readiness) },
               { key: "step", label: t("Next step"), sort: (r) => r.step ?? "", render: actionLabel },
               { key: "run", label: t("Run"), align: "end", sort: (r) => r.run_number ?? 0, render: (r) => <span className="mx-num">{r.run_number ?? t("n/a")}</span> },

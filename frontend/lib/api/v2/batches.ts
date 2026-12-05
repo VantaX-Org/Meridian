@@ -1,5 +1,5 @@
 import apiClient from "@/lib/api/client";
-import type { Batch, BatchDetail, BatchEvent, BatchItem, BatchSummary, ExportFormat } from "@/lib/api/remediation";
+import type { Batch, BatchDetail, BatchEvent, BatchItem, BatchSummary, ExportFormat, ExportPackage } from "@/lib/api/remediation";
 import { fixtureActive } from "./fixture";
 import { fixtureWrite } from "./fixtures";
 import { v2Get, v2Send } from "./client";
@@ -24,6 +24,10 @@ export interface BatchRowApi extends BatchSummary {
 }
 
 export const getBatches = (): Promise<{ items: BatchRowApi[] }> => v2Get("/remediation/batches");
+/** GET /remediation/batches/{id}/packages: the load files made from the batch, newest first. */
+export const getBatchPackages = (id: string): Promise<{ items: ExportPackage[] }> => v2Get(`/remediation/batches/${enc(id)}/packages`);
+/** POST /remediation/batches/{id}/accept-high-confidence: accepts the proposals Aletheia is sure of. Four eyes: the server answers 403 to the batch creator. */
+export const acceptHighConfidenceBatch = (id: string): Promise<{ id: string; accepted: number; accepted_by: string }> => v2Send("POST", `/remediation/batches/${enc(id)}/accept-high-confidence`);
 export const getBatch = (id: string): Promise<BatchDetail> => v2Get(`/remediation/batches/${enc(id)}`);
 /** POST /remediation/batches/{id}/reassign (assign): every open issue on the batch's records goes to one person. Undoable. */
 export const reassignBatch = (id: string, assigneeId: string): Promise<{ batch_id: string; reassigned: number; action_id: string }> => v2Send("POST", `/remediation/batches/${enc(id)}/reassign`, { assignee_id: assigneeId });
@@ -41,6 +45,8 @@ export const getPendingWritebacks = (): Promise<{ approvals: PendingWriteback[];
 /** POST /writeback/approve/{id} (approve): the second person releases the write to SAP. Four eyes: never the requester. */
 export interface WritebackApproved { applied: number; errors: string[]; status: string }
 export const approveWriteback = (id: string): Promise<WritebackApproved> => v2Send("POST", `/writeback/approve/${enc(id)}`);
+/** POST /writeback/reject/{id}: the second person turns the write down with a reason (422 without one); nothing reaches SAP. */
+export const rejectWriteback = (id: string, reason: string): Promise<{ id: string; status: string; reason: string }> => v2Send("POST", `/writeback/reject/${enc(id)}`, { reason });
 
 /* ── Live write-back of an approved batch (POST /writeback/batches/{id}/check and /send) ── */
 

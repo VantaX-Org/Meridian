@@ -1710,3 +1710,17 @@ rules:
     - op: strip
     - op: lower
     confidence: high
+- id: REC100
+  field: JOBREQUISITION.CURRENCY
+  check_class: cross_field_check
+  fail_when: '`JOBREQUISITION.CURRENCY`.astype(''string'').str.fullmatch(''[A-Z]{3}'', na=False) & (((`JOBREQUISITION.COUNTRY` == ''ZAF'') & (`JOBREQUISITION.CURRENCY` != ''ZAR'')) | ((`JOBREQUISITION.COUNTRY` == ''BWA'') & (`JOBREQUISITION.CURRENCY` != ''BWP'')) | ((`JOBREQUISITION.COUNTRY` == ''MOZ'') & (`JOBREQUISITION.CURRENCY` != ''MZN'')) | ((`JOBREQUISITION.COUNTRY` == ''NAM'') & (`JOBREQUISITION.CURRENCY` != ''NAD'')))'
+  severity: medium
+  dimension: consistency
+  message: Requisition currency is not the local currency of the requisition country
+  why_it_matters: Requisitions in South Africa, Botswana, Mozambique and Namibia budget and offer pay in ZAR, BWP, MZN and
+    NAD. Another currency on the requisition flows into the salary range, the offer letter and the hire.
+  rule_authority: best_practice
+  sap_impact: Offers are made in the wrong currency; the new hire's compensation starts in a currency payroll does not pay.
+  fix_map:
+    __other__: Set the requisition currency to the local currency of its country, or correct the requisition country.
+  record_fix_template: 'Requisition {JOBREQUISITION.JOB_REQ_ID}: country {JOBREQUISITION.COUNTRY} with currency {JOBREQUISITION.CURRENCY}.'

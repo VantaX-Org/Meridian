@@ -5,14 +5,14 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { deleteSystem } from "@/lib/api/v2/sys";
-import { testSystemConnection } from "@/lib/api/v2/runs";
 import { runKeys, useSystemsExtended } from "@/lib/v2/runs-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import type { SAPSystemExtended } from "@/types/api";
-import { ActionMenu, Button, Confirm, DataTable, EmptyState, ErrorState, PageHeader, Search, Skeleton, StatTile, useAletheiaScope, useToast, type Column } from "@/ui/kit";
-import Link from "next/link";
-import { Health, envLabel, errMsg, staleSync, typeLabel, when } from "./shared";
+import { Button, Confirm, EmptyState, ErrorState, PageHeader, Search, Skeleton, StatTile, useAletheiaScope, useToast } from "@/ui/kit";
+import { NoMatch } from "@/ui/kit/DStates";
+import { SystemCards } from "./SystemCards";
+import { errMsg, staleSync, when } from "./shared";
 
 /** Counts above the system list: how many are connected, how many answer, which need attention and when data last arrived. */
 export function SystemTiles({ systems }: { systems: SAPSystemExtended[] }) {
@@ -40,7 +40,6 @@ export function Systems() {
   const toast = useToast();
   const me = useV2Session();
   const [find, setFind] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
   const [drop, setDrop] = useState<SAPSystemExtended | null>(null);
   const systems = useMemo(() => q.data ?? [], [q.data]);
   const rows = useMemo(() => systems.filter((s) => `${s.name} ${s.host ?? ""} ${s.system_type}`.toLowerCase().includes(find.trim().toLowerCase())), [systems, find]);
@@ -59,14 +58,6 @@ export function Systems() {
     },
   });
 
-  const test = async (s: SAPSystemExtended) => {
-    setBusy(s.id);
-    try {
-      const r = await testSystemConnection(s.id);
-      toast(r.connected ? t("{name} answered.", { name: s.name }) : t("{name} did not answer: {why}", { name: s.name, why: r.message }), r.connected ? "good" : "bad");
-      await qc.invalidateQueries({ queryKey: runKeys.systems(fx) });
-    } catch (e) { toast(errMsg(e), "bad"); } finally { setBusy(null); }
-  };
   const remove = async () => {
     const s = drop;
     if (!s) return;
@@ -77,24 +68,6 @@ export function Systems() {
       await qc.invalidateQueries({ queryKey: runKeys.systems(fx) });
     } catch (e) { toast(errMsg(e), "bad"); }
   };
-
-  const cols: Column<SAPSystemExtended>[] = [
-    { key: "name", label: t("System"), sort: (s) => s.name, render: (s) => <Link href={href(`/s/${s.id}`)}>{s.name}</Link> },
-    { key: "type", label: t("Type"), sort: (s) => s.system_type, render: (s) => typeLabel(s.system_type) },
-    { key: "env", label: t("Environment"), render: (s) => envLabel(s.environment) },
-    { key: "role", label: t("Role"), render: (s) => (s.role === "target" ? t("Target") : t("Source")) },
-    { key: "health", label: t("Health"), sort: (s) => s.health_status ?? "", render: (s) => <Health value={s.health_status} lastSync={s.last_sync_at ?? null} /> },
-    { key: "sync", label: t("Last sync"), sort: (s) => s.last_sync_at ?? "", render: (s) => when(s.last_sync_at) },
-    {
-      key: "act", label: t("Actions"), render: (s) => (
-        <span className="mx-links">
-          <Button variant="ghost" disabled={busy === s.id} onClick={() => void test(s)}>{busy === s.id ? t("Testing") : t("Test connection")}</Button>
-          <Button variant="ghost" href={href(`/s/${s.id}`)}>{t("Open")}</Button>
-          {manage ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, onClick: () => setDrop(s) }]} /> : null}
-        </span>
-      ),
-    },
-  ];
 
   if (q.isLoading) return <Skeleton lines={8} label={t("Loading your systems")} />;
   if (q.isError) return <ErrorState heading={t("Your systems could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
@@ -114,7 +87,7 @@ export function Systems() {
         <div className="mx-col">
           <SystemTiles systems={systems} />
           <Search value={find} onChange={setFind} label={t("Search systems")} clearLabel={t("Clear search")} placeholder={t("Name, host or type")} />
-          <DataTable columns={cols} rows={rows} rowKey={(s) => s.id} label={t("Connected systems")} height={420} rowHeight={48} />
+          {rows.length ? <SystemCards systems={rows} onRemove={setDrop} /> : <NoMatch onClear={() => setFind("")} />}
         </div>
       )}
       <Confirm open={drop !== null} danger title={t("Remove {name}?", { name: drop?.name ?? "" })} confirmLabel={t("Remove system")} cancelLabel={t("Cancel")} onConfirm={() => void remove()} onCancel={() => setDrop(null)}>

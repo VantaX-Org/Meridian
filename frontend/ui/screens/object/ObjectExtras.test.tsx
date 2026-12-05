@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
-import { FindingsCard, MonitorStrip, OldRunGate, RelatedObjects } from "./ObjectExtras";
+import { FindingsCard, MonitorStrip, OldRunGate, RelatedObjects, SentinelCard } from "./ObjectExtras";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 vi.mock("@/context/auth-context", () => ({ useAuth: () => ({ user: null, logout: () => undefined }) }));
@@ -27,6 +27,20 @@ describe("ObjectExtras", () => {
     const strip = await screen.findByTestId("monitor-strip");
     for (const label of ["Last run", "Next run", "Newly failing", "Recovered"]) expect(within(strip).getByText(label)).toBeTruthy();
     expect(strip.querySelectorAll(".mx-kpi").length).toBe(4);
+  });
+
+  it("the sentinel names the verdict on the latest run, what it saw, each layer and its evidence", async () => {
+    renderWithQuery(<SentinelCard module="material_master" />);
+    expect(screen.getByRole("status", { name: "Loading the sentinel" })).toBeTruthy();
+    const card = await screen.findByTestId("sentinel-card");
+    expect(screen.getByText("Novel")).toBeTruthy();
+    const saw = within(card).getByRole("group", { name: "What the sentinel saw" });
+    expect(within(saw).getByText("Failing rules")).toBeTruthy();
+    expect(within(saw).getByText("z 3.6")).toBeTruthy();
+    const layers = within(card).getByRole("group", { name: "Sentinel layers" });
+    for (const name of ["Novelty (spiking network)", "Drift (learned range)", "Deviation (z-score)"]) expect(within(layers).getByText(name)).toBeTruthy();
+    for (const id of ["novelty", "drift", "deterministic"]) expect(screen.getByTestId(`sentinel-evidence-${id}`)).toBeTruthy();
+    expect(screen.getByTestId("sentinel-evidence-novelty").textContent).toContain("does not answer why");
   });
 
   it("related objects link to each object and say which upstream object to fix first", async () => {
