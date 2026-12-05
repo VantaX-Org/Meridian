@@ -159,6 +159,10 @@ export const useCostFeatures = (enabled = true) => {
   const f = useFixture();
   return useRead(k(f, "settings", "cost-features"), api.getCostFeatures, enabled);
 };
+export const useAiAudit = (q: { limit?: number; offset?: number }, enabled = true) => {
+  const f = useFixture();
+  return useRead(k(f, "audit", "llm", q), () => api.getAiAudit(q), enabled);
+};
 export const useAuditActors = (enabled = true) => {
   const f = useFixture();
   return useRead(k(f, "audit", "actors"), api.getAuditActors, enabled);

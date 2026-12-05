@@ -3,7 +3,7 @@
  * kept in memory, so a write in the screen shows in the next read; `resetAdminFixture()` restores the starting point
  * for tests. Names, numbers and dates are invented for the demo tenant and are stable, so screenshots repeat.
  */
-import type { User, UserGrant } from "@/types/api";
+import type { DimensionScores, User, UserGrant } from "@/types/api";
 import type { ApiKey } from "@/lib/api/api-keys";
 import type { AuditEntry } from "@/lib/api/audit";
 import type { FieldMapping } from "@/lib/api/field-mappings";
@@ -99,6 +99,7 @@ interface State {
   profiles: Record<string, Profile[]>;
   runSchedules: RunSchedule[];
   tenant: { name: string; currency: string };
+  dqsWeights: DimensionScores | null;
   update: { current_version: string; latest_version: string; update_available: boolean; release_notes: string; updater_configured: boolean; progress: string };
   seq: number;
 }
@@ -297,6 +298,7 @@ function build(): State {
       { id: "rs-2", name: null, system_id: SYS_ECC, system_name: "ECC production", domain: "business_partner", modules: ["business_partner"], tables: ["BUT000", "ADRC"], cadence: { cron: "30 2 * * *", preset: null }, schedule_cron: "30 2 * * *", scope: {}, extraction_mode: "full", active: false, status: "paused", last_run_at: ago(9, 2), next_run_at: null },
     ],
     tenant: { name: "Demo Corp", currency: "ZAR" },
+    dqsWeights: null,
     update: { current_version: "0.1.1", latest_version: "0.1.2", update_available: true, release_notes: "Faster ledger filters, report schedules in the new interface and a fix for retention previews.", updater_configured: true, progress: "idle" },
     seq: 100,
   };
@@ -656,7 +658,7 @@ export function adminFixtureResponse(path: string, params: Record<string, unknow
     if (!found) throw new AdminNotFound(path);
     return clone(found);
   }
-  if (path === "/settings") return { name: s.tenant.name, currency: s.tenant.currency, licensed_modules: (s.licence.enabled_modules as string[]), planner_config: s.planner, dqs_weights: null, alert_thresholds: s.thresholds, notification_config: s.digest, stripe_customer_id: null, live_writeback: false };
+  if (path === "/settings") return { name: s.tenant.name, currency: s.tenant.currency, licensed_modules: (s.licence.enabled_modules as string[]), planner_config: s.planner, dqs_weights: s.dqsWeights, alert_thresholds: s.thresholds, notification_config: s.digest, stripe_customer_id: null, live_writeback: false };
   if (path === "/settings/scoring") return clone(s.scoring);
   if (path === "/settings/quality-thresholds") return qualityView(s);
   if (path === "/settings/cost-model") return { defaults: s.cost, tenant: s.cost, effective: clone(s.cost) };
@@ -999,6 +1001,12 @@ export function adminFixtureWrite(method: string, path: string, body: unknown, p
   }
   if (method === "PUT" && path === "/settings/cost-model") {
     s.cost = clone(b);
+    return { status: "ok" };
+  }
+  if (method === "PATCH" && path === "/settings/dqs-weights") {
+    const w = b as unknown as DimensionScores;
+    if (Math.abs(Object.values(w).reduce((n, v) => n + Number(v), 0) - 100) > 0.01) throw new AdminRefused(422, "Weights must sum to 100");
+    s.dqsWeights = clone(w);
     return { status: "ok" };
   }
   if (method === "PATCH" && path === "/settings/alert-thresholds") {
