@@ -4,12 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { formatPct } from "@/lib/format";
 import { getOperational } from "@/lib/api/v2/analytics";
 import { useFixture } from "@/lib/api/v2/fixture";
-import { getBurndown, getProposalQuality, getRecurrence, getRootCauses, getRuleFeedback, getRunChange, getThroughput, getTimeToFix } from "@/lib/api/v2/work-analytics";
+import { getBurndown, getProposalQuality, getRecurrence, getRunChange, getThroughput, getTimeToFix } from "@/lib/api/v2/work-analytics";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { fixed, whole } from "@/lib/v2/format";
 import { BarList, Card, DataTable, EmptyState, FieldChip, PageHeader, Skeleton, StatTile, TrendArea, useAletheiaScope } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { day } from "./shared";
+import { BurnCaption, RuleEffect, Slices, ThroughputTrend } from "@/ui/screens/insights/AnalyticsD";
 import { useCrumbs } from "@/ui/screens/flow";
 
 const pct = (n: number | null | undefined) => (n == null ? "-" : formatPct(n));
@@ -27,12 +28,10 @@ export function WorkAnalytics() {
   const k = (n: string) => ["v2", "work-analytics", n, fx];
   const burn = useQuery({ queryKey: k("burn"), queryFn: getBurndown, retry: false });
   const change = useQuery({ queryKey: k("change"), queryFn: getRunChange, retry: false });
-  const roots = useQuery({ queryKey: k("roots"), queryFn: getRootCauses, retry: false });
   const ttf = useQuery({ queryKey: k("ttf"), queryFn: () => getTimeToFix(180), retry: false });
   const thr = useQuery({ queryKey: k("thr"), queryFn: getThroughput, retry: false });
   const rec = useQuery({ queryKey: k("rec"), queryFn: getRecurrence, retry: false });
   const qual = useQuery({ queryKey: k("qual"), queryFn: getProposalQuality, retry: false });
-  const fb = useQuery({ queryKey: k("fb"), queryFn: () => getRuleFeedback(), retry: false });
   const ops = useQuery({ queryKey: k("ops"), queryFn: getOperational, retry: false });
   const b = burn.data;
   const o = ops.data?.kpis;
@@ -45,7 +44,6 @@ export function WorkAnalytics() {
     }),
   });
 
-  const dim = roots.data?.dimensions[0];
   const crumbs = useCrumbs();
   return (
     <>
@@ -62,6 +60,7 @@ export function WorkAnalytics() {
             <Card title={t("Open issues over time")}>
               <TrendArea label={t("Open issues per day")} emptyLabel={t("No history yet")} points={b.days.map((d) => ({ axis: day(d.day), title: day(d.day), value: d.open }))} />
             </Card>
+            <BurnCaption />
           </>
         ) : null}
       </Wait>
@@ -100,11 +99,7 @@ export function WorkAnalytics() {
               ) : <EmptyState heading={t("No run to compare yet")} body={t("Run the object a second time to compare.")} />}
             </Wait>
           </Card>
-          <Card title={t("Where the records sit")} sub={dim?.label}>
-            <Wait q={roots}>
-              {dim?.top.length ? <BarList label={t("Records by cause")} items={dim.top.map((x) => ({ id: x.value, label: x.value, value: x.records, display: whole(x.records) }))} /> : <EmptyState heading={t("No cause data yet")} body={t("Causes appear here after fixes are decided.")} />}
-            </Wait>
-          </Card>
+          <Slices />
           <Card title={t("Time to fix")} sub={t("Median days, last {n} days", { n: ttf.data?.window_days ?? 180 })}>
             <Wait q={ttf}>
               {ttf.data?.by_check.length ? (
@@ -120,6 +115,7 @@ export function WorkAnalytics() {
           </Card>
         </div>
         <div className="mx-col">
+          <ThroughputTrend />
           <Card title={t("Who fixes")} sub={t("Decisions per person")}>
             <Wait q={thr}>
               {thr.data?.people.length ? (
@@ -158,18 +154,7 @@ export function WorkAnalytics() {
               ) : <EmptyState heading={t("No proposals yet")} body={t("Proposals appear here after the next run.")} />}
             </Wait>
           </Card>
-          <Card title={t("Rule feedback")} sub={t("Rules people mark as wrong")}>
-            <Wait q={fb}>
-              {fb.data?.rules.length ? (
-                <DataTable label={t("Rule feedback")} rows={fb.data.rules} rowKey={(r) => r.check_id}
-                  columns={[
-                    { key: "c", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} /> },
-                    { key: "f", label: t("Flagged"), render: (r) => whole(r.flagged), align: "end" },
-                    { key: "w", label: t("Wrong"), render: (r) => pct(r.false_positive_rate == null ? null : r.false_positive_rate * 100), align: "end" },
-                  ]} />
-              ) : <EmptyState heading={t("No feedback yet")} body={t("Feedback appears here after people review the proposals.")} />}
-            </Wait>
-          </Card>
+          <RuleEffect />
         </div>
       </div>
     </>

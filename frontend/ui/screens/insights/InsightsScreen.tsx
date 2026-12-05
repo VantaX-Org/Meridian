@@ -15,6 +15,7 @@ import { useCrumbs } from "@/ui/screens/flow";
 import { signed } from "../object/format";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { InsightsBoard } from "./InsightsBoard";
+import { Briefing, ConfigImpact } from "./InsightsD";
 import { Gate, InsightsNav, Mod, Tbl, day, money, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
 
 type TabId = "overview" | "rules" | "causes" | "trends" | "cleansing" | "impact" | "cost" | "owners" | "duplicates" | "exec";
@@ -181,6 +182,7 @@ function Impact() {
         { key: "risk", label: t("Value at risk"), end: true, render: (r) => money(r.value_at_risk, cur) },
         { key: "rules", label: t("Causing rules"), render: (r) => (r.causing_rules ?? []).map((c) => (typeof c === "string" ? c : String((c as { check_id?: unknown })?.check_id ?? ""))).filter(Boolean).map((c) => <RuleFixLink key={c} id={c} text={ruleText(c)} />) },
       ]} />
+      <ConfigImpact />
     </Gate>
   );
 }
@@ -321,6 +323,7 @@ export function InsightsScreen({ set = "findings" }: { set?: InsightSet }) {
       {set === "findings"
         ? <PageHeader crumbs={crumbs("insights")} title={t("Insights")} context={t("What Aletheia found in your data and where it is getting worse.")} actions={<InsightsNav here="insights" />} />
         : <PageHeader crumbs={crumbs("insights", t("Cost and owners"))} title={t("Cost and owners")} context={t("What bad data costs, what cleaning saved and who owns the fix.")} actions={<InsightsNav here="money" />} />}
+      {set === "findings" && <Briefing />}
       {set === "findings" && <InsightsBoard />}
       <Tabs idBase="b8-ins" label={t("Insight views")} items={items} value={tab} onChange={(id) => setTab(id as TabId)} />
       <div id={`b8-ins-panel-${tab}`} role="tabpanel" aria-labelledby={`b8-ins-tab-${tab}`} className="b8-stack">

@@ -75,6 +75,23 @@ const current = { scope: "current" };
 export const getImpact = () => v2Get<{ rows: ImpactRow[] }>(`${P}/impact`, current);
 export const getProvenCost = () => v2Get<ProvenCost>(`${P}/proven-cost`, current);
 export const getCauseClusters = () => v2Get<{ clusters: CauseCluster[] }>(`${P}/root-causes`, current);
+/** GET /insights/rules: the failing rules of the latest run, ranked by impact, with their pass rate. */
+export interface RuleRank {
+  check_id: string;
+  name: string;
+  module: string;
+  severity: string | null;
+  dimension: string | null;
+  field: string | null;
+  affected: number;
+  total: number;
+  /** Fraction 0 to 1. */
+  pass_rate: number | null;
+  impact: number;
+  auto_fix_pct: number | null;
+  delta_affected: number | null;
+}
+export const getRuleRanking = (limit = 12) => v2Get<{ version_id: string; rows: RuleRank[] }>(`${P}/rules`, { limit });
 export const getTrends = () => v2Get<{ runs: TrendRun[] }>(`${P}/trends`, { limit: 12 });
 
 /**

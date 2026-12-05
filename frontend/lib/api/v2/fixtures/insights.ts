@@ -201,6 +201,14 @@ export function insightsRead(path: string, params: Record<string, unknown> = {})
     const mine = <T extends { module: string }>(rows: T[]) => rows.filter((r) => !m || r.module === m);
     return { currency: "ZAR", findings: mine([across, ...found]), changes: mine(changes), acted: mine(acted as { module: string }[]) };
   }
+  if (path === "/insights/rules") {
+    const rows = [across, ...found].filter((f) => f.module === "material_master").slice(0, Number(params.limit ?? 12)).map((f) => ({
+      check_id: f.check_id, name: f.name, module: f.module, severity: f.severity, dimension: f.dimension, field: f.field,
+      affected: f.affected, total: f.total, pass_rate: f.total ? Math.round((10_000 * (f.total - f.affected)) / f.total) / 10_000 : null,
+      impact: f.impact, auto_fix_pct: f.auto_fix_pct, delta_affected: f.delta_affected,
+    }));
+    return { version_id: "v-12", rows };
+  }
   if (path === "/insights/impact") return { version_id: null, scope: "current", version_ids: ["v-12"], rows: impact };
   if (path === "/insights/proven-cost") return {
     version_id: null, scope: "current", version_ids: ["v-12"], currency: "ZAR", rows: proven,
