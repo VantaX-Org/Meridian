@@ -17287,6 +17287,7 @@ export const en = {
   "Every score shows the rules behind it and the records that failed them.": "Every score shows the rules behind it and the records that failed them.",
   "Held under 70": "Held under 70",
   "Steps in one clean cycle": "Steps in one clean cycle",
+  "From {a} to {b} over {n} runs": "From {a} to {b} over {n} runs",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

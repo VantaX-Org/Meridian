@@ -17288,4 +17288,5 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Every score shows the rules behind it and the records that failed them.": "すべてのスコアに、根拠となるルールと、そのルールを満たさなかったレコードが表示されます。",
   "Held under 70": "70 未満は保留",
   "Steps in one clean cycle": "1 回のクリーンサイクルのステップ数",
+  "From {a} to {b} over {n} runs": "{n} 回の実行で {a} から {b} へ",
 };

@@ -1,12 +1,13 @@
 "use client";
 
+import { t } from "@/lib/v2/i18n";
 import { score as fmt } from "../screens/object/format";
 import { PlotLayer } from "./PlotLayer";
 
 export interface RunPoint { n: number | string; axis: string; shown: number | null; measured: number | null }
 
 /** Plot margins in CSS pixels: room for the y labels at the start and the gate labels at the end. */
-const L = 30, R = 8, T = 10, B = 30;
+const L = 30, R = 56, T = 10, B = 20;
 
 /**
  * Shown and measured score per run, gate lines at 70 and 85 labelled at the right end. Measured is drawn only when some
@@ -22,7 +23,7 @@ export function RunLines({ points, labels, ariaLabel, onSelect }: { points: RunP
   const describe = (i: number) => {
     const p = points[i];
     const parts = [p.shown !== null ? `${labels.shown} ${fmt(p.shown)}` : null, hasMeasured && p.measured !== null ? `${labels.measured} ${fmt(p.measured)}` : null].filter(Boolean);
-    return `${p.axis}: ${parts.join(", ")}`;
+    return `${t("Run {n}", { n: p.n })}, ${p.axis}: ${parts.join(", ")}`;
   };
   const grid = [lo, Math.round((lo + 100) / 20) * 10, 100].filter((v, i, a) => a.indexOf(v) === i && v !== 70 && v !== 85);
   return (
@@ -31,9 +32,11 @@ export function RunLines({ points, labels, ariaLabel, onSelect }: { points: RunP
         const x = (i: number) => L + (i * (W - L - R)) / (points.length - 1);
         const y = (v: number) => T + ((100 - Math.min(100, Math.max(lo, v))) * (H - T - B)) / (100 - lo);
         const line = (k: "shown" | "measured") => points.map((p, i) => (p[k] === null ? null : `${x(i)},${y(p[k] as number)}`)).filter(Boolean).join(" ");
-        const every = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor((W - L - R) / 48))));
+        const every = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor((W - L - R) / 120))));
         return (
           <svg className="mx-runlines" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel}>
+            <rect className="mx-rl-zone" data-zone="stop" x={L} y={y(70)} width={W - L - R} height={y(lo) - y(70)} />
+            <rect className="mx-rl-zone" data-zone="go" x={L} y={y(100)} width={W - L - R} height={y(85) - y(100)} />
             {grid.map((g) => (
               <g key={`y${g}`}>
                 <line className="mx-rl-grid" x1={L} x2={W - R} y1={y(g)} y2={y(g)} />
@@ -43,16 +46,13 @@ export function RunLines({ points, labels, ariaLabel, onSelect }: { points: RunP
             {([[85, "go", labels.go], [70, "gate", labels.gate]] as const).map(([g, k, name]) => (
               <g key={g}>
                 <line className="mx-rl-gate" data-gate={k} x1={L} x2={W - R} y1={y(g)} y2={y(g)} />
-                <text className="mx-ruler-ax" x={L - 4} y={y(g) + 4} textAnchor="end">{g}</text>
-                <text className="mx-rl-gate-l" data-gate={k} x={W - R - 2} y={y(g) - 4} textAnchor="end">{name}</text>
+                <text className="mx-rl-gate-l" data-gate={k} x={W - R + 6} y={y(g) + 4}>{name}</text>
               </g>
             ))}
             {hasMeasured ? <polyline className="mx-rl-measured" points={line("measured")} fill="none" /> : null}
             <polyline className="mx-rl-shown" points={line("shown")} fill="none" />
-            {points.map((p, i) => (p.shown === null ? null : <circle key={i} className="mx-rl-dot" cx={x(i)} cy={y(p.shown)} r={3} />))}
-            {points.map((p, i) => (i === 0 || i === points.length - 1 || i % every === 0 ? <text key={`a${i}`} className="mx-ruler-ax" x={x(i)} y={H - 16} textAnchor="middle">{p.n}</text> : null))}
-            <text className="mx-ruler-ax" x={L} y={H - 2}>{points[0].axis}</text>
-            <text className="mx-ruler-ax" x={W - R} y={H - 2} textAnchor="end">{points[points.length - 1].axis}</text>
+            {points.map((p, i) => (p.shown === null || i !== points.length - 1 ? null : <circle key={i} className="mx-rl-dot" cx={x(i)} cy={y(p.shown)} r={3} />))}
+            {points.map((p, i) => ((points.length - 1 - i) % every === 0 ? <text key={`a${i}`} className="mx-ruler-ax" x={x(i)} y={H - 4} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}>{p.axis}</text> : null))}
             <title>{hasMeasured ? `${labels.shown}, ${labels.measured}` : labels.shown}</title>
           </svg>
         );

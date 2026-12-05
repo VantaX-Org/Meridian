@@ -95,7 +95,7 @@
 
 /* Severity strip and pair */
 .mx-root .mx-sevstrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--mx-s2); }
-.mx-root .mx-sevstrip > div { padding: var(--mx-s3); border-radius: var(--mx-r-control); background: var(--mx-surface-2); display: grid; gap: var(--mx-s1); }
+.mx-root .mx-sevstrip > div { padding: var(--mx-s3); border-radius: var(--mx-r-control); background: var(--mx-recess); box-shadow: var(--mx-elev-inset); border-block-start: 4px solid var(--sev); display: grid; gap: var(--mx-s1); }
 .mx-root .mx-sevstrip dt { color: var(--sev); font-size: var(--mx-fs-small); font-weight: var(--mx-w-label); }
 .mx-root .mx-sevstrip-n { font-size: var(--mx-fs-h1); font-weight: var(--mx-w-heading); line-height: var(--mx-lh-h1); }
 .mx-root .mx-pair li { display: grid; grid-template-columns: 1fr auto; gap: var(--mx-s1) var(--mx-s3); padding-block: var(--mx-s2); }
@@ -333,6 +333,7 @@
 .mx-root .mx-ruler-solid { fill: var(--mx-ink); }
 .mx-root .mx-ruler-solid-t { fill: var(--mx-on-solid); font-weight: 600; font-family: var(--mx-font-mono); }
 .mx-root .mx-ruler-proj { fill: var(--mx-sheet); stroke: var(--mx-accent); stroke-width: 2; }
+.mx-root .mx-ruler-bracket { fill: none; stroke: var(--mx-ink-3); stroke-width: 1.5; }
 .mx-root .mx-ruler-act { fill: var(--mx-accent); stroke: var(--mx-sheet); stroke-width: 1.5; }
 /* The shown marker is ink on every zone: status colour lives in the zones and the words, not the mark. */
 .mx-root .mx-ruler-dot { fill: var(--mx-ink); }
@@ -422,7 +423,8 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 }
 
 /* Object detail ("The line"): tab strip with More, ruler header. Tokens only. */
-.mx-root .mx-objtabs { align-items: center; }
+.mx-root .mx-objtabs { align-items: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.mx-root .mx-objtabs > * { flex: none; }
 .mx-root .mx-objmore { position: relative; }
 .mx-root .mx-objmore > summary { list-style: none; cursor: pointer; }
 .mx-root .mx-objmore > summary::-webkit-details-marker { display: none; }
@@ -470,6 +472,8 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-rl-shown { stroke: var(--mx-accent); stroke-width: 1.5; fill: none; }
 .mx-root .mx-rl-measured { stroke: var(--mx-ink-3); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .mx-root .mx-rl-dot { fill: var(--mx-accent); }
+.mx-root .mx-rl-zone[data-zone="stop"] { fill: var(--mx-stop); opacity: 0.06; }
+.mx-root .mx-rl-zone[data-zone="go"] { fill: var(--mx-good); opacity: 0.06; }
 .mx-root .mx-rl-dot:hover { r: 4.5; stroke: var(--mx-sheet); stroke-width: 2; }
 @media (max-width: 900px) { .mx-root .mx-board-row { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .mx-root .mx-tonebars li { grid-template-columns: 6rem 1fr 2.2rem; } .mx-root .mx-tb-d { display: none; } }
@@ -582,7 +586,7 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-xhair { position: absolute; inset-block: 0; inline-size: 1px; background: var(--mx-ink-3); pointer-events: none; }
 .mx-root .mx-brush { position: absolute; inset-block: 0; background: var(--mx-accent-soft); opacity: 0.6; pointer-events: none; }
 .mx-root .mx-plot-tip { position: absolute; inset-block-start: 0; transform: translateX(-50%); padding: var(--mx-s1) var(--mx-s2); background: var(--mx-surface); color: var(--mx-ink); border-radius: var(--mx-r-control); box-shadow: var(--mx-elev-2); font-size: var(--mx-fs-small); white-space: nowrap; pointer-events: none; z-index: 3; }
-.mx-root .mx-chart-skel { display: grid; align-items: end; }
+.mx-root .mx-chart-skel { display: grid; align-items: end; block-size: var(--mx-chart-h); }
 .mx-root .mx-chart-skel .mx-skel { display: block; inline-size: 100%; block-size: 100%; border-radius: var(--mx-r-control); background: var(--mx-surface-2); }
 .mx-root .mx-chart-stale { display: flex; align-items: center; gap: var(--mx-s2); padding: var(--mx-s2) var(--mx-s3); border-radius: var(--mx-r-control); background: var(--mx-stop-soft); color: var(--mx-bad-ink); font-size: var(--mx-fs-small); }
 

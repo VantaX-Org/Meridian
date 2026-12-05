@@ -144,6 +144,9 @@ export function ScoreRuler({ marks, labels, ariaLabel, from = 0, width, zones, f
                 <text className="mx-ruler-t" x={sx + 12} y={cy + 4} fontSize={fs}>{Math.round(m.shown)}</text>
               </>
             )}
+            {m.projected != null && m.actual != null ? (
+              <path className="mx-ruler-bracket" data-testid="ruler-bracket" d={`M${x(m.projected)} ${cy + 10}v4H${x(m.actual)}v-4`} />
+            ) : null}
             {extra.map(([k, v]) => {
               const label = labels[k];
               const up = sideOf(k) === "up";
