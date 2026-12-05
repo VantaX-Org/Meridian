@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { putRetention } from "@/lib/api/v2/admin";
+import { putRetention, requestTenantPurge } from "@/lib/api/v2/admin";
+import type { TenantPurgeRequest } from "@/lib/api/retention";
 import { formatInt } from "@/lib/format";
-import { useRetention, usePurgeLog } from "@/lib/v2/admin-queries";
+import { useRetention, usePurgeLog, useTenantSettings } from "@/lib/v2/admin-queries";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Code, DataTable, Field, Input, Toggle } from "@/ui/kit";
+import { Button, Card, Code, Confirm, DataTable, Field, Input, Toggle } from "@/ui/kit";
 import { Row, Sec, useAct, when } from "./shared";
 
 const days = (v: string): number | null => (v.trim() === "" ? null : Math.max(1, Number(v) || 1));
@@ -48,6 +49,40 @@ export function Data() {
             ]} />
         )}
       </Card>
+      <PurgeTenant />
     </Sec>
+  );
+}
+
+/** Step one of deleting every record this tenant holds: the person types the tenant name, confirms, and the API returns a token that cannot run before its wait ends. */
+function PurgeTenant() {
+  const settings = useTenantSettings();
+  const { run, busy } = useAct("settings");
+  const [typed, setTyped] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [req, setReq] = useState<TenantPurgeRequest | null>(null);
+  const name = settings.data?.name ?? "";
+  const match = name !== "" && typed.trim() === name;
+  const send = async () => {
+    setAsking(false);
+    const r = await run(() => requestTenantPurge(), t("Purge requested. Nothing is deleted yet."));
+    if (r) { setReq(r); setTyped(""); }
+  };
+  return (
+    <Card title={t("Delete all tenant data")} sub={t("Removes every run, finding, report and setting for this tenant. It cannot be undone.")}>
+      {req ? (
+        <p role="status">{t("Purge token {token} is issued. It can run after {when}, and only with this token.", { token: req.token, when: when(req.executes_after) })}</p>
+      ) : (
+        <Row>
+          <Field label={t("Type the tenant name to continue")} hint={name ? t("Type {name} exactly.", { name }) : undefined}>
+            <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+          </Field>
+          <Button variant="primary" disabled={busy || !match} onClick={() => setAsking(true)}>{t("Request purge")}</Button>
+        </Row>
+      )}
+      <Confirm open={asking} danger title={t("Request a purge of all tenant data?")} confirmLabel={t("Request purge")} cancelLabel={t("Cancel")} onConfirm={() => void send()} onCancel={() => setAsking(false)}>
+        <p>{t("{name} gets a purge token. After the waiting period an administrator can use it to delete every record this tenant holds.", { name })}</p>
+      </Confirm>
+    </Card>
   );
 }

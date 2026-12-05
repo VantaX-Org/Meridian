@@ -149,6 +149,10 @@ export const useAudit = (q: AuditListParams, enabled = true) => {
   const f = useFixture();
   return useRead(k(f, "audit", q), () => api.listAudit(q), enabled);
 };
+export const useAiAudit = (q: { limit?: number; offset?: number }, enabled = true) => {
+  const f = useFixture();
+  return useRead(k(f, "audit", "llm", q), () => api.getAiAudit(q), enabled);
+};
 export const useAuditActors = (enabled = true) => {
   const f = useFixture();
   return useRead(k(f, "audit", "actors"), api.getAuditActors, enabled);

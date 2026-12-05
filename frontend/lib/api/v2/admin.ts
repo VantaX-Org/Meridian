@@ -22,7 +22,7 @@ import type { TriggerUpdateResult, UpdateProgress, UpdateStatus } from "@/lib/ap
 import type { DoctorResponse } from "@/lib/api/admin-doctor";
 import type { ReferenceList } from "@/lib/api/system-objects";
 import type { BulkAction, BulkResponse, ImportPreview, ImportResult } from "@/lib/api/users";
-import type { AlertThresholds, PlannerConfig } from "@/types/api";
+import type { AlertThresholds, DimensionScores, PlannerConfig } from "@/types/api";
 import type { SyncProfile } from "@/types/api";
 import type { DownloadScope } from "@/lib/api/system-objects";
 import { fixtureActive } from "./fixture";
@@ -131,6 +131,8 @@ export const getCostModel = async (): Promise<CostModel> => (await v2Get<{ effec
 export const putCostModel = (model: CostModel): Promise<{ status: string }> => v2Send("PUT", "/settings/cost-model", model);
 export const getCostFeatures = async (): Promise<{ feature: string; l1: string | null }[]> => (await v2Get<{ features: { feature: string; l1: string | null }[] }>("/settings/cost-model/features")).features;
 export const saveAlertThresholds = (t: AlertThresholds): Promise<{ status: string }> => v2Send("PATCH", "/settings/alert-thresholds", t);
+/** The six DQS dimension weights; the API refuses with 422 unless they sum to 100. */
+export const saveDqsWeights = (w: DimensionScores): Promise<{ status: string }> => v2Send("PATCH", "/settings/dqs-weights", w);
 export const saveDefaultDigest = (c: NotificationConfig): Promise<{ status: string }> => v2Send("POST", "/settings/notifications", c);
 
 export const getRetention = (): Promise<RetentionResponse> => v2Get("/settings/retention");
