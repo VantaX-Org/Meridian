@@ -10,7 +10,8 @@ import { proposeShiftRule, getFieldShifts } from "@/lib/api/v2/anomaly-rules";
 import { listRunSchedules } from "@/lib/api/v2/admin";
 import { getFirewallSummary } from "@/lib/api/v2/dq-firewall";
 import { acknowledgeBreak, expectBreak, explainBreak, getLearnedMonitors, snoozeBreak, type LearnedBreak } from "@/lib/api/v2/learned-monitors";
-import { getObjectsMonitor } from "@/lib/api/v2/run-ops";
+import { getTrends } from "@/lib/api/v2/insights";
+import { getObjectMonitor, getObjectsMonitor } from "@/lib/api/v2/run-ops";
 import { getDriftAlerts, getObjectContracts } from "@/lib/api/v2/step9";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
@@ -64,12 +65,50 @@ function Feed() {
   );
 }
 
+/** One object's monitor: baseline, cadence and the rules that moved, next to the score trend run by run. */
+function ObjectDetail({ modules }: { modules: string[] }) {
+  const [mod, setMod] = useState("");
+  const pick = mod || modules[0] || "";
+  const q = useQ("object-monitor", () => getObjectMonitor(pick), [pick], pick !== "");
+  const tr = useQ("trends", getTrends);
+  const d = q.data;
+  const pts = (tr.data?.runs ?? []).filter((r) => r.composite !== null).map((r) => ({ axis: day(r.run_at), title: r.label ?? r.version_id, value: r.composite ?? 0 }));
+  return (
+    <Card title={t("One object")} sub={t("Baseline, cadence and the rules that moved")}>
+      <div className="b8-stack">
+        <Select aria-label={t("Object")} value={pick} onChange={(e) => setMod(e.target.value)} options={modules.map((m) => ({ value: m, label: m }))} />
+        <Gate q={q} empty={!d} emptyHeading={t("Not measured yet")} emptyBody={t("An object appears here after its first run.")}>
+          {d ? (
+            <div className="b8-stack">
+              <dl className="mx-tiles">
+                <StatTile label={t("Freshness")} value={d.freshness} note={day(d.last_run_at)} />
+                <StatTile label={t("Newly failing")} value={n0(d.drift.newly_failing_rule_count)} />
+                <StatTile label={t("Recovered")} value={n0(d.drift.recovered_rule_count)} />
+              </dl>
+              {d.drift.newly_failing_rules.length > 0 ? (
+                <Tbl label={t("Rules that started failing")} rows={d.drift.newly_failing_rules} rowKey={(r) => r.check_id} cols={[
+                  { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={t("Rule")} /> },
+                  { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
+                  { key: "n", label: t("New failures"), end: true, render: (r) => n0(r.new) },
+                ]} />
+              ) : <p className="mx-muted">{t("No rule started failing since the baseline.")}</p>}
+            </div>
+          ) : null}
+        </Gate>
+        <TrendArea label={t("Score, run by run")} emptyLabel={t("No runs yet")} points={pts} />
+        <Link href="/admin/settings" className="mx-link">{t("Set alert thresholds in admin")}</Link>
+      </div>
+    </Card>
+  );
+}
+
 function Objects() {
   const q = useQ("objects-monitor", getObjectsMonitor);
   const rows = q.data?.objects ?? [];
   const fx = useFixture();
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No objects watched yet")} emptyBody={t("An object appears here after its first run.")}>
+      <ObjectDetail modules={rows.map((r) => r.module)} />
       <Lanes label={t("Freshness")} lanes={monitorLanes(rows, (p) => withFixture(p, fx))} emptyLane={t("Nothing here")} />
       <Tbl label={t("Object cadence, freshness and drift")} rows={rows} rowKey={(r) => `${r.system_id}/${r.module}`} cols={[
         { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },

@@ -1019,6 +1019,21 @@ export function sendBatchFixture(id: string): SendResult {
   return { filename: `remediation-cockpit_xlsx-${id}.xlsx`, sha256: "9f2c4e1a7b3d58e0c6a14f92d7b05e38a1c4d6f90b2e7a35c8d1f4b60a93e27c", records: b.items, job_id: null };
 }
 
+/** GET /remediation/batches/{id}/packages: one package per export of the batch; a batch not yet exported has none. */
+export function batchPackagesFixture(id: string): { items: Array<{ id: string; format: "cockpit_xlsx"; filename: string; sha256: string; size_bytes: number; item_count: number; created_by_label: string | null; approved_by_label: string | null; created_at: string }> } {
+  const b = findBatch(id);
+  if (!b.exported_at) return { items: [] };
+  return { items: [{ id: `pkg-${id}`, format: "cockpit_xlsx", filename: `remediation-cockpit_xlsx-${id}.xlsx`, sha256: "9f2c4e1a7b3d58e0c6a14f92d7b05e38a1c4d6f90b2e7a35c8d1f4b60a93e27c", size_bytes: 48213, item_count: b.items, created_by_label: b.created_by_label, approved_by_label: b.approved_by_label, created_at: b.exported_at }] };
+}
+
+/** POST /remediation/batches/{id}/accept-high-confidence: four eyes, the batch creator is refused as the API refuses. */
+export function acceptHighConfidenceFixture(id: string): { id: string; accepted: number; accepted_by: string } {
+  const b = findBatch(id);
+  if (b.status !== "draft") fail(409, "Only a draft batch takes proposals.");
+  if (b.created_by === ME_ID) fail(403, "The batch creator cannot accept its high-confidence proposals; a second person does.");
+  return { id, accepted: Math.floor(b.items * 0.6), accepted_by: ME_LABEL };
+}
+
 /** POST /remediation/batches/{id}/loaded: the load file was loaded in SAP; awaiting_load becomes exported. */
 export function loadedBatchFixture(id: string): Record<string, never> {
   const b = findBatch(id);
@@ -1257,7 +1272,7 @@ export function batchesFixture(): { items: BatchRowApi[] } {
     exported_at: b.exported_at,
     items: b.items,
     with_proposal: b.items,
-    auto_approvable: 0,
+    auto_approvable: b.status === "draft" ? b.items : 0,
     fixed: 0,
     still_failing: 0,
     value_at_risk: b.value_at_risk,

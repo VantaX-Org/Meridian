@@ -208,6 +208,8 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
     // the API refuses with 409 and this detail while live write-back is off (api/routes/writeback.py approve_writeback)
     throw new Error("Live SAP write-back is off on this deployment. Deliver the fixes with the export.");
   }
+  const wbReject = /^\/writeback\/reject\/([^/]+)$/.exec(path);
+  if (method === "POST" && wbReject) return { id: wbReject[1], status: "rejected", reason: String((body as { reason?: string } | null)?.reason ?? "") } as T;
   const req = requestsWrite(method, path, body);
   if (req !== NONE_REQ) return req as T;
   const aw = insightsWrite(method, path, body);
@@ -286,6 +288,8 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
     if (method === "POST" && path === "/actions/undo") return wf.undoFixture(body as { action_id: string });
     const batch = /^\/remediation\/batches\/([^/]+)\/(approve|send-back)$/.exec(path);
     if (method === "POST" && batch) return wf.batchFixture(batch[2] as "approve" | "send-back", decodeURIComponent(batch[1]), (body as { note?: string } | undefined)?.note, (body as { without_blank?: boolean } | undefined)?.without_blank === true);
+    const accept = /^\/remediation\/batches\/([^/]+)\/accept-high-confidence$/.exec(path);
+    if (method === "POST" && accept) return wf.acceptHighConfidenceFixture(decodeURIComponent(accept[1]));
     const reassign = /^\/remediation\/batches\/([^/]+)\/reassign$/.exec(path);
     if (method === "POST" && reassign) return { batch_id: decodeURIComponent(reassign[1]), reassigned: 3, action_id: "fx-reassign" };
     const send = /^\/remediation\/batches\/([^/]+)\/export$/.exec(path);
@@ -646,6 +650,8 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
     if (path === "/work/back-after-clean") return wf.backAfterCleanFixture();
     const events = /^\/remediation\/batches\/([^/]+)\/events$/.exec(path);
     if (events) return wf.batchEventsFixture(decodeURIComponent(events[1]));
+    const pkgs = /^\/remediation\/batches\/([^/]+)\/packages$/.exec(path);
+    if (pkgs) return wf.batchPackagesFixture(decodeURIComponent(pkgs[1]));
     const batchOne = /^\/remediation\/batches\/([^/]+)$/.exec(path);
     if (batchOne) return wf.batchFixtureDetail(decodeURIComponent(batchOne[1]));
     if (path === "/writeback/approvals") return { approvals: fxWritebacks, live_enabled: false };
