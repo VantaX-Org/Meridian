@@ -65,6 +65,10 @@ class PromotionThresholdsOut(BaseModel):
     drift_delta: float
 
 
+class PromotionThresholdsWithDefaultsOut(PromotionThresholdsOut):
+    defaults: PromotionThresholdsOut
+
+
 class PromotionRuleOut(BaseModel):
     id: str
     field: str
@@ -240,13 +244,13 @@ async def revert(body: RevertIn, request: Request, db: AsyncSession = Depends(ge
     return {"reverted": done}
 
 
-@router.get("/thresholds", dependencies=[Depends(require_permission("view"))])
+@router.get("/thresholds", response_model=PromotionThresholdsWithDefaultsOut, dependencies=[Depends(require_permission("view"))])
 async def get_thresholds(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     await _rls(db, tenant)
     return {**await rp.thresholds(db, tenant.id), "defaults": rp.DEFAULTS}
 
 
-@router.put("/thresholds")
+@router.put("/thresholds", response_model=PromotionThresholdsOut)
 async def put_thresholds(body: ThresholdsIn, request: Request, db: AsyncSession = Depends(get_db),
                          tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("manage_rules"))):
     from api.services.tenant_settings import put_setting
