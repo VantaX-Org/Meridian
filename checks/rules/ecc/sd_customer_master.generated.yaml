@@ -2068,6 +2068,57 @@ rules:
     __other__: 'KNB1.ZINRT ''{invalid_value}'' is not in domain ZINRT. Set it to one of: 01, 02, 03, 04, 05, 06, 07, 08, 09,
       10, 11, 12.'
   record_fix_template: 'KNB1.ZINRT is {actual_value}; expected one of: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12.'
+- id: DXRe3530ed9
+  enabled: false
+  field: KNVH.HVKORG
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Higher-level sales organization must exist in the check table TVKO.VKORG
+  why_it_matters: HVKORG (Higher-level sales organization) is defined in the SAP Data Dictionary with check table TVKO.VKORG
+    on domain VKORG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read HVKORG resolve it through check table TVKO.VKORG; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: KNVH.HVKORG '{invalid_value}' is not defined in the check table TVKO.VKORG. Correct it there or add the missing
+      entry.
+  record_fix_template: KNVH.HVKORG points at a check table TVKO.VKORG entry that does not exist.
+- id: DXR0cd0ab80
+  enabled: false
+  field: KNVH.HVTWEG
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Higher-level distribution channel must exist in the check table TVTW.VTWEG
+  why_it_matters: HVTWEG (Higher-level distribution channel) is defined in the SAP Data Dictionary with check table TVTW.VTWEG
+    on domain VTWEG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read HVTWEG resolve it through check table TVTW.VTWEG; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: KNVH.HVTWEG '{invalid_value}' is not defined in the check table TVTW.VTWEG. Correct it there or add the missing
+      entry.
+  record_fix_template: KNVH.HVTWEG points at a check table TVTW.VTWEG entry that does not exist.
+- id: DXR74822abc
+  enabled: false
+  field: KNVH.HSPART
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Higher-level division must exist in the check table TSPA.SPART
+  why_it_matters: HSPART (Higher-level division) is defined in the SAP Data Dictionary with check table TSPA.SPART on domain
+    SPART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read HSPART resolve it through check table TSPA.SPART; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: KNVH.HSPART '{invalid_value}' is not defined in the check table TSPA.SPART. Correct it there or add the missing
+      entry.
+  record_fix_template: KNVH.HSPART points at a check table TSPA.SPART entry that does not exist.
 - id: DXR3c072adb
   enabled: false
   field: KNVV.VSORT

@@ -53,8 +53,9 @@ def sentinel(runs: list[dict], module: str) -> dict:
                      "evidence": _evidence([measures], reasoning._METHOD_ANOMALY, runs)}
 
     seen = engine.surprises(runs)
+    surprises: list[dict[str, Any]] = seen.get("surprises") or []
     novelty = {"available": bool(seen.get("available")), "reason": seen.get("reason"),
-               "surprises": seen.get("surprises") or [], "methodology": seen.get("methodology") or [],
+               "surprises": surprises, "methodology": seen.get("methodology") or [],
                "evidence": _evidence([measures], _NOVELTY_METHOD, runs)}
 
     learned = engine.learn_trend(runs)
@@ -63,7 +64,7 @@ def sentinel(runs: list[dict], module: str) -> dict:
              "ranges": sorted(ranges, key=lambda r: (not r.get("outside"), str(r.get("metric")))),
              "evidence": _evidence([measures], _DRIFT_METHOD, runs)}
 
-    novel_now = [s for s in novelty["surprises"] if s.get("version_id") == latest_id]
+    novel_now = [s for s in surprises if s.get("version_id") == latest_id]
     drifted = [r for r in ranges if r.get("outside")]
     unusual_now = [a for a in anomalies if a.get("version_id") == latest_id]
     basis: list[dict[str, Any]]
