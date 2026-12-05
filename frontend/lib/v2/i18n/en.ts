@@ -17288,6 +17288,17 @@ export const en = {
   "Held under 70": "Held under 70",
   "Steps in one clean cycle": "Steps in one clean cycle",
   "From {a} to {b} over {n} runs": "From {a} to {b} over {n} runs",
+  "Findings summary": "Findings summary",
+  "People summary": "People summary",
+  "All objects of {name}": "All objects of {name}",
+  "Stewardship summary": "Stewardship summary",
+  "Match summary": "Match summary",
+  "Below its threshold": "Below its threshold",
+  "Keep {field} from record {side}": "Keep {field} from record {side}",
+  "Review {a} and {b}": "Review {a} and {b}",
+  "Review a pair to compare the two records and see why it scored as it did.": "Review a pair to compare the two records and see why it scored as it did.",
+  "Scored {s}. Rule fired: {r}": "Scored {s}. Rule fired: {r}",
+  "Scored {s}": "Scored {s}",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
