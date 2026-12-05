@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider, SheetHost } from "@/ui/kit";
@@ -50,6 +50,23 @@ describe("runs screens in fixture mode", () => {
     expect(await screen.findByTestId("compare-side")).toBeTruthy();
     expect(await screen.findByTestId("compare-rules")).toBeTruthy();
     expect(await screen.findByTestId("compare-step-1")).toBeTruthy();
+  });
+  it("RunCompare shows each step's score, dimension and finding changes across three runs", async () => {
+    at(`/run/${id(497)}/vs/${id(499)}`);
+    wrap(<RunCompare a={id(497)} b={id(499)} runs={[id(497), id(498), id(499)]} />);
+    const table = await screen.findByTestId("compare-steps", undefined, { timeout: 5000 });
+    await waitFor(() => expect(within(table).getAllByRole("row").length).toBe(3));
+    expect(within(table).getByRole("columnheader", { name: "Newly failing" })).toBeTruthy();
+  });
+  it("Runs opens a compare view once two runs are picked", async () => {
+    at("/runs");
+    wrap(<Runs />);
+    const boxes = await screen.findAllByRole("checkbox", { name: "Select row" }, { timeout: 5000 });
+    fireEvent.click(boxes[0]);
+    expect(await screen.findByText("Pick one more run to compare.")).toBeTruthy();
+    fireEvent.click(boxes[1]);
+    const go = within(await screen.findByTestId("runs-compare")).getByRole("link", { name: "Compare 2 runs" });
+    expect(go.getAttribute("href")).toMatch(/\/run\/.+\/vs\/.+\?runs=.+,.+/);
   });
   it("Agreement shows its title", async () => {
     at(`/run/${id(499)}/agreement`);

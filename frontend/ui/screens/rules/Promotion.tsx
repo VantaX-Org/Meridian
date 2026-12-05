@@ -6,13 +6,14 @@ import "./rules.css";
 import { useState } from "react";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { applyPromotion, promoteAnyway, revertPromotion, type PromotionBucket, type PromotionRule } from "@/lib/api/v2/rule-promotion";
+import { applyPromotion, promoteAnyway, putPromotionThresholds, revertPromotion, type PromotionBucket, type PromotionRule, type PromotionThresholds, type PromotionThresholdsRead } from "@/lib/api/v2/rule-promotion";
 import { formatModuleName } from "@/lib/format";
 import { describeField } from "@/lib/v2/sap-fields";
 import type { StatusTone } from "@/lib/v2/status-vocab";
 import { Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheiaScope, type Column } from "@/ui/kit";
 import { compactCount, pct, sevLabel } from "./format";
-import { useAct, usePromotionModules, usePromotionPreview } from "./queries";
+import { useAct, usePromotionModules, usePromotionPreview, usePromotionThresholds } from "./queries";
+import { useCan } from "@/ui/screens/orphans/useCan";
 
 const BUCKETS: PromotionBucket[] = ["promote", "review", "skip_unused", "needs_value_set"];
 const bucketLabel = (b: PromotionBucket) => (b === "promote" ? t("Ready to switch on") : b === "review" ? t("Needs a look") : b === "skip_unused" ? t("Field not used") : t("Needs a value set"));
@@ -73,6 +74,7 @@ export function Promotion() {
       />
       {mods.isLoading ? <Skeleton lines={6} label={t("Loading the objects")} /> : mods.isError ? <ErrorState heading={t("Promotion could not be loaded")} retryLabel={t("Try again")} onRetry={() => void mods.refetch()} /> : !list.length ? <EmptyState heading={t("No object has generated rules")} body={t("Run rule generation for an object to see its rules here.")} /> : (
         <div className="mx-col">
+          <ThresholdsCard />
           <Card title={t("Objects with generated rules")}>
             <DataTable
               label={t("Objects with generated rules")}
@@ -111,5 +113,40 @@ export function Promotion() {
         </div>
       )}
     </>
+  );
+}
+
+type ThKey = keyof PromotionThresholds;
+const TH_KEYS: ThKey[] = ["min_populated_pct", "max_failure_rate", "min_records", "drift_delta"];
+const thLabel = (k: ThKey) => (k === "min_populated_pct" ? t("Least filled, in percent") : k === "max_failure_rate" ? t("Highest failure rate, 0 to 1") : k === "min_records" ? t("Fewest records checked") : t("Largest drift, 0 to 1"));
+const thValid = (k: ThKey, v: number) => Number.isFinite(v) && (k === "min_populated_pct" ? v >= 0 && v <= 100 : k === "min_records" ? v >= 1 : v >= 0 && v <= 1);
+
+/** The bars a generated rule must clear before it is ready to switch on, editable by rule managers. */
+export function ThresholdsCard() {
+  const q = usePromotionThresholds();
+  if (q.isLoading) return <Skeleton lines={3} label={t("Loading the thresholds")} />;
+  if (q.isError || !q.data) return <ErrorState heading={t("Thresholds could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
+  return <ThresholdsForm key={TH_KEYS.map((k) => q.data[k]).join("|")} th={q.data} />;
+}
+
+function ThresholdsForm({ th }: { th: PromotionThresholdsRead }) {
+  const allowed = useCan()("manage_rules");
+  const [vals, setVals] = useState<Record<ThKey, string>>(() => Object.fromEntries(TH_KEYS.map((k) => [k, String(th[k])])) as Record<ThKey, string>);
+  const save = useAct((v: PromotionThresholds) => putPromotionThresholds(v), () => t("Thresholds saved"));
+  const num = (k: ThKey) => Number(vals[k]);
+  const bad = TH_KEYS.filter((k) => vals[k].trim() === "" || !thValid(k, num(k)));
+  const dirty = TH_KEYS.some((k) => num(k) !== th[k]);
+  return (
+    <Card title={t("Promotion thresholds")} sub={t("A generated rule is ready to switch on only when it clears every bar.")}>
+      <div className="mx-rules-row" data-testid="promotion-thresholds">
+        {TH_KEYS.map((k) => (
+          <Field key={k} label={thLabel(k)} hint={t("Default {v}", { v: th.defaults[k] })} error={bad.includes(k) ? t("Out of range") : undefined}>
+            <Input type="number" inputMode="decimal" value={vals[k]} disabled={!allowed} onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))} />
+          </Field>
+        ))}
+        <Button variant="primary" disabled={!allowed || !dirty || bad.length > 0 || save.isPending}
+          onClick={() => save.mutate({ min_populated_pct: num("min_populated_pct"), max_failure_rate: num("max_failure_rate"), min_records: num("min_records"), drift_delta: num("drift_delta") })}>{t("Save thresholds")}</Button>
+      </div>
+    </Card>
   );
 }

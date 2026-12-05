@@ -21,6 +21,7 @@ import type { VersionHead } from "@/lib/api/v2/runs";
 import { answer } from "./answers";
 import { JobHairline } from "./JobHairline";
 import { RunsBoard } from "./RunsBoard";
+import { MAX_COMPARE_RUNS } from "./CompareObject";
 import { isLive, modulesOf, runPath, runScore, runTitle, scoreText, sourceLabel, statusLabel, statusTone, when } from "./util";
 import "./runs.css";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -49,6 +50,7 @@ function RunsView({ onAsk }: { onAsk: (rows: VersionHead[], total: number) => vo
   const [system, setSystem] = useState("");
   const [offset, setOffset] = useState(0);
   const [confirm, setConfirm] = useState<"archive" | "restore" | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
   const systems = useQuery({ queryKey: ["next", "runs", "systems", fx], queryFn: getSystemsExtended });
   const page = useRunsPage({ system_id: system || undefined, status: status === "all" ? undefined : status, limit: PAGE, offset });
   const rows = useMemo(() => page.data?.versions ?? [], [page.data]);
@@ -63,6 +65,12 @@ function RunsView({ onAsk }: { onAsk: (rows: VersionHead[], total: number) => vo
       qc.invalidateQueries({ queryKey: ["next"] });
     } catch { toast(t("That did not work. Nothing was changed."), "bad"); }
   };
+  // Oldest first, as the compare routes expect; runs picked on another page keep their pick order at the end.
+  const at = (id: string) => rows.find((h) => h.id === id)?.run_at ?? "\uffff";
+  const pick = [...picked].sort((x, y) => at(x).localeCompare(at(y)));
+  const compareBar = () => pick.length < 2 ? <span className="mx-muted">{t("Pick one more run to compare.")}</span>
+    : pick.length > MAX_COMPARE_RUNS ? <span className="mx-muted">{t("Compare up to {n} runs at a time.", { n: MAX_COMPARE_RUNS })}</span>
+    : <span data-testid="runs-compare"><Button variant="secondary" href={withFixture(`/run/${pick[0]}/vs/${pick[pick.length - 1]}?runs=${pick.join(",")}`, fx)}>{t("Compare {n} runs", { n: pick.length })}</Button></span>;
   const doExport = (format: string) => exportRuns(format as "csv" | "xlsx", { system_id: system || undefined, status: status === "all" ? undefined : status });
 
   const columns: Column<VersionHead>[] = [
@@ -87,7 +95,7 @@ function RunsView({ onAsk }: { onAsk: (rows: VersionHead[], total: number) => vo
         <EmptyState heading={t("No runs match")} body={t("Change the filter, or start a run.")} />
       ) : (
         <Card title={t("Runs")} sub={t("{shown} of {total} runs", { shown: rows.length, total })}>
-          <DataTable id="runs" viewMenu columns={columns} rows={rows} rowKey={(h) => h.id} label={t("Runs")} height={440} onSelect={(h) => router.push(withFixture(runPath(h.id), fx))} />
+          <DataTable id="runs" viewMenu selection="multi" selectedKeys={picked} onSelectedKeys={setPicked} bulkBar={compareBar} columns={columns} rows={rows} rowKey={(h) => h.id} label={t("Runs")} height={440} onSelect={(h) => router.push(withFixture(runPath(h.id), fx))} />
           <div className="mx-links">
             <Button variant="ghost" onClick={() => setOffset(Math.max(0, offset - PAGE))} disabled={offset === 0}>{t("Newer")}</Button>
             <Button variant="ghost" onClick={() => setOffset(offset + PAGE)} disabled={offset + PAGE >= total}>{t("Older")}</Button>

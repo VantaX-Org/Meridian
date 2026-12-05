@@ -19,6 +19,7 @@ import {
   getZReport,
   getZRules,
 } from "@/lib/api/v2/sys";
+import { getConfigAlignment, getConfigGhost, getConfigShadow } from "@/lib/api/v2/config";
 import { getAllDrafts, getMigrationScenarios, getModuleRules, getRuleList, getSuppressions, type MigrationScenarioId } from "@/lib/api/v2/rulelib";
 import { getModel, getReferenceModel, listModels, listVariants, listVersions } from "@/lib/api/v2/designer";
 import { getSurvivorship } from "@/lib/api/v2/mdm";
@@ -32,6 +33,7 @@ export const sysKeys = {
   items: (f: boolean, system: string, object: string) => ["v2", "config-items", f, system, object] as const,
   drift: (f: boolean) => ["v2", "config-drift", f] as const,
   compare: (f: boolean, system: string, object: string | null) => ["v2", "config-compare", f, system, object] as const,
+  findings: (f: boolean, kind: string, system: string) => ["v2", "config-findings", f, kind, system] as const,
   z: (f: boolean, what: string, id?: string) => ["v2", "z", f, what, id ?? null] as const,
   rules: (f: boolean) => ["v2", "rule-list", f] as const,
   coverage: (f: boolean, module: string) => ["v2", "rule-coverage", f, module] as const,
@@ -65,6 +67,12 @@ export function useConfigItems(system: string, object: string, enabled = true) {
 export function useConfigDrift() {
   const f = useFixture();
   return useQuery({ queryKey: sysKeys.drift(f), queryFn: getConfigDriftLog, retry: false, staleTime: 30_000 });
+}
+/** Alignment findings, ghost settings or shadow processes of the latest config run of one system. */
+export function useConfigFindings(kind: "alignment" | "ghost" | "shadow", system: string) {
+  const f = useFixture();
+  const fn = kind === "alignment" ? getConfigAlignment : kind === "ghost" ? getConfigGhost : getConfigShadow;
+  return useQuery({ queryKey: sysKeys.findings(f, kind, system), queryFn: () => fn(system), retry: false, staleTime: 30_000 });
 }
 export function useConfigCompare(system: string, object: string | null) {
   const f = useFixture();

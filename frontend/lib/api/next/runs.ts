@@ -284,6 +284,28 @@ export async function getMultiCompare(ids: readonly string[], module: string): P
   return v2Get<MultiCompare>("/runs/compare", { runs: ids.join(","), module });
 }
 
+/** GET /versions/compare/multi: record change totals of each consecutive pair of 2 to 10 runs, oldest first. */
+export type CompareMultiStep = CompareSummary;
+export interface CompareMulti {
+  runs: string[];
+  steps: CompareMultiStep[];
+}
+
+export async function getCompareMulti(ids: readonly string[]): Promise<CompareMulti> {
+  if (fixtureActive()) return { runs: [...ids], steps: ids.slice(1).map((b, i) => fixtureSummary(ids[i], b)) };
+  return v2Get<CompareMulti>("/versions/compare/multi", { runs: ids.join(",") });
+}
+
+export function useCompareMulti(ids: readonly string[]) {
+  const fx = useFixture();
+  return useQuery({
+    queryKey: ["next", "compare-multi", fx, ids.join(",")] as const,
+    queryFn: () => getCompareMulti(ids),
+    enabled: ids.length >= 2 && ids.length <= 10,
+    staleTime: 60_000,
+  });
+}
+
 export function useMultiCompare(ids: readonly string[], module: string | null) {
   const fx = useFixture();
   return useQuery({
