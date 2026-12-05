@@ -7,7 +7,8 @@ import { formatDate } from "@/lib/format";
  * existing endpoint; what none supplies is left out (see the change report).
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
 import { groupByRun, useFeed } from "@/lib/api/next/monitor";
 import { getForesight } from "@/lib/api/v2/aletheia-engine";
 import { useHref } from "../load/common";
@@ -16,7 +17,8 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText, moduleText } from "@/lib/v2/labels";
 import { statusBadge } from "@/lib/v2/status-vocab";
 import { describeField } from "@/lib/v2/sap-fields";
-import { BandChart, BarList, Badge, Button, Card, Chip, DataTable, EmptyState, FieldChip, KpiStrip, ScoreRuler, SeverityPill, Skeleton, TrendArea, useToast } from "@/ui/kit";
+import { BarList, Badge, ActionMenu, Button, Card, DataTable, EmptyState, FieldChip, KpiStrip, ScoreRuler, Select, SeverityPill, Skeleton, TrendArea, useToast } from "@/ui/kit";
+import { ForecastChart } from "./ForecastChart";
 import { compactCount, score } from "../object/format";
 import { MdmSeriesCard, QueueCards } from "./MonitorSeries";
 import { day, sevLabel, sevOf, useQ } from "./shared";
@@ -40,7 +42,7 @@ function Band({ b }: { b: LearnedBreak }) {
   const min = Math.min(lo, b.observed), max = Math.max(hi, b.observed), span = max - min || 1;
   const at = (n: number) => `${((n - min) / span) * 100}%`;
   return (
-    <div className="mb-band" data-sev={b.severity} role="img" aria-label={t("Usual range {a} to {b}, this run {c}", { a: fmt(b, lo), b: fmt(b, hi), c: fmt(b, b.observed) })}>
+    <div className="mb-band" data-sev={b.severity} title={t("Usual range {a} to {b}, this run {c}", { a: fmt(b, lo), b: fmt(b, hi), c: fmt(b, b.observed) })} role="img" aria-label={t("Usual range {a} to {b}, this run {c}", { a: fmt(b, lo), b: fmt(b, hi), c: fmt(b, b.observed) })}>
       <span className="mb-usual" style={{ insetInlineStart: at(lo), inlineSize: `${((hi - lo) / span) * 100}%` }} />
       <span className="mb-dot" style={{ insetInlineStart: at(b.observed) }} />
     </div>
@@ -58,9 +60,10 @@ function RowSpark({ b }: { b: LearnedBreak }) {
   return <TrendArea points={pts} height={32} label={t("Value over the baseline runs")} emptyLabel="" />;
 }
 
-export function MonitorBoard() {
+export function MonitorBoard({ lead }: { lead?: ReactNode }) {
   useInterfaceLang();
   const href = useHref();
+  const router = useRouter();
   const toast = useToast();
   const qc = useQueryClient();
   const mon = useQ("learned", getLearnedMonitors);
@@ -92,26 +95,30 @@ export function MonitorBoard() {
 
   return (
     <section className="mb-board" aria-label={t("Monitor at a glance")} data-testid="monitor-board">
-      {mods.length > 1 && (
-        <div className="mx-chips" role="group" aria-label={t("Object")}>
-          <Chip selected={mod === ""} onClick={() => setMod("")}>{t("All objects")}</Chip>
-          {mods.map((m) => <Chip key={m} selected={m === mod} onClick={() => setMod(m)}>{labelText(m)}</Chip>)}
-        </div>
-      )}
+      <div className="b8-bar" data-testid="monitor-filters">
+        {lead}
+        {mods.length > 1 ? (
+          <Select aria-label={t("Object")} value={mod} onChange={(e) => setMod(e.target.value)} options={[{ value: "", label: t("All objects") }, ...mods.map((m) => ({ value: m, label: labelText(m) }))]} />
+        ) : null}
+      </div>
       {!d || (d.coverage.length === 0 && d.breaks.length === 0) ? (
         <EmptyState heading={t("Still learning")} body={t("A monitor needs several runs before it can tell a break from normal.")} />
       ) : (
         <>
           <KpiStrip label={t("Monitors breaking")} cells={[
-            { label: t("Monitors breaking"), value: String(open.length), note: last ? t("Checked on every run, last {when}", { when: day(last) }) : t("Checked on every run"), onSelect: () => setSev(""), selected: sev === "" },
+            { label: t("Monitors breaking"), value: String(open.length), note: last ? t("Checked on every run, last {when}", { when: day(last) }) : t("Checked on every run"), onSelect: () => setSev(""), },
             ...SEV.map((x) => ({ label: sevLabel(x), value: String(count(x)), onSelect: () => setSev(sev === x ? "" : x), selected: sev === x })),
             { label: t("Acknowledged"), value: t("{a} of {b}", { a: all.length - open.length, b: all.length }) },
           ]} />
 
           <Card title={t("Learned monitors")} sub={t("Usual range learned from the median of earlier runs. Band is usual, dot is this run")}
             action={<span className="mb-actions">
-              <Button variant="secondary" disabled={lows.length === 0} onClick={() => void ack(lows.map((b) => b.id))}>{t("Acknowledge all low")}</Button>
               <Button variant="primary" href={href(mod ? `/work?module=${encodeURIComponent(mod)}` : "/work")}>{t("Clean what broke")}</Button>
+              <ActionMenu label={t("More")} items={[
+                { id: "ack", label: t("Acknowledge all low"), disabled: lows.length === 0, onClick: () => void ack(lows.map((b) => b.id)) },
+                { id: "controls", label: t("Open the controls"), onClick: () => { router.push(href("/monitor/controls")); } },
+                { id: "thresholds", label: t("Set alert thresholds in admin"), onClick: () => { router.push(href("/admin/settings")); } },
+              ]} />
             </span>}>
             {shown.length === 0 ? <EmptyState heading={t("No breaks")} body={t("Every watched value sits inside its learned range.")} /> : (
               <DataTable<LearnedBreak>
@@ -151,7 +158,7 @@ export function MonitorBoard() {
             <Card title={t("Score after load")} sub={normal?.low != null && normal.high != null ? t("Usual {a} to {b}, gate 85", { a: score(normal.low), b: score(normal.high) }) : t("Gate 85")}>
               {chart.length >= 2 && f ? (
                 <div className="mb-stack">
-                  <BandChart label={t("Score per run against its usual band")} data={chart} target={85} />
+                  <ForecastChart label={t("Score per run against its usual band")} data={chart} target={85} />
                   {latest !== null ? <ScoreRuler ariaLabel={t("Latest score on the ruler, gates at 70 and 85")} marks={[{ id: "now", label: t("Score now"), shown: latest }]} showName={false}
                     labels={{ atRisk: t("At risk"), go: t("Go"), cap70: t("Gate 70, critical cap"), cap85: t("Gate 85, go"), measured: (n) => t("Measured {n}", { n }) }} /> : null}
                 </div>

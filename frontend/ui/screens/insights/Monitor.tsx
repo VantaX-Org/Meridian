@@ -15,7 +15,7 @@ import { getObjectMonitor, getObjectsMonitor } from "@/lib/api/v2/run-ops";
 import { getDriftAlerts, getObjectContracts } from "@/lib/api/v2/step9";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
-import { BarList, Button, Card, EmptyState, FieldChip, Lanes, PageHeader, Select, SeverityPill, StatTile, Tabs, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
+import { BarList, Button, Card, EmptyState, FieldChip, Lanes, PageHeader, Select, SeverityPill, StatTile, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
 import { MonitorBoard } from "./MonitorBoard";
 import { BreakEvidenceSheet } from "./BreakEvidenceSheet";
 import { Gate, InsightsNav, Mod, Tbl, day, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
@@ -374,13 +374,19 @@ export function Monitor({ set = "changes" }: { set?: MonitorSet }) {
     suggestions: [t("What changed since the last run?"), t("Which break matters most?"), t("Is anything coming back after a clean?")],
   });
   const crumbs = useCrumbs();
+  const seg = (
+    <div className="mx-tabs-mini" role="tablist" aria-label={t("Monitor views")}>
+      {items.map((i) => (
+        <button key={i.id} id={`b8-mon-tab-${i.id}`} type="button" role="tab" aria-selected={i.id === view} aria-controls={`b8-mon-panel-${i.id}`} tabIndex={i.id === view ? 0 : -1} onClick={() => setView(i.id)}>{i.label}</button>
+      ))}
+    </div>
+  );
   return (
     <div className="b8-page">
       <PageHeader crumbs={crumbs("monitor")} title={set === "changes" ? t("Monitor") : t("Controls")}
         context={set === "changes" ? t("What changed, what came back and what is drifting, after every run.") : t("The configuration, contracts, load gate and schedules that guard each run.")}
-        actions={<InsightsNav here={set === "changes" ? "monitor" : "controls"} />} />
-      <Tabs idBase="b8-mon" label={t("Monitor views")} items={items} value={view} onChange={(id) => setView(id as View)} />
-      {set === "changes" ? <MonitorBoard /> : null}
+        tabs={<InsightsNav here={set === "changes" ? "monitor" : "controls"} />} />
+      {set === "changes" ? <MonitorBoard lead={seg} /> : <div className="b8-bar">{seg}</div>}
       <div id={`b8-mon-panel-${view}`} role="tabpanel" aria-labelledby={`b8-mon-tab-${view}`} className="b8-stack">
         {view === "feed" ? <Feed /> : null}
         {view === "objects" ? <Objects /> : null}

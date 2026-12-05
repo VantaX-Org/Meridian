@@ -1,0 +1,4 @@
+.mx-root .rp-card { display: flex; gap: var(--mx-s4); align-items: flex-start; }
+.mx-root .rp-thumb { flex: none; inline-size: 48px; block-size: auto; }
+.mx-root .rp-meta { display: grid; gap: var(--mx-s2); min-inline-size: 0; }
+.mx-root .rp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--mx-s4); }
