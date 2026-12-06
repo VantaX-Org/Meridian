@@ -283,3 +283,22 @@ export const deleteRunSchedule = (id: string): Promise<{ id: string; status: str
 
 /** PATCH /settings/tenant: only the keys sent change. */
 export const patchTenant = (body: { name?: string; currency?: string }): Promise<TenantSettings> => v2Send("PATCH", "/settings/tenant", body);
+
+/* ── Adoption: who signs in and who has done the lessons ── */
+
+export type AdoptionStatus = "never" | "pending" | "done";
+export interface AdoptionUser {
+  id: string;
+  name: string | null;
+  email: string;
+  role: string;
+  last_login: string | null;
+  signins_30d: number;
+  lessons_done: number;
+  lessons_total: number;
+  lessons_not_done: string[];
+  recently_completed: { id: string; at: string | null }[];
+  status: AdoptionStatus;
+}
+export interface UserAdoption { window_days: number; lessons: string[]; lessons_total: number; users: AdoptionUser[] }
+export const getUserAdoption = (): Promise<UserAdoption> => v2Get("/users/adoption");

@@ -52,7 +52,9 @@ class Preferences(_Strict):
     locale: Optional[str] = Field(default=None, min_length=2, max_length=35, pattern=r"^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$")
     timezone: Optional[str] = Field(default=None, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_+\-/]+$")
     saved_views: Optional[dict[str, Optional[list[SavedView]]]] = Field(default=None, max_length=200)
-    tours_done: Optional[list[str]] = Field(default=None, max_length=50)
+    tours_done: Optional[list[str]] = Field(default=None, max_length=100)
+    # when each lesson was finished, ISO time by lesson id: the admin Adoption view shows recent completions
+    tours_done_at: Optional[dict[str, Optional[str]]] = Field(default=None, max_length=100)
     seen_version: Optional[str] = Field(default=None, max_length=40)
     notifications: Optional[NotificationPrefs] = None
     notifications_read: Optional[NotificationReads] = None

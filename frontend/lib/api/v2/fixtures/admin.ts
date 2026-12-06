@@ -596,8 +596,39 @@ function pilotScorecard() {
   };
 }
 
+/** Lesson ids the demo reports (the tours' `video` values); the screen shows each with its chapter title. */
+const DEMO_LESSONS = ["guide2-overview", "guide2-menu", "guide2-objects", "guide2-landscape", "guide2-work", "guide2-runs", "guide2-rules", "guide2-approvals"];
+
+/** GET /users/adoption: first users have done more lessons; invited users never signed in. */
+function adoptionView(users: User[]) {
+  const total = DEMO_LESSONS.length;
+  return {
+    window_days: 30,
+    lessons: DEMO_LESSONS,
+    lessons_total: total,
+    users: users.map((u, i) => {
+      const doneCount = u.last_login ? Math.max(0, total - i * 2) : 0;
+      const done = DEMO_LESSONS.slice(0, doneCount);
+      return {
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        last_login: u.last_login ?? null,
+        signins_30d: u.last_login ? Math.max(1, 22 - i * 3) : 0,
+        lessons_done: doneCount,
+        lessons_total: total,
+        lessons_not_done: DEMO_LESSONS.slice(doneCount),
+        recently_completed: done.slice(-3).reverse().map((id, j) => ({ id, at: ago(j * 3 + 1, 9) })),
+        status: !u.last_login ? "never" : doneCount >= total ? "done" : "pending",
+      };
+    }),
+  };
+}
+
 export function adminFixtureResponse(path: string, params: Record<string, unknown>): unknown {
   const s = st();
+  if (path === "/users/adoption") return adoptionView(s.users);
   if (path === "/users") {
     const q = text(params.q).toLowerCase();
     const list = s.users

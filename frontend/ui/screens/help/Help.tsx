@@ -1,5 +1,6 @@
 "use client";
 
+import { markLessonDone } from "@/lib/preferences";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useUpdateStatus } from "@/lib/v2/admin-queries";
@@ -84,7 +85,7 @@ export function Help() {
               <article aria-label={chapter.title}>
                 <h2>{chapter.title}</h2>
                 <p>{chapter.summary}</p>
-                {chapter.video ? <video controls preload="none" poster={videoUrl(chapter.video, "jpg")} src={videoUrl(chapter.video, "mp4")}><track kind="captions" src={videoUrl(chapter.video, "vtt")} /></video> : null}
+                {chapter.video ? <video controls preload="none" onEnded={() => chapter.video && markLessonDone(chapter.video)} poster={videoUrl(chapter.video, "jpg")} src={videoUrl(chapter.video, "mp4")}><track kind="captions" src={videoUrl(chapter.video, "vtt")} /></video> : null}
                 {chapter.sections.map((x, i) => <section key={`${x.heading}${i}`}>{x.heading ? <h3>{x.heading}</h3> : null}<p>{x.text}</p></section>)}
               </article>
             ) : null}

@@ -25,6 +25,11 @@ export function refreshAdmin(qc: QueryClient, ...parts: string[]): Promise<void>
   return qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "v2" && q.queryKey[1] === "admin" && parts.every((p, i) => q.queryKey[3 + i] === p) });
 }
 
+export const useUserAdoption = (enabled = true) => {
+  const f = useFixture();
+  return useRead(k(f, "users", "adoption"), api.getUserAdoption, enabled);
+};
+
 export const useUsers = (q: api.UserQuery = {}, enabled = true) => {
   const f = useFixture();
   return useRead(k(f, "users", "list", q), () => api.listUsers(q), enabled);
