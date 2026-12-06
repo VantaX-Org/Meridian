@@ -639,7 +639,7 @@
       {
         "route": "/admin",
         "control": "Audit log",
-        "expect": "Users"
+        "expect": "Audit log"
       },
       {
         "route": "/admin/audit",

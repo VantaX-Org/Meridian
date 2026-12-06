@@ -16,6 +16,7 @@ import { CleaningPlan } from "./CleaningPlan";
 import { Dedup } from "./Dedup";
 import { ObjChip } from "./ObjChip";
 import { day, fieldText, useDo } from "./shared";
+import { useCan } from "@/ui/screens/admin/common";
 
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? t("n/a") : `${Math.round(n * 100)}%`);
 const q = (fx: boolean, k: string, ...rest: unknown[]) => ["v2", "cleaning", fx, k, ...rest];
@@ -24,6 +25,7 @@ const q = (fx: boolean, k: string, ...rest: unknown[]) => ["v2", "cleaning", fx,
 export function CleaningQueue() {
   const fx = useFixture();
   const run = useDo();
+  const can = useCan();
   const [tab, setTab] = useState("waiting");
   const [g, setG] = useState<CleaningGroup | null>(null);
   const [reject, setReject] = useState<{ id?: string; group?: CleaningGroup } | null>(null);
@@ -61,8 +63,8 @@ export function CleaningQueue() {
           {g ? (
             <div className="mx-links">
               <Button variant="ghost" onClick={() => setG(null)}>{t("All groups")}</Button>
-              <Button variant="primary" onClick={() => void run(() => approveGroup(g, CONFIDENT), (r) => t("{n} fixes approved.", { n: r.approved_count })).then(done)}>{t("Approve the confident ones")}</Button>
-              <Button onClick={() => setReject({ group: g })}>{t("Reject the group")}</Button>
+              <Button variant="primary" disabled={!can("approve")} onClick={() => void run(() => approveGroup(g, CONFIDENT), (r) => t("{n} fixes approved.", { n: r.approved_count })).then(done)}>{t("Approve the confident ones")}</Button>
+              <Button disabled={!can("approve")} onClick={() => setReject({ group: g })}>{t("Reject the group")}</Button>
             </div>
           ) : null}
           {props.isLoading ? <Skeleton lines={3} label={t("Loading the queue")} /> : props.isError ? <ErrorState heading={t("The queue could not be loaded")} retryLabel={t("Try again")} onRetry={() => void props.refetch()} /> : !rows.length ? <EmptyState heading={t("Nothing here")} body={t("Choose another view, or open the work queue.")} /> : (
@@ -74,9 +76,9 @@ export function CleaningQueue() {
                 { key: "a", label: t("Action"), render: (x) => (
                   <span className="mx-links">
                     {tab === "waiting" ? <>
-                      <Button variant="ghost" onClick={() => void run(() => approveProposal(x.id), () => t("Fix approved.")).then(done)}>{t("Approve")}</Button>
-                      <Button variant="ghost" onClick={() => setReject({ id: x.id })}>{t("Reject")}</Button>
-                    </> : <Button variant="ghost" onClick={() => void run(() => applyProposal(x.id), () => t("Fix applied.")).then(done)}>{t("Apply")}</Button>}
+                      <Button variant="ghost" disabled={!can("approve")} onClick={() => void run(() => approveProposal(x.id), () => t("Fix approved.")).then(done)}>{t("Approve")}</Button>
+                      <Button variant="ghost" disabled={!can("approve")} onClick={() => setReject({ id: x.id })}>{t("Reject")}</Button>
+                    </> : <Button variant="ghost" disabled={!can("apply")} onClick={() => void run(() => applyProposal(x.id), () => t("Fix applied.")).then(done)}>{t("Apply")}</Button>}
                   </span>
                 ) },
               ]} />
@@ -93,7 +95,7 @@ export function CleaningQueue() {
             { key: "r", label: t("Record"), render: (x) => x.record_key },
             { key: "d", label: t("Applied"), render: (x) => day(x.applied_at), sort: (x) => x.applied_at ?? "" },
             { key: "b", label: t("Roll back until"), render: (x) => day(x.rollback_deadline) },
-            { key: "a", label: t("Action"), render: (x) => <Button variant="ghost" onClick={() => void run(() => rollbackCleaning(x.id), () => t("Fix rolled back.")).then(done)}>{t("Roll back")}</Button> },
+            { key: "a", label: t("Action"), render: (x) => <Button variant="ghost" disabled={!can("apply")} onClick={() => void run(() => rollbackCleaning(x.id), () => t("Fix rolled back.")).then(done)}>{t("Roll back")}</Button> },
           ]} />
       );
     }
@@ -154,7 +156,7 @@ export function CleaningQueue() {
       <div className="mx-links">
 
         {(opts.data?.statuses ?? [{ value: "approved", count: 0 }]).map((s) => (
-          <ExportMenu key={s.value} label={t("Export {status} ({n})", { status: s.value, n: s.count })} formats={EXPORT_FORMATS.map((f) => ({ id: f, label: f.toUpperCase() }))} onExport={(f) => exportCleaning(f as ExportFormat, s.value)} />
+          <ExportMenu key={s.value} label={t("Export {status} ({n})", { status: s.value, n: s.count })} formats={EXPORT_FORMATS.map((f) => ({ id: f, label: f.toUpperCase() }))} disabled={!can("export")} onExport={(f) => exportCleaning(f as ExportFormat, s.value)} />
         ))}
       </div>
     );

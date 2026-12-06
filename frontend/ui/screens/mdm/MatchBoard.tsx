@@ -9,6 +9,7 @@ import { describeField } from "@/lib/v2/sap-fields";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, Input, PairCompare, Skeleton, ToneBars, type Survivor } from "@/ui/kit";
 import { pct, useAct } from "./shared";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const BANDS = [
   { key: "95", min: 0.95, max: 2 },
@@ -22,6 +23,7 @@ type Cluster = Awaited<ReturnType<typeof getMatchClusters>>["clusters"][number];
 
 /** Duplicate clusters of one object: score distribution, a cluster list, field by field compare with a survivor pick per field, bulk merge. */
 export function MatchBoard({ domain }: { domain: string }) {
+  const can = useCan();
   const fx = useFixture();
   const { act, busy } = useAct();
   const [sel, setSel] = useState<Cluster | null>(null);
@@ -62,7 +64,7 @@ export function MatchBoard({ domain }: { domain: string }) {
 
   return (
     <div className="mx-col">
-      <Card title={t("Score distribution")} sub={t("Share of clusters by best pair score. Select a band to filter the list.")} action={<Button variant="secondary" disabled={busy || top === 0} onClick={() => setBulk(true)}>{t("Merge {n} clusters at 95% and above", { n: top })}</Button>}>
+      <Card title={t("Score distribution")} sub={t("Share of clusters by best pair score. Select a band to filter the list.")} action={<Button title={can("approve") ? undefined : roleReason("approve")} variant="secondary" disabled={busy || top === 0 || !can("approve")} onClick={() => setBulk(true)}>{t("Merge {n} clusters at 95% and above", { n: top })}</Button>}>
         <ToneBars items={bars} naLabel={t("n/a")} lineLabel={t("Clusters by score band")} selected={band} onSelect={(k) => setBand(band === k ? null : k)} />
       </Card>
       <Card title={t("Clusters")} sub={t("{n} open of {m}", { n: open.length, m: all.length })}>
@@ -95,7 +97,7 @@ export function MatchBoard({ domain }: { domain: string }) {
                 onChoose={(f, s) => setChoice({ ...choice, [f]: s })}
               />
               <Field label={t("Reason for the audit trail")}><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-              <Button variant="primary" disabled={busy || sel.merged || d.same_cluster} onClick={() => void doMerge()}>{t("Merge this pair")}</Button>
+              <Button title={can("approve") ? undefined : roleReason("approve")} variant="primary" disabled={busy || sel.merged || d.same_cluster || !can("approve")} onClick={() => void doMerge()}>{t("Merge this pair")}</Button>
             </div>
           )}
         </Card>

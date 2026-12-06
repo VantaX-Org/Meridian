@@ -15,6 +15,7 @@ import { t } from "@/lib/v2/i18n";
 import { useRuleText } from "@/lib/v2/sys-queries";
 import { BarList, Badge, Button, Card, EmptyState, FieldChip, Input, KpiStrip } from "@/ui/kit";
 import { useHref } from "../load/common";
+import { useCan } from "./common";
 import { Gate, money, n0, useQ } from "../insights/shared";
 import { Reports } from "./Reports";
 import { Row, useAct, when } from "./ops/shared";
@@ -126,10 +127,11 @@ export function ExecutivePack() {
 export function ShareReports() {
   const { run, busy } = useAct("reports");
   const [url, setUrl] = useState("");
+  const ok = useCan()("export");
   return (
     <Card title={t("Share")} sub={t("A view-only link to this page that works for 7 days.")}>
       <Row>
-        <Button variant="secondary" disabled={busy} onClick={() => run(async () => { setUrl((await createShareLink("/reports", {}, 7, t("Reports"))).url); }, t("Link created."))}>{t("Create link")}</Button>
+        <Button variant="secondary" disabled={busy || !ok} onClick={() => run(async () => { setUrl((await createShareLink("/reports", {}, 7, t("Reports"))).url); }, t("Link created."))}>{t("Create link")}</Button>
         {url ? <Input readOnly aria-label={t("Share link")} value={url} onFocus={(e) => e.currentTarget.select()} /> : null}
       </Row>
     </Card>
