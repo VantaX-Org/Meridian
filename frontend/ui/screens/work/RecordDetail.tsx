@@ -9,7 +9,7 @@ import { t } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
 import { Button, DetailPanel, useSheet, EmptyState, ErrorState, FieldChip, Field, Input, Skeleton, StatTile } from "@/ui/kit";
 import { Comments } from "./Comments";
-import { sevLabel, sevOf, fieldText, day, useDo } from "./shared";
+import { sevLabel, sevOf, fieldText, day, suggestedHint, useDo } from "./shared";
 import { UndoBar } from "./UndoBar";
 
 /** One record's decide panel: Overview, Fix and Why. Used beside the list and inside the record sheet. */
@@ -50,7 +50,7 @@ export function RecordDetail({ module, recordKey, version }: { module: string; r
                 {d.events.map((e, i) => <li key={i}>{day(e.created_at)} {e.user_label ?? ""} {labelText(e.action)}{e.to_value ? ` ${e.to_value}` : ""}</li>)}
               </ul>
             ) : null}
-            <Button onClick={() => sheets.open("decisions", { module, recordKey })}>{t("Decisions")}</Button>
+            <Button title={t("See every decision made on this record")} onClick={() => sheets.open("decisions", { module, recordKey })}>{t("Decisions")}</Button>
             <Comments kind="record" id={`${module}|${recordKey}`} />
           </>
         ) : tab === "fix" ? (
@@ -73,15 +73,33 @@ export function RecordDetail({ module, recordKey, version }: { module: string; r
                   {i.instruction ? <p>{t("How to fix")}: {i.instruction}</p> : null}
                   {i.suggestion?.why ? <p className="mx-muted">{t("Basis")}: {i.suggestion.why}{i.suggestion.confidence ? ` (${t("Confidence")}: ${i.suggestion.confidence})` : ""}</p> : null}
                   {i.allowed_values?.length ? <p className="mx-muted">{t("Allowed values")}: {i.allowed_values.slice(0, 12).map((a) => a.label ? `${a.value} ${a.label}` : a.value).join(", ")}</p> : null}
-                  <div className="mx-links">
-                    {i.suggestion ? <Button variant="primary" disabled={!d.can.fix} onClick={() => void decide(i.check_id, "accept")}>{t("Accept the proposed value")}</Button> : null}
-                    <Button disabled={!d.can.fix} onClick={() => void decide(i.check_id, "not_an_issue")}>{t("Not an issue")}</Button>
-                  </div>
-                  <Field label={t("Set another value")}>
-                    <Input value={val[i.check_id] ?? ""} onChange={(e) => setVal({ ...val, [i.check_id]: e.target.value })} />
-                  </Field>
-                  <Button disabled={!d.can.fix || !(val[i.check_id] ?? "").trim()} onClick={() => void decide(i.check_id, "edit", val[i.check_id])}>{t("Save value")}</Button>
-                  {!d.can.fix ? <p role="status" className="mx-muted">{t("Your role cannot fix records.")}</p> : !(val[i.check_id] ?? "").trim() ? <p role="status" className="mx-muted">{t("Type a value to save it.")}</p> : null}
+                  {(() => {
+                    const sug = i.suggestion?.value ?? "";
+                    const v = val[i.check_id] ?? sug;
+                    const same = !!sug && v === sug;
+                    const empty = !v.trim();
+                    const why = !d.can.fix ? t("Your role cannot fix records.") : empty ? t("Type a value to save it.") : undefined;
+                    return (
+                      <>
+                        <Field label={t("New value")} hint={suggestedHint(i.suggestion)}>
+                          <Input value={v} placeholder={sug ? undefined : t("Type the correct value")} onChange={(e) => setVal({ ...val, [i.check_id]: e.target.value })} />
+                        </Field>
+                        <div className="mx-links">
+                          <Button variant="primary" disabled={!d.can.fix || empty} data-testid="fix-primary"
+                            title={why ?? (same ? t("Use Meridian's suggested value for this field") : t("Save the value you typed for this field"))}
+                            onClick={() => void (same ? decide(i.check_id, "accept") : decide(i.check_id, "edit", v))}>
+                            {same ? t("Accept suggestion") : t("Save value")}
+                          </Button>
+                          {sug && !same ? (
+                            <Button variant="ghost" title={t("Put Meridian's suggested value back in the box")} onClick={() => setVal({ ...val, [i.check_id]: sug })}>{t("Reset to suggestion")}</Button>
+                          ) : null}
+                          <Button disabled={!d.can.fix} title={d.can.fix ? t("The current value is right; close this finding without a change") : t("Your role cannot fix records.")}
+                            onClick={() => void decide(i.check_id, "not_an_issue")}>{t("Not an issue")}</Button>
+                        </div>
+                        {why ? <p role="status" className="mx-muted">{why}</p> : null}
+                      </>
+                    );
+                  })()}
                 </li>
               ))}
             </ul>

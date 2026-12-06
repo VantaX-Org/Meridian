@@ -82,7 +82,7 @@ export const rollbackCleaning = (id: string) => v2Send<{ id: string; status: str
  * Proposals still waiting for a decision (api/routes/cleaning.py):
  *   GET  /cleaning/queue/groups                 (the waiting proposals by run, object and what they do)
  *   GET  /cleaning/queue?status=&version_id=&kind=  (one group's proposals, or the approved ones)
- *   POST /cleaning/approve/{id}  {notes?}       (needs approve)
+ *   POST /cleaning/approve/{id}  {notes?, override_data?}  (needs approve; override_data is the approver's edit of the proposed value)
  *   POST /cleaning/reject/{id}   {reason}       (needs approve)
  *   POST /cleaning/bulk-approve  {version_id?, kind?, min_confidence?}  (one group at or above a confidence)
  *   POST /cleaning/apply/{id}                   (an approved proposal; needs apply)
@@ -142,7 +142,9 @@ export const getCleaningGroups = () => v2Get<{ groups: CleaningGroup[]; records:
 export const getProposals = (p: { status: string; version_id?: string | null; kind?: string }) =>
   v2Get<{ items: Proposal[]; total: number }>("/cleaning/queue", { status: p.status, version_id: p.version_id ?? undefined, kind: p.kind, per_page: 50 });
 const one = (verb: string, id: string, body?: unknown) => v2Send<{ id: string; status: string }>("POST", `/cleaning/${verb}/${encodeURIComponent(id)}`, body ?? {});
-export const approveProposal = (id: string) => one("approve", id);
+/** Approve one proposal. `override` is the approver's edit of the proposed value (field -> value): what gets applied. */
+export const approveProposal = (id: string, override?: Record<string, string>) =>
+  one("approve", id, override && Object.keys(override).length ? { override_data: override } : undefined);
 export const rejectProposal = (id: string, reason: string) => one("reject", id, { reason });
 export const applyProposal = (id: string) => one("apply", id);
 export const approveGroup = (g: Pick<CleaningGroup, "version_id" | "kind">, min_confidence: number) =>

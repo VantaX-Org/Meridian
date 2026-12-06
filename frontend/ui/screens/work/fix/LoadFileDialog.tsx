@@ -62,8 +62,8 @@ export function LoadFileDialog({ open, onClose, count, batchId }: { open: boolea
           <dd>{!batchId ? t("safety check not loaded") : check.isLoading ? t("Checking") : check.isError ? t("safety check not loaded") : c ? t("{a} by BAPI, {b} export only, {e} errors", { a: c.bapi, b: c.export_only, e: c.errors.length }) : ""}</dd>
         </dl>
         <div className="mx-dialog-f">
-          <Button onClick={onClose}>{t("Cancel")}</Button>
-          <Button variant="primary" disabled={busy || count === 0} onClick={() => void go()} data-testid="load-download">{t("Download")}</Button>
+          <Button title={t("Close without downloading (Esc)")} onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="primary" disabled={busy || count === 0} title={busy ? t("Building the file") : count === 0 ? t("Accept or edit at least one value first") : t("Download the load file with every decided value")} onClick={() => void go()} data-testid="load-download">{t("Download")}</Button>
         </div>
       </div>
     </div>

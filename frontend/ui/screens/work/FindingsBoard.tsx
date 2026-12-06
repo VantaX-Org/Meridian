@@ -11,11 +11,11 @@ import { useCrumbs } from "@/ui/screens/flow";
 import { Button, Card, Chip, Confirm, DataTable, EmptyState, Field, Input, KpiStrip, PageHeader, SeverityPill, Select, UndoToast, useToast, ExportMenu } from "@/ui/kit";
 import { Gate, refreshV2, useQ } from "@/ui/screens/people/common";
 import "./findings.css";
-import { fieldText, sevLabel, sevOf } from "./shared";
+import { fieldText, groupHint, sevLabel, sevOf } from "./shared";
 
 const ROUTE = "/work/findings";
 const SEVS = ["critical", "high", "medium", "low"];
-type Ask = { kind: "accept" | "set" | "bulk"; rules: WorkGroup[] };
+type Ask = { kind: "accept" | "set" | "bulk"; rules: WorkGroup[]; value?: string };
 interface Row extends FindingRow { group: WorkGroup | null }
 
 /** Findings: every failing rule, worst first, with the fixes the engine proposes, a group panel to act on one rule and the causes rules share. */
@@ -28,7 +28,7 @@ export function FindingsBoard() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
-  const [value, setValue] = useState("");
+  const [vals, setVals] = useState<Record<string, string>>({});
   const [name, setName] = useState("");
   const [ask, setAsk] = useState<Ask | null>(null);
   const [undo, setUndo] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export function FindingsBoard() {
     mutationFn: async (a: Ask) => {
       const out: { n: number; action: string | null } = { n: 0, action: null };
       for (const g of a.rules) {
-        const r = a.kind === "set" ? await postSetValue(g.check_id, value, true, g.version_id) : await postAcceptAll(g.check_id, g.version_id);
+        const r = a.kind === "set" ? await postSetValue(g.check_id, a.value ?? "", true, g.version_id) : await postAcceptAll(g.check_id, g.version_id);
         out.n += r.accepted ?? r.updated ?? 0;
         out.action = a.rules.length === 1 ? r.action_id ?? null : null;
       }
@@ -78,7 +78,7 @@ export function FindingsBoard() {
       </Field>
       <Field label={t("Find a record")}><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Record key or name")} /></Field>
       <Field label={t("Save these filters as")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-      <Button variant="secondary" disabled={!name.trim() || save.isPending} onClick={() => save.mutate()}>{t("Save view")}</Button>
+      <Button variant="secondary" disabled={!name.trim() || save.isPending} title={!name.trim() ? t("Type a name for the view first") : t("Save these filters as a view")} onClick={() => save.mutate()}>{t("Save view")}</Button>
       <ExportMenu formats={[{ id: "csv", label: "CSV" }, { id: "xlsx", label: t("Excel") }]} count={rows.length} summary={t("The failing rules under these filters")} onExport={(f) => exportFindings(filter, f === "xlsx" ? "xlsx" : "csv")} />
     </div>
   );
@@ -97,7 +97,7 @@ export function FindingsBoard() {
             {(views.data?.views ?? []).map((v) => (
               <span key={v.id} className="mx-chips">
                 <Chip selected={module === (v.filters.module ?? "") && severity === (v.filters.severity ?? "")} onClick={() => { setModule(v.filters.module ?? ""); setSeverity(v.filters.severity ?? ""); }}>{v.name}</Chip>
-                <Button variant="ghost" aria-label={t("Delete view {name}", { name: v.name })} onClick={() => drop.mutate(v.id)}>{t("Remove")}</Button>
+                <Button variant="ghost" aria-label={t("Delete view {name}", { name: v.name })} title={t("Delete view {name}", { name: v.name })} onClick={() => drop.mutate(v.id)}>{t("Remove")}</Button>
               </span>
             ))}
           </div>
@@ -151,9 +151,23 @@ export function FindingsBoard() {
               <div className="mx-col">
                 <p>{t("{n} records fail this rule and {p} have a proposed fix.", { n: sel.group.records, p: sel.group.proposed })}</p>
                 <div className="mx-chips">
-                  <Button variant="primary" disabled={sel.group.proposed === 0 || act.isPending} onClick={() => setAsk({ kind: "accept", rules: [sel.group as WorkGroup] })}>{t("Accept all {n}", { n: sel.group.proposed })}</Button>
-                  <Field label={t("Set one value for the blanks")}><Input value={value} onChange={(e) => setValue(e.target.value)} /></Field>
-                  <Button variant="secondary" disabled={!value.trim() || act.isPending} onClick={() => setAsk({ kind: "set", rules: [sel.group as WorkGroup] })}>{t("Set value")}</Button>
+                  <Button variant="primary" disabled={sel.group.proposed === 0 || act.isPending} title={sel.group.proposed === 0 ? t("Meridian has no suggested value for these records") : t("Accept Meridian's suggested value for every record of this rule")} onClick={() => setAsk({ kind: "accept", rules: [sel.group as WorkGroup] })}>{t("Accept all {n}", { n: sel.group.proposed })}</Button>
+                  {(() => {
+                    const g = sel.group;
+                    const sug = g.suggested_value ?? "";
+                    const v = vals[g.check_id] ?? sug;
+                    const same = !!sug && v === sug;
+                    const why = act.isPending ? t("A change is being saved") : !v.trim() ? t("Type a value to save it.") : undefined;
+                    return (
+                      <>
+                        <Field label={t("Set one value for the blanks")} hint={groupHint(g)}>
+                          <Input value={v} data-testid="group-value" placeholder={sug ? undefined : t("Type the correct value")} onChange={(e) => setVals({ ...vals, [g.check_id]: e.target.value })} />
+                        </Field>
+                        <Button variant={same ? "primary" : "secondary"} data-testid="group-set" disabled={!!why} title={why ?? (same ? t("Use Meridian's suggested value for every blank record of this rule") : t("Use the value you typed for every blank record of this rule"))} onClick={() => setAsk({ kind: "set", rules: [g], value: v })}>{same ? t("Accept suggestion") : t("Save value")}</Button>
+                        {sug && !same ? <Button variant="ghost" title={t("Put Meridian's suggested value back in the box")} onClick={() => setVals({ ...vals, [g.check_id]: sug })}>{t("Reset to suggestion")}</Button> : null}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             ) : <EmptyState heading={t("No group")} body={t("The work ledger has no group for this rule yet.")} />}
