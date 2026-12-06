@@ -20,9 +20,9 @@ import { errorSentence } from "@/lib/api/v2/client";
 import { policyBlocks, type PolicyBlock } from "@/lib/api/v2/step10";
 
 /** Why policy refused the submit: each blocking class with its authority and the failing rules. */
-export function PolicyBlocked({ blocks }: { blocks: PolicyBlock[] }) {
+export function PolicyBlocked({ blocks, sub }: { blocks: PolicyBlock[]; sub?: string }) {
   return (
-    <Card title={t("Blocked by policy")} sub={t("Fix the failing rules, then submit again.")}>
+    <Card title={t("Blocked by policy")} sub={sub ?? t("Fix the failing rules, then submit again.")}>
       {blocks.map((b) => (
         <div key={`${b.pack_id}-${b.class_id}`} className="mx-col">
           <p><strong>{b.label}</strong> <span className="mx-muted">{b.authority}</span></p>

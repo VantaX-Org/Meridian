@@ -21,6 +21,7 @@ import { FindingsCard, MonitorStrip, RelatedObjects, ScoreReceipt, SentinelCard 
 import { compactCount, dqsOf, score as fmt, signed, verdictFor } from "./format";
 import { ActiveFilters, GRID_KEY, RuleGrid, buildRules, dimLabel, sevLabel, visibleRules } from "./RuleGrid";
 import { RulePanel } from "./RulePanel";
+import { Ownership } from "./Ownership";
 import { useObjectData, type ObjectData } from "./useObjectData";
 import { useObjectRun } from "./useObjectRun";
 
@@ -281,6 +282,7 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
               </>
             ) : <p>{t("No target system is paired with this object yet.")}</p>}
           </Card>
+          <Ownership module={o.module} />
           <RelatedObjects system={system} module={o.module} />
         </div>
       </div>
