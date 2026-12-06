@@ -242,6 +242,14 @@ export function cleaningWrite(method: string, path: string, body: Record<string,
     merged.add(hit[0].id);
     return { status: "merged", survivor_key: body.survivor_key };
   }
+  if (path === "/dedup/dismiss") {
+    const hit = DEDUP.find(([c]) => c.id === body.candidate_id);
+    if (!hit) return refuse("Candidate not found");
+    if (merged.has(hit[0].id)) return refuse("Candidate already merged. Unmerge the records instead.");
+    if (!String(body.reason ?? "").trim()) return refuse("reason is required");
+    merged.add(hit[0].id);
+    return { id: hit[0].id, status: "dismissed", reason: body.reason };
+  }
   if (path === "/cleaning/bulk-approve") {
     const min = Number(body.min_confidence ?? 0);
     const hit = PROPOSALS.filter((p) => ["detected", "recommended"].includes(statusOf(p)) && (!body.kind || p[2] === body.kind) && p[5] >= min);

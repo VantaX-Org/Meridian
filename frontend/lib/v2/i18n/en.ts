@@ -17465,6 +17465,19 @@ export const en = {
   "Download the run report": "Download the run report",
   "Pull of {domain}": "Pull of {domain}",
   "Pull changed.": "Pull changed.",
+  "Same {fields} ({score}% match)": "Same {fields} ({score}% match)",
+  "{score}% match by {method}": "{score}% match by {method}",
+  "the matcher": "the matcher",
+  "The decision was not saved. Try again.": "The decision was not saved. Try again.",
+  "You need the approve permission to decide on duplicates.": "You need the approve permission to decide on duplicates.",
+  "Give a reason for the decision.": "Give a reason for the decision.",
+  "Kept apart. {a} and {b} stay separate records and are not proposed as duplicates again.": "Kept apart. {a} and {b} stay separate records and are not proposed as duplicates again.",
+  "Reason for your decision": "Reason for your decision",
+  "Suggested from the match evidence. Edit it if needed. It is kept in the audit trail.": "Suggested from the match evidence. Edit it if needed. It is kept in the audit trail.",
+  "Keep the surviving record and fold the other into it.": "Keep the surviving record and fold the other into it.",
+  "These are different records. Keep both and stop proposing this pair.": "These are different records. Keep both and stop proposing this pair.",
+  "Keep both records": "Keep both records",
+  "{a} and {b} stay separate. Later runs will not propose this pair again.": "{a} and {b} stay separate. Later runs will not propose this pair again.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
