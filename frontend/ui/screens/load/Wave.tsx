@@ -9,6 +9,7 @@ import { deleteWave, downloadWaveReport, draftBlockerFixBatch, runWave, signOffW
 import type { WaveBlocker, WaveObject } from "@/types/api";
 import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, StatTile, TrendArea, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
+import { useCan } from "@/ui/screens/admin/common";
 import { invalidateLoad, useCockpit } from "./hooks";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
 
@@ -23,6 +24,7 @@ export function Wave({ id }: { id: string }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
+  const can = useCan();
   const [min, setMin] = useState("");
   const c = q.data;
   const done = () => invalidateLoad(qc);
@@ -56,11 +58,11 @@ export function Wave({ id }: { id: string }) {
         title={c?.wave.name ?? t("Wave")}
         context={t("Readiness of every object in the wave against the target system.")}
         actions={<>
-          <Button variant="primary" disabled={run.isPending} onClick={() => run.mutate()}>{t("Run wave analysis")}</Button>
-          <Button variant="secondary" disabled={sign.isPending || c?.verdict !== "go"} onClick={() => sign.mutate()}>{t("Sign off")}</Button>
-          <ExportMenu label={t("Export report")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF report") }]} onExport={(f) => downloadWaveReport(id, f as "xlsx" | "pdf")} />
+          <Button variant="primary" disabled={!can("analyse") || run.isPending} onClick={() => run.mutate()}>{t("Run wave analysis")}</Button>
+          <Button variant="secondary" disabled={!can("approve") || sign.isPending || c?.verdict !== "go"} onClick={() => sign.mutate()}>{t("Sign off")}</Button>
+          <ExportMenu disabled={!can("export")} label={t("Export report")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF report") }]} onExport={(f) => downloadWaveReport(id, f as "xlsx" | "pdf")} />
           <ActionMenu label={t("More actions")} items={[
-            { id: "del", label: t("Delete wave"), onClick: () => setConfirm(true) },
+            { id: "del", label: t("Delete wave"), onClick: () => setConfirm(true), disabled: !can("approve") },
           ]} />
         </>}
       />

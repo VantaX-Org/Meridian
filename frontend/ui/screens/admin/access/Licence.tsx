@@ -1,6 +1,6 @@
 "use client";
 
-import { useAct, useSectionChat, day, Facts, Frame } from "../common";
+import { useAct, useCan, useSectionChat, day, Facts, Frame } from "../common";
 import { Button, Card, Code, EmptyState, SeverityPill, StatTile } from "@/ui/kit";
 import { useLicence } from "@/lib/v2/admin-queries";
 import { validateLicence } from "@/lib/api/v2/admin";
@@ -11,6 +11,7 @@ import { whole } from "@/lib/v2/format";
 export function Licence() {
   const q = useLicence();
   const { run, busy } = useAct();
+  const can = useCan();
   const l = q.data;
   const facts: string[] = l
     ? [
@@ -28,7 +29,7 @@ export function Licence() {
       lead={t("What this deployment is licensed for: modules, seats and validity.")}
       loading={q.isLoading}
       error={q.isError}
-      actions={<Button variant="secondary" type="button" disabled={busy} onClick={() => run(() => validateLicence(), t("Licence checked."), ["licence"])}>{t("Check licence now")}</Button>}
+      actions={<Button variant="secondary" type="button" disabled={busy || !can("manage_system")} onClick={() => run(() => validateLicence(), t("Licence checked."), ["licence"])}>{t("Check licence now")}</Button>}
     >
       {!l ? <EmptyState heading={t("No licence information")} body={t("The licence service returned nothing.")} /> : (
         <>

@@ -14,6 +14,7 @@ import { ActionMenu, Blank, Button, Card, DataTable, EmptyState, ErrorState, Fie
 import { Gate, day, refreshV2, useQ } from "./common";
 import { useTeamOptions } from "./TeamAccess";
 import { AccessCard } from "./AccessCard";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const SECTIONS = [
   { href: "/people/stewardship", label: () => t("Stewardship") },
@@ -24,6 +25,7 @@ const SECTIONS = [
 ];
 
 function ShareCard() {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const [label, setLabel] = useState("");
@@ -41,7 +43,7 @@ function ShareCard() {
       <Field label={t("Expires after")}>
         <Select value={days} onChange={(e) => setDays(e.target.value)} options={[{ value: "1", label: t("1 day") }, { value: "7", label: t("7 days") }, { value: "30", label: t("30 days") }]} />
       </Field>
-      <Button variant="primary" disabled={make.isPending} onClick={() => make.mutate()}>{t("Make a link")}</Button>
+      <Button title={can("export") ? undefined : roleReason("export")} variant="primary" disabled={make.isPending || !can("export")} onClick={() => make.mutate()}>{t("Make a link")}</Button>
       <Gate q={links} label={t("Loading links")}>
         {(d) => d.links.length === 0 ? <EmptyState heading={t("No share links")} body={t("Make one above to share this page.")} /> : (
           <ul className="mx-list" aria-label={t("Share links")}>
@@ -60,6 +62,7 @@ function ShareCard() {
 }
 
 export function People() {
+  const can = useCan();
   const crumbs = useCrumbs();
   useInterfaceLang();
   const fx = useFixture();
@@ -102,8 +105,8 @@ export function People() {
         title={t("People")}
         context={t("{n} people with work, {late} items overdue, {w} approvals waiting", { n: list.length, late, w: waiting })}
         actions={<>
-          <Button variant="primary" onClick={() => open("invite")}>{t("Invite a person")}</Button>
-          <Button variant="secondary" onClick={() => open("balance")}>{t("Balance the work")}</Button>
+          <Button title={can("manage_users") ? undefined : roleReason("manage_users")} disabled={!can("manage_users")} variant="primary" onClick={() => open("invite")}>{t("Invite a person")}</Button>
+          <Button title={can("assign") ? undefined : roleReason("assign")} disabled={!can("assign")} variant="secondary" onClick={() => open("balance")}>{t("Balance the work")}</Button>
           <ActionMenu label={t("More")} items={[
             { id: "delegations", label: t("Delegations"), onClick: () => open("delegations") },
             ...(team.data?.scopes.length ? [{ id: "team-roles", label: t("Team roles"), onClick: () => open("team-roles") }] : []),

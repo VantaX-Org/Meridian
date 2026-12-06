@@ -11,6 +11,7 @@ import { Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, 
 import { ObjChip } from "./ObjChip";
 import { day, personLabel, sevLabel, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
+import { useCan } from "@/lib/permissions";
 
 const ACTIONS: { value: BulkAction; label: () => string }[] = [
   { value: "acknowledge", label: () => t("Acknowledge") },
@@ -26,6 +27,7 @@ export function Triage({ inSheet = false }: { inSheet?: boolean } = {}) {
   useInterfaceLang();
   const fx = useFixture();
   const run = useDo();
+  const may = useCan()("assign");
   const [who, setWho] = useState("me");
   const [snoozed, setSnoozed] = useState(false);
   const [bucket, setBucket] = useState<"overdue" | "due_today" | "later">("overdue");
@@ -64,7 +66,8 @@ export function Triage({ inSheet = false }: { inSheet?: boolean } = {}) {
   const allPicked = items.length > 0 && chosen.length === items.length;
   const flipAll = () => setPicked(allPicked ? new Set() : new Set(items.map((i) => i.id)));
   const need = (action === "assign" && !user) || (action === "snooze" && (!reason.trim() || !until || !(new Date(until).getTime() > now))) || (action === "priority" && !(Number(prio) >= 1 && Number(prio) <= 5));
-  const why = !chosen.length ? t("Pick at least one item.")
+  const why = !may ? t("Your role cannot triage items.")
+    : !chosen.length ? t("Pick at least one item.")
     : action === "assign" && !user ? t("Pick a person.")
     : action === "snooze" && !reason.trim() ? t("Say why to snooze.")
     : action === "snooze" && (!until || !(new Date(until).getTime() > now)) ? t("Pick a time in the future.")
@@ -142,7 +145,7 @@ export function Triage({ inSheet = false }: { inSheet?: boolean } = {}) {
           </>
         ) : null}
         {action === "priority" ? <Field label={t("Priority (1 is highest)")}><Input type="number" min={1} max={5} value={prio} onChange={(e) => setPrio(e.target.value)} /></Field> : null}
-        <Button variant="primary" disabled={!chosen.length || need} onClick={() => setAsk(true)}>{t("Apply to {n} items", { n: chosen.length })}</Button>
+        <Button variant="primary" disabled={!chosen.length || need || !may} onClick={() => setAsk(true)}>{t("Apply to {n} items", { n: chosen.length })}</Button>
         {why ? <span role="status" className="mx-muted"> {why}</span> : null}
         {said ? <p role="status" aria-live="polite">{said}</p> : null}
       </Card>

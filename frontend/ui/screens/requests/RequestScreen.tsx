@@ -16,6 +16,7 @@ import { Async, Empty, Head, num, useRead, useScreenScope, when } from "../mdm/c
 import { kindText, objectText, StatusBadge, statusText } from "./RequestsScreen";
 import { statusBadge } from "@/lib/v2/status-vocab";
 import { PrecheckView } from "./RequestNewScreen";
+import { RoleNote, roleReason, useCan } from "@/lib/permissions";
 import { errorSentence } from "@/lib/api/v2/client";
 import { policyBlocks, type PolicyBlock } from "@/lib/api/v2/step10";
 
@@ -74,6 +75,7 @@ function Overview({ d }: { d: RequestDetail }) {
 }
 
 function Approval({ d, id, onDone }: { d: RequestDetail; id: string; onDone: () => Promise<void> }) {
+  const can = useCan();
   const toast = useToast();
   const [comment, setComment] = useState("");
   const decide = async (decision: "approve" | "reject", taskId: string) => {
@@ -85,6 +87,7 @@ function Approval({ d, id, onDone }: { d: RequestDetail; id: string; onDone: () 
     <>
       <Card title={d.workflow.definition_key} sub={`${t("Version")} ${d.workflow.definition_version}`}>
         <Field label={t("Comment for your decision")}><Input value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
+        <RoleNote may={can("approve")} action="approve" />
         <DataTable label={t("Approval steps")} rows={tasks} rowKey={(x) => x.id} height={280}
           columns={[
             { key: "n", label: t("Step"), render: (x) => `${x.step_index + 1} ${x.step_name}` },
@@ -93,8 +96,8 @@ function Approval({ d, id, onDone }: { d: RequestDetail; id: string; onDone: () 
             { key: "c", label: t("Decision"), render: (x) => (x.decision ? `${x.decision} ${x.decided_by_label ?? ""} ${x.comment ?? ""}` : t("n/a")) },
             { key: "a", label: "", render: (x) => (x.status === "pending" || x.status === "active" ? (
               <>
-                <Button variant="primary" onClick={() => void decide("approve", x.id)}>{t("Approve")}</Button>
-                <Button variant="secondary" onClick={() => void decide("reject", x.id)}>{t("Reject")}</Button>
+                <Button title={can("approve") ? undefined : roleReason("approve")} disabled={!can("approve")} variant="primary" onClick={() => void decide("approve", x.id)}>{t("Approve")}</Button>
+                <Button title={can("approve") ? undefined : roleReason("approve")} disabled={!can("approve")} variant="secondary" onClick={() => void decide("reject", x.id)}>{t("Reject")}</Button>
               </>) : null) },
           ]} />
       </Card>
@@ -190,6 +193,7 @@ function Preview({ id }: { id: string }) {
 }
 
 export function RequestScreen({ id }: { id: string }) {
+  const can = useCan();
   const toast = useToast();
   const qc = useQueryClient();
   const [tab, setTab] = useState("overview");
@@ -207,11 +211,11 @@ export function RequestScreen({ id }: { id: string }) {
   };
   const actions = r ? (
     <>
-      {r.status === "draft" ? <Button variant="secondary" onClick={() => void run(() => validateRequest(id), t("The checks could not run"))}>{t("Validate")}</Button> : null}
-      {r.status === "draft" ? <Button variant="primary" onClick={() => void submit()}>{t("Submit")}</Button> : null}
-      {r.status === "failed" ? <Button variant="secondary" onClick={() => void run(() => retryRequest(id, false), t("The retry could not start"))}>{t("Retry")}</Button> : null}
+      {r.status === "draft" ? <Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} disabled={!can("mdm.write")} variant="secondary" onClick={() => void run(() => validateRequest(id), t("The checks could not run"))}>{t("Validate")}</Button> : null}
+      {r.status === "draft" ? <Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} disabled={!can("mdm.write")} variant="primary" onClick={() => void submit()}>{t("Submit")}</Button> : null}
+      {r.status === "failed" ? <Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} disabled={!can("mdm.write")} variant="secondary" onClick={() => void run(() => retryRequest(id, false), t("The retry could not start"))}>{t("Retry")}</Button> : null}
       {r.has_export ? <ExportMenu formats={[{ id: "file", label: t("Request file"), hint: t("The request with its history") }]} onExport={() => exportRequest(id)} /> : null}
-      {["draft", "submitted", "in_approval"].includes(r.status) ? <Button variant="ghost" onClick={() => setAsk(true)}>{t("Cancel request")}</Button> : null}
+      {["draft", "submitted", "in_approval"].includes(r.status) ? <Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} disabled={!can("mdm.write")} variant="ghost" onClick={() => setAsk(true)}>{t("Cancel request")}</Button> : null}
     </>
   ) : null;
   const tabs = [

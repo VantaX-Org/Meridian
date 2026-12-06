@@ -15,6 +15,7 @@ import { downloadRealignment } from "@/lib/api/config-pairing";
 import { Badge, Button, Card, Confirm, DataTable, EmptyState, ExportMenu, Field, Select, Textarea, useToast, WaveList, type Wave } from "@/ui/kit";
 import { Gate, humanize, useHref, when } from "./common";
 import { useLoadPlan, useWaves } from "./hooks";
+import { useCan } from "@/ui/screens/admin/common";
 
 /** Wave status as the load sees it: signed off is loaded, a go verdict is ready, anything else is held. */
 export function waveStatus(w: { signed_off_at: string | null; last_verdict?: string | null }): Wave["status"] {
@@ -93,6 +94,7 @@ function Approvals({ runId }: { runId: string }) {
   const toast = useToast();
   const appr = useLoadApproval(runId || null);
   const decide = useDecideLoad(runId);
+  const ok = useCan()("approve");
   const wb = useQuery({ queryKey: key(fx, "writebacks"), queryFn: getPendingWritebacks });
   const [ask, setAsk] = useState<"approved" | "rejected" | null>(null);
   const [wbAsk, setWbAsk] = useState<{ id: string; kind: "approve" | "reject" } | null>(null);
@@ -121,8 +123,8 @@ function Approvals({ runId }: { runId: string }) {
           </p>
           {a?.first?.at && !a.second && !a.rejected ? (
             <div className="mx-actions">
-              <Button variant="primary" onClick={() => setAsk("approved")}>{t("Approve the load")}</Button>
-              <Button onClick={() => setAsk("rejected")}>{t("Reject the load")}</Button>
+              <Button variant="primary" disabled={!ok} onClick={() => setAsk("approved")}>{t("Approve the load")}</Button>
+              <Button disabled={!ok} onClick={() => setAsk("rejected")}>{t("Reject the load")}</Button>
             </div>
           ) : null}
         </Gate>
@@ -137,8 +139,8 @@ function Approvals({ runId }: { runId: string }) {
               { key: "by", label: t("Requested by"), render: (r) => r.requested_by_name ?? "" },
               { key: "act", label: t("Decision"), render: (r) => (
                 <span className="mx-actions">
-                  <Button onClick={() => setWbAsk({ id: r.id, kind: "approve" })}>{t("Approve")}</Button>
-                  <Button onClick={() => setWbAsk({ id: r.id, kind: "reject" })}>{t("Reject")}</Button>
+                  <Button disabled={!ok} onClick={() => setWbAsk({ id: r.id, kind: "approve" })}>{t("Approve")}</Button>
+                  <Button disabled={!ok} onClick={() => setWbAsk({ id: r.id, kind: "reject" })}>{t("Reject")}</Button>
                 </span>
               ) },
             ]} />
@@ -164,6 +166,7 @@ function Batches() {
   const q = useQuery({ queryKey: key(fx, "batches"), queryFn: getBatches });
   const [pick, setPick] = useState<string | null>(null);
   const [ask, setAsk] = useState<string | null>(null);
+  const ok = useCan()("approve");
   const pk = useQuery({ queryKey: key(fx, "packages", pick), queryFn: () => getBatchPackages(pick as string), enabled: !!pick });
   const acc = useMutation({
     mutationFn: (id: string) => acceptHighConfidenceBatch(id),
@@ -186,7 +189,7 @@ function Batches() {
               { key: "act", label: t("Actions"), render: (b) => (
                 <span className="mx-actions">
                   <Button onClick={() => setPick(b.id)}>{t("Load files")}</Button>
-                  {b.status === "draft" && b.auto_approvable > 0 ? <Button onClick={() => setAsk(b.id)}>{t("Accept high confidence")}</Button> : null}
+                  {b.status === "draft" && b.auto_approvable > 0 ? <Button disabled={!ok} onClick={() => setAsk(b.id)}>{t("Accept high confidence")}</Button> : null}
                 </span>
               ) },
             ]} />

@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCurrentUser } from "@/context/auth-context";
 import { getAttention } from "@/lib/api/v2/attention";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
+import { useCan } from "@/lib/permissions";
 import { startObjects, usePortfolio, type PortfolioRow } from "@/lib/api/next/portfolio";
 import { useLandscape } from "@/lib/v2/queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
@@ -40,6 +41,7 @@ export function Home() {
   const router = useRouter();
   const qc = useQueryClient();
   const toast = useToast();
+  const maySync = useCan()("trigger_sync");
   const stacked = useStacked();
   const me = useCurrentUser();
   const land = useLandscape(null);
@@ -129,7 +131,7 @@ export function Home() {
           strip?.licence_valid_to ? t("Licence valid to {d}", { d: formatDate(strip.licence_valid_to, "date") }) : null,
         ]}
         actions={<>
-          <Button variant="primary" onClick={() => setAsk(true)} disabled={!rows.length || busy}>{t("Pull every object")}</Button>
+          <Button variant="primary" onClick={() => setAsk(true)} disabled={!rows.length || busy || !maySync}>{t("Pull every object")}</Button>
           <Button variant="secondary" href={href("/o")}>{t("All objects")}</Button>
         </>}
       />

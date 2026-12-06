@@ -9,6 +9,7 @@ import { Button, Card, Code, DataTable, DetailPanel, Split, TabPanel, Tabs, useT
 import { Async, Empty, Head, num, useRead, useScreenScope, useSystemPick, when } from "./shared";
 import { FlowGraph } from "./FlowGraph";
 import { HealthCard, ModelView } from "./DiscoveryHealth";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? t("n/a") : `${Math.round(n * 100)}%`);
 const secs = (n: number | null | undefined) => (n === null || n === undefined ? t("n/a") : n >= 86400 ? `${fixed(n / 86400, 1)} ${t("days")}` : n >= 3600 ? `${fixed(n / 3600, 1)} ${t("hours")}` : `${Math.round(n / 60)} ${t("minutes")}`);
@@ -145,6 +146,7 @@ const RUN_STATUS: Record<RunSummary["status"], () => string> = {
 const runStatusText = (s: RunSummary["status"]): string => RUN_STATUS[s]?.() ?? s;
 
 export function ProcessesScreen() {
+  const can = useCan();
   const toast = useToast();
   const qc = useQueryClient();
   const sys = useSystemPick();
@@ -167,7 +169,7 @@ export function ProcessesScreen() {
   };
   return (
     <>
-      <Head title={t("Process discovery")} context={rows.length ? t("{n} processes discovered, {m} with a finished run.", { n: rows.length, m: rows.filter((r) => r.last_run).length }) : t("Pick a system to see which processes are discovered from its documents.")} actions={<Button variant="primary" disabled={!cur || !!cur.reason} onClick={() => void start()}>{t("Discover this process")}</Button>} />
+      <Head title={t("Process discovery")} context={rows.length ? t("{n} processes discovered, {m} with a finished run.", { n: rows.length, m: rows.filter((r) => r.last_run).length }) : t("Pick a system to see which processes are discovered from its documents.")} actions={<Button title={can("run_process_discovery") ? undefined : roleReason("run_process_discovery")} variant="primary" disabled={!cur || !!cur.reason || !can("run_process_discovery")} onClick={() => void start()}>{t("Discover this process")}</Button>} />
       <Split leftLabel={t("Processes")} rightLabel={t("Run detail")}
         left={
           <>

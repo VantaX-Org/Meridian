@@ -4,7 +4,6 @@ import { formatDate } from "@/lib/format";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
-import { usePermissionsContext } from "@/lib/permissions";
 import { apiErrorMessage } from "@/lib/error";
 import { useCrumbs } from "@/ui/screens/flow";
 import { t, tx, useInterfaceLang } from "@/lib/v2/i18n";
@@ -14,12 +13,7 @@ import { getLlmConfig, getLlmProviders } from "@/lib/api/v2/llm";
 import { ErrorState, Field, Input, PageHeader, Skeleton, useAletheiaScope, useToast } from "@/ui/kit";
 import type { User } from "@/lib/api/v2/admin";
 
-/** Whether the viewer holds any of these legacy actions. Fixture mode has no permissions provider and allows all. */
-export function useCan(): (action: string) => boolean {
-  const fx = useFixture();
-  const ctx = usePermissionsContext();
-  return (a) => (fx ? true : ctx?.can(a) ?? false);
-}
+export { useCan } from "@/lib/permissions";
 
 export const canAny = (can: (a: string) => boolean, needs: readonly string[]): boolean => needs.some(can);
 

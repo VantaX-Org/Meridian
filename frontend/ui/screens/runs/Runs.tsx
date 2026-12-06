@@ -26,6 +26,7 @@ import { Extract } from "./Extract";
 import { isLive, modulesOf, runPath, runScore, runTitle, scoreText, sourceLabel, statusLabel, statusTone, when } from "./util";
 import "./runs.css";
 import { useCrumbs } from "@/ui/screens/flow";
+import { useCan } from "@/ui/screens/admin/common";
 
 const VIEWS = ["runs", "extract", "jobs", "sets", "full"] as const;
 const PAGE = 50;
@@ -44,6 +45,7 @@ export const Modules = ({ list }: { list: string[] }) => (
 
 function RunsView({ onAsk }: { onAsk: (rows: VersionHead[], total: number) => void }) {
   const fx = useFixture();
+  const can = useCan();
   const router = useRouter();
   const toast = useToast();
   const qc = useQueryClient();
@@ -105,9 +107,9 @@ function RunsView({ onAsk }: { onAsk: (rows: VersionHead[], total: number) => vo
       )}
       <Card title={t("Keep the list tidy")} sub={t("Export what you see, or move older runs out of the way.")}>
         <div className="mx-links">
-          <ExportMenu label={t("Export runs")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV") }]} onExport={doExport} />
-          <Button variant="secondary" onClick={() => setConfirm("archive")}>{t("Archive older runs")}</Button>
-          <Button variant="secondary" onClick={() => setConfirm("restore")}>{t("Restore archived runs")}</Button>
+          <ExportMenu disabled={!can("export")} label={t("Export runs")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV") }]} onExport={doExport} />
+          <Button variant="secondary" disabled={!can("analyse")} onClick={() => setConfirm("archive")}>{t("Archive older runs")}</Button>
+          <Button variant="secondary" disabled={!can("analyse")} onClick={() => setConfirm("restore")}>{t("Restore archived runs")}</Button>
         </div>
       </Card>
       <Confirm open={confirm === "archive"} title={t("Archive older runs?")} confirmLabel={t("Archive")} cancelLabel={t("Cancel")} onConfirm={() => run("archive")} onCancel={() => setConfirm(null)}>

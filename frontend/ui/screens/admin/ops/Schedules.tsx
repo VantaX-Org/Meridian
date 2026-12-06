@@ -7,12 +7,14 @@ import { useSystemsExtended } from "@/lib/v2/runs-queries";
 import { t, tx } from "@/lib/v2/i18n";
 import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, ErrorState, Field, Input, Select, Sheet, Skeleton } from "@/ui/kit";
 import { Row, Sec, useAct, when } from "./shared";
+import { useCan } from "../common";
 
 export function Schedules() {
   const q = useRunSchedules();
   const sys = useSystemsExtended();
   const chain = useAutomationChain();
   const { run, busy } = useAct("runschedules");
+  const may = useCan()("manage_systems");
   const [system, setSystem] = useState("");
   const [modules, setModules] = useState("");
   const [preset, setPreset] = useState<SchedulePreset>("daily");
@@ -50,9 +52,9 @@ export function Schedules() {
               { key: "last", label: t("Last run"), render: (r) => when(r.last_run_at) },
               { key: "act", label: t("Actions"), render: (r) => (
                 <Row>
-                  <Button variant="secondary" disabled={busy} onClick={() => run(() => (r.active ? pauseRunSchedule(r.id) : resumeRunSchedule(r.id)), r.active ? t("Schedule paused.") : t("Schedule resumed."))}>{r.active ? t("Pause") : t("Resume")}</Button>
-                  <Button variant="ghost" onClick={() => setEdit(r.id)}>{t("Edit")}</Button>
-                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop(r) }]} />
+                  <Button variant="secondary" disabled={busy || !may} onClick={() => run(() => (r.active ? pauseRunSchedule(r.id) : resumeRunSchedule(r.id)), r.active ? t("Schedule paused.") : t("Schedule resumed."))}>{r.active ? t("Pause") : t("Resume")}</Button>
+                  <Button variant="ghost" disabled={!may} onClick={() => setEdit(r.id)}>{t("Edit")}</Button>
+                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy || !may, onClick: () => setDrop(r) }]} />
                 </Row>
               ) },
             ]} />
@@ -72,7 +74,7 @@ export function Schedules() {
           <Field label={t("Runs")}>
             <Select value={preset} onChange={(e) => setPreset(e.target.value as SchedulePreset)} options={[{ value: "hourly", label: t("Hourly") }, { value: "daily", label: t("Daily") }, { value: "weekdays", label: t("Weekdays") }, { value: "weekly", label: t("Weekly") }, { value: "monthly", label: t("Monthly") }]} />
           </Field>
-          <Button variant="primary" disabled={busy || !system || !modules.trim()}
+          <Button variant="primary" disabled={busy || !may || !system || !modules.trim()}
             onClick={() => run(() => createRunSchedule({ system_id: system, modules: modules.split(",").map((m) => m.trim()).filter(Boolean), preset }), t("Schedule added."))}>{t("Add")}</Button>
         </Row>
       </Card>
@@ -103,6 +105,7 @@ function EditSchedule({ id, onDone }: { id: string; onDone: () => void }) {
 
 function EditForm({ s, onDone }: { s: RunSchedule; onDone: () => void }) {
   const { run, busy } = useAct("runschedules");
+  const may = useCan()("manage_systems");
   const [name, setName] = useState(s.name ?? "");
   const [modules, setModules] = useState(s.modules.join(", "));
   const [preset, setPreset] = useState<string>(s.cadence.preset ?? "");
@@ -126,7 +129,7 @@ function EditForm({ s, onDone }: { s: RunSchedule; onDone: () => void }) {
       <Field label={t("Mode")}>
         <Select value={mode} onChange={(e) => setMode(e.target.value)} options={[{ value: "full", label: t("Full") }, { value: "delta", label: t("Changes only") }]} />
       </Field>
-      <div><Button variant="primary" type="submit" disabled={busy || Object.keys(body).length === 0 || list.length === 0}>{t("Save schedule")}</Button></div>
+      <div><Button variant="primary" type="submit" disabled={busy || !may || Object.keys(body).length === 0 || list.length === 0}>{t("Save schedule")}</Button></div>
     </form>
   );
 }

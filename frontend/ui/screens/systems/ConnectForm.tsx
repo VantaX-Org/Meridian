@@ -13,6 +13,7 @@ import type { SystemType } from "@/types/api";
 import { Button, Card, ErrorState, Field, Input, Select, useToast } from "@/ui/kit";
 import "./systems.css";
 import { errMsg } from "./shared";
+import { useCan } from "@/lib/permissions";
 
 /**
  * The connect form shared by the connect wizard (J10) and the first-time setup. The user types every credential; none is
@@ -21,6 +22,7 @@ import { errMsg } from "./shared";
 export function ConnectForm({ onConnected }: { onConnected: (s: { id: string; name: string }) => void }) {
   const qc = useQueryClient();
   const toast = useToast();
+  const may = useCan()("manage_systems");
   const [v, setV] = useState<ConnectionValues>({ ...EMPTY });
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -111,8 +113,8 @@ export function ConnectForm({ onConnected }: { onConnected: (s: { id: string; na
             )}
             {result ? <p role="status" className="sy-banner" data-tone={result.ok ? "good" : "bad"}>{result.ok ? t("Connected.") : t("Not connected.")} {result.message}</p> : null}
             <div className="mx-links sy-bar">
-              <Button variant="secondary" disabled={busy !== null} onClick={test}>{busy === "test" ? t("Testing") : t("Test connection")}</Button>
-              <Button variant="primary" disabled={busy !== null} onClick={register}>{busy === "register" ? t("Connecting") : t("Connect system")}</Button>
+              <Button variant="secondary" disabled={busy !== null || !may} onClick={test}>{busy === "test" ? t("Testing") : t("Test connection")}</Button>
+              <Button variant="primary" disabled={busy !== null || !may} onClick={register}>{busy === "register" ? t("Connecting") : t("Connect system")}</Button>
             </div>
           </div>
         </Card>

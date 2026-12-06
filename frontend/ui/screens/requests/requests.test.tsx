@@ -89,3 +89,27 @@ describe("workflow definitions", () => {
     await waitFor(async () => expect((await listDefinitions()).items.some((d) => d.version === 2 && d.active && d.definition.steps && JSON.stringify(d.definition).includes("\"sla_hours\":24"))).toBe(true));
   });
 });
+
+describe("request approval by role", () => {
+  const openApproval = async () => {
+    renderWithQuery(<AletheiaProvider><ToastHost><RequestScreen id="CR-1001" /></ToastHost></AletheiaProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /Approval/ }, { timeout: 4000 }));
+    return screen.findAllByRole("button", { name: "Approve" }, { timeout: 4000 });
+  };
+
+  it("disables Approve and Reject for a viewer and says why", async () => {
+    window.history.replaceState(null, "", "/requests/CR-1001?fixture=1&role=viewer");
+    const approve = await openApproval();
+    for (const b of approve) expect((b as HTMLButtonElement).disabled).toBe(true);
+    for (const b of screen.getAllByRole("button", { name: "Reject" })) expect((b as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Your role cannot approve.")).toBeTruthy();
+  });
+
+  it("leaves Approve enabled for an approver", async () => {
+    window.history.replaceState(null, "", "/requests/CR-1001?fixture=1&role=steward");
+    const approve = await openApproval();
+    expect(approve.some((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
+    expect(screen.queryByText("Your role cannot approve.")).toBeNull();
+  });
+});
+

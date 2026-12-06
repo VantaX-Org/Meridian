@@ -43,6 +43,7 @@ export function DraftsView() {
   }, () => t("Dry run done"));
   const pub = useAct((id: string) => publishDraftById(id), () => t("Rule published"));
   const del = useAct((id: string) => deleteDraft(id), () => t("Draft deleted"));
+  const author = useCan()("manage_rules");
   const rows = q.data ?? [];
   const cols: Column<RuleDraft>[] = [
     { key: "rule", label: t("Rule"), render: (d) => <FieldChip code={d.proposed_rule.id ?? d.id} description={d.proposed_rule.message ?? undefined} /> },
@@ -54,9 +55,9 @@ export function DraftsView() {
       <span className="mx-rules-row">
         <Button variant="ghost" onClick={() => setShown(shown === d.id ? null : d.id)}>{t("Show rule")}</Button>
         <Button variant="ghost" onClick={() => setReview(d)}>{t("Review")}</Button>
-        <Button variant="ghost" disabled={dry.isPending} onClick={() => dry.mutate(d)}>{t("Try it on the data")}</Button>
-        <Button variant="secondary" disabled={pub.isPending} onClick={() => pub.mutate(d.id)}>{t("Publish")}</Button>
-        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, disabled: del.isPending, onClick: () => setGone(d) }]} />
+        <Button variant="ghost" disabled={!author || dry.isPending} onClick={() => dry.mutate(d)}>{t("Try it on the data")}</Button>
+        <Button variant="secondary" disabled={!author || pub.isPending} onClick={() => pub.mutate(d.id)}>{t("Publish")}</Button>
+        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, disabled: !author || del.isPending, onClick: () => setGone(d) }]} />
       </span>
     ) },
   ];
@@ -86,7 +87,10 @@ export function LearnedView({ modules }: { modules: string[] }) {
   const ok = useAct((a: { id: string; s: "high" | "medium" }) => approveLearned(a.id, a.s), () => t("Learned rule approved"));
   const no = useAct((id: string) => rejectLearned(id), () => t("Learned rule rejected"));
   const mine = useAct(() => mineFixes(), () => t("Stewards' fixes mined. New rules wait for review."));
-  const canMine = useCan()("manage_rules");
+  const can = useCan();
+  const canMine = can("manage_rules");
+  const canLearn = can("approve") || can("review_ai_rules");
+  const canReview = can("review_ai_rules");
   const [rev, setRev] = useState<{ id: string; module: string } | null>(null);
   const pOk = useAct((id: string) => approveProposedRule(id), () => t("Proposed rule approved"));
   const pNo = useAct((id: string) => rejectProposedRule(id, t("Not useful")), () => t("Proposed rule rejected"));
@@ -102,8 +106,8 @@ export function LearnedView({ modules }: { modules: string[] }) {
     { key: "act", label: t("Actions"), render: (p) => (
       <span className="mx-rules-row">
         <Button variant="ghost" onClick={() => setRev({ id: p.id, module: p.module })}>{t("Review")}</Button>
-        <Button variant="secondary" disabled={ok.isPending} onClick={() => ok.mutate({ id: p.id, s: "medium" })}>{t("Approve as a rule")}</Button>
-        <Button variant="ghost" disabled={no.isPending} onClick={() => no.mutate(p.id)}>{t("Reject")}</Button>
+        <Button variant="secondary" disabled={!canLearn || ok.isPending} onClick={() => ok.mutate({ id: p.id, s: "medium" })}>{t("Approve as a rule")}</Button>
+        <Button variant="ghost" disabled={!(canLearn || canMine) || no.isPending} onClick={() => no.mutate(p.id)}>{t("Reject")}</Button>
       </span>
     ) },
   ];
@@ -128,8 +132,8 @@ export function LearnedView({ modules }: { modules: string[] }) {
                 { key: "n", label: t("Corrections backing it"), render: (r) => compactCount(r.supporting_correction_count), align: "end" },
                 { key: "act", label: t("Actions"), render: (r) => (
                   <span className="mx-rules-row">
-                    <Button variant="secondary" disabled={pOk.isPending} onClick={() => pOk.mutate(r.id)}>{t("Approve")}</Button>
-                    <Button variant="ghost" disabled={pNo.isPending} onClick={() => pNo.mutate(r.id)}>{t("Reject")}</Button>
+                    <Button variant="secondary" disabled={!canReview || pOk.isPending} onClick={() => pOk.mutate(r.id)}>{t("Approve")}</Button>
+                    <Button variant="ghost" disabled={!canReview || pNo.isPending} onClick={() => pNo.mutate(r.id)}>{t("Reject")}</Button>
                   </span>
                 ) },
               ]}
@@ -236,6 +240,7 @@ export function PacksView() {
   const off = useAct((id: string) => unapplyPolicyPack(id), () => t("Pack removed"));
   const gate = useAct(({ pack, cls, min }: { pack: string; cls: string; min: PolicySeverity | "" }) => (min ? setPolicyGate(pack, cls, min) : clearPolicyGate(pack, cls)),
     () => t("Submit gate saved"));
+  const author = useCan()("manage_rules");
   const [gone, setGone] = useState<{ id: string; name: string; authority: string } | null>(null);
   const packs = q.data?.packs ?? [];
   const gateOptions = [{ value: "", label: t("Does not block") }, ...(["critical", "high", "medium", "low"] as const).map((s) => ({ value: s, label: t("Blocks at {severity} and above", { severity: sevLabel(s) }) }))];
@@ -260,8 +265,8 @@ export function PacksView() {
               title={p.name}
               sub={p.authority}
               action={p.applied
-                ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove the pack"), danger: true, disabled: off.isPending, onClick: () => setGone({ id: p.id, name: p.name, authority: p.authority }) }]} />
-                : <Button variant="secondary" disabled={on.isPending} onClick={() => on.mutate(p.id)}>{t("Apply the pack")}</Button>}
+                ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove the pack"), danger: true, disabled: !author || off.isPending, onClick: () => setGone({ id: p.id, name: p.name, authority: p.authority }) }]} />
+                : <Button variant="secondary" disabled={!author || on.isPending} onClick={() => on.mutate(p.id)}>{t("Apply the pack")}</Button>}
             >
               <p className="mx-muted">{p.description}</p>
               <dl className="mx-tiles">
@@ -292,6 +297,7 @@ export function FixDraftsView({ fixture }: { fixture: boolean }) {
   const cov = useFixCoverage().data?.modules ?? [];
   const ok = useAct((id: string) => approveFix(id), () => t("Fix approved"));
   const no = useAct((id: string) => rejectFix(id), () => t("Fix rejected"));
+  const author = useCan()("manage_rules");
   const rows = q.data?.drafts ?? [];
   return (
     <div className="mx-col">
@@ -310,8 +316,8 @@ export function FixDraftsView({ fixture }: { fixture: boolean }) {
               { key: "a", label: t("Actions"), render: (d) => (
                 <span className="mx-rules-row">
                   <Button variant="ghost" href={withFixture(`/r/${encodeURIComponent(d.rule_id)}`, fixture)}>{t("Open the rule")}</Button>
-                  <Button variant="secondary" disabled={d.status === "approved" || ok.isPending} onClick={() => ok.mutate(d.rule_id)}>{t("Approve")}</Button>
-                  <Button variant="ghost" disabled={d.status === "rejected" || no.isPending} onClick={() => no.mutate(d.rule_id)}>{t("Reject")}</Button>
+                  <Button variant="secondary" disabled={!author || d.status === "approved" || ok.isPending} onClick={() => ok.mutate(d.rule_id)}>{t("Approve")}</Button>
+                  <Button variant="ghost" disabled={!author || d.status === "rejected" || no.isPending} onClick={() => no.mutate(d.rule_id)}>{t("Reject")}</Button>
                 </span>
               ) },
             ]}

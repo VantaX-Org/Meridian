@@ -15,6 +15,7 @@ import { t } from "@/lib/v2/i18n";
 import { Button, Card, Code, DataTable, Field, Input, Select, Split, Tabs, useToast } from "@/ui/kit";
 import { Async, Empty, Head, useRead, useScreenScope, useSystemPick } from "../mdm/catalogue/shared";
 import { kindText, objectText } from "./RequestsScreen";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const OBJECTS: RequestObject[] = ["material", "customer", "vendor", "business_partner"];
 const KINDS: RequestKind[] = ["create", "change", "mass_change"];
@@ -58,6 +59,7 @@ function FormInput({ f, value, onChange }: { f: FormField; value: string; onChan
 
 /** Defaults, derivations and critical fields: the rules that shape request entry. */
 function EntryRules() {
+  const can = useCan();
   const toast = useToast();
   const qc = useQueryClient();
   const [tab, setTab] = useState("defaults");
@@ -75,7 +77,7 @@ function EntryRules() {
       setA(""); setB(""); setC("");
     } catch { toast(t("The change could not be saved"), "bad"); }
   };
-  const del = (fn: () => Promise<unknown>) => <Button variant="ghost" onClick={() => void run(fn)}>{t("Remove")}</Button>;
+  const del = (fn: () => Promise<unknown>) => <Button title={can("manage_workflows") ? undefined : roleReason("manage_workflows")} disabled={!can("manage_workflows")} variant="ghost" onClick={() => void run(fn)}>{t("Remove")}</Button>;
   return (
     <Card title={t("Entry rules")} sub={t("Defaults, derivations and critical fields")}>
       <Tabs idBase="er" label={t("Entry rule types")} value={tab} onChange={(v) => { setTab(v); setA(""); setB(""); setC(""); }}
@@ -85,7 +87,7 @@ function EntryRules() {
         <>
           <Field label={t("Field")}><Input value={a} placeholder="MARA.MTART" onChange={(e) => setA(e.target.value)} /></Field>
           <Field label={t("Value")}><Input value={b} onChange={(e) => setB(e.target.value)} /></Field>
-          <Button variant="primary" disabled={!a || !b} onClick={() => void run(() => putDefault(o, a, b))}>{t("Save default")}</Button>
+          <Button title={can("manage_workflows") ? undefined : roleReason("manage_workflows")} variant="primary" disabled={!a || !b || !can("manage_workflows")} onClick={() => void run(() => putDefault(o, a, b))}>{t("Save default")}</Button>
           <Async q={defs} lines={3}>{(d) => d.items.length ? (
             <DataTable label={t("Defaults")} rows={d.items} rowKey={(x) => x.id} height={200} columns={[
               { key: "f", label: t("Field"), render: (x) => <Code code={x.field} description={objectText(x.object)} /> },
@@ -111,7 +113,7 @@ function EntryRules() {
       {tab === "critical" ? (
         <>
           <Field label={t("Field")} hint={t("A change to this field adds a critical field approval step.")}><Input value={a} placeholder="LFA1.BANKN" onChange={(e) => setA(e.target.value)} /></Field>
-          <Button variant="primary" disabled={!a} onClick={() => void run(() => putCriticalField(o, a))}>{t("Mark critical")}</Button>
+          <Button title={can("manage_workflows") ? undefined : roleReason("manage_workflows")} variant="primary" disabled={!a || !can("manage_workflows")} onClick={() => void run(() => putCriticalField(o, a))}>{t("Mark critical")}</Button>
           <Async q={crit} lines={3}>{(d) => d.items.length ? (
             <DataTable label={t("Critical fields")} rows={d.items} rowKey={(x) => x.id} height={200} columns={[
               { key: "f", label: t("Field"), render: (x) => <Code code={x.field} description={objectText(x.object)} /> },
@@ -125,18 +127,20 @@ function EntryRules() {
 
 /** A derivation sets a fixed value or copies another field; this picks which. */
 function DerivationSave({ disabled, onSave }: { disabled: boolean; onSave: (a: { value: string } | { source_field: string }) => void }) {
+  const can = useCan();
   const [mode, setMode] = useState("value");
   const [v, setV] = useState("");
   return (
     <>
       <Field label={t("to")}><Select value={mode} onChange={(e) => setMode(e.target.value)} options={[{ value: "value", label: t("this fixed value") }, { value: "source_field", label: t("a copy of this field") }]} /></Field>
       <Field label={mode === "value" ? t("Value") : t("Field")}><Input value={v} onChange={(e) => setV(e.target.value)} /></Field>
-      <Button variant="primary" disabled={disabled || !v} onClick={() => onSave(mode === "value" ? { value: v } : { source_field: v })}>{t("Save derivation")}</Button>
+      <Button title={can("manage_workflows") ? undefined : roleReason("manage_workflows")} variant="primary" disabled={disabled || !v || !can("manage_workflows")} onClick={() => onSave(mode === "value" ? { value: v } : { source_field: v })}>{t("Save derivation")}</Button>
     </>
   );
 }
 
 export function RequestNewScreen() {
+  const can = useCan();
   const router = useRouter();
   const fx = useFixture();
   const toast = useToast();
@@ -187,9 +191,9 @@ export function RequestNewScreen() {
         <Async q={form} lines={5}>{(f) => f.fields.length ? (
           <>{f.fields.map((x) => <FormInput key={x.field} f={x} value={vals[x.field] ?? ""} onChange={(v) => setVals((p) => ({ ...p, [x.field]: v }))} />)}</>
         ) : <Empty heading={t("No fields for this object")} />}</Async>
-        <Button variant="secondary" disabled={busy} onClick={() => void act(async (id) => toast(`${t("Draft saved")} ${id}`, "good"))}>{t("Save draft")}</Button>
-        <Button variant="secondary" disabled={busy} onClick={() => void act(async (id) => setPre(await validateRequest(id)))}>{t("Validate")}</Button>
-        <Button variant="primary" disabled={busy} onClick={() => void act(async (id) => { await submitRequest(id); router.push(withFixture(`/requests/${encodeURIComponent(id)}`, fx)); })}>{t("Submit")}</Button>
+        <Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} variant="secondary" disabled={busy || !can("mdm.write")} onClick={() => void act(async (id) => toast(`${t("Draft saved")} ${id}`, "good"))}>{t("Save draft")}</Button>
+        <Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} variant="secondary" disabled={busy || !can("mdm.write")} onClick={() => void act(async (id) => setPre(await validateRequest(id)))}>{t("Validate")}</Button>
+        <Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} variant="primary" disabled={busy || !can("mdm.write")} onClick={() => void act(async (id) => { await submitRequest(id); router.push(withFixture(`/requests/${encodeURIComponent(id)}`, fx)); })}>{t("Submit")}</Button>
       </Card>
       {pre ? <PrecheckView p={pre} /> : null}
     </>

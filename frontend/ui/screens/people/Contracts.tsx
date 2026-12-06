@@ -12,11 +12,13 @@ import { Button, Card, Chip, DataTable, EmptyState, Field, Input, PageHeader, Sp
 import { CommentsPanel } from "./Comments";
 import { Gate, day, refreshV2, useQ } from "./common";
 import { ContractEditor, ObjectContractFlow, TermsEditor } from "./ContractTerms";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const DIMS = ["completeness", "accuracy", "consistency", "timeliness", "uniqueness", "validity"] as const;
 const status = labelText;
 
 function NewContract({ onDone }: { onDone: () => void }) {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const [name, setName] = useState("");
@@ -37,7 +39,7 @@ function NewContract({ onDone }: { onDone: () => void }) {
         <Field label={t("Description")} hint={t("Optional")}><Input value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
         {make.isError ? <p role="alert" className="mx-muted">{t("The contract could not be created")}</p> : null}
         <div className="mx-head-actions">
-          <Button variant="primary" disabled={!ok || make.isPending} onClick={() => make.mutate()}>{t("Create contract")}</Button>
+          <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="primary" disabled={!ok || make.isPending || !can("manage_rules")} onClick={() => make.mutate()}>{t("Create contract")}</Button>
           <Button variant="ghost" onClick={onDone}>{t("Cancel")}</Button>
         </div>
       </div>
@@ -46,6 +48,7 @@ function NewContract({ onDone }: { onDone: () => void }) {
 }
 
 function ContractDetailPane({ id }: { id: string }) {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const detail = useQ(["contract", id], () => getContractDetail(id));
@@ -71,11 +74,11 @@ function ContractDetailPane({ id }: { id: string }) {
             </dl>
             <p>{t("Producer")}: {c.producer}. {t("Consumer")}: {c.consumer}.</p>
             <div className="mx-head-actions">
-              {c.status !== "active" ? <Button variant="primary" disabled={activate.isPending} onClick={() => activate.mutate()}>{t("Activate")}</Button> : null}
+              {c.status !== "active" ? <Button title={can("approve") ? undefined : roleReason("approve")} variant="primary" disabled={activate.isPending || !can("approve")} onClick={() => activate.mutate()}>{t("Activate")}</Button> : null}
             </div>
             <Card title={t("Revise")} sub={t("Creates a new version and keeps the old one")}>
               <Field label={t("What changed")} hint={t("Optional")}><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-              <Button variant="secondary" disabled={revise.isPending} onClick={() => revise.mutate()}>{t("Create new version")}</Button>
+              <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="secondary" disabled={revise.isPending || !can("manage_rules")} onClick={() => revise.mutate()}>{t("Create new version")}</Button>
             </Card>
             <ContractEditor c={c} />
             <Card title={t("Contract terms")} sub={t("Limits and enforcement")}>
@@ -126,6 +129,7 @@ function ContractDetailPane({ id }: { id: string }) {
 }
 
 export function Contracts() {
+  const can = useCan();
   const crumbs = useCrumbs();
   const q = useQ(["contracts"], () => listContracts());
   const [sel, setSel] = useState<string | null>(null);
@@ -169,8 +173,8 @@ export function Contracts() {
   return (
     <>
       <PageHeader crumbs={crumbs("people",t("Data contracts"))} title={t("Data contracts")} context={t("What producers promise and consumers rely on")} actions={<>
-        <Button variant="secondary" onClick={() => setAdding("object")}>{t("New contract for an object")}</Button>
-        <Button variant="primary" onClick={() => setAdding("plain")}>{t("New contract")}</Button>
+        <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} disabled={!can("manage_rules")} variant="secondary" onClick={() => setAdding("object")}>{t("New contract for an object")}</Button>
+        <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} disabled={!can("manage_rules")} variant="primary" onClick={() => setAdding("plain")}>{t("New contract")}</Button>
       </>} />
       <Split left={left} right={right} leftLabel={t("Contracts")} rightLabel={t("Contract detail")} />
     </>
