@@ -25,9 +25,9 @@ test("compare: one difference opens the record in source and target", async ({ p
 test("decision: merge a duplicate pair from the record", async ({ page }) => {
   await page.goto("/o/ecc-production/material-master/records/000000000010004711?fixture=1", NAV);
   await expect(page.getByText("Duplicates of this record")).toBeVisible(NAV);
-  await page.getByText("000000000010006640").first().click();
+  await page.getByRole("group", { name: "Duplicate pairs" }).getByText("000000000010006640").click();
   await expect(page.getByText("After the merge")).toBeVisible(NAV);
-  await page.getByLabel("Reason for the merge").fill("Same seal kit entered twice");
+  await page.getByLabel("Reason for your decision", { exact: false }).fill("Same seal kit entered twice");
   await page.getByRole("button", { name: "Merge these records" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Merge", exact: true }).click();
   await expect(page.getByText(/is folded into it/)).toBeVisible(NAV);
