@@ -4,6 +4,12 @@ import { renderScreen } from "./test-utils";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { ReconRecords, TargetWorkbook, ValueMapping } from "./RunExtras";
 
+const exported = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+vi.mock("@/lib/api/v2/migration", async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  exportTargetWorkbook: (...a: unknown[]) => { exported.calls.push(a); return Promise.resolve("target_workbook_v1.zip"); },
+}));
+
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 
 const can = vi.hoisted(() => ({ allow: true }));
@@ -83,5 +89,24 @@ describe("TargetWorkbook", () => {
     fireEvent.click(check);
     expect(await screen.findAllByText("Job Information")).toBeTruthy();
     expect(await screen.findByText("Nothing is stored", { exact: false })).toBeTruthy();
+  });
+
+  it("exports the filled workbook in the upload's own layout with the load mode", async () => {
+    exported.calls = [];
+    renderScreen(<TargetWorkbook versionId="v1" />);
+    fireEvent.change(screen.getByLabelText("The new system's workbook"), { target: { files: [new File(["x"], "wb.xlsx")] } });
+    const check = screen.getByRole("button", { name: "Check the workbook" }) as HTMLButtonElement;
+    await waitFor(() => expect(check.disabled).toBe(false));
+    fireEvent.click(check);
+    fireEvent.click(await screen.findByRole("button", { name: "Export the filled workbook" }));
+    expect(screen.getByLabelText(/As uploaded/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Export \d+ rows$/ }));
+    await waitFor(() => expect(exported.calls.length).toBe(1));
+    const [id, file, fmt, written, opts] = exported.calls[0];
+    expect(id).toBe("v1");
+    expect((file as File).name).toBe("wb.xlsx");
+    expect(fmt).toBe("source");
+    expect(written).toBe("zip");
+    expect(opts).toEqual({ load_mode: "full", since: null });
   });
 });

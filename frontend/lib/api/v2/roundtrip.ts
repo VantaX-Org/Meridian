@@ -123,7 +123,8 @@ export async function checkCleaned(file: File, parentVersionId?: string, module?
 export async function uploadCleaned(file: File, parentVersionId?: string, module?: string, confirmWarnings = false, skipFlagged = false): Promise<RoundTripResult> {
   if (fixtureActive()) {
     const [after, before] = (await getVersionsPage({ limit: 2 })).versions;
-    return { version_id: after.id, job_id: null, status: "pending", parent_version_id: parentVersionId ?? before.id, kind: "template", applied: 42, unchanged: 3, unmatched: 0, unmapped: {}, skipped: {}, no_table: [], no_field: [] };
+    return { version_id: after.id, job_id: null, status: "pending", parent_version_id: parentVersionId ?? before.id, kind: "template", applied: 42, unchanged: 3, unmatched: 1, unmapped: {}, skipped: {}, no_table: [], no_field: [],
+      unmatched_rows: [{ sheet: "MARA", row: 14, table: "MARA", key: "000000000010099", field: "MEINS", reason: "No record in the run has this key. The key was changed, or the record is not in this run." }] };
   }
   const form = new FormData();
   form.append("file", file);

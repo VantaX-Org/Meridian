@@ -8,14 +8,14 @@ import { Work } from "./Work";
 import { loadCatalogue, setLang } from "@/lib/v2/i18n";
 import { decisionSentence } from "./fix/fixlib";
 
-const m = vi.hoisted(() => ({ postDecide: vi.fn(), getWork: vi.fn(), simulateFix: vi.fn(), real: {} as Record<string, (...a: never[]) => unknown> }));
+const m = vi.hoisted(() => ({ postDecide: vi.fn(), getWork: vi.fn(), simulateFix: vi.fn(), byObject: vi.fn(), real: {} as Record<string, (...a: never[]) => unknown> }));
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 vi.mock("@/context/auth-context", () => ({ useAuth: () => ({ user: null, logout: () => undefined }) }));
 vi.mock("@/lib/api/v2/work", async (orig) => {
   const a = await orig<typeof import("@/lib/api/v2/work")>();
   m.real.postDecide = a.postDecide as never;
   m.real.getWork = a.getWork as never;
-  return { ...a, postDecide: m.postDecide, getWork: m.getWork };
+  return { ...a, postDecide: m.postDecide, getWork: m.getWork, exportFixSheetByObject: m.byObject };
 });
 vi.mock("@/lib/api/v2/step9", async (orig) => {
   const a = await orig<typeof import("@/lib/api/v2/step9")>();
@@ -179,5 +179,16 @@ describe("the fix screen", () => {
     m.getWork.mockResolvedValue({ items: [], next_cursor: null, total: 0 });
     mount("/work?fixture=1");
     expect(await screen.findByText("No record matches", {}, { timeout: 5000 })).toBeTruthy();
+  });
+
+  it("exports one sheet per object from the workbook menu", async () => {
+    m.byObject.mockResolvedValue("fix_by_object.xlsx");
+    mount("/work?fixture=1");
+    await screen.findByTestId("fix-grid", {}, { timeout: 5000 });
+    fireEvent.click(screen.getByRole("button", { name: "Export workbook" }));
+    fireEvent.click(await screen.findByRole("radio", { name: /One sheet per object/ }));
+    fireEvent.click(within(screen.getByRole("radio", { name: /One sheet per object/ }).closest(".mx-export-body") as HTMLElement).getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(m.byObject).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Saved fix_by_object.xlsx.")).toBeTruthy();
   });
 });

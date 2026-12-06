@@ -10,7 +10,8 @@ import { getSystemsExtended } from "@/lib/api/v2/runs";
 import { getSystemObjects } from "@/lib/api/system-objects";
 import { startRun, useRunsPage } from "@/lib/api/next/runs";
 import { FIXTURE_MODULES } from "@/lib/api/next/runs-fixture";
-import { checkCleaned, checksOf, needsParent, uploadCleaned, uploadSentence } from "@/lib/api/v2/roundtrip";
+import { checkCleaned, checksOf, needsParent, uploadCleaned, uploadFix, uploadRows, uploadSentence, type RejectedRow } from "@/lib/api/v2/roundtrip";
+import { RejectedRows } from "@/ui/screens/work/RejectedRows";
 import { validationOf } from "@/lib/api/v2/upload-checks";
 import { getRunExtractTarget, openExtractTargetFile, refillExtractTarget } from "@/lib/api/v2/extract-target";
 import { Button, Chip, DataTable, EmptyState, Field, Select, Skeleton, Toggle, useSheet, useToast, type Column, type SheetDef, ExportMenu, ImportSheet } from "@/ui/kit";
@@ -62,7 +63,9 @@ function Upload({ arg }: { arg: unknown }) {
   const sheet = useSheet();
   const fx = useFixture();
   const router = useRouter();
+  const [unmatched, setUnmatched] = useState<{ rows: RejectedRow[]; fix?: string }>({ rows: [] });
   return (
+    <>
     <ImportSheet accept=".xlsx,.csv" fileLabel={t("Cleaned file")} hint={t("Drop the Excel file you cleaned.")} target={t("PROD")}
       onDirty={sheet.guard}
       validate={async (f) => {
@@ -74,12 +77,20 @@ function Upload({ arg }: { arg: unknown }) {
         }
       }}
       apply={async (f, v) => {
-        const r = await uploadCleaned(f, a.run, a.module, (v?.warnings ?? 0) > 0);
+        setUnmatched({ rows: [] });
+        let r;
+        try { r = await uploadCleaned(f, a.run, a.module, (v?.warnings ?? 0) > 0); }
+        catch (e) {
+          setUnmatched({ rows: uploadRows(e), fix: uploadFix(e) });
+          throw new Error(uploadSentence(e, t("The upload did not work. Nothing was changed.")));
+        }
         qc.invalidateQueries({ queryKey: ["next"] });
         sheet.close();
         router.push(withFixture(runPath(r.version_id), fx));
         return t("Uploaded. {n} values changed.", { n: r.applied });
       }} />
+    <RejectedRows rows={unmatched.rows} fix={unmatched.fix} />
+    </>
   );
 }
 

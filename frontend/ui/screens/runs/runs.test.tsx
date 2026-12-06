@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
-import { AletheiaProvider, SheetHost } from "@/ui/kit";
+import { AletheiaProvider, SheetHost, ToastHost } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { Runs } from "./Runs";
 import { Run } from "./Run";
@@ -37,6 +37,13 @@ describe("runs screens in fixture mode", () => {
     at(`/run/${id(499)}`);
     wrap(<Run id={id(499)} />);
     expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+  });
+  it("Run exports the configuration matches", async () => {
+    at(`/run/${id(499)}?tab=config`);
+    wrap(<ToastHost><Run id={id(499)} /></ToastHost>);
+    fireEvent.click(await screen.findByRole("button", { name: "Export configuration matches" }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole("button", { name: "Export" }));
+    expect(await screen.findByText(/^Saved config-.*\.xlsx\.$/, undefined, { timeout: 5000 })).toBeTruthy();
   });
   it("Run shows the pull mode, what changed and the downloads", async () => {
     at(`/run/${id(499)}`);

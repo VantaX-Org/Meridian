@@ -6,11 +6,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t } from "@/lib/v2/i18n";
 import { useFixture } from "@/lib/api/v2/fixture";
 import {
-  checkTargetWorkbook, getReconciliationRecords, getValueCandidates, getValueMap, saveValueMap,
-  type LoadOptions, type ReconKind, type ReconRecord, type ReconTable, type WorkbookHeldRow, type WorkbookReport,
+  checkTargetWorkbook, exportTargetWorkbook, getReconciliationRecords, getValueCandidates, getValueMap, saveValueMap,
+  type LoadOptions, type ReconKind, type ReconRecord, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
-import { Button, Confirm, DataTable, EmptyState, Field, FieldChip, FileDrop, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
+import { Button, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
 import { useCan } from "@/ui/screens/admin/common";
 import { Gate, humanize } from "./common";
 import { invalidateLoad } from "./hooks";
@@ -182,6 +182,16 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
             />
           ) : <EmptyState heading={t("No rows are held")} body={t("Every row of the workbook can be filled.")} />}
           {report.held_total > report.held.length ? <p className="mx-muted">{t("The first {n} held rows are shown of {total}.", { n: report.held.length, total: formatInt(report.held_total) })}</p> : null}
+          <div className="mx-links">
+            <ExportMenu label={t("Export the filled workbook")} count={report.summary.ready}
+              summary={t("The run's data in the workbook's own columns. Held rows are named beside it with the reason.")}
+              formats={[
+                ...(report.format.same ? [{ id: "source", label: t("As uploaded"), hint: t("The workbook's own layout, ready for its load tool") }] : []),
+                { id: "xlsx", label: t("Excel workbook") },
+                { id: "csv", label: t("CSV files"), hint: t("One file per sheet, in a zip") },
+              ]}
+              onExport={(f) => exportTargetWorkbook(versionId, file as File, f as WorkbookFormat, report.format.written_as, opts)} />
+          </div>
         </>
       ) : null}
     </>

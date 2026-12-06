@@ -7,7 +7,7 @@ import { useStatus } from "@/lib/v2/queries";
 import { useCurrentSystem } from "@/ui/shell/global";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { exportFixSheet, importFixSheet, postAcceptAll, postSetValue } from "@/lib/api/v2/work";
+import { exportFixSheet, exportFixSheetByObject, importFixSheet, postAcceptAll, postSetValue } from "@/lib/api/v2/work";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { CHIPS, exportQueryOf, readState, viewFilters, type ChipId, type LedgerState } from "@/lib/v2/work";
 import { useWorkGroups, useWorkViews } from "@/lib/v2/work-queries";
@@ -146,7 +146,7 @@ export function FixScreen({ scope }: { scope?: string }) {
   const toolbar = (
     <div className="mx-links">
       <Button variant="primary" disabled={busy || !all.length} title={busy ? t("Wait until the current save finishes") : !all.length ? t("No records to put in a load file yet") : t("Build the file that loads the fixed values into SAP")} onClick={() => setLoad(true)}>{t("Create load file")}</Button>
-      <ExportMenu label={t("Export workbook")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportFixSheet(exportQueryOf(state))} />
+      <ExportMenu label={t("Export workbook")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "per-object", label: t("One sheet per object"), hint: t("The same records, split into a sheet for each object") }]} onExport={(f) => (f === "per-object" ? exportFixSheetByObject : exportFixSheet)(exportQueryOf(state))} />
       <Button variant="secondary" disabled={busy} title={busy ? t("Wait until the current save finishes") : t("Upload the fix sheet you filled in Excel")} onClick={() => setImporting(true)}>{t("Import workbook")}</Button>
       <ImportDialog open={importing} onClose={() => setImporting(false)} label={t("Import workbook")} closeLabel={t("Close")}
         accept=".xlsx" fileLabel={t("Choose the fix sheet")} hint={t("Drop the fix sheet you filled in.")} target={t("PROD")}
