@@ -17332,6 +17332,18 @@ export const en = {
   "Entries in the filter": "Entries in the filter",
   "Entries {first} to {last}": "Entries {first} to {last}",
   "The weights do not add up to 100. The score divides by the sum.": "The weights do not add up to 100. The score divides by the sum.",
+  "Entity id": "Entity id",
+  "Change detail": "Change detail",
+  "No value recorded": "No value recorded",
+  "Blocked by policy": "Blocked by policy",
+  "Fix the failing rules, then submit again.": "Fix the failing rules, then submit again.",
+  "Failing rules for {label}": "Failing rules for {label}",
+  "Submit gate saved": "Submit gate saved",
+  "Does not block": "Does not block",
+  "Blocks at {severity} and above": "Blocks at {severity} and above",
+  "Submit gate for {label}": "Submit gate for {label}",
+  "Apply the pack before a class can block submit": "Apply the pack before a class can block submit",
+  "Classes of {name}": "Classes of {name}",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

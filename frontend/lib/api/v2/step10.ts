@@ -40,6 +40,26 @@ export interface PolicyClass {
   pass_rate: number | null;
   failing_records: number;
   breached: boolean;
+  /** Set when a failing rule of this class at or above min_severity blocks a change request at submit. */
+  gate?: PolicyGate | null;
+}
+
+export type PolicySeverity = "critical" | "high" | "medium" | "low";
+export interface PolicyGate {
+  min_severity: PolicySeverity;
+  set_by: string | null;
+  set_at: string | null;
+}
+
+/** One class that refused a change request at submit (the 422 body's policy_blocks). */
+export interface PolicyBlock {
+  pack_id: string;
+  class_id: string;
+  label: string;
+  authority: string;
+  min_severity: PolicySeverity;
+  fields: string[];
+  rules: { check_id: string; severity: string; field: string | null; message: string | null }[];
 }
 
 export interface PolicyPack {
@@ -93,6 +113,9 @@ const packPath = (id: string) => `/policy-packs/${encodeURIComponent(id)}`;
 export const listPolicyPacks = (): Promise<{ packs: PolicyPack[]; applied: number }> => v2Get("/policy-packs");
 export const applyPolicyPack = (id: string): Promise<{ id: string; applied: boolean; classes?: number }> => v2Send("POST", `${packPath(id)}/apply`);
 export const unapplyPolicyPack = (id: string): Promise<{ id: string; applied: boolean }> => v2Send("POST", `${packPath(id)}/unapply`);
+const gatePath = (id: string, cls: string) => `${packPath(id)}/classes/${encodeURIComponent(cls)}/gate`;
+export const setPolicyGate = (id: string, cls: string, min_severity: PolicySeverity): Promise<{ pack_id: string; class_id: string; min_severity: PolicySeverity }> => v2Send("PUT", gatePath(id, cls), { min_severity });
+export const clearPolicyGate = (id: string, cls: string): Promise<{ pack_id: string; class_id: string; min_severity: null }> => v2Send("DELETE", gatePath(id, cls));
 export const getPolicyEvidence = (id: string, run?: string | null): Promise<PolicyEvidence> => v2Get(`${packPath(id)}/evidence`, { run: run ?? undefined });
 
 // ── digests ──────────────────────────────────────────────────────────────────
@@ -347,3 +370,9 @@ export interface NlAnswer {
 }
 
 export const getNl = (q: string): Promise<NlAnswer> => v2Get("/command/nl", { q });
+
+/** The policy classes that refused a change request at submit, read from the 422 the API sends; empty for any other error. */
+export function policyBlocks(err: unknown): PolicyBlock[] {
+  const detail = (err as { response?: { data?: { detail?: { policy_blocks?: unknown } } } } | null)?.response?.data?.detail;
+  return Array.isArray(detail?.policy_blocks) ? (detail.policy_blocks as PolicyBlock[]) : [];
+}

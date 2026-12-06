@@ -30,6 +30,8 @@ export async function v2Send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", pat
 export function errorSentence(err: unknown, fallback: string): string {
   const detail = (err as { response?: { data?: { detail?: unknown } } } | null)?.response?.data?.detail;
   if (typeof detail === "string" && detail.trim()) return detail;
+  const inner = (detail as { detail?: unknown } | null | undefined)?.detail;
+  if (typeof inner === "string" && inner.trim()) return inner;
   const message = (err as { message?: unknown } | null)?.message;
   if (typeof message === "string" && message.trim() && !/^Request failed with status code/.test(message) && !/^Network Error$/.test(message)) return message;
   return fallback;
