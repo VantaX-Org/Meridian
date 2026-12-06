@@ -23,3 +23,16 @@ def test_unique_across_case_normalises_owner_and_reports_it_in_evidence():
     ev = UniquenessCheck(rule).evaluate(df)
     assert list(ev.failing) == [False, False, True, True]
     assert ev.details["unique_across"] == "T.OWNER"
+
+
+def test_unique_across_groups_on_every_key_field():
+    # Key (A, 1) has two owners: both rows fail. (A, 2) and (B, 1) share a field value with it but are other keys.
+    df = pd.DataFrame({
+        "T.K1": ["A", "A", "A", "B", "A"],
+        "T.K2": ["1", "1", "2", "1", "2"],
+        "T.OWNER": ["X", "Y", "X", "Y", "X"],
+    })
+    rule = {"id": "T", "field": "T.K1", "fields": ["T.K1", "T.K2"], "unique_across": "T.OWNER",
+            "check_class": "uniqueness_check"}
+    ev = UniquenessCheck(rule).evaluate(df)
+    assert ev.failing.tolist() == [True, True, False, False, False]
