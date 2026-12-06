@@ -78,7 +78,7 @@ export function FindingsBoard() {
       </Field>
       <Field label={t("Find a record")}><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Record key or name")} /></Field>
       <Field label={t("Save these filters as")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-      <Button variant="secondary" disabled={!name.trim() || save.isPending} onClick={() => save.mutate()}>{t("Save view")}</Button>
+      <Button variant="secondary" disabled={!name.trim() || save.isPending} title={!name.trim() ? t("Type a name for the view first") : t("Save these filters as a view")} onClick={() => save.mutate()}>{t("Save view")}</Button>
       <ExportMenu formats={[{ id: "csv", label: "CSV" }, { id: "xlsx", label: t("Excel") }]} count={rows.length} summary={t("The failing rules under these filters")} onExport={(f) => exportFindings(filter, f === "xlsx" ? "xlsx" : "csv")} />
     </div>
   );
@@ -97,7 +97,7 @@ export function FindingsBoard() {
             {(views.data?.views ?? []).map((v) => (
               <span key={v.id} className="mx-chips">
                 <Chip selected={module === (v.filters.module ?? "") && severity === (v.filters.severity ?? "")} onClick={() => { setModule(v.filters.module ?? ""); setSeverity(v.filters.severity ?? ""); }}>{v.name}</Chip>
-                <Button variant="ghost" aria-label={t("Delete view {name}", { name: v.name })} onClick={() => drop.mutate(v.id)}>{t("Remove")}</Button>
+                <Button variant="ghost" aria-label={t("Delete view {name}", { name: v.name })} title={t("Delete view {name}", { name: v.name })} onClick={() => drop.mutate(v.id)}>{t("Remove")}</Button>
               </span>
             ))}
           </div>
@@ -151,9 +151,9 @@ export function FindingsBoard() {
               <div className="mx-col">
                 <p>{t("{n} records fail this rule and {p} have a proposed fix.", { n: sel.group.records, p: sel.group.proposed })}</p>
                 <div className="mx-chips">
-                  <Button variant="primary" disabled={sel.group.proposed === 0 || act.isPending} onClick={() => setAsk({ kind: "accept", rules: [sel.group as WorkGroup] })}>{t("Accept all {n}", { n: sel.group.proposed })}</Button>
+                  <Button variant="primary" disabled={sel.group.proposed === 0 || act.isPending} title={sel.group.proposed === 0 ? t("Meridian has no suggested value for these records") : t("Accept Meridian's suggested value for every record of this rule")} onClick={() => setAsk({ kind: "accept", rules: [sel.group as WorkGroup] })}>{t("Accept all {n}", { n: sel.group.proposed })}</Button>
                   <Field label={t("Set one value for the blanks")}><Input value={value} onChange={(e) => setValue(e.target.value)} /></Field>
-                  <Button variant="secondary" disabled={!value.trim() || act.isPending} onClick={() => setAsk({ kind: "set", rules: [sel.group as WorkGroup] })}>{t("Set value")}</Button>
+                  <Button variant="secondary" disabled={!value.trim() || act.isPending} title={!value.trim() ? t("Type a value first") : t("Use this one value for every blank record of this rule")} onClick={() => setAsk({ kind: "set", rules: [sel.group as WorkGroup] })}>{t("Set value")}</Button>
                 </div>
               </div>
             ) : <EmptyState heading={t("No group")} body={t("The work ledger has no group for this rule yet.")} />}

@@ -8,7 +8,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import {
   applyProposal, approveGroup, approveProposal, CONFIDENT, EXPORT_FORMATS, exportCleaning, getAppliedCleaning, getCleaningAudit, getCleaningGroups,
   getCleaningMetrics, getCleaningSafety, getExportOptions, getProposals, rejectGroup, rejectProposal, rollbackCleaning, WAITING,
-  type CleaningGroup, type ExportFormat,
+  type CleaningGroup, type CleaningItem, type ExportFormat,
 } from "@/lib/api/v2/cleaning";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, Skeleton, Tabs, ExportMenu } from "@/ui/kit";
@@ -17,8 +17,15 @@ import { Dedup } from "./Dedup";
 import { ObjChip } from "./ObjChip";
 import { day, fieldText, useDo } from "./shared";
 import { useCan } from "@/ui/screens/admin/common";
+import { roleReason } from "@/lib/permissions";
 
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? t("n/a") : `${Math.round(n * 100)}%`);
+/** The fields a proposal changes, as "FIELD: before → after", the same values the cleaning workbook carries. */
+export function proposedChange(x: Pick<CleaningItem, "record_data_before" | "record_data_after">): string {
+  const a = x.record_data_after ?? {}, b = x.record_data_before ?? {};
+  const s = (v: unknown) => (v === null || v === undefined || v === "" ? t("(blank)") : String(v));
+  return Object.keys(a).filter((f) => s(a[f]) !== s(b[f])).map((f) => `${f}: ${s(b[f])} → ${s(a[f])}`).join("; ");
+}
 const q = (fx: boolean, k: string, ...rest: unknown[]) => ["v2", "cleaning", fx, k, ...rest];
 
 /** The cleaning queue: proposed fixes to approve, reject, apply and roll back, with safety, export, metrics and audit. */
@@ -62,9 +69,9 @@ export function CleaningQueue() {
         <>
           {g ? (
             <div className="mx-links">
-              <Button variant="ghost" onClick={() => setG(null)}>{t("All groups")}</Button>
-              <Button variant="primary" disabled={!can("approve")} onClick={() => void run(() => approveGroup(g, CONFIDENT), (r) => t("{n} fixes approved.", { n: r.approved_count })).then(done)}>{t("Approve the confident ones")}</Button>
-              <Button disabled={!can("approve")} onClick={() => setReject({ group: g })}>{t("Reject the group")}</Button>
+              <Button variant="ghost" title={t("Back to every group of proposed fixes")} onClick={() => setG(null)}>{t("All groups")}</Button>
+              <Button variant="primary" disabled={!can("approve")} title={can("approve") ? t("Approve every fix in this group with confidence {p} or more", { p: pct(CONFIDENT) }) : roleReason("approve")} onClick={() => void run(() => approveGroup(g, CONFIDENT), (r) => t("{n} fixes approved.", { n: r.approved_count })).then(done)}>{t("Approve the confident ones")}</Button>
+              <Button disabled={!can("approve")} title={can("approve") ? t("Reject every fix in this group and give a reason") : roleReason("approve")} onClick={() => setReject({ group: g })}>{t("Reject the group")}</Button>
             </div>
           ) : null}
           {props.isLoading ? <Skeleton lines={3} label={t("Loading the queue")} /> : props.isError ? <ErrorState heading={t("The queue could not be loaded")} retryLabel={t("Try again")} onRetry={() => void props.refetch()} /> : !rows.length ? <EmptyState heading={t("Nothing here")} body={t("Choose another view, or open the work queue.")} /> : (
@@ -72,13 +79,14 @@ export function CleaningQueue() {
               columns={[
                 { key: "o", label: t("Object"), render: (x) => <ObjChip code={x.object_type} /> },
                 { key: "r", label: t("Record"), render: (x) => displayKey(x.record_key), sort: (x) => x.record_key },
+                { key: "p", label: t("Proposed change"), render: (x) => <span data-testid="proposed-change" title={t("Suggested by Meridian from the cleaning engine")}>{proposedChange(x) || "–"}</span> },
                 { key: "c", label: t("Confidence"), render: (x) => pct(x.confidence), sort: (x) => x.confidence ?? 0, align: "end" },
                 { key: "a", label: t("Action"), render: (x) => (
                   <span className="mx-links">
                     {tab === "waiting" ? <>
-                      <Button variant="ghost" disabled={!can("approve")} onClick={() => void run(() => approveProposal(x.id), () => t("Fix approved.")).then(done)}>{t("Approve")}</Button>
-                      <Button variant="ghost" disabled={!can("approve")} onClick={() => setReject({ id: x.id })}>{t("Reject")}</Button>
-                    </> : <Button variant="ghost" disabled={!can("apply")} onClick={() => void run(() => applyProposal(x.id), () => t("Fix applied.")).then(done)}>{t("Apply")}</Button>}
+                      <Button variant="ghost" disabled={!can("approve")} title={can("approve") ? t("Accept the proposed change for this record") : roleReason("approve")} onClick={() => void run(() => approveProposal(x.id), () => t("Fix approved.")).then(done)}>{t("Approve")}</Button>
+                      <Button variant="ghost" disabled={!can("approve")} title={can("approve") ? t("Reject the proposed change and give a reason") : roleReason("approve")} onClick={() => setReject({ id: x.id })}>{t("Reject")}</Button>
+                    </> : <Button variant="ghost" disabled={!can("apply")} title={can("apply") ? t("Write the approved change to the record") : roleReason("apply")} onClick={() => void run(() => applyProposal(x.id), () => t("Fix applied.")).then(done)}>{t("Apply")}</Button>}
                   </span>
                 ) },
               ]} />
@@ -95,7 +103,7 @@ export function CleaningQueue() {
             { key: "r", label: t("Record"), render: (x) => x.record_key },
             { key: "d", label: t("Applied"), render: (x) => day(x.applied_at), sort: (x) => x.applied_at ?? "" },
             { key: "b", label: t("Roll back until"), render: (x) => day(x.rollback_deadline) },
-            { key: "a", label: t("Action"), render: (x) => <Button variant="ghost" disabled={!can("apply")} onClick={() => void run(() => rollbackCleaning(x.id), () => t("Fix rolled back.")).then(done)}>{t("Roll back")}</Button> },
+            { key: "a", label: t("Action"), render: (x) => <Button variant="ghost" disabled={!can("apply")} title={can("apply") ? t("Put the value back as it was before the fix") : roleReason("apply")} onClick={() => void run(() => rollbackCleaning(x.id), () => t("Fix rolled back.")).then(done)}>{t("Roll back")}</Button> },
           ]} />
       );
     }

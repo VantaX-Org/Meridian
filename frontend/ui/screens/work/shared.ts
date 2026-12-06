@@ -43,3 +43,12 @@ export function useDo() {
     }
   };
 }
+
+/** "Suggested by Meridian from the rule: <why>": the hint under a prefilled value, naming where the suggestion came from. */
+export function suggestedHint(s: { source: string; why?: string | null } | null | undefined): string | undefined {
+  if (!s) return undefined;
+  const from = s.source === "value_map" ? t("Suggested by Meridian from the reference value map")
+    : s.source === "cleaning" ? t("Suggested by Meridian from the cleaning engine")
+    : t("Suggested by Meridian from the rule");
+  return s.why ? `${from}: ${s.why}` : from;
+}

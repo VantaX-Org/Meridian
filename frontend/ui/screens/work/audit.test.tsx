@@ -81,6 +81,17 @@ describe("Cleaning queue reject", () => {
   });
 });
 
+describe("Cleaning queue proposed change", () => {
+  it("shows each proposal's suggested before and after value, and says what each button does", async () => {
+    mount("/work/cleaning?fixture=1", <CleaningQueue />);
+    fireEvent.click((await screen.findAllByRole("row", {}, { timeout: 5000 }))[1]);
+    const cells = await screen.findAllByTestId("proposed-change", {}, { timeout: 5000 });
+    expect(cells.some((c) => c.textContent === "MEINS: ea → EA")).toBe(true);
+    expect(screen.getAllByRole("button", { name: "Approve" })[0].getAttribute("title")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Approve the confident ones" }).getAttribute("title")).toBeTruthy();
+  });
+});
+
 describe("Cleaning queue safety", () => {
   it("shows the value-check totals as one strip, with no stat tiles", async () => {
     const { container } = mount("/work/cleaning?fixture=1", <CleaningQueue />);
