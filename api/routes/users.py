@@ -322,7 +322,33 @@ def adoption_row(user: Mapping[str, Any], signins: int, lessons: tuple[str, ...]
     }
 
 
-@router.get("/users/adoption")
+class AdoptionLesson(BaseModel):
+    id: str
+    at: str
+
+
+class AdoptionUser(BaseModel):
+    id: str
+    name: Optional[str] = None
+    email: Optional[str] = None
+    role: Optional[str] = None
+    last_login: Optional[str] = None
+    signins_30d: int
+    lessons_done: int
+    lessons_total: int
+    lessons_not_done: list[str]
+    recently_completed: list[AdoptionLesson]
+    status: Literal["never", "pending", "done"]
+
+
+class AdoptionResponse(BaseModel):
+    window_days: int
+    lessons: list[str]
+    lessons_total: int
+    users: list[AdoptionUser]
+
+
+@router.get("/users/adoption", response_model=AdoptionResponse)
 async def user_adoption(
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
