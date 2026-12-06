@@ -8,14 +8,15 @@ import { groupByRun, useFeed } from "@/lib/api/next/monitor";
 import { getBackAfterClean, getMonitor, type MonitorItem } from "@/lib/api/remediation";
 import { proposeShiftRule, getFieldShifts } from "@/lib/api/v2/anomaly-rules";
 import { listRunSchedules } from "@/lib/api/v2/admin";
-import { getFirewallSummary } from "@/lib/api/v2/dq-firewall";
+import { getFirewallSummary, validateRecords, type FirewallVerdict } from "@/lib/api/v2/dq-firewall";
+import { useCan } from "@/lib/permissions";
 import { acknowledgeBreak, expectBreak, explainBreak, getLearnedMonitors, snoozeBreak, type LearnedBreak } from "@/lib/api/v2/learned-monitors";
 import { getTrends } from "@/lib/api/v2/insights";
 import { getObjectMonitor, getObjectsMonitor } from "@/lib/api/v2/run-ops";
 import { getDriftAlerts, getObjectContracts } from "@/lib/api/v2/step9";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
-import { BarList, Button, Card, EmptyState, FieldChip, Lanes, PageHeader, Select, SeverityPill, StatTile, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
+import { BarList, Button, Card, EmptyState, Field, FieldChip, Lanes, PageHeader, Select, SeverityPill, StatTile, Textarea, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
 import { MonitorBoard } from "./MonitorBoard";
 import { BreakEvidenceSheet } from "./BreakEvidenceSheet";
 import { Gate, InsightsNav, Mod, Tbl, day, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
@@ -331,9 +332,55 @@ function Gatev() {
               ]} />
             </Card>
           </div>
+          <TryRecord modules={f.modules} />
         </div>
       ) : null}
     </Gate>
+  );
+}
+
+/** Check one record at the gate before it reaches SAP. The user types the SAP fields; none are made up here. */
+function TryRecord({ modules }: { modules: string[] }) {
+  const can = useCan();
+  const toast = useToast();
+  const [module, setModule] = useState(modules[0] ?? "");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [out, setOut] = useState<FirewallVerdict | null>(null);
+  if (!can("mdm.write") || modules.length === 0) return null;
+  const record = Object.fromEntries(text.split("\n").map((l) => l.split("=")).filter((p) => p.length >= 2 && p[0].trim())
+    .map(([k, ...v]) => [k.trim().toUpperCase(), v.join("=").trim()]));
+  const check = async () => {
+    setBusy(true);
+    try { setOut(await validateRecords(module, [record])); }
+    catch { toast(t("The gate could not check this record."), "bad"); }
+    finally { setBusy(false); }
+  };
+  const fails = out?.records[0]?.failures ?? [];
+  return (
+    <Card title={t("Check a record before it reaches SAP")}>
+      <div className="b8-stack">
+        <Field label={t("Object")}><Select value={module} onChange={(e) => { setModule(e.target.value); setOut(null); }} options={modules.map((m) => ({ value: m, label: m }))} /></Field>
+        <Mod code={module} />
+        <Field label={t("Fields, one per line as TABLE.FIELD = value")}>
+          <Textarea mono rows={4} value={text} onChange={(e) => setText(e.target.value)} />
+        </Field>
+        <div><Button disabled={busy || Object.keys(record).length === 0} onClick={check}>{t("Check")}</Button></div>
+        {out ? (
+          <>
+            <p>{out.verdict === "pass" ? t("The gate lets this record through.") : t("The gate stops this record.")} {t("{n} rules ran.", { n: n0(out.rules_run) })}</p>
+            {fails.length > 0 ? (
+              <Tbl label={t("Why the gate stops it")} rows={fails} rowKey={(r) => `${r.rule_id}-${r.field}`} cols={[
+                { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.rule_id} description={r.description} /> },
+                { key: "f", label: t("Field"), render: (r) => <FieldChip code={r.field} description={r.field_description ?? describeField(r.field) ?? undefined} /> },
+                { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
+                { key: "w", label: t("Reason"), render: (r) => r.reason },
+              ]} />
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </Card>
   );
 }
 

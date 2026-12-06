@@ -12,6 +12,7 @@ import { useRunParam } from "@/lib/v2/hooks";
 import type { LandscapeCell } from "@/lib/api/v2/types";
 import { Lead } from "@/ui/screens/object-tabs/Lead";
 import { formatDate, formatInt } from "@/lib/format";
+import { exportObject, exportObjects } from "@/lib/api/v2/object-records";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { int } from "@/lib/v2/score";
 import { Button, Card, Chip, Confirm, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, PageHeader, ReadinessMap, Search, Skeleton, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
@@ -77,7 +78,16 @@ export function Objects() {
         crumbs={[{ label: t("Objects") }]}
         meta={[all.data?.objects.some((r) => r.composite_score !== null) ? t("{r} of {n} objects are ready to load. {h} are held under 85.", { r: all.data.objects.filter((r) => (r.composite_score ?? 0) >= 85).length, n: all.data.objects.length, h: all.data.objects.filter((r) => r.composite_score !== null && r.composite_score < 85).length }) : null, pf.data ? t("{n} objects, each at its newest run", { n: pf.data.total }) : null, pinned ? t("Pinned to one run") : null]}
         actions={<>
-          <ExportMenu formats={[{ id: "xlsx", label: t("Excel workbooks"), hint: t("One cleaning workbook per object") }]} disabled={!rows.length || rows.length > SHOWN_MAX} count={rows.length} summary={rows.length > SHOWN_MAX ? t("Narrow the list to {n} objects or fewer.", { n: SHOWN_MAX }) : undefined} onExport={() => downloadWorkbooks(rows)} />
+          <ExportMenu formats={[
+            { id: "xlsx", label: t("Excel workbooks"), hint: t("One cleaning workbook per object") },
+            { id: "scores-xlsx", label: t("Scores as Excel"), hint: t("One row per object with its score in the run") },
+            { id: "scores-csv", label: t("Scores as CSV"), hint: t("One row per object with its score in the run") },
+          ]} disabled={!rows.length} count={rows.length} summary={rows.length > SHOWN_MAX ? t("Narrow the list to {n} objects or fewer.", { n: SHOWN_MAX }) : undefined}
+            onExport={(f) => {
+              if (f === "scores-xlsx" || f === "scores-csv") return exportObjects(pinned ?? "latest", f === "scores-csv" ? "csv" : "xlsx");
+              if (rows.length > SHOWN_MAX) return Promise.reject(new Error(t("Narrow the list to {n} objects or fewer.", { n: SHOWN_MAX })));
+              return downloadWorkbooks(rows);
+            }} />
         </>}
       />
       <KpiStrip label={t("Objects at a glance")} cells={[
@@ -179,7 +189,11 @@ export function Objects() {
           <CycleStepper label={t("Clean cycle")} step={sel.step ?? null} hints={cycleHints(sel)} labels={{ pull: stepLabel("pull"), clean: stepLabel("clean"), upload: stepLabel("upload"), score: stepLabel("score"), compare: stepLabel("compare") }} />
           <div className="mx-links">
             <Button variant="primary" href={href(objectPath(sel, systems))}>{t("Open object")}</Button>
-            <ExportMenu formats={[{ id: "xlsx", label: t("Excel workbook"), hint: t("The cleaning workbook for this object") }]} onExport={() => downloadWorkbook(sel)} />
+            <ExportMenu formats={[
+              { id: "xlsx", label: t("Excel workbook"), hint: t("The cleaning workbook for this object") },
+              { id: "rules-xlsx", label: t("Rule results as Excel"), hint: t("Every rule result for this object in this run") },
+              { id: "rules-csv", label: t("Rule results as CSV"), hint: t("Every rule result for this object in this run") },
+            ]} onExport={(f) => f === "xlsx" ? downloadWorkbook(sel) : exportObject(sel.module, sel.version_id, f === "rules-csv" ? "csv" : "xlsx")} />
             <Button variant="secondary" onClick={() => setAsk(true)}>{t("Pull again")}</Button>
           </div>
         </Card>

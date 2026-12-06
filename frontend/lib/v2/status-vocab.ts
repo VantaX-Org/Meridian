@@ -33,7 +33,7 @@ export const STATUS: Readonly<Record<string, readonly [StatusTone, MessageKey]>>
   invited: ["info", "Invited"], // i18n-ignore: MessageKey, translated in statusOf
   issued: ["info", "Issued"], newly_evaluated: ["info", "Newly evaluated"], // i18n-ignore: MessageKey, translated in statusOf
   // neutral
-  draft: ["neutral", "Draft"], not_started: ["neutral", "Not started"], archived: ["neutral", "Archived"], inactive: ["neutral", "Inactive"], idle: ["neutral", "Idle"], // i18n-ignore: MessageKey, translated in statusOf
+  ended: ["neutral", "Ended"], draft: ["neutral", "Draft"], not_started: ["neutral", "Not started"], archived: ["neutral", "Archived"], inactive: ["neutral", "Inactive"], idle: ["neutral", "Idle"], // i18n-ignore: MessageKey, translated in statusOf
   cancelled: ["neutral", "Cancelled"], unknown: ["neutral", "Unknown"], not_checked: ["neutral", "Not checked"], not_computed: ["neutral", "Not computed"], // i18n-ignore: MessageKey, translated in statusOf
   not_applicable: ["neutral", "Not applicable"], unavailable: ["neutral", "Unavailable"], not_evaluated: ["neutral", "Not evaluated"], unchanged: ["neutral", "Unchanged"], // i18n-ignore: MessageKey, translated in statusOf
   not_tested: ["neutral", "Not tested"], not_run: ["neutral", "Not run"], skipped: ["neutral", "Skipped"], // i18n-ignore: MessageKey, translated in statusOf
