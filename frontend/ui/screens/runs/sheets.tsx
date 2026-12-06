@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { fixtureActive, useFixture, withFixture } from "@/lib/api/v2/fixture";
@@ -37,6 +37,7 @@ function Cycle() {
   const [analyse, setAnalyse] = useState(true);
   const [busy, setBusy] = useState(false);
   const pull = usePullMode(system, picked);
+  const objsLabel = useId();
   const go = async () => {
     setBusy(true);
     try { await startRun(system, { objects: picked, scope: {}, analyse, delta: pull.delta }); toast(t("Run started"), "good"); sheet.close(); router.push(withFixture("/runs?view=jobs", fx)); }
@@ -47,12 +48,13 @@ function Cycle() {
   return (
     <div className="rn-stack">
       <Field label={t("System")}><Select value={system} onChange={(e) => { setSys(e.target.value); setPicked([]); }} options={systems.data.map((s) => ({ value: s.id, label: s.name }))} /></Field>
-      <Field label={t("Objects to pull")}>
-        <div className="rn-filters">{(objs.data ?? []).map((o) => <Chip key={o} selected={picked.includes(o)} onClick={() => setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]))}>{moduleText(o)}</Chip>)}</div>
-      </Field>
+      <div className="mx-field">
+        <span className="mx-field-l" id={objsLabel}>{t("Objects to pull")}</span>
+        <div className="rn-filters" role="group" aria-labelledby={objsLabel}>{(objs.data ?? []).map((o) => <Chip key={o} selected={picked.includes(o)} onClick={() => setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]))}>{moduleText(o)}</Chip>)}</div>
+      </div>
       <PullMode pull={pull} />
       <Toggle label={t("Score the data when the pull ends")} checked={analyse} onChange={setAnalyse} />
-      <Button disabled={!picked.length || busy} onClick={go}>{t("Start the run")}</Button>
+      <Button disabled={!picked.length || busy} onClick={go} title={busy ? t("The pull is starting.") : !picked.length ? t("Pick at least one object first.") : pull.delta ? t("Pull only what changed since the last pull.") : t("Pull every record of the picked objects.")}>{t("Start the run")}</Button>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Page
 import { Gate, humanize, when, useBack } from "./common";
 import { invalidateLoad, useLoadPlan, useTemplateList } from "./hooks";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
+import { LoadMode, useLoadMode } from "./LoadMode";
 
 type Unmapped = { sheet: string; header: string; id: string; label: string; mandatory: boolean };
 
@@ -35,8 +36,9 @@ export function Templates() {
   const [report, setReport] = useState<WorkbookReport | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const bad = () => toast(t("The action failed"), "bad");
+  const load = useLoadMode(cur?.last_fill_at);
   const fields = useQuery({ queryKey: ["ui", "load", fx, "tplfields", mod], queryFn: () => getTemplateFields(mod) });
-  const check = useMutation({ mutationFn: (x: TargetTemplate) => checkTemplate(mod, x.id), onSuccess: (r) => { setReport(r); toast(t("Template checked"), "good"); }, onError: bad });
+  const check = useMutation({ mutationFn: (x: TargetTemplate) => checkTemplate(mod, x.id, load.opts), onSuccess: (r) => { setReport(r); toast(t("Template checked"), "good"); }, onError: bad });
   const save = useMutation({ mutationFn: (x: TargetTemplate) => saveTemplateMapping(mod, x.id, { ...x.column_map, ...draft }), onSuccess: () => { setDraft({}); toast(t("Mapping saved"), "good"); invalidateLoad(qc); }, onError: bad });
 
   const unmapped: Unmapped[] = (cur?.coverage?.sheets ?? []).flatMap((s) => s.unmapped.map((u) => ({ sheet: s.name, ...u })));
@@ -89,9 +91,17 @@ export function Templates() {
       {cur ? (
         <Card title={cur.name} sub={cur.filename}>
           <div className="mx-links">
-            <Button variant="secondary" onClick={() => check.mutate(cur)} disabled={check.isPending}>{t("Check this template")}</Button>
-            <ExportMenu label={t("Download")} formats={[{ id: "kept", label: t("The kept file"), hint: t("As it was uploaded") }, { id: "filled", label: t("Filled template"), hint: t("With the current fields") }]}
-              onExport={(f) => (f === "kept" ? downloadTemplateFile(mod, cur) : exportTemplate(mod, cur, "xlsx"))} />
+            <LoadMode load={load} />
+            <Button variant="secondary" onClick={() => check.mutate(cur)} disabled={check.isPending || !!load.why}
+              title={check.isPending ? t("The check is running.") : load.why || t("Fill the template from the latest run and show what is held. Nothing is stored.")}>{t("Check this template")}</Button>
+            <ExportMenu label={t("Download")}
+              summary={load.why || (load.mode === "incremental" ? t("The filled files hold only the rows changed since {date}.", { date: load.since }) : t("The filled files hold every record and its full history."))}
+              formats={[{ id: "kept", label: t("The kept file"), hint: t("As it was uploaded") }, { id: "filled", label: t("Filled template"), hint: t("With the current fields") }, { id: "csv", label: t("Filled as CSV files"), hint: t("One file per sheet, in a zip") }]}
+              onExport={(f) => {
+                if (f === "kept") return downloadTemplateFile(mod, cur);
+                if (load.why) return Promise.reject(new Error(load.why));
+                return exportTemplate(mod, cur, f === "csv" ? "csv" : "xlsx", load.opts);
+              }} />
           </div>
           {fields.isError ? <ErrorState heading={t("The target fields could not be loaded")} retryLabel={t("Retry")} onRetry={() => void fields.refetch()} /> : null}
           {unmapped.length ? (

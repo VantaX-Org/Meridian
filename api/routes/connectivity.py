@@ -26,6 +26,8 @@ class ExtractModuleRequest(BaseModel):
     modules: list[str]
     include_config: bool = True
     sync_type: str = "both"  # data, config, both
+    # True re-reads only what SAP's change documents say changed since the previous version (same as /downloads).
+    delta: bool = False
     # Optional target: a target system and/or a target template per module (module -> template id). Omitted system
     # defaults to the source's paired target; an omitted template to the module's newest one, if any.
     target_system_id: Optional[str] = None
@@ -153,7 +155,8 @@ async def extract_modules(
                    system_id=body.system_id, modules=body.modules, version_id=version_id, extract_target=target,
                    retry={"via": "extract", "body": body.model_dump(mode="json")}, started_by=current_user_id(request))
     task = run_extraction.delay(str(tenant.id), body.system_id, body.modules, body.include_config, body.sync_type,
-                                None, True, None, version_id, **({"extract_target": target} if target else {}))
+                                None, True, None, version_id, **({"delta": True} if body.delta else {}),
+                                **({"extract_target": target} if target else {}))
     jobs.set_task_ids(str(tenant.id), f"dl-{version_id}", [getattr(task, "id", None)])
     return {"job_id": f"dl-{version_id}", "version_id": version_id, "status": "queued", "modules": body.modules}
 

@@ -7,13 +7,14 @@ import { t } from "@/lib/v2/i18n";
 import { useFixture } from "@/lib/api/v2/fixture";
 import {
   checkTargetWorkbook, exportTargetWorkbook, getReconciliationRecords, getValueCandidates, getValueMap, saveValueMap,
-  type LoadOptions, type ReconKind, type ReconRecord, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
+  type ReconKind, type ReconRecord, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
 import { Button, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
 import { useCan } from "@/ui/screens/admin/common";
 import { Gate, humanize } from "./common";
 import { invalidateLoad } from "./hooks";
+import { LoadMode, useLoadMode } from "./LoadMode";
 
 /** Source values of one target field that have no target value yet, and the proposals that fill them. */
 export function ValueMapping({ id, modules }: { id: string; modules: string[] }) {
@@ -128,10 +129,9 @@ export function ReconRecords({ id, tables }: { id: string; tables: ReconTable[] 
 export function TargetWorkbook({ versionId }: { versionId: string | null }) {
   const toast = useToast();
   const [file, setFile] = useState<File | null>(null);
-  const [mode, setMode] = useState<"full" | "incremental">("full");
-  const [since, setSince] = useState("");
+  const load = useLoadMode();
   const [report, setReport] = useState<WorkbookReport | null>(null);
-  const opts: LoadOptions = { load_mode: mode, since: since || null };
+  const opts = load.opts;
   const check = useMutation({
     mutationFn: () => checkTargetWorkbook(versionId as string, file as File, opts),
     onSuccess: (r) => { setReport(r); toast(t("Workbook checked"), "good"); },
@@ -144,9 +144,9 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
       <Stepper label={t("Check a workbook")} current={step} steps={[{ id: "file", label: t("Choose the workbook") }, { id: "check", label: t("Check it") }, { id: "review", label: t("Review what is held") }]} />
       <FileDrop accept=".xlsx,.xlsm,.csv,.zip" label={t("The new system's workbook")} status={file ? file.name : t("Drop the workbook here or choose a file")} onFile={(f) => { setFile(f); setReport(null); }} />
       <div className="mx-links">
-        <Field label={t("Load mode")}><Select value={mode} onChange={(e) => setMode(e.target.value as "full" | "incremental")} options={[{ value: "full", label: t("Full load") }, { value: "incremental", label: t("Incremental load") }]} /></Field>
-        {mode === "incremental" ? <Field label={t("Changed since")}><Input type="date" value={since} onChange={(e) => setSince(e.target.value)} /></Field> : null}
-        <Button variant="primary" onClick={() => check.mutate()} disabled={!file || check.isPending}>{t("Check the workbook")}</Button>
+        <LoadMode load={load} />
+        <Button variant="primary" onClick={() => check.mutate()} disabled={!file || check.isPending || !!load.why}
+          title={!file ? t("Choose the workbook first.") : check.isPending ? t("The check is running.") : load.why || t("Read the workbook against this run. Nothing is stored.")}>{t("Check the workbook")}</Button>
       </div>
       <p className="mx-muted">{t("The check reads the workbook against this run. Nothing is stored and nothing is loaded.")}</p>
       {report ? (
@@ -190,6 +190,7 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
                 { id: "xlsx", label: t("Excel workbook") },
                 { id: "csv", label: t("CSV files"), hint: t("One file per sheet, in a zip") },
               ]}
+              disabled={!!load.why}
               onExport={(f) => exportTargetWorkbook(versionId, file as File, f as WorkbookFormat, report.format.written_as, opts)} />
           </div>
         </>

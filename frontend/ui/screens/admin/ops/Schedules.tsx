@@ -8,6 +8,7 @@ import { t, tx } from "@/lib/v2/i18n";
 import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, ErrorState, Field, Input, Select, Sheet, Skeleton } from "@/ui/kit";
 import { Row, Sec, useAct, when } from "./shared";
 import { useCan } from "../common";
+import { PullMode, usePullMode } from "@/ui/screens/runs/PullMode";
 
 export function Schedules() {
   const q = useRunSchedules();
@@ -18,7 +19,8 @@ export function Schedules() {
   const [system, setSystem] = useState("");
   const [modules, setModules] = useState("");
   const [preset, setPreset] = useState<SchedulePreset>("daily");
-  const [mode, setMode] = useState<"full" | "delta">("delta");
+  const addList = modules.split(",").map((m) => m.trim()).filter(Boolean);
+  const addPull = usePullMode(system, addList);
   const [edit, setEdit] = useState("");
   const [look, setLook] = useState("");
   const [drop, setDrop] = useState<RunSchedule | null>(null);
@@ -75,12 +77,11 @@ export function Schedules() {
           <Field label={t("Runs")}>
             <Select value={preset} onChange={(e) => setPreset(e.target.value as SchedulePreset)} options={[{ value: "hourly", label: t("Hourly") }, { value: "daily", label: t("Daily") }, { value: "weekdays", label: t("Weekdays") }, { value: "weekly", label: t("Weekly") }, { value: "monthly", label: t("Monthly") }]} />
           </Field>
-          <Field label={t("Pull")} hint={t("Changes only reads what changed since the last pull. Without an earlier pull it reads in full.")}>
-            <Select value={mode} onChange={(e) => setMode(e.target.value as "full" | "delta")} options={[{ value: "delta", label: t("Changes only") }, { value: "full", label: t("Full") }]} />
-          </Field>
           <Button variant="primary" disabled={busy || !may || !system || !modules.trim()}
-            onClick={() => run(() => createRunSchedule({ system_id: system, modules: modules.split(",").map((m) => m.trim()).filter(Boolean), preset, extraction_mode: mode }), t("Schedule added."))}>{t("Add")}</Button>
+            title={!may ? t("You need the manage systems permission.") : !system ? t("Choose a system first.") : !modules.trim() ? t("Type at least one object key first.") : t("Add the schedule with the pull chosen below.")}
+            onClick={() => run(() => createRunSchedule({ system_id: system, modules: addList, preset, extraction_mode: addPull.delta ? "delta" : "full" }), t("Schedule added."))}>{t("Add schedule")}</Button>
         </Row>
+        <PullMode pull={addPull} compact />
       </Card>
       <Card title={t("Extraction history")} sub={t("Profiles and sync runs of one system.")}>
         <Field label={t("System")}>
@@ -113,8 +114,9 @@ function EditForm({ s, onDone }: { s: RunSchedule; onDone: () => void }) {
   const [name, setName] = useState(s.name ?? "");
   const [modules, setModules] = useState(s.modules.join(", "));
   const [preset, setPreset] = useState<string>(s.cadence.preset ?? "");
-  const [mode, setMode] = useState<string>(s.extraction_mode);
   const list = modules.split(",").map((m) => m.trim()).filter(Boolean);
+  const pull = usePullMode(s.system_id, list, {}, s.extraction_mode === "delta");
+  const mode = pull.q.data ? (pull.delta ? "delta" : "full") : s.extraction_mode;
   const body = {
     ...(name.trim() !== (s.name ?? "") ? { name: name.trim() } : {}),
     ...(list.join(",") !== s.modules.join(",") ? { modules: list } : {}),
@@ -130,10 +132,9 @@ function EditForm({ s, onDone }: { s: RunSchedule; onDone: () => void }) {
       <Field label={t("Runs")} hint={s.cadence.preset ? undefined : t("Now on a custom cron: {cron}.", { cron: s.cadence.cron ?? "" })}>
         <Select value={preset} onChange={(e) => setPreset(e.target.value)} options={[{ value: "", label: s.cadence.preset ? t("Choose a cadence") : t("Keep the cron") }, ...presets()]} />
       </Field>
-      <Field label={t("Mode")}>
-        <Select value={mode} onChange={(e) => setMode(e.target.value)} options={[{ value: "full", label: t("Full") }, { value: "delta", label: t("Changes only") }]} />
-      </Field>
-      <div><Button variant="primary" type="submit" disabled={busy || !may || Object.keys(body).length === 0 || list.length === 0}>{t("Save schedule")}</Button></div>
+      <PullMode pull={pull} compact />
+      <div><Button variant="primary" type="submit" disabled={busy || !may || Object.keys(body).length === 0 || list.length === 0}
+        title={!may ? t("You need the manage systems permission.") : list.length === 0 ? t("Type at least one object key first.") : Object.keys(body).length === 0 ? t("Nothing changed yet.") : t("Save the changes to this schedule.")}>{t("Save schedule")}</Button></div>
     </form>
   );
 }

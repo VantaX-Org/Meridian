@@ -50,12 +50,14 @@ export const extractModules = (
   systemId: string,
   modules: string[],
   target?: ExtractTargetChoice,
+  delta = false,
 ): Promise<{ job_id: string; version_id: string; status: string; modules: string[]; extract_target?: ExtractTarget | null }> =>
   v2Send("POST", "/connectivity/extract", {
     system_id: systemId,
     modules,
     include_config: true,
     sync_type: "both",
+    ...(delta ? { delta: true } : {}),
     ...(target?.target_system_id ? { target_system_id: target.target_system_id } : {}),
     ...(target?.target_template_ids ? { target_template_ids: target.target_template_ids } : {}),
   });

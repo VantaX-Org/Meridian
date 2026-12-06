@@ -8,9 +8,9 @@ let undo: () => void = () => undefined;
 beforeEach(() => { undo = stubLayout(); window.history.replaceState(null, "", "/runs?fixture=1"); });
 afterEach(() => undo());
 
-function Harness({ objects }: { objects: string[] }) {
-  const pull = usePullMode("sys-1", objects);
-  return <><PullMode pull={pull} /><output data-testid="mode">{pull.delta ? "delta" : "full"}</output></>;
+function Harness({ objects, initial = null, compact = false }: { objects: string[]; initial?: boolean | null; compact?: boolean }) {
+  const pull = usePullMode("sys-1", objects, {}, initial);
+  return <><PullMode pull={pull} compact={compact} /><output data-testid="mode">{pull.delta ? "delta" : "full"}</output></>;
 }
 
 describe("PullMode", () => {
@@ -36,5 +36,15 @@ describe("PullMode", () => {
     expect((screen.getByRole("radio", { name: "Changes since last pull" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("radio", { name: "Full pull" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByTestId("mode").textContent).toBe("full");
+    expect(screen.getByTestId("pull-base-hint").textContent).toBe("Run a full pull first. A changes-only pull builds on it.");
+    expect(screen.getByRole("radio", { name: "Changes since last pull" }).getAttribute("title")).toMatch(/Run a full pull first/);
+  });
+
+  it("keeps a saved full choice even when a base exists, and shows the count when compact", async () => {
+    renderWithQuery(<Harness objects={["material_master"]} initial={false} compact />);
+    await waitFor(() => expect((screen.getByRole("radio", { name: "Changes since last pull" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByTestId("mode").textContent).toBe("full");
+    expect(screen.getByTestId("pull-says").textContent).toMatch(/^Full pull of [\d,]+ rows, about /);
+    expect(screen.getByRole("radio", { name: "Full pull" }).getAttribute("title")).toBeTruthy();
   });
 });

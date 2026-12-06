@@ -14,6 +14,7 @@ import { Button, Card, Confirm, EmptyState, ErrorState, FieldChip, PageHeader, S
 import { DelayedSkeleton, PullProgress, SapUnreachable } from "@/ui/kit/DStates";
 import { useCrumbs } from "@/ui/screens/flow";
 import "./setup.css";
+import { PullMode, usePullMode } from "@/ui/screens/runs/PullMode";
 import { ConnectForm } from "@/ui/screens/systems/ConnectForm";
 import { errMsg } from "@/ui/screens/systems/shared";
 
@@ -38,6 +39,7 @@ export function Setup() {
   const mods = useSystemModules(sys?.id ?? "", step >= 2);
   const live = useLiveRuns();
   const run = live.runs.find((r) => r.id === job);
+  const pull = usePullMode(step >= 3 ? sys?.id ?? "" : "", picked);
 
   const title = t("Set up Meridian");
   if (!can("manage_systems")) return (
@@ -65,7 +67,7 @@ export function Setup() {
     if (!sys) return;
     setBusy(true); setError(null);
     try {
-      const r = await extractModules(sys.id, picked);
+      const r = await extractModules(sys.id, picked, undefined, pull.delta);
       setJob(r.job_id);
       void qc.invalidateQueries({ queryKey: ["live-runs"] });
       toast(t("First pull started."), "good");
@@ -131,7 +133,7 @@ export function Setup() {
                   </li>
                 ))}
               </ul>
-              <div className="su-bar"><Button onClick={() => setStep(3)} disabled={picked.length === 0}>{t("Continue")}</Button></div>
+              <div className="su-bar"><Button onClick={() => setStep(3)} disabled={picked.length === 0} title={picked.length === 0 ? t("Pick at least one object first.") : t("Go to the first pull.")}>{t("Continue")}</Button></div>
             </div>
           )}
         </Card>
@@ -142,7 +144,8 @@ export function Setup() {
           {!job ? (
             <div className="mx-col">
               <p>{t("Meridian will pull {count} objects from {system}. You can stop at any time.", { count: picked.length, system: sys.name })}</p>
-              <div className="su-bar"><Button onClick={() => void start()} disabled={busy}>{busy ? t("Starting") : t("Start the first pull")}</Button></div>
+              <PullMode pull={pull} compact />
+              <div className="su-bar"><Button onClick={() => void start()} disabled={busy} title={busy ? t("The pull is starting.") : pull.delta ? t("Pull only what changed since the last pull.") : t("Pull every record of the picked objects.")}>{busy ? t("Starting") : t("Start the first pull")}</Button></div>
             </div>
           ) : run && run.state !== "completed" && run.state !== "failed" && run.state !== "cancelled" ? (
             <PullProgress object={picked.map(moduleText).join(", ")} done={run.rows ?? 0} total={Math.max(run.rows ?? 0, run.step?.total ?? 0, 1)} onStop={() => setStopAsk(true)} />
