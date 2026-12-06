@@ -170,11 +170,13 @@ def _route_guards(method: str, path: str) -> list:
     """The rbac checks FastAPI runs for a route (router-level and route-level)."""
     from fastapi.routing import APIRoute
 
-    from api.main import app
-    from api.routes import report_library
+    import sys
 
-    # Other tests mount these routers on throwaway apps; read the source routers too so test order never matters.
-    routes = [*app.routes, *report_library.router.routes]
+    from api.main import app
+
+    # Other tests mount routers on throwaway apps; read every source router too so test order never matters.
+    routers = [m.router for n, m in list(sys.modules.items()) if n.startswith("api.routes.") and hasattr(m, "router")]
+    routes = [*app.routes, *(r for rt in routers for r in rt.routes)]
     route = next(r for r in routes if isinstance(r, APIRoute) and r.path == path and method in (r.methods or ()))
     found, todo = [], list(route.dependant.dependencies)
     while todo:
