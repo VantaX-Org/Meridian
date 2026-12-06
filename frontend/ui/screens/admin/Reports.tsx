@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { buildReport, createSchedule, deleteReportFile, deleteSchedule, downloadReportFile, runScheduleNow, startExport, updateSchedule, type ExportFormat, type ReportSchedule } from "@/lib/api/v2/reports";
 import type { ScheduleCadence } from "@/lib/api/reports";
 import { formatInt } from "@/lib/format";
+import { moduleText } from "@/lib/v2/labels";
 import { useCatalogue, useExportOptions, useReportHistory, useScheduleOptions, useSchedules } from "@/lib/v2/admin-queries";
 import { useTimeline } from "@/lib/v2/runs-queries";
 import { exportRequest } from "@/lib/v2/export-centre";
@@ -17,8 +18,14 @@ const kb = (n: number) => `${formatInt(Math.max(1, Math.round(n / 1024)))} KB`;
 export function Reports({ lead }: { lead?: ReactNode } = {}) {
   const [runId, setRunId] = useState("");
   const [record, setRecord] = useState("");
+  const [module, setModule] = useState("");
   const runs = useTimeline(null, 20);
-  const cat = useCatalogue({ version_id: runId || undefined, record: record.trim() || undefined });
+  const runList = runs.data?.runs ?? [];
+  // Objects the chosen run checked; with no run chosen, every object any recent run checked (rule catalogue needs no run).
+  const mods = [...new Set((runId ? runList.filter((r) => r.id === runId) : runList).flatMap((r) => Object.keys(r.objects ?? {})))].sort();
+  const cat = useCatalogue({ version_id: runId || undefined, module: module || undefined, record: record.trim() || undefined });
+  const needs = (req: string[]) => (req.includes("run") && !runId ? t("Needs a run first")
+    : req.includes("module") && !module ? t("Needs an object") : req.includes("record") ? t("Needs a record") : t("Needs a run first"));
   const hist = useReportHistory();
   const sch = useSchedules();
   const opt = useScheduleOptions();
@@ -56,7 +63,11 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
         <Row>
           <Field label={t("Run")}>
             <Select value={runId} onChange={(e) => setRunId(e.target.value)}
-              options={[{ value: "", label: t("No run chosen") }, ...[...(runs.data?.runs ?? [])].reverse().map((r) => ({ value: r.id, label: r.label ?? when(r.run_at) }))]} />
+              options={[{ value: "", label: t("No run chosen") }, ...[...runList].reverse().map((r) => ({ value: r.id, label: r.label ?? when(r.run_at) }))]} />
+          </Field>
+          <Field label={t("Object")} hint={t("The object for the object report and rule catalogue")}>
+            <Select value={module} onChange={(e) => setModule(e.target.value)}
+              options={[{ value: "", label: t("No object chosen") }, ...mods.map((m) => ({ value: m, label: `${m} ${moduleText(m)}` }))]} />
           </Field>
           <Field label={t("Record")} hint={t("The record number for the record fix sheet")}>
             <Input value={record} onChange={(e) => setRecord(e.target.value)} />
@@ -70,7 +81,7 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
             { key: "last", label: t("Last built"), render: (r) => (r.last_built_at ? when(r.last_built_at) : t("Never")) },
             { key: "act", label: t("Actions"), render: (r) => (r.url
               ? <Button variant="secondary" disabled={busy} onClick={() => run(() => buildReport(r), t("Report built."))}>{t("Build")}</Button>
-              : <span className="mx-muted">{runId && r.requires.includes("record") ? t("Needs a record") : t("Needs a run first")}</span>) },
+              : <span className="mx-muted">{needs(r.requires)}</span>) },
           ]} />
       </Card>
       <div id="built-files"><Card title={t("Built files")}>
