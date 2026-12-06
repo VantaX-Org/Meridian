@@ -558,7 +558,7 @@ async def approve_cleaning_item(
         {"id": item_id, "tid": str(tenant.id), "approver": current_user_id(), "edited": bool(edited),
          "after": json.dumps(after)},
     )
-    meta = {"notes": body.notes} if body.notes else {}
+    meta: dict[str, Any] = {"notes": body.notes} if body.notes else {}
     if edited:
         meta.update({"proposed": proposal, "edited": edited})
     await _create_audit(
