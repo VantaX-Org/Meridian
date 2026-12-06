@@ -229,7 +229,8 @@ def _dedupe_evaluation(df: pd.DataFrame, ev: "Evaluation", cols: list[str]) -> "
     depth pack; EC444 and EC449 use it). Each key keeps one representative row: its
     first failing row if any row failed, else its first in-scope row. So the failing
     sample only ever shows rows that actually failed, never a passing sibling."""
-    key = df[cols].astype("string").fillna("").agg("|".join, axis=1).reset_index(drop=True)
+    parts = df[cols].astype("string").fillna("")
+    key = parts.iloc[:, 0].str.cat(parts.iloc[:, 1:], sep="|").reset_index(drop=True)  # vectorised, not row-wise
     rank = 2 - ev.failing.astype(int).to_numpy() - ev.population.astype(int).to_numpy()
     rep = pd.Series(rank).groupby(key, sort=False).idxmin().to_numpy()  # positions
     chosen_s = pd.Series(False, index=df.index)

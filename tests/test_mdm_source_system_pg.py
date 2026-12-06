@@ -253,6 +253,60 @@ def test_cleaning_merge_takes_and_keeps_a_reason(app_engine):  # noqa: F811
         os.environ.pop("MERIDIAN_DEV_ROLE_HEADER", None)
 
 
+def test_cleaning_dismiss_blocks_the_pair(app_engine):  # noqa: F811
+    from fastapi import FastAPI
+    from httpx import ASGITransport, AsyncClient
+    from sqlalchemy import text
+
+    from api.deps import Tenant, get_db, get_tenant
+    from api.routes.cleaning import router
+
+    owner, app_eng = app_engine
+    tid, *_ = _seed_tenant(owner, app_eng)
+    with app_eng.begin() as c:
+        c.execute(text("SET LOCAL app.tenant_id = :t"), {"t": tid})
+        cand = str(c.execute(text("INSERT INTO dedup_candidates (tenant_id, object_type, record_key_a, record_key_b, "
+                                  "match_score, match_method) VALUES (:t, :d, '20', '10', 91, 'fuzzy') RETURNING id"),
+                             {"t": tid, "d": DOMAIN}).scalar())
+    aeng, factory = _session_factory(app_eng)
+
+    async def _db():
+        async with factory() as s:
+            yield s
+
+    api = FastAPI()
+    api.include_router(router)
+    api.dependency_overrides[get_db] = _db
+    api.dependency_overrides[get_tenant] = lambda: Tenant(uuid.UUID(tid), "SRC", [])
+    h = {"X-User-Role": "approver"}
+
+    async def scenario():
+        async with AsyncClient(transport=ASGITransport(app=api), base_url="http://t") as c:
+            url = "/api/v1/dedup/dismiss"
+            assert (await c.post(url, headers=h, json={"candidate_id": cand, "reason": "  "})).status_code == 422
+            r = await c.post(url, headers=h, json={"candidate_id": cand, "reason": "Different branches"})
+            assert r.status_code == 200, r.text
+            assert r.json()["status"] == "dismissed"
+            pending = (await c.get("/api/v1/dedup/candidates", headers=h)).json()
+            assert pending["items"] == []
+        with app_eng.begin() as conn:
+            conn.execute(text("SET LOCAL app.tenant_id = :t"), {"t": tid})
+            pc = conn.execute(text("SELECT key_lo, key_hi, kind, reason FROM mdm_pair_constraints")).fetchall()
+            assert [tuple(p) for p in pc] == [("10", "20", "do_not_match", "Different branches")]
+
+    async def main():
+        try:
+            await scenario()
+        finally:
+            await aeng.dispose()
+
+    os.environ["MERIDIAN_DEV_ROLE_HEADER"] = "1"
+    try:
+        asyncio.run(main())
+    finally:
+        os.environ.pop("MERIDIAN_DEV_ROLE_HEADER", None)
+
+
 def test_survivorship_save_keeps_ai_inferred_on_postgres(app_engine):  # noqa: F811
     from fastapi import FastAPI
     from httpx import ASGITransport, AsyncClient

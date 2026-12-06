@@ -7,11 +7,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import {
   applyProposal, approveGroup, approveProposal, CONFIDENT, EXPORT_FORMATS, exportCleaning, getAppliedCleaning, getCleaningAudit, getCleaningGroups,
-  getCleaningMetrics, getCleaningSafety, getExportOptions, getProposals, rejectGroup, rejectProposal, rollbackCleaning, WAITING,
+  getCleaningMetrics, getCleaningSafety, getExportOptions, getProposals, rejectGroup, rejectProposal, rollbackCleaning, sendAiFeedback, WAITING,
   type CleaningGroup, type CleaningItem, type ExportFormat,
 } from "@/lib/api/v2/cleaning";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, Skeleton, Tabs, ExportMenu } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, Skeleton, Tabs, Toggle, ExportMenu } from "@/ui/kit";
 import { CleaningPlan } from "./CleaningPlan";
 import { Dedup } from "./Dedup";
 import { ObjChip } from "./ObjChip";
@@ -45,7 +45,8 @@ export function CleaningQueue() {
   const can = useCan();
   const [tab, setTab] = useState("waiting");
   const [g, setG] = useState<CleaningGroup | null>(null);
-  const [reject, setReject] = useState<{ id?: string; group?: CleaningGroup } | null>(null);
+  const [reject, setReject] = useState<{ id?: string; domain?: string; group?: CleaningGroup } | null>(null);
+  const [teach, setTeach] = useState(true);
   const [reason, setReason] = useState("");
   const [edits, setEdits] = useState<Record<string, Record<string, string>>>({});
   const groups = useQuery({ queryKey: q(fx, "groups"), queryFn: getCleaningGroups, retry: false });
@@ -117,7 +118,7 @@ export function CleaningQueue() {
                           </>
                         );
                       })()}
-                      <Button variant="ghost" disabled={!can("approve")} title={can("approve") ? t("Reject the proposed change and give a reason") : roleReason("approve")} onClick={() => setReject({ id: x.id })}>{t("Reject")}</Button>
+                      <Button variant="ghost" disabled={!can("approve")} title={can("approve") ? t("Reject the proposed change and give a reason") : roleReason("approve")} onClick={() => setReject({ id: x.id, domain: x.object_type })}>{t("Reject")}</Button>
                     </> : <Button variant="ghost" disabled={!can("apply")} title={can("apply") ? t("Write the approved change to the record") : roleReason("apply")} onClick={() => void run(() => applyProposal(x.id), () => t("Fix applied.")).then(done)}>{t("Apply")}</Button>}
                   </span>
                 ) },
@@ -212,9 +213,10 @@ export function CleaningQueue() {
       <div id={`mx-cq-panel-${tab}`} role="tabpanel" aria-labelledby={`mx-cq-tab-${tab}`}>{body()}</div>
       <Confirm open={!!reject} title={t("Reject the fix")} confirmLabel={t("Reject")} cancelLabel={t("Cancel")} danger
         onCancel={() => { setReject(null); setReason(""); }}
-        onConfirm={() => { const r = reject; if (!r || !reason.trim()) return; const why = reason.trim(); setReject(null); setReason(""); void run(async () => { if (r.group) await rejectGroup(r.group, why); else await rejectProposal(r.id as string, why); }, () => t("Rejected.")).then(done); }}>
+        onConfirm={() => { const r = reject; if (!r || !reason.trim()) return; const why = reason.trim(); setReject(null); setReason(""); void run(async () => { if (r.group) await rejectGroup(r.group, why); else { await rejectProposal(r.id as string, why); if (teach && can("ai_feedback") && r.domain) await sendAiFeedback(r.id as string, r.domain, why); } }, () => t("Rejected.")).then(done); }}>
         <Field label={t("Why is it rejected?")}><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
         {reason.trim() ? null : <p className="mx-muted" role="status">{t("A reason is required.")}</p>}
+        {reject?.id && can("ai_feedback") ? <Toggle label={t("Teach Aletheia from this rejection")} checked={teach} onChange={setTeach} /> : null}
       </Confirm>
     </Card>
   );

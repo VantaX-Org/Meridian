@@ -30,6 +30,7 @@ const m = vi.hoisted(() => ({
   getRecord: vi.fn(),
   listDataRequests: vi.fn(),
   getDataRequest: vi.fn(),
+  sendAiFeedback: vi.fn(async () => ({ id: "f1", status: "recorded" })),
   real: {} as Record<string, (...a: never[]) => unknown>,
 }));
 
@@ -50,7 +51,7 @@ vi.mock("@/lib/api/v2/landscape", async (orig) => {
 vi.mock("@/lib/api/v2/cleaning", async (orig) => {
   const a = await orig<typeof import("@/lib/api/v2/cleaning")>();
   m.real.approveProposal = a.approveProposal as never;
-  return { ...a, approveProposal: m.approveProposal };
+  return { ...a, approveProposal: m.approveProposal, sendAiFeedback: m.sendAiFeedback };
 });
 vi.mock("@/lib/api/v2/triage", async (orig) => ({ ...(await orig<typeof import("@/lib/api/v2/triage")>()), bulkTriage: m.bulkTriage }));
 vi.mock("@/lib/api/v2/data-requests", async (orig) => {
@@ -127,6 +128,20 @@ describe("Cleaning queue editable approve", () => {
     expect(editedValues(x, undefined)).toEqual({});
     expect(editedValues(x, { MEINS: "EA" })).toEqual({});
     expect(editedValues(x, { MEINS: "PC" })).toEqual({ MEINS: "PC" });
+  });
+});
+
+describe("Cleaning queue teaches Aletheia", () => {
+  it("sends the rejection reason as Aletheia feedback for one fix", async () => {
+    mount("/work/cleaning?fixture=1", <CleaningQueue />);
+    fireEvent.click((await screen.findAllByRole("row", {}, { timeout: 5000 }))[1]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Reject" }, { timeout: 5000 }))[0]);
+    const dialog = await screen.findByRole("alertdialog", { name: "Reject the fix" });
+    const toggle = within(dialog).getByRole("switch", { name: "Teach Aletheia from this rejection" }) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Wrong unit" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Reject" }));
+    await waitFor(() => expect(m.sendAiFeedback).toHaveBeenCalledWith(expect.any(String), expect.any(String), "Wrong unit"));
   });
 });
 

@@ -63,6 +63,19 @@ class DedupPreviewBody(BaseModel):
     object_type: str
 
 
+class DedupDismissBody(BaseModel):
+    candidate_id: str
+    # Why the two records are different, kept on the candidate and on the do_not_match pair rule.
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+class DedupDismissOut(BaseModel):
+    id: str
+    status: str
+    dismissed_at: str
+    reason: str
+
+
 class DedupMergeBody(BaseModel):
     candidate_id: str
     survivor_key: str
@@ -1280,6 +1293,56 @@ async def dedup_preview(
 
 
 # ── POST /api/v1/dedup/merge ─────────────────────────────────────────────────
+
+
+@router.post("/dedup/dismiss", response_model=DedupDismissOut, dependencies=[Depends(require_permission("approve", scope=scope_from_path))])
+async def dedup_dismiss(
+    body: DedupDismissBody,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+):
+    """Steward says the pair is not a duplicate. The pair becomes do_not_match so reruns never re-propose it."""
+    await _set_rls(db, tenant.id)
+    row = (await db.execute(
+        text("SELECT * FROM dedup_candidates WHERE id = :id AND tenant_id = :tid"),
+        {"id": body.candidate_id, "tid": str(tenant.id)},
+    )).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Candidate not found")
+    row = _row_to_dict(row)
+    if row.get("status") == "merged":
+        raise HTTPException(status_code=409, detail="Candidate already merged. Unmerge the records instead.")
+    reason = body.reason.strip()
+    if not reason:
+        raise HTTPException(status_code=422, detail="reason is required")
+
+    from api.services.mdm_merge import _event, _upsert_constraint
+    a, b, ot = row["record_key_a"], row["record_key_b"], row.get("object_type", "")
+    uid = current_user_id()
+    event_id = await _event(db, str(tenant.id), ot, "pair_reject", None, [a, b], uid, reason,
+                            {"status": row.get("status")}, {"status": "dismissed", "constraint": "do_not_match"})
+    await _upsert_constraint(db, str(tenant.id), ot, a, b, "do_not_match", reason, uid, event_id)
+
+    now = datetime.now(timezone.utc)
+    await db.execute(
+        text("UPDATE dedup_candidates SET status = 'dismissed', merged_at = :now, merged_by = :mb, "
+             "merge_reason = :reason WHERE id = :id AND tenant_id = :tid"),
+        {"id": body.candidate_id, "tid": str(tenant.id), "now": now, "mb": uid, "reason": reason},
+    )
+    # The matching worklist proposal closes too, so the pair leaves every list at once.
+    queue_key = f"{a}|{b}"
+    queue_row = (await db.execute(
+        text("UPDATE cleaning_queue SET status = 'rejected' WHERE tenant_id = :tid AND record_key = :rk "
+             "AND status = 'detected' RETURNING id"),
+        {"rk": queue_key, "tid": str(tenant.id)},
+    )).first()
+    if queue_row:
+        await _create_audit(db, tenant.id, str(queue_row[0]), "rejected", queue_key, ot,
+                            metadata={"dedup_dismissed": True, "reason": reason})
+
+    mark_work_changed(db, tenant.id)
+    await db.commit()
+    return {"id": body.candidate_id, "status": "dismissed", "dismissed_at": now.isoformat(), "reason": reason}
 
 
 @router.post("/dedup/merge", dependencies=[Depends(require_permission("approve", scope=scope_from_path))])

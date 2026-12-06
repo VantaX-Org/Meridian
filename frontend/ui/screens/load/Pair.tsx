@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { exportComparison, runPair, type CompareKind, type DiffRow } from "@/lib/api/v2/compare";
-import { Button, Card, DataTable, DqsTriple, EmptyState, FieldChip, PageHeader, Select, StatTile, Tabs, TrendArea, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
+import { exportComparison, getComparison, getRecordPair, patchPair, runPair, type CompareKind, type DiffRow, type KeyMap, type TableCompare } from "@/lib/api/v2/compare";
+import { useFixture } from "@/lib/api/v2/fixture";
+import { useCan } from "@/lib/permissions";
+import { Button, Card, DataTable, DqsTriple, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, TrendArea, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, when, useBack } from "./common";
 import { invalidateLoad, useDiffs, usePairLatest, usePairTrend } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -22,7 +24,14 @@ export function Pair({ id }: { id: string }) {
   const toast = useToast();
   const [tab, setTab] = useState("diffs");
   const [kind, setKind] = useState<"" | CompareKind>("");
-  const cmp = q.data?.comparison ?? null;
+  const [pick, setPick] = useState("");
+  const [open, setOpen] = useState<DiffRow | null>(null);
+  const [keysOf, setKeysOf] = useState<TableCompare | null>(null);
+  const can = useCan();
+  const fx = useFixture();
+  // An older comparison, picked from the trend, replaces the latest one everywhere on the screen.
+  const past = useQuery({ queryKey: ["ui", "load", fx, "comparison", pick], queryFn: () => getComparison(pick), enabled: !!pick });
+  const cmp = (pick ? past.data : q.data?.comparison) ?? null;
   const pair = q.data?.pair ?? null;
   const filter = { kind: kind || undefined, limit: 200 };
   const diffs = useDiffs(cmp?.id ?? null, filter);
@@ -105,6 +114,10 @@ export function Pair({ id }: { id: string }) {
         </div>
         <div className="mx-col">
           <Card title={t("Detail")}>
+            {(tr.data?.points.length ?? 0) > 1 ? (
+              <Select aria-label={t("Which comparison")} value={pick} onChange={(e) => setPick(e.target.value)}
+                options={[{ value: "", label: t("Latest comparison") }, ...(tr.data?.points ?? []).map((p) => ({ value: p.comparison_id, label: t("Comparison of {when}", { when: when(p.at) }) }))]} />
+            ) : null}
             <Tabs idBase="mx-pair" label={t("Pair detail")} value={tab} onChange={setTab} items={[{ id: "diffs", label: t("Differences"), badge: diffs.data ? String(diffs.data.total) : undefined }, { id: "tables", label: t("Tables") }, { id: "config", label: t("Config") }]} />
             {tab === "diffs" ? (
               <div id="mx-pair-panel-diffs" role="tabpanel">
@@ -114,6 +127,7 @@ export function Pair({ id }: { id: string }) {
                     label={t("Differences")}
                     rows={diffs.data.rows}
                     rowKey={(r) => `${r.table}|${r.key}|${r.field ?? ""}|${r.kind}`}
+                    onSelect={setOpen}
                     columns={[
                       { key: "table", label: t("Table"), render: (r) => <FieldChip code={r.table} description={r.table_text} /> },
                       { key: "key", label: t("Record"), render: (r) => <code className="mx-code">{r.key}</code> },
@@ -137,7 +151,9 @@ export function Pair({ id }: { id: string }) {
                       { key: "table", label: t("Table"), render: (r) => <FieldChip code={r.table} description={r.description} /> },
                       { key: "records", label: t("Records"), align: "end", render: (r) => String(r.records_total) },
                       { key: "fields", label: t("Fields differing"), align: "end", render: (r) => String(r.fields.reduce((n, f) => n + f.differing, 0)) },
+                      { key: "keys", label: t("Record key"), render: (r) => <KeyChips map={pair?.key_map} table={r} /> },
                       { key: "note", label: t("Note"), render: (r) => (r.comparable ? "" : r.reason ?? t("Not comparable")) },
+                      ...(can("analyse") ? [{ key: "edit", label: t("Change"), render: (r: TableCompare) => <Button variant="ghost" onClick={() => setKeysOf(r)}>{t("Map keys")}</Button> }] : []),
                     ]}
                   />
                 ) : <EmptyState heading={t("No tables compared yet")} body={t("Run a comparison to see each table.")} />}
@@ -164,6 +180,72 @@ export function Pair({ id }: { id: string }) {
           </Card>
         </div>
       </div>
+      {cmp && open ? <RecordSheet cid={cmp.id} row={open} onClose={() => setOpen(null)} /> : null}
+      {pair && keysOf ? <KeySheet pairId={pair.id} keyMap={pair.key_map} table={keysOf} onClose={() => setKeysOf(null)} /> : null}
     </Gate>
+  );
+}
+
+const keysFor = (map: KeyMap | undefined, tb: TableCompare) => map?.[tb.table] ?? { source: tb.source_keys, target: tb.target_keys };
+
+function KeyChips({ map, table }: { map?: KeyMap; table: TableCompare }) {
+  const k = keysFor(map, table);
+  const desc = (f: string) => table.fields.find((x) => x.field === f)?.description;
+  return <>{k.source.map((f) => <FieldChip key={`s${f}`} code={f} description={desc(f)} />)}{k.source.join() !== k.target.join() ? <> {t("to")} {k.target.map((f) => <FieldChip key={`t${f}`} code={f} description={desc(f)} />)}</> : null}</>;
+}
+
+/** One record side by side: every field of the table in source and target, with the verdict. */
+function RecordSheet({ cid, row, onClose }: { cid: string; row: DiffRow; onClose: () => void }) {
+  const fx = useFixture();
+  const r = useQuery({ queryKey: ["ui", "load", fx, "record-pair", cid, row.table, row.key], queryFn: () => getRecordPair(cid, row.table, row.key) });
+  const verdict = (v: string) => (v === "equal" ? t("Same") : v === "differing" ? t("Differs") : v === "transformed" ? t("Changed by the mapping") : v === "missing" ? t("Missing in target") : v === "extra" ? t("Only in target") : v);
+  return (
+    <Sheet open onClose={onClose} label={t("Record {key} in source and target", { key: row.key })} closeLabel={t("Close")}>
+      <Card title={row.key}>
+      <p><FieldChip code={row.table} description={row.table_text} /></p>
+      {r.isError ? <ErrorState heading={t("The record could not be loaded")} retryLabel={t("Try again")} onRetry={() => void r.refetch()} /> : !r.data ? <Skeleton label={t("Loading the record")} /> : (
+        <>
+          <p className="mx-muted">{!r.data.in_target ? t("This record is in the source only.") : !r.data.in_source ? t("This record is in the target only.") : t("This record is in both systems.")}</p>
+          <DataTable label={t("Fields of this record")} rows={r.data.fields} rowKey={(f) => f.field} height={420}
+            columns={[
+              { key: "field", label: t("Field"), render: (f) => <FieldChip code={f.field} description={f.description} /> },
+              { key: "source", label: t("Source value"), render: (f) => f.source ?? "" },
+              { key: "target", label: t("Target value"), render: (f) => f.target ?? "" },
+              { key: "verdict", label: t("Difference"), render: (f) => verdict(f.verdict) },
+            ]} />
+        </>
+      )}
+      </Card>
+    </Sheet>
+  );
+}
+
+const parse = (s: string) => s.split(/[\s,]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
+
+/** Which fields identify a record of one table on each side. Only fields the comparison read for this table are accepted. */
+function KeySheet({ pairId, keyMap, table, onClose }: { pairId: string; keyMap: KeyMap; table: TableCompare; onClose: () => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const k = keysFor(keyMap, table);
+  const [src, setSrc] = useState(k.source.join(", "));
+  const [tgt, setTgt] = useState(k.target.join(", "));
+  const known = new Set([...table.source_keys, ...table.target_keys, ...table.fields.map((f) => f.field)]);
+  const unknown = [...parse(src), ...parse(tgt)].filter((f) => !known.has(f));
+  const bad = unknown.length ? t("Not a field of {table}: {fields}", { table: table.table, fields: unknown.join(", ") }) : undefined;
+  const save = useMutation({
+    mutationFn: () => patchPair(pairId, { ...keyMap, [table.table]: { source: parse(src), target: parse(tgt) } }),
+    onSuccess: () => { toast(t("Record keys saved. Run the comparison again to use them."), "good"); invalidateLoad(qc); onClose(); },
+    onError: () => toast(t("The record keys could not be saved"), "bad"),
+  });
+  return (
+    <Sheet open onClose={onClose} label={t("Record keys of {table}", { table: table.table })} closeLabel={t("Close")}>
+      <Card title={t("Record keys")}>
+      <p><FieldChip code={table.table} description={table.description} /></p>
+      <p className="mx-muted">{t("Name the fields that identify one record in each system, separated by commas.")}</p>
+      <Field label={t("Key fields in the source")} error={bad}><Input value={src} onChange={(e) => setSrc(e.target.value)} /></Field>
+      <Field label={t("Key fields in the target")}><Input value={tgt} onChange={(e) => setTgt(e.target.value)} /></Field>
+      <Button variant="primary" disabled={!!bad || !parse(src).length || parse(src).length !== parse(tgt).length || save.isPending} onClick={() => save.mutate()}>{t("Save keys")}</Button>
+      </Card>
+    </Sheet>
   );
 }

@@ -16,6 +16,7 @@
  *   GET  /dedup/candidates                     (pairs the cleaning engine found to be the same record, still pending)
  *   POST /dedup/preview                        (the fields of both records side by side)
  *   POST /dedup/merge                          (keeps the survivor and merges the other into it; needs approve and a reason)
+ *   POST /dedup/dismiss                        (not a duplicate: never proposed again; needs approve and a reason)
  *   GET  /cleansing/modes                      (Manual or Auto per object and rule; unlisted ones run in manual)
  *   PUT  /cleansing/modes                      (sets one; needs manage_settings)
  */
@@ -173,6 +174,8 @@ export const previewDedup = (c: Pick<DedupCandidate, "record_key_a" | "record_ke
   v2Send<{ merge_preview: MergePreview }>("POST", "/dedup/preview", { record_key_a: c.record_key_a, record_key_b: c.record_key_b, object_type: c.object_type });
 export const mergeDedup = (candidate_id: string, survivor_key: string, reason: string) =>
   v2Send<{ status: string }>("POST", "/dedup/merge", { candidate_id, survivor_key, reason });
+export const dismissDedup = (candidate_id: string, reason: string) =>
+  v2Send<{ status: string }>("POST", "/dedup/dismiss", { candidate_id, reason });
 
 export type CleanModeValue = "manual" | "auto";
 export interface CleanModeRow { module: string; rule_id: string | null; mode: CleanModeValue; set_at?: string | null; set_by?: string | null }
