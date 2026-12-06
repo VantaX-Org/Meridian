@@ -10,7 +10,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { getCleaningMetrics } from "@/lib/api/v2/cleaning";
-import { downloadCleaningWorkbook, uploadCleaned } from "@/lib/api/v2/roundtrip";
+import { downloadCleaningWorkbook, uploadCleaned, uploadFix, uploadRows, uploadSentence, type RejectedRow } from "@/lib/api/v2/roundtrip";
+import { RejectedRows } from "./RejectedRows";
 import { checkWorkbook, checkSentence, flagReason, validationOf, type UploadChecks } from "@/lib/api/v2/upload-checks";
 import { postAcceptAll } from "@/lib/api/v2/work";
 import { useRunsInfinite } from "@/lib/api/next/runs";
@@ -39,6 +40,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   const [file, setFile] = useState<File | null>(null);
   const [chk, setChk] = useState<UploadChecks | null>(null);
   const [applied, setApplied] = useState(false);
+  const [unmatched, setUnmatched] = useState<{ rows: RejectedRow[]; fix?: string }>({ rows: [] });
   const [askAll, setAskAll] = useState(false);
 
   const landscape = useLandscape(null);
@@ -190,14 +192,20 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         accept=".xlsx" fileLabel={t("Choose the cleaned file")} hint={t("Drop the Excel file you cleaned.")} target={t("PROD")}
         validate={async (f) => {
           if (!head) throw new Error(t("Pick a run and an object first"));
-          setFile(f); setApplied(false);
+          setFile(f); setApplied(false); setUnmatched({ rows: [] });
           const r = await checkWorkbook(f, head.id, mod ?? undefined);
           setChk(r);
           return validationOf(r);
         }}
         apply={async (f, v) => {
           if (!head) throw new Error(t("Pick a run and an object first"));
-          const r = await uploadCleaned(f, head.id, mod ?? undefined, true, (v?.rejected ?? 0) > 0);
+          let r;
+          try { r = await uploadCleaned(f, head.id, mod ?? undefined, true, (v?.rejected ?? 0) > 0); }
+          catch (e) {
+            setUnmatched({ rows: uploadRows(e), fix: uploadFix(e) });
+            throw new Error(uploadSentence(e, t("The upload did not work. Nothing was changed.")));
+          }
+          setUnmatched({ rows: r.unmatched_rows ?? [] });
           setApplied(true);
           return t("{n} rows applied. Rescoring.", { n: r.applied });
         }} />
@@ -228,6 +236,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
             </div>
           </>
         )}
+        <RejectedRows rows={unmatched.rows} fix={unmatched.fix} />
       </Card>
 
       <div className="mx-clean-pair">

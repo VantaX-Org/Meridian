@@ -85,6 +85,7 @@ jobs:
         e2e/journeys/budgets.spec.ts
         e2e/redirects.spec.ts
         e2e/sign-in-states.spec.ts
+        e2e/rule-drafts-clean-upload.spec.ts
     defaults:
       run:
         working-directory: frontend
