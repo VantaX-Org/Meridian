@@ -38,8 +38,5 @@ export const setStewardOverrides = (id: string, overrides: Record<string, string
 export const revertMergeEvent = (eventId: string, reason?: string) =>
   v2Send<RevertResult>("POST", `/merge-events/${encodeURIComponent(eventId)}/revert`, { reason });
 
-/** PUT /survivorship-rules: replaces the object's rule set. */
-export const putSurvivorshipRulesV2 = (domain: string, rules: SurvivorshipRuleInput[]) =>
-  v2Send<{ rules: SurvivorshipRule[]; total: number } | SurvivorshipRule[]>("PUT", "/survivorship-rules", { domain, rules });
 
 export { v2Get };

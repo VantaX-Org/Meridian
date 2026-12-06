@@ -26,3 +26,14 @@ describe("Dedup", () => {
     expect(await screen.findByText(/is folded into it/)).toBeTruthy();
   });
 });
+
+describe("Dedup on one record", () => {
+  it("lists only the pairs holding the record and compares them side by side", async () => {
+    renderWithQuery(<AletheiaProvider><Dedup objectType="material_master" recordKey="MATNR=000000000010004711" /></AletheiaProvider>);
+    expect(await screen.findByText("Duplicates of this record")).toBeTruthy();
+    fireEvent.click(await screen.findByText("000000000010006640", {}, { timeout: 5000 }));
+    expect(await screen.findByText("After the merge")).toBeTruthy();
+    expect(screen.getAllByText("Seal kit, hydraulic pump").length).toBeGreaterThan(0);
+    expect(screen.queryByText("0000100231")).toBeNull();
+  });
+});

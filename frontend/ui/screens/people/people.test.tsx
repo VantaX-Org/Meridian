@@ -40,6 +40,12 @@ describe("people and governance screens in fixture mode", () => {
     expect((await screen.findAllByRole("row")).length).toBeGreaterThan(1);
   });
 
+  it("People lists every delegation in the team for an administrator", async () => {
+    renderWithQuery(wrap(<People />));
+    expect(await screen.findByText("Delegations across the team")).toBeTruthy();
+    expect(await screen.findByText("Annual leave")).toBeTruthy();
+  });
+
   it("Share resolves a link and offers the shared page", async () => {
     renderWithQuery(wrap(<Share token="demo" />));
     expect(await screen.findByRole("heading", { level: 1, name: "Shared with you" })).toBeTruthy();

@@ -3,16 +3,17 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
-import { getRecordSheet } from "@/lib/api/v2/object-records";
+import { getRecordFindings, getRecordSheet } from "@/lib/api/v2/object-records";
 import { t } from "@/lib/v2/i18n";
 import { describeField, describeTable } from "@/lib/v2/sap-fields";
 import { useRecordHistory } from "@/lib/v2/step10-queries";
 import { useRecordLinks, useWorkRecord } from "@/lib/v2/work-queries";
 import { STATUS_LABEL, splitKey, keyLabel } from "@/lib/v2/work";
-import { Button, Card, DataTable, EmptyState, FieldChip, Select, Skeleton, StatTile, SeverityPill } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, FieldChip, Select, Skeleton, StatTile, SeverityPill, type Severity } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { useAsOf } from "./hooks";
 import { Material360 } from "./Material360";
+import { Dedup } from "@/ui/screens/work/Dedup";
 import { PostClean, sevLabel } from "./Records";
 import { TabFrame, objectPath, useTabChat } from "./TabFrame";
 import { formatDate } from "@/lib/format";
@@ -41,6 +42,8 @@ export function Record({ o, system, module, recordKey }: { o: ObjectRun; system:
   const fx = useFixture();
   const rec = useWorkRecord(o.module, recordKey);
   const sheet = useQuery({ queryKey: ["b13", "sheet", fx, o.module, recordKey], queryFn: () => getRecordSheet(o.module, recordKey), enabled: rec.isError, retry: false });
+  // No work record (not in the work queue): the record's open findings straight from the latest run.
+  const found = useQuery({ queryKey: ["b13", "findings", fx, o.module, recordKey], queryFn: () => getRecordFindings(o.module, recordKey), enabled: rec.isError, retry: false });
   const links = useRecordLinks(o.module, recordKey, o.runId);
   const hist = useRecordHistory(o.module, recordKey);
   const [asOf, setAsOf] = useState<string | null>(null);
@@ -72,7 +75,7 @@ export function Record({ o, system, module, recordKey }: { o: ObjectRun; system:
           <dl className="mx-tiles">
             {splitKey(recordKey).map((p, i) => <StatTile key={p.field + p.value} label={keyLabel(p.field)} value={p.value} note={i === 0 && name !== p.value ? name : undefined} />)}
             <StatTile label={t("Status")} value={d ? (STATUS_LABEL[d.status] ?? d.status) : t("n/a")} note={t("In this run")} />
-            <StatTile label={t("Open findings")} value={d ? String(d.issues.length) : t("n/a")} note={t("Rules this record fails")} />
+            <StatTile label={t("Open findings")} value={d ? String(d.issues.length) : found.data ? String(found.data.failing.length) : t("n/a")} note={t("Rules this record fails")} />
           </dl>
 
           {o.module === "material_master" ? <Material360 matnr={splitKey(recordKey).find((p) => p.field === "MATNR" || p.field === "")?.value ?? recordKey} /> : null}
@@ -87,8 +90,17 @@ export function Record({ o, system, module, recordKey }: { o: ObjectRun; system:
                 { key: "fix", label: t("Suggested value"), render: (i) => i.suggestion?.value ?? t("n/a") },
                 { key: "msg", label: t("Why it matters"), render: (i) => i.why_it_matters || i.message },
               ]} />
+            ) : found.data?.failing.length ? (
+              <DataTable label={t("Findings")} rows={found.data.failing} rowKey={(i) => i.check_id + (i.field ?? "")} height={Math.min(360, 60 + 44 * found.data.failing.length)} columns={[
+                { key: "rule", label: t("Rule"), render: (i) => <FieldChip code={i.check_id} description={i.message ?? undefined} /> },
+                { key: "sev", label: t("Severity"), render: (i) => <SeverityPill sev={i.severity as Severity} label={sevLabel(i.severity)} /> },
+                { key: "field", label: t("Field"), render: (i) => i.field ? <FieldChip code={i.field} description={describeField(i.field, descr) ?? undefined} /> : null },
+                { key: "msg", label: t("Why it matters"), render: (i) => i.message ?? "" },
+              ]} />
             ) : <EmptyState heading={t("No open findings on this record.")} body={t("This record passes every rule in this run. Open another record to continue.")} />}
           </Card>
+
+          <Dedup objectType={o.module} recordKey={recordKey} />
 
           <Card title={t("Field values")} sub={t("Every value as it stands in this run, with its meaning")}>
             {groups.length ? groups.map((g) => (

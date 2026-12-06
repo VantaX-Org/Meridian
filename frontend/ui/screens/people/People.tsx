@@ -5,12 +5,13 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { remindPerson, type Person } from "@/lib/api/v2/people";
-import { createShareLink, listShareLinks, revokeShareLink } from "@/lib/api/v2/roles";
+import { createShareLink, getAllDelegations, listShareLinks, revokeShareLink } from "@/lib/api/v2/roles";
+import { statusBadge } from "@/lib/v2/status-vocab";
 import { useNextSteps, usePeople } from "@/lib/v2/approvals-queries";
 import { relTime, whole } from "@/lib/v2/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { objectsLine, roleWord, slaMet, slaWord, sortPeople } from "@/lib/v2/people";
-import { ActionMenu, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, Popover, Select, Skeleton, useAletheiaScope, useSheet, useToast, PageHeader } from "@/ui/kit";
+import { ActionMenu, Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, Popover, Select, Skeleton, useAletheiaScope, useSheet, useToast, PageHeader } from "@/ui/kit";
 import { Gate, day, refreshV2, useQ } from "./common";
 import { useTeamOptions } from "./TeamAccess";
 import { AccessCard } from "./AccessCard";
@@ -55,6 +56,27 @@ function ShareCard() {
               </li>
             ))}
           </ul>
+        )}
+      </Gate>
+    </Card>
+  );
+}
+
+/** Every delegation in the tenant: who covers whom, and when. Only people who manage users may see it (GET /delegations). */
+function DelegationsCard() {
+  const all = useQ(["delegations", "all"], () => getAllDelegations());
+  return (
+    <Card title={t("Delegations across the team")} sub={t("Who covers whose approvals, and when.")}>
+      <Gate q={all} label={t("Loading delegations")}>
+        {(d) => d.delegations.length === 0 ? <EmptyState heading={t("No delegations")} body={t("Nobody has handed their approvals to someone else.")} /> : (
+          <DataTable label={t("Delegations across the team")} rows={d.delegations} rowKey={(x) => x.id}
+            columns={[
+              { key: "from", label: t("Away"), render: (x) => x.from_name },
+              { key: "to", label: t("Covered by"), render: (x) => x.to_name },
+              { key: "when", label: t("When"), render: (x) => `${day(x.starts_on)} ${t("to")} ${day(x.ends_on)}` },
+              { key: "why", label: t("Reason"), render: (x) => x.reason ?? "" },
+              { key: "state", label: t("Status"), render: (x) => <Badge {...statusBadge(x.state)} /> },
+            ]} />
         )}
       </Gate>
     </Card>
@@ -161,6 +183,7 @@ export function People() {
         </Gate>
       </Card>
       <AccessCard />
+      {can("manage_users") ? <DelegationsCard /> : null}
       <ShareCard />
     </>
   );

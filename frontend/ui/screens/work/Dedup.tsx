@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getDedupCandidates, mergeDedup, previewDedup, type DedupCandidate } from "@/lib/api/v2/cleaning";
+import { getDedupCandidates, getDedupCandidatesFor, mergeDedup, previewDedup, type DedupCandidate } from "@/lib/api/v2/cleaning";
 import { errorSentence } from "@/lib/api/v2/client";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Select, Skeleton, Stepper, ErrorState, Textarea, useToast } from "@/ui/kit";
@@ -10,11 +10,23 @@ import { Gate, refreshV2, useQ } from "@/ui/screens/people/common";
 import { useCan } from "@/ui/screens/admin/common";
 import { ObjChip } from "./ObjChip";
 import { fieldText } from "./shared";
+import { splitKey } from "@/lib/v2/work";
 
 const STEPS = ["candidates", "preview", "merge", "done"] as const;
 
-/** Duplicate pairs: pick a pair, preview the merged record, name the survivor, confirm, merge. */
-export function Dedup() {
+/** The pending pairs of one object type that hold this record (bare key or any value of a TABLE=value key). */
+export async function candidatesOf(objectType: string, recordKey: string): Promise<{ items: DedupCandidate[]; total: number }> {
+  const d = await getDedupCandidatesFor(objectType);
+  const keys = new Set([recordKey, ...splitKey(recordKey).map((p) => p.value)]);
+  const items = d.items.filter((c) => keys.has(c.record_key_a) || keys.has(c.record_key_b));
+  return { items, total: items.length };
+}
+
+/**
+ * Duplicate pairs: pick a pair, compare both records side by side with the merged result, name the survivor, confirm,
+ * merge. With objectType and recordKey it lists only the pairs that hold that record (the record screen).
+ */
+export function Dedup({ objectType, recordKey }: { objectType?: string; recordKey?: string } = {}) {
   const qc = useQueryClient();
   const toast = useToast();
   const can = useCan();
@@ -24,7 +36,7 @@ export function Dedup() {
   const [reason, setReason] = useState("");
   const [ask, setAsk] = useState(false);
   const [done, setDone] = useState<string | null>(null);
-  const list = useQ(["dedup"], getDedupCandidates);
+  const list = useQ(["dedup", objectType ?? "", recordKey ?? ""], () => (objectType && recordKey ? candidatesOf(objectType, recordKey) : getDedupCandidates()));
   const prev = useQ(["dedup-preview", cand?.id], () => previewDedup(cand as DedupCandidate), !!cand);
   const merge = useMutation({
     mutationFn: () => mergeDedup((cand as DedupCandidate).id, survivor, reason.trim()),
@@ -40,7 +52,7 @@ export function Dedup() {
   const why = !canMerge ? t("You need the approve permission to merge records.") : !survivor ? t("Choose which record survives.") : !reasonGiven ? t("Give a reason for the merge.") : "";
 
   return (
-    <Card title={t("Duplicates")} sub={t("Pairs the cleaning engine found to be the same record. A merge keeps one record and folds the other into it.")}>
+    <Card title={recordKey ? t("Duplicates of this record") : t("Duplicates")} sub={t("Pairs the cleaning engine found to be the same record. A merge keeps one record and folds the other into it.")}>
       <div className="mx-col">
         <Stepper label={t("Merge steps")} current={step} steps={STEPS.map((id) => ({ id, label: id === "candidates" ? t("Candidates") : id === "preview" ? t("Preview") : id === "merge" ? t("Merge") : t("Done") }))} />
         {done ? (
