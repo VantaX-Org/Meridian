@@ -168,9 +168,14 @@ def test_mdm_restricted_roles() -> None:
 
 def _route_guards(method: str, path: str) -> list:
     """The rbac checks FastAPI runs for a route (router-level and route-level)."""
-    from api.main import app
+    from fastapi.routing import APIRoute
 
-    route = next(r for r in app.routes if getattr(r, "path", None) == path and method in r.methods)
+    from api.main import app
+    from api.routes import report_library
+
+    # Other tests mount these routers on throwaway apps; read the source routers too so test order never matters.
+    routes = [*app.routes, *report_library.router.routes]
+    route = next(r for r in routes if isinstance(r, APIRoute) and r.path == path and method in (r.methods or ()))
     found, todo = [], list(route.dependant.dependencies)
     while todo:
         d = todo.pop()
