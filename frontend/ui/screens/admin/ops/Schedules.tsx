@@ -18,6 +18,7 @@ export function Schedules() {
   const [system, setSystem] = useState("");
   const [modules, setModules] = useState("");
   const [preset, setPreset] = useState<SchedulePreset>("daily");
+  const [mode, setMode] = useState<"full" | "delta">("delta");
   const [edit, setEdit] = useState("");
   const [look, setLook] = useState("");
   const [drop, setDrop] = useState<RunSchedule | null>(null);
@@ -74,8 +75,11 @@ export function Schedules() {
           <Field label={t("Runs")}>
             <Select value={preset} onChange={(e) => setPreset(e.target.value as SchedulePreset)} options={[{ value: "hourly", label: t("Hourly") }, { value: "daily", label: t("Daily") }, { value: "weekdays", label: t("Weekdays") }, { value: "weekly", label: t("Weekly") }, { value: "monthly", label: t("Monthly") }]} />
           </Field>
+          <Field label={t("Pull")} hint={t("Changes only reads what changed since the last pull. Without an earlier pull it reads in full.")}>
+            <Select value={mode} onChange={(e) => setMode(e.target.value as "full" | "delta")} options={[{ value: "delta", label: t("Changes only") }, { value: "full", label: t("Full") }]} />
+          </Field>
           <Button variant="primary" disabled={busy || !may || !system || !modules.trim()}
-            onClick={() => run(() => createRunSchedule({ system_id: system, modules: modules.split(",").map((m) => m.trim()).filter(Boolean), preset }), t("Schedule added."))}>{t("Add")}</Button>
+            onClick={() => run(() => createRunSchedule({ system_id: system, modules: modules.split(",").map((m) => m.trim()).filter(Boolean), preset, extraction_mode: mode }), t("Schedule added."))}>{t("Add")}</Button>
         </Row>
       </Card>
       <Card title={t("Extraction history")} sub={t("Profiles and sync runs of one system.")}>

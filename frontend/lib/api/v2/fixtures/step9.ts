@@ -56,6 +56,7 @@ import { fixtureParam } from "../fixture";
 import { adminFixtureResponse } from "./admin";
 import { FEATURES } from "./object";
 import { rolesContracts } from "./roles";
+import { FIXTURE_RUNS, fixtureRunId } from "@/lib/api/next/runs-fixture";
 
 export const NONE_STEP9 = Symbol("no-step9-fixture");
 
@@ -692,8 +693,9 @@ export function baselineGateFixture(runId: string, pinned: boolean, body: { forc
 
 function changesFixture(versionId: string): VersionChanges {
   const idx = runs.findIndex((r) => r.id === versionId);
-  if (idx < 0) throw new Refused(404, "Version not found");
-  if (idx === 0) {
+  const next = versionId.startsWith("f0000000-"); // the runs screens' own fixture runs
+  if (idx < 0 && !next) throw new Refused(404, "Version not found");
+  if (idx === 0 || versionId === fixtureRunId(FIXTURE_RUNS - 1)) {
     const tables = [
       { table: "MARA", mode: "change_date", rows_read: 1840, rows_total: 61816, inserted: 112, updated: 1604, deleted: 9, unchanged: 60091, duration_s: 14.2 },
       { table: "MARC", mode: "full", rows_read: 148230, rows_total: 148230, inserted: 210, updated: 3120, deleted: 4, unchanged: 144896, duration_s: 96.4 },
@@ -702,7 +704,7 @@ function changesFixture(versionId: string): VersionChanges {
     const sum = (k: "inserted" | "updated" | "deleted" | "unchanged") => tables.reduce((s, t) => s + t[k], 0);
     return {
       version_id: versionId,
-      delta: { baseline_version_id: runs[1].id, since: "20261009" },
+      delta: { baseline_version_id: next ? fixtureRunId(FIXTURE_RUNS - 2) : runs[1].id, since: "20261009" },
       tables,
       totals: { rows_read: tables.reduce((s, t) => s + t.rows_read, 0), rows_total: tables.reduce((s, t) => s + t.rows_total, 0), inserted: sum("inserted"), updated: sum("updated"), deleted: sum("deleted"), unchanged: sum("unchanged"), changed: sum("inserted") + sum("updated") + sum("deleted") },
     };

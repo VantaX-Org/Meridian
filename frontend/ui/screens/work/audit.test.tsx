@@ -24,6 +24,7 @@ const m = vi.hoisted(() => ({
   bulkTriage: vi.fn(),
   submitDataRequest: vi.fn(),
   postSendBack: vi.fn(),
+  postApproveBatch: vi.fn(),
   getGroups: vi.fn(),
   getRecord: vi.fn(),
   listDataRequests: vi.fn(),
@@ -39,7 +40,7 @@ vi.mock("@/lib/api/v2/work", async (orig) => {
   const a = await orig<typeof import("@/lib/api/v2/work")>();
   m.real.getGroups = a.getGroups as never;
   m.real.getRecord = a.getRecord as never;
-  return { ...a, postAcceptAll: m.postAcceptAll, postSetValue: m.postSetValue, postSendBack: m.postSendBack, getGroups: m.getGroups, getRecord: m.getRecord };
+  return { ...a, postAcceptAll: m.postAcceptAll, postSetValue: m.postSetValue, postSendBack: m.postSendBack, postApproveBatch: m.postApproveBatch, getGroups: m.getGroups, getRecord: m.getRecord };
 });
 vi.mock("@/lib/api/v2/landscape", async (orig) => {
   const a = await orig<typeof import("@/lib/api/v2/landscape")>();
@@ -293,6 +294,20 @@ describe("Approvals send back", () => {
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Reason" }), { target: { value: "Wrong plant" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Send back" }));
     await waitFor(() => expect(m.postSendBack).toHaveBeenCalledWith("b1", "Wrong plant"));
+  });
+
+  it("shows the policy block when a gate refuses the approve", async () => {
+    const policy_blocks = [{ pack_id: "gxp", class_id: "shelf_life", label: "Shelf life", authority: "EU GMP Annex 11", min_severity: "medium", rules: [{ check_id: "MM326", severity: "medium", field: "MARA.IPRKZ", message: "Period indicator is not a valid value" }] }];
+    m.postApproveBatch.mockRejectedValue(Object.assign(new Error("422"), { response: { status: 422, data: { detail: { detail: "Blocked by policy: Shelf life (EU GMP Annex 11). Fix the failing rules, then approve again.", policy_blocks } } } }));
+    mount("/approvals?fixture=1", <BatchDetail b={batch} />);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Approve this batch?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(m.postApproveBatch).toHaveBeenCalledWith("b1", false));
+    expect(await screen.findByText("Blocked by policy")).toBeTruthy();
+    expect(screen.getByText("Fix the failing rules, then approve again.")).toBeTruthy();
+    expect(screen.getByText("Shelf life")).toBeTruthy();
+    expect(screen.getAllByText("MM326").length).toBeGreaterThan(0);
   });
 });
 

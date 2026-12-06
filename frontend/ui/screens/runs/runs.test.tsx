@@ -38,6 +38,15 @@ describe("runs screens in fixture mode", () => {
     wrap(<Run id={id(499)} />);
     expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
   });
+  it("Run shows the pull mode, what changed and the downloads", async () => {
+    at(`/run/${id(499)}`);
+    wrap(<Run id={id(499)} />);
+    expect(await screen.findByText("Changes only", undefined, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getAllByText("What changed").length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("MARA")).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Download the run report" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download the steps" })).toBeTruthy();
+  });
   it("RunCompare shows its title", async () => {
     at(`/run/${id(499)}/vs/${id(498)}`);
     wrap(<RunCompare a={id(499)} b={id(498)} />);
