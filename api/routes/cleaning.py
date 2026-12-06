@@ -65,6 +65,13 @@ class DedupDismissBody(BaseModel):
     reason: str = Field(min_length=1, max_length=2000)
 
 
+class DedupDismissOut(BaseModel):
+    id: str
+    status: str
+    dismissed_at: str
+    reason: str
+
+
 class DedupMergeBody(BaseModel):
     candidate_id: str
     survivor_key: str
@@ -1272,7 +1279,7 @@ async def dedup_preview(
 # ── POST /api/v1/dedup/merge ─────────────────────────────────────────────────
 
 
-@router.post("/dedup/dismiss", dependencies=[Depends(require_permission("approve", scope=scope_from_path))])
+@router.post("/dedup/dismiss", response_model=DedupDismissOut, dependencies=[Depends(require_permission("approve", scope=scope_from_path))])
 async def dedup_dismiss(
     body: DedupDismissBody,
     db: AsyncSession = Depends(get_db),
