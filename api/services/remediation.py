@@ -159,6 +159,37 @@ def blank_sentence(blank: list[dict], others: int, limit: int = 10) -> str:
             f"without them, or send the batch back.")
 
 
+def rule_failures(tenant_id: str, items: list[dict], overrides: dict | None, extra_rules: list[dict] | None) -> list[dict]:
+    """Meridian's rules on a batch's new values, as a change request's precheck runs them on its proposal
+    (api/services/change_requests.rule_results): each record's new values in one row, with its key in every table that
+    has the key's fields. Records with the same changed fields share a frame, so a value missing from a row is never a
+    failure of its own. Only failures on a changed field count: {check_id, severity, field, message}. CPU only (no
+    database): the route runs it on a worker thread."""
+    from checks.runner import run_checks
+    from sap.ddic import get_dictionary
+
+    d = get_dictionary("ecc")
+    rows: dict[tuple[str, str], dict[str, str]] = {}
+    for i in items:
+        if i.get("field") and has_value(i.get("proposed_value")):
+            rows.setdefault((i["module"], i["record_key"]), {})[str(i["field"]).upper()] = str(i["proposed_value"])
+    groups: dict[tuple[str, frozenset], list[dict]] = {}
+    for (module, key), vals in rows.items():
+        groups.setdefault((module, frozenset(vals)), []).append({**vals, **{
+            f"{t}.{k}": v for t in {f.split(".")[0] for f in vals} for k, v in _key_parts(key).items()
+            if f"{t}.{k}" not in vals and d.resolve(f"{t}.{k}") is not None}})
+    seen: set[tuple] = set()
+    out: list[dict] = []
+    for (module, changed), recs in groups.items():
+        for r in run_checks(module, pd.DataFrame(recs), tenant_id, overrides=overrides, extra_rules=extra_rules):
+            if r.passed or r.error or not r.affected_count or str(r.field or "").upper() not in changed:
+                continue
+            if (r.check_id, r.field) not in seen:
+                seen.add((r.check_id, r.field))
+                out.append({"check_id": r.check_id, "severity": r.severity, "field": r.field, "message": r.message})
+    return out
+
+
 def auto_approvable(item: dict) -> bool:
     """A self-verified high-confidence rule proposal a second person may accept in bulk."""
     return item.get("proposal_source") == "rule" and item.get("confidence") == "high" \

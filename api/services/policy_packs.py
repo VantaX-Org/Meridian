@@ -189,3 +189,70 @@ def breaches_sync(session, tenant_id: str, run_ids: list[str]) -> dict[tuple[str
     for r in session.execute(text(_BREACH_SQL), {"t": str(tenant_id), "ids": list(run_ids), "m": None}).mappings():
         out[(r["version_id"], r["module"])] = out.get((r["version_id"], r["module"]), 0) + 1
     return out
+
+
+# ── submit gates (policy_submit_gates, migration 192) ─────────────────────────────────────────────────────────────
+
+SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+
+
+async def gates(db, tenant_id: str) -> dict[tuple[str, str], dict]:
+    """(pack id, class id): {min_severity, set_by_label, set_at} of every gate the tenant set."""
+    rows = (await db.execute(text(
+        "SELECT pack_id, class_id, min_severity, set_by_label, set_at FROM policy_submit_gates "
+        "WHERE tenant_id = CAST(:t AS uuid)"), {"t": str(tenant_id)})).mappings().all()
+    return {(r["pack_id"], r["class_id"]): {"min_severity": r["min_severity"], "set_by": r["set_by_label"],
+                                            "set_at": r["set_at"]} for r in rows}
+
+
+async def set_gate(db, tenant_id: str, pack_id: str, class_id: str, min_severity: str, user_id: Optional[str],
+                   user_label: str) -> None:
+    await db.execute(text("""
+        INSERT INTO policy_submit_gates (tenant_id, pack_id, class_id, min_severity, set_by, set_by_label)
+        VALUES (CAST(:t AS uuid), :p, :c, :s, CAST(:u AS uuid), :l)
+        ON CONFLICT (tenant_id, pack_id, class_id) DO UPDATE SET min_severity = EXCLUDED.min_severity,
+               set_by = EXCLUDED.set_by, set_by_label = EXCLUDED.set_by_label, set_at = now()"""),
+        {"t": str(tenant_id), "p": pack_id, "c": class_id, "s": min_severity, "u": user_id, "l": user_label})
+
+
+async def clear_gate(db, tenant_id: str, pack_id: str, class_id: str) -> bool:
+    row = (await db.execute(text(
+        "DELETE FROM policy_submit_gates WHERE tenant_id = CAST(:t AS uuid) AND pack_id = :p AND class_id = :c "
+        "RETURNING id"), {"t": str(tenant_id), "p": pack_id, "c": class_id})).fetchone()
+    return row is not None
+
+
+def blocking(classes: list[dict], fields: list[str], failures: list[dict]) -> list[dict]:
+    """The gated classes that block a proposal. ``classes``: applied gated classes {pack_id, class_id, label,
+    authority, fields, rules, min_severity}; ``fields``: the proposal's TABLE.FIELD keys; ``failures``: the rules
+    failing on the proposal ({check_id, severity, field, message}). A class blocks when the proposal touches one of
+    its fields and a failure at or above its min_severity is one of its rules or checks one of its fields."""
+    touched = {f.upper() for f in fields}
+    out = []
+    for c in classes:
+        cf = {f.upper() for f in c["fields"]}
+        if not touched & cf:
+            continue
+        floor = SEVERITY_RANK.get(c["min_severity"], 0)
+        hits = [f for f in failures if SEVERITY_RANK.get(f.get("severity") or "", 9) <= floor
+                and (f["check_id"] in c["rules"] or str(f.get("field") or "").upper() in cf)]
+        if hits:
+            out.append({"pack_id": c["pack_id"], "class_id": c["class_id"], "label": c["label"],
+                        "authority": c["authority"], "min_severity": c["min_severity"],
+                        "fields": sorted(touched & cf),
+                        "rules": [{"check_id": f["check_id"], "severity": f["severity"], "field": f.get("field"),
+                                   "message": f.get("message")} for f in hits]})
+    return out
+
+
+async def submit_blocks(db, tenant_id: str, fields: list[str], failures: list[dict]) -> list[dict]:
+    """blocking() over the tenant's applied gated classes."""
+    if not fields or not failures:
+        return []
+    rows = (await db.execute(text("""
+        SELECT c.pack_id, c.class_id, c.label, c.authority, c.fields, c.rules, g.min_severity
+          FROM policy_submit_gates g
+          JOIN policy_field_classes c ON c.tenant_id = g.tenant_id AND c.pack_id = g.pack_id AND c.class_id = g.class_id
+         WHERE g.tenant_id = CAST(:t AS uuid) ORDER BY c.pack_id, c.class_id"""),
+        {"t": str(tenant_id)})).mappings().all()
+    return blocking([dict(r) for r in rows], fields, failures)

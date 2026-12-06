@@ -3,7 +3,8 @@
  * travel, run prediction with the queue position, and the natural language mode of the command line. This file owns
  * exactly the paths below; every other path answers NONE_STEP10 and falls through.
  *
- *   GET /policy-packs, POST /policy-packs/{id}/apply, /unapply, GET /policy-packs/{id}/evidence
+ *   GET /policy-packs, POST /policy-packs/{id}/apply, /unapply, GET /policy-packs/{id}/evidence,
+ *   PUT and DELETE /policy-packs/{id}/classes/{class}/gate
  *   /digests (GET, POST), /digests/{id} (GET, PATCH, DELETE), /digests/{id}/send-now, /deliveries, /preview, /preview.json
  *   GET /admin/sandbox, POST /admin/sandbox/enter, /exit (and the 409 a decision on the real run gets in sandbox)
  *   GET /work/records/{module}/{key}/history, GET /objects/{module}/as-of, GET /work/records with policy= or as_of_run=
@@ -33,8 +34,10 @@ import type {
   ObjectAsOf,
   PolicyBreachClass,
   PolicyClass,
+  PolicyGate,
   PolicyEvidence,
   PolicyPack,
+  PolicySeverity,
   PolicyRuleEvidence,
   RecordHistory,
   RunPrediction,
@@ -197,6 +200,7 @@ const ROLES = ["programme_lead", "data_steward", "data_owner", "analyst", "sap_b
 interface State {
   seq: number;
   applied: Record<string, { applied: boolean; applied_at: string | null; applied_by: string | null; unapplied_at: string | null }>;
+  gates: Record<string, PolicyGate>;
   digests: Digest[];
   deliveries: Record<string, DigestDelivery[]>;
   sandbox: SandboxState;
@@ -211,6 +215,7 @@ function build(): State {
       gxp: { applied: true, applied_at: "2026-07-27T14:40:00Z", applied_by: "Demo user", unapplied_at: null },
       gdpr: { applied: false, applied_at: "2026-06-16T08:00:00Z", applied_by: "R. Govender", unapplied_at: "2026-07-05T10:30:00Z" },
     },
+    gates: { "sox:vendor_bank": { min_severity: "critical", set_by: "R. Govender", set_at: "2026-07-21T08:00:00Z" } },
     digests: [
       { id: "dg-1", name: "Monday leadership digest", audience: "role", role: "programme_lead", wave_id: null, cron: "0 7 * * 1", timezone: "Africa/Johannesburg", channel: "email", recipients: ["steering@demo-corp.example"], recipient_user_ids: ["u-2"], alert_channel_id: null, attach_pdf: true, enabled: true, last_sent_at: "2026-08-03T05:00:04Z", next_run_at: "2026-08-10T05:00:00Z", created_by: "u-me", created_at: "2026-06-17T08:00:00Z", updated_at: "2026-07-16T09:00:00Z" },
       { id: "dg-2", name: "Wave 2 readiness, Friday", audience: "wave", role: null, wave_id: "w-2", cron: "30 6 * * 5", timezone: "Europe/Berlin", channel: "alert_channel", recipients: [], recipient_user_ids: [], alert_channel_id: "ch-2", attach_pdf: false, enabled: true, last_sent_at: "2026-08-01T04:30:02Z", next_run_at: "2026-08-08T04:30:00Z", created_by: "u-2", created_at: "2026-06-30T08:00:00Z", updated_at: "2026-06-30T08:00:00Z" },
@@ -573,7 +578,7 @@ export function step10Read(path: string, params: Params): unknown {
     const packs: PolicyPack[] = PACKS.map((p) => {
       const classes = p.classes.map((c) => classEvidence(c, FINDINGS));
       const s = st().applied[p.id];
-      return { id: p.id, name: p.name, authority: p.authority, description: p.description, applied: Boolean(s?.applied), applied_at: s?.applied_at ?? null, applied_by: s?.applied_by ?? null, unapplied_at: s?.unapplied_at ?? null, coverage: coverage(classes), classes: classes.map(({ rules, ...rest }) => (void rules, rest)) };
+      return { id: p.id, name: p.name, authority: p.authority, description: p.description, applied: Boolean(s?.applied), applied_at: s?.applied_at ?? null, applied_by: s?.applied_by ?? null, unapplied_at: s?.unapplied_at ?? null, coverage: coverage(classes), classes: classes.map(({ rules, ...rest }) => (void rules, { ...rest, gate: st().gates[`${p.id}:${rest.id}`] ?? null })) };
     });
     return { packs, applied: packs.filter((p) => p.applied).length };
   }
@@ -621,6 +626,20 @@ export function step10Write(method: string, path: string, body: unknown): unknow
     const prev = st().applied[p.id];
     st().applied[p.id] = on ? { applied: true, applied_at: NOW, applied_by: "Demo user", unapplied_at: null } : { applied: false, applied_at: prev?.applied_at ?? null, applied_by: prev?.applied_by ?? null, unapplied_at: NOW };
     return on ? { id: p.id, applied: true, classes: p.classes.length } : { id: p.id, applied: false };
+  }
+  const gt = /^\/policy-packs\/([^/]+)\/classes\/([^/]+)\/gate$/.exec(path);
+  if ((method === "PUT" || method === "DELETE") && gt) {
+    const p = packOf(decodeURIComponent(gt[1]));
+    const cls = decodeURIComponent(gt[2]);
+    if (!p.classes.some((c) => c.id === cls)) throw new Refused(404, "Policy class not found");
+    const key = `${p.id}:${cls}`;
+    if (method === "DELETE") {
+      delete st().gates[key];
+      return { pack_id: p.id, class_id: cls, min_severity: null };
+    }
+    const sev = (b.min_severity ?? "critical") as PolicySeverity;
+    st().gates[key] = { min_severity: sev, set_by: "Demo user", set_at: NOW };
+    return { pack_id: p.id, class_id: cls, min_severity: sev };
   }
   if (method === "POST" && path === "/digests") {
     const v = { recipients: [], recipient_user_ids: [], timezone: "UTC", channel: "email", attach_pdf: true, enabled: true, ...b } as unknown as DigestBody;
