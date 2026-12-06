@@ -1,4 +1,5 @@
 import { uploadApiClient } from "@/lib/api/client";
+import type { DownloadScope } from "@/lib/api/system-objects";
 import { v2Get, v2Send } from "./client";
 import { fixtureActive } from "./fixture";
 import { rolesFixtureDownload } from "./fixtures/roles";
@@ -238,12 +239,11 @@ export interface DryRun {
   seconds: number;
   rate: number;
   rate_basis: "measured" | "assumed";
-  delta: { available: boolean; reason: string };
+  /** since: when the earlier download started (changes from then are read); full_at: its last full read. */
+  delta: { available: boolean; reason: string; since?: string | null; full_at?: string | null; baseline_version_id?: string | null };
 }
-export const extractionDryRun = (systemId: string, objects: string[]) =>
-  v2Send<DryRun>("POST", `/systems/${encodeURIComponent(systemId)}/downloads`, { objects, scope: {}, dry_run: true });
-export const extractDelta = (systemId: string, objects: string[], analyse: boolean) =>
-  v2Send<{ job_id: string; status: string; delta: boolean }>("POST", `/systems/${encodeURIComponent(systemId)}/downloads`, { objects, scope: {}, analyse, delta: true });
+export const extractionDryRun = (systemId: string, objects: string[], scope: DownloadScope = {}) =>
+  v2Send<DryRun>("POST", `/systems/${encodeURIComponent(systemId)}/downloads`, { objects, scope, dry_run: true });
 
 // ── share links ──────────────────────────────────────────────────────────────
 

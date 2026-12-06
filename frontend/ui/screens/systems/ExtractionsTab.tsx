@@ -17,6 +17,7 @@ import { t } from "@/lib/v2/i18n";
 import { whole } from "@/lib/v2/format";
 import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, Toggle, TrendArea, useToast, type Column } from "@/ui/kit";
 import { errMsg, when } from "./shared";
+import { PullMode, usePullMode } from "@/ui/screens/runs/PullMode";
 
 const label = (o: string): string => MODULE_LABELS[o] ?? moduleDescription(o) ?? "";
 const total = (v: SystemVersion): number => Object.values(v.records).reduce((a, n) => a + (n ?? 0), 0);
@@ -37,7 +38,6 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
   const trig = useQuery({ queryKey: ["v2", "sync-trigger", fx] as const, queryFn: getTriggerModules });
   const [picked, setPicked] = useState<string[]>([]);
   const [analyse, setAnalyse] = useState(true);
-  const [delta, setDelta] = useState(false);
   const [scope, setScope] = useState<ScopeDraft>(EMPTY_SCOPE);
   const [busy, setBusy] = useState<string | null>(null);
   const [cron, setCron] = useState(PRESETS[1]?.value ?? "0 2 * * *");
@@ -54,6 +54,7 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
   const windowed = chosen.some((o) => o.date_window.length > 0);
   const built = buildScope(scope, filters, windowed);
   const derr = dateError(scope.date_from, scope.date_to);
+  const pull = usePullMode(id, picked, built);
 
   const act = async (key: string, fn: () => Promise<string>) => {
     setBusy(key);
@@ -120,10 +121,10 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
                 <p className="mx-muted" data-testid="scope-sentence">{scopeSentence(built)}</p>
               </div>
             ) : null}
+            <PullMode pull={pull} />
             <div className="mx-links">
               <Toggle label={t("Analyse after reading")} checked={analyse} onChange={setAnalyse} />
-              <Toggle label={t("Read only what changed")} checked={delta} onChange={setDelta} />
-              <Button variant="primary" disabled={!canRun || picked.length === 0 || Boolean(derr) || busy === "extract"} onClick={() => void act("extract", async () => { await extractObjects(id, picked, analyse, built, undefined, delta); return t("Extraction of {n} objects queued.", { n: picked.length }); })}>{t("Read {n} objects", { n: picked.length })}</Button>
+              <Button variant="primary" disabled={!canRun || picked.length === 0 || Boolean(derr) || busy === "extract"} onClick={() => void act("extract", async () => { await extractObjects(id, picked, analyse, built, undefined, pull.delta); return t("Extraction of {n} objects queued.", { n: picked.length }); })}>{t("Read {n} objects", { n: picked.length })}</Button>
             </div>
           </>
         )}
@@ -164,7 +165,9 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
           <DataTable columns={[
             { key: "d", label: t("Domain"), render: (p) => <FieldChip code={p.domain} description={label(p.domain)} /> },
             { key: "c", label: t("Schedule"), render: (p) => describeCron(p.schedule_cron) },
-            { key: "m", label: t("Mode"), render: (p) => (p.extraction_mode === "delta" ? t("Changes only") : t("Full")) },
+            { key: "m", label: t("Pull"), render: (p) => canManage
+              ? <Select aria-label={t("Pull of {domain}", { domain: label(p.domain) || p.domain })} value={p.extraction_mode === "delta" ? "delta" : "full"} options={MODES.map((m) => ({ value: m.value, label: m.label }))} onChange={(e) => { const v = e.target.value as "full" | "delta"; void act(`m${p.id}`, async () => { await updateProfile(id, p.id, { extraction_mode: v }); return t("Pull changed."); }); }} />
+              : (p.extraction_mode === "delta" ? t("Changes only") : t("Full")) },
             { key: "n", label: t("Next run"), render: (p) => when(p.next_run_at) },
             { key: "a", label: t("Actions"), render: (p) => canManage ? (
               <span className="mx-links">

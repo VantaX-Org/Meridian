@@ -48,3 +48,21 @@ test("extract-target sheet opens from ?open=extract-target", async ({ page }) =>
   await page.goto(`/run/${A}?open=extract-target&fixture=1`, NAV);
   await expect(page.getByRole("dialog")).toBeVisible(NAV);
 });
+
+test("start a run sheet offers a full or changes-only pull", async ({ page }) => {
+  await page.goto("/runs?fixture=1", NAV);
+  await page.getByRole("button", { name: "Start a run" }).first().click();
+  const sheet = page.getByRole("dialog");
+  const delta = sheet.getByRole("radio", { name: "Changes since last pull" });
+  const full = sheet.getByRole("radio", { name: "Full pull" });
+  await expect(delta).toBeDisabled(NAV);
+  await sheet.getByRole("button", { name: "Customer master" }).click();
+  await expect(sheet.getByText("No earlier download of these objects with this scope to build on.")).toBeVisible(NAV);
+  await expect(full).toHaveAttribute("aria-checked", "true");
+  await sheet.getByRole("button", { name: "Customer master" }).click();
+  await sheet.getByRole("button", { name: "Material master" }).click();
+  await expect(delta).toHaveAttribute("aria-checked", "true", NAV);
+  await expect(sheet.getByTestId("pull-says")).toContainText("Changes since");
+  await full.click();
+  await expect(sheet.getByTestId("pull-says")).toHaveText("Reads every record of the chosen objects.");
+});
