@@ -2,15 +2,15 @@
   "about": "Meridian help recordings: length in seconds and size in bytes, written by scripts/help-videos.mjs.",
   "videos": {
     "guide2-administration": {
-      "seconds": 96.3,
-      "bytes": 1603883,
-      "poster": 67070,
+      "seconds": 114.4,
+      "bytes": 749345,
+      "poster": 41255,
       "chapter": "administration"
     },
     "guide2-approvals": {
-      "seconds": 60.9,
-      "bytes": 935610,
-      "poster": 58346,
+      "seconds": 82.9,
+      "bytes": 972954,
+      "poster": 43387,
       "chapter": "approvals"
     },
     "guide2-ask": {
@@ -74,9 +74,9 @@
       "chapter": "monitoring"
     },
     "guide2-object": {
-      "seconds": 98.9,
-      "bytes": 1446250,
-      "poster": 61392,
+      "seconds": 91.1,
+      "bytes": 766003,
+      "poster": 41966,
       "chapter": "object"
     },
     "guide2-objects": {
@@ -92,9 +92,9 @@
       "chapter": "overview"
     },
     "guide2-people": {
-      "seconds": 63.5,
-      "bytes": 1082955,
-      "poster": 61993,
+      "seconds": 81,
+      "bytes": 877323,
+      "poster": 40315,
       "chapter": "people"
     },
     "guide2-persona-admin": {
@@ -110,9 +110,9 @@
       "chapter": "persona-auditor"
     },
     "guide2-persona-basis": {
-      "seconds": 68.9,
-      "bytes": 1204266,
-      "poster": 74765,
+      "seconds": 71.4,
+      "bytes": 724537,
+      "poster": 49144,
       "chapter": "persona-basis"
     },
     "guide2-persona-lead": {
@@ -140,9 +140,9 @@
       "chapter": "persona-steward"
     },
     "guide2-preferences": {
-      "seconds": 55,
-      "bytes": 943145,
-      "poster": 82586,
+      "seconds": 56.6,
+      "bytes": 736203,
+      "poster": 33310,
       "chapter": "preferences"
     },
     "guide2-processes": {
@@ -176,9 +176,9 @@
       "chapter": "schedules"
     },
     "guide2-systems": {
-      "seconds": 63.9,
-      "bytes": 946167,
-      "poster": 43630,
+      "seconds": 92.3,
+      "bytes": 694603,
+      "poster": 31389,
       "chapter": "systems"
     },
     "guide2-waves": {
@@ -188,9 +188,9 @@
       "chapter": "waves"
     },
     "guide2-work": {
-      "seconds": 106.6,
-      "bytes": 1529984,
-      "poster": 60007,
+      "seconds": 131.8,
+      "bytes": 1410312,
+      "poster": 53420,
       "chapter": "work"
     }
   }

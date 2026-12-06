@@ -1,49 +1,49 @@
 WEBVTT
 
 1
-00:00:00.004 --> 00:00:05.657
-SAP Basis: connections, extractions, schedules and jobs.
+00:00:00.007 --> 00:00:07.273
+SAP Basis: connections, extractions, schedules and jobs. Home shows where every object is in the clean cycle.
 
 2
-00:00:05.657 --> 00:00:11.042
-Step 1, the Basis home: each connection and what its last test said.
+00:00:07.273 --> 00:00:12.610
+The Pull column lists objects waiting for an extraction. Pull data starts one.
 
 3
-00:00:11.042 --> 00:00:16.722
-The last extraction of each system with its records, and whether it was analysed.
+00:00:12.610 --> 00:00:18.445
+Step 2, the system: test the connection and check its health.
 
 4
-00:00:16.722 --> 00:00:22.056
-Failed jobs to triage, and the authorisation errors among the tests and jobs.
+00:00:18.445 --> 00:00:23.688
+Connection: Test connection, Check health and Load configuration.
 
 5
-00:00:22.056 --> 00:00:27.316
-The extraction schedules, with the next run and the mode.
+00:00:23.688 --> 00:00:28.920
+Runs: each extraction with its records and quality score.
 
 6
-00:00:27.316 --> 00:00:32.875
-Step 2, the system: test the connection.
+00:00:28.920 --> 00:00:34.155
+The extraction schedules. Pause one, or change it under More actions.
 
 7
-00:00:32.875 --> 00:00:39.029
+00:00:34.155 --> 00:00:40.414
 Step 3, the inspector: choose objects, dry run, then extract or extract changes only.
 
 8
-00:00:39.029 --> 00:00:44.603
-Step 4, Schedules: Changes only for routine runs.
+00:00:40.414 --> 00:00:46.292
+Step 4, Extractions: Pull, Changes only for routine runs, and the schedules.
 
 9
-00:00:44.603 --> 00:00:50.123
+00:00:46.292 --> 00:00:52.057
 Step 5, Runs: open a failed job and retry it.
 
 10
-00:00:50.123 --> 00:00:55.690
+00:00:52.057 --> 00:00:57.891
 Field mappings and Start and schedule are under Administration.
 
 11
-00:00:55.690 --> 00:01:02.299
+00:00:57.891 --> 00:01:04.775
 Configuration: what was read from the customising tables, and what could not be read and why.
 
 12
-00:01:02.299 --> 00:01:07.843
+00:01:04.775 --> 00:01:10.448
 Custom objects: Z tables and fields, with anomalies to investigate.

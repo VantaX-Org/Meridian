@@ -1,65 +1,61 @@
 WEBVTT
 
 1
-00:00:00.006 --> 00:00:06.762
+00:00:00.011 --> 00:00:06.724
 An object is one area of SAP data scored as a whole on one system.
 
 2
-00:00:06.762 --> 00:00:14.446
-The tabs sit under the title. The object opens on Overview; the Rules tab carries the ruler and the receipt.
+00:00:06.724 --> 00:00:13.387
+The object's screens sit under the title: Overview, Records, Rules, Fixes and Trend. More holds the rest.
 
 3
-00:00:14.446 --> 00:00:22.107
-The facts line: run, records checked, rules measured, records to fix, value at risk marked est., features blocked, wave verdict.
+00:00:13.387 --> 00:00:19.386
+The facts line: the system, the data date, and the records checked against the rules.
 
 4
-00:00:22.107 --> 00:00:27.355
-Related objects, upstream and downstream. Fix upstream first.
+00:00:19.386 --> 00:00:25.498
+The clean cycle shows where this object is: pull, export, fix, import, re-score and load.
 
 5
-00:00:27.355 --> 00:00:33.085
-The Rules tab carries the ruler and the receipt.
+00:00:25.498 --> 00:00:30.744
+Cleaning mode is set per object: Manual or Auto.
 
 6
-00:00:33.085 --> 00:00:40.752
-The ruler: the tick is the measured score, the number is the score shown. It reads 70.0 capped, 71.8 measured.
+00:00:30.744 --> 00:00:36.447
+The score against the gates at 70 and 85, then the score by country.
 
 7
-00:00:40.752 --> 00:00:45.669
-Capped at 70 by MM003 and MM035: two critical rules over tolerance.
+00:00:36.447 --> 00:00:41.792
+Failing rules by severity, with the records each level holds.
 
 8
-00:00:45.669 --> 00:00:51.007
-The receipt: each dimension's weight, score and points, then measured, cap and score shown.
+00:00:41.792 --> 00:00:47.464
+The fields holding the object back: failing records added up across each field's rules.
 
 9
-00:00:51.007 --> 00:00:56.913
-Every i explains its figure from the run itself.
+00:00:47.464 --> 00:00:54.460
+Rules lists every rule that ran, with the field, severity, failing records and pass rate.
 
 10
-00:00:56.913 --> 00:01:03.071
-Rules, ranked by value at risk, with tolerance and whether each is over it.
+00:00:54.460 --> 00:00:59.812
+How many rules pass, and how many fail on at least one record.
 
 11
-00:01:03.071 --> 00:01:08.998
-Pivot the rules by field, dimension, severity or S/4 feature.
+00:00:59.812 --> 00:01:05.066
+Search by rule id or text.
 
 12
-00:01:08.998 --> 00:01:15.236
-Trend: the measured score over eight runs, and why it moved against the baseline.
+00:01:05.067 --> 00:01:11.733
+Trend: the score run by run.
 
 13
-00:01:15.236 --> 00:01:20.152
-The shown score moved only to 70.0, because the cap holds it.
+00:01:11.733 --> 00:01:17.039
+What changed since the run before, and why the score moved.
 
 14
-00:01:20.152 --> 00:01:26.700
+00:01:17.039 --> 00:01:24.130
 Readiness: the waves this object is in, and what its failing rules block in S/4HANA.
 
 15
-00:01:26.700 --> 00:01:32.482
-Fixes lists the object's fix batches.
-
-16
-00:01:32.482 --> 00:01:37.844
-Watch the object to hear about runs, score drops and new critical breaches.
+00:01:24.130 --> 00:01:30.763
+Fixes opens Fix records for this object.

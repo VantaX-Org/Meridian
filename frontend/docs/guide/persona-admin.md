@@ -21,7 +21,7 @@ You set the tenant up and keep it right: who signs in and with which roles, how 
 - **View the product as a role (support)**: Administration, View as a role; the bar shows "Viewing as".
 - **Import and export rules in bulk (YAML and Excel)**: Administration, Rules import and export.
 - **Govern share links**: Administration, Share links, **Revoke**.
-- **See everyone's out of office**: Administration, Out of office, **End it**.
+- **See everyone's delegations**: People, **More**, **Delegations**; **Revoke** ends one.
 - **Steward assignment template, apply with a dry-run diff, audit the gaps**: Administration, Stewardship.
 - **Licence, platform update, health**: Administration, Licence; Platform and updates.
 - **Tenant settings (scoring, cost, retention)**: Administration, Settings.

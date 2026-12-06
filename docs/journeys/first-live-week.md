@@ -106,7 +106,7 @@ keys or values.
 | 6.1 | A | `/admin/users` | **Invite a user** for each steward, owner and the auditor, scoped to systems or objects where needed; or SCIM under **Provisioning (SCIM)** | The seat meter stays within the licence |
 | 6.2 | Each person | `/accept-invite`, then `/` | Set a password | Their own start screen |
 | 6.3 | A | `/admin/stewardship` | Owner per object, stewards per slice; **Check what applying does**, **Apply** | Every object has an owner, so approvals have someone to go to |
-| 6.4 | B | `/s/{id}?tab=schedules` | **Schedule** in the system inspector; add a schedule per object: weekdays **Changes only**, weekly **Full extraction** | The Basis home lists them under **Schedules** |
+| 6.4 | B | `/s/{id}?tab=extractions` | The **Schedules** card; add a schedule per object with its **Pull**: weekdays **Changes since last pull**, weekly **Full pull** | The Basis home lists them under **Schedules** |
 | 6.5 | A | Host shell (leaves Meridian) | `scripts/backup.sh`, a restore drill, `scripts/update.sh --version <release>` | Backups scheduled; a pinned release |
 | 6.6 | A | `/admin/system` | **Download diagnostics bundle** | Sent to the vendor with the ticked checklist; no SAP data |
 

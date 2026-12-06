@@ -97,10 +97,33 @@ The open backlog is split by the time since submission, and the weekly flow comp
 
 The Forecast panel on process analytics, and the Forecast column of the change request list, say when the step each open request waits on is likely decided and how likely it is to miss its SLA. Both come from the dwell of the same step on requests decided in the last year: first the same object, kind and step when at least three such tasks exist, otherwise the same step on any object. Only tasks that waited longer than this one has already count, so a request that has waited two days is compared with tasks that also took more than two days. The likely decision is the median of those dwells, the late case is the 90th percentile, and the breach risk is the share of them that took longer than the step's SLA. A request already past its due time shows SLA missed. The steps still to come add their own median dwell, which gives the time the whole request is likely done. Open the Based on cell to see each decided task the forecast rests on, with its dwell and decision date. A step with no decided history shows No history rather than a guess.
 
-## Out of office and escalation
+## Approval workflows
 
-- When an approver is away, their approvals go to the deputy they named under Preferences, Out of office. The batch inspector says so, for example "You cover for T. Mokoena until 30 Oct 2026: their approvals and assigned work come to you as well." Four eyes still holds: nobody approves their own batch.
+`/requests/workflows` lists the workflows under **Definitions**, with **Instances** and **My tasks** beside them. **New workflow** opens a short wizard: **Workflow name**, an optional **Description** and **Approves** ("The kind of request this workflow handles"), then the steps. Each step has a **Step name**, an **Approver rule** (for a role, the **Permission** whose holders may decide), **Approvals needed** (**Any one approver** or **Every approver**) and **SLA hours** ("Blank for no limit"). **Add step** adds one; **Remove step** takes one away. **Review** lists the steps and any problem; tick **Make this the active version**, then **Create workflow**.
+
+To change a workflow, open it and choose **New version**; the wizard ends with **Save new version**. **Activate this version** puts a saved version to work. "New approvals start on this version. Approvals already in progress keep the version they started on."
+
+A request's page shows its steps with **Approve** and **Reject**, and a **History** card: the approval history with **When**, **Action**, **By** and **Status change**. When a request matches no step of the active workflow, Meridian says "No step of the active workflow applies to this request; nothing can approve it." Fix the workflow, not the request.
+
+## Four eyes and segregation of duties
+
+Meridian refuses a decision that breaks four eyes, and says why:
+
+- "The requester cannot decide this step."
+- "You approved another step of this request; a different person decides this one."
+- "You are not an approver of this step."
+- "You have already decided this step."
+
+The cleaning queue applies the same rule to fixes: "You proposed this change, so another user must approve it", and "A different user must write a change they approved". An edited value needs a fresh approval: "Edited values need a new approval".
+
+## Delegation and escalation
+
+- When an approver is away, their approvals go to the person they named under People, **More**, **Delegations** (see People and inbox). The decision is recorded as the delegate's, on behalf of the person away. Four eyes still holds for the delegate.
 - A batch past its due date is escalated by the escalation chain under **Triage and SLA** (see People and inbox).
+
+## Blocked by policy
+
+A policy pack with a submit gate stops a change request, or a batch on Approvals, whose findings reach the gate's severity. The card **Blocked by policy** names each blocking class with its authority, and lists the failing rules with **Rule**, **Field** and **Severity**: "Fix the failing rules, then submit again." On Approvals it reads "Fix the failing rules, then approve again." The gate is set per pack under Rules, policy packs: "Does not block" or "Blocks at {severity} and above". Setting, clearing and each block are written to the audit log as `policy_gate_set`, `policy_gate_cleared` and `policy_blocked`.
 
 ## What you can do, by role
 
