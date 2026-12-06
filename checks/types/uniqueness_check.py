@@ -60,13 +60,14 @@ class UniquenessCheck(BaseCheck):
             blank_across = is_blank(df[across])
             if not self.rule.get("across_blank"):
                 populated &= ~blank_across
-            key = norm.astype("string").agg("\x1f".join, axis=1)
             # ponytail: case-normalise the owner the same way as the uniqueness
             # fields themselves, so 'u1' and 'U1' are the same owner rather than
             # two distinct ones (which would wrongly flag an employee's own
             # effective-dated rows as a cross-owner duplicate).
             owner = df[across].astype("string").str.strip().str.upper().mask(blank_across, "")
-            nun = owner[populated].groupby(key[populated]).transform("nunique")
+            # Group on the key columns themselves: a row-wise string join of the key took hours on the
+            # material frame (MM1508/MM1509), the column groupby takes seconds.
+            nun = owner[populated].groupby([norm[c][populated] for c in cols], dropna=False).transform("nunique")
             dup = (nun > 1).reindex(df.index, fill_value=False)
             evidence["unique_across"] = across
         else:

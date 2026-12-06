@@ -76,3 +76,12 @@ describe("object sub-screens", () => {
     expect((await screen.findAllByRole("heading", { level: 1, name: "Record" }, { timeout: 5000 })).length).toBeGreaterThan(0);
   });
 });
+
+describe("record outside the work queue", () => {
+  it("reads its open findings from the run and lists its duplicate pairs", async () => {
+    renderWithQuery(<AletheiaProvider><Screen tab="record" system="ecc-production" module="material-master" recordKey="000000000010004711" /></AletheiaProvider>);
+    expect(await screen.findByText("Duplicates of this record", {}, { timeout: 5000 })).toBeTruthy();
+    expect((await screen.findAllByText("000000000010006640", {}, { timeout: 5000 })).length).toBeGreaterThan(1);
+    expect((await screen.findAllByText("MM003", {}, { timeout: 5000 })).length).toBeGreaterThan(0);
+  });
+});

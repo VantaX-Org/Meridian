@@ -204,3 +204,17 @@ describe("insight finding links", () => {
     for (const a of links) expect(a.getAttribute("href")).toMatch(/^\/o\/_\/[a-z0-9-]+$/);
   });
 });
+
+describe("monitor gate: check one record", () => {
+  it("stops a material with a blank base unit and names the rule and field", async () => {
+    window.history.replaceState(null, "", "/insights/monitor?fixture=1&view=gate");
+    renderWithQuery(wrap(<Monitor set="controls" />));
+    const box = await screen.findByLabelText("Fields, one per line as TABLE.FIELD = value", {}, { timeout: 5000 });
+    fireEvent.change(screen.getByLabelText("Object"), { target: { value: "material_master" } });
+    fireEvent.change(box, { target: { value: "MARA.MATNR = 4711\nMARA.MTART = FERT\nMARA.MEINS =" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText("The gate stops this record.", { exact: false }, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getAllByText("MM008").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("MARA.MEINS").length).toBeGreaterThan(0);
+  });
+});

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { getApprovalSetting, getSurvivorship as getPicks, getSurvivorshipAccuracy, postSurvivorshipBulkApprove, postSurvivorshipDecision, putApprovalSetting, type SurvivorshipPick } from "@/lib/api/v2/aletheia-survivorship";
-import { putSurvivorshipRulesV2 } from "@/lib/api/v2/mdm-extra";
+import { putSurvivorship } from "@/lib/api/v2/designer";
 import { RoleNote, useCan } from "@/lib/permissions";
 import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
@@ -228,7 +228,7 @@ export function Survivorship() {
         removed={(rules.data ?? []).filter((r) => !list.some((x) => x.field.trim() === r.field)).length}
         busy={busy}
         onClose={() => setCheck(false)}
-        onSave={async () => (await act(() => putSurvivorshipRulesV2(domain, toInput(list)), t("Rules saved"))) !== undefined}
+        onSave={async () => (await act(() => putSurvivorship(domain, toInput(list)), t("Rules saved"))) !== undefined}
       />
     </>
   );

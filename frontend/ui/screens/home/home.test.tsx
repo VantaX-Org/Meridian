@@ -8,6 +8,8 @@ import { Objects } from "./Objects";
 import { Status } from "./Status";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
+const exports = vi.hoisted(() => ({ objects: vi.fn(async () => "objects.csv"), object: vi.fn(async () => "object.xlsx") }));
+vi.mock("@/lib/api/v2/object-records", async (orig) => ({ ...(await orig<object>()), exportObjects: exports.objects, exportObject: exports.object }));
 
 const wrap = (el: React.ReactNode) => renderWithQuery(<AletheiaProvider><ToastHost>{el}</ToastHost></AletheiaProvider>);
 
@@ -123,6 +125,18 @@ describe("Objects", () => {
     const links = within(table).getAllByRole("link");
     expect(links.length).toBeGreaterThan(0);
     expect(links[0].getAttribute("href")).toMatch(/[?&]run=/);
+  });
+});
+
+describe("Objects export", () => {
+  it("exports the score of every object in the newest run as CSV", async () => {
+    window.history.replaceState(null, "", "/o?fixture=1");
+    wrap(<Objects />);
+    await waitFor(() => expect(screen.getAllByRole("row").length).toBeGreaterThan(1));
+    fireEvent.click(screen.getAllByRole("button", { name: "Export" })[0]);
+    fireEvent.click(await screen.findByRole("radio", { name: /Scores as CSV/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Export \d+ rows$/ }));
+    await waitFor(() => expect(exports.objects).toHaveBeenCalledWith("latest", "csv"));
   });
 });
 

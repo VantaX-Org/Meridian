@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { AletheiaProvider } from "@/ui/kit";
 import { Admin, AdminSectionScreen } from "./Admin";
@@ -56,5 +56,16 @@ describe("me", () => {
     expect(await screen.findByText("No mail server set up")).toBeTruthy();
     expect(screen.queryByText("no_backend")).toBeNull();
     expect(screen.getByText("Test (In app)")).toBeTruthy();
+  });
+
+  it("turns one event subscription off and saves it", async () => {
+    window.history.replaceState(null, "", "/me?fixture=1");
+    const { Me } = await import("./Me");
+    renderWithQuery(<AletheiaProvider><Me /></AletheiaProvider>);
+    const sw = await screen.findByRole("switch", { name: "Someone mentions you in a comment" });
+    expect((sw as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText("mention")).toBeTruthy();
+    fireEvent.click(sw);
+    await waitFor(() => expect((screen.getByRole("switch", { name: "Someone mentions you in a comment" }) as HTMLInputElement).checked).toBe(false));
   });
 });
