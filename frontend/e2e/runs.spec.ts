@@ -56,11 +56,11 @@ test("start a run sheet offers a full or changes-only pull", async ({ page }) =>
   const delta = sheet.getByRole("radio", { name: "Changes since last pull" });
   const full = sheet.getByRole("radio", { name: "Full pull" });
   await expect(delta).toBeDisabled(NAV);
-  await sheet.getByRole("button", { name: "Customer master" }).click();
+  await sheet.locator(".mx-chip-btn", { hasText: "Customer master" }).click();
   await expect(sheet.getByText("No earlier download of these objects with this scope to build on.")).toBeVisible(NAV);
   await expect(full).toHaveAttribute("aria-checked", "true");
-  await sheet.getByRole("button", { name: "Customer master" }).click();
-  await sheet.getByRole("button", { name: "Material master" }).click();
+  await sheet.locator(".mx-chip-btn", { hasText: "Customer master" }).click();
+  await sheet.locator(".mx-chip-btn", { hasText: "Material master" }).click();
   await expect(delta).toHaveAttribute("aria-checked", "true", NAV);
   await expect(sheet.getByTestId("pull-says")).toContainText("Changes since");
   await full.click();
