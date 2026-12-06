@@ -1985,7 +1985,7 @@ rules:
   - id: SUC106
     field: TRENDDATAPERF.MIN
     check_class: cross_field_check
-    fail_when: "`TRENDDATAPERF.MIN`.notna() & `TRENDDATAPERF.MAX`.notna() & ((`TRENDDATAPERF.MIN` != `TRENDDATAPERF.MIN`.mode()[0]) | (`TRENDDATAPERF.MAX` != `TRENDDATAPERF.MAX`.mode()[0]))"
+    fail_when: "`TRENDDATAPERF.MIN`.notna() & `TRENDDATAPERF.MAX`.notna() & ((`TRENDDATAPERF.MIN` != `TRENDDATAPERF.MIN`.mode().max()) | (`TRENDDATAPERF.MAX` != `TRENDDATAPERF.MAX`.mode().max()))"
     severity: medium
     dimension: consistency
     message: "The overall performance scale differs from the scale used by most rows"
@@ -2066,7 +2066,7 @@ rules:
   - id: SUC112
     field: TRENDDATAPOT.MIN
     check_class: cross_field_check
-    fail_when: "`TRENDDATAPOT.MIN`.notna() & `TRENDDATAPOT.MAX`.notna() & ((`TRENDDATAPOT.MIN` != `TRENDDATAPOT.MIN`.mode()[0]) | (`TRENDDATAPOT.MAX` != `TRENDDATAPOT.MAX`.mode()[0]))"
+    fail_when: "`TRENDDATAPOT.MIN`.notna() & `TRENDDATAPOT.MAX`.notna() & ((`TRENDDATAPOT.MIN` != `TRENDDATAPOT.MIN`.mode().max()) | (`TRENDDATAPOT.MAX` != `TRENDDATAPOT.MAX`.mode().max()))"
     severity: medium
     dimension: consistency
     message: "The overall potential scale differs from the scale used by most rows"
