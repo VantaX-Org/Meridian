@@ -18,6 +18,8 @@ import { useQuery } from "@tanstack/react-query";
 import { getMyPermissions, type EffectivePermissions, type ScopeQuery, type ScopeRef } from "@/lib/api/me";
 import { onAccessDenied } from "@/lib/api/client";
 import { requestTargetFor, type RequestTarget } from "@/lib/rbac";
+import { fixtureParam, useFixture } from "@/lib/api/v2/fixture";
+import { actionsOf } from "@/lib/v2/view-as";
 
 export { RESOURCES, ACTIONS, LEGACY_ACTION_MAP, resourceMatrix, requestTargetFor } from "@/lib/rbac";
 
@@ -142,3 +144,13 @@ export function Can({
   const ok = scope ? narrowed.data?.resources[resource]?.[action] === true : has(resource, action);
   return ok ? <>{children}</> : null;
 }
+
+/** Whether the viewer holds a legacy action. Fixture mode allows all unless `?role=` narrows it to that role's actions. */
+export function useCan(): (action: string) => boolean {
+  const fx = useFixture();
+  const ctx = usePermissionsContext();
+  const role = fx ? fixtureParam("role") : null;
+  if (role) return (a) => actionsOf(role).includes(a);
+  return (a) => (fx ? true : ctx?.can(a) ?? false);
+}
+

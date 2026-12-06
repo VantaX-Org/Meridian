@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { errorSentence } from "@/lib/api/v2/client";
 import { t } from "@/lib/v2/i18n";
+import { useCan } from "@/lib/permissions";
 import { Popover } from "./Popover";
 import { useToast } from "./Toast";
 
@@ -19,6 +20,7 @@ export function ExportMenu({ formats, onExport, count, summary, size, personalDa
   count?: number; summary?: string; size?: string; personalData?: boolean; disabled?: boolean; label?: string; triggerLabel?: string;
 }) {
   const toast = useToast();
+  const allowed = useCan()("export");
   const name = useId();
   const [fmt, setFmt] = useState(formats[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
@@ -52,8 +54,9 @@ export function ExportMenu({ formats, onExport, count, summary, size, personalDa
           {size ? <p className="mx-muted">{t("About {size}.", { size })}</p> : null}
           {busy ? <progress className="mx-export-progress" aria-label={t("Preparing the file")} /> : null}
           {personalData ? <p className="mx-muted">{t("This file holds personal data. The export is recorded in the audit log.")}</p> : null}
+          {allowed ? null : <p className="mx-muted">{t("Your role does not allow exports.")}</p>}
           {error ? <p className="mx-field-e" role="alert">{error}</p> : null}
-          <button type="button" className="mx-btn" data-variant="primary" disabled={disabled || busy || !fmt} onClick={() => void go(close)}>
+          <button type="button" className="mx-btn" data-variant="primary" disabled={disabled || !allowed || busy || !fmt} onClick={() => void go(close)}>
             {error ? t("Retry") : count === undefined ? t("Export") : t("Export {n} rows", { n: count })}
           </button>
         </div>

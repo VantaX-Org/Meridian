@@ -17332,6 +17332,10 @@ export const en = {
   "Entries in the filter": "Entries in the filter",
   "Entries {first} to {last}": "Entries {first} to {last}",
   "The weights do not add up to 100. The score divides by the sum.": "The weights do not add up to 100. The score divides by the sum.",
+  "Your role does not allow exports.": "Your role does not allow exports.",
+  "Your role cannot triage items.": "Your role cannot triage items.",
+  "Master data is not part of your role": "Master data is not part of your role",
+  "Your role sees data quality and process views. Ask an administrator for a steward or analyst role to see master data health.": "Your role sees data quality and process views. Ask an administrator for a steward or analyst role to see master data health.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

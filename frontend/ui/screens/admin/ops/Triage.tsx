@@ -8,7 +8,8 @@ import { useAssignable, useDigest, useSaveTriage, useSlaPolicies } from "@/lib/v
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Code, DataTable, Field, Input, Select, Toggle, useToast, EmptyState } from "@/ui/kit";
 import { Row, Sec, errText } from "./shared";
-import { CalendarCard, EscalationCard, RemoveConfirm, RuleSheet, TeamSheet } from "./TriageConfig";
+import { useCan } from "../common";
+import { CalendarCard, EscalationCard, RemoveConfirm, RuleSheet, TeamSheet, TRIAGE_EDIT } from "./TriageConfig";
 
 export function Triage() {
   const fx = useFixture();
@@ -20,6 +21,8 @@ export function Triage() {
   const teams = useQuery({ queryKey: ["v2", "triage-teams", fx], queryFn: getTeams, retry: false });
   const rules = useQuery({ queryKey: ["v2", "triage-rules", fx], queryFn: getAssignRules, retry: false });
   const save = useSaveTriage();
+  const can = useCan();
+  const may = TRIAGE_EDIT.some(can);
   const [edit, setEdit] = useState<Record<string, number>>({});
   const [dg, setDg] = useState<Digest | null>(null);
   const [team, setTeam] = useState("");
@@ -39,7 +42,7 @@ export function Triage() {
     <Sec title={t("Triage settings")} scope="triage" q={[sla, teams, rules]} context={t("{n} rules, {m} teams", { n: rules.data?.length ?? 0, m: teams.data?.length ?? 0 })}
       facts={[t("{n} assignment rules are set.", { n: rules.data?.length ?? 0 })]}>
       <Card title={t("Time to resolve")} sub={t("Minutes allowed before an item breaches, by severity.")}
-        action={<Button variant="primary" disabled={save.isPending || (changed.length === 0 && dg === null)}
+        action={<Button variant="primary" disabled={save.isPending || (changed.length === 0 && dg === null) || (changed.length > 0 && !may)}
           onClick={() => save.mutate({ policies: changed.map((p) => ({ ...p, resolve_minutes: edit[key(p)] })), digest: dg }, { onSuccess: () => { setEdit({}); setDg(null); toast(t("Settings saved."), "good"); }, onError: (e) => toast(errText(e), "bad") })}>{t("Save")}</Button>}>
         <DataTable label={t("Resolve time by severity")} rows={policies} rowKey={key} height={240}
           columns={[
@@ -51,7 +54,7 @@ export function Triage() {
             ) },
             { key: "risk", label: t("At risk from"), align: "end", render: (p) => `${p.at_risk_pct}%` },
             { key: "bh", label: t("Hours"), render: (p) => (p.business_hours ? t("Business hours") : t("Around the clock")) },
-            { key: "reset", label: t("Reset"), render: (p) => (p.id ? <Button variant="ghost" onClick={() => setDrop({ what: t("the {sev} policy", { sev: p.severity }), body: t("{sev} items go back to the built-in time to resolve. Clocks already running keep their time.", { sev: p.severity }), go: () => deleteSlaPolicy(p.id!), done: t("Policy removed.") })}>{t("Use default")}</Button> : null) },
+            { key: "reset", label: t("Reset"), render: (p) => (p.id ? <Button variant="ghost" disabled={!may} onClick={() => setDrop({ what: t("the {sev} policy", { sev: p.severity }), body: t("{sev} items go back to the built-in time to resolve. Clocks already running keep their time.", { sev: p.severity }), go: () => deleteSlaPolicy(p.id!), done: t("Policy removed.") })}>{t("Use default")}</Button> : null) },
           ]} />
         <Field label={t("My digest")}>
           <Select value={cur} onChange={(e) => setDg(e.target.value as Digest)} options={[{ value: "daily", label: t("Daily") }, { value: "weekly", label: t("Weekly") }, { value: "off", label: t("Off") }]} />
@@ -66,12 +69,12 @@ export function Triage() {
             { key: "lead", label: t("Lead"), render: (r) => name(r.lead_user_id) },
             { key: "members", label: t("Members"), align: "end", render: (r) => String(r.member_ids.length) },
             { key: "open", label: t("Open items"), align: "end", render: (r) => String(r.open_items) },
-            { key: "edit", label: t("Edit"), render: (r) => <Button variant="ghost" onClick={() => setEditTeam(r)}>{t("Edit")}</Button> },
-            { key: "act", label: t("Remove"), render: (r) => <Button variant="ghost" onClick={() => setDrop({ what: t("team {name}", { name: r.name }), body: t("Rules that assign to this team are removed with it. {n} open items keep their owner.", { n: r.open_items }), go: () => deleteTeam(r.id), done: t("Team removed.") })}>{t("Remove")}</Button> },
+            { key: "edit", label: t("Edit"), render: (r) => <Button variant="ghost" disabled={!may} onClick={() => setEditTeam(r)}>{t("Edit")}</Button> },
+            { key: "act", label: t("Remove"), render: (r) => <Button variant="ghost" disabled={!may} onClick={() => setDrop({ what: t("team {name}", { name: r.name }), body: t("Rules that assign to this team are removed with it. {n} open items keep their owner.", { n: r.open_items }), go: () => deleteTeam(r.id), done: t("Team removed.") })}>{t("Remove")}</Button> },
           ]} />
         <Row>
           <Field label={t("New team")}><Input value={team} onChange={(e) => setTeam(e.target.value)} /></Field>
-          <Button variant="secondary" disabled={!team.trim()} onClick={() => act(async () => { await createTeam({ name: team.trim(), strategy: "round_robin", member_ids: [] }); setTeam(""); }, t("Team added."))}>{t("Add team")}</Button>
+          <Button variant="secondary" disabled={!may || !team.trim()} onClick={() => act(async () => { await createTeam({ name: team.trim(), strategy: "round_robin", member_ids: [] }); setTeam(""); }, t("Team added."))}>{t("Add team")}</Button>
         </Row>
       </Card>
 
@@ -84,11 +87,11 @@ export function Triage() {
               { key: "match", label: t("Matches"), render: (r) => Object.entries(r.match).filter(([, v]) => v?.length).map(([k, v]) => <Code key={k} code={k} description={(v as string[]).join(", ")} />) },
               { key: "to", label: t("Assigns to"), render: (r) => name(r.assign_user_id) || teams.data?.find((x) => x.id === r.assign_team_id)?.name || "" },
               { key: "on", label: t("On"), render: (r) => <Toggle label={t("Rule {name} is on", { name: r.name })} checked={r.enabled} onChange={(v) => act(() => setAssignRuleEnabled(r, v), t("Rule updated."))} /> },
-              { key: "mv", label: t("Move"), render: (r) => { const i = (rules.data ?? []).findIndex((x) => x.id === r.id); return <Row><Button variant="ghost" aria-label={t("Move {name} up", { name: r.name })} disabled={i <= 0} onClick={() => move(i, -1)}>{t("Up")}</Button><Button variant="ghost" aria-label={t("Move {name} down", { name: r.name })} disabled={i >= (rules.data ?? []).length - 1} onClick={() => move(i, 1)}>{t("Down")}</Button></Row>; } },
-              { key: "del", label: t("Remove"), render: (r) => <Button variant="ghost" onClick={() => setDrop({ what: t("rule {name}", { name: r.name }), body: t("Items it matched go to the next rule that matches."), go: () => deleteAssignRule(r.id), done: t("Rule removed.") })}>{t("Remove")}</Button> },
+              { key: "mv", label: t("Move"), render: (r) => { const i = (rules.data ?? []).findIndex((x) => x.id === r.id); return <Row><Button variant="ghost" aria-label={t("Move {name} up", { name: r.name })} disabled={!may || i <= 0} onClick={() => move(i, -1)}>{t("Up")}</Button><Button variant="ghost" aria-label={t("Move {name} down", { name: r.name })} disabled={!may || i >= (rules.data ?? []).length - 1} onClick={() => move(i, 1)}>{t("Down")}</Button></Row>; } },
+              { key: "del", label: t("Remove"), render: (r) => <Button variant="ghost" disabled={!may} onClick={() => setDrop({ what: t("rule {name}", { name: r.name }), body: t("Items it matched go to the next rule that matches."), go: () => deleteAssignRule(r.id), done: t("Rule removed.") })}>{t("Remove")}</Button> },
             ]} />
         )}
-        <Row><Button variant="secondary" onClick={() => setAddRule(true)}>{t("Add rule")}</Button></Row>
+        <Row><Button variant="secondary" disabled={!may} onClick={() => setAddRule(true)}>{t("Add rule")}</Button></Row>
       </Card>
       <EscalationCard people={people.data ?? []} />
       <CalendarCard people={people.data ?? []} />

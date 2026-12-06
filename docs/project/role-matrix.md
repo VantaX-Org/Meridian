@@ -487,7 +487,14 @@ Buttons stay visible and are disabled when the role lacks the action the API ask
 | Rules: try, publish or delete a draft; apply or remove a pack; decide a fix draft; mine | `rules/RulesViews.tsx` | `manage_rules` | yes | yes | yes | - | - | - | - | - | - | - | - | yes | - | yes | - | - |
 | Rules: approve a proposed AI rule | `rules/RulesViews.tsx` | `review_ai_rules` | yes | - | yes | - | - | - | - | - | - | - | - | yes | - | yes | - | yes |
 | Reports: create a share link | `admin/ReportsD.tsx` | `export` | yes | yes | yes | yes | yes | yes | yes | - | - | yes | - | yes | yes | yes | yes | - |
-| Export menus on cleaning queue, wave, runs, reconciliation | `several` | `export` | yes | yes | yes | yes | yes | yes | yes | - | - | yes | - | yes | yes | yes | yes | - |
+| Every export menu (kit ExportMenu) | `kit/ExportMenu.tsx` | `export` | yes | yes | yes | yes | yes | yes | yes | - | - | yes | - | yes | yes | yes | yes | - |
+| Admin licence: check licence now | `admin/access/Licence.tsx` | `manage_system` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
+| Operations schedules: add, edit, pause, remove | `admin/ops/Schedules.tsx` | `manage_systems` | yes | yes | - | - | - | yes | - | - | - | - | - | yes | yes | - | - | - |
+| Triage settings: teams, rules, escalation chain | `admin/ops/Triage.tsx` | `manage_triage` | yes | yes | yes | - | - | - | - | - | - | - | - | yes | - | - | - | - |
+| Triage calendar, contact verification MX check | `admin/ops/TriageConfig.tsx` | `manage_settings` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
+| Systems: test connection, connect system | `systems/ConnectForm.tsx` | `manage_systems` | yes | yes | - | - | - | yes | - | - | - | - | - | yes | yes | - | - | - |
+| Clean triage: apply to selected items | `work/Triage.tsx` | `assign` | yes | yes | yes | - | - | - | - | - | - | - | - | yes | yes | yes | - | - |
+| Home: pull every object | `home/Home.tsx` | `trigger_sync` | yes | yes | yes | - | yes | yes | - | - | - | - | - | yes | yes | yes | - | - |
 
 ## Assigned and unassigned objects
 
@@ -503,10 +510,14 @@ Read actions (`export`, `export_process`, `mdm.read`, `view`, `view_ai_confidenc
 
 MDM views are empty for `process_analyst`, `viewer`.
 
+## Fixed findings
+
+1. Report schedules: PUT, DELETE and run under /reports/schedules need `export`, and run schedules under /schedules need `manage_systems`. tests/test_role_matrix.py pins both.
+2. "Check with SAP" needs `apply` or `approve` on the API. tests/test_role_matrix.py pins it.
+3. Export menus: the shared kit ExportMenu checks `export`, so every export menu is disabled for a role without it.
+4. Gated in the interface: admin licence check (`manage_system`), operations schedules (`manage_systems`), triage teams, rules and escalation (`manage_triage`, `manage_settings` or `manage_rules`), the triage calendar and contact verification (`manage_settings`), the system connection form (`manage_systems`), triage Apply in Clean (`assign`) and Pull every object on Home (`trigger_sync`). Exceptions billing was already gated, and View as already shows only for `manage_users`.
+5. The MDM screen shows viewer and process_analyst a no-access message instead of an empty state.
+
 ## Open findings
 
-1. Report schedules (PUT, DELETE and run under /reports/schedules) carry no permission beyond sign-in; any role may change or run them.
-2. The "Check with SAP" action is not guarded on the API.
-3. Export menus are gated screen by screen; other export menus (objects, findings, MDM, people, requests) still show for roles without export. The API refuses the download, so this is cosmetic.
-4. Screens not yet gated in the interface (the API still refuses the action): admin access and operations panels, MDM, people, requests, the system connection form, exceptions and triage in Clean, Start objects on Home and View as in the shell.
-5. viewer and process_analyst receive empty MDM views from the API (mdm_metrics RESTRICTED_ROLES); the MDM screen shows them an empty state rather than a no-access message.
+1. Inner MDM, people and requests screens (golden record, match, survivorship, workflows, request decisions) still show write buttons to roles the API refuses. The API refuses the action, so this is cosmetic.

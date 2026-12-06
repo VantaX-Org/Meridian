@@ -3,10 +3,22 @@ import { describe, expect, it, vi } from "vitest";
 import { ExportMenu } from "./ExportMenu";
 import { ToastHost } from "./Toast";
 
+const perm = vi.hoisted(() => ({ canExport: true }));
+vi.mock("@/lib/permissions", () => ({ useCan: () => (a: string) => a !== "export" || perm.canExport }));
+
 const formats = [{ id: "xlsx", label: "Excel workbook" }, { id: "csv", label: "CSV" }];
 const open = () => fireEvent.click(screen.getByRole("button", { name: /Export/ }));
 
 describe("ExportMenu", () => {
+  it("is disabled with a reason when the role does not allow exports", () => {
+    perm.canExport = false;
+    try {
+      render(<ToastHost><ExportMenu formats={formats} onExport={vi.fn()} /></ToastHost>);
+      open();
+      expect((screen.getAllByRole("button", { name: "Export" }).pop() as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.getByText("Your role does not allow exports.")).toBeTruthy();
+    } finally { perm.canExport = true; }
+  });
   it("calls onExport with the picked format and toasts the saved file name", async () => {
     const onExport = vi.fn().mockResolvedValue("a.csv");
     render(<ToastHost><ExportMenu formats={formats} onExport={onExport} /></ToastHost>);

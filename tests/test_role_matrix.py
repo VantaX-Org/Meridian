@@ -31,6 +31,10 @@ LEGACY = sorted(set(rbac.LEGACY_ACTION_MAP) | set().union(*(rbac.permissions_for
 
 def _allowed(action: str, role: str) -> bool:
     """Run the real require_permission dependency for `role` (no grants, so only users.role counts)."""
+    return _passes(rbac.require_permission(action), role)
+
+
+def _passes(dep, role: str) -> bool:  # noqa: ANN001
     async def fake_role(*_a, **_k) -> str:
         return role
 
@@ -38,7 +42,6 @@ def _allowed(action: str, role: str) -> bool:
         async def execute(self, *_a, **_k):  # noqa: ANN202
             return SimpleNamespace(fetchall=lambda: [], fetchone=lambda: None)
 
-    dep = rbac.require_permission(action)
     req = SimpleNamespace(state=SimpleNamespace(local_user_id=None), headers={})
     orig = rbac._get_user_role
     rbac._get_user_role = fake_role  # type: ignore[assignment]
@@ -161,3 +164,39 @@ def test_unassigned_object_is_hidden_from_scoped_roles(role: str) -> None:
 
 def test_mdm_restricted_roles() -> None:
     assert RESTRICTED_ROLES == {"viewer", "process_analyst"}
+
+
+def _route_guards(method: str, path: str) -> list:
+    """The rbac checks FastAPI runs for a route (router-level and route-level)."""
+    from api.main import app
+
+    route = next(r for r in app.routes if getattr(r, "path", None) == path and method in r.methods)
+    found, todo = [], list(route.dependant.dependencies)
+    while todo:
+        d = todo.pop()
+        if "require_" in getattr(d.call, "__qualname__", ""):
+            found.append(d.call)
+        todo += d.dependencies
+    return found
+
+
+SCHEDULE_ROUTES = [("GET", "/api/v1/reports/schedules"), ("GET", "/api/v1/reports/schedules/options"),
+                   ("POST", "/api/v1/reports/schedules"), ("PUT", "/api/v1/reports/schedules/{schedule_id}"),
+                   ("DELETE", "/api/v1/reports/schedules/{schedule_id}"),
+                   ("POST", "/api/v1/reports/schedules/{schedule_id}/run")]
+
+
+@pytest.mark.parametrize("method,path", SCHEDULE_ROUTES)
+def test_report_schedule_routes_need_export(method: str, path: str) -> None:
+    guards = _route_guards(method, path)
+    assert guards, (method, path)
+    for role in ROLES:
+        assert all(_passes(g, role) for g in guards) == _allowed("export", role), (role, method, path)
+
+
+def test_check_with_sap_needs_apply_or_approve() -> None:
+    guards = _route_guards("POST", "/api/v1/writeback/batches/{batch_id}/check")
+    assert guards
+    for role in ROLES:
+        want = _allowed("apply", role) or _allowed("approve", role)
+        assert all(_passes(g, role) for g in guards) == want, role

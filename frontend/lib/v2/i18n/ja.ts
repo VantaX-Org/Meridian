@@ -17333,4 +17333,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Entries in the filter": "フィルター内の件数",
   "Entries {first} to {last}": "{first} から {last} 番",
   "The weights do not add up to 100. The score divides by the sum.": "重みの合計が100ではありません。スコアは合計で割られます。",
+  "Your role does not allow exports.": "このロールではエクスポートできません。",
+  "Your role cannot triage items.": "このロールでは項目をトリアージできません。",
+  "Master data is not part of your role": "マスターデータはこのロールの対象外です",
+  "Your role sees data quality and process views. Ask an administrator for a steward or analyst role to see master data health.": "このロールではデータ品質とプロセスのビューを表示します。マスターデータの健全性を見るには、管理者にスチュワードまたはアナリストのロールを依頼してください。",
 };

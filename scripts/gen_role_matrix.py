@@ -48,20 +48,33 @@ BUTTONS: tuple[tuple[str, str, str], ...] = (
      "manage_rules"),
     ("Rules: approve a proposed AI rule", "rules/RulesViews.tsx", "review_ai_rules"),
     ("Reports: create a share link", "admin/ReportsD.tsx", "export"),
-    ("Export menus on cleaning queue, wave, runs, reconciliation", "several", "export"),
+    ("Every export menu (kit ExportMenu)", "kit/ExportMenu.tsx", "export"),
+    ("Admin licence: check licence now", "admin/access/Licence.tsx", "manage_system"),
+    ("Operations schedules: add, edit, pause, remove", "admin/ops/Schedules.tsx", "manage_systems"),
+    ("Triage settings: teams, rules, escalation chain", "admin/ops/Triage.tsx", "manage_triage"),
+    ("Triage calendar, contact verification MX check", "admin/ops/TriageConfig.tsx", "manage_settings"),
+    ("Systems: test connection, connect system", "systems/ConnectForm.tsx", "manage_systems"),
+    ("Clean triage: apply to selected items", "work/Triage.tsx", "assign"),
+    ("Home: pull every object", "home/Home.tsx", "trigger_sync"),
+)
+
+FIXED_FINDINGS: tuple[str, ...] = (
+    "Report schedules: PUT, DELETE and run under /reports/schedules need `export`, and run schedules under "
+    "/schedules need `manage_systems`. tests/test_role_matrix.py pins both.",
+    "\"Check with SAP\" needs `apply` or `approve` on the API. tests/test_role_matrix.py pins it.",
+    "Export menus: the shared kit ExportMenu checks `export`, so every export menu is disabled for a role "
+    "without it.",
+    "Gated in the interface: admin licence check (`manage_system`), operations schedules (`manage_systems`), "
+    "triage teams, rules and escalation (`manage_triage`, `manage_settings` or `manage_rules`), the triage "
+    "calendar and contact verification (`manage_settings`), the system connection form (`manage_systems`), "
+    "triage Apply in Clean (`assign`) and Pull every object on Home (`trigger_sync`). Exceptions billing was "
+    "already gated, and View as already shows only for `manage_users`.",
+    "The MDM screen shows viewer and process_analyst a no-access message instead of an empty state.",
 )
 
 OPEN_FINDINGS: tuple[str, ...] = (
-    "Report schedules (PUT, DELETE and run under /reports/schedules) carry no permission beyond sign-in; any role "
-    "may change or run them.",
-    "The \"Check with SAP\" action is not guarded on the API.",
-    "Export menus are gated screen by screen; other export menus (objects, findings, MDM, people, requests) still "
-    "show for roles without export. The API refuses the download, so this is cosmetic.",
-    "Screens not yet gated in the interface (the API still refuses the action): admin access and operations panels, "
-    "MDM, people, requests, the system connection form, exceptions and triage in Clean, Start objects on Home and "
-    "View as in the shell.",
-    "viewer and process_analyst receive empty MDM views from the API (mdm_metrics RESTRICTED_ROLES); the MDM screen "
-    "shows them an empty state rather than a no-access message.",
+    "Inner MDM, people and requests screens (golden record, match, survivorship, workflows, request decisions) "
+    "still show write buttons to roles the API refuses. The API refuses the action, so this is cosmetic.",
 )
 
 
@@ -163,7 +176,9 @@ def render() -> str:
             "beyond seeing the object. A reader role with no assignment at all may not make any change.",
             "",
             f"MDM views are empty for {', '.join(f'`{r}`' for r in sorted(RESTRICTED_ROLES))}.",
-            "", "## Open findings", ""]
+            "", "## Fixed findings", ""]
+    out += [f"{i}. {f}" for i, f in enumerate(FIXED_FINDINGS, 1)]
+    out += ["", "## Open findings", ""]
     out += [f"{i}. {f}" for i, f in enumerate(OPEN_FINDINGS, 1)]
     return "\n".join(out) + "\n"
 

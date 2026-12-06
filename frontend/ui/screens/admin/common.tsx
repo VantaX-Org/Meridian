@@ -3,9 +3,7 @@
 import { formatDate } from "@/lib/format";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { fixtureParam, useFixture, withFixture } from "@/lib/api/v2/fixture";
-import { usePermissionsContext } from "@/lib/permissions";
-import { actionsOf } from "@/lib/v2/view-as";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { apiErrorMessage } from "@/lib/error";
 import { useCrumbs } from "@/ui/screens/flow";
 import { t, tx, useInterfaceLang } from "@/lib/v2/i18n";
@@ -15,14 +13,7 @@ import { getLlmConfig, getLlmProviders } from "@/lib/api/v2/llm";
 import { ErrorState, Field, Input, PageHeader, Skeleton, useAletheiaScope, useToast } from "@/ui/kit";
 import type { User } from "@/lib/api/v2/admin";
 
-/** Whether the viewer holds a legacy action. Fixture mode allows all unless `?role=` narrows it to that role's actions. */
-export function useCan(): (action: string) => boolean {
-  const fx = useFixture();
-  const ctx = usePermissionsContext();
-  const role = fx ? fixtureParam("role") : null;
-  if (role) return (a) => actionsOf(role).includes(a);
-  return (a) => (fx ? true : ctx?.can(a) ?? false);
-}
+export { useCan } from "@/lib/permissions";
 
 export const canAny = (can: (a: string) => boolean, needs: readonly string[]): boolean => needs.some(can);
 

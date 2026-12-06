@@ -17333,4 +17333,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Entries in the filter": "Einträge im Filter",
   "Entries {first} to {last}": "Einträge {first} bis {last}",
   "The weights do not add up to 100. The score divides by the sum.": "Die Gewichte ergeben nicht 100. Der Score teilt durch die Summe.",
+  "Your role does not allow exports.": "Ihre Rolle erlaubt keine Exporte.",
+  "Your role cannot triage items.": "Ihre Rolle kann keine Einträge sichten.",
+  "Master data is not part of your role": "Stammdaten gehören nicht zu Ihrer Rolle",
+  "Your role sees data quality and process views. Ask an administrator for a steward or analyst role to see master data health.": "Ihre Rolle sieht Datenqualitäts- und Prozessansichten. Bitten Sie einen Administrator um eine Steward- oder Analystenrolle, um die Stammdatengesundheit zu sehen.",
 };
