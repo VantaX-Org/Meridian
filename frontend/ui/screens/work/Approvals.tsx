@@ -16,6 +16,8 @@ import { ExportPanel, RunRecords } from "./BatchSend";
 import { day, useDo, writebackOutcome } from "./shared";
 import { displayKey } from "@/lib/v2/work";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
+import { policyBlocks, type PolicyBlock } from "@/lib/api/v2/step10";
+import { PolicyBlocked } from "@/ui/screens/requests/RequestScreen";
 import { useCan } from "@/ui/screens/admin/common";
 
 function Trail({ id }: { id: string }) {
@@ -40,6 +42,11 @@ export function BatchDetail({ b }: { b: BatchRow }) {
   const [note, setNote] = useState("");
   const [who, setWho] = useState("");
   const [ask, setAsk] = useState<"approve" | "back" | null>(null);
+  // A policy gate on the fields in the batch refuses the approve with the failing rules; the batch stays a draft.
+  const [blocked, setBlocked] = useState<PolicyBlock[]>([]);
+  const approve = async () => {
+    try { const r = await postApproveBatch(b.id, false); setBlocked([]); return r; } catch (e) { setBlocked(policyBlocks(e)); throw e; }
+  };
   const can = useCan();
   const block = approveBlock(b, { approve: true }, null);
   return (
@@ -63,9 +70,10 @@ export function BatchDetail({ b }: { b: BatchRow }) {
           <Button variant="secondary" onClick={() => void run(async () => downloadBatchSheet(b.name, (await getBatch(b.id)).items), (name) => t("Saved {name}.", { name }))}>{t("Download the batch sheet")}</Button>
         ) : null}
       </Card>
+      {blocked.length ? <PolicyBlocked blocks={blocked} sub={t("Fix the failing rules, then approve again.")} /> : null}
       <Card title={t("Trail")}><Trail id={b.id} /></Card>
       <Confirm open={ask === "approve"} title={t("Approve this batch?")} confirmLabel={t("Approve")} cancelLabel={t("Cancel")} onCancel={() => setAsk(null)}
-        onConfirm={() => { setAsk(null); void run(() => postApproveBatch(b.id, false), () => t("The batch is approved.")); }}>
+        onConfirm={() => { setAsk(null); void run(approve, () => t("The batch is approved.")); }}>
         {t("{n} records go to the approved list.", { n: whole(b.records) })}
       </Confirm>
       <Confirm open={ask === "back"} title={t("Send this batch back?")} confirmLabel={t("Send back")} cancelLabel={t("Cancel")} danger onCancel={() => setAsk(null)}

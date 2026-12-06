@@ -10,8 +10,8 @@ import { approveLearned, dryRunDraft, mineFixes, publishDraft, rejectLearned, ty
 import { deleteDraft } from "@/lib/api/v2/rulelib";
 import { approveProposedRule, rejectProposedRule } from "@/lib/api/v2/match-rules";
 import { approveFix, rejectFix } from "@/lib/api/v2/fix-drafts";
-import { applyPolicyPack, unapplyPolicyPack } from "@/lib/api/v2/step10";
-import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, FieldChip, SeverityPill, Skeleton, StatTile, YamlView, type Column } from "@/ui/kit";
+import { applyPolicyPack, clearPolicyGate, setPolicyGate, unapplyPolicyPack, type PolicyClass, type PolicySeverity } from "@/lib/api/v2/step10";
+import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Select, SeverityPill, Skeleton, StatTile, YamlView, type Column } from "@/ui/kit";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, sevLabel } from "./format";
 import { DraftReview } from "./DraftReview";
@@ -238,9 +238,23 @@ export function PacksView() {
   const q = usePacks();
   const on = useAct((id: string) => applyPolicyPack(id), () => t("Pack applied"));
   const off = useAct((id: string) => unapplyPolicyPack(id), () => t("Pack removed"));
+  const gate = useAct(({ pack, cls, min }: { pack: string; cls: string; min: PolicySeverity | "" }) => (min ? setPolicyGate(pack, cls, min) : clearPolicyGate(pack, cls)),
+    () => t("Submit gate saved"));
   const author = useCan()("manage_rules");
   const [gone, setGone] = useState<{ id: string; name: string; authority: string } | null>(null);
   const packs = q.data?.packs ?? [];
+  const gateOptions = [{ value: "", label: t("Does not block") }, ...(["critical", "high", "medium", "low"] as const).map((s) => ({ value: s, label: t("Blocks at {severity} and above", { severity: sevLabel(s) }) }))];
+  const classCols = (packId: string, applied: boolean): Column<PolicyClass>[] => [
+    { key: "c", label: t("Class"), render: (c) => <span className="mx-col"><strong>{c.label}</strong><span className="mx-muted">{c.authority}</span></span>, sort: (c) => c.label },
+    { key: "f", label: t("Fields"), render: (c) => <span className="mx-rules-row">{c.fields.map((f) => <span key={f}>{field(f)}</span>)}</span> },
+    { key: "p", label: t("Pass rate"), render: (c) => pct(c.pass_rate), sort: (c) => c.pass_rate ?? -1 },
+    { key: "g", label: t("Change requests"), render: (c) => (
+      <Select aria-label={t("Submit gate for {label}", { label: c.label })} disabled={!applied || gate.isPending}
+        title={applied ? undefined : t("Apply the pack before a class can block submit")}
+        value={c.gate?.min_severity ?? ""} options={gateOptions}
+        onChange={(e) => gate.mutate({ pack: packId, cls: c.id, min: e.target.value as PolicySeverity | "" })} />
+    ) },
+  ];
   return (
     <Load q={q}>
       {packs.length ? (
@@ -261,6 +275,9 @@ export function PacksView() {
                 <StatTile label={t("Failing records")} value={compactCount(p.coverage.failing_records)} note={t("Records failing the pack rules")} />
                 <StatTile label={t("Classes breached")} value={compactCount(p.coverage.classes_breached)} note={t("Classes with a failing rule")} />
               </dl>
+              {p.classes?.length ? (
+                <DataTable label={t("Classes of {name}", { name: p.name })} rows={p.classes} rowKey={(c) => c.id} height={240} rowHeight={48} columns={classCols(p.id, p.applied)} />
+              ) : null}
             </Card>
           ))}
           <Confirm open={gone !== null} danger title={t("Remove the pack {name}", { name: gone?.name ?? "" })}

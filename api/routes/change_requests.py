@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.deps import Tenant, get_db, get_tenant
 from api.routes.record_issues import _rls
 from api.services import change_requests as crs
-from api.services import workflow
+from api.services import policy_packs, workflow
 from api.services.rbac import current_user_id, current_user_label, require_permission
 
 router = APIRouter(prefix="/api/v1/change-requests", tags=["change-requests"])
@@ -323,8 +323,11 @@ async def submit_request(request_id: uuid.UUID, request: Request, db: AsyncSessi
     return await get_request(request_id, db, tenant)
 
 
-async def start_approval(request_id: uuid.UUID, request: Request, db: AsyncSession, tenant: Tenant) -> None:
-    """submit_request without the commit and without reading the result back."""
+async def start_approval(request_id: uuid.UUID, request: Request, db: AsyncSession, tenant: Tenant,
+                         policy_gate: bool = True) -> None:
+    """submit_request without the commit and without reading the result back. ``policy_gate``: a gated policy class
+    (policy_submit_gates) with a failing rule blocks the submit (422 with ``policy_blocks``); the entry gate passes
+    False, since its requests exist because the record fails rules and need a reviewer, not a refusal."""
     uid = _uid(request)
     cr = await _load(db, tenant, request_id, lock=True)
     _own(cr, uid)
@@ -333,6 +336,13 @@ async def start_approval(request_id: uuid.UUID, request: Request, db: AsyncSessi
     _problems(cr["object"], cr["kind"], cr["payload"], cr["object_key"], cr.get("record_keys"))
     pc = await _precheck(db, tenant, cr)
     tid, label = str(tenant.id), current_user_label()
+    blocks = await policy_packs.submit_blocks(db, tid, sorted(crs.normalise(cr["payload"])), pc["failures"]) \
+        if policy_gate else []
+    if blocks:
+        names = ", ".join(f"{b['label']} ({b['authority']})" for b in blocks)
+        raise HTTPException(status_code=422, detail={
+            "detail": f"Blocked by policy: {names}. Fix the failing rules, then submit again.",
+            "policy_blocks": blocks})
 
     def go(s):
         classes = workflow.policy_classes(s, tid, sorted(crs.normalise(cr["payload"])))

@@ -16,6 +16,7 @@ import { validationOf } from "@/lib/api/v2/upload-checks";
 import { getRunExtractTarget, openExtractTargetFile, refillExtractTarget } from "@/lib/api/v2/extract-target";
 import { Button, Chip, DataTable, EmptyState, Field, Select, Skeleton, Toggle, useSheet, useToast, type Column, type SheetDef, ExportMenu, ImportSheet } from "@/ui/kit";
 import { runPath, runTitle } from "./util";
+import { PullMode, usePullMode } from "./PullMode";
 import "./runs.css";
 
 
@@ -35,9 +36,10 @@ function Cycle() {
   const [picked, setPicked] = useState<string[]>([]);
   const [analyse, setAnalyse] = useState(true);
   const [busy, setBusy] = useState(false);
+  const pull = usePullMode(system, picked);
   const go = async () => {
     setBusy(true);
-    try { await startRun(system, { objects: picked, scope: {}, analyse }); toast(t("Run started"), "good"); sheet.close(); router.push(withFixture("/runs?view=jobs", fx)); }
+    try { await startRun(system, { objects: picked, scope: {}, analyse, delta: pull.delta }); toast(t("Run started"), "good"); sheet.close(); router.push(withFixture("/runs?view=jobs", fx)); }
     catch { toast(t("The run could not start."), "bad"); } finally { setBusy(false); }
   };
   if (systems.isLoading) return <Skeleton lines={4} label={t("Loading the systems")} />;
@@ -48,6 +50,7 @@ function Cycle() {
       <Field label={t("Objects to pull")}>
         <div className="rn-filters">{(objs.data ?? []).map((o) => <Chip key={o} selected={picked.includes(o)} onClick={() => setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]))}>{moduleText(o)}</Chip>)}</div>
       </Field>
+      <PullMode pull={pull} />
       <Toggle label={t("Score the data when the pull ends")} checked={analyse} onChange={setAnalyse} />
       <Button disabled={!picked.length || busy} onClick={go}>{t("Start the run")}</Button>
     </div>

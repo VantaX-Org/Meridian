@@ -5,7 +5,8 @@ import { exportAudit } from "@/lib/api/v2/admin";
 import { useAiAudit, useAudit, useAuditActors, useAuditVerify } from "@/lib/v2/admin-queries";
 import { labelText } from "@/lib/v2/labels";
 import { t } from "@/lib/v2/i18n";
-import { Button, ExportMenu, Card, Code, DataTable, Field, Input, Select, EmptyState, ErrorState, KpiStrip, Skeleton, TabPanel, Tabs } from "@/ui/kit";
+import type { AuditEntry } from "@/lib/api/audit";
+import { Button, ExportMenu, Card, Code, CodeView, DataTable, Field, Input, Select, EmptyState, ErrorState, KpiStrip, Skeleton, TabPanel, Tabs } from "@/ui/kit";
 import { Row, Sec, when } from "./shared";
 
 const PAGE = 50;
@@ -14,9 +15,16 @@ export function Audit() {
   const [actor, setActor] = useState("");
   const [action, setAction] = useState("");
   const [entity, setEntity] = useState("");
+  const [entityId, setEntityId] = useState("");
+  const [since, setSince] = useState("");
+  const [until, setUntil] = useState("");
   const [offset, setOffset] = useState(0);
   const [tab, setTab] = useState("trail");
-  const params = { actor_user_id: actor || undefined, action: action || undefined, entity_type: entity || undefined, limit: PAGE, offset };
+  const [open, setOpen] = useState<AuditEntry | null>(null);
+  const params = {
+    actor_user_id: actor || undefined, action: action || undefined, entity_type: entity || undefined, entity_id: entityId || undefined,
+    since: since ? `${since}T00:00:00Z` : undefined, until: until ? `${until}T23:59:59Z` : undefined, limit: PAGE, offset,
+  };
   const q = useAudit(params);
   const actors = useAuditActors();
   const verify = useAuditVerify();
@@ -60,9 +68,12 @@ export function Audit() {
           </Field>
           <Field label={t("Action")}><Input value={action} onChange={(e) => { setAction(e.target.value); setOffset(0); }} /></Field>
           <Field label={t("Entity type")}><Input value={entity} onChange={(e) => { setEntity(e.target.value); setOffset(0); }} /></Field>
+          <Field label={t("Entity id")}><Input value={entityId} onChange={(e) => { setEntityId(e.target.value.trim()); setOffset(0); }} /></Field>
+          <Field label={t("From")}><Input type="date" value={since} onChange={(e) => { setSince(e.target.value); setOffset(0); }} /></Field>
+          <Field label={t("To")}><Input type="date" value={until} onChange={(e) => { setUntil(e.target.value); setOffset(0); }} /></Field>
         </Row>
         {rows.length === 0 ? <EmptyState heading={t("No audit entries match.")} body={t("Change the filter or the dates to see more entries.")} /> : (
-          <DataTable label={t("Audit entries")} rows={rows} rowKey={(r) => r.id} height={420}
+          <DataTable label={t("Audit entries")} rows={rows} rowKey={(r) => r.id} height={420} selected={open?.id ?? null} onSelect={(r) => setOpen(open?.id === r.id ? null : r)}
             columns={[
               { key: "created_at", label: t("When"), render: (r) => when(r.created_at), sort: (r) => r.created_at },
               { key: "actor", label: t("Actor"), render: (r) => r.actor_email ?? t("System") },
@@ -76,9 +87,26 @@ export function Audit() {
           <Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>{t("Next")}</Button>
         </Row>
       </Card>
+      {open ? <AuditChange entry={open} onClose={() => setOpen(null)} /> : null}
       </>)}
       </TabPanel>
     </Sec>
+  );
+}
+
+const json = (v: unknown) => (v === null || v === undefined ? "" : JSON.stringify(v, null, 2));
+
+/** One audit entry opened: who did what, when, and the value before and after. */
+export function AuditChange({ entry: r, onClose }: { entry: AuditEntry; onClose: () => void }) {
+  return (
+    <Card title={t("Change detail")} sub={`${r.actor_email ?? t("System")}, ${when(r.created_at)}`}
+      action={<Button variant="ghost" onClick={onClose}>{t("Close")}</Button>}>
+      <p><Code code={r.action} description={`${r.method} ${r.path}`} />{r.entity_id ? <span className="mx-muted mx-num"> {r.entity_id}</span> : null}</p>
+      <Row>
+        <div className="mx-col"><strong>{t("Before")}</strong>{r.before_json == null ? <span className="mx-muted">{t("No value recorded")}</span> : <CodeView label={t("Before")} text={json(r.before_json)} />}</div>
+        <div className="mx-col"><strong>{t("After")}</strong>{r.after_json == null ? <span className="mx-muted">{t("No value recorded")}</span> : <CodeView label={t("After")} text={json(r.after_json)} />}</div>
+      </Row>
+    </Card>
   );
 }
 
