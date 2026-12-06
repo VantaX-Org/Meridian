@@ -4,6 +4,7 @@
  *   GET  /cleansing/team                   (people with their open fix counts)
  *   GET  /cleansing/gaps                   (objects in Auto or Manual with no steward, and how many held fixes have no owner)
  *   POST /cleansing/allocate               (hands held fixes to a person)
+ *   GET  /cleansing/auto-batches           (batches auto mode acted on: items, auto accepted, held, unrouted)
  *   POST /cleansing/batches/{id}/undo-auto (reverts one batch the engine applied on its own)
  */
 import { v2Get, v2Send } from "./client";
@@ -28,7 +29,10 @@ export interface QueueItem {
   assigned_at: string | null;
   assigned_by: string | null;
   mode: "manual" | "auto";
+  /** Why the engine did not apply it on its own. */
+  held_reason?: HeldReason | null;
 }
+export type HeldReason = "manual_mode" | "not_rule_proposal" | "low_confidence" | "no_value" | "not_applied";
 export interface StewardQueueList { scope: QueueScope; items: QueueItem[] }
 export const getStewardQueue = (scope: QueueScope, limit = 200): Promise<StewardQueueList> => v2Get("/cleansing/queue", { scope, limit });
 
@@ -43,3 +47,9 @@ export const postAllocate = (itemIds: string[], toUser: string): Promise<{ alloc
 
 export const postUndoAuto = (batchId: string): Promise<{ id: string; undone: number }> =>
   v2Send("POST", `/cleansing/batches/${encodeURIComponent(batchId)}/undo-auto`, {});
+
+export interface AutoBatch {
+  id: string; name: string | null; status: string | null; created_at: string | null; version_id: string | null;
+  modules: string[]; items: number; auto_accepted: number; held: number; unrouted: number;
+}
+export const getAutoBatches = (module?: string): Promise<{ batches: AutoBatch[] }> => v2Get("/cleansing/auto-batches", { module });

@@ -72,6 +72,23 @@ class GapsOut(BaseModel):
     objects: list[dict[str, Any]]
 
 
+class AutoBatch(BaseModel):
+    id: str
+    name: Optional[str] = None
+    status: Optional[str] = None
+    created_at: Optional[str] = None
+    version_id: Optional[str] = None
+    modules: list[str] = []
+    items: int = 0
+    auto_accepted: int = 0
+    held: int = 0
+    unrouted: int = 0
+
+
+class AutoBatchesOut(BaseModel):
+    batches: list[AutoBatch]
+
+
 class UndoAutoOut(BaseModel):
     id: str
     undone: int
@@ -127,7 +144,7 @@ async def queue(request: Request, scope: Literal["mine", "team"] = "mine",
     return {"scope": scope, "items": [_row(r) for r in rows]}
 
 
-@router.get("/auto-batches")
+@router.get("/auto-batches", response_model=AutoBatchesOut)
 async def auto_batches(module: Optional[str] = Query(None, max_length=100), version_id: Optional[uuid.UUID] = None,
                        limit: int = Query(100, ge=1, le=1000), db: AsyncSession = Depends(get_db),
                        tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("view"))):
