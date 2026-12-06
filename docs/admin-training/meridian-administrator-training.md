@@ -168,9 +168,60 @@ Meridian keep working?
 ### Roles
 
 A person's roles are grants. Built-in roles cannot be changed; copy one to make a custom role. A grant can be
-scoped to one system or object, and can expire. The roles include platform admin, programme lead, data steward,
-data owner, SAP Basis, process analyst, analyst, auditor and viewer; each has its own start screen, and the account
-button names the person's role. **Administration, Roles and permissions** shows the matrix "What each role may do".
+scoped to one system or object, and can expire. Each role has its own start screen, and the account button names
+the person's role. The built-in roles, by code and name:
+
+| Code | Name |
+|---|---|
+| `platform_admin` | Platform admin |
+| `programme_lead` | Programme lead / CIO |
+| `data_steward` | Data steward |
+| `data_owner` | Data owner / approver |
+| `analyst` | Analyst |
+| `sap_basis` | SAP Basis / integration admin |
+| `auditor` | Auditor |
+| `viewer` | Viewer |
+| `process_analyst` | Process analyst |
+| `data_enhancer` | Data enhancer |
+| `data_capturer` | Data capturer |
+| `admin`, `manager`, `steward`, `approver`, `ai_reviewer` | Older roles kept for existing grants |
+
+### The role matrix
+
+**Administration, Roles and permissions** shows the matrix "What each role may do". Each row is a resource, such
+as runs, rules, fixes or the audit log. Each column is an action:
+
+| Action | What it allows |
+|---|---|
+| `view` | See the resource |
+| `create` | Add a new one |
+| `edit` | Change one |
+| `approve` | Decide on a change someone else made |
+| `run` | Start an extraction, analysis or job |
+| `export` | Download the data; export menus stay disabled without it |
+| `admin` | Change settings and permissions |
+
+A refused action returns HTTP 403 and the button says why it is disabled. The same matrix is kept in the repository
+as `docs/project/role-matrix.md`, generated from the code, so the screen and the document never disagree.
+
+### Object access by assignment
+
+Roles say what a person may do. Assignment says on which objects. A person is assigned to an object in one of two
+ways: as its steward or deputy steward, or through a role grant scoped to the object's module.
+
+- `platform_admin` and `admin` see and change everything.
+- `programme_lead`, `manager` and `auditor` see every object. They may change only the objects they are assigned
+  to. On any other object a change is refused with `object_not_assigned` (object not assigned).
+- Every other role sees only its assigned objects. An object that is not assigned does not appear in any list, and
+  a direct request for it is refused with `object_not_assigned`.
+- HR objects (SuccessFactors and `hcm`, HR master data) are shown only to people assigned to them, whatever the
+  role.
+- Reading needs no assignment: `view`, `view_audit` (read the audit trail), `export`, `export_process` (export a
+  process), `mdm.read` (read master data) and `view_ai_confidence` (see how sure Aletheia is). A reader with no
+  assignment cannot change anything.
+
+Assign people on the object's **Ownership** card (module 7) or with a module-scoped grant under **Administration,
+Users**.
 
 ### Steps
 
@@ -206,13 +257,16 @@ installation keeps the default.
 
 - You should now see the invited person with status **Invited**, and after they accept, **Active**.
 - In the audit log, filtering on the action `auth.login` should list your own sign-in.
+- Signed in as a data steward with no assignment, you should see no objects. After you assign the steward to
+  Material master, Material master should appear and no other object.
 
 ![Administration, Audit log: filters, exports and the AI calls view.](img/audit-log.png)
 
 ### Exercise
 
 Invite a colleague as a viewer, scope a data steward grant to Material master only, sign in with a wrong password
-three times from a test account, and find the three `auth.login_failed` rows in the audit log.
+three times from a test account, and find the three `auth.login_failed` rows in the audit log. Then open the role
+matrix and find which roles hold `approve` on fixes.
 
 ## Module 4: Connecting SAP
 
@@ -331,26 +385,46 @@ table reader, and why (the extraction log lists the fields ODP could not deliver
 ### Learning objectives
 
 - Start and schedule extractions and analyses.
-- Use dry runs and delta extraction.
+- Choose between a full pull and a changes-only pull, and read what a dry run says.
 - Read the jobs view and triage failed jobs from the Basis home.
 
 ### Steps
 
-1. **Dry run**: in the system inspector choose the objects and press **Dry run**. It shows what an extraction would
-   read, without reading it: rows per table from the last extraction and an estimated duration.
-2. **Administration, Start and schedule** (the runs themselves are on **Runs**): **Start an extraction** with the
-   objects, company codes, plants, a document date window and **Analyse straight after extracting**; **Changes only
-   since last full download** reads only records changed since the last full download (delta). A delta runs as a
-   full extraction when the last full one is older than `MERIDIAN_DELTA_FULL_DAYS` (default 7). **Start an
-   analysis** scores a stored extraction; **Load configuration** reads the configuration tables; **Upload a file**
-   turns a CSV, TSV, Excel, JSON or Parquet file of one object into a run.
-3. Every start form shows its prediction first: duration band, records, cost (from the cost model's run cost) and
+1. **Choose the pull.** Every place a pull starts shows the same choice, under the label **Pull**: the system's
+   **Extractions** tab, **Start a run** on **Runs**, the setup steps, a new system and the schedules.
+   - **Full pull** reads every record of the chosen objects. Use it for the first pull, or to rebuild the base.
+   - **Changes since last pull** reads only the records SAP changed since the last completed pull. It is much
+     faster. Meridian finds the changes from SAP's change documents (table `CDHDR`, change document header). Where
+     a table has no change documents but has a date-of-last-change field, Meridian reads the rows changed on or
+     after that date and merges them by key. Any other table is read in full.
+
+   Changes only is the default when an earlier pull exists. With no earlier pull the choice is disabled and the
+   screen says "Run a full pull first. A changes-only pull builds on it." A changes-only pull also runs in full
+   when the last full pull is older than `MERIDIAN_DELTA_FULL_DAYS` days (default 7); the screen gives that reason.
+2. **Read the dry run.** As soon as you pick objects, Meridian dry-runs the pull without reading any data. The short
+   form says, for example, "Full pull of 1,240,000 rows, about 25 min." or "Changes only. Reads far fewer than the
+   1,240,000 rows in the tables." The full form on the **Extractions** tab adds the date of the last pull ("Changes
+   since ..."), the tiles **Objects**, **Rows in the tables** and **Expected time in full**, and the table
+   **Tables the pull reads**. The time note says **From earlier pulls** when Meridian has timed this system before,
+   and **Assumed rate** when it has not.
+3. **Start it.** On the **Extractions** tab, **Read {n} objects** starts the pull, and **Analyse after reading**
+   scores it straight after. **Extract enabled modules** pulls every switched-on module with the same choice.
+   **Administration, Start and schedule** still offers **Start an analysis** (scores a stored extraction),
+   **Load configuration** (reads the configuration tables) and **Upload a file** (turns a CSV, TSV, Excel, JSON or
+   Parquet file of one object into a run).
+4. Every start form shows its prediction first: duration band, records, cost (from the cost model's run cost) and
    queue position.
-4. **Scheduled runs**: **Schedule a run** with a rhythm and **Changes** or **Everything**. Times are UTC. Due runs
+5. **Scheduled runs**: **Schedule a run** with a rhythm and a pull. The **Mode** column of the schedules shows
+   **Full** or **Changes only**. On the system's **Extractions** tab each extraction profile has its own **Pull**
+   select (**Full** or **Changes only**), and **Add schedule** uses the pull chosen above it. Times are UTC. Due runs
    start within 5 minutes of their time.
-5. **Runs, Jobs**: every extraction, analysis and configuration load with its state. Open a failed job for its
+6. **The run.** A run's page shows the tile **Pull** (**Full** or **Changes only**, with the date it started from)
+   and the card **What changed**: per table, how it was read (**Changed records** or **In full**), **Rows read**,
+   **Rows in table**, and how many rows are **New**, **Changed**, **Removed** and **Unchanged**. **Download the run
+   report** gives a PDF; **Download the steps** gives the run's steps as CSV or Excel.
+7. **Runs, Jobs**: every extraction, analysis and configuration load with its state. Open a failed job for its
    stages, the error in plain words and **Retry**.
-6. **The Basis home**: SAP Basis lands on the landscape; below the go-live banner and the landscape map sits what they look after:
+8. **The Basis home**: SAP Basis lands on the landscape; below the go-live banner and the landscape map sits what they look after:
    **Connections** (health and what the last test said), **Last extraction** per system with records and state,
    **Failed jobs to triage** (a failed job not followed by a success of the same kind), **Authorisation errors**
    (refused credentials and missing authorisations from the tests and jobs) and **Schedules** with the next run and
@@ -364,11 +438,13 @@ table reader, and why (the extraction log lists the fields ODP could not deliver
 
 - You should now see the run on **Runs** with its records, rules, score range and status.
 - A failed extraction should appear once under **Failed jobs to triage** and disappear after a successful retry.
+- After a changes-only pull, the run's **What changed** card should show far fewer **Rows read** than **Rows in
+  table** for the tables SAP's change documents cover.
 
 ### Exercise
 
-Schedule Material master on Mondays at 04:00 UTC as **Changes**, then dry run it and compare the predicted duration
-with the actual one after Monday's run.
+Schedule Material master on Mondays at 04:00 UTC as **Changes only**. Note the expected time the dry run gives,
+and compare it with the actual time after Monday's run. Then open Monday's run and read its **What changed** card.
 
 ## Module 6: Scoring and money
 
@@ -453,11 +529,15 @@ check the marker reads **est.**
 - Know how fixes flow from the Work ledger to SAP, with four eyes.
 - Enable live write-back for the objects that support it, and read SAP's answer.
 - Know what stays export-only.
+- Know how a suggested value is prefilled, edited and approved, and where each decision is recorded.
+- Set up approval steps, four-eyes, delegation and policy gates, and read the audit trail.
+- Choose what an export or a load file holds.
 
 ### The flow
 
 1. Stewards decide rows in **Work**: accept the suggested value, type a new value, or mark not an issue or accept
-   risk. A change of more than 25 rows, from a key or an **Accept all** button, waits on a confirmation bar with the
+   risk. Where Meridian has a suggestion, the value box is already filled with it (see "Editable suggestions"
+   below). A change of more than 25 rows, from a key or an **Accept all** button, waits on a confirmation bar with the
    count: Enter confirms, Escape keeps the rows.
 2. Decided values collect in a fix batch, which waits for a second person (**Waiting for approval**). Nobody approves
    their own batch.
@@ -465,6 +545,104 @@ check the marker reads **est.**
    your own process loads. The next run confirms each record.
 
 ![Work: a change over 25 rows waits on the confirmation bar.](img/work-confirm.png)
+
+### Editable suggestions and their audit trail
+
+Meridian fills each fix box with its suggested value, so a steward rarely types from nothing. The hint under the
+box names the basis of the suggestion: a rule, a value map, or the cleaning engine. Every action button has a
+tooltip, and a disabled button says why it is disabled.
+
+- **On a record** (the record's **Fix** tab): the button reads **Accept suggestion** until the steward changes the
+  value, then **Save value**. **Reset to suggestion** puts Meridian's suggested value back in the box.
+- **On the Findings board**: a group of records that fail the same rule shows the box **Set one value for the
+  blanks**, prefilled with the suggested value. Its hint names the basis and the share of records the suggestion
+  came from. **Accept all {n}** uses the suggestion for every record of the rule.
+- **In the cleaning queue** (on **Fix records**, open **More tools**, then **Cleaning queue**): each proposed fix shows **Proposed change** as
+  field, value before and value after, and the box **Value to approve**, prefilled with the proposal. The approver
+  may change it. The button then reads **Approve edited value** instead of **Approve**, and **Reset to suggestion**
+  restores the proposal. Only the proposed fields can be edited; any other field is refused with "Only proposed
+  fields can be edited".
+- **Reject** asks **Why is it rejected?**. A reason is required. **Teach Aletheia from this rejection** is on by
+  default for people who hold the `ai_feedback` permission (send feedback to Aletheia); it sends the rejection and
+  the reason to Aletheia so the same suggestion is not made again.
+
+Four eyes apply at every step. The person who proposed a fix cannot approve it ("You proposed this change, so
+another user must approve it"). The person who approved it cannot apply it ("A different user must write a change
+they approved"). If the value is edited after approval, it needs a new approval ("Edited values need a new
+approval"). An applied fix can be rolled back for 72 hours (**Roll back**, with the deadline under **Roll back
+until**).
+
+Every decision writes an audit row. An approval keeps the proposed value, the value approved, whether it was
+edited, and the record before and after. Approving or rejecting a whole group writes one row per record. The
+**Audit** tab of the cleaning queue lists the decisions (**Decision log**), and **Export** downloads them; both need
+the `export` permission.
+
+### Duplicates
+
+The **Duplicates** tab of the cleaning queue, and the **Duplicates of this record** card on a record, list the pairs the cleaning engine found to be the same record, with the match score and
+method. **Merge these records** shows a preview: the record that survives, the fields that change, and the merge
+steps. **Not a duplicate** and **Keep both records** keep the two records apart, and later runs do not propose
+the pair again. Each decision asks for a reason. The reason box is prefilled from the match evidence ("Suggested
+from the match evidence. Edit it if needed. It is kept in the audit trail.").
+
+### Load and export options
+
+Export menus show their options under the file format.
+
+- **Which records**: **Open records** (only those still to fix) or **All records, fixed ones too**. The owner's fix
+  workbook on an object's clean step offers this choice.
+- **Severity**: **Every severity**, **Critical and high**, or one of critical, high, medium and low. The owner's fix
+  workbook and **Export sign-offs** on **Exceptions** offer this choice.
+
+On **Load**, **Templates**, each kept template has the choice **What to load**:
+
+- **Everything**: every record and its full history. Use it for the first load.
+- **Only changes since** a date: only the rows changed on or after the date. Use it for a top-up load. The date is
+  prefilled with the last load date; with no date the screen says "Pick the date the changes start from."
+
+**Download** then offers **The kept file** (as it was uploaded), **Filled template** (with the current fields) or
+**Filled as CSV files** (one file per sheet, in a zip). The menu says what the filled files hold, for example "The
+filled files hold only the rows changed since 1 December 2026." **Check this template** fills the template from the
+latest run and shows what is held, without storing anything.
+
+### Governance: approval steps, four-eyes, delegation and the audit trail
+
+**Approval steps.** **Requests**, **Workflows** holds one workflow per kind of request, for example the fix batch of
+an object. **New workflow** opens a wizard: **Workflow name**, **Description** and **Approves** (the kind of
+request), then the steps. **Add step** adds one. Each step has a **Step name**, an **Approver rule** (for a role,
+the **Permission** whose holders may decide), **Approvals needed** (**Any one approver** or **Every approver**) and
+an optional limit in **SLA hours** (from above 0 to 8760; blank for no limit). A step that passes its limit is
+escalated. **Review** shows the steps and any problem. Tick **Make this the active version**, then **Create
+workflow**. To change a workflow, choose **New version** and end with **Save new version**; **Activate this
+version** puts a saved version to work. Approvals already in progress keep the version they started on. Each step of
+a request ends as pending, approved, rejected, or skipped with a reason. The **History** card on the request lists
+every decision with **When**, **Action**, **By** and **Status change**.
+
+**Four-eyes and segregation of duties.** By default the requester may not approve their own request ("The requester
+cannot decide this step."). One person decides at most one step of a request, so a two-step workflow always needs two
+different approvers ("You approved another step of this request; a different person decides this one."). Anyone
+who is not named on the step is told "You are not an approver of this step." An approver needs the `approve` action
+on the object.
+
+**Ownership card.** An object's overview shows **Ownership**: the **Owner** (accountable for the object's data),
+the **Steward** (looks after the records day to day), the **Field stewards**, and the **Approver** (the first step
+of the active fix-batch workflow, never the person who asked). An empty slot says who may fill it. A person with the
+`assign` permission picks someone with **Assign**. This is also how a person is assigned to an object (module 3).
+
+**Delegation.** A person who will be away opens **People**, **Delegations**, and adds a delegation: who covers,
+**From**, **Until** and an optional **Reason**. While it runs, the delegate decides for them. **Delegations across
+the team** on **People** shows every delegation, for anyone who may manage users.
+
+**Policy gates.** **Rules**, **Policy packs** lists the packs applied to your objects. Each class of rules in an
+applied pack has a **Submit gate**: **Does not block**, or **Blocks at {severity} and above**. A request or fix batch
+that still fails such a rule is not submitted. It stays a draft, and the card **Blocked by policy** lists the
+failing rules: "Fix the failing rules, then submit again." Setting and clearing a gate are audited as
+`policy_gate_set` and `policy_gate_cleared`, and a blocked batch as `policy_blocked`.
+
+**Audit trail.** **Administration**, **Audit log**, **Audit trail** lists every change. Filter by **Actor**, **Action**,
+**Entity type**, **Entity id**, **From** and **To**; the CSV and Excel exports follow the filter. Select a row to open **Change detail**: who
+(**Actor**), when, the action, the entity, and the values **Before** and **After**. **Audit chain** checks that
+each entry is chained to the one before it and reports **Chain intact** or **Chain broken** with the first break.
 
 ### Live write-back
 
@@ -544,6 +722,11 @@ Before a real load, confirm three things with the target system's team:
 
 - With write-back off, an approval answers that live write-back is off on this deployment and points to the export.
 - With it on, a record SAP refuses reads "SAP refused the change; see its RETURN messages" and nothing is committed.
+- In the cleaning queue, after you change a proposed value, the button should read **Approve edited value**. After
+  you approve, the **Audit** tab should show the row with the proposed and the approved value.
+- Submitting a fix batch that fails a rule of a gated class should show **Blocked by policy**, and the batch should
+  stay a draft.
+- On **Audit trail**, selecting an entry should open **Change detail** with the values before and after.
 
 ### Exercise
 
@@ -551,6 +734,11 @@ On a quality system, with live write-back on, open an approved batch of material
 SAP**, then **Send to SAP** as a second person, and read the simulation messages and the commit messages for each
 record. Then open an approved accounts payable batch: run **Check with SAP** and read which vendor fields go by
 BAPI (a vendor that is a business partner) and which by export, and why (a company code field always does).
+
+Without live write-back: as a steward, propose a fix in the cleaning queue. As a second person, change the value,
+approve it with **Approve edited value**, and reject another fix with **Teach Aletheia from this rejection** on.
+Check that the steward cannot approve their own fix. Then add a two-step workflow for the fix batch of Material
+master, set a delegation for one approver for next week, and find both changes in the audit trail.
 
 ## Module 8: Notifications and integrations
 

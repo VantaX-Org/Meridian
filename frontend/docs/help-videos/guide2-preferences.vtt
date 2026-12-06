@@ -1,41 +1,41 @@
 WEBVTT
 
 1
-00:00:00.005 --> 00:00:05.757
-Preferences belong to you, not the tenant. Every change is saved at once.
+00:00:00.003 --> 00:00:05.690
+Preferences belong to you, not the tenant.
 
 2
-00:00:05.757 --> 00:00:11.036
-Theme and row density.
+00:00:05.690 --> 00:00:10.946
+Theme: follow the device, light or dark.
 
 3
-00:00:11.036 --> 00:00:16.707
-Number and date format, and your time zone. The sample line shows the result.
+00:00:10.946 --> 00:00:16.179
+Row density: compact, default or comfortable.
 
 4
-00:00:16.707 --> 00:00:22.090
-Start screen: open Meridian as another role's start screen. Your access does not change.
+00:00:16.179 --> 00:00:21.414
+Your digest: daily, weekly or off.
 
 5
-00:00:22.090 --> 00:00:27.054
-Keyboard hints, your digest, and critical findings at once.
+00:00:21.414 --> 00:00:26.646
+Critical findings can reach you at once.
 
 6
-00:00:27.054 --> 00:00:32.019
-What you hear about: the events that reach your inbox.
+00:00:26.646 --> 00:00:31.881
+Save keeps your changes.
 
 7
-00:00:32.019 --> 00:00:38.352
-Out of office is set from People: who covers your approvals while you are away.
+00:00:31.881 --> 00:00:37.637
+Delegations are set from People: who covers your approvals while you are away.
 
 8
-00:00:38.352 --> 00:00:44.054
+00:00:37.637 --> 00:00:43.803
 Inbox and triage settings decide what reaches your inbox and who covers it.
 
 9
-00:00:44.054 --> 00:00:49.318
-Your digest: daily, weekly or off.
+00:00:43.803 --> 00:00:49.812
+Triage shows whose queue you are looking at, split into overdue, due today and later.
 
 10
-00:00:49.318 --> 00:00:54.951
+00:00:49.812 --> 00:00:55.633
 Preferences open from your account menu, top right.

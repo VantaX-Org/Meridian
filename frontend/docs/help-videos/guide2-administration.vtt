@@ -1,65 +1,77 @@
 WEBVTT
 
 1
-00:00:00.003 --> 00:00:05.627
+00:00:00.003 --> 00:00:05.667
 Administration: everything that sets up this tenant.
 
 2
-00:00:05.627 --> 00:00:11.216
+00:00:05.667 --> 00:00:11.458
 Users: seats, roles as grants, invitations.
 
 3
-00:00:11.216 --> 00:00:16.821
-Roles and permissions: built-in roles are fixed; copy one to change it.
+00:00:11.458 --> 00:00:18.836
+Roles and permissions: built-in roles are fixed. New role, Copy from, then tick what the role may do.
 
 4
-00:00:16.821 --> 00:00:22.386
-Single sign-on with OpenID Connect, and the sign-in page rules.
+00:00:18.836 --> 00:00:24.516
+The permission matrix shows every role against every permission. Save permissions keeps the ticks.
 
 5
-00:00:22.386 --> 00:00:27.959
-View as a role: read-only, for support, and in the audit log.
+00:00:24.516 --> 00:00:30.907
+Object assignment: owner, steward and approver per object. Save to the template, preview, then apply.
 
 6
-00:00:27.959 --> 00:00:33.525
-Licence: status, seats, validity and the modules this deployment may use.
+00:00:30.907 --> 00:00:36.536
+Single sign-on with OpenID Connect, and the sign-in page rules.
 
 7
-00:00:33.525 --> 00:00:39.235
-Settings: weights, score bands, the cap rule and tolerance, cost model and retention.
+00:00:36.536 --> 00:00:42.120
+View as a role: read-only, for support, and in the audit log.
 
 8
-00:00:39.235 --> 00:00:46.904
-One critical rule beyond its tolerance holds an object at 85; two or more at 70. The caps are fixed.
+00:00:42.120 --> 00:00:47.743
+Licence: status, seats, validity and the modules this deployment may use.
 
 9
-00:00:46.904 --> 00:00:52.512
-Stewardship: one owner per object, stewards per slice, and the gaps.
+00:00:47.743 --> 00:00:53.461
+Settings: tenant, effort plan, alert thresholds, cost model, DQS weights and sandbox mode.
 
 10
-00:00:52.512 --> 00:00:58.209
-Configuration bundle: export the configuration as one file; import with a diff first.
+00:00:53.461 --> 00:00:58.709
+DQS weights: how much each dimension counts in the score.
 
 11
-00:00:58.209 --> 00:01:03.782
-Rules import and export: imported rules land as drafts, never live.
+00:00:58.709 --> 00:01:04.304
+Stewardship: one owner per object, stewards per slice, and the gaps.
 
 12
-00:01:03.782 --> 00:01:10.146
-Audit log: every change, by whom and when, and every call to the language model.
+00:01:04.304 --> 00:01:09.993
+Configuration bundle: export the configuration as one file; import with a diff first.
 
 13
-00:01:10.146 --> 00:01:15.775
-Alerts: channels and thresholds. Alerts never carry record values.
+00:01:09.993 --> 00:01:15.584
+Rules import and export: imported rules land as drafts, never live.
 
 14
-00:01:15.775 --> 00:01:22.439
-Default digest: the summary the tenant gets by default. Each person sets their own in Preferences.
+00:01:15.584 --> 00:01:22.120
+Audit trail: every change, by whom and when, and every call to the language model.
 
 15
-00:01:22.439 --> 00:01:29.471
-Start and schedule: start an extraction, an analysis, a configuration load or an upload, and schedule them.
+00:01:22.120 --> 00:01:28.125
+Tamper check: each entry is chained to the one before. It reports the first break.
 
 16
-00:01:29.471 --> 00:01:35.179
+00:01:28.125 --> 00:01:33.734
+Alerts: channels and thresholds. Alerts never carry record values.
+
+17
+00:01:33.734 --> 00:01:40.448
+Default digest: the summary the tenant gets by default. Each person sets their own in Preferences.
+
+18
+00:01:40.448 --> 00:01:47.582
+Start and schedule: start an extraction, an analysis, a configuration load or an upload, and schedule them.
+
+19
+00:01:47.582 --> 00:01:53.344
 Platform and updates: jobs, the platform version, health checks and the diagnostics bundle.

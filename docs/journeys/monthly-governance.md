@@ -32,6 +32,8 @@ report**, **Trend report (PDF)** ([F31](friction-audit.md#findings)).
 | 2.3 | `/work?filter=open&assigned={id}` | **Open their work** | Their rows (all open, not only the overdue) ([F30](friction-audit.md#findings)) |
 | 2.4 | same | **Assign…** to move rows, or People, **Balance work**, **Propose a plan**, apply with undo | Work spread |
 | 2.5 | `/work?open=triage` | **Triage and SLA**, **Escalation chain** | Who is told after an SLA breach |
+| 2.6 | `/people` | **Delegations across the team** | Who covers whose approvals, from when until when. An approver who is away and has no delegation is the usual cause of approvals waiting past their SLA |
+| 2.7 | `/requests/workflows`, then a request at `/requests/{id}` | **Instances** and **My tasks**; on the request, the **History** card | Each workflow run with its current step, and on the request every decision with **When**, **Action**, **By** and **Status change** |
 
 **Decision**: chase, rebalance or escalate. There is no "remind" action: the lead tells the person outside the
 product or with a comment mention on a record or batch.
