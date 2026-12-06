@@ -58,3 +58,14 @@ def test_queue_says_why_an_item_is_held() -> None:
     assert "AS held_reason" in QUEUE_SQL and "{held}" not in QUEUE_SQL and "{mode}" not in QUEUE_SQL
     for code in ("manual_mode", "not_rule_proposal", "low_confidence", "no_value", "not_applied"):
         assert f"'{code}'" in QUEUE_SQL
+
+
+def test_auto_batches_route_is_typed() -> None:
+    from api.routes.cleansing_mode import AutoBatchesOut, router
+
+    route = next(r for r in router.routes if r.path == "/api/v1/cleansing/auto-batches")
+    assert route.response_model is AutoBatchesOut
+    out = AutoBatchesOut(batches=[{"id": "b1", "name": "Auto", "status": "draft", "created_at": "2026-12-01T08:00:00",
+                                   "version_id": None, "modules": ["sd_customer_master"], "items": 4,
+                                   "auto_accepted": 3, "held": 1, "unrouted": 1}])
+    assert out.batches[0].auto_accepted == 3 and out.batches[0].modules == ["sd_customer_master"]

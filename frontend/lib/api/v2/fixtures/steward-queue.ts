@@ -1,5 +1,5 @@
-/** Steward queue fixture, shaped like api/routes/cleansing_mode.py. Allocating moves items to the chosen person; undo removes a batch. */
-import type { GapObject, QueueItem, TeamMember } from "../steward-queue";
+/** Steward queue fixture, shaped like api/routes/cleansing_mode.py. Allocating moves items to the chosen person; undo takes back a batch's auto acceptances. */
+import type { AutoBatch, GapObject, HeldReason, QueueItem, TeamMember } from "../steward-queue";
 
 export const NONE_STEWARDQ = Symbol("not a steward queue path");
 
@@ -28,15 +28,24 @@ const seed = (): QueueItem[] =>
     assigned_at: new Date(Date.now() - (i + 1) * 86_400_000).toISOString(),
     assigned_by: null,
     mode: i % 3 === 0 ? "auto" : "manual",
+    held_reason: (i % 3 === 0 ? "low_confidence" : "manual_mode") as HeldReason,
   }));
 let items = seed();
 let undone = new Set<string>();
 export const resetStewardQueueFixture = () => { items = seed(); undone = new Set(); };
 
+/** b-1 auto-accepted 14 fixes and held the 6 queued ones; undo puts the 14 back with the held. */
+const batches = (): AutoBatch[] => [{
+  id: "b-1", name: "Weekly base unit sweep", status: "draft", created_at: new Date(Date.now() - 2 * 86_400_000).toISOString(), version_id: null,
+  modules: ["business_partner", "material_master"], items: 20, auto_accepted: undone.has("b-1") ? 0 : 14, held: undone.has("b-1") ? 20 : 6,
+  unrouted: undone.has("b-1") ? 14 : 0,
+}];
+
 const team = () => MEMBERS.map((m) => ({ ...m, open_fixes: items.filter((i) => i.assigned_to === m.id).length }));
 
 export function stewardQueueRead(path: string, params: Record<string, unknown> = {}): unknown {
   if (path === "/cleansing/queue") return { scope: params.scope ?? "mine", items: params.scope === "team" ? items : items.filter((i) => i.assigned_to === ME) };
+  if (path === "/cleansing/auto-batches") return { batches: batches().filter((b) => !params.module || b.modules.includes(String(params.module))) };
   if (path === "/cleansing/team") return { members: team() };
   if (path === "/cleansing/gaps") {
     const objects: GapObject[] = [
@@ -60,9 +69,8 @@ export function stewardQueueWrite(method: string, path: string, body: Record<str
   const m = /^\/cleansing\/batches\/([^/]+)\/undo-auto$/.exec(path);
   if (m) {
     const id = decodeURIComponent(m[1]);
-    const n = items.filter((i) => i.batch_id === id).length;
+    const n = undone.has(id) ? 0 : (batches().find((b) => b.id === id)?.auto_accepted ?? 0);
     undone.add(id);
-    items = items.filter((i) => i.batch_id !== id);
     return { id, undone: n };
   }
   return NONE_STEWARDQ;
