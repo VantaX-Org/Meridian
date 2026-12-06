@@ -19,6 +19,7 @@ import type { Job } from "@/types/jobs";
 import { Badge, Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Select, Skeleton, useToast, type Column } from "@/ui/kit";
 import { PullProgress } from "@/ui/kit/DStates";
 import { statusLabel, statusTone, when } from "./util";
+import { PullMode, usePullMode } from "./PullMode";
 
 /** Sundays at 22:00 UTC, the weekly pull the spec asks for. */
 export const SUNDAY_NIGHT = "0 22 * * 0";
@@ -99,13 +100,14 @@ function Schedules() {
   const mods = useQuery({ queryKey: ["v2", "sync-trigger", fx] as const, queryFn: getTriggerModules });
   const [sys, setSys] = useState("");
   const [mod, setMod] = useState("");
+  const pull = usePullMode(sys, mod ? [mod] : []);
   const list = sched.data?.schedules ?? [];
   const refresh = () => qc.invalidateQueries({ queryKey: ["v2", "admin"] });
   const toggle = async (s: RunSchedule) => {
     try { await (s.active ? pauseRunSchedule(s.id) : resumeRunSchedule(s.id)); toast(s.active ? t("Schedule paused.") : t("Schedule resumed."), "good"); void refresh(); } catch (e) { toast(cause(e), "bad"); }
   };
   const create = async () => {
-    try { await createRunSchedule({ system_id: sys, modules: [mod], cron: SUNDAY_NIGHT, extraction_mode: "full", active: true }); toast(t("Scheduled for Sundays at 22:00."), "good"); void refresh(); } catch (e) { toast(cause(e), "bad"); }
+    try { await createRunSchedule({ system_id: sys, modules: [mod], cron: SUNDAY_NIGHT, extraction_mode: pull.delta ? "delta" : "full", active: true }); toast(t("Scheduled for Sundays at 22:00."), "good"); void refresh(); } catch (e) { toast(cause(e), "bad"); }
   };
   const columns: Column<RunSchedule>[] = useMemo(() => [
     { key: "n", label: t("System"), render: (s) => s.system_name },
@@ -126,9 +128,10 @@ function Schedules() {
         <div className="rn-filters">
           <Select aria-label={t("System")} value={sys} onChange={(e) => setSys(e.target.value)} options={sysOpts} />
           <Select aria-label={t("Object")} value={mod} onChange={(e) => setMod(e.target.value)} options={modOpts} />
-          <Button disabled={!sys || !mod} onClick={() => void create()}>{t("Pull every Sunday at 22:00")}</Button>
+          <Button disabled={!sys || !mod} title={!sys ? t("Choose a system first.") : !mod ? t("Choose an object first.") : t("Add the weekly pull with the pull chosen below.")} onClick={() => void create()}>{t("Pull every Sunday at 22:00")}</Button>
         </div>
       ) : null}
+      {manage && sys && mod ? <PullMode pull={pull} compact /> : null}
     </Card>
   );
 }

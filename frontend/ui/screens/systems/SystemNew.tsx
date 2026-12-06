@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { t } from "@/lib/v2/i18n";
 import { useV2Session } from "@/lib/v2/hooks";
 import { usePolicyPacks } from "@/lib/v2/step10-queries";
-import { cronError, MODES, PRESETS } from "@/lib/v2/cron";
+import { cronError, PRESETS } from "@/lib/v2/cron";
+import { PullMode, usePullMode } from "@/ui/screens/runs/PullMode";
 import { roleWord } from "@/lib/v2/people";
 import { VIEW_AS_ROLES } from "@/lib/v2/view-as";
 import { createProfile } from "@/lib/api/v2/sys";
@@ -35,7 +36,6 @@ export function SystemNew() {
   const [packs, setPacks] = useState<string[]>([]);
   const [domain, setDomain] = useState("");
   const [cron, setCron] = useState(PRESETS[1]?.value ?? "0 2 * * *");
-  const [mode, setMode] = useState<"full" | "delta">("delta");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("data_steward");
 
@@ -44,6 +44,7 @@ export function SystemNew() {
     try { await fn(); } catch (e) { setError(errMsg(e)); } finally { setBusy(null); }
   };
 
+  const pull = usePullMode(step === "schedule" ? created?.id ?? "" : "", domain.trim() ? [domain.trim()] : []);
   const packQ = usePolicyPacks(step === "packs");
   const next = (from: Step) => setStep(STEPS[STEPS.indexOf(from) + 1] ?? "invite");
   const finish = () => router.push(created ? `/s/${created.id}` : "/s");
@@ -83,10 +84,10 @@ export function SystemNew() {
           <div className="mx-col">
             <Field label={t("Domain")}><Input value={domain} placeholder="material_master" onChange={(e) => setDomain(e.target.value)} /></Field>
             <Field label={t("Schedule")} error={cronError(cron)}><Select value={cron} options={PRESETS.filter((p) => p.value !== "custom").map((p) => ({ value: p.value, label: p.label }))} onChange={(e) => setCron(e.target.value)} /></Field>
-            <div className="mx-links">{MODES.map((m) => <Chip key={m.value} selected={mode === m.value} onClick={() => setMode(m.value)}>{m.label}</Chip>)}</div>
+            <PullMode pull={pull} compact />
             <div className="mx-links">
-              <Button variant="primary" disabled={busy !== null || !domain.trim() || Boolean(cronError(cron))} onClick={() => void run("sched", async () => { await createProfile(created.id, { system_id: created.id, domain: domain.trim(), tables: [], schedule_cron: cron, extraction_mode: mode }); next("schedule"); })}>{t("Add schedule")}</Button>
-              <Button variant="secondary" onClick={() => next("schedule")}>{t("Skip")}</Button>
+              <Button variant="primary" disabled={busy !== null || !domain.trim() || Boolean(cronError(cron))} title={!domain.trim() ? t("Type the domain to schedule first.") : cronError(cron) ?? t("Add the schedule with the pull chosen above.")} onClick={() => void run("sched", async () => { await createProfile(created.id, { system_id: created.id, domain: domain.trim(), tables: [], schedule_cron: cron, extraction_mode: pull.delta ? "delta" : "full" }); next("schedule"); })}>{t("Add schedule")}</Button>
+              <Button variant="secondary" title={t("Add a schedule later from the system page.")} onClick={() => next("schedule")}>{t("Skip")}</Button>
             </div>
           </div>
         </Card>

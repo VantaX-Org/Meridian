@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { errorSentence } from "@/lib/api/v2/client";
 import { t } from "@/lib/v2/i18n";
 import { useCan } from "@/lib/permissions";
@@ -13,11 +13,11 @@ export interface ExportFormat { id: string; label: string; hint?: string }
  * The one export control. It lists only the formats the endpoint offers, runs `onExport(format)` (which must download and
  * return the saved file name), toasts the name, and on failure shows the reason with Retry. `count` makes the button read "Export N rows"
  * and, without a `summary`, states the scope as that count. `size` is shown only when the endpoint states it; while the file is
- * prepared a progress bar shows.
+ * prepared a progress bar shows. `options` are extra choices the endpoint takes (which records, which load), shown under the format.
  */
-export function ExportMenu({ formats, onExport, count, summary, size, personalData, disabled, label, triggerLabel }: {
+export function ExportMenu({ formats, onExport, count, summary, size, personalData, disabled, label, triggerLabel, options }: {
   formats: ExportFormat[]; onExport: (format: string) => Promise<unknown>;
-  count?: number; summary?: string; size?: string; personalData?: boolean; disabled?: boolean; label?: string; triggerLabel?: string;
+  count?: number; summary?: string; size?: string; personalData?: boolean; disabled?: boolean; label?: string; triggerLabel?: string; options?: ReactNode;
 }) {
   const toast = useToast();
   const allowed = useCan()("export");
@@ -50,6 +50,7 @@ export function ExportMenu({ formats, onExport, count, summary, size, personalDa
               </label>
             ))}
           </fieldset>
+          {options}
           {summary || count !== undefined ? <p className="mx-muted">{summary ?? t("{n, plural, one {# row} other {# rows}} in the current view.", { n: count ?? 0 })}</p> : null}
           {size ? <p className="mx-muted">{t("About {size}.", { size })}</p> : null}
           {busy ? <progress className="mx-export-progress" aria-label={t("Preparing the file")} /> : null}

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { exportFixSheet, postAcceptAll } from "@/lib/api/v2/work";
+import { ExportOptions, useExportOptions } from "@/ui/screens/work/ExportOptions";
 import type { WorkRow } from "@/lib/api/v2/types";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { DASH, int } from "@/lib/v2/score";
@@ -46,6 +47,7 @@ export function CleanFlow({ system, module }: { system: string; module: string }
   const [review, setReview] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const xo = useExportOptions();
 
   const rows = useWorkRows({ module: o.module }, "value", !!o.module);
   const all = useMemo<WorkRow[]>(() => rows.data?.pages.flatMap((p) => p.items) ?? [], [rows.data]);
@@ -127,7 +129,7 @@ export function CleanFlow({ system, module }: { system: string; module: string }
       key: "act", label: t("Actions"), render: (w) => (
         <div className="mx-links">
           <ExportMenu label={t("Workbook")} summary={t("The fix workbook with the records held by {owner}.", { owner: w.name })} formats={[{ id: "xlsx", label: t("Excel workbook") }]}
-            onExport={() => exportFixSheet({ module: o.module, assigned: w.id })} />
+            options={<ExportOptions o={xo} />} onExport={() => exportFixSheet({ module: o.module, assigned: w.id, ...xo.query })} />
           <Button variant="ghost" onClick={() => chat.ask(reminder(w))}>{t("Remind")}</Button>
         </div>
       ),
