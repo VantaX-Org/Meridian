@@ -103,3 +103,16 @@ describe("rules screens", () => {
     expect(await screen.findByText("Thresholds saved")).toBeTruthy();
   });
 });
+
+describe("draft rules", () => {
+  it("tries a draft on the data and publishes it", async () => {
+    window.history.replaceState(null, "", "/rules?view=drafts&fixture=1");
+    renderWithQuery(withChat(<ToastHost><Rules /></ToastHost>));
+    const list = await screen.findByRole("group", { name: "Draft rules" }, { timeout: 5000 });
+    const row = (await within(list).findAllByRole("row"))[1];
+    fireEvent.click(within(row).getByRole("button", { name: "Try it on the data" }));
+    expect(await within(list).findByText(/of .* records fail$/)).toBeTruthy();
+    fireEvent.click(within(row).getByRole("button", { name: "Publish" }));
+    expect(await screen.findByText("Rule published")).toBeTruthy();
+  });
+});

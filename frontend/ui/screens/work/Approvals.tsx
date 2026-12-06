@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { postApproveBatch, postSendBack } from "@/lib/api/v2/work";
-import { approveWriteback, cancelBatchRun, checkBatchWriteback, getBatchRun, getPendingWritebacks, OPEN_RUN, reassignBatch, resumeBatchRun, retryFailedBatchRun, sendBatchWriteback, type BatchWritebackCheck, type PendingWriteback, type WritebackRun } from "@/lib/api/v2/batches";
+import { approveWriteback, cancelBatchRun, checkBatchWriteback, downloadBatchSheet, getBatch, getBatchRun, getPendingWritebacks, OPEN_RUN, reassignBatch, resumeBatchRun, retryFailedBatchRun, sendBatchWriteback, type BatchWritebackCheck, type PendingWriteback, type WritebackRun } from "@/lib/api/v2/batches";
 import { approveBlock, BATCH_STATUS_LABEL, sentLine, trailOf, type BatchRow } from "@/lib/v2/batches";
 import { useAssignable, useBatchEvents, useBatches } from "@/lib/v2/approvals-queries";
 import { whole } from "@/lib/v2/format";
@@ -66,6 +66,9 @@ export function BatchDetail({ b }: { b: BatchRow }) {
           <Select value={who} onChange={(e) => setWho(e.target.value)} options={[{ value: "", label: t("Pick a person") }, ...(people.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />
         </Field>
         <Button variant="ghost" disabled={!who || !can("assign")} onClick={() => void run(() => reassignBatch(b.id, who), () => t("The batch is handed over."))}>{t("Hand over")}</Button>
+        {can("export") ? (
+          <Button variant="secondary" onClick={() => void run(async () => downloadBatchSheet(b.name, (await getBatch(b.id)).items), (name) => t("Saved {name}.", { name }))}>{t("Download the batch sheet")}</Button>
+        ) : null}
       </Card>
       {blocked.length ? <PolicyBlocked blocks={blocked} sub={t("Fix the failing rules, then approve again.")} /> : null}
       <Card title={t("Trail")}><Trail id={b.id} /></Card>
