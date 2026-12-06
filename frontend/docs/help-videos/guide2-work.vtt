@@ -1,73 +1,89 @@
 WEBVTT
 
 1
-00:00:00.003 --> 00:00:06.033
-Work is the ledger: every failing record and field, ranked by value at risk.
+00:00:00.007 --> 00:00:06.069
+Fix records: every failing record and field, ranked by value at risk.
 
 2
-00:00:06.033 --> 00:00:11.396
-The chips are the filter: to fix, fix proposed, waiting for approval, exceptions.
+00:00:06.069 --> 00:00:11.752
+The score and the load file: how many decided records are ready to load.
 
 3
-00:00:11.396 --> 00:00:19.698
-Each row holds the current value, the suggested value, the new value and the decision. Possible values are in the column chooser.
+00:00:11.752 --> 00:00:19.052
+Rules over tolerance, worst first. Each shows its field, failing records, and how many values are proposed and decided.
 
 4
-00:00:19.698 --> 00:00:25.599
-Choose a decision: fix, not an issue or accept risk.
+00:00:19.052 --> 00:00:25.009
+Pick a rule to work on just its records.
 
 5
-00:00:25.599 --> 00:00:30.854
-Every change shows a notice with Undo.
+00:00:25.009 --> 00:00:30.999
+The rule head says what the rule checks and how far it is over tolerance.
 
 6
-00:00:30.854 --> 00:00:35.679
-Command Z takes the last change back.
+00:00:30.999 --> 00:00:36.322
+Show narrows the rows: all, with a proposal, needs a person, or decided.
 
 7
-00:00:35.679 --> 00:00:40.983
-Select rows with x or the checkboxes; Shift J extends the selection.
+00:00:36.322 --> 00:00:43.306
+Each row holds the record, the field, the current value, the new value and the value at risk.
 
 8
-00:00:40.983 --> 00:00:46.284
-The bulk bar acts on every selected row.
+00:00:43.306 --> 00:00:50.106
+Accept takes the proposed value. The notice has Undo, and Control Z takes it back.
 
 9
-00:00:46.284 --> 00:00:52.933
-A change of more than 25 rows waits on a confirmation bar with the count.
+00:00:50.106 --> 00:00:56.051
+Apply all shows a preview of every proposal first.
 
 10
-00:00:52.933 --> 00:00:57.752
-Enter confirms; Escape keeps the rows as they are.
+00:00:56.051 --> 00:01:01.283
+Enter applies them; Escape keeps the rows as they are.
 
 11
-00:00:57.752 --> 00:01:04.723
-By rule groups the rows under their rule, so a whole rule is decided at once.
+00:01:01.283 --> 00:01:06.137
+Escape cancels.
 
 12
-00:01:04.723 --> 00:01:10.466
-Open a record: every failing field, its possible values and the decision.
+00:01:06.137 --> 00:01:12.545
+Select rows with x or the checkboxes. The bulk bar accepts or rejects every selected row.
 
 13
-00:01:10.466 --> 00:01:15.434
-Feature impact, provenance and history are on the record too.
+00:01:12.545 --> 00:01:19.049
+Open a record: its open issues, the new value for each, and the decision.
 
 14
-00:01:15.434 --> 00:01:21.131
-Back on the ledger, More holds the fix sheet.
+00:01:19.049 --> 00:01:24.765
+The record also shows its owner, why the fix matters in SAP, and its history.
 
 15
-00:01:21.131 --> 00:01:27.463
-Export fix sheet saves the rows on screen to Excel, with the same columns.
+00:01:24.765 --> 00:01:31.656
+Back on Fix records, Export workbook saves the rows to Excel with the same columns.
 
 16
-00:01:27.463 --> 00:01:34.146
-Fill it in offline and import it back: Meridian checks keys, fields and values before anything changes.
+00:01:31.656 --> 00:01:36.911
+You choose what goes into the workbook.
 
 17
-00:01:34.146 --> 00:01:38.954
-Escape closes the menu.
+00:01:36.911 --> 00:01:43.902
+Fill the workbook in offline and import it back: Meridian checks keys, fields and values before anything changes.
 
 18
-00:01:38.954 --> 00:01:45.627
-Share and export saves a view, exports any grid, or shares the page as a read-only link.
+00:01:43.902 --> 00:01:49.283
+More tools holds What if, Simulate fixing and saved views.
+
+19
+00:01:49.283 --> 00:01:54.568
+Create load file builds the file for SAP from the decided records.
+
+20
+00:01:54.568 --> 00:02:00.431
+The cleaning queue: each value Meridian suggests is already in the box.
+
+21
+00:02:00.431 --> 00:02:05.815
+Reject asks for a reason. Aletheia learns from it and stops suggesting that value.
+
+22
+00:02:05.815 --> 00:02:10.759
+Close the queue.
