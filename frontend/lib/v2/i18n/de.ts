@@ -17337,4 +17337,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Your role cannot triage items.": "Ihre Rolle kann keine Einträge sichten.",
   "Master data is not part of your role": "Stammdaten gehören nicht zu Ihrer Rolle",
   "Your role sees data quality and process views. Ask an administrator for a steward or analyst role to see master data health.": "Ihre Rolle sieht Datenqualitäts- und Prozessansichten. Bitten Sie einen Administrator um eine Steward- oder Analystenrolle, um die Stammdatengesundheit zu sehen.",
+  "Your role cannot change master data.": "Ihre Rolle darf keine Stammdaten ändern.",
+  "Your role cannot manage rules.": "Ihre Rolle darf keine Regeln verwalten.",
+  "Your role cannot review rule proposals.": "Ihre Rolle darf keine Regelvorschläge prüfen.",
+  "Your role cannot manage workflows.": "Ihre Rolle darf keine Workflows verwalten.",
+  "Your role cannot change settings.": "Ihre Rolle darf keine Einstellungen ändern.",
+  "Your role cannot invite users.": "Ihre Rolle darf keine Benutzer einladen.",
+  "Your role cannot ask Aletheia for proposals.": "Ihre Rolle darf Aletheia nicht um Vorschläge bitten.",
+  "Your role cannot run process discovery.": "Ihre Rolle darf keine Prozesserkennung starten.",
 };

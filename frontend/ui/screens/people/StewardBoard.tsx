@@ -9,6 +9,7 @@ import { t } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
 import { BarList, Button, Card, Confirm, DataTable, EmptyState, Field, ModeSwitch, Select, TabPanel, Tabs, UndoToast, useToast, type ModeLabels } from "@/ui/kit";
 import { Gate, refreshV2, useQ } from "./common";
+import { roleReason, useCan } from "@/lib/permissions";
 
 type Tab = "mine" | "team" | "allocate" | "gaps" | "undo";
 
@@ -24,6 +25,7 @@ const heldReason = (i: QueueItem) => i.basis ?? (i.mode === "manual" ? t("Manual
 
 /** Stewards at work: own and team queues, who holds what, objects without a steward, and auto batches that can be undone. */
 export function StewardBoard() {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("mine");
@@ -120,7 +122,7 @@ export function StewardBoard() {
                       <Field label={t("Give them to")}>
                         <Select value={to} onChange={(e) => setTo(e.target.value)} options={[{ value: "", label: t("Choose a person") }, ...who.map((u) => ({ value: u.id, label: u.name ?? u.email ?? u.id }))]} />
                       </Field>
-                      <Button variant="primary" disabled={!to || alloc.isPending} onClick={() => setAsk(true)}>{t("Allocate {n} fixes", { n: free.length })}</Button>
+                      <Button title={can("apply") ? undefined : roleReason("apply")} variant="primary" disabled={!to || alloc.isPending || !can("apply")} onClick={() => setAsk(true)}>{t("Allocate {n} fixes", { n: free.length })}</Button>
                     </div>
                     <Confirm open={ask} title={t("Allocate {n} fixes?", { n: free.length })} confirmLabel={t("Allocate")} cancelLabel={t("Cancel")} onCancel={() => setAsk(false)} onConfirm={() => alloc.mutate({ ids: free.map((i) => i.id), to })}>
                       <p>{t("The person sees them in their Mine tab right away.")}</p>
@@ -162,7 +164,7 @@ export function StewardBoard() {
                     columns={[
                       { key: "name", label: t("Batch"), render: (b) => b.name },
                       { key: "n", label: t("Fixes"), align: "end", sort: (b) => b.n, render: (b) => whole(b.n) },
-                      { key: "act", label: "", render: (b) => <Button variant="secondary" disabled={undoAuto.isPending} onClick={() => setUndo(b)}>{t("Undo this batch")}</Button> },
+                      { key: "act", label: "", render: (b) => <Button title={can("approve") ? undefined : roleReason("approve")} variant="secondary" disabled={undoAuto.isPending || !can("approve")} onClick={() => setUndo(b)}>{t("Undo this batch")}</Button> },
                     ]}
                   />
                 );

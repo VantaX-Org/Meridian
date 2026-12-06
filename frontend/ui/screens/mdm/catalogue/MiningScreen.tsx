@@ -12,6 +12,7 @@ import { AletheiaMark, Button, Code, CodeView, DataTable, Sheet, StatTile, TabPa
 import { MiningByObject, MiningSteps } from "./MiningRun";
 import { Async, Empty, Head, num, Sev, useRead, useScreenScope, when } from "./shared";
 import { displayKey } from "@/lib/v2/work";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const more = (n: number, limit: number) => (n >= limit ? `${num(n)}+` : num(n));
 
@@ -24,6 +25,7 @@ const LEVEL: Record<"high" | "medium" | "low", () => string> = { high: () => t("
 
 /** Propose a rule from one anomaly, show its dry run and grounding, and approve it as a draft. */
 function ProposeSheet({ anomaly, onClose }: { anomaly: AnomalyItem | null; onClose: () => void }) {
+  const can = useCan();
   const toast = useToast();
   const qc = useQueryClient();
   const id = anomaly?.id ?? "";
@@ -61,7 +63,7 @@ function ProposeSheet({ anomaly, onClose }: { anomaly: AnomalyItem | null; onClo
                 <dd>{p.confidence ? LEVEL[p.confidence.level]() : t("n/a")}</dd>
               </dl>
               <div className="mx-head-actions">
-                <Button variant="primary" tone="aletheia" disabled={!p.valid || !p.rule_yaml || approve.isPending} onClick={() => approve.mutate(p)}>{t("Approve as a draft")}</Button>
+                <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="primary" tone="aletheia" disabled={!p.valid || !p.rule_yaml || approve.isPending || !can("manage_rules")} onClick={() => approve.mutate(p)}>{t("Approve as a draft")}</Button>
                 <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
               </div>
             </div>
@@ -73,6 +75,7 @@ function ProposeSheet({ anomaly, onClose }: { anomaly: AnomalyItem | null; onClo
 }
 
 export function MiningScreen() {
+  const can = useCan();
   const toast = useToast();
   const qc = useQueryClient();
   const [tab, setTab] = useState("duplicates");
@@ -102,7 +105,7 @@ export function MiningScreen() {
   const d = dup.data ?? []; const a = ano.data ?? []; const r = rel.data ?? []; const p = pat.data?.patterns ?? [];
   return (
     <>
-      <Head title={t("Data mining")} actions={<Button variant="primary" disabled={run.isPending} onClick={() => run.mutate()}>{t("Mine the latest run")}</Button>} />
+      <Head title={t("Data mining")} actions={<Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} variant="primary" disabled={run.isPending || !can("mdm.write")} onClick={() => run.mutate()}>{t("Mine the latest run")}</Button>} />
       <Async q={sum} lines={2}>
         {(s) => (
           <dl className="mx-tiles">
@@ -143,7 +146,7 @@ export function MiningScreen() {
             { key: "v", label: t("Value"), align: "end", render: (x) => num(x.field_value) },
             { key: "z", label: t("Usual range"), render: (x) => `${num(x.lower_bound)} ${t("to")} ${num(x.upper_bound)}` },
             { key: "sv", label: t("Severity"), sort: (x) => x.severity, render: (x) => <Sev s={x.severity} /> },
-            { key: "p", label: t("Rule"), render: (x) => <Button variant="ghost" tone="aletheia" onClick={() => setProposing(x)}>{t("Propose a rule")}</Button> },
+            { key: "p", label: t("Rule"), render: (x) => <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} disabled={!can("manage_rules")} variant="ghost" tone="aletheia" onClick={() => setProposing(x)}>{t("Propose a rule")}</Button> },
           ]} />
       ) : <Empty heading={t("No anomalies found")} />}</Async> : null}
       {tab === "relationships" ? <Async q={rel}>{() => r.length ? (

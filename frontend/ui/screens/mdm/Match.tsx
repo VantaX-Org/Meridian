@@ -18,6 +18,7 @@ import "./match.css";
 import { MatchBoard } from "./MatchBoard";
 import { ClusterDetail } from "./ClusterDetail";
 import { DEFAULT_DOMAIN, DomainSelect, codeText, day, pct, useAct, useHref } from "./shared";
+import { roleReason, useCan } from "@/lib/permissions";
 
 type Tab = "review" | "clusters" | "constraints" | "tuning" | "pack";
 type Pending = null | { kind: "merge" | "dismiss"; pair: ReviewPair } | { kind: "bulk" } | { kind: "propose" } | { kind: "apply" } | { kind: "clear"; id: string };
@@ -31,6 +32,7 @@ const keyDesc = (p: ReviewPair, side: "a" | "b"): string | undefined => {
 const BAND_SEV = { auto_merge: "low", review: "medium", low: "info" } as const;
 
 export function Match() {
+  const can = useCan();
   const crumbs = useCrumbs();
   useInterfaceLang();
   const href = useHref();
@@ -122,8 +124,8 @@ export function Match() {
                 sub={t("Review a pair to compare the two records and see why it scored as it did.")}
                 action={<span className="mx-links">
                   <Field label={t("Minimum score (%)")}><Input value={minScore} onChange={(e) => setMinScore(e.target.value)} inputMode="decimal" /></Field>
-                  <Button variant="secondary" disabled={busy || !(Number(minScore) > 0 && Number(minScore) <= 100)} onClick={() => setPending({ kind: "bulk" })}>{t("Bulk merge")}</Button>
-                  <Button variant="secondary" disabled={busy} onClick={() => setPending({ kind: "propose" })}>{t("Propose merges")}</Button>
+                  <Button title={can("approve") ? undefined : roleReason("approve")} variant="secondary" disabled={busy || !(Number(minScore) > 0 && Number(minScore) <= 100) || !can("approve")} onClick={() => setPending({ kind: "bulk" })}>{t("Bulk merge")}</Button>
+                  <Button title={can("approve") ? undefined : roleReason("approve")} variant="secondary" disabled={busy || !can("approve")} onClick={() => setPending({ kind: "propose" })}>{t("Propose merges")}</Button>
                 </span>}
               >
                 <DataTable<ReviewPair>
@@ -143,7 +145,7 @@ export function Match() {
                       key: "x", label: t("Decision"), render: (p) => p.same_cluster ? t("Already merged") : (
                         <span className="mx-links">
                           <Button variant="secondary" onClick={() => { setOpen(p); setChoice({}); }}>{t("Review")}</Button>
-                          <Button variant="ghost" disabled={busy} onClick={() => setPending({ kind: "dismiss", pair: p })}>{t("Not a duplicate")}</Button>
+                          <Button title={can("approve") ? undefined : roleReason("approve")} variant="ghost" disabled={busy || !can("approve")} onClick={() => setPending({ kind: "dismiss", pair: p })}>{t("Not a duplicate")}</Button>
                           {p.a_record_id ? <Button variant="ghost" href={href(`/mdm/match/${p.a_record_id}`)}>{t("Cluster")}</Button> : null}
                         </span>
                       ),
@@ -155,7 +157,7 @@ export function Match() {
                 <Card
                   title={t("Review {a} and {b}", { a: alphaOut(cur.a), b: alphaOut(cur.b) })}
                   sub={cur.explanation ? t("Scored {s}. Rule fired: {r}", { s: pct(cur.total), r: cur.explanation.fired }) : t("Scored {s}", { s: pct(cur.total) })}
-                  action={cur.same_cluster ? undefined : <Button variant="primary" disabled={busy} onClick={() => setPending({ kind: "merge", pair: cur })}>{t("Merge")}</Button>}
+                  action={cur.same_cluster ? undefined : <Button title={can("approve") ? undefined : roleReason("approve")} variant="primary" disabled={busy || !can("approve")} onClick={() => setPending({ kind: "merge", pair: cur })}>{t("Merge")}</Button>}
                 >
                   {cur.explanation ? (
                     <div className="mx-col">
@@ -222,7 +224,7 @@ export function Match() {
                   { key: "k", label: t("Kind"), render: (c) => codeText(c.kind) },
                   { key: "r", label: t("Reason"), render: (c) => c.reason ?? "" },
                   { key: "d", label: t("Decided"), render: (c) => day(c.created_at) },
-                  { key: "x", label: t("Action"), render: (c) => <Button variant="ghost" disabled={busy} onClick={() => setPending({ kind: "clear", id: c.id })}>{t("Clear")}</Button> },
+                  { key: "x", label: t("Action"), render: (c) => <Button title={can("approve") ? undefined : roleReason("approve")} variant="ghost" disabled={busy || !can("approve")} onClick={() => setPending({ kind: "clear", id: c.id })}>{t("Clear")}</Button> },
                 ]}
               />
             )}
@@ -233,7 +235,7 @@ export function Match() {
             <Card
               title={t("Calibration from steward decisions")}
               sub={cal.data ? t("{a} accepted and {r} rejected decisions. At least {m} are needed.", { a: cal.data.accepted, r: cal.data.rejected, m: cal.data.min_decisions }) : undefined}
-              action={<Button variant="secondary" disabled={busy || cal.data?.status !== "ready"} onClick={() => setPending({ kind: "apply" })}>{t("Apply recommended weights")}</Button>}
+              action={<Button title={can("approve") ? undefined : roleReason("approve")} variant="secondary" disabled={busy || cal.data?.status !== "ready" || !can("approve")} onClick={() => setPending({ kind: "apply" })}>{t("Apply recommended weights")}</Button>}
             >
               {cal.isLoading ? <Skeleton lines={4} label={t("Loading calibration")} /> : cal.isError ? <ErrorState heading={t("Calibration could not be loaded")} retryLabel={t("Try again")} onRetry={() => void cal.refetch()} /> :  (cal.data?.fields ?? []).length === 0 ? <EmptyState heading={t("No calibration data yet")} body={t("Decide more pairs so Meridian can learn the weights.")} /> : (
                 <DataTable

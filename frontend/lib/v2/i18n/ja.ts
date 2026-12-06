@@ -17337,4 +17337,12 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Your role cannot triage items.": "このロールでは項目をトリアージできません。",
   "Master data is not part of your role": "マスターデータはこのロールの対象外です",
   "Your role sees data quality and process views. Ask an administrator for a steward or analyst role to see master data health.": "このロールではデータ品質とプロセスのビューを表示します。マスターデータの健全性を見るには、管理者にスチュワードまたはアナリストのロールを依頼してください。",
+  "Your role cannot change master data.": "あなたのロールではマスターデータを変更できません。",
+  "Your role cannot manage rules.": "あなたのロールではルールを管理できません。",
+  "Your role cannot review rule proposals.": "あなたのロールではルール提案をレビューできません。",
+  "Your role cannot manage workflows.": "あなたのロールではワークフローを管理できません。",
+  "Your role cannot change settings.": "あなたのロールでは設定を変更できません。",
+  "Your role cannot invite users.": "あなたのロールではユーザーを招待できません。",
+  "Your role cannot ask Aletheia for proposals.": "あなたのロールでは Aletheia に提案を依頼できません。",
+  "Your role cannot run process discovery.": "あなたのロールではプロセス検出を実行できません。",
 };

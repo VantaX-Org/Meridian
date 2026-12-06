@@ -20,6 +20,7 @@ import { onAccessDenied } from "@/lib/api/client";
 import { requestTargetFor, type RequestTarget } from "@/lib/rbac";
 import { fixtureParam, useFixture } from "@/lib/api/v2/fixture";
 import { actionsOf } from "@/lib/v2/view-as";
+import { t } from "@/lib/v2/i18n";
 
 export { RESOURCES, ACTIONS, LEGACY_ACTION_MAP, resourceMatrix, requestTargetFor } from "@/lib/rbac";
 
@@ -143,6 +144,29 @@ export function Can({
   });
   const ok = scope ? narrowed.data?.resources[resource]?.[action] === true : has(resource, action);
   return ok ? <>{children}</> : null;
+}
+
+/** Why a button gated on a legacy action is disabled, as one sentence. */
+export function roleReason(action: string): string {
+  switch (action) {
+    case "approve": return t("Your role cannot approve.");
+    case "assign": return t("Your role cannot assign work");
+    case "export": return t("Your role does not allow exports.");
+    case "mdm.write": case "apply": return t("Your role cannot change master data.");
+    case "manage_rules": return t("Your role cannot manage rules.");
+    case "review_ai_rules": return t("Your role cannot review rule proposals.");
+    case "manage_workflows": return t("Your role cannot manage workflows.");
+    case "manage_settings": case "manage_digests": return t("Your role cannot change settings.");
+    case "manage_users": return t("Your role cannot invite users.");
+    case "trigger_ai": case "analyse": return t("Your role cannot ask Aletheia for proposals.");
+    case "run_process_discovery": return t("Your role cannot run process discovery.");
+    default: return t("Your role cannot do this.");
+  }
+}
+
+/** The reason line beside buttons gated on `action`; nothing when the viewer may. */
+export function RoleNote({ may, action }: { may: boolean; action: string }) {
+  return may ? null : <span role="status" className="mx-muted">{roleReason(action)}</span>;
 }
 
 /** Whether the viewer holds a legacy action. Fixture mode allows all unless `?role=` narrows it to that role's actions. */

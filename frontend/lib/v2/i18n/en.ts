@@ -17336,6 +17336,14 @@ export const en = {
   "Your role cannot triage items.": "Your role cannot triage items.",
   "Master data is not part of your role": "Master data is not part of your role",
   "Your role sees data quality and process views. Ask an administrator for a steward or analyst role to see master data health.": "Your role sees data quality and process views. Ask an administrator for a steward or analyst role to see master data health.",
+  "Your role cannot change master data.": "Your role cannot change master data.",
+  "Your role cannot manage rules.": "Your role cannot manage rules.",
+  "Your role cannot review rule proposals.": "Your role cannot review rule proposals.",
+  "Your role cannot manage workflows.": "Your role cannot manage workflows.",
+  "Your role cannot change settings.": "Your role cannot change settings.",
+  "Your role cannot invite users.": "Your role cannot invite users.",
+  "Your role cannot ask Aletheia for proposals.": "Your role cannot ask Aletheia for proposals.",
+  "Your role cannot run process discovery.": "Your role cannot run process discovery.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

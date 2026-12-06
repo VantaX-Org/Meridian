@@ -56,6 +56,41 @@ BUTTONS: tuple[tuple[str, str, str], ...] = (
     ("Systems: test connection, connect system", "systems/ConnectForm.tsx", "manage_systems"),
     ("Clean triage: apply to selected items", "work/Triage.tsx", "assign"),
     ("Home: pull every object", "home/Home.tsx", "trigger_sync"),
+    ("Golden record: promote, save override, split out, write-back decision, undo merge, revert",
+     "mdm/GoldenRecord.tsx", "approve"),
+    ("Golden record: plan and simulate, send for approval", "mdm/GoldenRecord.tsx", "apply"),
+    ("Survivorship: add or save rules", "mdm/Survivorship.tsx", "mdm.write"),
+    ("Survivorship: approve, accept, override or reject a pick", "mdm/Survivorship.tsx", "approve"),
+    ("Survivorship: approval switch", "mdm/Survivorship.tsx", "manage_settings"),
+    ("Match: bulk merge, propose merges, merge, not a duplicate, clear constraint, apply weights",
+     "mdm/Match.tsx", "approve"),
+    ("Match board: bulk merge, merge this pair", "mdm/MatchBoard.tsx", "approve"),
+    ("Match rules: add, switch, delete, run simulation", "mdm/MatchRules.tsx", "manage_rules"),
+    ("Match rules: approve or reject a proposed rule", "mdm/MatchRules.tsx", "review_ai_rules"),
+    ("Reference mapping: suggest with Aletheia", "mdm/catalogue/ReferenceScreen.tsx", "trigger_ai"),
+    ("Reference mapping: propose", "mdm/catalogue/ReferenceScreen.tsx", "analyse"),
+    ("Reference mapping: approve or reject", "mdm/catalogue/ReferenceScreen.tsx", "approve"),
+    ("Rule mining: mine the latest run", "mdm/catalogue/MiningScreen.tsx", "mdm.write"),
+    ("Rule mining: propose a rule, approve as a draft", "mdm/catalogue/MiningScreen.tsx", "manage_rules"),
+    ("Glossary: fill from rule library; term save, mark reviewed", "mdm/catalogue/TermDetail.tsx", "approve"),
+    ("Glossary term: draft with AI", "mdm/catalogue/TermDetail.tsx", "trigger_ai"),
+    ("Processes: discover this process", "mdm/catalogue/ProcessesScreen.tsx", "run_process_discovery"),
+    ("Request: approve or reject a step", "requests/RequestScreen.tsx", "approve"),
+    ("Request: validate, submit, retry, cancel", "requests/RequestScreen.tsx", "mdm.write"),
+    ("New request: save draft, validate, submit", "requests/RequestNewScreen.tsx", "mdm.write"),
+    ("New request: defaults, critical fields, derivations", "requests/RequestNewScreen.tsx", "manage_workflows"),
+    ("Workflows: new workflow, new version, activate", "requests/WorkflowsScreen.tsx", "manage_workflows"),
+    ("Workflows: approve or reject a task", "requests/WorkflowsScreen.tsx", "approve"),
+    ("Assignments: save to the template", "people/Assignments.tsx", "manage_settings"),
+    ("Contracts: create, revise, new version, save terms", "people/Contracts.tsx", "manage_rules"),
+    ("Contracts: activate", "people/Contracts.tsx", "approve"),
+    ("Digests: new, edit, save, enable, send now", "people/Digests.tsx", "manage_settings|manage_digests"),
+    ("People: make a share link", "people/People.tsx", "export"),
+    ("People: invite a person or send an invitation", "people/People.tsx", "manage_users"),
+    ("People: balance the work, plan or apply moves, remind", "people/sheets.tsx", "assign"),
+    ("Steward board: allocate fixes", "people/StewardBoard.tsx", "apply"),
+    ("Steward board: undo an auto batch", "people/StewardBoard.tsx", "approve"),
+    ("Steward queue: approve, reject, escalate, bulk approve, save owner", "people/StewardQueue.tsx", "approve"),
 )
 
 FIXED_FINDINGS: tuple[str, ...] = (
@@ -70,12 +105,12 @@ FIXED_FINDINGS: tuple[str, ...] = (
     "triage Apply in Clean (`assign`) and Pull every object on Home (`trigger_sync`). Exceptions billing was "
     "already gated, and View as already shows only for `manage_users`.",
     "The MDM screen shows viewer and process_analyst a no-access message instead of an empty state.",
+    "Inner MDM, people and requests screens (golden record, match, survivorship, match rules, catalogue, "
+    "workflows, request decisions, contracts, digests, steward queue and board) disable each write button "
+    "for a role without the action its API route asks for, and say why.",
 )
 
-OPEN_FINDINGS: tuple[str, ...] = (
-    "Inner MDM, people and requests screens (golden record, match, survivorship, workflows, request decisions) "
-    "still show write buttons to roles the API refuses. The API refuses the action, so this is cosmetic.",
-)
+OPEN_FINDINGS: tuple[str, ...] = ()
 
 
 def _mark(ok: bool) -> str:
@@ -156,7 +191,9 @@ def render() -> str:
             "| Button | Screen | Needs | " + " | ".join(f"`{r}`" for r in ROLES) + " |",
             "|---|---|---|" + "---|" * len(ROLES)]
     for label, screen, need in BUTTONS:
-        out.append(f"| {label} | `{screen}` | `{need}` | " + " | ".join(_mark(need in perms[r]) for r in ROLES) + " |")
+        alts = need.split("|")
+        out.append(f"| {label} | `{screen}` | {' or '.join(f'`{n}`' for n in alts)} | "
+                   + " | ".join(_mark(any(n in perms[r] for n in alts)) for r in ROLES) + " |")
 
     admins = ", ".join(f"`{r}`" for r in object_access._ADMIN_ROLES)
     readers = ", ".join(f"`{r}`" for r in object_access._READER_ROLES)
@@ -179,7 +216,7 @@ def render() -> str:
             "", "## Fixed findings", ""]
     out += [f"{i}. {f}" for i, f in enumerate(FIXED_FINDINGS, 1)]
     out += ["", "## Open findings", ""]
-    out += [f"{i}. {f}" for i, f in enumerate(OPEN_FINDINGS, 1)]
+    out += [f"{i}. {f}" for i, f in enumerate(OPEN_FINDINGS, 1)] or ["None."]
     return "\n".join(out) + "\n"
 
 

@@ -495,6 +495,39 @@ Buttons stay visible and are disabled when the role lacks the action the API ask
 | Systems: test connection, connect system | `systems/ConnectForm.tsx` | `manage_systems` | yes | yes | - | - | - | yes | - | - | - | - | - | yes | yes | - | - | - |
 | Clean triage: apply to selected items | `work/Triage.tsx` | `assign` | yes | yes | yes | - | - | - | - | - | - | - | - | yes | yes | yes | - | - |
 | Home: pull every object | `home/Home.tsx` | `trigger_sync` | yes | yes | yes | - | yes | yes | - | - | - | - | - | yes | yes | yes | - | - |
+| Golden record: promote, save override, split out, write-back decision, undo merge, revert | `mdm/GoldenRecord.tsx` | `approve` | yes | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - |
+| Golden record: plan and simulate, send for approval | `mdm/GoldenRecord.tsx` | `apply` | yes | yes | yes | - | - | - | - | - | - | - | - | yes | yes | yes | - | - |
+| Survivorship: add or save rules | `mdm/Survivorship.tsx` | `mdm.write` | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - | - |
+| Survivorship: approve, accept, override or reject a pick | `mdm/Survivorship.tsx` | `approve` | yes | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - |
+| Survivorship: approval switch | `mdm/Survivorship.tsx` | `manage_settings` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
+| Match: bulk merge, propose merges, merge, not a duplicate, clear constraint, apply weights | `mdm/Match.tsx` | `approve` | yes | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - |
+| Match board: bulk merge, merge this pair | `mdm/MatchBoard.tsx` | `approve` | yes | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - |
+| Match rules: add, switch, delete, run simulation | `mdm/MatchRules.tsx` | `manage_rules` | yes | yes | yes | - | - | - | - | - | - | - | - | yes | - | yes | - | - |
+| Match rules: approve or reject a proposed rule | `mdm/MatchRules.tsx` | `review_ai_rules` | yes | - | yes | - | - | - | - | - | - | - | - | yes | - | yes | - | yes |
+| Reference mapping: suggest with Aletheia | `mdm/catalogue/ReferenceScreen.tsx` | `trigger_ai` | yes | yes | yes | - | yes | yes | - | - | - | - | - | yes | yes | yes | - | - |
+| Reference mapping: propose | `mdm/catalogue/ReferenceScreen.tsx` | `analyse` | yes | yes | yes | - | yes | yes | - | - | - | yes | - | yes | yes | yes | - | - |
+| Reference mapping: approve or reject | `mdm/catalogue/ReferenceScreen.tsx` | `approve` | yes | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - |
+| Rule mining: mine the latest run | `mdm/catalogue/MiningScreen.tsx` | `mdm.write` | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - | - |
+| Rule mining: propose a rule, approve as a draft | `mdm/catalogue/MiningScreen.tsx` | `manage_rules` | yes | yes | yes | - | - | - | - | - | - | - | - | yes | - | yes | - | - |
+| Glossary: fill from rule library; term save, mark reviewed | `mdm/catalogue/TermDetail.tsx` | `approve` | yes | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - |
+| Glossary term: draft with AI | `mdm/catalogue/TermDetail.tsx` | `trigger_ai` | yes | yes | yes | - | yes | yes | - | - | - | - | - | yes | yes | yes | - | - |
+| Processes: discover this process | `mdm/catalogue/ProcessesScreen.tsx` | `run_process_discovery` | yes | yes | yes | - | - | yes | - | - | yes | - | - | yes | - | - | - | - |
+| Request: approve or reject a step | `requests/RequestScreen.tsx` | `approve` | yes | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - |
+| Request: validate, submit, retry, cancel | `requests/RequestScreen.tsx` | `mdm.write` | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - | - |
+| New request: save draft, validate, submit | `requests/RequestNewScreen.tsx` | `mdm.write` | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - | - |
+| New request: defaults, critical fields, derivations | `requests/RequestNewScreen.tsx` | `manage_workflows` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
+| Workflows: new workflow, new version, activate | `requests/WorkflowsScreen.tsx` | `manage_workflows` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
+| Workflows: approve or reject a task | `requests/WorkflowsScreen.tsx` | `approve` | yes | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - |
+| Assignments: save to the template | `people/Assignments.tsx` | `manage_settings` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
+| Contracts: create, revise, new version, save terms | `people/Contracts.tsx` | `manage_rules` | yes | yes | yes | - | - | - | - | - | - | - | - | yes | - | yes | - | - |
+| Contracts: activate | `people/Contracts.tsx` | `approve` | yes | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - |
+| Digests: new, edit, save, enable, send now | `people/Digests.tsx` | `manage_settings` or `manage_digests` | yes | yes | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
+| People: make a share link | `people/People.tsx` | `export` | yes | yes | yes | yes | yes | yes | yes | - | - | yes | - | yes | yes | yes | yes | - |
+| People: invite a person or send an invitation | `people/People.tsx` | `manage_users` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
+| People: balance the work, plan or apply moves, remind | `people/sheets.tsx` | `assign` | yes | yes | yes | - | - | - | - | - | - | - | - | yes | yes | yes | - | - |
+| Steward board: allocate fixes | `people/StewardBoard.tsx` | `apply` | yes | yes | yes | - | - | - | - | - | - | - | - | yes | yes | yes | - | - |
+| Steward board: undo an auto batch | `people/StewardBoard.tsx` | `approve` | yes | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - |
+| Steward queue: approve, reject, escalate, bulk approve, save owner | `people/StewardQueue.tsx` | `approve` | yes | yes | yes | yes | - | - | - | - | - | - | - | yes | yes | yes | yes | - |
 
 ## Assigned and unassigned objects
 
@@ -517,7 +550,8 @@ MDM views are empty for `process_analyst`, `viewer`.
 3. Export menus: the shared kit ExportMenu checks `export`, so every export menu is disabled for a role without it.
 4. Gated in the interface: admin licence check (`manage_system`), operations schedules (`manage_systems`), triage teams, rules and escalation (`manage_triage`, `manage_settings` or `manage_rules`), the triage calendar and contact verification (`manage_settings`), the system connection form (`manage_systems`), triage Apply in Clean (`assign`) and Pull every object on Home (`trigger_sync`). Exceptions billing was already gated, and View as already shows only for `manage_users`.
 5. The MDM screen shows viewer and process_analyst a no-access message instead of an empty state.
+6. Inner MDM, people and requests screens (golden record, match, survivorship, match rules, catalogue, workflows, request decisions, contracts, digests, steward queue and board) disable each write button for a role without the action its API route asks for, and say why.
 
 ## Open findings
 
-1. Inner MDM, people and requests screens (golden record, match, survivorship, workflows, request decisions) still show write buttons to roles the API refuses. The API refuses the action, so this is cosmetic.
+None.

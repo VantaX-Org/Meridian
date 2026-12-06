@@ -11,6 +11,7 @@ import { Button, Card, DataTable, EmptyState, Field, FieldChip, PageHeader, Sele
 import { errorSentence } from "@/lib/api/v2/client";
 import { personLabel } from "@/ui/screens/work/shared";
 import { Gate, refreshV2, useQ } from "./common";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const slice = (k: string | null | undefined, v: string | null | undefined, text?: string | null) =>
   k && k !== "none" && v ? <FieldChip code={v} description={text ?? k.replace(/_/g, " ")} /> : <span className="mx-muted">{t("Whole object")}</span>;
@@ -35,6 +36,7 @@ export const STEWARD_ROLES: readonly string[] = ["data_steward", "steward"];
 
 /** Who owns one object and who stewards it, as a whole or per slice value. Saves the template; Apply writes it to the live assignments. */
 function Picker({ module, focus, tpl, people, onClose }: { module: string; focus: string | null; tpl: TemplateOut; people: AssignableUser[]; onClose: () => void }) {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const cur: TemplateObject = tpl.template.objects[module] ?? { owner_role: "data_owner", slice: "none", stewards: "data_steward" };
@@ -71,7 +73,7 @@ function Picker({ module, focus, tpl, people, onClose }: { module: string; focus
         </Field>
       ))}
       <div className="mx-links">
-        <Button variant="primary" disabled={save.isPending} onClick={() => save.mutate()}>{t("Save to the template")}</Button>
+        <Button title={can("manage_settings") ? undefined : roleReason("manage_settings")} variant="primary" disabled={save.isPending || !can("manage_settings")} onClick={() => save.mutate()}>{t("Save to the template")}</Button>
         <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
       </div>
     </div>
