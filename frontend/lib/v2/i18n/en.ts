@@ -17362,6 +17362,23 @@ export const en = {
   "Applied by auto": "Applied by auto",
   "Already {status}": "Already {status}",
   "Nothing to undo": "Nothing to undo",
+  "Export the filled workbook": "Export the filled workbook",
+  "The run's data in the workbook's own columns. Held rows are named beside it with the reason.": "The run's data in the workbook's own columns. Held rows are named beside it with the reason.",
+  "As uploaded": "As uploaded",
+  "The workbook's own layout, ready for its load tool": "The workbook's own layout, ready for its load tool",
+  "CSV files": "CSV files",
+  "One file per sheet, in a zip": "One file per sheet, in a zip",
+  "Rows the upload could not match": "Rows the upload could not match",
+  "Not located": "Not located",
+  "One sheet per object": "One sheet per object",
+  "The same records, split into a sheet for each object": "The same records, split into a sheet for each object",
+  "Export configuration matches": "Export configuration matches",
+  "{n} entries, read by {source} {when}": "{n} entries, read by {source} {when}",
+  "The configuration tables the last sync read for this module.": "The configuration tables the last sync read for this module.",
+  "No configuration is stored": "No configuration is stored",
+  "Sync the configuration of this module to read it.": "Sync the configuration of this module to read it.",
+  "Choose a module to see the configuration it holds.": "Choose a module to see the configuration it holds.",
+  "Download the batch sheet": "Download the batch sheet",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

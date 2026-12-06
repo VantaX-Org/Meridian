@@ -6,8 +6,8 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import { formatModuleName } from "@/lib/format";
 import { describeField } from "@/lib/v2/sap-fields";
-import { approveLearned, mineFixes, rejectLearned, type RuleDraft } from "@/lib/api/v2/object";
-import { deleteDraft, dryRunDraftBody, publishDraftById } from "@/lib/api/v2/rulelib";
+import { approveLearned, dryRunDraft, mineFixes, publishDraft, rejectLearned, type RuleDraft } from "@/lib/api/v2/object";
+import { deleteDraft } from "@/lib/api/v2/rulelib";
 import { approveProposedRule, rejectProposedRule } from "@/lib/api/v2/match-rules";
 import { approveFix, rejectFix } from "@/lib/api/v2/fix-drafts";
 import { applyPolicyPack, unapplyPolicyPack } from "@/lib/api/v2/step10";
@@ -38,10 +38,10 @@ export function DraftsView() {
   const [result, setResult] = useState<Record<string, string>>({});
   const [gone, setGone] = useState<RuleDraft | null>(null);
   const dry = useAct(async (d: RuleDraft) => {
-    const r = await dryRunDraftBody({ module: d.domain.replace(/^dq_rule:/, ""), rule_yaml: JSON.stringify(d.proposed_rule) });
+    const r = await dryRunDraft(d);
     setResult((x) => ({ ...x, [d.id]: r.evaluated ? t("{n} of {m} records fail", { n: compactCount(r.hits), m: compactCount(r.population) }) : r.reason }));
   }, () => t("Dry run done"));
-  const pub = useAct((id: string) => publishDraftById(id), () => t("Rule published"));
+  const pub = useAct((id: string) => publishDraft(id), () => t("Rule published"));
   const del = useAct((id: string) => deleteDraft(id), () => t("Draft deleted"));
   const author = useCan()("manage_rules");
   const rows = q.data ?? [];

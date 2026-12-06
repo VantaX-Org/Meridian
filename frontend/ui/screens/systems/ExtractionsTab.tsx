@@ -17,6 +17,7 @@ import { t } from "@/lib/v2/i18n";
 import { whole } from "@/lib/v2/format";
 import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, Toggle, TrendArea, useToast, type Column } from "@/ui/kit";
 import { errMsg, when } from "./shared";
+import { ConfigSnapshotCard } from "./ConfigSnapshot";
 
 const label = (o: string): string => MODULE_LABELS[o] ?? moduleDescription(o) ?? "";
 const total = (v: SystemVersion): number => Object.values(v.records).reduce((a, n) => a + (n ?? 0), 0);
@@ -44,6 +45,7 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
   const [domain, setDomain] = useState("");
   const [mode, setMode] = useState<"full" | "delta">("full");
   const [drop, setDrop] = useState<{ id: string; domain: string } | null>(null);
+  const [cfgOf, setCfgOf] = useState<string | null>(null);
   const canRun = me.can("trigger_sync") || me.can("manage_systems");
   const canManage = me.can("manage_systems");
 
@@ -137,7 +139,8 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
               { key: "rows", label: t("Rows"), align: "end", render: (m) => whole(m.row_count) },
               { key: "sync", label: t("Last sync"), render: (m) => when(m.last_synced_at) },
               { key: "cfg", label: t("Configuration"), render: (m) => (m.config_synced ? t("Synced") : t("Not synced")) },
-            ] as Column<NonNullable<typeof mods.data>[number]>[]} rows={mods.data ?? []} rowKey={(m) => m.module} label={t("Modules")} height={240} />
+            ] as Column<NonNullable<typeof mods.data>[number]>[]} rows={mods.data ?? []} rowKey={(m) => m.module} label={t("Modules")} height={240} onSelect={(m) => setCfgOf(m.module)} />
+            <p className="mx-muted">{t("Choose a module to see the configuration it holds.")}</p>
             <div className="mx-links">
               <Button variant="secondary" disabled={!canRun || busy === "sync"} onClick={() => void act("sync", async () => { await syncConfig(id, (mods.data ?? []).map((m) => m.module)); return t("Configuration sync queued."); })}>{t("Sync configuration")}</Button>
               <Button variant="primary" disabled={!canRun || busy === "mods"} onClick={() => void act("mods", async () => { await extractModules(id, (mods.data ?? []).filter((m) => m.enabled).map((m) => m.module)); return t("Module extraction queued."); })}>{t("Extract enabled modules")}</Button>
@@ -145,6 +148,8 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
           </>
         )}
       </Card>
+
+      {cfgOf ? <ConfigSnapshotCard system={id} module={cfgOf} label={label(cfgOf)} /> : null}
 
       <Card title={t("Re-check objects")} sub={t("Scores the latest stored extraction again. Nothing is read from SAP.")}>
         {(trig.data ?? []).length === 0 ? <EmptyState heading={t("Nothing to re-check")} body={t("Run an extraction first, then re-check it.")} /> : (

@@ -48,6 +48,9 @@ describe("Clean board in fixture mode", () => {
     expect(await screen.findByText("This will write to PROD.", {}, { timeout: 5000 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Apply to PROD" }));
     expect(await screen.findByText(/rows applied\. Rescoring\./, {}, { timeout: 5000 })).toBeTruthy();
+    const unmatched = await screen.findByRole("group", { name: "Rows the upload could not match" }, { timeout: 5000 });
+    expect(within(unmatched).getByText("000000000010099")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download the rejected rows" })).toBeTruthy();
   });
 
 });

@@ -11,7 +11,7 @@ import { formatDuration, formatInt } from "@/lib/format";
 import { analyseRun, archiveRuns, cappedReads, getRuleTrend, pinBaseline, restoreRuns } from "@/lib/api/v2/runs";
 import { downloadReconciliation, getRunSteps, renameRun, rerunAgents, streamRunEvents, type RunEvent } from "@/lib/api/v2/run-ops";
 import { purgeVersion } from "@/lib/api/v2/admin";
-import { getConfigMatches } from "@/lib/api/v2/config";
+import { downloadConfigMatches, getConfigMatches } from "@/lib/api/v2/config";
 import { MatchSummary, RootCauseSheet } from "./ConfigDetail";
 import { exportVersionProfile, getProfile } from "@/lib/api/v2/profile";
 import { SplitCapped } from "./SplitCapped";
@@ -179,7 +179,8 @@ function ConfigTab({ id }: { id: string }) {
   return (
     <div className="mx-col">
       <Card title={t("What the run's failures trace to")}><MatchSummary id={id} /></Card>
-      <Card title={t("Configuration matches")} sub={t("{n, plural, one {# record} other {# records}}", { n: q.data?.total ?? items.length })}>
+      <Card title={t("Configuration matches")} sub={t("{n, plural, one {# record} other {# records}}", { n: q.data?.total ?? items.length })}
+        action={<ExportMenu label={t("Export configuration matches")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => downloadConfigMatches(id)} />}>
         <DataTable columns={cols} rows={items} rowKey={(m) => `${m.check_id}/${m.record_key}/${m.field}`} label={t("Configuration matches")} height={400} onSelect={(m) => setCause({ id: m.check_id, module: m.module })} />
       </Card>
       <RootCauseSheet checkId={cause?.id ?? null} module={cause?.module} onClose={() => setCause(null)} />
