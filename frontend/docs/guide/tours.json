@@ -59,6 +59,7 @@
         {"caption": "The tabs sit under the title. The object opens on Overview; the Rules tab carries the ruler and the receipt.", "point": {"text": "Golden records", "nth": 0}},
         {"caption": "The facts line: run, records checked, rules measured, records to fix, value at risk marked est., features blocked, wave verdict.", "point": {"text": "records checked", "nth": 0}},
         {"caption": "Related objects, upstream and downstream. Fix upstream first.", "point": {"text": "upstream", "nth": 0}},
+        {"caption": "The Ownership card: owner, steward and approver of this object. Assign fills a gap.", "point": {"text": "Ownership", "nth": 0, "optional": true}},
         {"caption": "The Rules tab carries the ruler and the receipt.", "go": "/o/ecc-production/material-master/rules"},
         {"caption": "The ruler: the tick is the measured score, the number is the score shown. It reads 70.0 capped, 71.8 measured.", "point": {"testid": "ruler-score"}},
         {"caption": "Capped at 70 by MM003 and MM035: two critical rules over tolerance.", "scroll": 320},
@@ -110,7 +111,12 @@
         {"caption": "Export fix sheet saves the rows on screen to Excel, with the same columns.", "click": {"role": "button", "name": "More"}},
         {"caption": "Fill it in offline and import it back: Meridian checks keys, fields and values before anything changes.", "point": {"text": "Import filled sheet", "nth": 0}},
         {"caption": "Escape closes the menu.", "press": "Escape"},
-        {"caption": "Share and export saves a view, exports any grid, or shares the page as a read-only link.", "point": {"text": "Share and export", "nth": 0}}
+        {"caption": "Share and export saves a view, exports any grid, or shares the page as a read-only link.", "point": {"text": "Share and export", "nth": 0}},
+        {"caption": "The cleaning queue: each value Meridian suggests is already in the box.", "go": "/work?open=cleaning"},
+        {"caption": "Edit a value and the button reads Approve edited value. Reset to suggestion puts the suggestion back.", "point": {"testid": "approve-one", "nth": 0, "optional": true}, "in": "dialog"},
+        {"caption": "Reject asks for a reason. Aletheia learns from it and stops suggesting that value.", "scroll": 300, "in": "dialog"},
+        {"caption": "Duplicates: Merge, or Not a duplicate to keep both records. The reason is prefilled from the match evidence.", "click": {"role": "tab", "name": "Duplicates", "optional": true}, "in": "dialog"},
+        {"caption": "Close the queue.", "press": "Escape"}
       ]
     },
     {
@@ -120,12 +126,14 @@
         {"caption": "Rows are grouped by batch, with who built it, the records, value at risk and the due date.", "point": {"text": "B-241", "nth": 0}},
         {"caption": "Open the batch for its facts, its changes and the approval trail.", "go": "/work?filter=approvals&open=batch%3AB-241"},
         {"caption": "Each change reads as the SAP field and the pair of values.", "point": {"text": "STK to EA", "nth": 0}},
-        {"caption": "You cover for a colleague who is away: their approvals come to you as well.", "point": {"text": "You cover for", "nth": 0}},
+        {"caption": "When you cover for a colleague, their approvals come to you as well.", "point": {"text": "You cover for", "nth": 0, "optional": true}},
         {"caption": "The approval trail: who drafted the batch and who proposed the values.", "scroll": 1400, "in": "dialog"},
         {"caption": "Approve acts on the whole batch. Send back asks for a reason the steward reads.", "point": {"role": "button", "name": "Send batch B-241 back", "nth": 0}, "in": "dialog"},
         {"caption": "Approval does not touch SAP. The batch is exported and loaded; the next run confirms each record.", "press": "Escape"},
         {"caption": "Exceptions: records signed off as not an issue or an accepted risk, with the reason.", "go": "/work?filter=exceptions"},
-        {"caption": "Resolution, reason, who signed off and when. Reopen puts a record back to fix.", "point": {"text": "Reason", "nth": 0}}
+        {"caption": "Resolution, reason, who signed off and when. Reopen puts a record back to fix.", "point": {"text": "Reason", "nth": 0}},
+        {"caption": "Workflows set the approval steps for each kind of request.", "go": "/requests/workflows"},
+        {"caption": "Four eyes: the requester cannot decide a step, and no one decides two steps of one request.", "point": {"role": "button", "name": "New workflow", "optional": true}}
       ]
     },
     {
@@ -134,11 +142,14 @@
         {"caption": "People lists owners and stewards with their open work, approvals waiting, overdue and SLA.", "go": "/people"},
         {"caption": "The Unassigned row holds the open records nobody owns, so the total matches Work.", "point": {"text": "Unassigned", "nth": 0}},
         {"caption": "Open a person for their objects, open work and their own activity.", "go": "/people?open=person%3Au-an"},
-        {"caption": "Balance work: even counts, whole objects, or by the assignment template.", "go": "/people?open=balance"},
-        {"caption": "Propose a plan, read the moves, apply it. The notice has Undo.", "point": {"text": "Propose a plan", "nth": 0}},
+        {"caption": "Balance the work: by owner, object or slice.", "go": "/people?open=balance"},
+        {"caption": "Plan the moves, read them, then apply. The notice has Undo.", "point": {"role": "button", "name": "Plan the moves"}, "in": "dialog"},
         {"caption": "Data contracts: what each consumer is promised, and whether it is met.", "go": "/people?open=contracts"},
         {"caption": "A contract has versions and breaches; a data owner approves it, never their own.", "go": "/people?open=contract%3Act-1"},
-        {"caption": "Out of office: who covers your approvals and work between two dates.", "go": "/people?open=away"},
+        {"caption": "Delegations: who covers your approvals and work between two dates. People, More, Delegations.", "go": "/people?open=delegations"},
+        {"caption": "Covered by, From and Until. Add delegation saves it; Revoke ends it early.", "point": {"role": "button", "name": "Add delegation"}, "in": "dialog"},
+        {"caption": "Object assignment: who owns, stewards and approves each object.", "go": "/people/assignments"},
+        {"caption": "Gaps lists objects with no owner, steward or approver.", "point": {"text": "Gaps", "nth": 0, "optional": true}},
         {"caption": "Triage and SLA: days to resolve by severity, and the escalation chain.", "go": "/work?open=triage"},
         {"caption": "The inbox: approvals, SLA warnings, finished runs, mentions and digests.", "go": "/work?open=inbox"},
         {"caption": "Each item has one action; mark read when you are done.", "point": {"text": "Mark all read", "nth": 0}}
@@ -182,10 +193,12 @@
         {"caption": "The system canvas: health, type, last extraction and the last connection test.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001"},
         {"caption": "Test, load or extract opens the system inspector.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?open=system%3Aa1b2c3d4-0001-4000-8000-000000000001"},
         {"caption": "Choose the objects and the scope, then a dry run counts what an extraction would read.", "scroll": 600, "in": "dialog"},
-        {"caption": "Configuration: what Meridian read from the customising tables, by area.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=configuration"},
+        {"caption": "Configuration: what Meridian read from the customising tables, by area.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=config"},
         {"caption": "A table that could not be read says why, and what the user needs.", "scroll": 900},
-        {"caption": "Schedules: full or changes only, on a rhythm, times in UTC.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=schedules"},
-        {"caption": "Custom objects: Z tables and fields found across every system, with anomalies.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=custom-objects"},
+        {"caption": "Extractions: pick the objects, then choose the pull.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=extractions"},
+        {"caption": "Pull: Full reads everything; Changes only reads what changed since the last full pull.", "point": {"role": "radiogroup", "name": "Pull", "nth": 0, "optional": true}},
+        {"caption": "Schedules: each profile reads a domain on a rhythm, full or changes only. Times are in UTC.", "point": {"text": "Schedules", "nth": 0, "optional": true}},
+        {"caption": "Custom objects: Z tables and fields found across every system, with anomalies.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=custom"},
         {"caption": "Connection settings: stored secrets are never shown; type new values to replace them.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?open=connection%3Aa1b2c3d4-0001-4000-8000-000000000001"}
       ]
     },
@@ -295,7 +308,9 @@
       "steps": [
         {"caption": "Administration: everything that sets up this tenant.", "go": "/admin"},
         {"caption": "Users: seats, roles as grants, invitations.", "go": "/admin/users"},
-        {"caption": "Roles and permissions: built-in roles are fixed; copy one to change it.", "go": "/admin/roles"},
+        {"caption": "Roles and permissions: built-in roles are fixed. New role, Copy from, then tick what the role may do.", "go": "/admin/roles"},
+        {"caption": "The permission matrix shows every role against every permission. Save permissions keeps the ticks.", "point": {"text": "Permission matrix", "nth": 0, "optional": true}},
+        {"caption": "Object assignment: owner, steward and approver per object. Save to the template, preview, then apply.", "go": "/people/assignments"},
         {"caption": "Single sign-on with OpenID Connect, and the sign-in page rules.", "go": "/admin/sso"},
         {"caption": "View as a role: read-only, for support, and in the audit log.", "go": "/admin/viewas"},
         {"caption": "Licence: status, seats, validity and the modules this deployment may use.", "go": "/admin/licence"},
@@ -304,7 +319,8 @@
         {"caption": "Stewardship: one owner per object, stewards per slice, and the gaps.", "go": "/admin/stewardship"},
         {"caption": "Configuration bundle: export the configuration as one file; import with a diff first.", "go": "/admin/configbundle"},
         {"caption": "Rules import and export: imported rules land as drafts, never live.", "go": "/admin/rulesio"},
-        {"caption": "Audit log: every change, by whom and when, and every call to the language model.", "go": "/admin/audit"},
+        {"caption": "Audit trail: every change, by whom and when, and every call to the language model.", "go": "/admin/audit"},
+        {"caption": "Tamper check: each entry is chained to the one before. It reports the first break.", "point": {"text": "Tamper check", "nth": 0, "optional": true}},
         {"caption": "Alerts: channels and thresholds. Alerts never carry record values.", "go": "/admin/alerts"},
         {"caption": "Default digest: the summary the tenant gets by default. Each person sets their own in Preferences.", "go": "/admin/notifications"},
         {"caption": "Start and schedule: start an extraction, an analysis, a configuration load or an upload, and schedule them.", "go": "/admin/runs"},
@@ -320,7 +336,7 @@
         {"caption": "Start screen: open Meridian as another role's start screen. Your access does not change.", "scroll": 300, "in": "dialog"},
         {"caption": "Keyboard hints, your digest, and critical findings at once.", "scroll": 300, "in": "dialog"},
         {"caption": "What you hear about: the events that reach your inbox.", "scroll": 500, "in": "dialog"},
-        {"caption": "Out of office is set from People: who covers your approvals while you are away.", "go": "/people?open=away"},
+        {"caption": "Delegations are set from People: who covers your approvals while you are away.", "go": "/people?open=delegations"},
         {"caption": "Inbox and triage settings decide what reaches your inbox and who covers it.", "go": "/work?open=triage"},
         {"caption": "Your digest: daily, weekly or off.", "point": {"text": "Your digest", "nth": 0}},
         {"caption": "Preferences open from your account menu, top right.", "go": "/?open=preferences"}
@@ -393,11 +409,11 @@
         {"caption": "The extraction schedules, with the next run and the mode.", "point": {"text": "Next run", "nth": 0}},
         {"caption": "Step 2, the system: test the connection.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001"},
         {"caption": "Step 3, the inspector: choose objects, dry run, then extract or extract changes only.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?open=system%3Aa1b2c3d4-0001-4000-8000-000000000001"},
-        {"caption": "Step 4, Schedules: Changes only for routine runs.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=schedules"},
+        {"caption": "Step 4, Extractions: Pull, Changes only for routine runs, and the schedules.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=extractions"},
         {"caption": "Step 5, Runs: open a failed job and retry it.", "go": "/runs?view=jobs"},
         {"caption": "Field mappings and Start and schedule are under Administration.", "go": "/admin/mappings"},
-        {"caption": "Configuration: what was read from the customising tables, and what could not be read and why.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=configuration"},
-        {"caption": "Custom objects: Z tables and fields, with anomalies to investigate.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=custom-objects"}
+        {"caption": "Configuration: what was read from the customising tables, and what could not be read and why.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=config"},
+        {"caption": "Custom objects: Z tables and fields, with anomalies to investigate.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=custom"}
       ]
     },
     {

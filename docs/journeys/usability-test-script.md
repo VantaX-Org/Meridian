@@ -82,7 +82,7 @@ note-taker checks; the participant never sees them.
 | O1 | "Is anything waiting for you?" | Names the waiting batch from the start screen or the inbox | 1 min, 0 to 1 clicks |
 | O2 | "Check the changes in that batch and decide." | Opens the batch, reads changes and trail; approves, or sends back with a reason; note if they spot changes with no value (F12) | 5 min, 2 clicks |
 | O3 | "Get the approved values into SAP." | **Send to SAP** (or **Check with SAP** then **Send to SAP** with live write-back); says what happens next and who loads the file (F08) | 3 min, 1 to 3 clicks |
-| O4 | "You are away next week. Make sure approvals do not wait for you." | **Out of office** with a deputy and dates | 2 min, 4 clicks |
+| O4 | "You are away next week. Make sure approvals do not wait for you." | **People**, **Delegations**, **Add delegation** with who covers, **From** and **Until** | 2 min, 4 clicks |
 
 ### Programme lead (journeys: [migration wave](migration-wave.md), [monthly governance](monthly-governance.md))
 
