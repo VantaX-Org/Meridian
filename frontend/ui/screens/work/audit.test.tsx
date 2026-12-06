@@ -5,7 +5,7 @@ import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider, SheetHost, ToastHost } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
-import { CleaningQueue } from "./CleaningQueue";
+import { CleaningQueue, changedFields, editedValues } from "./CleaningQueue";
 import { CleanBoard } from "./CleanBoard";
 import { Work } from "./Work";
 import { Exceptions } from "./Exceptions";
@@ -25,6 +25,7 @@ const m = vi.hoisted(() => ({
   submitDataRequest: vi.fn(),
   postSendBack: vi.fn(),
   postApproveBatch: vi.fn(),
+  approveProposal: vi.fn(),
   getGroups: vi.fn(),
   getRecord: vi.fn(),
   listDataRequests: vi.fn(),
@@ -46,6 +47,11 @@ vi.mock("@/lib/api/v2/landscape", async (orig) => {
   m.getLandscape.mockImplementation(a.getLandscape);
   return { ...a, getLandscape: m.getLandscape };
 });
+vi.mock("@/lib/api/v2/cleaning", async (orig) => {
+  const a = await orig<typeof import("@/lib/api/v2/cleaning")>();
+  m.real.approveProposal = a.approveProposal as never;
+  return { ...a, approveProposal: m.approveProposal };
+});
 vi.mock("@/lib/api/v2/triage", async (orig) => ({ ...(await orig<typeof import("@/lib/api/v2/triage")>()), bulkTriage: m.bulkTriage }));
 vi.mock("@/lib/api/v2/data-requests", async (orig) => {
   const a = await orig<typeof import("@/lib/api/v2/data-requests")>();
@@ -57,7 +63,7 @@ vi.mock("@/lib/api/v2/data-requests", async (orig) => {
 let undo: () => void = () => undefined;
 beforeEach(() => {
   undo = stubLayout(); window.sessionStorage.clear();
-  for (const k of ["getGroups", "getRecord", "listDataRequests", "getDataRequest"] as const) m[k].mockImplementation((...a: never[]) => m.real[k](...a));
+  for (const k of ["getGroups", "getRecord", "listDataRequests", "getDataRequest", "approveProposal"] as const) m[k].mockImplementation((...a: never[]) => m.real[k](...a));
 });
 afterEach(() => { undo(); vi.clearAllMocks(); });
 
@@ -89,6 +95,38 @@ describe("Cleaning queue proposed change", () => {
     expect(cells.some((c) => c.textContent === "MEINS: ea → EA")).toBe(true);
     expect(screen.getAllByRole("button", { name: "Approve" })[0].getAttribute("title")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Approve the confident ones" }).getAttribute("title")).toBeTruthy();
+  });
+});
+
+describe("Cleaning queue editable approve", () => {
+  it("prefills each proposal's value, approves it unchanged, and sends the approver's edit when changed", async () => {
+    mount("/work/cleaning?fixture=1", <CleaningQueue />);
+    fireEvent.click((await screen.findAllByRole("row", {}, { timeout: 5000 }))[1]);
+    const boxes = (await screen.findAllByTestId("approve-value", {}, { timeout: 5000 })) as HTMLInputElement[];
+    const box = boxes.find((b) => b.value === "EA") as HTMLInputElement;
+    expect(box).toBeTruthy();
+    expect(box.getAttribute("title")).toContain("Suggested by Meridian from the cleaning engine");
+    const row = box.closest("tr") as HTMLElement;
+    const approve = within(row).getByTestId("approve-one");
+    expect(approve.textContent).toBe("Approve");
+    fireEvent.change(box, { target: { value: "PC" } });
+    expect(approve.textContent).toBe("Approve edited value");
+    expect(approve.getAttribute("title")).toBe("Approve the value you typed instead of the proposed one");
+    fireEvent.click(within(row).getByRole("button", { name: "Reset to suggestion" }));
+    expect(box.value).toBe("EA");
+    expect(approve.textContent).toBe("Approve");
+    fireEvent.change(box, { target: { value: "PC" } });
+    fireEvent.click(approve);
+    await waitFor(() => expect(m.approveProposal).toHaveBeenCalledTimes(1));
+    expect(m.approveProposal.mock.calls[0][1]).toEqual({ MEINS: "PC" });
+  });
+
+  it("sends no edit when the approver keeps the proposed value", () => {
+    const x = { record_data_before: { MEINS: "ea", MATKL: "0420" }, record_data_after: { MEINS: "EA", MATKL: "0420" } };
+    expect(changedFields(x)).toEqual([["MEINS", "EA"]]);
+    expect(editedValues(x, undefined)).toEqual({});
+    expect(editedValues(x, { MEINS: "EA" })).toEqual({});
+    expect(editedValues(x, { MEINS: "PC" })).toEqual({ MEINS: "PC" });
   });
 });
 

@@ -1,6 +1,7 @@
 """Cleaning engine API routes — 13 endpoints for cleaning queue + dedup."""
 
 import io
+import json
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -29,6 +30,9 @@ router = APIRouter(prefix="/api/v1", tags=["cleaning"])
 
 class ApproveBody(BaseModel):
     notes: Optional[str] = None
+    # The approver's edit of the proposed value, field -> value. Only fields the proposal changes may be edited; the
+    # edited value is what is approved and later applied, and the audit keeps both.
+    override_data: Optional[dict[str, str]] = None
 
 
 class RejectBody(BaseModel):
@@ -535,27 +539,39 @@ async def approve_cleaning_item(
                                  {"id": item_id, "me": me})).first()
     if proposed:
         raise HTTPException(status_code=403, detail="You proposed this change, so another user must approve it")
+    proposal = row.get("record_data_after") or {}
+    if isinstance(proposal, str):
+        proposal = json.loads(proposal)
+    edited = {k: v for k, v in (body.override_data or {}).items() if proposal.get(k) != v}
+    unknown = sorted(k for k in edited if k not in proposal)
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Only proposed fields can be edited: {', '.join(unknown)}")
+    after = {**proposal, **edited}
     rec = undo.Recorder()
     await rec.cleaning_rows(db, tenant, [item_id])
     await db.execute(
         text("""
-            UPDATE cleaning_queue SET status = 'approved', approved_by = :approver
+            UPDATE cleaning_queue SET status = 'approved', approved_by = :approver,
+                   record_data_after = CASE WHEN :edited THEN CAST(:after AS jsonb) ELSE record_data_after END
             WHERE id = :id AND tenant_id = :tid AND status IN ('detected', 'recommended')
         """),
-        {"id": item_id, "tid": str(tenant.id), "approver": current_user_id()},
+        {"id": item_id, "tid": str(tenant.id), "approver": current_user_id(), "edited": bool(edited),
+         "after": json.dumps(after)},
     )
-
+    meta = {"notes": body.notes} if body.notes else {}
+    if edited:
+        meta.update({"proposed": proposal, "edited": edited})
     await _create_audit(
         db, tenant.id, item_id, "approved", row["record_key"], row["object_type"],
         data_before=row.get("record_data_before"),
-        data_after=row.get("record_data_after"),
-        metadata={"notes": body.notes} if body.notes else None,
+        data_after=after if edited else row.get("record_data_after"),
+        metadata=meta or None,
     )
     action_id = await rec.save(db, tenant, request, "cleaning_approve", {"id": item_id})
     mark_work_changed(db, tenant.id)
     await db.commit()
 
-    return {"id": item_id, "status": "approved", "action_id": action_id}
+    return {"id": item_id, "status": "approved", "action_id": action_id, "edited": bool(edited)}
 
 
 # ── POST /api/v1/cleaning/reject/{id} ────────────────────────────────────────

@@ -17472,6 +17472,17 @@ export const en = {
   "Download the load file with every decided value": "Download the load file with every decided value",
   "Suggested by Meridian from the reference value map": "Suggested by Meridian from the reference value map",
   "Suggested by Meridian from the rule": "Suggested by Meridian from the rule",
+  "Value to approve": "Value to approve",
+  "Change it before you approve if it is wrong.": "Change it before you approve if it is wrong.",
+  "Approve the value you typed instead of the proposed one": "Approve the value you typed instead of the proposed one",
+  "Edited value approved.": "Edited value approved.",
+  "Approve edited value": "Approve edited value",
+  "A change is being saved": "A change is being saved",
+  "Use Meridian's suggested value for every blank record of this rule": "Use Meridian's suggested value for every blank record of this rule",
+  "Use the value you typed for every blank record of this rule": "Use the value you typed for every blank record of this rule",
+  "Suggested by Meridian from the reference value map for {pct} of these records": "Suggested by Meridian from the reference value map for {pct} of these records",
+  "Suggested by Meridian from the cleaning engine for {pct} of these records": "Suggested by Meridian from the cleaning engine for {pct} of these records",
+  "Suggested by Meridian from the rule for {pct} of these records": "Suggested by Meridian from the rule for {pct} of these records",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
