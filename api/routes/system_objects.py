@@ -442,11 +442,14 @@ async def _delta_state(db: AsyncSession, tenant: Tenant, system_id: uuid.UUID, o
     base = await db.run_sync(lambda s: delta_baseline(s, str(tenant.id), str(system_id), objects, scope))
     if not base:
         return {"available": False, "reason": "No earlier download of these objects with this scope to build on."}
-    if delta_plan(base, datetime.now(timezone.utc), DELTA_FULL_DAYS) is None:
+    plan = delta_plan(base, datetime.now(timezone.utc), DELTA_FULL_DAYS)
+    if plan is None:
         return {"available": False,
                 "reason": f"The last full read is older than {DELTA_FULL_DAYS} days, so the next download reads in full."}
+    # since: when the baseline download started (changes from then on are read); full_at: its last full read
     return {"available": True, "reason": "Only records that SAP's change documents name since the last download are "
-                                         "read; tables without change documents are read in full."}
+                                         "read; tables without change documents are read in full.",
+            "since": base.get("started_at"), "full_at": plan[1], "baseline_version_id": base.get("id")}
 
 
 async def _dry_run(db: AsyncSession, tenant: Tenant, system_id: uuid.UUID, st: str, objects: list[str],

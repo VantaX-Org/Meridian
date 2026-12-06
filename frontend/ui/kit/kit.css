@@ -829,3 +829,4 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-ocard-tick-l { fill: var(--mx-ink-3); font-size: var(--mx-fs-micro); }
 /* A4: phone KPI strip gets row dividers; an odd last item spans both columns. */
 @media (max-width: 40rem) { .mx-root .mx-kpi:nth-child(n + 3) { border-block-start: 1px solid var(--mx-row-line); } .mx-root .mx-kpi:nth-child(2n) { border-inline-start: 1px solid var(--mx-row-line); } .mx-root .mx-kpi:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.mx-root .mx-mode-b:disabled { color: var(--mx-ink-3); cursor: not-allowed; }

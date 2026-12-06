@@ -491,6 +491,27 @@ async def test_extraction_dry_run_reads_nothing(owner, monkeypatch):
         assert live.status_code == 202 and queued and queued[0][1] == {"delta": True}
 
 
+@pytest.mark.anyio
+async def test_extraction_dry_run_names_the_delta_since(owner, monkeypatch):
+    import json
+    from datetime import datetime, timezone
+
+    s = seed_m2(owner)
+    tid, ecc = s["tid"], s["ecc"]
+    base, started = str(uuid.uuid4()), datetime.now(timezone.utc).isoformat()
+    with owner.begin() as conn:
+        conn.execute(text("INSERT INTO analysis_versions (id, tenant_id, status, run_at, label, metadata) "
+                          "VALUES (:v, :t, 'extracted', now(), 'base', CAST(:m AS jsonb))"),
+                     {"v": base, "t": tid, "m": json.dumps({"system_id": ecc, "modules": ["material_master"], "scope": {},
+                                                           "dataset_path": "x/y", "started_at": started})})
+    c = await client_for(monkeypatch, tid, s["user"])
+    async with c:
+        r = await c.post(f"/api/v1/systems/{ecc}/downloads", json={"objects": ["material_master"], "dry_run": True},
+                         headers=headers("sap_basis"))
+        d = r.json()["delta"]
+        assert d["available"] is True and d["since"] == started and d["baseline_version_id"] == base
+
+
 # ── steward assignment template and related objects ───────────────────────────
 
 
