@@ -14,6 +14,7 @@ import { useDecideLoad, useLoadApproval, useLoadSimulation } from "@/lib/api/nex
 import { ActionMenu, Button, Card, Confirm, DataTable, DqsTriple, EmptyState, FieldChip, Input, PageHeader, Select, SeverityPill, StatTile, Tabs, useAletheiaScope, useToast, type Severity, ExportMenu } from "@/ui/kit";
 import { gapText, labelText } from "@/lib/v2/labels";
 import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
+import { useCan } from "@/ui/screens/admin/common";
 import { invalidateLoad, useRecon, useRecords, useRun } from "./hooks";
 import { ReconRecords, TargetWorkbook, ValueMapping } from "./RunExtras";
 import { modeLabel } from "./MigrationRuns";
@@ -226,14 +227,16 @@ function Recon({ id, q }: { id: string; q: ReturnType<typeof useRecon> }) {
   const toast = useToast();
   const bad = () => toast(t("The action failed"), "bad");
   const start = useMutation({ mutationFn: () => startReconciliation(id), onSuccess: () => { toast(t("Reconciliation started"), "info"); invalidateLoad(qc); }, onError: bad });
+  const can = useCan();
+  const ok = can("approve");
   const accept = useMutation({ mutationFn: () => acceptReconciliation(id), onSuccess: () => { toast(t("Reconciliation accepted"), "good"); invalidateLoad(qc); }, onError: bad });
   const r = q.data;
   return (
     <>
       <div className="mx-links">
         <Button variant="primary" onClick={() => start.mutate()} disabled={start.isPending}>{t("Reconcile against the target")}</Button>
-        {r?.status === "done" ? <Button onClick={() => accept.mutate()} disabled={!!r.accepted_at || accept.isPending}>{r.accepted_at ? t("Accepted") : t("Accept reconciliation")}</Button> : null}
-        {r?.status === "done" ? <ExportMenu label={t("Export reconciliation")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportReconciliation(id)} /> : null}
+        {r?.status === "done" ? <Button onClick={() => accept.mutate()} disabled={!ok || !!r.accepted_at || accept.isPending}>{r.accepted_at ? t("Accepted") : t("Accept reconciliation")}</Button> : null}
+        {r?.status === "done" ? <ExportMenu disabled={!can("export")} label={t("Export reconciliation")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportReconciliation(id)} /> : null}
       </div>
       <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the reconciliation")}>
         {r && r.status === "done" ? (
@@ -311,6 +314,7 @@ function Records({ id }: { id: string }) {
 function Approval({ id }: { id: string }) {
   const q = useLoadApproval(id);
   const decide = useDecideLoad(id);
+  const ok = useCan()("approve");
   const toast = useToast();
   const [comment, setComment] = useState("");
   const a = q.data;
@@ -327,8 +331,8 @@ function Approval({ id }: { id: string }) {
           {!a.second && !a.rejected ? (
             <div className="mx-links">
               <Input aria-label={t("Comment")} placeholder={t("Comment")} value={comment} onChange={(e) => setComment(e.target.value)} />
-              <Button variant="primary" onClick={() => act("approved")} disabled={decide.isPending}>{t("Approve load")}</Button>
-              <Button variant="secondary" onClick={() => act("rejected")} disabled={decide.isPending}>{t("Reject load")}</Button>
+              <Button variant="primary" onClick={() => act("approved")} disabled={!ok || decide.isPending}>{t("Approve load")}</Button>
+              <Button variant="secondary" onClick={() => act("rejected")} disabled={!ok || decide.isPending}>{t("Reject load")}</Button>
             </div>
           ) : null}
         </>

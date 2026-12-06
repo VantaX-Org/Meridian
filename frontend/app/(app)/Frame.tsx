@@ -96,7 +96,8 @@ function Shell({ children }: { children: ReactNode }) {
     { id: "systems", label: t("Systems"), href: "/s" },
     { id: "people", label: t("People"), href: "/people" },
     { id: "requests", label: t("Requests"), href: "/requests" },
-    { id: "approvals", label: t("Approvals"), href: "/approvals" },
+    // Approvals only for those who may decide; the screen itself refuses the rest.
+    ...(session.can("approve") ? [{ id: "approvals", label: t("Approvals"), href: "/approvals" }] : []),
     { id: "reports", label: t("Reports"), href: "/reports" },
     { id: "admin", label: t("Admin"), href: PATHS.more },
   ].map((m) => ({ ...m, href: link(m.href) }));
