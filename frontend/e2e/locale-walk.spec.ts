@@ -5,7 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * The language and theme walk (enterprise elevation, batches 1 and 8). Every static route in app/(app) is opened in
  * fixture mode in en, de and ja, light and dark, at 1440px. A label is clipped when its box hides text it holds
- * (overflow hidden or an ellipsis) and the text is wider than the box. The page itself must not scroll sideways.
+ * (overflow hidden or an ellipsis) and the text is wider than the box, unless the element carries its full text as a
+ * title (a long host or URL cut on purpose). The page itself must not scroll sideways.
  * WALK_ROUTES=/kit,/ limits the walk to the routes given.
  */
 const appDir = join(__dirname, "..", "app", "(app)");
@@ -30,6 +31,7 @@ async function clipped(page: Page): Promise<string[]> {
       if (!el.childNodes.length || el.closest("[aria-hidden='true'], .mx-dt, table, svg, [data-clip-ok]")) continue;
       const own = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim());
       if (!own) continue;
+      if (el.title && el.title.trim() === (el.textContent ?? "").trim()) continue; // truncated on purpose, full text on hover
       const cs = getComputedStyle(el);
       if (el.clientWidth <= 1 || cs.position === "absolute" && cs.clip.startsWith("rect")) continue; // screen-reader-only text
       const hides = cs.overflowX === "hidden" || cs.overflowX === "clip" || cs.textOverflow === "ellipsis";

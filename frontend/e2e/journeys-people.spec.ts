@@ -169,7 +169,8 @@ test.describe("people", () => {
     await sheet.getByRole("button", { name: "Plan the moves" }).click();
     await expect(sheet.getByRole("button", { name: /^Apply \d+ moves$/ }).or(sheet.getByText("Already balanced"))).toBeVisible(NAV);
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Delegations" }).click();
+    await page.getByRole("main").getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Delegations" }).click();
     sheet = page.getByRole("dialog");
     await expect(sheet.getByRole("button", { name: "Add delegation" })).toBeDisabled();
     await sheet.getByLabel("From").fill("2026-12-01");

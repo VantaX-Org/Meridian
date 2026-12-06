@@ -36,11 +36,14 @@ async function downloads(page: Page, click: () => Promise<void>) {
   expect(fs.statSync(p).size).toBeGreaterThan(0);
 }
 
-test("home: an attention item opens the screen it names", async ({ page }) => {
+test("home: an object card on the clean cycle board opens that object", async ({ page }) => {
   await page.goto(fx("/"), NAV);
-  await h1(page, /^Good (morning|afternoon|evening)/);
-  await page.getByRole("list", { name: "Attention items" }).getByRole("button", { name: /Procure to pay fitness fell/ }).click();
-  await expect(page).toHaveURL(/\/mdm\/processes/, NAV);
+  await h1(page, "Where every object is in the clean cycle");
+  const card = page.getByRole("group", { name: "Objects by clean cycle step" }).getByRole("article").first();
+  const name = (await card.getByRole("heading", { level: 3 }).innerText()).trim();
+  await card.getByRole("link", { name }).click();
+  await expect(page).toHaveURL(/\/o\/[^/]+\/[^/?]+/, NAV);
+  await h1(page, new RegExp(`^${name}`));
   await noDot(page);
 });
 
@@ -64,20 +67,25 @@ test("objects: bulk Download workbooks saves a file", async ({ page }) => {
   await downloads(page, () => page.getByRole("toolbar", { name: "Bulk actions" }).getByRole("button", { name: "Download workbooks" }).click());
 });
 
-test("object: Download workbook saves a non-empty file and Fix records opens the fix flow", async ({ page }) => {
+test("object: Export to Excel saves a non-empty workbook and Fix records opens the fix flow", async ({ page }) => {
   await page.goto(fx(OBJ), NAV);
   await h1(page);
-  await downloads(page, () => page.getByRole("button", { name: "Download workbook" }).click());
+  await page.getByRole("main").getByRole("button", { name: "Export to Excel" }).click();
+  await downloads(page, () => page.getByRole("dialog", { name: "Export to Excel" }).getByRole("button", { name: /^Export/ }).click());
   await page.getByRole("link", { name: "Fix records" }).click();
   await expect(page).not.toHaveURL(new RegExp(`${OBJ}(\\?|$)`), NAV);
   await noDot(page);
 });
 
-test("object: Ask Aletheia opens the chat", async ({ page }) => {
+test("object: a suggested question opens the Aletheia chat", async ({ page }) => {
   await page.goto(fx(OBJ), NAV);
   await h1(page);
-  await page.getByRole("main").getByRole("button", { name: "Ask Aletheia" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible(NAV);
+  const q = page.getByRole("main").getByRole("group", { name: "Suggested questions" }).getByRole("button").first();
+  const text = (await q.innerText()).trim();
+  await q.click();
+  const chat = page.getByRole("dialog", { name: "Aletheia" });
+  await expect(chat).toBeVisible(NAV);
+  await expect(chat.getByText(text).first()).toBeVisible();
 });
 
 const TABS: [string, string][] = [["Records", "records"], ["Rules", "rules"], ["Fixes", "fixes"], ["Trend", "trend"]];

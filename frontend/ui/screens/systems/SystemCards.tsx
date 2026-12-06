@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
+import { writeClipboard } from "@/lib/browser";
 import { healthCheck, syncConfig } from "@/lib/api/v2/connectivity";
 import { syncSystem, type SyncRun } from "@/lib/api/v2/admin";
 import { setMigrationTarget } from "@/lib/api/v2/sys";
@@ -67,7 +68,7 @@ function SystemCard({ s, onRemove }: { s: SAPSystemExtended; onRemove: (s: SAPSy
       </header>
       <dl>
         <div><dt>{t("Type")}</dt><dd>{typeLabel(s.system_type)}</dd></div>
-        <div><dt>{t("Host")}</dt><dd>{s.host ?? s.base_url ? <span className="sy-host"><code className="mx-code" title={(s.host ?? s.base_url) as string}>{s.host ?? s.base_url}</code><Button variant="ghost" aria-label={t("Copy host")} onClick={() => void navigator.clipboard?.writeText((s.host ?? s.base_url) as string)}>{t("Copy")}</Button></span> : t("Not set")}</dd></div>
+        <div><dt>{t("Host")}</dt><dd>{s.host ?? s.base_url ? <span className="sy-host"><code className="mx-code" title={(s.host ?? s.base_url) as string}>{s.host ?? s.base_url}</code><Button variant="ghost" aria-label={t("Copy host")} onClick={() => void writeClipboard((s.host ?? s.base_url) as string)}>{t("Copy")}</Button></span> : t("Not set")}</dd></div>
         <div><dt>{t("Client")}</dt><dd>{s.client ?? t("Not set")}</dd></div>
         <div><dt>{t("Role")}</dt><dd>{s.migration_target ? t("Paired target") : s.role === "target" ? t("Target") : t("Source")}</dd></div>
         <div><dt>{t("Last sync")}</dt><dd>{when(s.last_sync_at)}</dd></div>

@@ -32,7 +32,7 @@ describe("one way back", () => {
   });
 
   it("the header sits on the 4px grid with at most 16px to the content", () => {
-    expect(css).toContain(".mx-root .mx-head { display: grid; gap: var(--mx-s2); margin-block-end: var(--mx-s4); }");
+    expect(css).toContain(".mx-root .mx-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mx-s2); margin-block-end: var(--mx-s4); }");
     expect(css).toContain(".mx-root .mx-col > .mx-head { margin-block-end: 0; }");
   });
 });
