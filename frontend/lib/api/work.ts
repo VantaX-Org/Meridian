@@ -62,6 +62,12 @@ export interface WorkGroup {
   truncated: boolean;
   statuses: Partial<Record<WorkStatus, number>>;
   open: number;
+  /** The value most of the group's records are proposed (rule fix, else value map, else cleaning engine); null when none. */
+  suggested_value?: string | null;
+  /** Where most of those records got the value from. */
+  suggestion_basis?: "rule" | "value_map" | "cleaning" | null;
+  /** Share (0..1) of the group's records that get the suggested value. */
+  suggestion_share?: number | null;
 }
 
 export interface WorkRecord {

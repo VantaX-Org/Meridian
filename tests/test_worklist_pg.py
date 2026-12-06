@@ -141,6 +141,9 @@ async def test_worklist_api_lists_explains_and_decides(run, client_for):
 
         g = (await get("/groups")).json()
         assert [x["check_id"] for x in g["groups"]] == ["MM001", "MM002"] and g["groups"][0]["open"] == 2
+        # the group's prefilled value: the most common proposal, where it came from, and how many records share it
+        sg = {x["check_id"]: (x["suggested_value"], x["suggestion_basis"], x["suggestion_share"]) for x in g["groups"]}
+        assert sg == {"MM001": ("EA", "rule", 0.5), "MM002": ("FERT", "value_map", 1.0)}
 
         first = (await get("/records", limit=1)).json()
         assert first["total"] == 2 and [i["record_key"] for i in first["items"]] == ["MATNR=1"] and first["next"]

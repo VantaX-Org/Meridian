@@ -653,6 +653,9 @@ export function workGroups(p: Params): { version_id: string | null; built: boole
       truncated: false,
       statuses: { to_fix: records - (done ? m.proposed : 0), ...(done ? { proposed: m.proposed } : {}) },
       open: records,
+      suggested_value: proposed > 0 ? m.suggestion : null,
+      suggestion_basis: proposed > 0 && m.suggestion ? "rule" : null,
+      suggestion_share: proposed > 0 && m.suggestion ? Math.min(1, proposed / records) : null,
     };
   });
   // Without an object asked for, the groups are material master's, as the ledger's headline is.

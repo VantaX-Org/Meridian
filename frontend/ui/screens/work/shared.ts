@@ -52,3 +52,14 @@ export function suggestedHint(s: { source: string; why?: string | null } | null 
     : t("Suggested by Meridian from the rule");
   return s.why ? `${from}: ${s.why}` : from;
 }
+
+/** The hint under a group's prefilled value: where Meridian's suggestion comes from and the share of the group's records
+ * that get it, so the steward knows how far one value reaches. Undefined when the group has no suggestion. */
+export function groupHint(g: { suggested_value?: string | null; suggestion_basis?: string | null; suggestion_share?: number | null }): string | undefined {
+  if (!g.suggested_value) return undefined;
+  const pct = g.suggestion_share == null ? null : `${Math.round(g.suggestion_share * 100)}%`;
+  if (pct === null) return suggestedHint({ source: g.suggestion_basis ?? "rule" });
+  return g.suggestion_basis === "value_map" ? t("Suggested by Meridian from the reference value map for {pct} of these records", { pct })
+    : g.suggestion_basis === "cleaning" ? t("Suggested by Meridian from the cleaning engine for {pct} of these records", { pct })
+    : t("Suggested by Meridian from the rule for {pct} of these records", { pct });
+}
