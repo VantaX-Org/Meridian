@@ -101,7 +101,7 @@ export function ScoreStrip({ module, drafts, fullRules, onCreate }: { module: st
         {capped ? <span className="mx-muted">{" "}{t("The projection covers the first 5,000.")}</span> : null}
       </p>
       <div className="mx-fixstrip-act">
-        <Button variant="secondary" disabled={n === 0} onClick={onCreate} data-testid="create-load-file">{t("Create load file, {n, plural, one {# record} other {# records}}", { n })}</Button>
+        <Button variant="secondary" disabled={n === 0} title={n === 0 ? t("Accept or edit at least one value first") : t("Build the file that loads the fixed values into SAP")} onClick={onCreate} data-testid="create-load-file">{t("Create load file, {n, plural, one {# record} other {# records}}", { n })}</Button>
         <span className="mx-fixstrip-hint mx-muted" data-testid="decision-sentence" aria-live="polite">{decisionSentence(n, rules)}</span>
       </div>
     </section>

@@ -45,13 +45,15 @@ class _DB:
     """Answers the approve route: the item, then whether the caller proposed it."""
 
     def __init__(self, status: str, proposer: bool):
-        self.status, self.proposer, self.calls = status, proposer, []
+        self.status, self.proposer, self.calls, self.params = status, proposer, [], []
 
     async def execute(self, stmt, params=None):
         sql = " ".join(str(stmt).split())
         self.calls.append(sql)
+        self.params.append(params)
         if sql.startswith("SELECT * FROM cleaning_queue"):
-            return _Res(_Row(id="i1", status=self.status, record_key="K1", object_type="material_master"))
+            return _Res(_Row(id="i1", status=self.status, record_key="K1", object_type="material_master",
+                             record_data_before={"MEINS": "XX"}, record_data_after={"MEINS": "EA", "MTART": "FERT"}))
         if "action = 'proposed'" in sql:
             return _Res((1,) if self.proposer else None)
         return _Res()
@@ -60,13 +62,13 @@ class _DB:
         pass
 
 
-async def _approve(monkeypatch, status="detected", proposer=False):
+async def _approve(monkeypatch, status="detected", proposer=False, body=None, audits=None):
     monkeypatch.setattr(cleaning, "_set_rls", lambda *a: _noop())
-    monkeypatch.setattr(cleaning, "_create_audit", lambda *a, **k: _noop())
+    monkeypatch.setattr(cleaning, "_create_audit", lambda *a, **k: (audits.append((a, k)) if audits is not None else None) or _noop())
     monkeypatch.setattr(cleaning, "mark_work_changed", lambda *a: None)
     monkeypatch.setattr(cleaning, "current_user_label", lambda: "steward@example.com")
     db = _DB(status, proposer)
-    out = await cleaning.approve_cleaning_item("i1", cleaning.ApproveBody(), None, db=db,
+    out = await cleaning.approve_cleaning_item("i1", body or cleaning.ApproveBody(), None, db=db,
                                                tenant=Tenant(uuid.uuid4(), "T", []), _role="approver")
     return db, out
 
@@ -96,6 +98,36 @@ async def test_another_user_approves_a_waiting_item(monkeypatch):
     assert out["id"] == "i1" and out["status"] == "approved"
     update = next(s for s in db.calls if s.startswith("UPDATE cleaning_queue"))
     assert "status IN ('detected', 'recommended')" in update
+
+
+@pytest.mark.asyncio
+async def test_plain_approve_keeps_the_proposal(monkeypatch):
+    audits: list = []
+    db, out = await _approve(monkeypatch, audits=audits)
+    upd = next(p for s, p in zip(db.calls, db.params) if s.startswith("UPDATE cleaning_queue"))
+    assert out["edited"] is False and upd["edited"] is False
+    assert audits[0][1]["data_after"] == {"MEINS": "EA", "MTART": "FERT"} and audits[0][1]["metadata"] is None
+
+
+@pytest.mark.asyncio
+async def test_the_approver_edits_the_proposed_value(monkeypatch):
+    import json
+    audits: list = []
+    db, out = await _approve(monkeypatch, audits=audits,
+                             body=cleaning.ApproveBody(override_data={"MEINS": "PC", "MTART": "FERT"}))
+    upd = next(p for s, p in zip(db.calls, db.params) if s.startswith("UPDATE cleaning_queue"))
+    assert out["edited"] is True and upd["edited"] is True
+    assert json.loads(upd["after"]) == {"MEINS": "PC", "MTART": "FERT"}  # the edited value is what gets applied
+    kw = audits[0][1]
+    assert kw["data_after"] == {"MEINS": "PC", "MTART": "FERT"}
+    assert kw["metadata"]["proposed"] == {"MEINS": "EA", "MTART": "FERT"} and kw["metadata"]["edited"] == {"MEINS": "PC"}
+
+
+@pytest.mark.asyncio
+async def test_only_proposed_fields_can_be_edited(monkeypatch):
+    with pytest.raises(HTTPException) as e:
+        await _approve(monkeypatch, body=cleaning.ApproveBody(override_data={"MATKL": "001"}))
+    assert e.value.status_code == 422 and "MATKL" in e.value.detail
 
 
 def test_bulk_approve_excludes_the_proposer():
