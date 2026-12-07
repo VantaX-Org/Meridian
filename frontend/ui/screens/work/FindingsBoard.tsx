@@ -12,6 +12,7 @@ import { acceptHighConfidenceBatch, getBatches } from "@/lib/api/v2/batches";
 import { Button, Card, Chip, Confirm, DAsk, DGrid, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, SeverityPill, Select, UndoToast, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { Gate, refreshV2, useQ } from "@/ui/screens/people/common";
 import { ByCountryCard, PackageActions } from "./FindingsDepth";
+import { FindingDepth } from "./FindingDepth";
 import "./findings.css";
 import { fieldText, groupHint, sevLabel, sevOf } from "./shared";
 
@@ -236,6 +237,7 @@ export function FindingsBoard() {
             ) : <EmptyState heading={t("No group")} body={t("The work ledger has no group for this rule yet.")} />}
           </Card>
         ) : null}
+        {sel ? <FindingDepth f={sel} /> : null}
         <Card title={t("Shared causes")} sub={t("Rules that fail on the same records usually share one cause")}>
           <Gate q={clusters} label={t("Loading the causes")}>
             {(c) => c.clusters.length === 0 ? <EmptyState heading={t("No shared cause")} body={t("No two rules fail on the same records.")} /> : (

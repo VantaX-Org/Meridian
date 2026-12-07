@@ -16,7 +16,7 @@ import { useRegisteredCommands } from "@/ui/kit/paletteContext";
 import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, phoneTabs, SheetHost, ToastHost, useAletheia } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { Banners, FailedJobLine, HealthWord, usePaletteSearch, ViewAsSheet } from "@/ui/shell/parts";
-import { CHORD_MAP, envOf, useShellMeta, LocaleClock, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
+import { CHORD_MAP, envOf, useShellMeta, LocaleClock, MentionsBadge, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
 import { useV2Session } from "@/lib/v2/hooks";
 import { useTenantSettings } from "@/lib/v2/admin-queries";
 
@@ -138,7 +138,7 @@ function Shell({ children }: { children: ReactNode }) {
         />
       )}
       banner={<><Banners /><FailedJobLine /></>}
-      actions={<><HealthWord /><NotificationsBell /></>}
+      actions={<><HealthWord /><MentionsBadge /><NotificationsBell /></>}
       launcher={{ label: t("Ask Aletheia"), onOpen: () => chat.setOpen(true) }}
       aside={chat.open ? (
         <Suspense fallback={null}>

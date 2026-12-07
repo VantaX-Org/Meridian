@@ -9,7 +9,7 @@
   "employee_central": {
    "benchmarked": 716,
    "perfect": 716,
-   "rules": 1204
+   "rules": 1205
   },
   "material_master": {
    "benchmarked": 564,
@@ -26693,6 +26693,13 @@
    "module": "employee_central",
    "reason": "character comparison FOPAYSCALETYPE.COUNTRY/EMPEMPLOYMENT.COUNTRY_OF_COMPANY not modelled",
    "rule_id": "EC1313"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "condition not modelled: ~(`EMPJOBHIST.START_DATE` - `EMPEMPLOYMENT.END_DATE`).dt.day",
+   "rule_id": "EC1314"
   },
   {
    "benchmarkable": true,

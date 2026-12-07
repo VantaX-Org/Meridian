@@ -10,7 +10,7 @@ from sap.ddic import get_dictionary
 
 RULES = {r["id"]: r for r in yaml.safe_load(open("checks/rules/successfactors/employee_central.yaml"))["rules"]}
 S4 = get_dictionary("s4hana")
-IDS = [f"EC{n}" for n in range(645, 653)]
+IDS = [f"EC{n}" for n in range(645, 653)] + ["EC1314"]
 MANDATORY = ["field", "check_class", "severity", "dimension", "message", "why_it_matters", "rule_authority",
              "sap_impact", "fix_map", "record_fix_template"]
 
@@ -47,6 +47,8 @@ CASES = {
               "EMPEMPLOYMENT": frame("EMPEMPLOYMENT", USERID=U, STATUS=["T", "T"])},
     "EC651": {"EMPJOBHIST": frame("EMPJOBHIST", USERID=U, STATUS=["A", "T"], **JH),
               "EMPEMPLOYMENT": frame("EMPEMPLOYMENT", USERID=U, STATUS=["T", "T"])},
+    "EC1314": {"EMPJOBHIST": frame("EMPJOBHIST", USERID=U, STATUS=["T", "T"], START_DATE=["20240305", "20240302"], END_DATE=[None, None]),
+               "EMPEMPLOYMENT": frame("EMPEMPLOYMENT", USERID=U, STATUS=["T", "T"], END_DATE=["20240301", "20240301"])},
     "EC652": {"EMPEMPLOYMENT": frame("EMPEMPLOYMENT", USERID=U, STATUS=ACT),
               "EMPJOBHIST": frame("EMPJOBHIST", USERID=["U0002"], START_DATE=["20200101"], SEQ_NUMBER=["1"])},
 }

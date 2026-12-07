@@ -376,7 +376,7 @@ function modelSummary(m: { rec: ModelRecord }): ModelSummary {
 
 function seedModel(): void {
   if (st.models.size) return;
-  const rec: ModelRecord = { id: "pm-group", name: "Group process model", status: "draft", current_version: 1, updated_at: "2026-07-27T09:00:00Z", created_by: "A. Naidoo", created_at: "2026-07-16T09:00:00Z" };
+  const rec: ModelRecord = { id: "pm-group", name: "Group process model", status: "draft", current_version: 1, updated_at: "2026-07-27T09:00:00Z", created_by: "Demo Admin", created_at: "2026-07-16T09:00:00Z" };
   st.models.set(rec.id, { rec, versions: [{ note: "Created from reference", doc: referenceDoc() }] });
 }
 
@@ -506,17 +506,40 @@ export function sys6bRead(path: string, params: Params): unknown {
   if (mv) {
     const m = st.models.get(decodeURIComponent(mv[1]));
     if (!m) throw detail(404, "Model not found");
-    return m.versions.map<ModelVersionRow>((v, i) => ({ version_no: i + 1, note: v.note, created_by: "A. Naidoo", created_at: "2026-07-27T09:00:00Z" })).reverse();
+    return m.versions.map<ModelVersionRow>((v, i) => ({ version_no: i + 1, note: v.note, created_by: "Demo Admin", created_at: "2026-07-27T09:00:00Z" })).reverse();
   }
-  const vr = /^\/process-designer\/variants\/([^/]+)$/.exec(path);
-  if (vr) {
+  const variantsOf = (versionId: string): ProcessVariant[] => {
     const l4 = referenceDoc().l1[0]?.l2[0]?.l3[0]?.l4[0];
     const row = (id: string, value: string, doc_count: number, classification: ProcessVariant["classification"]): ProcessVariant => ({
-      id, version_id: decodeURIComponent(vr[1]), process_id: referenceDoc().l1[0]?.id ?? "", l4_id: l4?.id ?? null, sap_table: "VBAK", sap_field: "AUART", value, doc_count,
+      id, version_id: versionId, process_id: referenceDoc().l1[0]?.id ?? "", l4_id: l4?.id ?? null, sap_table: "VBAK", sap_field: "AUART", value, doc_count,
       first_seen: "2025-10-19", last_seen: "2026-07-24", classification, config_table: "TVAK", evidence: "extracted",
     });
     return [row("var-1", "OR", 18240, "implemented"), row("var-2", "ZOR", 3120, "customer_specific"), row("var-3", "RE", 410, "dormant")];
+  };
+  // GET /process-designer/models/{id}/overlay/{version_id}: each L5 activity and L4 step coloured by the run's data quality.
+  const ov = /^\/process-designer\/models\/([^/]+)\/overlay\/([^/]+)$/.exec(path);
+  if (ov) {
+    const m = st.models.get(decodeURIComponent(ov[1]));
+    if (!m) throw detail(404, "Model not found");
+    const variants = variantsOf(decodeURIComponent(ov[2]));
+    const doc = m.versions[m.versions.length - 1].doc;
+    const activities: Record<string, { dq_status: "green" | "amber" | "red"; pass_rate: number | null; affected_count: number; finding_count: number }> = {};
+    const l4s: Record<string, { step_status: "green" | "amber" | "red"; variants: number }> = {};
+    let i = 0;
+    for (const a of doc.l1) for (const b of a.l2) for (const c of b.l3) for (const d of c.l4) {
+      const worst: string[] = [];
+      for (const act of d.activities) {
+        const k = i++ % 5;
+        const dq_status = k === 0 ? "red" : k === 1 ? "amber" : "green";
+        activities[act.id] = { dq_status, pass_rate: dq_status === "red" ? 0.82 : dq_status === "amber" ? 0.95 : 0.995, affected_count: dq_status === "red" ? 412 : dq_status === "amber" ? 96 : 3, finding_count: dq_status === "green" ? 1 : dq_status === "amber" ? 2 : 4 };
+        worst.push(dq_status);
+      }
+      l4s[d.id] = { step_status: worst.includes("red") ? "red" : worst.includes("amber") ? "amber" : "green", variants: variants.filter((v) => v.l4_id === d.id).length };
+    }
+    return { activities, l4: l4s, variants };
   }
+  const vr = /^\/process-designer\/variants\/([^/]+)$/.exec(path);
+  if (vr) return variantsOf(decodeURIComponent(vr[1]));
   const mo = /^\/process-designer\/models\/([^/]+)$/.exec(path);
   if (mo) {
     const m = st.models.get(decodeURIComponent(mo[1]));
