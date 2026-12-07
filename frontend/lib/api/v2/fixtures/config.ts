@@ -334,6 +334,12 @@ export function configRead(path: string): unknown {
       return { run_id: RUN, total: findings.length, findings, currency: "ZAR" };
     }
   }
+  const am = /^\/config\/alignment\/([^/]+)$/.exec(path);
+  if (am) {
+    const mod = decodeURIComponent(am[1]);
+    const findings = FINDINGS.filter((f) => f.module.toUpperCase() === mod.toUpperCase());
+    return { run_id: RUN, module: mod, total: findings.length, findings, currency: "ZAR" };
+  }
   const rc = /^\/config\/root-cause\/(.+)$/.exec(path);
   if (rc) {
     const f = FINDINGS.find((x) => x.check_id === decodeURIComponent(rc[1]));
@@ -353,5 +359,31 @@ export function configRead(path: string): unknown {
 
 export function configWrite(method: string, path: string): unknown {
   if (method === "POST" && path === "/config/discover/latest") return { queued: true, version_id: RUN };
+  if (method === "POST" && path === "/config/discover") return discoverAnswer();
   return NONE_CONFIG;
+}
+
+/** POST /config/discover: the full answer of one discovery over uploaded records, from the same run as the reads. */
+function discoverAnswer() {
+  const scores = healthScores();
+  const by = (s: string) => PROCESSES.filter((p) => p.status === s).length;
+  return {
+    run_id: RUN,
+    summary: {
+      sap_version: "ECC 6.0",
+      total_config_elements: INVENTORY.length,
+      active_processes: by("active"),
+      partial_processes: by("partial"),
+      inactive_processes: by("inactive"),
+      total_findings: FINDINGS.length,
+      critical_findings: FINDINGS.filter((f) => f.severity === "critical").length,
+      aggregate_chs: scores.length ? Math.round((scores.reduce((t, x) => t + x.chs, 0) / scores.length) * 10) / 10 : 0,
+      estimated_total_impact_zar: FINDINGS.reduce((t, f) => t + (f.estimated_impact_zar ?? 0), 0),
+      currency: "ZAR",
+    },
+    config_inventory: INVENTORY,
+    processes: PROCESSES,
+    alignment_findings: FINDINGS,
+    health_scores: scores,
+  };
 }

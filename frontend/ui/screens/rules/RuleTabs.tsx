@@ -10,6 +10,7 @@ import { useRuleFailuresBy, useRuleHistory } from "@/lib/v2/object-queries";
 import { compactCount, pct, sevLabel } from "./format";
 import { useRuleReads } from "./queries";
 import { formatDate } from "@/lib/format";
+import { exportRuleHistory } from "@/lib/api/v2/setup-d";
 
 const fieldCode = (f: string | null | undefined) => (f ? <FieldChip code={f} description={describeField(f) ?? ""} /> : <span className="mx-muted">{t("n/a")}</span>);
 
@@ -70,7 +71,12 @@ export function HistoryTab({ id }: { id: string }) {
   const runs = q.data ?? [];
   if (!runs.length) return <EmptyState heading={t("This rule has not run yet")} body={t("Run an object that uses this rule to see its results.")} />;
   return (
-    <Card title={t("Runs")}>
+    <Card title={t("Runs")} action={
+      <div className="mx-rules-row">
+        <Button variant="ghost" title={t("Download the hit rate of this rule per run as CSV")} onClick={() => void exportRuleHistory(id, "csv")}>{t("CSV")}</Button>
+        <Button variant="ghost" title={t("Download the hit rate of this rule per run as an Excel workbook")} onClick={() => void exportRuleHistory(id, "xlsx")}>{t("Excel workbook")}</Button>
+      </div>
+    }>
       <DataTable
         label={t("Rule runs")}
         rowKey={(r) => r.version_id}
