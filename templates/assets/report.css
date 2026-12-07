@@ -102,7 +102,7 @@ section { break-inside: auto; }
 /* ── Header block ──────────────────────────────────────────────────────── */
 
 .doc-head { border-bottom: 0.3pt solid var(--line); padding-bottom: 4mm; margin-bottom: 5mm; }
-.meta { width: 100%; border-collapse: collapse; margin-top: 3mm; font-size: 8pt; }
+.meta { width: 100%; border-collapse: collapse; margin-top: 3mm; font-size: 9pt; }
 .meta td { padding: 0.6mm 4mm 0.6mm 0; vertical-align: top; border: 0; }
 .meta td.k { color: var(--ink-3); width: 30mm; }
 
@@ -180,7 +180,7 @@ table.data .sub { display: block; color: var(--ink-3); font-size: 7.5pt; margin-
 .cover-ring svg { display: block; width: 48mm; height: 48mm; }
 .cover-ring .ring-track { stroke: var(--ring-track); }
 .cover-ring .ring-meridian { stroke: var(--ring-line); }
-.cover-ring .cap { font-size: 8pt; color: var(--ink-3); margin-top: 2mm; }
+.cover-ring .cap { font-size: 9pt; color: var(--ink-3); margin-top: 2mm; }
 .cover-verdict {
     position: absolute; top: 112mm; left: 58mm; right: 0; font-size: 11pt; line-height: 1.5; color: var(--ink-2); margin: 0;
     background: var(--wash); border-radius: 6px; padding: 4mm 5mm;
