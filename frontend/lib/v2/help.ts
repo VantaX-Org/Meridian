@@ -186,6 +186,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/rules": "v2:rules",
   "/rules/dry-run": "v2:rules",
   "/rules/promotion": "v2:rules",
+  "/governance": "v2:approvals",
   "/requests": "v2:approvals",
   "/requests/[id]": "v2:approvals",
   "/requests/analytics": "v2:approvals",
