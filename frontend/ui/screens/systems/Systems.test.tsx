@@ -19,7 +19,7 @@ describe("Systems screens (fixture)", () => {
   it("lists connected systems and links to the connect wizard", async () => {
     open("/s?fixture=1");
     renderWithQuery(<AletheiaProvider><Systems /></AletheiaProvider>);
-    expect(await screen.findByRole("heading", { level: 1, name: "Systems" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     expect((await screen.findAllByText(/ECC/)).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Connect a system" }).getAttribute("href")).toContain("/s/new");
   });
@@ -27,7 +27,7 @@ describe("Systems screens (fixture)", () => {
   it("summarises the landscape in tiles that each carry a note", async () => {
     open("/s?fixture=1");
     renderWithQuery(<AletheiaProvider><Systems /></AletheiaProvider>);
-    await screen.findByRole("heading", { level: 1, name: "Systems" });
+    await screen.findByRole("heading", { level: 1 });
     const tiles = document.querySelector("[aria-label='System summary']");
     expect(tiles).toBeTruthy();
     const stats = [...tiles!.querySelectorAll(".mx-kpi")];

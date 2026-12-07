@@ -216,6 +216,12 @@ Depth views (added after the first build): the API now answers `GET /api/v1/dept
 
 Token changes requested from group A: IBM Plex Sans as the UI font, accent `#1F4FD8`, 30px page H1, 10px card radius, a nav entry for `/map`.
 
+## Setup area (D Fusion p26-p32)
+
+`ui/kit/SetupHead` renders the Setup sub-tab strip, crumb, sentence headline and lead for the seven Setup screens (`su-*` classes in `SetupHead.css`, `--mx-*` tokens only). The routes `/setup/process` and `/setup/scoring` sit on the existing process-designer and scoring endpoints.
+
+Token requests for the shell owner: the mock keeps the Setup tab strip in the app shell and uses a 15px body size where the screens use 13px. Neither is changed here.
+
 ## Direction D fusion: Insights, Analytics, Reports
 
 - New kit component `ui/kit/ScoreLines.tsx`: multi-object score-by-run lines on the shared 70/85 ruler (PlotLayer based), end labels with the latest score.

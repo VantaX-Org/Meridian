@@ -24,7 +24,7 @@ export function moduleActivities(doc: ProcessModelDocument, module: string): Act
 }
 
 /** One model open for editing: remove activities, then save as a new version against the version it was opened at. */
-function Editor({ data, module, onChanged }: { data: ModelWithDocument; module: string; onChanged: () => void }) {
+export function Editor({ data, module, onChanged }: { data: ModelWithDocument; module: string; onChanged: () => void }) {
   const [doc, setDoc] = useState<ProcessModelDocument>(data.document);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -80,7 +80,7 @@ export const variantShare = (v: { doc_count: number }, all: { doc_count: number 
 };
 
 /** Versions of the open model, and the variants seen in the data with a way to adopt one as a new version. */
-function Variants({ model, runId, onChanged }: { model: ModelWithDocument; runId: string | null; onChanged: () => void }) {
+export function Variants({ model, runId, onChanged }: { model: ModelWithDocument; runId: string | null; onChanged: () => void }) {
   const toast = useToast();
   const versions = useModelVersions(model.model.id);
   const variants = useVariants(runId);
