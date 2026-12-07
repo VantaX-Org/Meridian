@@ -120,6 +120,8 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/": "v2:landscape",
   "/o": "v2:objects",
   "/map": "v2:objects",
+  "/map/process": "v2:objects",
+  "/map/journeys": "v2:objects",
   "/o/[system]/[module]": "v2:object",
   "/o/[system]/[module]/analysis": "v2:object",
   "/o/[system]/[module]/rules": "v2:object",
