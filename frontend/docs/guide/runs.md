@@ -21,6 +21,10 @@ Run numbers restart for each system, so outside a system's own page a run is alw
 3. **Follow what happened**: the **Run events** of a run lists, in order, each step with its time and result: started, tables read, agents finished, analysis finished, and any failure in plain words. Use it to see where a slow or failed run spent its time.
 4. **Look at the records behind a check**: open a check on the run and select **Check records** to see the records that were tested, with the failing ones marked and the reason for each. Open a record to see its values.
 
+## How the run read the data
+
+The **Pull** tile on a run says how the data was read: **Full** ("How the data was read") or **Changes only**, with "Since" the date the changes start. The **What changed** card under it starts with "Full pull: every record was read." or "Changes only, since 1 Dec 2026." Four figures follow: **Rows read** ("Of 1,204,330 in the tables"), **New**, **Changed** and **Removed**. The table lists each table with **Read** (**Changed records** or **In full**), **Rows read**, **Rows in table**, **New**, **Changed**, **Removed** and **Unchanged**. A run that kept no per-table record says "No tables recorded".
+
 ## The job line and the job inspector
 
 A running job shows as a thin progress line under the top bar, never a tray. Open it, or any job row, for the job inspector: its stages and tables with row counts, the percent, the error in plain words for a failed job (for example "OData refused credentials (HTTP 401). Check the client id and secret in the system settings.") and, where the job recorded how it started, **Retry**.

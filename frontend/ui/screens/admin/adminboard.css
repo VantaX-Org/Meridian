@@ -9,3 +9,24 @@
 .mx-root .ab-row-actions { display: inline-flex; align-items: center; gap: var(--mx-s1); white-space: nowrap; }
 .mx-root .ab-dir { display: grid; gap: var(--mx-s4); }
 .mx-root .ab-dir h3 { margin: 0 0 var(--mx-s2); color: var(--mx-ink-2); }
+/* Phone (390px): row actions wrap instead of pushing the page sideways. */
+@media (max-width: 40rem) {
+  .mx-root .ab-row-actions { flex-wrap: wrap; white-space: normal; }
+  .mx-root .ab-chips li { overflow-wrap: anywhere; }
+}
+/* Admin ops forms (ops/shared.tsx Row, ops/TriageConfig.tsx). */
+.mx-root .ab-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--mx-s3); }
+.mx-root .ab-form { display: grid; gap: var(--mx-s3); }
+.mx-root .ab-fieldset { display: grid; gap: var(--mx-s2); border: 0; padding: 0; margin: 0; }
+/* Audit tamper check banner, scoring weights table, help release timeline. */
+.mx-root .mx-verify { margin: 0; padding: var(--mx-s3) var(--mx-s4); border-radius: var(--mx-r-control); background: var(--mx-surface-2); }
+.mx-root .mx-verify[data-tone="go"] { background: var(--mx-go-soft); color: var(--mx-good-ink); }
+.mx-root .mx-verify[data-tone="stop"] { background: var(--mx-stop-soft); color: var(--mx-bad-ink); }
+.mx-root .ab-weights { inline-size: 100%; border-collapse: collapse; }
+.mx-root .ab-weights th { text-align: start; font-weight: var(--mx-w-label); color: var(--mx-ink-2); font-size: var(--mx-fs-small); padding: var(--mx-s2); }
+.mx-root .ab-weights td { padding: var(--mx-s2); border-block-start: 1px solid var(--mx-row-line); vertical-align: middle; }
+.mx-root .ab-weights td.ab-pct { inline-size: 9rem; }
+.mx-root .ab-weights .ab-pct-in { display: flex; align-items: center; gap: var(--mx-s1); }
+.mx-root .ab-weights tfoot td { font-weight: var(--mx-w-heading); }
+.mx-root .ab-weights tfoot[data-tone="stop"] td { color: var(--mx-bad-ink); background: var(--mx-stop-soft); }
+.mx-root .ab-release { display: grid; gap: var(--mx-s1); }

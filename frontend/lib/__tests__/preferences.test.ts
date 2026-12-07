@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { formatDate, setFormatPrefs } from "../format";
 import {
   PREFS_KEY, abandonPreferencesLoad, beginPreferencesLoad, clearLocalPreferences, composePatch, hydratePreferences,
-  mergePrefs, readPrefs, removeMigratedLegacyViews, registerPreferencesSink, resetPreferencesCache, setPreferences, syncPreferencesUser,
+  markLessonDone, mergePrefs, readPrefs, removeMigratedLegacyViews, registerPreferencesSink, resetPreferencesCache, setPreferences, syncPreferencesUser,
 } from "../preferences";
 
 beforeEach(() => {
@@ -209,5 +209,21 @@ describe("legacy saved views", () => {
     expect(hydratePreferences({ theme: "dark" })).toBeNull();
     removeMigratedLegacyViews();
     expect(window.localStorage.getItem("m-table-views:findings")).not.toBeNull();
+  });
+});
+
+describe("markLessonDone", () => {
+  it("records the lesson and its time once, and sends both to the server", () => {
+    const sink = vi.fn();
+    hydratePreferences({ tours_done: ["a"] });
+    registerPreferencesSink(sink);
+    const now = new Date("2026-12-06T09:00:00Z");
+    markLessonDone("b", now);
+    expect(readPrefs().tours_done).toEqual(["a", "b"]);
+    expect(readPrefs().tours_done_at).toEqual({ b: now.toISOString() });
+    expect(sink).toHaveBeenCalledWith({ tours_done: ["a", "b"], tours_done_at: { b: now.toISOString() } });
+    sink.mockClear();
+    markLessonDone("b", now);
+    expect(sink).not.toHaveBeenCalled();
   });
 });

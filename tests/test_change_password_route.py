@@ -114,6 +114,8 @@ def test_change_password_is_rate_limited_per_user(monkeypatch):
 
     redis = _Redis()
     monkeypatch.setattr(rl, "get_redis", lambda: redis)
+    # One fixed window: a minute boundary mid-test would reset the bucket and the 6th call would get 422.
+    monkeypatch.setattr(rl, "_current_window", lambda window_s: 0)
     client, conn = _client(monkeypatch, "the-real-password")
 
     @client.app.middleware("http")

@@ -24,7 +24,8 @@ Per object, ``findings_open`` is the failing records summed over the run's rules
 errored left out). ``findings_new`` and ``findings_closed`` compare each rule with the same object in the previous
 finished run of the same system: the rise and the fall in failing records, summed per rule. Findings do not store
 record identities, so a record that moves from one rule to another counts as both; both are null for a system's first
-run and when the previous run did not measure the object. ``value_at_risk`` is the sum of the findings' cost at risk in
+run and when the previous run did not measure the object. ``finding_delta`` counts rules instead of records: new,
+resolved and unchanged failing rules against that same previous run, null on the same terms. ``value_at_risk`` is the sum of the findings' cost at risk in
 the tenant's cost-model currency (the object receipt's figure); null when no finding was priced, never estimated.
 """
 from __future__ import annotations
@@ -62,6 +63,12 @@ class TimelineCapRuleOut(BaseModel):
     failing: Optional[int] = None          # the rule's failing records in the run; null: finding not stored
 
 
+class FindingDeltaOut(BaseModel):
+    new: int                               # rules failing now that failed no records (or did not run) in the previous run
+    resolved: int                          # rules failing in the previous run that fail no records (or did not run) now
+    unchanged: int                         # rules failing in both runs
+
+
 class TimelineObjectOut(BaseModel):
     score: Optional[float] = None          # the composite score, after the critical cap
     raw_score: Optional[float] = None      # the measured score before the cap
@@ -71,6 +78,7 @@ class TimelineObjectOut(BaseModel):
     findings_open: Optional[int] = None    # failing records over the object's rules in this run; null: no findings stored
     findings_new: Optional[int] = None     # rise in failing records since the previous run of the system; null: none to compare
     findings_closed: Optional[int] = None  # fall in failing records since the previous run of the system
+    finding_delta: Optional[FindingDeltaOut] = None  # failing rules vs the previous run of the system; null: none to compare
     value_at_risk: Optional[MoneyOut] = None  # null when no finding was priced
 
 
@@ -135,6 +143,15 @@ def findings_delta(cur: dict[str, int], prev: Optional[dict[str, int]]) -> tuple
             sum(max(0, prev.get(c, 0) - cur.get(c, 0)) for c in rules))
 
 
+def finding_counts_delta(cur: dict[str, int], prev: Optional[dict[str, int]]) -> Optional[dict[str, int]]:
+    """New, resolved and unchanged findings (rules failing at least one record) between two runs of one object;
+    None when there is no previous run of the object to compare with."""
+    if prev is None:
+        return None
+    now, was = {c for c, n in cur.items() if n > 0}, {c for c, n in prev.items() if n > 0}
+    return {"new": len(now - was), "resolved": len(was - now), "unchanged": len(now & was)}
+
+
 async def _widest(db: AsyncSession, t: str, ids: list[str]) -> dict[tuple[str, str], int]:
     """(run, module) -> the largest rule population among its findings (the fallback for records checked)."""
     if not ids:
@@ -151,12 +168,14 @@ def _records(summary: dict, run: str, widest: dict[tuple[str, str], int]) -> Opt
 
 def _object(m: dict, run, mod: str, fails: dict, cost: dict, currency: str) -> dict:
     cur = fails.get((run["id"], mod))
-    new, closed = findings_delta(cur, fails.get((run["prev_id"], mod))) if cur is not None else (None, None)
+    prev = fails.get((run["prev_id"], mod))
+    new, closed = findings_delta(cur, prev) if cur is not None else (None, None)
     caps = [{"check_id": c, "breach": str(s), "failing": (cur or {}).get(c)}
             for s in m.get("critical_breaches") or [] for c in [str(s).split(":", 1)[0].strip()]]
     return {"score": m.get("composite_score"), "raw_score": m.get("raw_score"), "capped": bool(m.get("capped")),
             "cap_reason": m.get("cap_reason"), "cap_rules": caps,
             "findings_open": sum(cur.values()) if cur is not None else None, "findings_new": new, "findings_closed": closed,
+            "finding_delta": finding_counts_delta(cur, prev) if cur is not None else None,
             "value_at_risk": {"amount": cost[(run["id"], mod)], "currency": currency} if (run["id"], mod) in cost else None}
 
 

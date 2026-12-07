@@ -339,7 +339,7 @@ async def _open_request(db: AsyncSession, tenant: Tenant, request: Request, modu
                 cr = await cr_routes.draft_request(cr_routes.RequestCreate(kind="create", object=OBJECT_OF[module],
                                                                            title=title, payload=row),
                                                    request, db, tenant, fp)
-                await cr_routes.start_approval(uuid.UUID(cr["id"]), request, db, tenant)
+                await cr_routes.start_approval(uuid.UUID(cr["id"]), request, db, tenant, policy_gate=False)
                 await db.execute(text(
                     "INSERT INTO change_request_comments (tenant_id, request_id, author_id, author_label, body) "
                     "VALUES (CAST(:t AS uuid), CAST(:r AS uuid), CAST(:u AS uuid), :l, :b)"),

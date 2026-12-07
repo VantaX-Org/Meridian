@@ -755,7 +755,7 @@ BUILTIN_NAMES: dict[str, str] = {
     "platform_admin": "Platform admin", "auditor": "Auditor", "viewer": "Viewer",
     "admin": "Admin (legacy)", "manager": "Manager (legacy)", "steward": "Steward (legacy)",
     "approver": "Approver (legacy)", "ai_reviewer": "AI reviewer (legacy)",
-    "process_analyst": "Process analyst",
+    "process_analyst": "Process analyst", "data_enhancer": "Data enhancer", "data_capturer": "Data capturer",
 }
 
 

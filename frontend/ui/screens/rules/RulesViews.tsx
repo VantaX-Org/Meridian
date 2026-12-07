@@ -6,18 +6,22 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import { formatModuleName } from "@/lib/format";
 import { describeField } from "@/lib/v2/sap-fields";
-import { approveLearned, mineFixes, rejectLearned, type RuleDraft } from "@/lib/api/v2/object";
-import { deleteDraft, dryRunDraftBody, publishDraftById } from "@/lib/api/v2/rulelib";
+import { approveLearned, dryRunDraft, mineFixes, publishDraft, rejectLearned, type RuleDraft } from "@/lib/api/v2/object";
+import { deleteDraft } from "@/lib/api/v2/rulelib";
 import { approveProposedRule, rejectProposedRule } from "@/lib/api/v2/match-rules";
 import { approveFix, rejectFix } from "@/lib/api/v2/fix-drafts";
-import { applyPolicyPack, unapplyPolicyPack } from "@/lib/api/v2/step10";
-import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, FieldChip, SeverityPill, Skeleton, StatTile, YamlView, type Column } from "@/ui/kit";
+import { applyPolicyPack, clearPolicyGate, setPolicyGate, unapplyPolicyPack, type PolicyClass, type PolicySeverity } from "@/lib/api/v2/step10";
+import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, SeverityPill, Skeleton, StatTile, YamlView, type Column } from "@/ui/kit";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, sevLabel } from "./format";
 import { DraftReview } from "./DraftReview";
 import { LearnedReview } from "./LearnedReview";
-import { useCan } from "@/ui/screens/orphans/useCan";
-import { useAccuracy, useAct, useAllDrafts, useCoverage, useFixCoverage, useFixDrafts, useLearnedAll, usePacks, useProposed, useScenarios } from "./queries";
+import { useCan } from "@/ui/screens/admin/common";
+import { useAccuracy, useAct, useAllDrafts, useCoverage, useFixCoverage, useFixDrafts, useLearnedAll, usePacks, useProposed, useRuleCoverageMatrix, useRuleHitHistory, useRuleNames, useScenarios } from "./queries";
+import { DIMENSIONS } from "@/lib/api/v2/types";
+import { PackEvidence } from "./PackEvidence";
+import { formatDate } from "@/lib/format";
+import { useVersionsPage } from "@/lib/v2/runs-queries";
 
 const mod = (m: string) => formatModuleName(m);
 const sev = (s: string | null | undefined) => <SeverityPill sev={(s ?? "info") as Severity} label={sevLabel(s)} />;
@@ -38,11 +42,12 @@ export function DraftsView() {
   const [result, setResult] = useState<Record<string, string>>({});
   const [gone, setGone] = useState<RuleDraft | null>(null);
   const dry = useAct(async (d: RuleDraft) => {
-    const r = await dryRunDraftBody({ module: d.domain.replace(/^dq_rule:/, ""), rule_yaml: JSON.stringify(d.proposed_rule) });
+    const r = await dryRunDraft(d);
     setResult((x) => ({ ...x, [d.id]: r.evaluated ? t("{n} of {m} records fail", { n: compactCount(r.hits), m: compactCount(r.population) }) : r.reason }));
   }, () => t("Dry run done"));
-  const pub = useAct((id: string) => publishDraftById(id), () => t("Rule published"));
+  const pub = useAct((id: string) => publishDraft(id), () => t("Rule published"));
   const del = useAct((id: string) => deleteDraft(id), () => t("Draft deleted"));
+  const author = useCan()("manage_rules");
   const rows = q.data ?? [];
   const cols: Column<RuleDraft>[] = [
     { key: "rule", label: t("Rule"), render: (d) => <FieldChip code={d.proposed_rule.id ?? d.id} description={d.proposed_rule.message ?? undefined} /> },
@@ -54,9 +59,9 @@ export function DraftsView() {
       <span className="mx-rules-row">
         <Button variant="ghost" onClick={() => setShown(shown === d.id ? null : d.id)}>{t("Show rule")}</Button>
         <Button variant="ghost" onClick={() => setReview(d)}>{t("Review")}</Button>
-        <Button variant="ghost" disabled={dry.isPending} onClick={() => dry.mutate(d)}>{t("Try it on the data")}</Button>
-        <Button variant="secondary" disabled={pub.isPending} onClick={() => pub.mutate(d.id)}>{t("Publish")}</Button>
-        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, disabled: del.isPending, onClick: () => setGone(d) }]} />
+        <Button variant="ghost" disabled={!author || dry.isPending} onClick={() => dry.mutate(d)}>{t("Try it on the data")}</Button>
+        <Button variant="secondary" disabled={!author || pub.isPending} onClick={() => pub.mutate(d.id)}>{t("Publish")}</Button>
+        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, disabled: !author || del.isPending, onClick: () => setGone(d) }]} />
       </span>
     ) },
   ];
@@ -86,7 +91,10 @@ export function LearnedView({ modules }: { modules: string[] }) {
   const ok = useAct((a: { id: string; s: "high" | "medium" }) => approveLearned(a.id, a.s), () => t("Learned rule approved"));
   const no = useAct((id: string) => rejectLearned(id), () => t("Learned rule rejected"));
   const mine = useAct(() => mineFixes(), () => t("Stewards' fixes mined. New rules wait for review."));
-  const canMine = useCan()("manage_rules");
+  const can = useCan();
+  const canMine = can("manage_rules");
+  const canLearn = can("approve") || can("review_ai_rules");
+  const canReview = can("review_ai_rules");
   const [rev, setRev] = useState<{ id: string; module: string } | null>(null);
   const pOk = useAct((id: string) => approveProposedRule(id), () => t("Proposed rule approved"));
   const pNo = useAct((id: string) => rejectProposedRule(id, t("Not useful")), () => t("Proposed rule rejected"));
@@ -102,8 +110,8 @@ export function LearnedView({ modules }: { modules: string[] }) {
     { key: "act", label: t("Actions"), render: (p) => (
       <span className="mx-rules-row">
         <Button variant="ghost" onClick={() => setRev({ id: p.id, module: p.module })}>{t("Review")}</Button>
-        <Button variant="secondary" disabled={ok.isPending} onClick={() => ok.mutate({ id: p.id, s: "medium" })}>{t("Approve as a rule")}</Button>
-        <Button variant="ghost" disabled={no.isPending} onClick={() => no.mutate(p.id)}>{t("Reject")}</Button>
+        <Button variant="secondary" disabled={!canLearn || ok.isPending} onClick={() => ok.mutate({ id: p.id, s: "medium" })}>{t("Approve as a rule")}</Button>
+        <Button variant="ghost" disabled={!(canLearn || canMine) || no.isPending} onClick={() => no.mutate(p.id)}>{t("Reject")}</Button>
       </span>
     ) },
   ];
@@ -128,8 +136,8 @@ export function LearnedView({ modules }: { modules: string[] }) {
                 { key: "n", label: t("Corrections backing it"), render: (r) => compactCount(r.supporting_correction_count), align: "end" },
                 { key: "act", label: t("Actions"), render: (r) => (
                   <span className="mx-rules-row">
-                    <Button variant="secondary" disabled={pOk.isPending} onClick={() => pOk.mutate(r.id)}>{t("Approve")}</Button>
-                    <Button variant="ghost" disabled={pNo.isPending} onClick={() => pNo.mutate(r.id)}>{t("Reject")}</Button>
+                    <Button variant="secondary" disabled={!canReview || pOk.isPending} onClick={() => pOk.mutate(r.id)}>{t("Approve")}</Button>
+                    <Button variant="ghost" disabled={!canReview || pNo.isPending} onClick={() => pNo.mutate(r.id)}>{t("Reject")}</Button>
                   </span>
                 ) },
               ]}
@@ -148,6 +156,84 @@ export function LearnedView({ modules }: { modules: string[] }) {
 const SCENARIOS = ["new_implementation", "system_conversion", "selective_transition", "carve_out"] as const;
 const scenarioName = (s: string) => (s === "new_implementation" ? t("New implementation") : s === "system_conversion" ? t("System conversion") : s === "selective_transition" ? t("Selective transition") : t("Carve-out"));
 
+const THIN = 5; // api/services/rule_coverage.py: a cell with 1 to 4 rules is thin
+const dimName = (k: string) => DIMENSIONS.find((d) => d.key === k)?.label ?? k;
+
+/** GET /rules/coverage: rules per object and DAMA dimension, with thin and empty cells called out. */
+export function CoverageMatrixCard() {
+  const q = useRuleCoverageMatrix();
+  const m = q.data;
+  type Row = NonNullable<typeof m>["objects"][number];
+  const cell = (n: number) => <span className="mx-num" title={n === 0 ? t("No rule for this dimension") : n < THIN ? t("Thin: fewer than {n} rules", { n: THIN }) : t("{n} rules", { n })}>{n === 0 ? "0" : n < THIN ? `${n} ${t("thin")}` : compactCount(n)}</span>;
+  return (
+    <Card title={t("Rules by object and dimension")} sub={t("Each cell counts the rules of one object for one DAMA dimension; thin cells have fewer than five")}>
+      <Load q={q}>
+        {m ? (
+          <>
+            <dl className="mx-tiles">
+              <StatTile label={t("Rules")} value={m.totals.rules} note={t("{n} enabled", { n: m.totals.enabled })} />
+              <StatTile label={t("Objects")} value={m.totals.objects} note={t("Objects with at least one rule")} />
+              <StatTile label={t("Thin cells")} value={m.totals.thin_cells} note={t("Object and dimension pairs with fewer than five rules")} />
+              <StatTile label={t("Never run")} value={m.totals.never_run} note={t("Rules no run has measured yet")} />
+            </dl>
+            <DataTable
+              columns={[
+                { key: "m", label: t("Object"), render: (r: Row) => mod(r.module), sort: (r) => r.module },
+                ...m.dimensions.map((d) => ({ key: d, label: dimName(d), render: (r: Row) => cell(r.by_dimension[d] ?? 0), sort: (r: Row) => r.by_dimension[d] ?? 0, align: "end" as const })),
+                { key: "t", label: t("Total"), render: (r: Row) => compactCount(r.total), sort: (r: Row) => r.total, align: "end" as const },
+              ]}
+              rows={m.objects}
+              rowKey={(r) => r.module}
+              label={t("Rules by object and dimension")}
+            />
+          </>
+        ) : null}
+      </Load>
+    </Card>
+  );
+}
+
+/** GET /rules/history: how often each rule of one object fired over the recent runs, newest first. */
+export function HitHistoryCard({ modules }: { modules: string[] }) {
+  const runs = useVersionsPage({ limit: 20 });
+  const runRows = runs.data?.versions ?? [];
+  const [run, setRun] = useState("");
+  const [module, setModule] = useState("");
+  const runId = run || runRows[0]?.id || "";
+  const mod0 = module || modules[0] || "";
+  const q = useRuleHitHistory(runId || null, mod0 || null);
+  const hist = q.data?.history ?? {};
+  const ids = Object.keys(hist);
+  const names = useRuleNames(ids);
+  const cols = (hist[ids[0]] ?? []).map((h) => ({ id: h.version_id, at: h.run_at }));
+  type Row = { id: string; runs: (typeof hist)[string] };
+  const rows: Row[] = ids.map((id) => ({ id, runs: hist[id] }));
+  return (
+    <Card title={t("Hit rate history")} sub={t("The share of records each rule flagged in the recent runs, newest first")}>
+      <div className="mx-rules-row">
+        <Field label={t("From run")}><Select value={runId} onChange={(e) => setRun(e.target.value)} options={runRows.map((r) => ({ value: r.id, label: r.label ?? `${t("Run")} ${r.run_number ?? ""} (${formatDate(r.run_at, "date")})` }))} /></Field>
+        <Field label={t("Object")}><Select value={mod0} onChange={(e) => setModule(e.target.value)} options={modules.map((m) => ({ value: m, label: `${m} ${mod(m)}` }))} /></Field>
+      </div>
+      {runId && mod0 ? (
+        <Load q={q}>
+          {rows.length ? (
+            <DataTable
+              columns={[
+                { key: "r", label: t("Rule"), render: (r: Row) => <FieldChip code={r.id} description={names.data?.names[r.id] ?? undefined} />, sort: (r) => r.id },
+                { key: "s", label: t("Severity"), render: (r: Row) => sev(r.runs[0]?.severity) },
+                ...cols.map((c, i) => ({ key: c.id, label: formatDate(c.at, "date"), render: (r: Row) => <span className="mx-num">{pct(r.runs[i]?.hit_rate)}</span>, sort: (r: Row) => r.runs[i]?.hit_rate ?? 0, align: "end" as const })),
+              ]}
+              rows={rows}
+              rowKey={(r) => r.id}
+              label={t("Hit rate history")}
+            />
+          ) : <EmptyState heading={t("No rule of this object fired in these runs")} body={t("Pick another object or an earlier run.")} />}
+        </Load>
+      ) : <EmptyState heading={t("No run yet")} body={t("Hit rates appear after the first run.")} />}
+    </Card>
+  );
+}
+
 /** Rule coverage per object, how right the rules are against injected errors, and what each migration path needs. */
 export function CoverageView({ modules }: { modules: string[] }) {
   const cov = useCoverage(modules);
@@ -160,6 +246,8 @@ export function CoverageView({ modules }: { modules: string[] }) {
   const scRules = sc.data?.rules ?? [];
   return (
     <div className="mx-col">
+      <CoverageMatrixCard />
+      <HitHistoryCard modules={modules} />
       <Card title={t("Coverage by object")} sub={t("Rules per object and how many have never run")}>
         {cov.some((c) => c.isLoading) && !covRows.length ? <Skeleton lines={5} label={t("Loading")} /> : (
           <DataTable
@@ -234,8 +322,23 @@ export function PacksView() {
   const q = usePacks();
   const on = useAct((id: string) => applyPolicyPack(id), () => t("Pack applied"));
   const off = useAct((id: string) => unapplyPolicyPack(id), () => t("Pack removed"));
+  const gate = useAct(({ pack, cls, min }: { pack: string; cls: string; min: PolicySeverity | "" }) => (min ? setPolicyGate(pack, cls, min) : clearPolicyGate(pack, cls)),
+    () => t("Submit gate saved"));
+  const author = useCan()("manage_rules");
   const [gone, setGone] = useState<{ id: string; name: string; authority: string } | null>(null);
   const packs = q.data?.packs ?? [];
+  const gateOptions = [{ value: "", label: t("Does not block") }, ...(["critical", "high", "medium", "low"] as const).map((s) => ({ value: s, label: t("Blocks at {severity} and above", { severity: sevLabel(s) }) }))];
+  const classCols = (packId: string, applied: boolean): Column<PolicyClass>[] => [
+    { key: "c", label: t("Class"), render: (c) => <span className="mx-col"><strong>{c.label}</strong><span className="mx-muted">{c.authority}</span></span>, sort: (c) => c.label },
+    { key: "f", label: t("Fields"), render: (c) => <span className="mx-rules-row">{c.fields.map((f) => <span key={f}>{field(f)}</span>)}</span> },
+    { key: "p", label: t("Pass rate"), render: (c) => pct(c.pass_rate), sort: (c) => c.pass_rate ?? -1 },
+    { key: "g", label: t("Change requests"), render: (c) => (
+      <Select aria-label={t("Submit gate for {label}", { label: c.label })} disabled={!applied || gate.isPending}
+        title={applied ? undefined : t("Apply the pack before a class can block submit")}
+        value={c.gate?.min_severity ?? ""} options={gateOptions}
+        onChange={(e) => gate.mutate({ pack: packId, cls: c.id, min: e.target.value as PolicySeverity | "" })} />
+    ) },
+  ];
   return (
     <Load q={q}>
       {packs.length ? (
@@ -246,8 +349,8 @@ export function PacksView() {
               title={p.name}
               sub={p.authority}
               action={p.applied
-                ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove the pack"), danger: true, disabled: off.isPending, onClick: () => setGone({ id: p.id, name: p.name, authority: p.authority }) }]} />
-                : <Button variant="secondary" disabled={on.isPending} onClick={() => on.mutate(p.id)}>{t("Apply the pack")}</Button>}
+                ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove the pack"), danger: true, disabled: !author || off.isPending, onClick: () => setGone({ id: p.id, name: p.name, authority: p.authority }) }]} />
+                : <Button variant="secondary" title={t("Apply {name}: its classes count as policy breaches from now on", { name: p.name })} disabled={!author || on.isPending} onClick={() => on.mutate(p.id)}>{t("Apply the pack")}</Button>}
             >
               <p className="mx-muted">{p.description}</p>
               <dl className="mx-tiles">
@@ -256,6 +359,10 @@ export function PacksView() {
                 <StatTile label={t("Failing records")} value={compactCount(p.coverage.failing_records)} note={t("Records failing the pack rules")} />
                 <StatTile label={t("Classes breached")} value={compactCount(p.coverage.classes_breached)} note={t("Classes with a failing rule")} />
               </dl>
+              {p.classes?.length ? (
+                <DataTable label={t("Classes of {name}", { name: p.name })} rows={p.classes} rowKey={(c) => c.id} height={240} rowHeight={48} columns={classCols(p.id, p.applied)} />
+              ) : null}
+              <PackEvidence packId={p.id} name={p.name} />
             </Card>
           ))}
           <Confirm open={gone !== null} danger title={t("Remove the pack {name}", { name: gone?.name ?? "" })}
@@ -275,6 +382,7 @@ export function FixDraftsView({ fixture }: { fixture: boolean }) {
   const cov = useFixCoverage().data?.modules ?? [];
   const ok = useAct((id: string) => approveFix(id), () => t("Fix approved"));
   const no = useAct((id: string) => rejectFix(id), () => t("Fix rejected"));
+  const author = useCan()("manage_rules");
   const rows = q.data?.drafts ?? [];
   return (
     <div className="mx-col">
@@ -293,8 +401,8 @@ export function FixDraftsView({ fixture }: { fixture: boolean }) {
               { key: "a", label: t("Actions"), render: (d) => (
                 <span className="mx-rules-row">
                   <Button variant="ghost" href={withFixture(`/r/${encodeURIComponent(d.rule_id)}`, fixture)}>{t("Open the rule")}</Button>
-                  <Button variant="secondary" disabled={d.status === "approved" || ok.isPending} onClick={() => ok.mutate(d.rule_id)}>{t("Approve")}</Button>
-                  <Button variant="ghost" disabled={d.status === "rejected" || no.isPending} onClick={() => no.mutate(d.rule_id)}>{t("Reject")}</Button>
+                  <Button variant="secondary" disabled={!author || d.status === "approved" || ok.isPending} onClick={() => ok.mutate(d.rule_id)}>{t("Approve")}</Button>
+                  <Button variant="ghost" disabled={!author || d.status === "rejected" || no.isPending} onClick={() => no.mutate(d.rule_id)}>{t("Reject")}</Button>
                 </span>
               ) },
             ]}

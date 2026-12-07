@@ -50,6 +50,7 @@ const NO_EFFECT_OK: Record<string, string> = {
   "/mdm/issues|Start work": "bulk action with no issue ticked is a no-op by design (acts on the ticked rows); the flow spec ticks rows",
   "/mdm/issues|Resolve": "bulk action with no issue ticked is a no-op by design; the flow spec ticks rows",
   "/mdm/issues|Comment": "an empty comment is not sent; the flow spec types one",
+  "/setup|Confirm licence": "the stepper's current step is a button that re-selects the step already shown; the bar button of the same name moves on",
 };
 
 function routesOnDisk(dir = APP, rel = ""): string[] {

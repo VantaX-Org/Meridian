@@ -1212,6 +1212,16 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                     except Exception as e:
                         reraise_soft_limit(e)
                         logger.error(f"baseline monitor failed for {version_id}: {e}", exc_info=True)
+                    try:  # Aletheia sentinel: alert once per run when an object's latest run is novel or drift
+                        from api.services import monitor
+                        with session.begin_nested():
+                            hit = monitor.notify_sentinel(session, str(tenant_id), str(version_id),
+                                                          sorted(dqs_summary))
+                        if hit:
+                            logger.info(f"sentinel alert for {version_id}: {hit}")
+                    except Exception as e:
+                        reraise_soft_limit(e)
+                        logger.error(f"sentinel alert failed for {version_id}: {e}", exc_info=True)
             except Exception as e:
                 reraise_soft_limit(e)
                 session.rollback()  # batches already committed stay; the failed one is discarded
@@ -1454,6 +1464,15 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         except Exception as e:
             reraise_soft_limit(e)
             logger.warning(f"Failed to enqueue run_config_intelligence (non-fatal): {e}")
+
+        # The run's records to Meridian's own Aletheia engine sidecar (self-hosted, never an external model):
+        # a new extract changes the engine's data signature, so its standing answers are re-checked.
+        try:
+            from workers.tasks.aletheia_records import send_records
+            send_records.delay(version_id, tenant_id, data_modules, parquet_path)
+        except Exception as e:
+            reraise_soft_limit(e)
+            logger.warning(f"Failed to enqueue aletheia send_records (non-fatal): {e}")
 
         # Data contracts (quality / volume / schema) against this run
         try:

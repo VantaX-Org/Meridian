@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, act } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BrandArt, CycleBoard, CountryGates, DqsTriple, Heatmap, heatBand, Logo, Mark, ModeSwitch, ObjectCard, PairCompare, ReadinessMap, RuleBuilder, WaveList, TabBar } from "./index";
+import { fit } from "./ReadinessMap";
 import { DelayedSkeleton, NothingPulled, NotAssigned, PullProgress, RowsRejected, SapUnreachable, NoMatch, QueueClear, StaleData } from "./DStates";
 
 const card = (module: string, step: 1 | 2 | 3 | 4 | 5 | 6, s: number | null = 78) => ({ module, label: module.toUpperCase(), composite_score: s, previous_score: 70, step, run_number: 3, trend: [60, 65, 70, 74, 78] });
@@ -17,7 +18,7 @@ describe("brand", () => {
 
 describe("cycle", () => {
   it("places cards by step with counts", () => {
-    render(<CycleBoard names={["Pull", "Export", "Fix", "Import", "Score", "Load"]} objects={[card("mat", 3), card("cus", 3), card("sf", 6)]} label="Cycle" columnLabel={(s, n, c) => `${s} ${n} ${c}`} cardLabels={() => cl} emptyLabel="None" />);
+    render(<CycleBoard names={["Pull", "Export", "Fix", "Import", "Score", "Load"]} objects={[card("mat", 3), card("cus", 3), card("sf", 6)]} label="Cycle" columnLabel={(s, n, c) => `${s} ${n} ${c}`} cardLabels={() => cl} empty={() => "None"} />);
     expect(screen.getByRole("region", { name: "3 Fix 2" })).toBeTruthy();
     expect(screen.getAllByText("None")).toHaveLength(4);
   });
@@ -32,6 +33,23 @@ describe("maps", () => {
     render(<ReadinessMap ariaLabel="map" zoneLabels={{ stop: "Held", watch: "Between", go: "Ready" }} items={[{ module: "a", label: "A", composite_score: 80 }, { module: "b", label: "B", composite_score: 82 }, { module: "c", label: "C", composite_score: 20 }]} />);
     const rows = screen.getAllByTestId("rmap-mark").map((m) => m.getAttribute("data-row"));
     expect(rows).toEqual(["0", "0", "1"]);
+  });
+  it("ReadinessMap cuts long labels to their slot and keeps the full text as a tooltip", () => {
+    const long = "Business partner customer sales area extension";
+    render(<ReadinessMap ariaLabel="map" zoneLabels={{ stop: "Held", watch: "Kappung bei 85 Punkten", go: "Ready" }} items={[{ module: "a", label: long, composite_score: 71 }, { module: "b", label: "B", composite_score: 99 }]} />);
+    const mark = screen.getAllByTestId("rmap-mark")[0];
+    expect(mark.querySelector("title")?.textContent).toBe(`${long} 71`);
+    const shown = mark.querySelector("text")?.textContent ?? "";
+    expect(shown.endsWith("\u2026 71")).toBe(true);
+    // Markers in one row sit at least 160px apart; the dot offset is 9px, so the text must end before 151px.
+    expect(shown.length * 6.5).toBeLessThan(151);
+  });
+  it("fit keeps short text and cuts zone names to the zone width at 1440, 390 and 320 px", () => {
+    expect(fit("Go", 40)).toBe("Go");
+    // At 390 and 320 px the ruler is its 160px minimum; from 60 to 100 the 70-85 zone is 60px wide.
+    for (const zone of [60, 30, 10]) expect(fit("Cap at 85", zone - 8).length * 6.5).toBeLessThanOrEqual(Math.max(0, zone - 8));
+    expect(fit("Cap at 85", 220)).toBe("Cap at 85"); // 1440 px: ruler about 736px, zone about 220px.
+    expect(fit("x", 6)).toBe("");
   });
   it("DqsTriple shows three scores and reason", () => {
     render(<DqsTriple nameOf={(m) => m} labels={{ source: "S", projected: "P", actual: "A", na: "n/a", reasonSourceToProjected: "fixes", reasonProjectedToActual: "x" }} scores={[{ module: "m", source: 60, projected: 80, actual: null, actual_reason: "not loaded" }]} />);

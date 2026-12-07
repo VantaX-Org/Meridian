@@ -8,7 +8,7 @@ import { errorSentence } from "@/lib/api/v2/client";
 import { t } from "@/lib/v2/i18n";
 import { Button, Confirm, Field, Sheet, Stepper, Textarea, useToast } from "@/ui/kit";
 import { refreshV2 } from "@/ui/screens/people/common";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { compactCount } from "./format";
 
 /** One draft rule: edit it, try it on the data, then publish. Publishing needs the manage_rules permission. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { TabBar } from "./TabBar";
+import { TabBar, type TabBarProps } from "./TabBar";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -15,62 +15,60 @@ export function initials(name: string, email?: string): string {
   return (base || "?").toUpperCase();
 }
 
-/** Two tiers: the global bar (brand, context, search, status, Ask Aletheia, account) and the section bar (sections, more). */
-export function AppShell({ tabBar, context, environment, menuExtra, prod, more, search, dock, brand, sections, navLabel, skipLabel, skipNavLabel, user, userMenuLabel, menu, launcher, aside, banner, actions, children }: { brand: string; sections: ShellSection[]; navLabel: string; skipLabel: string; skipNavLabel: string; user: { name: string; email?: string; meta?: string[] }; userMenuLabel: string; menu: ShellMenuItem[]; /** Violet Aletheia launcher in the top bar. */ launcher?: { label: string; onOpen: () => void }; /** Slot for the lazy AletheiaPanel. */ aside?: ReactNode; /** Lines under the top bar: offline, sandbox, view-as. */ banner?: ReactNode; /** Small controls before the launcher: health word, inbox. */ actions?: ReactNode; children: ReactNode; /** Context switcher after the brand. */ context?: ReactNode; /** Environment badge beside it. */ environment?: ReactNode; /** Extra block at the top of the account menu (phone: the switcher). */ menuExtra?: ReactNode; /** The selected system is production: a 2px stop-colour top edge on the global bar. */ prod?: boolean; /** Secondary destinations: a menu after the primary sections. */ more?: { label: string; items: ShellMenuItem[] }; /** Jump button that opens the command palette. */ search?: { label: string; hint: string; onOpen: () => void }; /** Aletheia dock at the foot of the screen. */ dock?: ReactNode; /** Phone variant: below 720 points the sections become a bottom tab bar. */ tabBar?: { tabs: ShellSection[]; more: { label: string; items: ShellMenuItem[] }; label: string } }) {
+/** One bar: brand, sections with the current one underlined, source system with its environment pill, Ask Aletheia, and a compact account menu that also carries Jump to, health, inbox and the other places. */
+export function AppShell({ tabBar, environment, menuExtra, prod, more, search, dock, sourceLabel, brand, sections, navLabel, skipLabel, skipNavLabel, user, userMenuLabel, menu, launcher, aside, banner, actions, children }: { brand: string; sections: ShellSection[]; navLabel: string; skipLabel: string; skipNavLabel: string; user: { name: string; email?: string; meta?: string[] }; userMenuLabel: string; menu: ShellMenuItem[]; /** Violet Aletheia launcher in the top bar. */ launcher?: { label: string; onOpen: () => void }; /** Slot for the lazy AletheiaPanel. */ aside?: ReactNode; /** Lines under the top bar: offline, sandbox, view-as. */ banner?: ReactNode; /** Small controls before the launcher: health word, inbox. */ actions?: ReactNode; children: ReactNode; /** "Source system" caption before the environment pill. */ sourceLabel?: string; /** Environment pill. */ environment?: ReactNode; /** Extra block at the top of the account menu (phone: the switcher). */ menuExtra?: ReactNode; /** The selected system is production: a 2px stop-colour top edge on the global bar. */ prod?: boolean; /** Secondary destinations: a menu after the primary sections. */ more?: { label: string; items: ShellMenuItem[] }; /** Jump button that opens the command palette. */ search?: { label: string; hint: string; onOpen: () => void }; /** Aletheia dock at the foot of the screen. */ dock?: ReactNode; /** Phone variant: below 720 points the sections become a bottom tab bar. */ tabBar?: TabBarProps }) {
   const [open, setOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const moreRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!open && !moreOpen) return;
-    const away = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); setMoreOpen(false); } };
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
-  }, [open, moreOpen]);
+  }, [open]);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 0);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   const initial = initials(user.name, user.email);
   return (
     <div className="mx-shell" data-tabs={tabBar ? "" : undefined}>
       <nav aria-label={skipNavLabel} className="mx-skip"><a href="#nx-main">{skipLabel}</a></nav>
-      <header className="mx-topbar" data-prod={prod ? "" : undefined}>
+      <header className="mx-topbar" data-prod={prod ? "" : undefined} data-scrolled={scrolled ? "" : undefined}>
         <Link href="/" className="mx-brand">{brand}</Link>
-        {context}
-        {environment}
+        <nav aria-label={navLabel} className="mx-sections">
+          {sections.map((s) => <Link key={s.id} href={s.href} className="mx-section" aria-current={s.active ? "page" : undefined}>{s.label}</Link>)}
+        </nav>
         <span className="mx-grow" />
-        {search ? <button type="button" className="mx-jump" onClick={search.onOpen}>{search.label}<kbd>{search.hint}</kbd></button> : null}
-        {actions}
-        {launcher ? <button type="button" className="mx-btn mx-launcher" data-tone="aletheia" data-variant="secondary" onClick={launcher.onOpen}>{launcher.label}</button> : null}
+        {sourceLabel || environment ? <span className="mx-src">{sourceLabel ? <span>{sourceLabel}</span> : null}{environment}</span> : null}
+        {launcher ? <button type="button" className="mx-btn mx-launcher" data-variant="secondary" title={launcher.label} onClick={launcher.onOpen}><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" /></svg>{launcher.label}</button> : null}
         <div className="mx-user" ref={ref}>
-          <button type="button" className="mx-avatar" aria-label={userMenuLabel} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{initial}</button>
+          <button type="button" className="mx-avatar" aria-label={userMenuLabel} title={userMenuLabel} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{initial}</button>
           {open ? (
             <div className="mx-menu" role="menu">
               <p className="mx-menu-who"><strong>{user.name}</strong>{user.email ? <span className="mx-muted">{user.email}</span> : null}{(user.meta ?? []).map((m) => <span key={m} className="mx-muted">{m}</span>)}</p>
               {menuExtra ? <div className="mx-menu-extra">{menuExtra}</div> : null}
+              {actions ? <div className="mx-menu-extra mx-menu-actions">{actions}</div> : null}
+              {search ? <button type="button" role="menuitem" className="mx-menuitem mx-jump" title={search.label} onClick={() => { setOpen(false); search.onOpen(); }}>{search.label}<kbd>{search.hint}</kbd></button> : null}
               {menu.map((m) => m.href
                 ? <Link key={m.id} href={m.href} role="menuitem" className="mx-menuitem" onClick={() => setOpen(false)}>{m.label}</Link>
                 : <button key={m.id} type="button" role="menuitem" className="mx-menuitem" onClick={() => { setOpen(false); m.onClick?.(); }}>{m.label}</button>)}
+              {more ? (
+                <div className="mx-menu-group" role="group" aria-label={more.label}>
+                  <p className="mx-menu-h">{more.label}</p>
+                  {more.items.map((m) => m.href
+                    ? <Link key={m.id} href={m.href} role="menuitem" className="mx-menuitem" onClick={() => setOpen(false)}>{m.label}</Link>
+                    : <button key={m.id} type="button" role="menuitem" className="mx-menuitem" onClick={() => { setOpen(false); m.onClick?.(); }}>{m.label}</button>)}
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
       </header>
-      <div className="mx-subbar">
-        <nav aria-label={navLabel} className="mx-sections">
-          {sections.map((s) => <Link key={s.id} href={s.href} className="mx-section" aria-current={s.active ? "page" : undefined}>{s.label}</Link>)}
-        </nav>
-        {more ? (
-          <div className="mx-user mx-more" ref={moreRef}>
-            <button type="button" className="mx-section" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>{more.label}</button>
-            {moreOpen ? (
-              <div className="mx-menu" role="menu" aria-label={more.label}>
-                {more.items.map((m) => m.href
-                  ? <Link key={m.id} href={m.href} role="menuitem" className="mx-menuitem" onClick={() => setMoreOpen(false)}>{m.label}</Link>
-                  : <button key={m.id} type="button" role="menuitem" className="mx-menuitem" onClick={() => { setMoreOpen(false); m.onClick?.(); }}>{m.label}</button>)}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
       {banner}
       <main id="nx-main" tabIndex={-1} className="mx-main">{children}</main>
       {aside}

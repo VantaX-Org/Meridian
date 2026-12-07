@@ -9,6 +9,7 @@ import { t } from "@/lib/v2/i18n";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { Button, Card, Confirm, EmptyState, ErrorState, Field, Input, Select, Skeleton, Stepper, Toggle, useToast } from "@/ui/kit";
 import { refreshV2 } from "./common";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const DIMS = ["completeness", "accuracy", "consistency", "timeliness", "uniqueness", "validity"] as const;
 type Dim = (typeof DIMS)[number];
@@ -64,6 +65,7 @@ function TermsFields({ value, onChange }: { value: Terms; onChange: (v: Terms) =
 }
 
 function TermsForm({ id, b }: { id: string; b: ContractBreachList }) {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const [enforce, setEnforce] = useState(b.enforce);
@@ -82,7 +84,7 @@ function TermsForm({ id, b }: { id: string; b: ContractBreachList }) {
       {"error" in p ? <p role="alert" className="mx-muted">{p.error}</p> : null}
       {save.isError ? <p role="alert" className="mx-muted">{t("The terms could not be saved")}</p> : null}
       <div className="mx-head-actions">
-        <Button variant="primary" disabled={"error" in p || save.isPending} onClick={() => (enforce && !b.enforce ? setAsk(true) : save.mutate())}>{t("Save terms")}</Button>
+        <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="primary" disabled={"error" in p || save.isPending || !can("manage_rules")} onClick={() => (enforce && !b.enforce ? setAsk(true) : save.mutate())}>{t("Save terms")}</Button>
       </div>
       <Confirm
         open={ask}
@@ -105,6 +107,7 @@ export function TermsEditor({ id, b }: { id: string; b: ContractBreachList }) {
 }
 
 function EditForm({ c }: { c: Contract }) {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const [name, setName] = useState(c.name);
@@ -126,7 +129,7 @@ function EditForm({ c }: { c: Contract }) {
       <Toggle label={t("Send for approval")} checked={submit} onChange={setSubmit} />
       {save.isError ? <p role="alert" className="mx-muted">{t("The contract could not be saved")}</p> : null}
       <div className="mx-head-actions">
-        <Button variant="secondary" disabled={!ok || save.isPending} onClick={() => save.mutate()}>{t("Save contract")}</Button>
+        <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="secondary" disabled={!ok || save.isPending || !can("manage_rules")} onClick={() => save.mutate()}>{t("Save contract")}</Button>
       </div>
     </div>
   );
@@ -144,6 +147,7 @@ export function ContractEditor({ c }: { c: Contract }) {
 
 /** A new contract for one object, in three steps: pick the object, set the limits, review. */
 export function ObjectContractFlow({ onDone }: { onDone: () => void }) {
+  const can = useCan();
   const fx = useFixture();
   const qc = useQueryClient();
   const toast = useToast();
@@ -193,7 +197,7 @@ export function ObjectContractFlow({ onDone }: { onDone: () => void }) {
         )}
         {make.isError ? <p role="alert" className="mx-muted">{t("The contract could not be created")}</p> : null}
         <div className="mx-head-actions">
-          {step < 2 ? <Button variant="primary" disabled={!ready} onClick={() => setStep(step + 1)}>{t("Next")}</Button> : <Button variant="primary" disabled={make.isPending} onClick={() => make.mutate()}>{t("Create object contract")}</Button>}
+          {step < 2 ? <Button variant="primary" disabled={!ready} onClick={() => setStep(step + 1)}>{t("Next")}</Button> : <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="primary" disabled={make.isPending || !can("manage_rules")} onClick={() => make.mutate()}>{t("Create object contract")}</Button>}
           {step > 0 ? <Button variant="ghost" onClick={() => setStep(step - 1)}>{t("Back")}</Button> : null}
           <Button variant="ghost" onClick={onDone}>{t("Cancel")}</Button>
         </div>

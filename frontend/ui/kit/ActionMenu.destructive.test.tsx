@@ -26,7 +26,8 @@ const screens = [
 
 describe("destructive actions live in the overflow menu", () => {
   it.each(screens)("%s has no inline Delete or Remove button", (f) => {
-    const s = readFileSync(f, "utf8");
+    // The Systems card menu lives in SystemCards.tsx; the confirm stays in Systems.tsx.
+    const s = readFileSync(f, "utf8") + (f.endsWith("systems/Systems.tsx") ? readFileSync("ui/screens/systems/SystemCards.tsx", "utf8") : "");
     expect(s).not.toMatch(/<Button[^>]*>\{t\("(Delete|Remove)( run)?"\)\}<\/Button>/);
     // Arrow functions in onClick hold a ">", so also check the label right before the closing tag.
     expect(s).not.toMatch(/>\{t\("(Delete|Remove|Remove the pack)( run)?"\)\}<\/Button>/);

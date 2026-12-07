@@ -151,7 +151,7 @@ export const getLinks = (module: string, key: string, run?: string, checkId?: st
 
 // Export and import -------------------------------------------------------------------------------------------
 
-function saveBlob(blob: Blob, filename: string): void {
+export function saveBlob(blob: Blob, filename: string): void {
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

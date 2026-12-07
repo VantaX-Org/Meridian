@@ -67,6 +67,8 @@ def _scope_value(field: str, cond) -> str | None:
         return TODAY
     if "older_than_days" in cond:
         return "19900101" if int(cond["older_than_days"]) < 12000 else None
+    if "not_contains" in cond:
+        return next(v for v in ("ZQ9", "N0", "Y8") if not any(str(x) in v for x in cond["not_contains"]))
     if "not_in" in cond:
         return next(v for v in ("ZQ9", "ZQ8", "ZQ7") if v not in {str(x) for x in cond["not_in"]})
     if cond.get("populated"):

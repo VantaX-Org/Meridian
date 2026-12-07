@@ -18,6 +18,10 @@ class UniquenessCheck(BaseCheck):
     not one row per employee) — an employee's own repeated rows for the same
     key share one ``unique_across`` value and are not a duplicate; a key
     reused by a second employee produces a second distinct value and fails.
+
+    ``across_blank: true`` counts a blank ``unique_across`` as a value of its
+    own, for indicator fields (X or blank): a material flagged in one plant and
+    not in the other is the delta, and a blank-only comparison would miss it.
     """
 
     check_class = "uniqueness_check"
@@ -53,14 +57,17 @@ class UniquenessCheck(BaseCheck):
         across = self.rule.get("unique_across")
         evidence = {"fields_checked": cols}
         if across:
-            populated &= ~is_blank(df[across])
-            key = norm.astype("string").agg("\x1f".join, axis=1)
+            blank_across = is_blank(df[across])
+            if not self.rule.get("across_blank"):
+                populated &= ~blank_across
             # ponytail: case-normalise the owner the same way as the uniqueness
             # fields themselves, so 'u1' and 'U1' are the same owner rather than
             # two distinct ones (which would wrongly flag an employee's own
             # effective-dated rows as a cross-owner duplicate).
-            owner = df[across].astype("string").str.strip().str.upper()
-            nun = owner[populated].groupby(key[populated]).transform("nunique")
+            owner = df[across].astype("string").str.strip().str.upper().mask(blank_across, "")
+            # Group on the key columns themselves: a row-wise string join of the key took hours on the
+            # material frame (MM1508/MM1509), the column groupby takes seconds.
+            nun = owner[populated].groupby([norm[c][populated] for c in cols], dropna=False).transform("nunique")
             dup = (nun > 1).reindex(df.index, fill_value=False)
             evidence["unique_across"] = across
         else:

@@ -99,6 +99,18 @@ def test_startswith_operator():
     assert out.index.tolist() == [0, 1]
 
 
+def test_not_contains_excludes_any_code_as_substring():
+    """Status strings that hold none of the codes stay in scope; blank and null carry no code,
+    so they stay in scope too (the complement of contains_any)."""
+    df = pd.DataFrame({"MARA.VPSTA": ["KVEDLB", "KEDL", "V", "", None, "A.B"]})
+    assert apply_context(df, {"MARA.VPSTA": {"not_contains": ["V"]}}).index.tolist() == [1, 3, 4, 5]
+    assert apply_context(df, {"MARA.VPSTA": {"not_contains": ["V", "."]}}).index.tolist() == [1, 3, 4]
+    assert apply_context(df, {"MARA.VPSTA": {"not_contains": []}}).index.tolist() == [0, 1, 2, 3, 4, 5]
+    # joined with contains_any: holds L but not V
+    both = {"MARA.VPSTA": {"contains_any": ["L"], "not_contains": ["V"]}}
+    assert apply_context(df, both).index.tolist() == [1]
+
+
 def test_contains_any_matches_any_code_as_substring():
     """Status strings (MARC.PSTAT 'KVEDLB') match on any listed code; regex metacharacters are
     literal; blanks and nulls never match. Vectorised: a Python call per row took over a

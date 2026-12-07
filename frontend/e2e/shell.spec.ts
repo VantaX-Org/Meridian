@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Shell acceptance (enterprise elevation, batch 2): the global bar names tenant, system, environment and zone at 1024px
- * and wider; preferences apply at once and survive reload; every control is reachable by keyboard; at 390px the
- * sections become a bottom tab bar and the switcher sits in the user menu.
+ * and wider; language, time zone, theme and density sit in the account menu, apply at once and survive reload; every
+ * control is reachable by keyboard; at 390px the sections become a bottom tab bar and the switcher sits in the user menu.
  */
 const ROUTES = ["/", "/o", "/work", "/load", "/monitor", "/runs", "/rules", "/insights", "/admin"];
 
@@ -24,8 +24,7 @@ test.describe("at 1024px", () => {
       await open(page, route);
       const bar = page.locator(".mx-topbar");
       await expect(bar.getByRole("button", { name: "Switch system" }).locator(".mx-ctx-tenant")).toBeVisible();
-      await expect(bar.getByRole("button", { name: "Language, time zone and display" })).toBeVisible();
-      await expect(bar.getByRole("button", { name: "Language, time zone and display" })).toHaveText(/^EN\S+?\d/);
+      await expect(bar.getByRole("button", { name: "Account menu" })).toBeVisible();
     });
   }
   test("the environment badge follows the chosen system's record", async ({ page }) => {
@@ -50,18 +49,19 @@ test.describe("at 1024px", () => {
       expect(hit.outline, `focus ring on ${hit.name}`).not.toBe("none");
       seen.add(hit.name);
     }
-    for (const name of ["Switch system", "Language, time zone and display", "Account menu", "Home", "Objects", "Clean", "Load", "Monitor"]) {
+    for (const name of ["Switch system", "Account menu", "Home", "Objects", "Clean", "Load", "Monitor"]) {
       expect([...seen].some((s) => s.startsWith(name)), `${name} reached`).toBe(true);
     }
   });
   test("language, density and theme apply at once and survive reload", async ({ page }) => {
     await open(page, "/");
-    await page.getByRole("button", { name: "Language, time zone and display" }).click();
-    await page.locator(".mx-loc-panel select").nth(3).selectOption("comfortable");
+    await page.getByRole("button", { name: "Account menu" }).click();
+    const menu = page.locator(".mx-topbar .mx-menu");
+    await menu.getByLabel("Density").selectOption("comfortable");
     await expect(page.locator(".mx-root").first()).toHaveAttribute("data-density", "comfortable");
-    await page.locator(".mx-loc-panel select").nth(2).selectOption("dark");
+    await menu.getByLabel("Theme").selectOption("dark");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await page.locator(".mx-loc-panel select").nth(0).selectOption("de-DE");
+    await menu.getByLabel("Language").selectOption("de-DE");
     await expect(page.locator(".mx-root").first()).toHaveAttribute("lang", /^de/);
     await page.reload();
     await page.waitForLoadState("networkidle");
@@ -86,7 +86,7 @@ test.describe("at 390px", () => {
   for (const route of ROUTES) {
     test(`bottom tab bar and no sideways scroll on ${route}`, async ({ page }) => {
       await open(page, route);
-      const tabs = page.locator(".mx-sections");
+      const tabs = page.getByRole("navigation", { name: "Phone navigation" });
       await expect(tabs).toBeVisible();
       const box = await tabs.boundingBox();
       expect(box && box.y + box.height).toBeGreaterThan(800);

@@ -22,7 +22,7 @@ export const NONE_REQ = Symbol("no-requests-fixture");
 const ME = "u-me";
 const ME_LABEL = "Demo user";
 const ECC = "a1b2c3d4-0001-4000-8000-000000000001";
-const NOW = "2026-10-20T08:00:00Z";
+const NOW = "2026-08-04T08:00:00Z";
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 function fail(status: number, detail: string): never {
@@ -43,11 +43,11 @@ const def = (id: string, key: string, name: string, kind: string, version: numbe
   id, key, name, description: null, object_kind: kind, version, active, definition, created_by_label: "System", created_at: at, activated_at: active ? at : null, activated_by_label: active ? "System" : null,
 });
 
-const precheck = (failures: Precheck["failures"], duplicates: Precheck["duplicates"] = []): Precheck => ({ problems: [], rules_run: 214, failures, duplicates, checked_at: "2026-10-18T09:00:00Z" });
+const precheck = (failures: Precheck["failures"], duplicates: Precheck["duplicates"] = []): Precheck => ({ problems: [], rules_run: 214, failures, duplicates, checked_at: "2026-08-02T09:00:00Z" });
 
 const req = (r: Partial<ChangeRequest> & Pick<ChangeRequest, "id" | "kind" | "object" | "status" | "title" | "payload">): ChangeRequest => ({
   target_system_id: ECC, object_key: null, record_count: 0, requester_id: ME, requester_label: ME_LABEL, workflow_instance_id: null, precheck: null, validated_at: null, sap_key: null, sap_result: null, entry_released_at: null,
-  sap_phase: null, sap_attempts: 0, delivery: null, has_export: false, reason: null, created_at: "2026-10-18T08:00:00Z", updated_at: "2026-10-18T08:00:00Z", submitted_at: null, decided_at: null, completed_at: null, due_at: null, waiting_step: null, age_hours: null, overdue: false, critical_fields: [], ...r,
+  sap_phase: null, sap_attempts: 0, delivery: null, has_export: false, reason: null, created_at: "2026-08-02T08:00:00Z", updated_at: "2026-08-02T08:00:00Z", submitted_at: null, decided_at: null, completed_at: null, due_at: null, waiting_step: null, age_hours: null, overdue: false, critical_fields: [], ...r,
 });
 
 const ev = (id: string, action: string, actor: string | null, at: string, to: string | null = null, detail: Record<string, unknown> | null = null): WorkflowEvent => ({ id, action, from_status: null, to_status: to, actor_label: actor, detail, created_at: at });
@@ -92,67 +92,67 @@ function initial(): State {
     id: "CR-1001", kind: "create", object: "material", status: "in_approval", title: "New spare part: hydraulic seal kit", requester_id: "u-rg", requester_label: "R. Govender",
     payload: { "MARA.MTART": "ERSA", "MARA.MBRSH": "M", "MARA.MEINS": "EA", "MAKT.MAKTX": "Hydraulic seal kit 80 mm", "MAKT.SPRAS": "EN", "MARC.WERKS": "1000" },
     critical_fields: ["MARA.MTART"], workflow_instance_id: "WI-1001", precheck: precheck([{ check_id: "MM022", severity: "high", dimension: "completeness", field: "MARA.MATKL", message: "Material group is blank." }], [{ master_record_id: "MR-88120", domain: "material", sap_object_key: "MATNR=100-4471", score: 0.91, band: "likely", attributes: [{ field: "MAKT.MAKTX", similarity: 0.93, value: "Hydraulic seal kit 80mm" }] }]),
-    validated_at: "2026-10-18T09:00:00Z", submitted_at: "2026-10-18T09:05:00Z", created_at: "2026-10-18T08:40:00Z", updated_at: "2026-10-18T09:05:00Z",
-    due_at: "2026-10-22T09:05:00Z", waiting_step: "Four-eyes approval", age_hours: 46.9,
+    validated_at: "2026-08-02T09:00:00Z", submitted_at: "2026-08-02T09:05:00Z", created_at: "2026-08-02T08:40:00Z", updated_at: "2026-08-02T09:05:00Z",
+    due_at: "2026-08-06T09:05:00Z", waiting_step: "Four-eyes approval", age_hours: 46.9,
   });
   const cr2 = req({
     id: "CR-1002", kind: "change", object: "customer", status: "approved", title: "Payment terms for Karoo Mining", object_key: "KUNNR=0000204411", payload: { "KNB1.ZTERM": "NT30" },
-    workflow_instance_id: "WI-1002", precheck: precheck([]), validated_at: "2026-10-16T10:00:00Z", has_export: true, reason: "Live write-back is off; the load file holds the change.",
-    submitted_at: "2026-10-16T10:02:00Z", decided_at: "2026-10-17T07:30:00Z", created_at: "2026-10-16T09:50:00Z", updated_at: "2026-10-17T07:30:00Z",
+    workflow_instance_id: "WI-1002", precheck: precheck([]), validated_at: "2026-07-31T10:00:00Z", has_export: true, reason: "Live write-back is off; the load file holds the change.",
+    submitted_at: "2026-07-31T10:02:00Z", decided_at: "2026-08-01T07:30:00Z", created_at: "2026-07-31T09:50:00Z", updated_at: "2026-08-01T07:30:00Z",
   });
   const cr3 = req({
     id: "CR-1003", kind: "create", object: "vendor", status: "failed", title: "New vendor: Highveld Freight", payload: { "BUT000.TYPE": "2", "BUT000.NAME_ORG1": "Highveld Freight (Pty) Ltd", "ADRC.COUNTRY": "ZA", "LFB1.BUKRS": "1000" },
-    workflow_instance_id: "WI-1003", precheck: precheck([]), validated_at: "2026-10-15T08:00:00Z", sap_phase: "create", sap_attempts: 3,
+    workflow_instance_id: "WI-1003", precheck: precheck([]), validated_at: "2026-07-30T08:00:00Z", sap_phase: "create", sap_attempts: 3,
     sap_result: { messages: [{ type: "E", message: "Partner group 0002 is not defined for role FLVN00." }] }, reason: "SAP refused the create.",
-    submitted_at: "2026-10-15T08:01:00Z", decided_at: "2026-10-15T12:00:00Z", completed_at: "2026-10-15T12:04:00Z", created_at: "2026-10-15T07:55:00Z", updated_at: "2026-10-15T12:04:00Z",
+    submitted_at: "2026-07-30T08:01:00Z", decided_at: "2026-07-30T12:00:00Z", completed_at: "2026-07-30T12:04:00Z", created_at: "2026-07-30T07:55:00Z", updated_at: "2026-07-30T12:04:00Z",
   });
   const cr4 = req({ id: "CR-1004", kind: "create", object: "material", status: "draft", title: "Bearing 6204 for plant 1000", payload: { "MARA.MTART": "ERSA", "MAKT.MAKTX": "Deep groove ball bearing 6204" } });
   const task = (id: string, inst: string, kind: string, obj: string, title: string, by: string, at: string): TaskRow => ({
-    id, instance_id: inst, step_index: 0, step_name: "Four-eyes approval", status: "pending", quorum: "any", assigned_users: [ME], assignee_note: "Anyone holding approve", due_at: "2026-10-22T09:05:00Z",
+    id, instance_id: inst, step_index: 0, step_name: "Four-eyes approval", status: "pending", quorum: "any", assigned_users: [ME], assignee_note: "Anyone holding approve", due_at: "2026-08-06T09:05:00Z",
     escalation_level: 0, activated_at: at, object_kind: kind, object_id: obj, title, requester_label: by, may_decide: true, on_behalf_of: null,
   });
-  const t1 = task("T-1001", "WI-1001", "change_request", "CR-1001", cr1.title ?? "", "R. Govender", "2026-10-18T09:05:00Z");
+  const t1 = task("T-1001", "WI-1001", "change_request", "CR-1001", cr1.title ?? "", "R. Govender", "2026-08-02T09:05:00Z");
   const decided = (inst: string, who: string, at: string) => ({ ...t1, id: `${inst}-0`, instance_id: inst, status: "approved", decided_by_label: who, decision: "approve", comment: null, decided_at: at });
   const fc = (id: string, field: string, action: FieldChange["action"], old_value: string | null, new_value: string | null, who: string | null, at: string): FieldChange => ({ id, field, action, old_value, new_value, actor_label: who, created_at: at });
   return {
     seq: 1005,
     keys: {},
-    defaults: [{ id: "D-1", object: "material", field: "MARA.MEINS", value: "EA", updated_at: "2026-10-01T09:00:00Z" }],
-    derivations: [{ id: "V-1", object: "material", when_field: "MARA.MTART", when_values: ["ROH"], target_field: "MARC.BESKZ", value: "F", source_field: null, updated_at: "2026-10-02T09:00:00Z" }],
-    criticalFields: [{ id: "C-1", object: "material", field: "MARA.MTART", updated_at: "2026-10-02T09:00:00Z" }],
+    defaults: [{ id: "D-1", object: "material", field: "MARA.MEINS", value: "EA", updated_at: "2026-07-16T09:00:00Z" }],
+    derivations: [{ id: "V-1", object: "material", when_field: "MARA.MTART", when_values: ["ROH"], target_field: "MARC.BESKZ", value: "F", source_field: null, updated_at: "2026-07-17T09:00:00Z" }],
+    criticalFields: [{ id: "C-1", object: "material", field: "MARA.MTART", updated_at: "2026-07-17T09:00:00Z" }],
     fields: {
       "CR-1001": [
-        fc("F-1", "MARA.MTART", "set", null, "ERSA", "R. Govender", "2026-10-18T08:40:00Z"),
-        fc("F-2", "MARA.MEINS", "defaulted", null, "EA", "R. Govender", "2026-10-18T08:40:00Z"),
-        fc("F-3", "MAKT.MAKTX", "set", null, "Hydraulic seal kit 80mm", "R. Govender", "2026-10-18T08:40:00Z"),
-        fc("F-4", "MAKT.MAKTX", "changed", "Hydraulic seal kit 80mm", "Hydraulic seal kit 80 mm", "R. Govender", "2026-10-18T08:55:00Z"),
+        fc("F-1", "MARA.MTART", "set", null, "ERSA", "R. Govender", "2026-08-02T08:40:00Z"),
+        fc("F-2", "MARA.MEINS", "defaulted", null, "EA", "R. Govender", "2026-08-02T08:40:00Z"),
+        fc("F-3", "MAKT.MAKTX", "set", null, "Hydraulic seal kit 80mm", "R. Govender", "2026-08-02T08:40:00Z"),
+        fc("F-4", "MAKT.MAKTX", "changed", "Hydraulic seal kit 80mm", "Hydraulic seal kit 80 mm", "R. Govender", "2026-08-02T08:55:00Z"),
       ],
     },
     defs: [
-      def("WD-1", "default-fix-batch", "Fix batch approval", "fix_batch", 1, true, four, "2026-09-01T00:00:00Z"),
-      def("WD-2", "default-change-request", "Change request approval", "change_request", 1, false, four, "2026-09-01T00:00:00Z"),
-      def("WD-3", "default-change-request", "Change request approval", "change_request", 2, true, twoStep, "2026-10-02T11:00:00Z"),
+      def("WD-1", "default-fix-batch", "Fix batch approval", "fix_batch", 1, true, four, "2026-06-16T00:00:00Z"),
+      def("WD-2", "default-change-request", "Change request approval", "change_request", 1, false, four, "2026-06-16T00:00:00Z"),
+      def("WD-3", "default-change-request", "Change request approval", "change_request", 2, true, twoStep, "2026-07-17T11:00:00Z"),
     ],
-    tasks: [t1, task("T-2041", "WI-B241", "fix_batch", "B-241", "Unit of measure and material type", "R. Govender", "2026-10-14T15:42:00Z")],
+    tasks: [t1, task("T-2041", "WI-B241", "fix_batch", "B-241", "Unit of measure and material type", "R. Govender", "2026-07-29T15:42:00Z")],
     details: [
       {
         request: cr1,
-        workflow: { id: "WI-1001", definition_key: "default-change-request", definition_version: 2, status: "in_progress", started_at: "2026-10-18T09:05:00Z", completed_at: null, tasks: [t1] },
-        history: [ev("H-1", "started", "R. Govender", "2026-10-18T09:05:00Z", "in_progress"), ev("H-2", "step_skipped", null, "2026-10-18T09:05:00Z", null, { step: "Finance sign-off", reason: "value_at_risk is below 100000" })],
-        comments: [{ id: "C-1", author_label: "R. Govender", body: "Needed for the overhaul on line 3 next week.", created_at: "2026-10-18T09:06:00Z" }],
-        attachments: [{ id: "A-1", filename: "seal-kit-datasheet.pdf", content_type: "application/pdf", size_bytes: 184320, uploaded_by_label: "R. Govender", created_at: "2026-10-18T08:45:00Z" }],
+        workflow: { id: "WI-1001", definition_key: "default-change-request", definition_version: 2, status: "in_progress", started_at: "2026-08-02T09:05:00Z", completed_at: null, tasks: [t1] },
+        history: [ev("H-1", "started", "R. Govender", "2026-08-02T09:05:00Z", "in_progress"), ev("H-2", "step_skipped", null, "2026-08-02T09:05:00Z", null, { step: "Finance sign-off", reason: "value_at_risk is below 100000" })],
+        comments: [{ id: "C-1", author_label: "R. Govender", body: "Needed for the overhaul on line 3 next week.", created_at: "2026-08-02T09:06:00Z" }],
+        attachments: [{ id: "A-1", filename: "seal-kit-datasheet.pdf", content_type: "application/pdf", size_bytes: 184320, uploaded_by_label: "R. Govender", created_at: "2026-08-02T08:45:00Z" }],
       },
       {
         request: cr2,
-        workflow: { id: "WI-1002", definition_key: "default-change-request", definition_version: 1, status: "approved", started_at: "2026-10-16T10:02:00Z", completed_at: "2026-10-17T07:30:00Z", tasks: [decided("WI-1002", "R. Govender", "2026-10-17T07:30:00Z")] },
-        history: [ev("H-3", "started", ME_LABEL, "2026-10-16T10:02:00Z", "in_progress"), ev("H-4", "approved", "R. Govender", "2026-10-17T07:30:00Z", "approved")],
+        workflow: { id: "WI-1002", definition_key: "default-change-request", definition_version: 1, status: "approved", started_at: "2026-07-31T10:02:00Z", completed_at: "2026-08-01T07:30:00Z", tasks: [decided("WI-1002", "R. Govender", "2026-08-01T07:30:00Z")] },
+        history: [ev("H-3", "started", ME_LABEL, "2026-07-31T10:02:00Z", "in_progress"), ev("H-4", "approved", "R. Govender", "2026-08-01T07:30:00Z", "approved")],
         comments: [],
         attachments: [],
       },
       {
         request: cr3,
-        workflow: { id: "WI-1003", definition_key: "default-change-request", definition_version: 1, status: "approved", started_at: "2026-10-15T08:01:00Z", completed_at: "2026-10-15T12:00:00Z", tasks: [decided("WI-1003", "A. Naidoo", "2026-10-15T12:00:00Z")] },
-        history: [ev("H-5", "started", ME_LABEL, "2026-10-15T08:01:00Z", "in_progress"), ev("H-6", "approved", "A. Naidoo", "2026-10-15T12:00:00Z", "approved")],
+        workflow: { id: "WI-1003", definition_key: "default-change-request", definition_version: 1, status: "approved", started_at: "2026-07-30T08:01:00Z", completed_at: "2026-07-30T12:00:00Z", tasks: [decided("WI-1003", "A. Naidoo", "2026-07-30T12:00:00Z")] },
+        history: [ev("H-5", "started", ME_LABEL, "2026-07-30T08:01:00Z", "in_progress"), ev("H-6", "approved", "A. Naidoo", "2026-07-30T12:00:00Z", "approved")],
         comments: [],
         attachments: [],
       },
@@ -440,8 +440,8 @@ export function requestsWrite(method: string, path: string, body: unknown): unkn
       if (r.status !== "draft") fail(409, `The request is ${r.status}.`);
       if (r.requester_id !== ME) fail(403, "Only the requester submits it.");
       const inst = `WI-${r.id}`;
-      d.request = { ...r, status: "in_approval", workflow_instance_id: inst, submitted_at: NOW, updated_at: NOW, due_at: "2026-10-22T08:00:00Z", waiting_step: "Four-eyes approval", age_hours: 0, overdue: false };
-      d.workflow = { id: inst, definition_key: "default-change-request", definition_version: 2, status: "in_progress", started_at: NOW, completed_at: null, tasks: [{ id: `T-${r.id}`, instance_id: inst, step_index: 0, step_name: "Four-eyes approval", status: "pending", quorum: "any", assigned_users: ["u-rg"], assignee_note: "Anyone holding approve", due_at: "2026-10-22T08:00:00Z", escalation_level: 0, activated_at: NOW }] };
+      d.request = { ...r, status: "in_approval", workflow_instance_id: inst, submitted_at: NOW, updated_at: NOW, due_at: "2026-08-06T08:00:00Z", waiting_step: "Four-eyes approval", age_hours: 0, overdue: false };
+      d.workflow = { id: inst, definition_key: "default-change-request", definition_version: 2, status: "in_progress", started_at: NOW, completed_at: null, tasks: [{ id: `T-${r.id}`, instance_id: inst, step_index: 0, step_name: "Four-eyes approval", status: "pending", quorum: "any", assigned_users: ["u-rg"], assignee_note: "Anyone holding approve", due_at: "2026-08-06T08:00:00Z", escalation_level: 0, activated_at: NOW }] };
       d.history = [ev(`H-${state.seq++}`, "started", ME_LABEL, NOW, "in_progress")];
       return clone(d);
     }

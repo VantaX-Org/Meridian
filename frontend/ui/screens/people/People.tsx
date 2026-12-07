@@ -1,18 +1,21 @@
 "use client";
 
-import { useCrumbs } from "@/ui/screens/flow";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { remindPerson, type Person } from "@/lib/api/v2/people";
-import { createShareLink, listShareLinks, revokeShareLink } from "@/lib/api/v2/roles";
+import { createShareLink, getAllDelegations, listShareLinks, revokeShareLink } from "@/lib/api/v2/roles";
+import { statusBadge } from "@/lib/v2/status-vocab";
 import { useNextSteps, usePeople } from "@/lib/v2/approvals-queries";
-import { relTime } from "@/lib/v2/format";
+import { relTime, whole } from "@/lib/v2/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { objectsLine, roleWord, slaMet, slaWord, sortPeople } from "@/lib/v2/people";
-import { Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, useAletheiaScope, useSheet, useToast, PageHeader } from "@/ui/kit";
+import { ActionMenu, Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, Popover, Select, Skeleton, useAletheiaScope, useSheet, useToast } from "@/ui/kit";
+import { SetupHead } from "@/ui/screens/setup/SetupHead";
 import { Gate, day, refreshV2, useQ } from "./common";
 import { useTeamOptions } from "./TeamAccess";
+import { AccessCard } from "./AccessCard";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const SECTIONS = [
   { href: "/people/stewardship", label: () => t("Stewardship") },
@@ -23,6 +26,7 @@ const SECTIONS = [
 ];
 
 function ShareCard() {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const [label, setLabel] = useState("");
@@ -40,7 +44,7 @@ function ShareCard() {
       <Field label={t("Expires after")}>
         <Select value={days} onChange={(e) => setDays(e.target.value)} options={[{ value: "1", label: t("1 day") }, { value: "7", label: t("7 days") }, { value: "30", label: t("30 days") }]} />
       </Field>
-      <Button variant="primary" disabled={make.isPending} onClick={() => make.mutate()}>{t("Make a link")}</Button>
+      <Button title={can("export") ? undefined : roleReason("export")} variant="primary" disabled={make.isPending || !can("export")} onClick={() => make.mutate()}>{t("Make a link")}</Button>
       <Gate q={links} label={t("Loading links")}>
         {(d) => d.links.length === 0 ? <EmptyState heading={t("No share links")} body={t("Make one above to share this page.")} /> : (
           <ul className="mx-list" aria-label={t("Share links")}>
@@ -58,8 +62,29 @@ function ShareCard() {
   );
 }
 
+/** Every delegation in the tenant: who covers whom, and when. Only people who manage users may see it (GET /delegations). */
+function DelegationsCard() {
+  const all = useQ(["delegations", "all"], () => getAllDelegations());
+  return (
+    <Card title={t("Delegations across the team")} sub={t("Who covers whose approvals, and when.")}>
+      <Gate q={all} label={t("Loading delegations")}>
+        {(d) => d.delegations.length === 0 ? <EmptyState heading={t("No delegations")} body={t("Nobody has handed their approvals to someone else.")} /> : (
+          <DataTable label={t("Delegations across the team")} rows={d.delegations} rowKey={(x) => x.id}
+            columns={[
+              { key: "from", label: t("Away"), render: (x) => x.from_name },
+              { key: "to", label: t("Covered by"), render: (x) => x.to_name },
+              { key: "when", label: t("When"), render: (x) => `${day(x.starts_on)} ${t("to")} ${day(x.ends_on)}` },
+              { key: "why", label: t("Reason"), render: (x) => x.reason ?? "" },
+              { key: "state", label: t("Status"), render: (x) => <Badge {...statusBadge(x.state)} /> },
+            ]} />
+        )}
+      </Gate>
+    </Card>
+  );
+}
+
 export function People() {
-  const crumbs = useCrumbs();
+  const can = useCan();
   useInterfaceLang();
   const fx = useFixture();
   const qc = useQueryClient();
@@ -97,24 +122,26 @@ export function People() {
   const open = (id: string, arg?: unknown) => sheet.open(id, arg);
   return (
     <>
-      <PageHeader crumbs={crumbs("people")}
-        title={t("People")}
-        context={t("{n} people with work, {late} items overdue, {w} approvals waiting", { n: list.length, late, w: waiting })}
+      <SetupHead at="people" crumb={t("People and licence")}
+        headline={t("{n} people with work, {late} items overdue, {w} approvals waiting", { n: list.length, late, w: waiting })}
+        lead={t("Who can sign in, what each role may do, and who has work waiting.")}
         actions={<>
-          <Button variant="primary" onClick={() => open("invite")}>{t("Invite a person")}</Button>
-          <Button variant="secondary" onClick={() => open("balance")}>{t("Balance the work")}</Button>
-          <Button variant="secondary" onClick={() => open("delegations")}>{t("Delegations")}</Button>
-          {team.data?.scopes.length ? <Button variant="secondary" onClick={() => open("team-roles")}>{t("Team roles")}</Button> : null}
+          <Button title={can("manage_users") ? undefined : roleReason("manage_users")} disabled={!can("manage_users")} variant="primary" onClick={() => open("invite")}>{t("Invite a person")}</Button>
+          <Button title={can("assign") ? undefined : roleReason("assign")} disabled={!can("assign")} variant="secondary" onClick={() => open("balance")}>{t("Balance the work")}</Button>
+          <ActionMenu label={t("More")} items={[
+            { id: "delegations", label: t("Delegations"), onClick: () => open("delegations") },
+            ...(team.data?.scopes.length ? [{ id: "team-roles", label: t("Team roles"), onClick: () => open("team-roles") }] : []),
+          ]} />
         </>}
       />
       <nav className="mx-links" aria-label={t("People and governance")}>
-        {SECTIONS.map((s) => <Button key={s.href} variant="secondary" href={withFixture(s.href, fx)}>{s.label()}</Button>)}
+        {SECTIONS.map((s) => <Button key={s.href} variant="ghost" href={withFixture(s.href, fx)}>{s.label()}</Button>)}
       </nav>
-      <dl className="mx-tiles">
-        <StatTile label={t("People")} value={list.length} note={t("People in this list")} />
-        <StatTile label={t("Overdue")} value={late} note={t("Overdue items across everyone")} />
-        <StatTile label={t("Approvals waiting")} value={waiting} note={t("Approvals waiting across everyone")} />
-      </dl>
+      <KpiStrip label={t("People summary")} cells={[
+        { label: t("People"), value: whole(list.length), note: t("People in this list") },
+        { label: t("Overdue"), value: whole(late), note: t("Overdue items across everyone") },
+        { label: t("Approvals waiting"), value: whole(waiting), note: t("Approvals waiting across everyone") },
+      ]} />
       <Card title={t("Everyone")} sub={t("The first row is you. Select a row for the person.")}>
         {rows.length === 0 ? <EmptyState heading={t("No people yet")} body={t("Invite the first person.")} /> : (
           <DataTable<Person> id="people-1" viewMenu
@@ -124,12 +151,22 @@ export function People() {
             onSelect={(p) => open("person", p)}
             columns={[
               { key: "name", label: t("Person"), sort: (p) => p.name, render: (p) => <span>{p.name}{p.is_me ? ` (${t("you")})` : ""} <span className="mx-muted">{roleWord(p.role)}</span></span> },
-              { key: "objects", label: t("Objects"), render: (p) => (p.objects_owned.length ? <span>{p.objects_owned.slice(0, 2).map((o) => <FieldChip key={o.module} code={o.module} description={o.label} />)} <span className="mx-muted">{objectsLine(p)}</span></span> : <Blank>{t("Owns no objects")}</Blank>) },
-              { key: "open", label: t("Open"), align: "end", sort: (p) => p.open_work, render: (p) => p.open_work },
-              { key: "appr", label: t("Approvals"), align: "end", sort: (p) => p.approvals_waiting, render: (p) => p.approvals_waiting },
-              { key: "late", label: t("Overdue"), align: "end", sort: (p) => p.overdue, render: (p) => (p.overdue > 0 && !p.is_me ? <Button variant="ghost" onClick={(e) => { e.stopPropagation(); remind.mutate(p.id); }}>{t("Remind {n}", { n: p.overdue })}</Button> : p.overdue) },
+              { key: "objects", label: t("Objects"), render: (p) => (p.objects_owned.length ? (
+                <span className="mx-chips">
+                  {p.objects_owned.slice(0, 2).map((o) => <FieldChip key={o.module} code={o.module} description={o.label} />)}
+                  {p.objects_owned.length > 2 ? (
+                    <Popover label={t("All objects of {name}", { name: p.name })} trigger={t("+{n} more", { n: p.objects_owned.length - 2 })} triggerClassName="mx-linkbtn">
+                      {() => <ul className="mx-list">{p.objects_owned.slice(2).map((o) => <li key={o.module}><FieldChip code={o.module} description={o.label} /></li>)}</ul>}
+                    </Popover>
+                  ) : null}
+                </span>
+              ) : <Blank>{t("Owns no objects")}</Blank>) },
+              { key: "roles", label: t("Roles"), sort: (p) => p.objects_owned.length, render: (p) => objectsLine(p) ?? "" },
+              { key: "open", label: t("Open"), align: "end", sort: (p) => p.open_work, render: (p) => whole(p.open_work) },
+              { key: "appr", label: t("Approvals"), align: "end", sort: (p) => p.approvals_waiting, render: (p) => whole(p.approvals_waiting) },
+              { key: "late", label: t("Overdue"), align: "end", sort: (p) => p.overdue, render: (p) => (p.overdue > 0 && !p.is_me ? <button type="button" className="mx-linkbtn" onClick={(e) => { e.stopPropagation(); remind.mutate(p.id); }}>{t("Remind {n}", { n: p.overdue })}</button> : whole(p.overdue)) },
               { key: "sla", label: t("SLA met"), align: "end", sort: (p) => slaMet(p) ?? -1, render: (p) => (slaMet(p) === null ? <Blank>{t("No closed tasks")}</Blank> : `${slaMet(p)}%${p.sla_hours ? `, ${slaWord(p.sla_hours)}` : ""}`) },
-              { key: "br", label: t("Breaches"), align: "end", sort: (p) => p.breaches_this_month, render: (p) => p.breaches_this_month },
+              { key: "br", label: t("Breaches"), align: "end", sort: (p) => p.breaches_this_month, render: (p) => whole(p.breaches_this_month) },
               { key: "last", label: t("Last action"), sort: (p) => p.last_action_at ?? "", render: (p) => (p.last_action_at ? relTime(p.last_action_at) : t("Never")) },
             ]}
           />
@@ -144,6 +181,8 @@ export function People() {
           )}
         </Gate>
       </Card>
+      <AccessCard />
+      {can("manage_users") ? <DelegationsCard /> : null}
       <ShareCard />
     </>
   );

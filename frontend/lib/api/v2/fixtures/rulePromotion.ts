@@ -3,7 +3,7 @@
  * objects. Apply enables the promote bucket, promote-anyway enables the named review rules, revert switches them off.
  * The ids and messages follow the generated packs; the numbers are made up and no record key names a person.
  */
-import type { PromotionBucket, PromotionPreview, PromotionRule, PromotionModule } from "../rule-promotion";
+import type { PromotionBucket, PromotionPreview, PromotionRule, PromotionModule, PromotionThresholds } from "../rule-promotion";
 
 export const NONE_RULE_PROMOTION = Symbol("not a rule promotion path");
 
@@ -33,8 +33,9 @@ const seed = (): Record<string, PromotionRule[]> => ({
 });
 
 let state = seed();
+let th: PromotionThresholds = { ...TH };
 const reasons: Record<string, string> = {};
-export const resetRulePromotion = () => { state = seed(); };
+export const resetRulePromotion = () => { state = seed(); th = { ...TH }; };
 
 const counts = (rows: PromotionRule[]) => Object.fromEntries((["promote", "review", "skip_unused", "needs_value_set"] as const).map((b) => [b, rows.filter((x) => !x.promoted && x.bucket === b).length])) as Record<PromotionBucket, number>;
 
@@ -48,7 +49,7 @@ function preview(module: string): PromotionPreview {
     id: x.id, baseline_rate: 0.000249, current_rate: 0.091, delta: 0.090751, failing: 4388, total: 48210, sample_keys: ["000000000010004211", "000000000010004390"],
   }));
   return {
-    module, version_id: "v-fixture-2", thresholds: TH, counts: c, promoted: promoted.length, drift, rules: rows,
+    module, version_id: "v-fixture-2", thresholds: th, counts: c, promoted: promoted.length, drift, rules: rows,
     narrative: `${module}: ${rows.length - promoted.length} generated rules evaluated. ${c.promote} ready to promote, ${c.review} need review (failure rate above threshold), ${c.needs_value_set} wait for a value set, ${c.skip_unused} skipped (field unused or not extracted).`,
   };
 }
@@ -56,14 +57,23 @@ function preview(module: string): PromotionPreview {
 export function rulePromotionRead(path: string, params: Record<string, string | number | boolean | undefined>): unknown {
   if (path === "/rule-promotion/modules") {
     const modules: PromotionModule[] = Object.entries(state).map(([module, rows]) => ({
-      module, generated: rows.length, promoted: rows.filter((x) => x.promoted).length, summary: counts(rows), evaluated_at: "2026-10-30T04:12:00+00:00",
+      module, generated: rows.length, promoted: rows.filter((x) => x.promoted).length, summary: counts(rows), evaluated_at: "2026-08-14T04:12:00+00:00",
     }));
     return { modules };
   }
+  if (path === "/rule-promotion/thresholds") return { ...th, defaults: TH };
   return path === "/rule-promotion/preview" ? preview(String(params.module ?? "")) : NONE_RULE_PROMOTION;
 }
 
 export function rulePromotionWrite(method: string, path: string, body: unknown): unknown {
+  if (method === "PUT" && path === "/rule-promotion/thresholds") {
+    const n = (body ?? {}) as PromotionThresholds;
+    const ok = n.min_populated_pct >= 0 && n.min_populated_pct <= 100 && n.max_failure_rate >= 0 && n.max_failure_rate <= 1
+      && Number.isInteger(n.min_records) && n.min_records >= 1 && n.drift_delta >= 0 && n.drift_delta <= 1;
+    if (!ok) return refuse(422, "A threshold is out of range.");
+    th = { min_populated_pct: n.min_populated_pct, max_failure_rate: n.max_failure_rate, min_records: n.min_records, drift_delta: n.drift_delta };
+    return th;
+  }
   if (method !== "POST" || !path.startsWith("/rule-promotion/")) return NONE_RULE_PROMOTION;
   const b = (body ?? {}) as { module?: string; rule_ids?: string[]; reason?: string };
   const rows = state[b.module ?? ""];

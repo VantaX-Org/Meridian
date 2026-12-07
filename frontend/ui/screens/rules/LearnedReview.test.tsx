@@ -7,7 +7,7 @@ import { LearnedView } from "./RulesViews";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 const can = vi.hoisted(() => ({ allowed: true }));
-vi.mock("@/ui/screens/orphans/useCan", () => ({ useCan: () => () => can.allowed }));
+vi.mock("@/ui/screens/admin/common", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useCan: () => () => can.allowed }));
 
 let undo: () => void = () => undefined;
 beforeEach(() => { undo = stubLayout(); can.allowed = true; window.history.replaceState(null, "", "/rules?fixture=1"); });

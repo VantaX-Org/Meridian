@@ -8,6 +8,7 @@ the load: POST /batches/{id}/loaded; or live write-back committed it by BAPI).
 Meridian never posts to SAP; see api/services/remediation.py.
 """
 
+import asyncio
 import hashlib
 import json
 import uuid
@@ -21,9 +22,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.routes.record_issues import _row, _rls, _where
-from api.services import attention, handoff_notices, remediation, undo, webhooks, workflow, worklist
+from api.services import attention, handoff_notices, policy_packs, remediation, undo, webhooks, workflow, worklist
 from api.services.rbac import (current_user_id, current_user_label, require_any_permission, require_permission,
-                               scope_from_path)
+                               scope_from_path, write_audit)
 
 router = APIRouter(prefix="/api/v1/remediation", tags=["remediation"])
 
@@ -482,6 +483,9 @@ async def approve_batch(
     if blank and len(blank) == len(items):
         raise HTTPException(status_code=409, detail="No change of this batch has a new value; there is nothing to "
                                                     "approve. Enter the values or send the batch back.")
+    # A policy class set to block (policy_submit_gates) refuses the batch as it refuses a change request at submit: while
+    # a rule of the class fails on a new value of one of its fields. The batch stays a draft; the refusal is audited.
+    await policy_gate(db, tenant, request, b, [i for i in items if remediation.has_value(i.get("proposed_value"))])
     # The approval runs through the tenant's workflow for fix batches (api/services/workflow.py); its default, one
     # four-eyes step for anyone holding approve except the creator, is the rule above. The batch is approved once the
     # workflow is: a definition with more steps leaves it a draft until its last step is approved.
@@ -522,6 +526,28 @@ async def approve_batch(
     attention.invalidate(tenant.id)
     return {"id": str(batch_id), "status": "approved", "approved_by": current_user_label(), "action_id": action_id,
             "workflow": _workflow_summary(res["instance"])}
+
+
+async def policy_gate(db: AsyncSession, tenant: Tenant, request: Request, b: dict, items: list[dict]) -> None:
+    """Refuse (422, the change request's shape) a batch whose new values fail a rule of a gated policy class."""
+    from api.services import change_requests as crs
+
+    tid = str(tenant.id)
+    fields = sorted({str(i["field"]).upper() for i in items if i.get("field")})
+    if not fields or not (await db.execute(text("SELECT 1 FROM policy_submit_gates WHERE tenant_id = CAST(:t AS uuid) "
+                                                "LIMIT 1"), {"t": tid})).first():
+        return
+    overrides, authored = await db.run_sync(lambda s: crs.governance(s))
+    failures = await asyncio.to_thread(remediation.rule_failures, tid, items, overrides, authored)
+    blocks = await policy_packs.submit_blocks(db, tid, fields, failures)
+    if not blocks:
+        return
+    names = ", ".join(f"{x['label']} ({x['authority']})" for x in blocks)
+    await write_audit(db, tenant.id, request, "policy_blocked", "remediation_batch", str(b["id"]), None,
+                      {"name": b["name"], "policy_blocks": blocks})
+    await db.commit()
+    raise HTTPException(status_code=422, detail={"detail": f"Blocked by policy: {names}. Fix the failing rules, then "
+                                                           "approve again.", "policy_blocks": blocks})
 
 
 def _workflow_summary(inst: dict) -> dict:

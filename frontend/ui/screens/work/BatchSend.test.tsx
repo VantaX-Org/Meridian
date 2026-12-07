@@ -10,7 +10,7 @@ import { ExportPanel, RunRecords } from "./BatchSend";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 const can = vi.hoisted(() => ({ allow: true }));
-vi.mock("@/ui/screens/orphans/useCan", () => ({ useCan: () => () => can.allow }));
+vi.mock("@/ui/screens/admin/common", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useCan: () => () => can.allow }));
 
 let undo: () => void = () => undefined;
 beforeEach(() => { can.allow = true; resetWorkFixture(); undo = stubLayout(); window.history.replaceState(null, "", "/work?fixture=1"); });

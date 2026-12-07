@@ -8,7 +8,7 @@ import { expect, test } from "@playwright/test";
 
 const NAV = { timeout: 90_000 };
 const ROUTES = [
-  { url: "/?fixture=1", title: /^Good (morning|afternoon|evening)/, row: (p: import("@playwright/test").Page) => p.getByRole("list", { name: "Attention items" }).getByRole("button").first() },
+  { url: "/?fixture=1", title: "Where every object is in the clean cycle", row: (p: import("@playwright/test").Page) => p.getByRole("group", { name: "Objects by clean cycle step" }).getByRole("article").first() },
   { url: "/o?fixture=1", title: "Objects", row: (p: import("@playwright/test").Page) => p.getByRole("main").getByRole("row").nth(1) },
   { url: "/status?fixture=1", title: "Status", row: (p: import("@playwright/test").Page) => p.getByRole("main").getByRole("row").nth(1) },
 ];

@@ -28,4 +28,19 @@ describe("record fix tab", () => {
     expect(screen.getByText(/Basis: Country BWA uses BWP \(Confidence: high\)/)).toBeTruthy();
     expect(screen.getByText(/Allowed values: BWP Pula/)).toBeTruthy();
   });
+
+  it("prefills the suggested value, names its basis and offers to accept it", () => {
+    renderWithQuery(<AletheiaProvider><SheetHost sheets={SHEETS} closeLabel="Close"><RecordDetail module="employee_central" recordKey="EXTERNALCODE=KMT_BW" /></SheetHost></AletheiaProvider>);
+    fireEvent.click(screen.getByRole("tab", { name: /Fix/ }));
+    const box = screen.getByLabelText(/^New value/) as HTMLInputElement;
+    expect(box.value).toBe("BWP");
+    expect(screen.getByText("Suggested by Meridian from the rule: Country BWA uses BWP")).toBeTruthy();
+    const primary = screen.getByTestId("fix-primary");
+    expect(primary.textContent).toBe("Accept suggestion");
+    expect(primary.getAttribute("title")).toBe("Use Meridian's suggested value for this field");
+    fireEvent.change(box, { target: { value: "ZAR" } });
+    expect(screen.getByTestId("fix-primary").textContent).toBe("Save value");
+    fireEvent.click(screen.getByRole("button", { name: "Reset to suggestion" }));
+    expect((screen.getByLabelText(/^New value/) as HTMLInputElement).value).toBe("BWP");
+  });
 });

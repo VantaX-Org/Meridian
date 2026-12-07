@@ -10,7 +10,7 @@ Flowboard (picked 2026-12-03) replaces "The line". The Home board shows every ob
 (Pull, Export to Excel, Fix, Import, Re-score, Load). The object detail opens on the same six-step stepper, the DQS with the
 70 and 85 gates, failing rules by severity, a table of the fields holding the object back with Export to Excel, an Aletheia
 panel scoped to the object and one primary action (Continue: Fix) into the clean flow. The earlier overview lives at
-`/o/{system}/{module}/analysis`. The mock's Inter and green map to Geist and the existing `--mx-*` accent tokens; no new
+`/o/{system}/{module}/analysis`. The mock's Inter and green map to IBM Plex Sans and the existing `--mx-*` accent tokens; no new
 colours or fonts. What follows still holds for the shell: one score ruler with the 70 and 85 gates drawn on it, and the same few verbs on every screen. The shell is a
 top bar with five sections (Home, Objects, Clean, Load, Monitor), a More menu and the palette for every other destination
 (Insights, Runs, Rules, MDM, Systems, People, Requests, Approvals, Reports, Admin), and an Aletheia dock at the foot of
@@ -49,7 +49,7 @@ dark applies when `html[data-theme="dark"]` or when the system is dark and the p
 
 - **Tokens**: colour, border, ink, accent, status and Aletheia violet are `--mx-*` names; spacing is `--mx-s1` to
   `--mx-s6` on a 4px grid, radii are `--mx-r-control`, `--mx-r-card` and `--mx-r-pill`.
-- **Type**: Geist for UI and numerals, Geist Mono for SAP identifiers only, self-hosted from `app/_fonts`
+- **Type**: IBM Plex Sans for UI and numerals, IBM Plex Mono for SAP identifiers only, self-hosted from `app/_fonts`
   (`app/fonts.ts`). Sentence case. Never a middle dot (U+00B7) anywhere under `frontend/`; a test fails on it.
 - **Localisation**: every user-visible string goes through `lib/v2/i18n` (`t`, `tn`, `lc`) with English, German and
   Japanese entries; `node scripts/i18n-extract.mjs` must report 0 untranslated, 0 missing, 0 gaps.
@@ -71,6 +71,7 @@ that uses roles is correct in both themes.
 | Role | Tokens | Use for |
 | --- | --- | --- |
 | Page and surfaces | `--mx-bg`, `--mx-surface`, `--mx-surface-2` | the page behind everything; cards, sheets and tables; a quiet inset such as a table header or a code block |
+| Depth tiers | `--mx-recess`, `--mx-sheet`, `--mx-raised`, `--mx-hilite` | the fills of the five tiers in Elevation and overlays below |
 | Lines | `--mx-border`, `--mx-border-strong` | hairlines between rows and around cards; the edge of an input or a selected row |
 | Ink | `--mx-ink`, `--mx-ink-2`, `--mx-ink-3` | headings and values; body text; captions, axis labels and placeholders. All three pass 4.5:1 on every surface |
 | Accent | `--mx-accent`, `--mx-accent-soft`, `--mx-focus` | the one primary action, links and the selected item; its soft fill behind a selected row; the focus ring |
@@ -85,48 +86,70 @@ Never colour a severity with a status token or the reverse.
 
 ## Type scale
 
-One family, Geist, at six sizes. Use the size for the job and do not invent sizes in between.
+One family, IBM Plex Sans, at eight sizes (matched to the D Fusion mock). Use the size for the job and do not invent sizes in between.
 
 | Token | Size | Line | Use for |
 | --- | --- | --- | --- |
-| `--mx-fs-display` | 36px | | the one large number on a score or a home card |
-| `--mx-fs-h1` | 28px | `--mx-lh-h1` | the page title in `PageHeader`, once per page |
-| `--mx-fs-title` | 17px | `--mx-lh-title` | card, sheet and section titles |
-| `--mx-fs-body` | 15px | `--mx-lh-body` | body text, table cells, inputs and buttons |
-| `--mx-fs-small` | 13px | `--mx-lh-small` | captions, hints, table headers and chip text |
-| `--mx-fs-micro` | 11px | | axis ticks and counts inside a badge only |
+| `--mx-fs-score` | 56px | | the one hero score on an object page |
+| `--mx-fs-display` | 34px | | the one large number on a score or a home card |
+| `--mx-fs-h1` | 30px | `--mx-lh-h1` (36px) | the page title in `PageHeader`, once per page |
+| `--mx-fs-title` | 16px | `--mx-lh-title` (22px) | card, sheet and section titles; the score on an object card |
+| `--mx-fs-secondary` | 13px | | secondary lines under a body line, dense table cells |
+| `--mx-fs-body` | 14px | `--mx-lh-body` (20px) | body text, table cells, inputs and buttons |
+| `--mx-fs-small` | 12px | `--mx-lh-small` (16px) | captions, hints, table headers, chip text and the card sub line |
+| `--mx-fs-micro` | 11px | | every chart label (axis, gate, zone, value), gate tick labels and counts inside a badge |
 
 Weights are `--mx-w-label` (500) for labels and buttons and `--mx-w-heading` (600) for headings. Numbers in tables
 and tiles use tabular figures so columns line up. SAP identifiers (field names, table names, rule codes) use
-Geist Mono through `FieldChip`, always with their description beside them.
+IBM Plex Mono through `FieldChip`, always with their description beside them.
 
 ## Space, size and shape
 
 Spacing is a 4px grid: `--mx-s1` 4px, `--mx-s2` 8px, `--mx-s3` 12px, `--mx-s4` 16px, `--mx-s5` 24px, `--mx-s6` 32px, `--mx-s7` 48px.
 `--mx-s7` is the gap between page sections only. Grid rows are `--mx-row` (32px, compact) or `--mx-row-comfort` (40px).
 Inside a component use `s1` to `s3`; between components in a card use `s4`; between cards and sections use `s5` or
-`s6`. The page gutter is `--mx-gutter` (16px), the same on phone and desktop.
+`s6`. The page gutter is `--mx-page-gutter`: 24px on desktop, 16px (`--mx-gutter`) at 768px and below.
 
-Every control (button, input, select, chip row) is `--mx-h-control` (36px) high, so controls line up in a row.
-Corners are `--mx-r-control` (8px) for controls, `--mx-r-card` (14px) for cards and sheets, and `--mx-r-pill` for
-pills, badges and the primary button.
+Every control (button, input, select, chip row) is `--mx-h-control` (44px) high, as in the mock, so controls line up in a row.
+Corners are `--mx-r-chip` (4px) for chips, `--mx-r-control` (8px) for controls, `--mx-r-card` (10px) for cards,
+`--mx-r-panel` (12px) for modals and sheets, and `--mx-r-pill` for pills, badges and the primary button.
+
+Charts are `--mx-chart-h` (220px) high, `--mx-chart-h-phone` (160px) below 720px. Every chart draws in CSS pixels:
+it measures its box with a ResizeObserver (`useBoxSize` in `PlotLayer.tsx`) and its viewBox equals that box, so text
+stays 11px and lines 1.5px at every width. Gates are dashed lines with their label at the right end inside the plot.
 
 ## Elevation and overlays
 
-There are two levels and no others. `--mx-elev-1` is a hairline lift for cards that sit on the page. `--mx-elev-2`
-is for things that float above the page: sheets, menus, the command palette and toasts. A floating layer always has
-`--mx-scrim` behind it when it takes focus (sheet, dialog, palette) and none when it does not (menu, toast).
+Depth comes from five surface tiers. Each tier has one fill and one shadow token, defined for light, dark and
+system dark in `tokens.css`. Never set a shadow or a fill outside these pairs.
+
+| Tier | Name | Fill | Shadow | Used by |
+| --- | --- | --- | --- | --- |
+| 0r | Recess | `--mx-recess` | `--mx-elev-inset` | board columns, wells, the inset a card list sits in |
+| 1 | Sheet | `--mx-sheet` | `--mx-elev-1` | panels and cards that sit flat on the page, the top bar once scrolled |
+| 2 | Raised | `--mx-raised` | `--mx-elev-card`, `-hover`, `-press` | object cards, system cards, wave rows: anything you can open or press |
+| 3 | Popover | `--mx-sheet` | `--mx-elev-2`, no border | menus, the command palette, toasts, the resting Aletheia dock (`--mx-elev-dock`) |
+| 4 | Modal | `--mx-sheet` | `--mx-elev-3`, `--mx-r-panel` corners | dialogs and sheets, always over `--mx-scrim` |
+
+In dark mode a higher tier is lighter: `--mx-raised` sits above `--mx-recess`, and `--mx-hilite` adds a top light edge.
+The phone tab bar casts `--mx-elev-bar-up` and sits at z-index 16. A focused field adds `--mx-focus-halo` around its ring.
+A floating layer has `--mx-scrim` behind it when it takes focus (sheet, dialog, palette) and none when it does not
+(menu, toast).
 
 ## Motion
 
-Four durations and three curves, all in `tokens.css`. Hover, press, row focus and chip toggle use `--mx-dur-instant`
-(80ms). Popovers, menus and toast entry use `--mx-dur` (140ms). Side panels, sheets, the bulk bar and dialogs use
-`--mx-dur-panel` (220ms). A changing value (the score marker travelling, a bar growing, a number counting) uses
-`--mx-dur-value` (600ms). Entering uses `--mx-ease`, leaving uses `--mx-ease-exit` and runs at the next shorter
-duration, a changing value uses `--mx-ease-value`. Motion explains a change of place or value. It never decorates,
-never loops and never delays content. Under `prefers-reduced-motion: reduce`, `tokens.css` sets every duration to
-zero and turns off the kit transitions, so a component that times its motion with these tokens needs no check of
-its own.
+All durations and curves live in `tokens.css`. Hover, press, row focus and chip toggle use `--mx-dur-instant` (80ms).
+Popovers, menus and toast entry use `--mx-dur` (120ms). A list entering on first paint uses `--mx-dur-enter` (180ms),
+staggered by `--mx-stagger` (30ms) per item through `--i` (the component caps `--i` at 6). Side panels, sheets, the
+bulk bar and dialogs use `--mx-dur-panel` (200ms). A card that moved between cycle columns rises over `--mx-dur-move`
+(240ms). A changing value (the score marker travelling, a bar growing, a number counting) uses `--mx-dur-value`
+(400ms). Skeletons shimmer over `--mx-dur-skel` (1400ms).
+
+A tier 2 surface lifts by `--mx-lift` (-1px) on hover and scales to `--mx-press` (0.985) on press. Every button, card,
+tab and phone tab has an `:active` state. Entering uses `--mx-ease`, leaving uses `--mx-ease-exit`, a changing value
+uses `--mx-ease-value`. Motion explains a change of place or value. It never decorates, never loops and never delays
+content. Under `prefers-reduced-motion: reduce`, `tokens.css` sets every duration and the stagger to zero and turns
+off the lift and press, so a component that times its motion with these tokens needs no check of its own.
 
 ## Choosing a component
 
@@ -180,3 +203,44 @@ adds the system scope and "Data as of" to that row (`ui/screens/pageHeader-route
 `Cmd` or `Ctrl` plus `K` opens the command palette and `?` lists every shortcut. `g` then a letter jumps (the chord
 lapses after 1.2 seconds): `h` Home, `o` Objects, `c` Clean, `l` Load, `m` Monitor, `r` Runs, `u` Rules, `k` Insights,
 `a` Admin. The map is `CHORD_MAP` in `ui/shell/global`.
+
+## D Fusion exact build, group B (objects, object detail, clean flow, paired run, journey map)
+
+New kit components, each in its own file with its own CSS and only `--mx-*` tokens: `ScreenTabs` (sub-tabs across All objects, Object detail and Paired run; a tab with no target is disabled and its title says why), `PrevLatestMap` (one row per object, hollow dot at the previous run, solid dot at the latest, 70 and 85 gates, axis from 40), `AletheiaInline` (question, answer, evidence chips, actions, ask box; the screen supplies the text from real fields) and `GateCells` (`ScoreGateBar`, `TableSpark`, `CountryCell`).
+
+Backend: the portfolio row and items carry `by_country`, the per-country composite from `dqs_summary[module].by_country`. A country with no records shows a dash. Test: `tests/test_batch_c_portfolio.py`.
+
+New screen: `/map` Journey map (`ui/screens/map`). Every stop is a real link with a tooltip. It has no nav entry yet.
+
+Depth views (added after the first build): the API now answers `GET /api/v1/depth/{module}/rule-heatmap?run_id=&by=plant|country`, `/country-stack?run_id=` and `/paired?run_id=`, computed from `dqs_summary`, run findings and the newest finished system comparison that read the run (`api/services/depth.py`, tests in `tests/test_depth_endpoints.py`). Object detail carries the Where rules fail heatmap, the Worst in column, cycle facts and the projection point; Clean flow carries Fixes by country, Proposed fixes with checkboxes and Where Version N would land; Paired run carries source, projected and actual scores, waterfall, cause clusters and a plant by dimension heatmap (`PairedDepth`). Empty states say why: the actual S/4 score is Not available until an S/4 load exists, and a view with no comparison or no plant in the keys shows the endpoint's reason. Deviations: the waterfall shows net steps only; the plant heatmap shows failing counts, not pass share by rule family; Hold selected is a local hold because no hold action exists; country labels are raw codes; import and per-country workbook return are not tracked.
+
+Token changes requested from group A: IBM Plex Sans as the UI font, accent `#1F4FD8`, 30px page H1, 10px card radius, a nav entry for `/map`.
+
+## Direction D, group C (steward queues, findings, match, load, monitor)
+
+- Shared kit: `ui/kit/DAsk.tsx` (Aletheia side card with suggestions from the active scope) and `DGrid` (1fr / 1.3fr / 398px, stacks under 64rem).
+- No token changes needed. The new route `/work/queues` needs a Clean sub-nav link from the app shell owner.
+- Sections the mock shows that have no backend data yet are left out, not faked: per-country finding bars, cluster compare table, load cycle steps, score-since-load line, audit trail.
+
+- Depth sections (p17-p21): no token changes; all new CSS uses existing tokens (`.mx-ld-cycle`, `.mx-ld-actions`, cluster-compare.css).
+
+## Setup area (D Fusion p26-p32)
+
+`ui/kit/SetupHead` renders the Setup sub-tab strip, crumb, sentence headline and lead for the seven Setup screens (`su-*` classes in `SetupHead.css`, `--mx-*` tokens only). The routes `/setup/process` and `/setup/scoring` sit on the existing process-designer and scoring endpoints.
+
+Token requests for the shell owner: the mock keeps the Setup tab strip in the app shell and uses a 15px body size where the screens use 13px. Neither is changed here.
+
+## Direction D fusion: Insights, Analytics, Reports
+
+- New kit component `ui/kit/ScoreLines.tsx`: multi-object score-by-run lines on the shared 70/85 ruler (PlotLayer based), end labels with the latest score.
+- Screen-local `fx-*` classes live in `ui/screens/insights/fusion/fusion.css` (eyebrow, sentence headline, cards, bars, heat table, score tone). They use existing tokens only; no global token changed.
+- Token requests for the app shell owner: h1 30px / 600 / -0.6px, lead 15px, card radius 10px, IBM Plex Sans.
+
+## D Fusion exact build, group A (shell, auth, brand, first run, states, mobile)
+
+- Sign in (p13): `ui/kit/AuthArt.tsx` is the decorative art panel; `ui/auth/AuthFrame.tsx` lays out the two-column frame. The SSO divider shows only when OIDC is configured. At 390px the art panel is hidden and the form fills the width.
+- Logo and favicon (p14): `/brand` renders the mark at every size, its construction, the favicon, the colours and the files in `public/brand/d`. It is not linked from the nav.
+- First run (p25): `/setup` is one page: a rail, five step cards and an objects table, ending in "Start the first pull". It renders inside the app shell.
+- States (p33): `.mx-state` (empty, error, stale) and `.mx-progress` in `ui/kit/kit.css` follow the mock. The `/kit` gallery keeps the real components with no invented figures.
+- Mobile (p34): at 720px and below the shell shows the bottom `.mx-tabbar`; Home stacks to one column and the primary action stays reachable. Aletheia opens as a sheet.
+- Controls are 44px high, body text is 14px and the page gutter is 32px at desktop width.

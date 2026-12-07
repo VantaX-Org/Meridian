@@ -9,6 +9,7 @@ import { t } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
 import { Button, Card, Chip, DataTable, EmptyState, ErrorState, Field, Select, Skeleton, Stepper, useToast } from "@/ui/kit";
 import { Gate, refreshV2, useQ } from "./common";
+import { roleReason, useCan } from "@/lib/permissions";
 
 /** The steps an item moves through. Rejected counts as the last step; escalated sits between work and the decision. */
 const FLOW = ["open", "in_progress", "escalated", "resolved"] as const;
@@ -17,10 +18,13 @@ const conf = (v: number | null) => (v === null ? "" : `${Math.round(v * 100)}%`)
 const CLOSED = ["resolved", "rejected"];
 
 /** The steward queue: filter by status, open an item, approve, reject or escalate it, or approve the confident ones together. */
-export function StewardQueue() {
+export function StewardQueue({ status: ext, onStatus }: { status?: string | null; onStatus?: (s: string | null) => void } = {}) {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
-  const [status, setStatus] = useState<string>("open");
+  const [own, setOwn] = useState<string>("open");
+  const status = ext ?? own;
+  const setStatus = (s: string) => { setOwn(s); onStatus?.(s); };
   const [sel, setSel] = useState<StewardItem | null>(null);
   const q = useQ(["steward-queue", status], () => listStewardQueue({ status }));
   const done = (msg: string) => { toast(msg, "good"); setSel(null); void refreshV2(qc); };
@@ -43,7 +47,7 @@ export function StewardQueue() {
               <>
                 {status === "open" && sure.length > 0 ? (
                   <div className="mx-head-actions">
-                    <Button variant="secondary" disabled={busy} onClick={() => bulk.mutate(sure)}>{t("Approve {n} confident items", { n: sure.length })}</Button>
+                    <Button title={can("approve") ? undefined : roleReason("approve")} variant="secondary" disabled={busy || !can("approve")} onClick={() => bulk.mutate(sure)}>{t("Approve {n} confident items", { n: sure.length })}</Button>
                   </div>
                 ) : null}
                 <DataTable<StewardItem>
@@ -75,9 +79,9 @@ export function StewardQueue() {
               <>
               <Owner key={`${sel.id}:${sel.assigned_to ?? ""}`} item={sel} busy={busy} onSave={(to) => assign.mutate({ id: sel.id, to })} />
               <div className="mx-head-actions">
-                <Button variant="primary" disabled={busy} onClick={() => resolve.mutate({ id: sel.id, action: "approve" })}>{t("Approve")}</Button>
-                <Button variant="secondary" disabled={busy} onClick={() => resolve.mutate({ id: sel.id, action: "reject" })}>{t("Reject")}</Button>
-                {sel.status !== "escalated" ? <Button variant="ghost" disabled={busy} onClick={() => escalate.mutate(sel.id)}>{t("Escalate")}</Button> : null}
+                <Button title={can("approve") ? undefined : roleReason("approve")} variant="primary" disabled={busy || !can("approve")} onClick={() => resolve.mutate({ id: sel.id, action: "approve" })}>{t("Approve")}</Button>
+                <Button title={can("approve") ? undefined : roleReason("approve")} variant="secondary" disabled={busy || !can("approve")} onClick={() => resolve.mutate({ id: sel.id, action: "reject" })}>{t("Reject")}</Button>
+                {sel.status !== "escalated" ? <Button title={can("approve") ? undefined : roleReason("approve")} variant="ghost" disabled={busy || !can("approve")} onClick={() => escalate.mutate(sel.id)}>{t("Escalate")}</Button> : null}
               </div>
               </>
             )}
@@ -90,6 +94,7 @@ export function StewardQueue() {
 
 /** Who owns the item: a picker over the active users, empty to release it. */
 function Owner({ item, busy, onSave }: { item: StewardItem; busy: boolean; onSave: (to: string | null) => void }) {
+  const can = useCan();
   const users = useAssignable(true);
   const [pick, setPick] = useState(item.assigned_to ?? "");
   if (users.isError) return <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => void users.refetch()} />;
@@ -99,7 +104,7 @@ function Owner({ item, busy, onSave }: { item: StewardItem; busy: boolean; onSav
       <Field label={t("Owner")} hint={t("Empty releases the item.")}>
         <Select value={pick} onChange={(e) => setPick(e.target.value)} options={[{ value: "", label: t("Nobody") }, ...users.data.map((u) => ({ value: u.id, label: u.name || u.email }))]} />
       </Field>
-      <Button variant="secondary" disabled={busy || pick === (item.assigned_to ?? "")} onClick={() => onSave(pick || null)}>{t("Save owner")}</Button>
+      <Button title={can("approve") ? undefined : roleReason("approve")} variant="secondary" disabled={busy || pick === (item.assigned_to ?? "") || !can("approve")} onClick={() => onSave(pick || null)}>{t("Save owner")}</Button>
     </div>
   );
 }

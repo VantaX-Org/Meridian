@@ -268,7 +268,7 @@ Below it the Basis home shows connections, extractions, failed jobs and schedule
 3. In the picker, tick "Analyse straight after extracting". Optionally tick "Changes only since last full download"
    and fill "Run label (optional)". Click **Extract {n} objects**.
 4. Or later click **Run analysis on {system}**. The toast reads "Analysis started".
-5. Click **Schedule** to set a schedule (goes to `/s/{id}?tab=schedules`).
+5. Open the **Schedules** card on the system's **Extractions** tab (`/s/{id}?tab=extractions`) to set a schedule and its pull.
 6. `/runs?view=jobs` to check jobs.
 
 **Can.** Analyse, extract, upload, export, manage systems, field mappings (`/admin/mappings`), database sources

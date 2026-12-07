@@ -50,7 +50,7 @@ class IntervalCheck(BaseCheck):
         start, end = _date(df[r["start"]]), _date(end_col)
         valid = start.notna() & end.notna() & (start <= end)
         keys = df[r["group_by"]].astype("string").apply(lambda s: s.str.strip()).fillna("")
-        group = keys.apply(lambda row: "|".join(row), axis=1) if len(df) else pd.Series(dtype="string")
+        group = keys.iloc[:, 0].str.cat(keys.iloc[:, 1:], sep="|") if len(df) else pd.Series(dtype="string")
         work = pd.DataFrame({"g": group, "s": start, "e": end})[valid].sort_values(["g", "s", "e"])
         if len(work):
             prev_end = work.groupby("g")["e"].transform(lambda e: e.cummax().shift()).astype("datetime64[ns]")

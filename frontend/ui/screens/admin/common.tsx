@@ -4,7 +4,6 @@ import { formatDate } from "@/lib/format";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
-import { usePermissionsContext } from "@/lib/permissions";
 import { apiErrorMessage } from "@/lib/error";
 import { useCrumbs } from "@/ui/screens/flow";
 import { t, tx, useInterfaceLang } from "@/lib/v2/i18n";
@@ -14,12 +13,7 @@ import { getLlmConfig, getLlmProviders } from "@/lib/api/v2/llm";
 import { ErrorState, Field, Input, PageHeader, Skeleton, useAletheiaScope, useToast } from "@/ui/kit";
 import type { User } from "@/lib/api/v2/admin";
 
-/** Whether the viewer holds any of these legacy actions. Fixture mode has no permissions provider and allows all. */
-export function useCan(): (action: string) => boolean {
-  const fx = useFixture();
-  const ctx = usePermissionsContext();
-  return (a) => (fx ? true : ctx?.can(a) ?? false);
-}
+export { useCan } from "@/lib/permissions";
 
 export const canAny = (can: (a: string) => boolean, needs: readonly string[]): boolean => needs.some(can);
 
@@ -87,8 +81,10 @@ export function useAct() {
 export const useAdminBack = () => { const fx = useFixture(); return { href: withFixture("/admin", fx), label: t("Back to Administration") }; };
 
 /** The page frame every section uses: title, one-line lead, loading and error states. */
-export function Frame({ slug, title, lead, actions, loading, error, children }: {
-  slug: string; title: string; lead: string; actions?: ReactNode; loading?: boolean; error?: boolean; children: ReactNode;
+export function Frame({ slug, title, lead, actions, loading, error, bare, children }: {
+  slug: string; title: string; lead: string; actions?: ReactNode; loading?: boolean; error?: boolean;
+  /** Skip the page header when a host screen already shows one. */
+  bare?: boolean; children: ReactNode;
 }) {
   useInterfaceLang();
   const qc = useQueryClient();
@@ -96,7 +92,7 @@ export function Frame({ slug, title, lead, actions, loading, error, children }: 
   const crumbs = useCrumbs();
   return (
     <div className="mx-col" data-admin={slug}>
-      <PageHeader crumbs={crumbs("admin", title)} back={back} title={title} context={lead} actions={actions} />
+      {!bare && <PageHeader crumbs={crumbs("admin", title)} back={back} title={title} context={lead} actions={actions} />}
       {loading ? <Skeleton lines={6} label={t("Loading {section}", { section: title })} />
         : error ? <ErrorState heading={t("{section} could not be loaded", { section: title })} retryLabel={t("Try again")} onRetry={() => void qc.invalidateQueries({ queryKey: ["v2", "admin"] })} />
         : children}

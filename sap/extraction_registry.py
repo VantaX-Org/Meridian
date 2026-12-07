@@ -1390,6 +1390,16 @@ SF_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
             ],
             description="Succession nominees",
         ),
+        ExtractionTarget(
+            source="TrendData_SysOverallPerformance",
+            fields=["userId", "startDate", "endDate", "rating", "min", "max", "label", "name", "description"],
+            description="Overall performance rating trend",
+        ),
+        ExtractionTarget(
+            source="TrendData_SysOverallPotential",
+            fields=["userId", "startDate", "endDate", "rating", "min", "max", "label", "name", "description"],
+            description="Overall potential rating trend",
+        ),
     ],
 
     # ------------------------------------------------------------------

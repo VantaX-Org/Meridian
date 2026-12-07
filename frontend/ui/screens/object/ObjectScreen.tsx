@@ -17,10 +17,11 @@ import { useGridState } from "@/ui/kit/useGridState";
 import { ObjectCycle, ObjectTabNav } from "@/ui/screens/object-tabs/TabFrame";
 import { useBackAfterClean } from "@/ui/screens/object-tabs/hooks";
 import { answerFor, type PromptId } from "./answers";
-import { FindingsCard, MonitorStrip, RelatedObjects, ScoreReceipt } from "./ObjectExtras";
+import { FindingsCard, MonitorStrip, RelatedObjects, ScoreReceipt, SentinelCard } from "./ObjectExtras";
 import { compactCount, dqsOf, score as fmt, signed, verdictFor } from "./format";
 import { ActiveFilters, GRID_KEY, RuleGrid, buildRules, dimLabel, sevLabel, visibleRules } from "./RuleGrid";
 import { RulePanel } from "./RulePanel";
+import { Ownership } from "./Ownership";
 import { useObjectData, type ObjectData } from "./useObjectData";
 import { useObjectRun } from "./useObjectRun";
 
@@ -266,6 +267,7 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
         <div className="mx-col">
           <Card title={t("Score receipt")}>{d.receiptLoading ? <Skeleton lines={3} label={t("Loading the score receipt")} /> : <ScoreReceipt receipt={d.receipt} />}</Card>
           <MonitorStrip module={o.module} />
+          <SentinelCard module={o.module} />
         </div>
         <div className="mx-col">
           <Card title={t("Source and target")}>
@@ -280,6 +282,7 @@ export function ObjectScreen({ system, module }: { system: string; module: strin
               </>
             ) : <p>{t("No target system is paired with this object yet.")}</p>}
           </Card>
+          <Ownership module={o.module} />
           <RelatedObjects system={system} module={o.module} />
         </div>
       </div>

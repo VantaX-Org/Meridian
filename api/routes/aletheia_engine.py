@@ -3,7 +3,7 @@ Insights. Both answer 200 when the engine is off; the body says why (api/service
 import uuid
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +16,7 @@ from api.services import aletheia_cleaning as cleaning
 from api.services import aletheia_engine as engine
 from api.services import aletheia_foresight as foresight
 from api.services import aletheia_reason as reasoning
+from api.services import aletheia_sentinel as sentinel_svc
 from api.services import insights_aggregate as agg
 from api.services.rbac import require_permission
 from api.services.scoring import scoring_config
@@ -351,3 +352,198 @@ async def get_cleaning_plan(module: str, version_id: Optional[uuid.UUID] = None,
         raise HTTPException(status_code=404, detail="No run of this object yet.")
     data = await _agg(db, tenant, cleaning.load, str(vid), module)
     return await run_in_threadpool(cleaning.build, data)
+
+
+class SentinelRun(BaseModel):
+    version_id: str | None = None
+    label: str | None = None
+    run_at: str | None = None
+
+
+class SentinelBasis(BaseModel):
+    metric: Any = None
+    expected: Any = None
+    observed: Any = None
+    z: Any = None
+    low: Any = None
+    high: Any = None
+
+
+class SentinelNovelty(BaseModel):
+    available: bool
+    reason: str | None = None
+    surprises: list[Surprise]
+    methodology: list[str]
+    evidence: Evidence
+
+
+class SentinelDrift(BaseModel):
+    available: bool
+    reason: str | None = None
+    ranges: list[EngineRange]
+    evidence: Evidence
+
+
+class SentinelDeterministic(BaseModel):
+    available: bool
+    reason: str | None = None
+    anomalies: list[Anomaly]
+    evidence: Evidence
+
+
+class Sentinel(BaseModel):
+    """One object's run trend through the spiking sentinel (novelty), the learned ranges (drift) and the
+    deterministic z-score. verdict: novel | drift | unusual | steady | too_few_runs."""
+    module: str
+    lineage: str
+    labels: dict[str, str]
+    latest: SentinelRun | None = None
+    verdict: str
+    basis: list[SentinelBasis]
+    runs: list[ForesightRun]
+    novelty: SentinelNovelty
+    drift: SentinelDrift
+    deterministic: SentinelDeterministic
+
+
+@router.get("/api/v1/aletheia/sentinel", response_model=Sentinel, dependencies=[Depends(require_permission("view"))])
+async def get_sentinel(module: str, version_id: Optional[uuid.UUID] = None, system_id: Optional[str] = None,
+                       limit: int = Query(12, ge=3, le=50), db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant)):
+    """Whether the latest run of one object looks like its earlier runs. The spiking network senses novelty and the
+    learned ranges show drift; neither explains the cause, the rule findings do. Only this object's run-level scores
+    and counts go to the engine, never record values. Answers 200 with the engine off: the deterministic layer stays."""
+    from api.services.pdf_reports import _modules
+
+    if module not in _modules():
+        raise HTTPException(status_code=422, detail=f"Unknown module: {module}")
+    trend = await _agg(db, tenant, agg.trends, version_id and str(version_id), system_id, limit, module)
+    out = await run_in_threadpool(sentinel_svc.sentinel, trend["runs"], module)
+    return {"lineage": trend["lineage"], "labels": engine.METRICS, **out}
+
+
+# ── the engine's fact graph: records sent, standing answers, foresight, chat, search, teach, to-learn ──────────
+# Records of every object (SuccessFactors and ECC HCM included) go only to the self-hosted sidecar; what comes
+# back is filtered by the caller's object access (api/services/aletheia_records.filter_items / filter_proof).
+
+_FACT_LINEAGE = ("Meridian's own Aletheia engine sidecar (self-hosted), fact graph over the extracts this tenant "
+                 "sent; filtered to the objects you may read. No external or vendor model sees these records.")
+
+
+class FactGraph(BaseModel):
+    """One fact-graph read. available False: the engine is off or did not answer (reason says which); withheld
+    counts the items left out because they name an object the caller may not read."""
+    lineage: str
+    available: bool
+    reason: Any = None
+    withheld: int = 0
+    result: Any = None
+
+
+def _scoped(res: dict, allowed: Optional[frozenset[str]], *lists: str) -> dict:
+    """The engine reply with each named list filtered to `allowed`; withheld counts what was dropped."""
+    from api.services import aletheia_records as records
+
+    if not res.get("available"):
+        return {"lineage": _FACT_LINEAGE, "available": False, "reason": res.get("reason")}
+    body = dict(res.get("result") or {})
+    dropped = 0
+    for name in lists:
+        items = body.get(name) or []
+        kept = records.filter_items(items, allowed)
+        dropped += len(items) - len(kept)
+        body[name] = kept
+    return {"lineage": _FACT_LINEAGE, "available": True, "withheld": dropped, "result": body}
+
+
+def _allowed(request: Request) -> Optional[frozenset[str]]:
+    from api.services.object_access import objects_for_request
+
+    return objects_for_request(request)
+
+
+@router.get("/api/v1/aletheia/fact-graph/records", response_model=FactGraph,
+            dependencies=[Depends(require_permission("view"))])
+async def fact_graph_records(request: Request, tenant: Tenant = Depends(get_tenant)):
+    """What each object's latest run sent to the engine sidecar: run id, record count, run date (no record values)."""
+    from api.services import aletheia_records as records
+
+    rows = await run_in_threadpool(records.sent, str(tenant.id))
+    allowed = _allowed(request)
+    kept = [r for r in rows if allowed is None or r.get("module") in allowed]
+    return {"lineage": "Manifests of the record files the worker wrote for the engine sidecar, one per object.",
+            "available": bool(records.records_dir()), "reason": None if records.records_dir() else "not_configured",
+            "withheld": len(rows) - len(kept),
+            "result": {"objects": kept, "switched_off": sorted(records.send_off())}}
+
+
+@router.get("/api/v1/aletheia/fact-graph/standing", response_model=FactGraph,
+            dependencies=[Depends(require_permission("view"))])
+async def fact_graph_standing(request: Request):
+    """Answers the engine gave before, re-checked against the latest extract: stands, revised or withdrawn. A new
+    extract changes the engine's data signature, so its answers are re-checked (retracted when they no longer hold)."""
+    return _scoped(await run_in_threadpool(engine.standing), _allowed(request), "answers")
+
+
+@router.get("/api/v1/aletheia/fact-graph/foresight", response_model=FactGraph,
+            dependencies=[Depends(require_permission("view"))])
+async def fact_graph_foresight(request: Request, days: int = Query(7, ge=1, le=90)):
+    """Standing answers likely to move within `days`, from how often their facts moved before."""
+    return _scoped(await run_in_threadpool(engine.foresight, days), _allowed(request), "at_risk", "unrated")
+
+
+@router.get("/api/v1/aletheia/fact-graph/learn", response_model=FactGraph,
+            dependencies=[Depends(require_permission("view"))])
+async def fact_graph_learn(request: Request):
+    """Terms people asked about that the engine could not answer, and how many questions teaching each would unlock."""
+    return _scoped(await run_in_threadpool(engine.to_learn), _allowed(request), "learn")
+
+
+@router.get("/api/v1/aletheia/fact-graph/search", response_model=FactGraph,
+            dependencies=[Depends(require_permission("view"))])
+async def fact_graph_search(request: Request, q: str = Query(..., min_length=1, max_length=200),
+                            module: Optional[str] = None):
+    """Search the engine's memory; results that name an object the caller may not read are left out."""
+    from api.services.object_access import require_object
+
+    if module:
+        require_object(request, module)
+    return _scoped(await run_in_threadpool(engine.memory_search, q), _allowed(request), "results")
+
+
+@router.get("/api/v1/aletheia/fact-graph/chat", response_model=FactGraph,
+            dependencies=[Depends(require_permission("view"))])
+async def fact_graph_chat(request: Request, q: str = Query(..., min_length=1, max_length=500),
+                          module: Optional[str] = None):
+    """Ask the fact graph. The answer comes with the facts it rests on (entity, attribute, value, source, version);
+    when any of those belongs to an object the caller may not read, the answer is withheld."""
+    from api.services import aletheia_records as records
+    from api.services.object_access import require_object
+
+    if module:
+        require_object(request, module)
+    res = await run_in_threadpool(engine.chat, q)
+    if not res.get("available"):
+        return {"lineage": _FACT_LINEAGE, "available": False, "reason": res.get("reason")}
+    proof = records.filter_proof(res.get("result") or {}, _allowed(request))
+    return {"lineage": _FACT_LINEAGE, "available": True, "withheld": int(bool(proof.get("withheld"))), "result": proof}
+
+
+class TeachBody(BaseModel):
+    term: str
+    attribute: str
+    forget: bool = False
+
+
+@router.post("/api/v1/aletheia/fact-graph/teach", response_model=FactGraph,
+             dependencies=[Depends(require_permission("manage_rules"))])
+async def fact_graph_teach(body: TeachBody):
+    """Teach the engine what a word means (term to attribute), or forget it. The engine refuses an attribute it does
+    not know and lists the ones it does."""
+    term, attribute = body.term.strip(), body.attribute.strip()
+    if not term or not attribute:
+        raise HTTPException(status_code=422, detail="term and attribute are required")
+    res = await run_in_threadpool(engine.teach, term, attribute, body.forget)
+    if not res.get("available"):
+        return {"lineage": _FACT_LINEAGE, "available": False, "reason": res.get("reason")}
+    return {"lineage": _FACT_LINEAGE, "available": True, "result": res.get("result")}

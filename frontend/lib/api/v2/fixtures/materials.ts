@@ -48,7 +48,7 @@ const material = (): Material360 => ({
   views: MATRIX.map(([view, label, expected, s]) => ({
     view, label, expected, cells: LEVELS.map((l, i) => ({ level: l.id, state: STATE[s[i]] })),
   })),
-  phasing: { plants: 2, phasing_out: 1, with_followup: 1, plant: "1000", ausdt: "2026-12-31", nfmat: "000000000010004799", followup_description: "Hydraulic pump seal kit, revised" },
+  phasing: { plants: 2, phasing_out: 1, with_followup: 1, plant: "1000", ausdt: "2026-10-15", nfmat: "000000000010004799", followup_description: "Hydraulic pump seal kit, revised" },
   version_id: "run-30",
 });
 
@@ -70,9 +70,9 @@ const findings = (): MaterialFindings => ({
 const supersession = (): Supersession => ({
   matnr: M,
   plants: [{
-    werks: "1000", kzaus: "1", ausdt: "2026-12-31", links: 1, loop_at: null, dead_end: true, truncated: false, depth: 3,
+    werks: "1000", kzaus: "1", ausdt: "2026-10-15", links: 1, loop_at: null, dead_end: true, truncated: false, depth: 3,
     chain: [
-      { matnr: M, maktx: "Hydraulic pump seal kit", this: true, dismm: "PD", mmsta: null, kzaus: "1", ausdt: "2026-12-31", nfmat: "000000000010004799", flags: [] },
+      { matnr: M, maktx: "Hydraulic pump seal kit", this: true, dismm: "PD", mmsta: null, kzaus: "1", ausdt: "2026-10-15", nfmat: "000000000010004799", flags: [] },
       { matnr: "000000000010004799", maktx: "Hydraulic pump seal kit, revised", this: false, dismm: "ND", mmsta: null, kzaus: "1", ausdt: null, nfmat: null, flags: ["MM549", "MM550"] },
     ],
   }],

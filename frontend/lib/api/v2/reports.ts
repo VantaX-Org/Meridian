@@ -12,7 +12,7 @@ const enc = encodeURIComponent;
 export type { CatalogueEntry, ReportFilePage, ReportSchedule, ReportScheduleInput, ScheduleOptions, MigrationWave };
 
 /** GET /reports/catalogue: every report kind with the address that builds it for the run and object chosen. */
-export const getCatalogue = (q: { version_id?: string; module?: string; compare?: string } = {}): Promise<CatalogueEntry[]> => v2Get("/reports/catalogue", q);
+export const getCatalogue = (q: { version_id?: string; module?: string; compare?: string; record?: string } = {}): Promise<CatalogueEntry[]> => v2Get("/reports/catalogue", q);
 export const getReportHistory = (q: { kind?: string; limit?: number; offset?: number } = {}): Promise<ReportFilePage> => v2Get("/reports/history", q);
 export const deleteReportFile = (id: string): Promise<void> => v2Send("DELETE", `/reports/history/${enc(id)}`);
 export const downloadReportFile = (id: string, name: string): Promise<string> => v2Download(`/reports/history/${enc(id)}/download`, undefined, name);
@@ -107,6 +107,13 @@ export const getWaveCockpit = (id: string): Promise<WaveCockpitRead> => v2Get(`/
 
 /** GET /migration/waves/{id}/report.{xlsx|pdf}: the readiness report. Needs export. */
 export type WaveReportFormat = "xlsx" | "pdf";
+/** GET /reports/trend.pdf: the score over the last `runs` (2 to 52) finished runs of this run's lineage. */
+export const downloadTrendReport = (versionId: string, runs = 12): Promise<string> => v2Download("/reports/trend.pdf", { version_id: versionId, runs }, `meridian_trend_${versionId}.pdf`);
+/** GET /reports/rules.pdf: one object's rule catalogue. The API needs `module` (422 without it). */
+export const downloadRulesReport = (module: string): Promise<string> => v2Download("/reports/rules.pdf", { module }, `meridian_rules_${module}.pdf`);
+/** GET /reports/dictionary.pdf: the SAP tables and fields Meridian reads; `module` limits it to one object. */
+export const downloadDictionaryReport = (module?: string): Promise<string> =>
+  v2Download("/reports/dictionary.pdf", module ? { module } : undefined, `meridian_dictionary${module ? `_${module}` : ""}.pdf`);
 export const downloadWaveReport = (id: string, fmt: WaveReportFormat): Promise<string> => v2Download(`/migration/waves/${enc(id)}/report.${fmt}`, undefined, `migration_readiness.${fmt}`);
 
 /** POST /migration/waves/{id}/blockers/fix-batch: drafts a cleaning batch for the open issues on the records one blocker holds. Needs apply. */

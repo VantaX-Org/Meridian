@@ -191,12 +191,12 @@ function buildRows(): Row[] {
         checks: [rule],
         proposed: suggested ? 1 : 0,
         status: "to_fix",
-        due_at: i % 11 === 0 ? "2026-10-10T00:00:00Z" : null,
+        due_at: i % 11 === 0 ? "2026-07-25T00:00:00Z" : null,
         assigned_to: i % 5 === 0 ? "u-an" : null,
         assignee_email: i % 5 === 0 ? "a.naidoo@example.com" : null,
         top_message: m.message,
         top_field: m.field,
-        first_seen_at: i % 4 === 0 ? "2026-10-02T05:11:00Z" : "2026-08-14T05:11:00Z",
+        first_seen_at: i % 4 === 0 ? "2026-07-17T05:11:00Z" : "2026-05-29T05:11:00Z",
         suggested_value: suggested,
         value_at_risk: Math.round(2500 * Math.pow(0.97, i)),
       }),
@@ -225,7 +225,7 @@ function buildRows(): Row[] {
         assignee_email: null,
         top_message: m.message,
         top_field: m.field,
-        first_seen_at: "2026-09-12T05:11:00Z",
+        first_seen_at: "2026-06-27T05:11:00Z",
         suggested_value: m.suggestion,
         new_value: value,
         value_at_risk: Math.round(1800 * Math.pow(0.95, i)),
@@ -257,7 +257,7 @@ function buildRows(): Row[] {
           assignee_email: null,
           top_message: m.message,
           top_field: m.field,
-          first_seen_at: "2026-08-30T05:11:00Z",
+          first_seen_at: "2026-06-14T05:11:00Z",
           suggested_value: m.suggestion,
           new_value: m.suggestion ?? m.values[0]?.value ?? "1",
           value_at_risk: Math.round(900 * Math.pow(0.93, i)),
@@ -289,7 +289,7 @@ function buildRows(): Row[] {
         assignee_email: null,
         top_message: m.message,
         top_field: m.field,
-        first_seen_at: "2026-07-03T05:11:00Z",
+        first_seen_at: "2026-04-17T05:11:00Z",
         suggested_value: null,
         resolution: i % 3 === 0 ? "accepted_risk" : "false_positive",
         resolution_note: SIGN_OFF[i % SIGN_OFF.length].note[i % 3 === 0 ? 1 : 0],
@@ -322,7 +322,7 @@ function buildRows(): Row[] {
           assignee_email: null,
           top_message: m.message,
           top_field: m.field,
-          first_seen_at: "2026-10-14T05:10:00Z",
+          first_seen_at: "2026-07-29T05:10:00Z",
           suggested_value: suggested,
           value_at_risk: Math.round(400 * Math.pow(0.9, i)),
         }),
@@ -397,11 +397,11 @@ function buildBatches(): FxBatch[] {
   });
   const created = (name: string, at: string) => ({ action: "created", user_label: name, at, note: null });
   return [
-    b({ id: "B-241", name: "Unit of measure and material type", status: "draft", created_by: "u-rg", created_by_label: "R. Govender", steward_label: "A. Naidoo", created_at: "2026-10-14T08:10:00Z", items: 328, value_at_risk: 412600, due_at: "2026-10-23T00:00:00Z", events: [created("R. Govender", "2026-10-14T08:10:00Z"), { action: "proposed", user_label: "A. Naidoo", at: "2026-10-14T15:42:00Z", note: null }] }),
-    b({ id: "B-238", name: "Purchasing and MRP data", status: "draft", blank: 3, created_by: "u-an", created_by_label: "A. Naidoo", steward_label: "A. Naidoo", created_at: "2026-10-13T10:30:00Z", items: 272, value_at_risk: 233400, due_at: "2026-10-28T00:00:00Z", events: [created("A. Naidoo", "2026-10-13T10:30:00Z")] }),
-    b({ id: "B-244", name: "Fixes by Demo user", status: "draft", created_by: "u-me", created_by_label: "Demo user", steward_label: "Demo user", created_at: "2026-10-16T08:02:00Z", items: 12, value_at_risk: 9800, due_at: null, events: [created("Demo user", "2026-10-16T08:02:00Z")] }),
-    b({ id: "B-236", name: "Material groups", status: "approved", created_by: "u-an", created_by_label: "A. Naidoo", steward_label: "A. Naidoo", created_at: "2026-10-09T09:00:00Z", approved_by: "u-tm", approved_by_label: "T. Mokoena", approved_at: "2026-10-15T11:05:00Z", items: 180, value_at_risk: 121300, due_at: "2026-10-30T00:00:00Z", events: [created("A. Naidoo", "2026-10-09T09:00:00Z"), { action: "approved", user_label: "T. Mokoena", at: "2026-10-15T11:05:00Z", note: null }] }),
-    b({ id: "B-229", name: "Valuation classes", status: "exported", created_by: "u-rg", created_by_label: "R. Govender", steward_label: "R. Govender", created_at: "2026-10-02T09:00:00Z", approved_by: "u-tm", approved_by_label: "T. Mokoena", approved_at: "2026-10-08T10:00:00Z", exported_at: "2026-10-09T13:20:00Z", items: 96, value_at_risk: 64200, due_at: "2026-10-09T00:00:00Z", events: [created("R. Govender", "2026-10-02T09:00:00Z"), { action: "approved", user_label: "T. Mokoena", at: "2026-10-08T10:00:00Z", note: null }, { action: "exported", user_label: "R. Govender", at: "2026-10-09T13:20:00Z", note: "cockpit_xlsx" }], verification: { version_id: VERSION, run_at: "2026-10-12T06:00:00Z", records: 96, fixed: 88, still_failing: 8, verified_at: "2026-10-12T06:20:00Z", sentence: "Verified on run 12 Oct 2026: 88 fixed, 8 still failing." } }),
+    b({ id: "B-241", name: "Unit of measure and material type", status: "draft", created_by: "u-rg", created_by_label: "R. Govender", steward_label: "A. Naidoo", created_at: "2026-07-29T08:10:00Z", items: 328, value_at_risk: 412600, due_at: "2026-08-07T00:00:00Z", events: [created("R. Govender", "2026-07-29T08:10:00Z"), { action: "proposed", user_label: "A. Naidoo", at: "2026-07-29T15:42:00Z", note: null }] }),
+    b({ id: "B-238", name: "Purchasing and MRP data", status: "draft", blank: 3, created_by: "u-an", created_by_label: "A. Naidoo", steward_label: "A. Naidoo", created_at: "2026-07-28T10:30:00Z", items: 272, value_at_risk: 233400, due_at: "2026-08-12T00:00:00Z", events: [created("A. Naidoo", "2026-07-28T10:30:00Z")] }),
+    b({ id: "B-244", name: "Fixes by Demo user", status: "draft", created_by: "u-me", created_by_label: "Demo user", steward_label: "Demo user", created_at: "2026-07-31T08:02:00Z", items: 12, value_at_risk: 9800, due_at: null, events: [created("Demo user", "2026-07-31T08:02:00Z")] }),
+    b({ id: "B-236", name: "Material groups", status: "approved", created_by: "u-an", created_by_label: "A. Naidoo", steward_label: "A. Naidoo", created_at: "2026-07-24T09:00:00Z", approved_by: "u-tm", approved_by_label: "T. Mokoena", approved_at: "2026-07-30T11:05:00Z", items: 180, value_at_risk: 121300, due_at: "2026-08-14T00:00:00Z", events: [created("A. Naidoo", "2026-07-24T09:00:00Z"), { action: "approved", user_label: "T. Mokoena", at: "2026-07-30T11:05:00Z", note: null }] }),
+    b({ id: "B-229", name: "Valuation classes", status: "exported", created_by: "u-rg", created_by_label: "R. Govender", steward_label: "R. Govender", created_at: "2026-07-17T09:00:00Z", approved_by: "u-tm", approved_by_label: "T. Mokoena", approved_at: "2026-07-23T10:00:00Z", exported_at: "2026-07-24T13:20:00Z", items: 96, value_at_risk: 64200, due_at: "2026-07-24T00:00:00Z", events: [created("R. Govender", "2026-07-17T09:00:00Z"), { action: "approved", user_label: "T. Mokoena", at: "2026-07-23T10:00:00Z", note: null }, { action: "exported", user_label: "R. Govender", at: "2026-07-24T13:20:00Z", note: "cockpit_xlsx" }], verification: { version_id: VERSION, run_at: "2026-07-27T06:00:00Z", records: 96, fixed: 88, still_failing: 8, verified_at: "2026-07-27T06:20:00Z", sentence: "Verified on run 12 Oct 2026: 88 fixed, 8 still failing." } }),
   ];
 }
 
@@ -504,7 +504,7 @@ function matches(r: Row, p: Params): boolean {
   if (p.proposed === true || p.proposed === "true") {
     if (!r.suggested_value) return false;
   }
-  if (p.due === "overdue" && !(r.due_at && r.due_at < "2026-10-16T00:00:00Z")) return false;
+  if (p.due === "overdue" && !(r.due_at && r.due_at < "2026-07-31T00:00:00Z")) return false;
   if (p.q) {
     const q = String(p.q).toLowerCase();
     if (!(r.name ?? "").toLowerCase().includes(q) && !r.record_key.toLowerCase().includes(q.replace(/^0+/, ""))) return false;
@@ -653,6 +653,9 @@ export function workGroups(p: Params): { version_id: string | null; built: boole
       truncated: false,
       statuses: { to_fix: records - (done ? m.proposed : 0), ...(done ? { proposed: m.proposed } : {}) },
       open: records,
+      suggested_value: proposed > 0 ? m.suggestion : null,
+      suggestion_basis: proposed > 0 && m.suggestion ? "rule" : null,
+      suggestion_share: proposed > 0 && m.suggestion ? Math.min(1, proposed / records) : null,
     };
   });
   // Without an object asked for, the groups are material master's, as the ledger's headline is.
@@ -792,9 +795,9 @@ export function recordLinks(module: string, key: string): RecordLinks {
     variants: { identity: ident, total: variants.length, items: variants },
     features: FEATURE_BECAUSE(ids),
     provenance: isSf(module)
-      ? { source_tables: [...tables].map(([table, fields]) => ({ table, fields })), run_id: SF_RUN_ID, run_at: "2026-10-14T05:10:00Z", system_id: SF_SYSTEM_ID, system_name: "SuccessFactors", extracted_at: "2026-10-14T04:40:00Z", record_hash: hash(key).toString(16).padStart(8, "0").slice(0, 8) }
-      : { source_tables: [...tables].map(([table, fields]) => ({ table, fields })), run_id: VERSION, run_at: "2026-10-16T05:17:00Z", system_id: "ecc-prd", system_name: "ECC production", extracted_at: "2026-10-16T04:41:00Z", record_hash: hash(key).toString(16).padStart(8, "0").slice(0, 8) },
-    history: [...(state.history.get(rowKey(module, key)) ?? []), { check_id: ids[0], action: "assign", from_value: null, to_value: "A. Naidoo", note: null, user: "R. Govender", at: "2026-09-29T08:00:00Z" }],
+      ? { source_tables: [...tables].map(([table, fields]) => ({ table, fields })), run_id: SF_RUN_ID, run_at: "2026-07-29T05:10:00Z", system_id: SF_SYSTEM_ID, system_name: "SuccessFactors", extracted_at: "2026-07-29T04:40:00Z", record_hash: hash(key).toString(16).padStart(8, "0").slice(0, 8) }
+      : { source_tables: [...tables].map(([table, fields]) => ({ table, fields })), run_id: VERSION, run_at: "2026-07-31T05:17:00Z", system_id: "ecc-prd", system_name: "ECC production", extracted_at: "2026-07-31T04:41:00Z", record_hash: hash(key).toString(16).padStart(8, "0").slice(0, 8) },
+    history: [...(state.history.get(rowKey(module, key)) ?? []), { check_id: ids[0], action: "assign", from_value: null, to_value: "A. Naidoo", note: null, user: "R. Govender", at: "2026-07-14T08:00:00Z" }],
   };
 }
 
@@ -874,7 +877,7 @@ export function decideFixture(body: { items: Decision[] }): DecideResult {
     if (d.action === "comment") continue;
     const k = rowKey(d.module, d.record_key);
     const label = d.action === "accept" ? "Fix proposed" : d.action === "edit" ? `Value set to ${d.value}` : d.action === "assign" ? "Assigned" : d.action === "undo" ? "Decision undone" : "Signed off";
-    state.history.set(k, [{ check_id: d.check_id ?? "", action: d.action === "assign" ? "assign" : "status", from_value: null, to_value: label, note: d.note ?? null, user: "Demo user", at: "2026-10-16T09:00:00Z" }, ...(state.history.get(k) ?? [])]);
+    state.history.set(k, [{ check_id: d.check_id ?? "", action: d.action === "assign" ? "assign" : "status", from_value: null, to_value: label, note: d.note ?? null, user: "Demo user", at: "2026-07-31T09:00:00Z" }, ...(state.history.get(k) ?? [])]);
   }
   return { updated: n, draft_batch_id: "fx-batch", action_id: id };
 }
@@ -937,7 +940,7 @@ export function undoFixture(body: { action_id: string }): UndoResult {
   if (a.groupAccepted) state.accepted.delete(a.groupAccepted);
   if (a.batchBefore) state.batches = state.batches.map((b) => (b.id === a.batchBefore?.id ? (a.batchBefore as FxBatch) : b));
   a.undone = true;
-  return { action_id: a.id, kind: a.kind, undone_at: "2026-10-16T09:01:00Z", restored: { issues: a.before.size, items_restored: 0, items_removed: a.before.size, batch: false } };
+  return { action_id: a.id, kind: a.kind, undone_at: "2026-07-31T09:01:00Z", restored: { issues: a.before.size, items_restored: 0, items_removed: a.before.size, batch: false } };
 }
 
 function findBatch(id: string): FxBatch {
@@ -973,7 +976,7 @@ export function batchFixture(kind: "approve" | "send-back", id: string, note?: s
     b.status = "approved";
     b.approved_by = ME_ID;
     b.approved_by_label = ME_LABEL;
-    b.approved_at = "2026-10-16T09:00:00Z";
+    b.approved_at = "2026-07-31T09:00:00Z";
     b.events = [...b.events, { action: "approved", user_label: ME_LABEL, at: b.approved_at, note: null }];
     moveRows(id, "proposed", "approved", before);
     delta.waiting -= b.items;
@@ -987,7 +990,7 @@ export function batchFixture(kind: "approve" | "send-back", id: string, note?: s
     b.approved_by = null;
     b.approved_by_label = null;
     b.approved_at = null;
-    b.returned = { by: ME_LABEL, note: note.trim(), at: "2026-10-16T09:00:00Z" };
+    b.returned = { by: ME_LABEL, note: note.trim(), at: "2026-07-31T09:00:00Z" };
     b.events = [...b.events, { action: "sent_back", user_label: ME_LABEL, at: b.returned.at, note: note.trim() }];
     if (wasApproved) {
       moveRows(id, "approved", "proposed", before);
@@ -1009,7 +1012,7 @@ export function sendBatchFixture(id: string): SendResult {
   const delta = zero();
   if (b.status === "approved") {
     b.status = "exported";
-    b.exported_at = "2026-10-16T09:05:00Z";
+    b.exported_at = "2026-07-31T09:05:00Z";
     b.events = [...b.events, { action: "exported", user_label: ME_LABEL, at: b.exported_at, note: "cockpit_xlsx" }];
     moveRows(id, "approved", "sent", new Map());
     delta.approved -= b.items;
@@ -1019,6 +1022,21 @@ export function sendBatchFixture(id: string): SendResult {
   return { filename: `remediation-cockpit_xlsx-${id}.xlsx`, sha256: "9f2c4e1a7b3d58e0c6a14f92d7b05e38a1c4d6f90b2e7a35c8d1f4b60a93e27c", records: b.items, job_id: null };
 }
 
+/** GET /remediation/batches/{id}/packages: one package per export of the batch; a batch not yet exported has none. */
+export function batchPackagesFixture(id: string): { items: Array<{ id: string; format: "cockpit_xlsx"; filename: string; sha256: string; size_bytes: number; item_count: number; created_by_label: string | null; approved_by_label: string | null; created_at: string }> } {
+  const b = findBatch(id);
+  if (!b.exported_at) return { items: [] };
+  return { items: [{ id: `pkg-${id}`, format: "cockpit_xlsx", filename: `remediation-cockpit_xlsx-${id}.xlsx`, sha256: "9f2c4e1a7b3d58e0c6a14f92d7b05e38a1c4d6f90b2e7a35c8d1f4b60a93e27c", size_bytes: 48213, item_count: b.items, created_by_label: b.created_by_label, approved_by_label: b.approved_by_label, created_at: b.exported_at }] };
+}
+
+/** POST /remediation/batches/{id}/accept-high-confidence: four eyes, the batch creator is refused as the API refuses. */
+export function acceptHighConfidenceFixture(id: string): { id: string; accepted: number; accepted_by: string } {
+  const b = findBatch(id);
+  if (b.status !== "draft") fail(409, "Only a draft batch takes proposals.");
+  if (b.created_by === ME_ID) fail(403, "The batch creator cannot accept its high-confidence proposals; a second person does.");
+  return { id, accepted: Math.floor(b.items * 0.6), accepted_by: ME_LABEL };
+}
+
 /** POST /remediation/batches/{id}/loaded: the load file was loaded in SAP; awaiting_load becomes exported. */
 export function loadedBatchFixture(id: string): Record<string, never> {
   const b = findBatch(id);
@@ -1026,7 +1044,7 @@ export function loadedBatchFixture(id: string): Record<string, never> {
   if (b.status !== "awaiting_load") fail(409, `This batch is ${b.status}: only a batch whose load file waits for the SAP load can be confirmed.`);
   if (b.created_by === ME_ID) fail(403, "The batch creator cannot confirm its load; a second person does.");
   b.status = "exported";
-  b.events = [...b.events, { action: "loaded", user_label: ME_LABEL, at: "2026-10-16T10:00:00Z", note: null }];
+  b.events = [...b.events, { action: "loaded", user_label: ME_LABEL, at: "2026-07-31T10:00:00Z", note: null }];
   return {};
 }
 
@@ -1087,7 +1105,7 @@ interface FxRun {
 }
 const fxRuns = new Map<string, FxRun>();
 const FX_RUN_STEPS = 2;
-const FX_RUN_AT = "2026-10-16T09:05:00Z";
+const FX_RUN_AT = "2026-07-31T09:05:00Z";
 
 function fxCounts(records: RunRecord[]): RunCounts {
   const c: RunCounts = { pending: 0, sending: 0, committed: 0, failed: 0, needs_check: 0, export_only: 0 };
@@ -1257,7 +1275,7 @@ export function batchesFixture(): { items: BatchRowApi[] } {
     exported_at: b.exported_at,
     items: b.items,
     with_proposal: b.items,
-    auto_approvable: 0,
+    auto_approvable: b.status === "draft" ? b.items : 0,
     fixed: 0,
     still_failing: 0,
     value_at_risk: b.value_at_risk,
@@ -1317,7 +1335,7 @@ export function putViewFixture(body: { route: string; name: string; filters?: Re
   if (!name) fail(422, "Name is required");
   if (views(body.route).views.some((v) => v.builtin && v.name.toLowerCase() === name.toLowerCase())) fail(409, `'${name}' is a built-in view of this page; save yours under another name.`);
   const existing = state.views.find((v) => v.route === body.route && v.name === name);
-  const view: SavedView = { id: existing?.id ?? `fx-view-${state.views.length + 1}`, route: body.route, name, filters: body.filters ?? {}, columns: body.columns ?? null, density: body.density ?? null, builtin: false, created_at: "2026-10-16T09:00:00Z", ...(body.shared ? { shared: true } : {}) };
+  const view: SavedView = { id: existing?.id ?? `fx-view-${state.views.length + 1}`, route: body.route, name, filters: body.filters ?? {}, columns: body.columns ?? null, density: body.density ?? null, builtin: false, created_at: "2026-07-31T09:00:00Z", ...(body.shared ? { shared: true } : {}) };
   state.views = existing ? state.views.map((v) => (v === existing ? view : v)) : [...state.views, view];
   return view;
 }
@@ -1352,11 +1370,11 @@ export function monitorFixture(): { items: MonitorItem[] } {
       {
         scope: "a1b2c3d4-0001-4000-8000-000000000001",
         system_name: "ECC production",
-        baseline: { id: "run-0412", run_at: "2026-10-15T11:30:00Z", dqs: 71.4 },
-        latest: { id: "run-0431", run_at: "2026-10-30T05:00:00Z", dqs: 74.9 },
+        baseline: { id: "run-0412", run_at: "2026-07-30T11:30:00Z", dqs: 71.4 },
+        latest: { id: "run-0431", run_at: "2026-08-14T05:00:00Z", dqs: 74.9 },
         monitor: {
           baseline_id: "run-0412",
-          baseline_run_at: "2026-10-15T11:30:00Z",
+          baseline_run_at: "2026-07-30T11:30:00Z",
           new_records: 41,
           regressed_checks: [
             { check_id: "MM142", name: "Base unit of measure MEINS must reference a valid entry in T006", module: "material_master", severity: "critical", new: 17 },
@@ -1372,8 +1390,8 @@ export function monitorFixture(): { items: MonitorItem[] } {
       {
         scope: "a1b2c3d4-0003-4000-8000-000000000003",
         system_name: "SuccessFactors",
-        baseline: { id: "run-0409", run_at: "2026-10-12T06:00:00Z", dqs: 82.1 },
-        latest: { id: "run-0428", run_at: "2026-10-29T06:00:00Z", dqs: 82.6 },
+        baseline: { id: "run-0409", run_at: "2026-07-27T06:00:00Z", dqs: 82.1 },
+        latest: { id: "run-0428", run_at: "2026-08-13T06:00:00Z", dqs: 82.6 },
         monitor: null,
       },
     ],
@@ -1394,9 +1412,9 @@ export function backAfterCleanFixture(): BackAfterClean {
       { check_id: "MM003", back: 2, fixed: 96, back_recent: 0, back_before: 2 },
     ],
     batches: [
-      { id: "B-236", created_at: "2026-10-09T09:00:00Z", fixed: 180, back: 11 },
-      { id: "B-238", created_at: "2026-10-13T10:30:00Z", fixed: 272, back: 9 },
-      { id: "B-241", created_at: "2026-10-14T08:10:00Z", fixed: 328, back: 12 },
+      { id: "B-236", created_at: "2026-07-24T09:00:00Z", fixed: 180, back: 11 },
+      { id: "B-238", created_at: "2026-07-28T10:30:00Z", fixed: 272, back: 9 },
+      { id: "B-241", created_at: "2026-07-29T08:10:00Z", fixed: 328, back: 12 },
     ],
   };
 }

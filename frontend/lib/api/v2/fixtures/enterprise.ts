@@ -10,7 +10,7 @@ import { LOGO_MAX_BYTES, LOGO_TYPES, RETENTION_FIELD, RETENTION_MAX, RETENTION_M
 
 export const NONE_ENTERPRISE = Symbol("no-enterprise-fixture");
 
-const NOW = "2026-10-20T08:00:00Z";
+const NOW = "2026-08-04T08:00:00Z";
 const DAY = 86_400_000;
 
 class Refused extends Error {
@@ -187,12 +187,12 @@ function statusPage(): StatusPage {
 const diagnostics = (): Record<string, unknown> => ({
   generated_at: NOW,
   tenant_id: "00000000-0000-4000-8000-000000000001",
-  versions: { api: "0.1.1", frontend: "0.1.1", migrations_head: "099" },
+  versions: { api: "0.1.2", frontend: "0.1.2", migrations_head: "099" },
   licence: { valid: true, status: "active", tier: "enterprise", expiry_date: "2027-06-30", seats_used: 41, seat_limit: 50 },
   users: { total: 44, active: 41, service_accounts: 2, without_password: 6, scim_provisioned: 2 },
   systems: { count: 3, by_type: { ecc: 2, s4hana_cloud: 1 }, by_health: { healthy: 2, degraded: 1 } },
   jobs: { count: 14, by_status: { done: 11, running: 1, failed: 2 } },
-  server_errors: { last_24h: 4, references_24h: 2, latest: { reference: "ERR-7F3A91", at: "2026-10-20T06:40:00Z", path: "/api/v1/landscape" } },
+  server_errors: { last_24h: 4, references_24h: 2, latest: { reference: "ERR-7F3A91", at: "2026-08-04T06:40:00Z", path: "/api/v1/landscape" } },
   health: { status: "degraded", components: statusPage().components },
   health_samples_24h: 288,
   environment: { env: "production", auth_mode: "local", licence_mode: "online", llm_provider: "ollama", api_workers: 4, live_writeback_enabled: false, purge_enabled: false, credential_master_key_set: true, llm_kek_set: true, sentry_configured: false, updater_configured: true, email_backend: "smtp" },
@@ -220,10 +220,10 @@ function compliance(p: Policy): ComplianceStatement {
       ],
       keep_baseline: true,
       keep_latest_per_system: 1,
-      enforcement: { flag_enabled: true, dry_run_until: "2026-10-27T02:00:00+00:00", enforced: false },
+      enforcement: { flag_enabled: true, dry_run_until: "2026-08-11T02:00:00+00:00", enforced: false },
     },
     encryption_at_rest: { database_volume: true, object_storage: null, sap_credentials: true, llm_api_keys: true },
-    backup: { at: "2026-10-20T02:10:00Z", migration_head: "099", database_only: false, env_encrypted: true },
+    backup: { at: "2026-08-04T02:10:00Z", migration_head: "099", database_only: false, env_encrypted: true },
   };
 }
 
@@ -264,7 +264,7 @@ function build(): State {
   return {
     theme: { product_name_override: null, accent: null, accent_dark: null, logo: null, updated_at: null },
     policy: { versions_days: 365, reports_days: 180, audit_days: 2555 },
-    token: { prefix: "mscim_5f3a91c2...b1a7", created_at: "2026-09-02T09:30:00+00:00", last_used_at: "2026-10-20T07:41:00+00:00" },
+    token: { prefix: "mscim_5f3a91c2...b1a7", created_at: "2026-06-17T09:30:00+00:00", last_used_at: "2026-08-04T07:41:00+00:00" },
     mappings: [
       { group: "SAP-DQ-Owners", role: "data_owner" },
       { group: "SAP-DQ-Stewards", role: "data_steward" },

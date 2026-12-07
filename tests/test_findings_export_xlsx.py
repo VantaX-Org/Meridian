@@ -91,3 +91,13 @@ def test_export_findings_builds_real_workbook() -> None:
 
     cover = wb["Cover"]
     assert cover.cell(row=6, column=2).value.startswith("'=")
+
+
+def test_finding_field_prefers_the_checked_field() -> None:
+    from types import SimpleNamespace
+
+    from api.routes.findings import finding_field
+
+    assert finding_field(SimpleNamespace(details={"field_checked": "LAND1"}, rule_context={"field": "x"})) == "LAND1"
+    assert finding_field(SimpleNamespace(details=None, rule_context={"field": "MATKL"})) == "MATKL"
+    assert finding_field(SimpleNamespace(details={}, rule_context=None)) is None

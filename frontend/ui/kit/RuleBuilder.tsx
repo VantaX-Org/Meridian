@@ -15,10 +15,10 @@ export function RuleBuilder({ draft, onChange, fields, conditions, severities, l
   return (
     <div className="mx-rb">
       <form className="mx-rb-f" onSubmit={(e) => { e.preventDefault(); onDryRun(); }}>
-        <label>{labels.field}<select value={draft.field} onChange={(e) => set("field", e.target.value)}><option value="" />{fields.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
-        <label>{labels.condition}<select value={draft.condition} onChange={(e) => set("condition", e.target.value)}><option value="" />{conditions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
-        <label>{labels.value}<input value={draft.value} onChange={(e) => set("value", e.target.value)} /></label>
-        <label>{labels.severity}<select value={draft.severity} onChange={(e) => set("severity", e.target.value as RuleSeverity)}>{severities.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+        <label>{labels.field}<select className="mx-input" value={draft.field} onChange={(e) => set("field", e.target.value)}><option value="" />{fields.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+        <label>{labels.condition}<select className="mx-input" value={draft.condition} onChange={(e) => set("condition", e.target.value)}><option value="" />{conditions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+        <label>{labels.value}<input className="mx-input" value={draft.value} onChange={(e) => set("value", e.target.value)} /></label>
+        <label>{labels.severity}<select className="mx-input" value={draft.severity} onChange={(e) => set("severity", e.target.value as RuleSeverity)}>{severities.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
         <div className="mx-rb-a">
           <button type="submit" className="mx-btn" data-variant="secondary" disabled={!ready || busy}>{labels.dryRun}</button>
           <button type="button" className="mx-btn" data-variant="primary" disabled={!ready || busy} onClick={onSave}>{labels.save}</button>

@@ -22,7 +22,7 @@ import type { TriggerUpdateResult, UpdateProgress, UpdateStatus } from "@/lib/ap
 import type { DoctorResponse } from "@/lib/api/admin-doctor";
 import type { ReferenceList } from "@/lib/api/system-objects";
 import type { BulkAction, BulkResponse, ImportPreview, ImportResult } from "@/lib/api/users";
-import type { AlertThresholds, PlannerConfig } from "@/types/api";
+import type { AlertThresholds, DimensionScores, PlannerConfig } from "@/types/api";
 import type { SyncProfile } from "@/types/api";
 import type { DownloadScope } from "@/lib/api/system-objects";
 import { fixtureActive } from "./fixture";
@@ -131,6 +131,8 @@ export const getCostModel = async (): Promise<CostModel> => (await v2Get<{ effec
 export const putCostModel = (model: CostModel): Promise<{ status: string }> => v2Send("PUT", "/settings/cost-model", model);
 export const getCostFeatures = async (): Promise<{ feature: string; l1: string | null }[]> => (await v2Get<{ features: { feature: string; l1: string | null }[] }>("/settings/cost-model/features")).features;
 export const saveAlertThresholds = (t: AlertThresholds): Promise<{ status: string }> => v2Send("PATCH", "/settings/alert-thresholds", t);
+/** The six DQS dimension weights; the API refuses with 422 unless they sum to 100. */
+export const saveDqsWeights = (w: DimensionScores): Promise<{ status: string }> => v2Send("PATCH", "/settings/dqs-weights", w);
 export const saveDefaultDigest = (c: NotificationConfig): Promise<{ status: string }> => v2Send("POST", "/settings/notifications", c);
 
 export const getRetention = (): Promise<RetentionResponse> => v2Get("/settings/retention");
@@ -204,6 +206,9 @@ export const deleteReference = (systemId: string, kind: "postal-codes" | "bic"):
 export const listAudit = (q: AuditListParams = {}): Promise<AuditListResponse> => v2Get("/audit", q as Record<string, string | number>);
 export const getAuditActors = (): Promise<{ actors: { id: string; name: string }[] }> => v2Get("/audit/actors");
 export const getAuditSummary = (): Promise<{ summary: AuditSummaryRow[]; total?: number }> => v2Get("/audit/summary");
+/** GET /audit/verify: the tamper check of the audit log chain. `errors` lists the first breaks, in the API's words. */
+export interface AuditVerify { ok: boolean; rows_checked: number; first_seq: number | null; last_seq: number | null; errors: string[]; payloads_erased: number }
+export const verifyAudit = (): Promise<AuditVerify> => v2Get("/audit/verify");
 export const getAiAudit = (q: { limit?: number; offset?: number } = {}): Promise<LlmAuditResponse> => v2Get("/audit/llm", q);
 export const exportAudit = (format: "csv" | "xlsx", q: AuditListParams = {}): Promise<string> =>
   v2Download("/audit/export", { format, ...(q as Record<string, string | number>) }, `audit_log.${format}`);
@@ -278,3 +283,22 @@ export const deleteRunSchedule = (id: string): Promise<{ id: string; status: str
 
 /** PATCH /settings/tenant: only the keys sent change. */
 export const patchTenant = (body: { name?: string; currency?: string }): Promise<TenantSettings> => v2Send("PATCH", "/settings/tenant", body);
+
+/* ── Adoption: who signs in and who has done the lessons ── */
+
+export type AdoptionStatus = "never" | "pending" | "done";
+export interface AdoptionUser {
+  id: string;
+  name: string | null;
+  email: string;
+  role: string;
+  last_login: string | null;
+  signins_30d: number;
+  lessons_done: number;
+  lessons_total: number;
+  lessons_not_done: string[];
+  recently_completed: { id: string; at: string | null }[];
+  status: AdoptionStatus;
+}
+export interface UserAdoption { window_days: number; lessons: string[]; lessons_total: number; users: AdoptionUser[] }
+export const getUserAdoption = (): Promise<UserAdoption> => v2Get("/users/adoption");

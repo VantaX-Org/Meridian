@@ -98,6 +98,7 @@ from api.routes.schedules import router as schedules_router
 from api.routes.automation_chain import router as automation_chain_router
 from api.routes.simulation import router as simulation_router
 from api.routes.simulate import router as simulate_router
+from api.routes.depth import router as depth_router
 from api.routes.wave_certificates import router as wave_certificates_router
 from api.routes.impact_money import router as impact_money_router
 from api.routes.webhooks import router as webhooks_router
@@ -535,6 +536,7 @@ app.include_router(jobs_router)
 app.include_router(schedules_router)
 app.include_router(simulation_router)
 app.include_router(simulate_router)
+app.include_router(depth_router)
 app.include_router(wave_certificates_router)
 app.include_router(impact_money_router)
 app.include_router(webhooks_router)

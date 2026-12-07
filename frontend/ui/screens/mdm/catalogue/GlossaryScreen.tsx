@@ -8,11 +8,13 @@ import { t } from "@/lib/v2/i18n";
 import { Button, Card, Chip, Code, DataTable, Field, Search, Select, Split, useToast } from "@/ui/kit";
 import { Async, Empty, Head, num, useRead, useScreenScope, when } from "./shared";
 import { TermDetail } from "./TermDetail";
+import { roleReason, useCan } from "@/lib/permissions";
 
 type Term = Awaited<ReturnType<typeof getGlossary>>["terms"][number];
 const DOMAINS = ["material_master", "customer_master", "vendor_master"];
 
 export function GlossaryScreen() {
+  const can = useCan();
   const [domain, setDomain] = useState("material_master");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -34,7 +36,7 @@ export function GlossaryScreen() {
   const cur = sel ?? terms[0]?.id ?? null;
   return (
     <>
-      <Head title={t("Glossary")} context={q.data ? `${num(q.data.total)} ${t("terms")}` : undefined} actions={<Button variant="secondary" onClick={populate}>{t("Fill from rule library")}</Button>} />
+      <Head title={t("Glossary")} context={q.data ? `${num(q.data.total)} ${t("terms")}` : undefined} actions={<Button title={can("approve") ? undefined : roleReason("approve")} disabled={!can("approve")} variant="secondary" onClick={populate}>{t("Fill from rule library")}</Button>} />
       <Split leftLabel={t("Terms")} rightLabel={t("Term detail")}
         left={
           <>

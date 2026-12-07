@@ -7,9 +7,9 @@ people (api/services/cleansing_mode.py).
 from __future__ import annotations
 
 import uuid
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -53,6 +53,47 @@ class ModeSetOut(BaseModel):
     set_by: Optional[str] = None
 
 
+class QueueOut(BaseModel):
+    scope: str
+    items: list[dict[str, Any]]
+
+
+class TeamOut(BaseModel):
+    members: list[dict[str, Any]]
+
+
+class AllocateOut(BaseModel):
+    allocated: int
+    skipped: int
+    to_user: str
+
+
+class GapsOut(BaseModel):
+    objects: list[dict[str, Any]]
+
+
+class AutoBatch(BaseModel):
+    id: str
+    name: Optional[str] = None
+    status: Optional[str] = None
+    created_at: Optional[str] = None
+    version_id: Optional[str] = None
+    modules: list[str] = []
+    items: int = 0
+    auto_accepted: int = 0
+    held: int = 0
+    unrouted: int = 0
+
+
+class AutoBatchesOut(BaseModel):
+    batches: list[AutoBatch]
+
+
+class UndoAutoOut(BaseModel):
+    id: str
+    undone: int
+
+
 def _actor(request: Request) -> str:
     uid = current_user_id(request)
     if not uid:
@@ -88,11 +129,12 @@ async def set_mode(body: ModeBody, request: Request, db: AsyncSession = Depends(
             "set_by": current_user_label()}
 
 
-@router.get("/queue")
+@router.get("/queue", response_model=QueueOut)
 async def queue(request: Request, scope: Literal["mine", "team"] = "mine",
                 limit: int = Query(500, ge=1, le=5000), db: AsyncSession = Depends(get_db),
                 tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("view"))):
-    """Held fixes in draft batches: mine, or held by anyone reporting to me."""
+    """Held fixes in draft batches: mine, or held by anyone reporting to me, each with why auto mode held it
+    (held_reason: manual_mode, not_rule_proposal, low_confidence, no_value or not_applied)."""
     actor = _actor(request)
     await _rls(db, tenant)
     who = ("it.assigned_to = CAST(:actor AS uuid)" if scope == "mine"
@@ -102,7 +144,56 @@ async def queue(request: Request, scope: Literal["mine", "team"] = "mine",
     return {"scope": scope, "items": [_row(r) for r in rows]}
 
 
-@router.get("/team")
+class AcceptQueueOut(BaseModel):
+    accepted: int
+
+
+class AcceptQueueBody(BaseModel):
+    item_ids: Optional[list[uuid.UUID]] = Field(None, max_length=5000, description="limit to these; empty = all mine")
+
+
+@router.post("/queue/accept", response_model=AcceptQueueOut)
+async def accept_queue(body: AcceptQueueBody, request: Request, db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("approve"))):
+    """Accept the suggested values in my own queue. Items with no value, and batches I created, stay held."""
+    actor = _actor(request)
+    await _rls(db, tenant)
+    ids = [str(r[0]) for r in (await db.execute(text(cm.ACCEPT_QUEUE_SQL), {
+        "tid": str(tenant.id), "actor": actor, "ids": [str(i) for i in body.item_ids] if body.item_ids else None})).all()]
+    if ids:
+        await db.execute(text(cm.event_sql()), {"uid": actor, "label": current_user_label(), "action": "accepted",
+                                                "ids": ids})
+    await db.commit()
+    return {"accepted": len(ids)}
+
+
+@router.get("/queue/export", response_class=Response)
+async def export_queue(request: Request, scope: Literal["mine", "team"] = "mine", db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("view"))):
+    """My queue (or my team's) as an Excel file."""
+    actor = _actor(request)
+    await _rls(db, tenant)
+    who = ("it.assigned_to = CAST(:actor AS uuid)" if scope == "mine" else "it.assigned_to IN (SELECT id FROM team)")
+    sql = (cm.TEAM_CTE if scope == "team" else "") + cm.QUEUE_SQL.replace("{who}", who)
+    rows = (await db.execute(text(sql), {"tid": str(tenant.id), "actor": actor, "limit": 5000})).mappings().all()
+    return Response(content=cm.queue_xlsx([dict(r) for r in rows]),
+                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="queue-{scope}.xlsx"'})
+
+
+@router.get("/auto-batches", response_model=AutoBatchesOut)
+async def auto_batches(module: Optional[str] = Query(None, max_length=100), version_id: Optional[uuid.UUID] = None,
+                       limit: int = Query(100, ge=1, le=1000), db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("view"))):
+    """Batches auto mode acted on, newest first: status, items, auto accepted, held and unrouted counts."""
+    await _rls(db, tenant)
+    rows = (await db.execute(text(cm.AUTO_BATCHES_SQL), {
+        "tid": str(tenant.id), "module": module, "vid": str(version_id) if version_id else None,
+        "limit": limit})).mappings().all()
+    return {"batches": [_row(r) for r in rows]}
+
+
+@router.get("/team", response_model=TeamOut)
 async def team(request: Request, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                _perm: str = Depends(require_permission("view"))):
     """Everyone reporting to me, directly or through others, with their open fixes."""
@@ -112,7 +203,7 @@ async def team(request: Request, db: AsyncSession = Depends(get_db), tenant: Ten
     return {"members": [_row(r) for r in rows]}
 
 
-@router.post("/allocate")
+@router.post("/allocate", response_model=AllocateOut)
 async def allocate(body: AllocateBody, request: Request, db: AsyncSession = Depends(get_db),
                    tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("apply"))):
     """Give fixes I hold, or my team holds, to myself or someone reporting to me."""
@@ -133,7 +224,7 @@ async def allocate(body: AllocateBody, request: Request, db: AsyncSession = Depe
     return {"allocated": len(ids), "skipped": len(body.item_ids) - len(ids), "to_user": str(body.to_user)}
 
 
-@router.get("/gaps")
+@router.get("/gaps", response_model=GapsOut)
 async def gaps(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                _perm: str = Depends(require_permission("view"))):
     """Objects with no steward, and fixes waiting with nobody to route to."""
@@ -142,7 +233,7 @@ async def gaps(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_
     return {"objects": [_row(r) for r in rows]}
 
 
-@router.post("/batches/{batch_id}/undo-auto")
+@router.post("/batches/{batch_id}/undo-auto", response_model=UndoAutoOut)
 async def undo_auto(batch_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db),
                     tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("approve"))):
     """Take back what auto mode accepted in a draft batch; a person's own acceptances stay."""

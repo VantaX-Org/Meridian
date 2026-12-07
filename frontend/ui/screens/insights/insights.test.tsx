@@ -70,6 +70,16 @@ describe("monitor after a clean", () => {
   });
 });
 
+describe("monitor objects", () => {
+  it("shows one object's monitor with its trend and the thresholds link", async () => {
+    window.history.replaceState(null, "", "/insights/monitor?fixture=1&view=objects");
+    renderWithQuery(wrap(<Monitor />));
+    expect(await screen.findByText("One object", {}, { timeout: 5000 })).toBeTruthy();
+    expect((await screen.findAllByText("Newly failing", {}, { timeout: 5000 })).length).toBeGreaterThan(1);
+    expect(screen.getByRole("link", { name: "Set alert thresholds in admin" }).getAttribute("href")).toBe("/admin/settings");
+  });
+});
+
 describe("no insight screen has more than five views", () => {
   it.each([
     ["Insights", <InsightsScreen key="i" />],
@@ -192,5 +202,19 @@ describe("insight finding links", () => {
     renderWithQuery(wrap(<InsightsScreen />));
     const links = await screen.findAllByRole("link", { name: "Open the object" }, { timeout: 5000 });
     for (const a of links) expect(a.getAttribute("href")).toMatch(/^\/o\/_\/[a-z0-9-]+$/);
+  });
+});
+
+describe("monitor gate: check one record", () => {
+  it("stops a material with a blank base unit and names the rule and field", async () => {
+    window.history.replaceState(null, "", "/insights/monitor?fixture=1&view=gate");
+    renderWithQuery(wrap(<Monitor set="controls" />));
+    const box = await screen.findByLabelText("Fields, one per line as TABLE.FIELD = value", {}, { timeout: 5000 });
+    fireEvent.change(screen.getByLabelText("Object"), { target: { value: "material_master" } });
+    fireEvent.change(box, { target: { value: "MARA.MATNR = 4711\nMARA.MTART = FERT\nMARA.MEINS =" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText("The gate stops this record.", { exact: false }, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getAllByText("MM008").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("MARA.MEINS").length).toBeGreaterThan(0);
   });
 });

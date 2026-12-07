@@ -550,7 +550,14 @@ def heatmap(s: Session, tid: str, vid: Optional[str], module: Optional[str]) -> 
             "rows": heatmap_rows(v.get("dqs_summary") or {}, thresholds, module, dim_rows)}
 
 
-def trends(s: Session, tid: str, vid: Optional[str], system_id: Optional[str], limit: int = 12) -> Optional[dict]:
+def trends(s: Session, tid: str, vid: Optional[str], system_id: Optional[str], limit: int = 12,
+           module: Optional[str] = None) -> Optional[dict]:
+    """The run trend of a lineage, oldest first. ``module`` narrows it to one object: only runs that scored it,
+    and each run's score, findings and fixes for that object alone (the Aletheia sentinel reads it this way)."""
+    if module and not vid:
+        vid = latest_run_sync(s, tid, system_id, module)
+        if not vid:
+            return None
     v = resolve_version(s, tid, vid)
     if not v:
         return None
@@ -559,16 +566,21 @@ def trends(s: Session, tid: str, vid: Optional[str], system_id: Optional[str], l
         SELECT id, label, run_at, dqs_summary, metadata FROM analysis_versions
          WHERE tenant_id = :t AND {lineage_sql()} = :l
            AND dqs_summary IS NOT NULL AND {_COMPLETE}
-         ORDER BY run_at DESC LIMIT :n""", t=tid, l=lineage, n=limit)))
+           AND (CAST(:m AS text) IS NULL OR dqs_summary -> CAST(:m AS text) IS NOT NULL)
+         ORDER BY run_at DESC LIMIT :n""", t=tid, l=lineage, n=limit, m=module)))
+    if module:
+        versions = [{**x, "dqs_summary": {module: (x.get("dqs_summary") or {}).get(module)}} for x in versions]
     ids = [str(x["id"]) for x in versions]
     by_run: dict[str, list[dict]] = {i: [] for i in ids}
     for f in _all(s, "SELECT version_id, module, check_id, severity, affected_count, details FROM findings "
-                     "WHERE tenant_id = :t AND version_id = ANY(CAST(:ids AS uuid[]))", t=tid, ids=ids):
+                     "WHERE tenant_id = :t AND version_id = ANY(CAST(:ids AS uuid[])) "
+                     "AND (CAST(:m AS text) IS NULL OR module = CAST(:m AS text))", t=tid, ids=ids, m=module):
         by_run[str(f.pop("version_id"))].append(f)
     fixes = {str(r["version_id"]): int(r["n"]) for r in _all(
         s, "SELECT version_id, count(DISTINCT record_id) AS n FROM record_fixes WHERE tenant_id = :t "
-           "AND version_id = ANY(CAST(:ids AS uuid[])) AND COALESCE(suggested_value, '') <> '' GROUP BY version_id",
-        t=tid, ids=ids)}
+           "AND version_id = ANY(CAST(:ids AS uuid[])) AND COALESCE(suggested_value, '') <> '' "
+           "AND (CAST(:m AS text) IS NULL OR module = CAST(:m AS text)) GROUP BY version_id",
+        t=tid, ids=ids, m=module)}
     return {"lineage": lineage,
             "runs": trend_runs(versions, by_run, fixes, load_scoring(s, tid)),
             "annotations": trend_annotations(versions)}

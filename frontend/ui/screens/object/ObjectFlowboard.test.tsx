@@ -18,7 +18,7 @@ describe("ObjectFlowboard", () => {
     expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     expect(await screen.findByText("Fields holding this object back", { selector: "h2, h3" })).toBeTruthy();
     for (const s of ["Pull", "Export to Excel", "Fix", "Import", "Re-score", "Load"]) expect(screen.getAllByText(s).length).toBeGreaterThan(0);
-    expect(screen.getByText("DQS by country")).toBeTruthy();
+    expect(screen.getByText("Score by country against the gates", { selector: "h2, h3" })).toBeTruthy();
     expect((await screen.findAllByTestId("country-gate")).length).toBeGreaterThan(0);
     expect(await screen.findByRole("radio", { name: "Manual" })).toBeTruthy();
     const fix = await screen.findByRole("link", { name: "Continue: Fix" });

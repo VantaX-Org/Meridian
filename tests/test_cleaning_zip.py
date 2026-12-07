@@ -10,7 +10,8 @@ from fastapi import HTTPException
 
 from api.routes import reports
 
-V1, V2 = str(uuid.uuid4()), str(uuid.uuid4())
+# Fixed ids: V1 appears in a parametrize id, and PYTEST_SHARD splits by test id.
+V1, V2 = "00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"
 
 
 def _req(licensed=None):

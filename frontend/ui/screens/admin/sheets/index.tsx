@@ -1,5 +1,6 @@
 "use client";
 
+import { markLessonDone } from "@/lib/preferences";
 import { useQuery } from "@tanstack/react-query";
 import { formatInt } from "@/lib/format";
 import { useLicence, useUpdateStatus } from "@/lib/v2/admin-queries";
@@ -56,7 +57,7 @@ function HelpSheet() {
     <Stack>
       {h.chapters.slice(0, 12).map((c) => (
         <Card key={c.id} title={c.title} sub={c.summary}>
-          {c.video ? <video controls preload="none" poster={videoUrl(c.video, "jpg")} src={videoUrl(c.video, "mp4")} /> : null}
+          {c.video ? <video controls preload="none" onEnded={() => c.video && markLessonDone(c.video)} poster={videoUrl(c.video, "jpg")} src={videoUrl(c.video, "mp4")} /> : null}
           {c.sections.slice(0, 3).map((s) => <p key={s.heading}><strong>{s.heading}</strong> {s.text}</p>)}
         </Card>
       ))}

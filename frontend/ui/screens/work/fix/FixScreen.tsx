@@ -7,7 +7,7 @@ import { useStatus } from "@/lib/v2/queries";
 import { useCurrentSystem } from "@/ui/shell/global";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { exportFixSheet, importFixSheet, postAcceptAll, postSetValue } from "@/lib/api/v2/work";
+import { exportFixSheet, exportFixSheetByObject, importFixSheet, postAcceptAll, postSetValue } from "@/lib/api/v2/work";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { CHIPS, exportQueryOf, readState, viewFilters, type ChipId, type LedgerState } from "@/lib/v2/work";
 import { useWorkGroups, useWorkViews } from "@/lib/v2/work-queries";
@@ -137,16 +137,17 @@ export function FixScreen({ scope }: { scope?: string }) {
         {CARD_CHIPS.map((c) => <Chip key={c.id} selected={c.on(state)} onClick={() => setState((x) => ({ ...x, ...c.set }))}>{c.label()}</Chip>)}
       </div>
       <span className="mx-fixcard-act">
-        <Button variant="secondary" disabled={busy || !proposals} onClick={() => setPreview(acceptable(rows))}>{t("Apply all {n} proposals", { n: proposals })} <kbd className="mx-kbd">Shift A</kbd></Button>
-        <Button variant="ghost" disabled={busy || !sel} onClick={() => setSetOne(true)}>{t("Set one value for selected")}</Button>
+        <Button variant="secondary" disabled={busy || !proposals} title={busy ? t("Wait until the current save finishes") : !proposals ? t("No suggested values to accept here") : t("Review and accept every suggested value on this page (Shift A)")} onClick={() => setPreview(acceptable(rows))}>{t("Apply all {n} proposals", { n: proposals })} <kbd className="mx-kbd">Shift A</kbd></Button>
+        <Button variant="ghost" disabled={busy || !sel} title={busy ? t("Wait until the current save finishes") : !sel ? t("Pick a rule on the left first") : t("Type one value and use it for every record of this rule")} onClick={() => setSetOne(true)}>{t("Set one value for selected")}</Button>
       </span>
     </div>
   );
 
   const toolbar = (
     <div className="mx-links">
-      <ExportMenu label={t("Export workbook")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportFixSheet(exportQueryOf(state))} />
-      <Button disabled={busy} onClick={() => setImporting(true)}>{t("Import workbook")}</Button>
+      <Button variant="primary" disabled={busy || !all.length} title={busy ? t("Wait until the current save finishes") : !all.length ? t("No records to put in a load file yet") : t("Build the file that loads the fixed values into SAP")} onClick={() => setLoad(true)}>{t("Create load file")}</Button>
+      <ExportMenu label={t("Export workbook")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "per-object", label: t("One sheet per object"), hint: t("The same records, split into a sheet for each object") }]} onExport={(f) => (f === "per-object" ? exportFixSheetByObject : exportFixSheet)(exportQueryOf(state))} />
+      <Button variant="secondary" disabled={busy} title={busy ? t("Wait until the current save finishes") : t("Upload the fix sheet you filled in Excel")} onClick={() => setImporting(true)}>{t("Import workbook")}</Button>
       <ImportDialog open={importing} onClose={() => setImporting(false)} label={t("Import workbook")} closeLabel={t("Close")}
         accept=".xlsx" fileLabel={t("Choose the fix sheet")} hint={t("Drop the fix sheet you filled in.")} target={t("PROD")}
         apply={async (f) => {
@@ -174,7 +175,7 @@ export function FixScreen({ scope }: { scope?: string }) {
 
   const where = `${system ? `${system.name} / ` : ""}${mod ? formatModuleName(mod) : t("All objects")}${runNo !== null ? `, ${t("Run {n}", { n: runNo })}${runAt ? `, ${formatDate(runAt)}` : ""}` : ""}`;
   const cycle = <CycleStepper label={t("Cycle steps")} step="clean" labels={{ pull: t("Pull"), clean: t("Clean"), upload: t("Upload"), score: t("Re-score"), compare: t("Compare") }} />;
-  const boardBtn = <Button variant="ghost" aria-expanded={board} aria-controls="fix-board" onClick={() => setBoard((v) => !v)}>{board ? t("Hide the clean board") : t("Show the clean board")}</Button>;
+  const boardBtn = <Button variant="ghost" aria-expanded={board} aria-controls="fix-board" title={t("Show or hide the clean-cycle board for each rule")} onClick={() => setBoard((v) => !v)}>{board ? t("Hide the clean board") : t("Show the clean board")}</Button>;
 
   return (
     <div className="mx-fix" data-testid="fix-screen">
@@ -199,7 +200,7 @@ export function FixScreen({ scope }: { scope?: string }) {
               <div className="mx-fixcard-h">{chipRow}</div>
               {q.isError ? <ErrorState heading={t("The records could not be loaded")} onRetry={() => void q.refetch()} retryLabel={t("Try again")} />
                 : q.isPending ? <Skeleton lines={6} label={t("Loading the records")} />
-                : <EmptyState heading={t("No record matches")} body={t("Pick another status above.")} action={sel ? <Button onClick={() => pickRule(null)}>{t("Show all rules")}</Button> : undefined} />}
+                : <EmptyState heading={t("No record matches")} body={t("Pick another status above.")} action={sel ? <Button title={t("Clear the rule filter")} onClick={() => pickRule(null)}>{t("Show all rules")}</Button> : undefined} />}
             </div>
           ) : <FixGrid rows={rows} state={state} module={mod} drafts={drafts} fullRules={fullRules} loading={q.isFetching && !q.isFetchingNextPage}
                 decide={readOnly ? () => undefined : (v) => decide.mutate(v)} hasMore={!!q.hasNextPage} loadingMore={q.isFetchingNextPage} onMore={() => void q.fetchNextPage()} preview={preview} setPreview={setPreview} head={ruleHead} lead={chipRow} />}

@@ -20,10 +20,14 @@ changes data.
 | # | Address | Control | Result |
 |---|---|---|---|
 | 1.1 | `/` | The account menu (top right), **Administration** | `/admin` |
-| 1.2 | `/admin/audit` | **Audit log** in the index | "36 events recorded in the last 30 days." |
-| 1.3 | same | Filter: **Action contains** (for example `auth.login`, `approve_batch`, `send_back_batch`), **Object kind**, **From**, **To** | The period and the actions under test. There is no **Who** filter for an auditor ([F25](friction-audit.md#findings)) |
-| 1.4 | same | **Export Excel** (or **Export CSV**) | `audit_log.xlsx` |
-| 1.5 | same, **AI calls** | Read | Every call to the language model, which service made it, and whether a deterministic rule answered first; prompts and records are never stored |
+| 1.2 | `/admin/audit` | **Audit log** in the index, tab **Audit trail** | The entry count and the **Tamper check** card: "Chain intact" (or "Chain broken" with the first breaks), entries checked, payloads erased |
+| 1.3 | same | Filter: **Actor** (a person, or Everyone), **Action** (for example `auth.login`, `approve_batch`, `send_back_batch`, `policy_blocked`), **Entity type**, **Entity id**, **From**, **To** | The period and the actions under test |
+| 1.4 | same | Click an entry | **Change detail**: the actor, the time, the action code with its text, and the **Before** and **After** values side by side ("No value recorded" where the action has none) |
+| 1.5 | same | **Export**, **CSV** or **Excel workbook** | `audit_log.xlsx` with the filtered entries. The export holds personal data, so it is itself audited |
+| 1.6 | same, **LLM calls** tab | Read | Every call to the language model, which service made it, and whether a deterministic rule answered first; prompts and records are never stored |
+
+The record's own trail is on the record: `/o/{system}/{object}/{key}`, tab **Audit**, lists every edit, approval,
+rejection and rollback of that record's suggested values, with the actor and the before and after values.
 
 ## 2. Four-eyes evidence for value changes
 
@@ -33,6 +37,8 @@ changes data.
 | 2.2 | `/work?filter=approvals` | **Waiting for approval** chip | The rows grouped by batch: who built it, records, value at risk, due, state |
 | 2.3 | `/work?open=batch:{id}` | A batch heading | **Approval trail**: drafted by, values proposed by, approved by, sent to SAP by, with times |
 | 2.4 | same | **Download sheet** | The batch's changes as a sheet |
+| 2.5 | `/requests/{id}` | A request's steps and its **History** card | Each step with its decision and who decided it; the history lists **When**, **Action**, **By** and **Status change**. Where the workflow needs a different person per step, a second approval by the same person is refused ("You approved another step of this request; a different person decides this one."). A vote cast for an absent approver shows whose behalf it was on |
+| 2.6 | Cleaning queue (Fix records, **More tools**, **Cleaning queue**), **Audit** tab | Read, **Export** | The proposer cannot approve ("You proposed this change, so another user must approve it"). Every edited, approved, rejected and rolled-back suggestion, with the value approved and the person who approved it |
 
 Batches already approved or sent are not under any chip in Work ([F10](friction-audit.md#findings)); open them from
 the audit log targets or the inbox links.
@@ -51,6 +57,7 @@ the audit log targets or the inbox links.
 | 4.1 | `/work` | **Policy** chip, then a class (for example **Vendor bank data**, "breached") | The records failing a rule that evidences that class (`policy=sox:vendor_bank`) |
 | 4.2 | `/admin/policypacks` | **Policy packs** in the Administration index | GxP, SOX and GDPR classes, the authority each answers to, and the evidencing rules |
 | 4.3 | `/o/{system}/{object}` | **Policy classes breached** on the object canvas | Per object, the breached classes |
+| 4.4 | `/admin/audit` | **Action** `policy_blocked` (and `policy_gate_set`, `policy_gate_cleared`) | Every submit that a policy gate stopped ("Blocked by policy"), and who set or cleared each gate |
 
 ## 5. People and certificates
 

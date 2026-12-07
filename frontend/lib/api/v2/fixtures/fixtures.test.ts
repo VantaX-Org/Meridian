@@ -116,7 +116,7 @@ describe("the other fixture reads", () => {
     expect(list.versions).toHaveLength(8);
     const at = list.versions.map((r) => r.run_at);
     expect(at).toEqual([...at].sort().reverse());
-    expect(at[0]).toBe("2026-10-16T05:17:00Z");
+    expect(at[0]).toBe("2026-07-31T05:17:00Z");
   });
 
   it("shell counts: 25,712 to fix and 7 in the inbox", () => {
@@ -175,7 +175,7 @@ describe("fixture dates follow today", () => {
     const days = (Date.now() - ran) / 86_400_000;
     expect(days).toBeGreaterThan(0);
     expect(days).toBeLessThan(7);
-    expect(fixtureDayShift(Date.parse("2026-10-20T12:00:00Z"))).toBe(0);
+    expect(fixtureDayShift(Date.parse("2026-08-04T12:00:00Z"))).toBe(0);
     expect(shiftFixtureDates({ a: "2026-10-20", b: ["2026-10-19T08:00:00Z"], born: "1984-02-01", code: "MM035" }, 3))
       .toEqual({ a: "2026-10-23", b: ["2026-10-22T08:00:00.000Z"], born: "1984-02-01", code: "MM035" });
   });

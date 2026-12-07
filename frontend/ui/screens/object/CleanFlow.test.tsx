@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider, ToastHost } from "@/ui/kit";
 import { CleanFlow } from "./CleanFlow";
+
+const sent = vi.hoisted(() => ({ calls: [] as unknown[] }));
+vi.mock("@/lib/api/v2/work", async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  exportFixSheet: (q: unknown) => { sent.calls.push(q); return Promise.resolve({ filename: "fix.xlsx" }); },
+}));
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 vi.mock("@/context/auth-context", () => ({ useAuth: () => ({ user: null, logout: () => undefined }), useCurrentUser: () => null }));
@@ -26,5 +32,28 @@ describe("CleanFlow", () => {
     expect(screen.getByRole("link", { name: /^Back: / }).getAttribute("href")).toMatch(/\/o\/ecc-production\/material-master\?fixture=1$/);
     expect(screen.getByRole("link", { name: "Full fix screen" }).getAttribute("href")).toContain("/work?");
     expect(screen.getByRole("button", { name: "Next: Import workbooks" })).toBeTruthy();
+  });
+
+  it("exports an owner's workbook with the record status and severity picked", async () => {
+    sent.calls = [];
+    renderWithQuery(<AletheiaProvider><ToastHost><CleanFlow system="ecc-production" module="material-master" /></ToastHost></AletheiaProvider>);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Workbook" }))[0]);
+    expect((screen.getByLabelText("Which records") as HTMLSelectElement).value).toBe("open");
+    fireEvent.change(screen.getByLabelText("Which records"), { target: { value: "to_fix" } });
+    fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "blocking" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Export/ }));
+    await waitFor(() => expect(sent.calls.length).toBe(1));
+    expect(sent.calls[0]).toMatchObject({ status: "to_fix", severity: "blocking" });
+  });
+
+  it("builds the proposals table with ticks, the landing ruler, the country split and holds a fix", async () => {
+    renderWithQuery(<AletheiaProvider><ToastHost><CleanFlow system="ecc-production" module="material-master" /></ToastHost></AletheiaProvider>);
+    expect(await screen.findByText("Proposed fixes", { selector: "h2" })).toBeTruthy();
+    expect(screen.getByText(/^Where Version \d+ would land$/, { selector: "h2" })).toBeTruthy();
+    expect(screen.getByText("Fixes by country", { selector: "h2" })).toBeTruthy();
+    const apply = await screen.findByRole("button", { name: /^Apply \d+ fixes$/ });
+    expect(apply.getAttribute("title")).toBeTruthy();
+    const hold = screen.getByRole("button", { name: "Hold selected" });
+    expect(hold.getAttribute("title")).toBeTruthy();
   });
 });

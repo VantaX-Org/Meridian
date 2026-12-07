@@ -58,6 +58,10 @@ services:
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - SERVICE_NAME=${SERVICE_NAME:-meridian-api}
       - ALETHEIA_URL=${ALETHEIA_URL:-http://aletheia:8000}
+      - ALETHEIA_RECORDS_DIR=${ALETHEIA_RECORDS_DIR:-/aletheia-data/records}
+    # Read-only: Administration lists what each run sent to the engine sidecar.
+    volumes:
+      - aletheia_data:/aletheia-data:ro
     # No ports exposed — API is only reachable via internal Docker network (http://api:8000)
     depends_on:
       db:
@@ -88,6 +92,13 @@ services:
       - LOG_FORMAT=${LOG_FORMAT:-json}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - SERVICE_NAME=${SERVICE_NAME_WORKER:-meridian-worker}
+      - ALETHEIA_URL=${ALETHEIA_URL:-http://aletheia:8000}
+      # Each run's records go to the engine sidecar's data folder (the engine sees it as /data/records).
+      # ALETHEIA_RECORD_SEND_OFF=hcm,... switches objects off; default every object is sent.
+      - ALETHEIA_RECORDS_DIR=${ALETHEIA_RECORDS_DIR:-/aletheia-data/records}
+      - ALETHEIA_RECORD_SEND_OFF=${ALETHEIA_RECORD_SEND_OFF:-}
+    volumes:
+      - aletheia_data:/aletheia-data
     depends_on:
       db:
         condition: service_healthy
@@ -208,8 +219,10 @@ services:
       start_period: 20s
 
   # Aletheia engine sidecar: Meridian's own instance, own volume, own deployment id. Never shared with
-  # another product's engine on the same host. It only ever receives aggregates (run trend series, rule
-  # counts), never extracted records. In the "aletheia" profile so a plain `up -d` never fails on it;
+  # another product's engine on the same host. It receives run aggregates (trend series, rule counts) and,
+  # since 5 Dec 2026 (owner: "it's all on premise"), each run's records of every object through the shared
+  # aletheia_data volume (/data/records). Records never leave this host and never reach an external or vendor
+  # model; what the engine answers is filtered by each caller's object access. In the "aletheia" profile so a plain `up -d` never fails on it;
   # update.sh starts it by name. Without ALETHEIA_LICENSE_KEY it runs unlicensed and Meridian says so.
   aletheia:
     logging: *default-logging

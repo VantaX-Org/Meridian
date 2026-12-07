@@ -7,10 +7,12 @@ import { t } from "@/lib/v2/i18n";
 import { Button, Card, Code, DataTable, DetailPanel, Field, Input, Select, Split, useToast } from "@/ui/kit";
 import { RefUsageView } from "./RefUsageView";
 import { Async, Empty, Head, num, useRead, useScreenScope, useSystemPick } from "./shared";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const statusText = (s: string) => (s === "confirmed" ? t("Approved") : s === "rejected" ? t("Rejected") : t("Proposed"));
 
 function ListDetail({ systemId, list }: { systemId: string; list: RefListSummary }) {
+  const can = useCan();
   const toast = useToast();
   const qc = useQueryClient();
   const q = useRead(["ref-list", systemId, list.id], () => getRefList(systemId, list.id));
@@ -53,8 +55,8 @@ function ListDetail({ systemId, list }: { systemId: string; list: RefListSummary
               <datalist id={`ref-src-${list.id}`}>{d.source.map((c) => <option key={c.code} value={c.code}>{c.text ?? ""}</option>)}</datalist>
               <Field label={t("Target code")}><Input value={tgt} onChange={(e) => setTgt(e.target.value)} list={`ref-tgt-${list.id}`} /></Field>
               <datalist id={`ref-tgt-${list.id}`}>{d.target.map((c) => <option key={c.code} value={c.code}>{c.text ?? ""}</option>)}</datalist>
-              <Button variant="ghost" tone="aletheia" disabled={!src} onClick={() => void suggest()}>{t("Suggest with Aletheia")}</Button>
-              <Button variant="primary" disabled={!src || !tgt} onClick={() => void propose()}>{t("Propose")}</Button>
+              <Button title={can("trigger_ai") ? undefined : roleReason("trigger_ai")} variant="ghost" tone="aletheia" disabled={!src || !can("trigger_ai")} onClick={() => void suggest()}>{t("Suggest with Aletheia")}</Button>
+              <Button title={can("analyse") ? undefined : roleReason("analyse")} variant="primary" disabled={!src || !tgt || !can("analyse")} onClick={() => void propose()}>{t("Propose")}</Button>
               {sug === null ? <p className="mx-muted">{t("No suggestion could be proven for this code")}</p> : null}
               {sug ? (
                 <p>
@@ -71,7 +73,7 @@ function ListDetail({ systemId, list }: { systemId: string; list: RefListSummary
                   { key: "f", label: t("Field"), render: (m) => <Code code={m.target_field} /> },
                   { key: "st", label: t("Status"), sort: (m) => m.status, render: (m) => statusText(m.status) },
                   { key: "do", label: t("Decision"), render: (m) => (m.status === "proposed" ? (
-                    <><Button variant="ghost" onClick={() => void decide(m, "approve")}>{t("Approve")}</Button><Button variant="ghost" onClick={() => void decide(m, "reject")}>{t("Reject")}</Button></>
+                    <><Button title={can("approve") ? undefined : roleReason("approve")} disabled={!can("approve")} variant="ghost" onClick={() => void decide(m, "approve")}>{t("Approve")}</Button><Button title={can("approve") ? undefined : roleReason("approve")} disabled={!can("approve")} variant="ghost" onClick={() => void decide(m, "reject")}>{t("Reject")}</Button></>
                   ) : (m.decided_by ?? "")) },
                 ]} />
             ) : <Empty heading={t("No mappings yet")} />}

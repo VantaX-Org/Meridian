@@ -1,0 +1,10 @@
+/* Batch 4 (systems): local pieces the kit does not have. Tokens only. */
+.mx-root .sy-find { max-inline-size: 28rem; }
+.mx-root .sy-host { display: flex; align-items: center; gap: var(--mx-s2); min-inline-size: 0; }
+.mx-root .sy-host code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
+.mx-root .sy-bar { position: sticky; inset-block-end: var(--mx-dock-clear); z-index: 1; justify-content: flex-end; padding: var(--mx-s3); background: var(--mx-sheet); box-shadow: var(--mx-elev-bar-up); border-radius: var(--mx-r-card); }
+.mx-root .sy-banner { margin: 0; padding: var(--mx-s2) var(--mx-s3); border-radius: var(--mx-r-control); background: var(--mx-recess); color: var(--mx-ink); }
+.mx-root .sy-banner[data-tone="good"] { color: var(--mx-good-ink); }
+.mx-root .sy-banner[data-tone="bad"] { color: var(--mx-bad-ink); }
+.mx-root .sy-host button { flex: none; white-space: nowrap; }
+.mx-root dd:has(> .sy-host) { min-inline-size: 0; flex: 1; display: flex; justify-content: flex-end; }

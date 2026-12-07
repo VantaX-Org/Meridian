@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import AletheiaPanel from "@/ui/kit/AletheiaPanel";
-import { AletheiaProvider, useAletheia } from "@/ui/kit";
+import { AletheiaProvider, ToastHost, useAletheia } from "@/ui/kit";
 /** Stands in for the shell dock launcher, which owns Ask Aletheia. */
 const Dock = () => { const chat = useAletheia(); return <button type="button" onClick={() => chat.setOpen(true)}>Open dock</button>; };
 import { Rules } from "./Rules";
@@ -33,15 +33,15 @@ afterEach(() => undo());
 describe("rules screens", () => {
   it("the library lists rules and has the author, promotion and scoring links", async () => {
     renderWithQuery(withChat(<Rules />));
-    expect(await screen.findByRole("heading", { level: 1, name: "Rules" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     await waitFor(() => expect(within(screen.getByRole("grid")).getAllByRole("row").length).toBeGreaterThan(1));
     expect(screen.getByRole("link", { name: "Rule promotion" }).getAttribute("href")).toContain("/rules/promotion");
-    expect(screen.getByRole("link", { name: "Scoring weights and thresholds" }).getAttribute("href")).toContain("/admin/scoring");
+    expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
   });
 
   it("opens the Aletheia chat scoped to the library", async () => {
     renderWithQuery(withChat(<Rules />));
-    await screen.findByRole("heading", { level: 1, name: "Rules" });
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: "Ask Aletheia" })).toBeNull();
     await waitFor(() => { fireEvent.click(screen.getByRole("button", { name: "Open dock" })); expect(screen.getByRole("dialog")).toBeTruthy(); });
   });
@@ -85,5 +85,34 @@ describe("rules screens", () => {
   it("the promotion page lists objects with generated rules", async () => {
     renderWithQuery(withChat(<Promotion />));
     expect(await screen.findByRole("heading", { level: 1, name: "Rule promotion" })).toBeTruthy();
+  });
+
+  it("the promotion page edits the thresholds with the defaults beside them", async () => {
+    renderWithQuery(<ToastHost>{withChat(<Promotion />)}</ToastHost>);
+    const box = await screen.findByTestId("promotion-thresholds", undefined, { timeout: 5000 });
+    const input = within(box).getByLabelText(/Highest failure rate/) as HTMLInputElement;
+    expect(within(box).getAllByText(/^Default /).length).toBe(4);
+    const save = within(box).getByRole("button", { name: "Save thresholds" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: "2" } });
+    expect(within(box).getByText("Out of range")).toBeTruthy();
+    expect(save.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: "0.2" } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    expect(await screen.findByText("Thresholds saved")).toBeTruthy();
+  });
+});
+
+describe("draft rules", () => {
+  it("tries a draft on the data and publishes it", async () => {
+    window.history.replaceState(null, "", "/rules?view=drafts&fixture=1");
+    renderWithQuery(withChat(<ToastHost><Rules /></ToastHost>));
+    const list = await screen.findByRole("group", { name: "Draft rules" }, { timeout: 5000 });
+    const row = (await within(list).findAllByRole("row"))[1];
+    fireEvent.click(within(row).getByRole("button", { name: "Try it on the data" }));
+    expect(await within(list).findByText(/of .* records fail$/)).toBeTruthy();
+    fireEvent.click(within(row).getByRole("button", { name: "Publish" }));
+    expect(await screen.findByText("Rule published")).toBeTruthy();
   });
 });

@@ -51,8 +51,8 @@ def test_css_tokens_and_fonts():
     for token in ("#1A2233", "#3F4A5C", "#5A6578", "#E6EAF0", "#F4F6F8", "#2563EB", "#1B7544", "#9A5B00", "#A64D07", "#C62828",
                   "#22A06B", "#F5A524", "#F97316", "#E5484D", "#3B82F6"):
         assert token in css
-    assert "Instrument Sans" in css and "Instrument Serif" not in css and "Public Sans" not in css
-    for f in ("InstrumentSans-400", "InstrumentSans-500", "InstrumentSans-600"):
+    assert "IBM Plex Sans" in css and "Instrument" not in css and "Public Sans" not in css
+    for f in ("IBMPlexSans-latin-400", "IBMPlexSans-latin-500", "IBMPlexSans-latin-600", "IBMPlexMono-latin-400"):
         assert (Path(pr.TEMPLATE_DIR) / "assets" / "fonts" / f"{f}.woff2").exists()
 
 

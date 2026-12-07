@@ -1629,3 +1629,164 @@ rules:
       __other__: Clear the placeholder, or set the grade from the learning grade list.
     record_fix_template: 'Learning history {LEARNINGCOMPLETION.USERID}/{LEARNINGCOMPLETION.COURSE_ID}: grade ''{actual_value}''
       is a placeholder. Clear or correct it.'
+  - id: LMS092
+    field: LEARNINGCOMPLETION.ITEM_TYPE
+    check_class: domain_value_check
+    allowed_values:
+    - ONLINE
+    - CLASSROOM
+    - CURRICULUM
+    - OJT
+    - EXTERNAL
+    valid_values_with_labels:
+      ONLINE: Online course
+      CLASSROOM: Instructor-led class
+      CURRICULUM: Curriculum
+      OJT: On-the-job training
+      EXTERNAL: External event
+    severity: medium
+    dimension: validity
+    message: Learning history item type is not a known item type
+    why_it_matters: The item type on a learning history record must be one of the item types used for assignments. A different
+      value matches no item type in Learning Administration, so the history cannot be linked to its item.
+    rule_authority: best_practice
+    sap_impact: Learning history import rejects the record; curriculum status ignores the completion.
+    fix_map:
+      __other__: Set the item type from the learning item.
+    record_fix_template: 'Learning history {LEARNINGCOMPLETION.USERID}/{LEARNINGCOMPLETION.COURSE_ID}: item type ''{actual_value}''.'
+  - id: LMS093
+    field: LEARNINGCOMPLETION.REVISION_DATE
+    check_class: cross_field_check
+    fail_when: '`LEARNINGCOMPLETION.REVISION_DATE`.dt.normalize() > @today'
+    severity: low
+    dimension: accuracy
+    message: Learning history revision date is in the future
+    why_it_matters: The revision date is when the item revision was published. A revision dated after today did not exist when
+      the learning was done, so the history points to the wrong revision.
+    rule_authority: best_practice
+    sap_impact: Learning history import rejects the revision, or compliance reports use the wrong item revision.
+    fix_map:
+      __other__: Set the revision date of the item revision the learner completed.
+    record_fix_template: 'Learning history {LEARNINGCOMPLETION.USERID}/{LEARNINGCOMPLETION.COURSE_ID}: revision date {LEARNINGCOMPLETION.REVISION_DATE}
+      is in the future.'
+  - id: LMS094
+    field: LEARNINGASSIGNMENT.COURSE_TITLE
+    check_class: cross_field_check
+    fail_when: '`LEARNINGASSIGNMENT.COURSE_TITLE`.astype(''string'').str.strip().str.lower().isin([''n/a'', ''na'', ''none'',
+      ''tbd'', ''tba'', ''-'', ''.'', ''xxx'', ''test'', ''dummy'', ''unknown''])'
+    severity: low
+    dimension: accuracy
+    message: Course title is a placeholder (N/A, NONE, TBD, -, TEST ...)
+    why_it_matters: The course title is what the learner sees on the assignment. A placeholder title is test data or an item
+      that was never finished, and learners cannot tell what they must complete.
+    rule_authority: best_practice
+    sap_impact: Learners see an empty or test item in their learning plan.
+    fix_map:
+      __other__: Set the real item title, or remove the assignment if it is test data.
+    record_fix_template: 'Learning assignment {LEARNINGASSIGNMENT.USERID}/{LEARNINGASSIGNMENT.COURSE_ID}: title ''{actual_value}''
+      is a placeholder.'
+  - id: LMS095
+    field: LEARNINGASSIGNMENT.ASSIGNMENT_TYPE
+    check_class: regex_check
+    pattern: ^[A-Za-z0-9._-]{1,90}$
+    severity: low
+    dimension: validity
+    message: Assignment type has spaces or characters not allowed in a code
+    why_it_matters: The assignment type is a code from Learning Administration (for example REQUIRED or ELECTIVE). Codes use
+      letters, digits, dot, dash and underscore only. Free text there matches no assignment type.
+    rule_authority: best_practice
+    sap_impact: The learning plan import rejects the assignment type.
+    fix_map:
+      __other__: Set the assignment type code from Learning Administration.
+    record_fix_template: 'Learning assignment {LEARNINGASSIGNMENT.USERID}/{LEARNINGASSIGNMENT.COURSE_ID}: assignment type ''{actual_value}''
+      is not a code.'
+  - id: LMS096
+    field: LEARNINGASSIGNMENT.CURRICULUM_ID
+    check_class: cross_field_check
+    fail_when: '`LEARNINGASSIGNMENT.ITEM_TYPE`.isin([''CLASSROOM'', ''EXTERNAL'']) & `LEARNINGASSIGNMENT.CURRICULUM_ID`.notna()'
+    severity: low
+    dimension: consistency
+    message: Curriculum ID set on an item that is a class or external event
+    why_it_matters: Curriculum ID links a curriculum assignment to its curriculum. On a classroom or external item it is a value
+      from another column or a stale link, and the item is counted twice in curriculum status.
+    rule_authority: best_practice
+    sap_impact: Curriculum completion status is wrong.
+    fix_map:
+      __other__: Clear the curriculum ID, or set the item type to CURRICULUM if the row is a curriculum.
+    record_fix_template: 'Learning assignment {LEARNINGASSIGNMENT.USERID}/{LEARNINGASSIGNMENT.COURSE_ID}: item type {LEARNINGASSIGNMENT.ITEM_TYPE}
+      with curriculum {LEARNINGASSIGNMENT.CURRICULUM_ID}.'
+  - id: LMS097
+    field: LEARNINGCOMPLETION.COURSE_ID
+    check_class: regex_check
+    pattern: ^[A-Za-z0-9._-]{1,90}$
+    severity: medium
+    dimension: validity
+    message: Learning history item ID has spaces or characters not allowed in an item ID
+    why_it_matters: Item IDs use letters, digits, dot, dash and underscore, up to 90 characters. A history record with any other
+      item ID is a title or a legacy code, and matches no learning item.
+    rule_authority: best_practice
+    sap_impact: Learning history import rejects the record; the completion is lost.
+    fix_map:
+      __other__: Replace the value with the item ID from Learning Administration.
+    record_fix_template: 'Learning history {LEARNINGCOMPLETION.USERID}/{LEARNINGCOMPLETION.COURSE_ID}: item ID ''{actual_value}''
+      is not valid.'
+  - id: LMS098
+    field: LEARNINGCOMPLETION.USERID
+    check_class: regex_check
+    pattern: ^[a-zA-Z0-9._@-]{1,90}$
+    severity: medium
+    dimension: validity
+    message: Learning history user ID is not a valid user ID
+    why_it_matters: Learner IDs use letters, digits, dot, dash, underscore and @, up to 90 characters. A name or a value with
+      spaces matches no learner.
+    rule_authority: best_practice
+    sap_impact: Learning history import rejects the record; the completion is lost.
+    fix_map:
+      __other__: Replace the value with the learner user ID.
+    record_fix_template: 'Learning history {LEARNINGCOMPLETION.USERID}/{LEARNINGCOMPLETION.COURSE_ID}: user ID ''{actual_value}''
+      is not valid.'
+  - id: LMS099
+    field: LEARNINGCOMPLETION.PASSING_SCORE
+    check_class: cross_field_check
+    fail_when: '`LEARNINGCOMPLETION.SCORE`.notna() & `LEARNINGCOMPLETION.PASSING_SCORE`.isna()'
+    severity: low
+    dimension: completeness
+    message: Score recorded with no passing score
+    why_it_matters: A scored learning record needs the passing score to show whether the learner passed. Without it the status
+      cannot be checked against the score, and pass or fail reports have no basis.
+    rule_authority: best_practice
+    sap_impact: Pass or fail audit for the completion is not possible.
+    fix_map:
+      __other__: Set the passing score of the item, or clear the score if the item is not scored.
+    record_fix_template: 'Learning history {LEARNINGCOMPLETION.USERID}/{LEARNINGCOMPLETION.COURSE_ID}: score {LEARNINGCOMPLETION.SCORE}
+      with no passing score.'
+  - id: LMS100
+    field: LEARNINGASSIGNMENT.CLASS_START_DATE
+    check_class: cross_field_check
+    fail_when: (`LEARNINGASSIGNMENT.ITEM_TYPE` == 'ONLINE') & `LEARNINGASSIGNMENT.CLASS_START_DATE`.notna()
+    severity: low
+    dimension: consistency
+    message: Class dates set on an online item
+    why_it_matters: Class start and end dates belong to scheduled offerings (classes). An online item has no class; class dates
+      there come from another item or a wrong column.
+    rule_authority: best_practice
+    sap_impact: Scheduling and attendance reports show an online item as a class.
+    fix_map:
+      __other__: Clear the class dates, or set the item type to CLASSROOM if the row is a class.
+    record_fix_template: 'Learning assignment {LEARNINGASSIGNMENT.USERID}/{LEARNINGASSIGNMENT.COURSE_ID}: online item with class
+      start {LEARNINGASSIGNMENT.CLASS_START_DATE}.'
+  - id: LMS101
+    field: LEARNINGASSIGNMENT.EXPIRATION_DATE
+    check_class: cross_field_check
+    fail_when: '`LEARNINGASSIGNMENT.EXPIRATION_DATE`.dt.normalize() < `LEARNINGASSIGNMENT.DUE_DATE`.dt.normalize()'
+    severity: low
+    dimension: consistency
+    message: Assignment expires before it is due
+    why_it_matters: The expiration date is when the assignment drops off the learning plan; the due date is when it must be
+      done. An assignment that expires before its due date disappears before the learner is late, so it is never overdue.
+    rule_authority: best_practice
+    sap_impact: Required training drops off the plan before it is overdue; compliance reports miss it.
+    fix_map:
+      __other__: Move the expiration date to after the due date, or correct the due date.
+    record_fix_template: 'Learning assignment {LEARNINGASSIGNMENT.USERID}/{LEARNINGASSIGNMENT.COURSE_ID}: expires {LEARNINGASSIGNMENT.EXPIRATION_DATE}
+      before due {LEARNINGASSIGNMENT.DUE_DATE}.'

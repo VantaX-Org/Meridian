@@ -37,4 +37,18 @@ describe("Mdm", () => {
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: "Ask Aletheia" })).toBeNull();
   });
+
+  it.each(["viewer", "process_analyst"])("shows %s a no-access message, not an empty state", async (role) => {
+    window.history.replaceState(null, "", `/mdm?fixture=1&role=${role}`);
+    renderWithQuery(screenWithChat());
+    expect(await screen.findByText("Master data is not part of your role")).toBeTruthy();
+    expect(screen.queryByText("No master data snapshot yet")).toBeNull();
+  });
+
+  it("shows a steward the health tiles", async () => {
+    window.history.replaceState(null, "", "/mdm?fixture=1&role=data_steward");
+    renderWithQuery(screenWithChat());
+    await screen.findByRole("heading", { level: 1, name: "Master data" });
+    expect(screen.queryByText("Master data is not part of your role")).toBeNull();
+  });
 });

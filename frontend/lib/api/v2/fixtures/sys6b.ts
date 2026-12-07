@@ -117,7 +117,7 @@ function profilesFor(id: string): SyncProfile[] {
   return list;
 }
 
-const nextRun = (cron: string | null | undefined, active: boolean): string | null => (cron && active ? "2026-11-02T02:00:00Z" : null);
+const nextRun = (cron: string | null | undefined, active: boolean): string | null => (cron && active ? "2026-08-17T02:00:00Z" : null);
 
 const SCOPE: Record<string, { scope_filters: string[]; date_window: string[] }> = {
   material_master: { scope_filters: ["plants"], date_window: [] },
@@ -185,7 +185,7 @@ function configLoad(id: string): ConfigLoad | { status: "never_loaded" } {
     rows: o.rows,
     detail: o.detail,
     truncated: false,
-    history: o.state === "loaded" ? { last_change: o.rows % 3 === 0 ? "2026-09-30" : "2026-05-12", changes_in_window: o.rows % 3 === 0 ? 4 : 0 } : null,
+    history: o.state === "loaded" ? { last_change: o.rows % 3 === 0 ? "2026-07-15" : "2026-02-24", changes_in_window: o.rows % 3 === 0 ? 4 : 0 } : null,
   }));
   return {
     load_id: "load-ecc-1",
@@ -195,8 +195,8 @@ function configLoad(id: string): ConfigLoad | { status: "never_loaded" } {
     origin: "manual",
     status: "completed",
     error: null,
-    created_at: "2026-10-12T06:00:00Z",
-    finished_at: "2026-10-12T06:03:20Z",
+    created_at: "2026-07-27T06:00:00Z",
+    finished_at: "2026-07-27T06:03:20Z",
     flows_derived: true,
     config_status: "with_gaps",
     areas,
@@ -261,10 +261,10 @@ function compare(id: string, object?: string): ConfigCompare {
 /* ---- custom Z objects ---- */
 
 const Z_ENTRIES: ZRegistryEntry[] = [
-  { id: "z-1", category: "table", module: MM, object_name: "ZMARA_EXT", standard_equivalent: "MARA", description: "Extension fields of the material master", owner: "T. van der Merwe", created_date: "2021-03-04", last_active_date: "2026-10-15", status: "active", transaction_count_total: 48210, rules_applied: ["ZR000412"], notes: null },
-  { id: "z-2", category: "field", module: MM, object_name: "ZZPACKVAR", standard_equivalent: null, description: null, owner: null, created_date: "2022-06-20", last_active_date: "2026-09-02", status: "active", transaction_count_total: 9120, rules_applied: [], notes: null },
-  { id: "z-3", category: "field", module: "fi_gl", object_name: "ZZCOSTREF", standard_equivalent: "BSEG-KOSTL", description: "Legacy cost reference", owner: "L. Botha", created_date: "2019-11-11", last_active_date: "2025-12-01", status: "dormant", transaction_count_total: 340, rules_applied: [], notes: "Candidate for retirement" },
-  { id: "z-4", category: "table", module: "mm_purchasing", object_name: "ZEKKO_LOG", standard_equivalent: null, description: "Purchase order approval log", owner: "S. Dlamini", created_date: "2020-01-30", last_active_date: "2026-10-14", status: "active", transaction_count_total: 22980, rules_applied: [], notes: null },
+  { id: "z-1", category: "table", module: MM, object_name: "ZMARA_EXT", standard_equivalent: "MARA", description: "Extension fields of the material master", owner: "T. van der Merwe", created_date: "2021-03-04", last_active_date: "2026-07-30", status: "active", transaction_count_total: 48210, rules_applied: ["ZR000412"], notes: null },
+  { id: "z-2", category: "field", module: MM, object_name: "ZZPACKVAR", standard_equivalent: null, description: null, owner: null, created_date: "2022-06-20", last_active_date: "2026-06-17", status: "active", transaction_count_total: 9120, rules_applied: [], notes: null },
+  { id: "z-3", category: "field", module: "fi_gl", object_name: "ZZCOSTREF", standard_equivalent: "BSEG-KOSTL", description: "Legacy cost reference", owner: "L. Botha", created_date: "2019-11-11", last_active_date: "2025-09-15", status: "dormant", transaction_count_total: 340, rules_applied: [], notes: "Candidate for retirement" },
+  { id: "z-4", category: "table", module: "mm_purchasing", object_name: "ZEKKO_LOG", standard_equivalent: null, description: "Purchase order approval log", owner: "S. Dlamini", created_date: "2020-01-30", last_active_date: "2026-07-29", status: "active", transaction_count_total: 22980, rules_applied: [], notes: null },
   { id: "z-5", category: "field", module: "business_partner", object_name: "ZZVATREG", standard_equivalent: "DFKKBPTAXNUM-TAXNUM", description: "VAT registration copy", owner: null, created_date: "2018-08-08", last_active_date: "2024-04-19", status: "deprecated", transaction_count_total: 12, rules_applied: [], notes: null },
 ];
 const Z_ANOMALIES: ZAnomaly[] = [
@@ -273,8 +273,8 @@ const Z_ANOMALIES: ZAnomaly[] = [
   { id: "za-3", object_name: "ZEKKO_LOG", anomaly_type: "new_value", severity: "low", description: "A new approval code appeared", baseline_value: null, current_value: "A9", deviation_pct: 2.1, status: "active" },
 ];
 const Z_GHOST: ZGhost[] = [{ object_name: "ZZOLDFLAG", category: "field", module: MM, source_field: "MARA.ZZOLDFLAG", last_active_date: null, status: "ghost" }, { object_name: "ZZTMP01", category: "field", module: "fi_gl", source_field: "BSEG.ZZTMP01", last_active_date: "2023-02-01", status: "ghost" }];
-const Z_DORMANT: ZDormant[] = [{ object_name: "ZZCOSTREF", category: "field", module: "fi_gl", last_active_date: "2025-12-01", months_inactive: 11 }, { object_name: "ZZVATREG", category: "field", module: "business_partner", last_active_date: "2024-04-19", months_inactive: 30 }];
-const Z_DRIFT: ZDrift[] = [{ object_name: "ZZPACKVAR", module: MM, source_field: "MARA.ZZPACKVAR", change_type: "length_changed", first_detected: "2026-10-02" }, { object_name: "ZEKKO_LOG", module: "mm_purchasing", source_field: "EKKO.ZZAPPR", change_type: "added", first_detected: "2026-09-18" }];
+const Z_DORMANT: ZDormant[] = [{ object_name: "ZZCOSTREF", category: "field", module: "fi_gl", last_active_date: "2025-09-15", months_inactive: 11 }, { object_name: "ZZVATREG", category: "field", module: "business_partner", last_active_date: "2024-04-19", months_inactive: 30 }];
+const Z_DRIFT: ZDrift[] = [{ object_name: "ZZPACKVAR", module: MM, source_field: "MARA.ZZPACKVAR", change_type: "length_changed", first_detected: "2026-07-17" }, { object_name: "ZEKKO_LOG", module: "mm_purchasing", source_field: "EKKO.ZZAPPR", change_type: "added", first_detected: "2026-07-03" }];
 const Z_TEMPLATES: ZRuleTemplate[] = [
   { template_id: "zt-null", name: "Not empty", description: "The custom field has a value on every record that uses it", default_severity: "medium", applicable_to: "field" },
   { template_id: "zt-domain", name: "Value in list", description: "The value is one of the approved codes", default_severity: "high", applicable_to: "field" },
@@ -321,10 +321,10 @@ function ruleRow(r: LibRule): Rule {
     tags: null,
     source_yaml: null,
     source: r.source,
-    created_at: "2026-06-01T08:00:00Z",
-    updated_at: "2026-10-01T08:00:00Z",
+    created_at: "2026-03-16T08:00:00Z",
+    updated_at: "2026-07-16T08:00:00Z",
     last_pass_rate: r.pass,
-    last_run_at: "2026-10-16T05:17:00Z",
+    last_run_at: "2026-07-31T05:17:00Z",
     last_affected_count: r.failing,
   };
 }
@@ -376,7 +376,7 @@ function modelSummary(m: { rec: ModelRecord }): ModelSummary {
 
 function seedModel(): void {
   if (st.models.size) return;
-  const rec: ModelRecord = { id: "pm-group", name: "Group process model", status: "draft", current_version: 1, updated_at: "2026-10-12T09:00:00Z", created_by: "A. Naidoo", created_at: "2026-10-01T09:00:00Z" };
+  const rec: ModelRecord = { id: "pm-group", name: "Group process model", status: "draft", current_version: 1, updated_at: "2026-07-27T09:00:00Z", created_by: "Demo Admin", created_at: "2026-07-16T09:00:00Z" };
   st.models.set(rec.id, { rec, versions: [{ note: "Created from reference", doc: referenceDoc() }] });
 }
 
@@ -506,17 +506,40 @@ export function sys6bRead(path: string, params: Params): unknown {
   if (mv) {
     const m = st.models.get(decodeURIComponent(mv[1]));
     if (!m) throw detail(404, "Model not found");
-    return m.versions.map<ModelVersionRow>((v, i) => ({ version_no: i + 1, note: v.note, created_by: "A. Naidoo", created_at: "2026-10-12T09:00:00Z" })).reverse();
+    return m.versions.map<ModelVersionRow>((v, i) => ({ version_no: i + 1, note: v.note, created_by: "Demo Admin", created_at: "2026-07-27T09:00:00Z" })).reverse();
   }
-  const vr = /^\/process-designer\/variants\/([^/]+)$/.exec(path);
-  if (vr) {
+  const variantsOf = (versionId: string): ProcessVariant[] => {
     const l4 = referenceDoc().l1[0]?.l2[0]?.l3[0]?.l4[0];
     const row = (id: string, value: string, doc_count: number, classification: ProcessVariant["classification"]): ProcessVariant => ({
-      id, version_id: decodeURIComponent(vr[1]), process_id: referenceDoc().l1[0]?.id ?? "", l4_id: l4?.id ?? null, sap_table: "VBAK", sap_field: "AUART", value, doc_count,
-      first_seen: "2026-01-04", last_seen: "2026-10-09", classification, config_table: "TVAK", evidence: "extracted",
+      id, version_id: versionId, process_id: referenceDoc().l1[0]?.id ?? "", l4_id: l4?.id ?? null, sap_table: "VBAK", sap_field: "AUART", value, doc_count,
+      first_seen: "2025-10-19", last_seen: "2026-07-24", classification, config_table: "TVAK", evidence: "extracted",
     });
     return [row("var-1", "OR", 18240, "implemented"), row("var-2", "ZOR", 3120, "customer_specific"), row("var-3", "RE", 410, "dormant")];
+  };
+  // GET /process-designer/models/{id}/overlay/{version_id}: each L5 activity and L4 step coloured by the run's data quality.
+  const ov = /^\/process-designer\/models\/([^/]+)\/overlay\/([^/]+)$/.exec(path);
+  if (ov) {
+    const m = st.models.get(decodeURIComponent(ov[1]));
+    if (!m) throw detail(404, "Model not found");
+    const variants = variantsOf(decodeURIComponent(ov[2]));
+    const doc = m.versions[m.versions.length - 1].doc;
+    const activities: Record<string, { dq_status: "green" | "amber" | "red"; pass_rate: number | null; affected_count: number; finding_count: number }> = {};
+    const l4s: Record<string, { step_status: "green" | "amber" | "red"; variants: number }> = {};
+    let i = 0;
+    for (const a of doc.l1) for (const b of a.l2) for (const c of b.l3) for (const d of c.l4) {
+      const worst: string[] = [];
+      for (const act of d.activities) {
+        const k = i++ % 5;
+        const dq_status = k === 0 ? "red" : k === 1 ? "amber" : "green";
+        activities[act.id] = { dq_status, pass_rate: dq_status === "red" ? 0.82 : dq_status === "amber" ? 0.95 : 0.995, affected_count: dq_status === "red" ? 412 : dq_status === "amber" ? 96 : 3, finding_count: dq_status === "green" ? 1 : dq_status === "amber" ? 2 : 4 };
+        worst.push(dq_status);
+      }
+      l4s[d.id] = { step_status: worst.includes("red") ? "red" : worst.includes("amber") ? "amber" : "green", variants: variants.filter((v) => v.l4_id === d.id).length };
+    }
+    return { activities, l4: l4s, variants };
   }
+  const vr = /^\/process-designer\/variants\/([^/]+)$/.exec(path);
+  if (vr) return variantsOf(decodeURIComponent(vr[1]));
   const mo = /^\/process-designer\/models\/([^/]+)$/.exec(path);
   if (mo) {
     const m = st.models.get(decodeURIComponent(mo[1]));
@@ -571,6 +594,14 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
       st.deleted.add(id);
       return null;
     }
+  }
+  const mt = /^\/systems\/([^/]+)\/migration-target$/.exec(path);
+  if (method === "PATCH" && mt) {
+    const id = decodeURIComponent(mt[1]);
+    if (!allSystems().some((s) => s.id === id)) throw detail(404, "System not found");
+    const on = b.enabled === true;
+    st.patched.set(id, { ...(st.patched.get(id) ?? {}), role: on ? "target" : "source", updated_at: iso() });
+    return { id, migration_target: on };
   }
   const sy = /^\/systems\/([^/]+)\/sync$/.exec(path);
   if (method === "POST" && sy) {

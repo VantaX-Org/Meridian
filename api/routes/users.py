@@ -8,12 +8,15 @@ password reset) go only to these callers and are never logged or audited.
 
 import csv
 import io
+import json
 import logging
 import re
 import secrets
 import uuid
 from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -35,7 +38,7 @@ from api.services.local_auth import (
 from api.services.rate_limiter import rate_limit
 from api.services.rbac import (
     BUILTIN_NAMES, LEGACY_ROLES, PERSONA_ALIAS, VALID_ROLES, Scope, _as_uuid, current_user_id,
-    require_permission, strongest_role, write_audit,
+    require_any_permission, require_permission, strongest_role, write_audit,
 )
 from workers.tasks.send_password_reset import send_password_reset_email
 from workers.tasks.send_user_invitation import _resolve_app_base_url, send_invitation_email
@@ -277,6 +280,95 @@ async def list_users(
     for u in users:
         u["grants"] = by_user.get(str(u["id"]), [])
     return {"users": users}
+
+
+# ── GET /api/v1/users/adoption ─────────────────────────────────────────────
+# Who signs in and who has done the lessons. Sign-ins come from the audit log (auth.login, auth.sso_login),
+# lessons from the shipped tours.json (one lesson per tour video), completion from each user's preferences
+# (tours_done, with tours_done_at for when). Admin and auditor read it, with the same guard as the audit log.
+
+ADOPTION_WINDOW_DAYS = 30
+_ROOT = Path(__file__).resolve().parents[2]
+_TOURS = (_ROOT / "frontend/docs/guide/tours.json", _ROOT / "docs/guide/tours.json")
+
+
+@lru_cache(maxsize=1)
+def lesson_ids() -> tuple[str, ...]:
+    """The lesson ids, in course order: each tour's video name in tours.json, without repeats."""
+    for p in _TOURS:
+        if p.is_file():
+            tours = json.loads(p.read_text(encoding="utf-8")).get("tours", [])
+            return tuple(dict.fromkeys(t["video"] for t in tours if t.get("video")))
+    return ()
+
+
+def adoption_row(user: Mapping[str, Any], signins: int, lessons: tuple[str, ...]) -> dict[str, Any]:
+    """One user's adoption line: lessons done against the current course, what is left, and the latest finished."""
+    prefs = user.get("preferences") or {}
+    if isinstance(prefs, str):
+        prefs = json.loads(prefs)
+    done_ids = set(prefs.get("tours_done") or [])
+    when = prefs.get("tours_done_at") or {}
+    done = [lid for lid in lessons if lid in done_ids]
+    recent = sorted(({"id": lid, "at": when[lid]} for lid in done if when.get(lid)), key=lambda r: r["at"], reverse=True)
+    last = user.get("last_login")
+    status = "never" if last is None else ("done" if lessons and len(done) == len(lessons) else "pending")
+    return {
+        "id": str(user["id"]), "name": user.get("name"), "email": user.get("email"), "role": user.get("role"),
+        "last_login": last.isoformat() if isinstance(last, datetime) else last,
+        "signins_30d": int(signins), "lessons_done": len(done), "lessons_total": len(lessons),
+        "lessons_not_done": [lid for lid in lessons if lid not in done_ids],
+        "recently_completed": recent[:5], "status": status,
+    }
+
+
+class AdoptionLesson(BaseModel):
+    id: str
+    at: str
+
+
+class AdoptionUser(BaseModel):
+    id: str
+    name: Optional[str] = None
+    email: Optional[str] = None
+    role: Optional[str] = None
+    last_login: Optional[str] = None
+    signins_30d: int
+    lessons_done: int
+    lessons_total: int
+    lessons_not_done: list[str]
+    recently_completed: list[AdoptionLesson]
+    status: Literal["never", "pending", "done"]
+
+
+class AdoptionResponse(BaseModel):
+    window_days: int
+    lessons: list[str]
+    lessons_total: int
+    users: list[AdoptionUser]
+
+
+@router.get("/users/adoption", response_model=AdoptionResponse)
+async def user_adoption(
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_any_permission("view_audit", "manage_users")),
+):
+    """Per user: last sign-in, sign-ins in the last 30 days, and the lessons done and not done."""
+    await _set_rls(db, tenant.id)
+    tid = {"tid": str(tenant.id)}
+    users = (await db.execute(text(
+        "SELECT u.id, u.name, u.email, u.role, u.last_login, u.preferences FROM users u "
+        f"WHERE u.tenant_id = :tid AND {NOT_SERVICE_USER_SQL.format(col='u.email')} ORDER BY u.name, u.email"),
+        tid)).fetchall()
+    counts = (await db.execute(text(
+        "SELECT actor_user_id, count(*) FROM audit_log WHERE tenant_id = :tid "
+        "AND action IN ('auth.login', 'auth.sso_login') AND created_at >= now() - make_interval(days => :days) "
+        "GROUP BY actor_user_id"), {**tid, "days": ADOPTION_WINDOW_DAYS})).fetchall()
+    by_user = {str(r[0]): int(r[1]) for r in counts if r[0] is not None}
+    lessons = lesson_ids()
+    rows = [adoption_row(dict(r._mapping), by_user.get(str(r[0]), 0), lessons) for r in users]
+    return {"window_days": ADOPTION_WINDOW_DAYS, "lessons": list(lessons), "lessons_total": len(lessons), "users": rows}
 
 
 @router.get("/users/{user_id}", dependencies=[Depends(require_permission("manage_users"))])

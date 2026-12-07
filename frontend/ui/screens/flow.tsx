@@ -5,7 +5,7 @@ import { t } from "@/lib/v2/i18n";
 import { CycleStepper, Stepper, type Crumb } from "@/ui/kit";
 import { CYCLE_STEPS } from "@/ui/kit";
 
-export type Place = "status" | "work" | "load" | "runs" | "monitor" | "rules" | "insights" | "mdm" | "admin" | "people" | "requests" | "reports" | "systems";
+export type Place = "status" | "work" | "load" | "runs" | "monitor" | "rules" | "insights" | "mdm" | "admin" | "people" | "requests" | "reports" | "systems" | "governance";
 const PLACE: Record<Place, { label: () => string; href: string }> = {
   status: { label: () => t("Status"), href: "/status" },
   work: { label: () => t("Clean"), href: "/work" },
@@ -20,6 +20,7 @@ const PLACE: Record<Place, { label: () => string; href: string }> = {
   requests: { label: () => t("Requests"), href: "/requests" },
   reports: { label: () => t("Reports"), href: "/reports" },
   systems: { label: () => t("Systems"), href: "/s" },
+  governance: { label: () => t("Governance"), href: "/governance" },
 };
 
 /** Breadcrumbs for a screen: Home, its place, then the page. `page` is the current screen and has no link. */

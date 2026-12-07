@@ -13,7 +13,7 @@ import { useAudit, useLicence, useRunSchedules, useUpdateStatus, useUsers } from
 import { runKeys, useSystemExtractions, useSystemsExtended } from "@/lib/v2/runs-queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText, moduleText, roleText } from "@/lib/v2/labels";
-import { Blank, Button, Card, DataTable, EmptyState, KpiStrip, Skeleton, useSheet, useToast } from "@/ui/kit";
+import { Blank, Button, Card, DataTable, EmptyState, ErrorState, KpiStrip, Skeleton, useSheet, useToast } from "@/ui/kit";
 import { Health, envLabel, errMsg, typeLabel, when } from "../systems/shared";
 import { Flow } from "@/ui/screens/flow";
 import { day, useCan } from "./common";
@@ -81,7 +81,7 @@ export function AdminBoard() {
       ]} />
       <Card title={t("Systems")} sub={t("{n, plural, one {# system} other {# systems}}", { n: list.length })}
         action={<Button variant="primary" href={href("/s/new")}>{t("Add a system")}</Button>}>
-        {systems.isLoading ? <Skeleton lines={3} label={t("Loading the systems")} /> : list.length === 0 ? <EmptyState heading={t("No system is connected yet")} body={t("Connect a system to start analysing it.")} action={<Button href={href("/s/new")}>{t("Connect a system")}</Button>} /> : (
+        {systems.isLoading ? <Skeleton lines={3} label={t("Loading the systems")} /> : systems.isError ? <ErrorState request={t("Systems")} onRetry={() => void systems.refetch()} /> : list.length === 0 ? <EmptyState heading={t("No system is connected yet")} body={t("Connect a system to start analysing it.")} action={<Button href={href("/s/new")}>{t("Connect a system")}</Button>} /> : (
           <DataTable<SAPSystemExtended>
             id="admin-systems"
             label={t("Systems")}
@@ -103,7 +103,7 @@ export function AdminBoard() {
       </Card>
       <div className="ab-grid">
         <Card title={t("Licence")} action={<Button variant="secondary" onClick={() => sheet.open("licence")}>{t("Upload licence file")}</Button>}>
-          {licence.isLoading ? <Skeleton lines={3} label={t("Loading the licence")} /> : !lic ? <EmptyState heading={t("No licence data")} body={t("Reload the page. If this stays empty, ask your account contact.")} /> : (
+          {licence.isLoading ? <Skeleton lines={3} label={t("Loading the licence")} /> : licence.isError ? <ErrorState request={t("Licence")} onRetry={() => void licence.refetch()} /> : !lic ? <EmptyState heading={t("No licence data")} body={t("Reload the page. If this stays empty, ask your account contact.")} /> : (
             <>
               <p className="ab-sub">{t("Licensed objects")}</p>
               <ul className="ab-chips">{lic.enabled_modules.map((m) => <li key={m}>{moduleText(m)}</li>)}</ul>
@@ -126,7 +126,7 @@ export function AdminBoard() {
         </Card>
       </div>
       <Card title={t("Audit trail")} action={<Button variant="ghost" href={href("/admin/audit")}>{t("Open the audit trail")}</Button>}>
-        {audit.isLoading ? <Skeleton lines={3} label={t("Loading the audit trail")} /> : (audit.data?.entries.length ?? 0) === 0 ? <EmptyState heading={t("No audit entries")} body={t("Entries appear here after people make changes.")} /> : (
+        {audit.isLoading ? <Skeleton lines={3} label={t("Loading the audit trail")} /> : audit.isError ? <ErrorState request={t("Audit trail")} onRetry={() => void audit.refetch()} /> : (audit.data?.entries.length ?? 0) === 0 ? <EmptyState heading={t("No audit entries")} body={t("Entries appear here after people make changes.")} /> : (
           <DataTable
             label={t("Audit trail")}
             rows={audit.data?.entries ?? []}

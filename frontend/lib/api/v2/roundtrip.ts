@@ -123,7 +123,8 @@ export async function checkCleaned(file: File, parentVersionId?: string, module?
 export async function uploadCleaned(file: File, parentVersionId?: string, module?: string, confirmWarnings = false, skipFlagged = false): Promise<RoundTripResult> {
   if (fixtureActive()) {
     const [after, before] = (await getVersionsPage({ limit: 2 })).versions;
-    return { version_id: after.id, job_id: null, status: "pending", parent_version_id: parentVersionId ?? before.id, kind: "template", applied: 42, unchanged: 3, unmatched: 0, unmapped: {}, skipped: {}, no_table: [], no_field: [] };
+    return { version_id: after.id, job_id: null, status: "pending", parent_version_id: parentVersionId ?? before.id, kind: "template", applied: 42, unchanged: 3, unmatched: 1, unmapped: {}, skipped: {}, no_table: [], no_field: [],
+      unmatched_rows: [{ sheet: "MARA", row: 14, table: "MARA", key: "000000000010099", field: "MEINS", reason: "No record in the run has this key. The key was changed, or the record is not in this run." }] };
   }
   const form = new FormData();
   form.append("file", file);
@@ -132,6 +133,38 @@ export async function uploadCleaned(file: File, parentVersionId?: string, module
   if (confirmWarnings) form.append("confirm_warnings", "true");
   if (skipFlagged) form.append("skip_flagged", "true");
   const { data } = await uploadApiClient.post<RoundTripResult>("/api/v1/upload/roundtrip", form, { headers: { "Content-Type": "multipart/form-data" } });
+  return data;
+}
+
+/** One file of a batch upload: `result` when it was applied, `error` when it was not. */
+export interface RoundTripBatchItem {
+  file_name: string;
+  ok: boolean;
+  parent_version_id?: string | null;
+  result?: RoundTripResult | null;
+  error?: string | null;
+}
+export interface RoundTripBatchResult { items: RoundTripBatchItem[]; succeeded: number; failed: number }
+
+/** POST /upload/roundtrip/batch: several cleaned workbooks at once (1 to 20). One bad file does not stop the others. */
+export async function uploadCleanedBatch(files: File[], parentVersionId?: string, module?: string, confirmWarnings = false, skipFlagged = false): Promise<RoundTripBatchResult> {
+  if (fixtureActive()) {
+    const items: RoundTripBatchItem[] = [];
+    for (const f of files) {
+      items.push(/bad/i.test(f.name)
+        ? { file_name: f.name, ok: false, error: "The file has no sheet that matches this object." }
+        : { file_name: f.name, ok: true, parent_version_id: parentVersionId ?? null, result: await uploadCleaned(f, parentVersionId, module) });
+    }
+    const succeeded = items.filter((i) => i.ok).length;
+    return { items, succeeded, failed: items.length - succeeded };
+  }
+  const form = new FormData();
+  for (const f of files) form.append("files", f);
+  if (parentVersionId) form.append("parent_version_id", parentVersionId);
+  if (module) form.append("module", module);
+  if (confirmWarnings) form.append("confirm_warnings", "true");
+  if (skipFlagged) form.append("skip_flagged", "true");
+  const { data } = await uploadApiClient.post<RoundTripBatchResult>("/api/v1/upload/roundtrip/batch", form, { headers: { "Content-Type": "multipart/form-data" } });
   return data;
 }
 

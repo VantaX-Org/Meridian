@@ -509,20 +509,22 @@ def sign(secret: str, timestamp: str, body: bytes) -> str:
 
 def build_alert(mode: str, version_id: str | None, score: float | None, previous_score: float | None,
                 new_critical: set[str], sla_breaches: int, drop_threshold: float, base_url: str,
-                regressed_records: int = 0) -> dict | None:
+                regressed_records: int = 0, sentinel: dict | None = None) -> dict | None:
     """The alert payload, or None when no trigger fires. ``regressed_records``: records failing
-    again since the system's pinned post-cleanup baseline (api/services/monitor.py)."""
+    again since the system's pinned post-cleanup baseline (api/services/monitor.py). ``sentinel``: the
+    Aletheia sentinel's novel or drift verdict on one object's latest run (monitor.notify_sentinel)."""
     drop = round(previous_score - score, 1) if score is not None and previous_score is not None else None
     triggers = [t for t, hit in (("score_drop", drop is not None and drop > drop_threshold),
                                  ("new_critical", bool(new_critical)), ("sla_breach", sla_breaches > 0),
-                                 ("baseline_regression", regressed_records > 0)) if hit]
+                                 ("baseline_regression", regressed_records > 0),
+                                 ("sentinel", bool(sentinel))) if hit]
     if not triggers:
         return None
     return {
         "event": "meridian.dq_alert", "mode": mode, "triggers": triggers,
         "version_id": version_id, "score": score, "previous_score": previous_score, "score_drop": drop,
         "new_critical_count": len(new_critical), "new_critical_rules": sorted(new_critical)[:MAX_RULE_IDS],
-        "sla_breaches": sla_breaches, "regressed_records": regressed_records,
+        "sla_breaches": sla_breaches, "regressed_records": regressed_records, "sentinel": sentinel,
         "links": {"findings": f"{base_url}/findings", "exceptions": f"{base_url}/exceptions",
                   "versions": f"{base_url}/versions", "batches": f"{base_url}/workbench?tab=batches"},
         "sent_at": datetime.now(timezone.utc).isoformat(),
@@ -541,6 +543,10 @@ def alert_text(alert: dict) -> str:
     if alert.get("regressed_records"):
         parts.append(f"{alert['regressed_records']} record(s) failing again since the post-cleanup baseline "
                      f"({alert['links']['batches']})")
+    if alert.get("sentinel"):
+        sn = alert["sentinel"]
+        parts.append(f"Aletheia sentinel: {sn['module']} latest run is {sn['verdict']} ({sn['summary']}) "
+                     f"{sn['link']}")
     where = f" for {alert['system_name']}" if alert.get("system_name") else ""
     return f"Meridian {alert['mode']} alert{where} — " + "; ".join(parts) + f". {alert['links']['findings']}"
 
@@ -559,6 +565,8 @@ def _facts(alert: dict) -> list[tuple[str, str]]:
         out.append(("SLA breaches", str(alert["sla_breaches"])))
     if alert.get("regressed_records"):
         out.append(("Records failing again", str(alert["regressed_records"])))
+    if alert.get("sentinel"):
+        out.append(("Aletheia sentinel", f"{alert['sentinel']['module']}: {alert['sentinel']['verdict']}"))
     return out
 
 

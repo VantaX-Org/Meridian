@@ -28,7 +28,7 @@ class Refused extends Error {
   }
 }
 
-const NOW = "2026-10-20T08:00:00Z";
+const NOW = "2026-08-04T08:00:00Z";
 const ME = "u-me";
 const ECC = "a1b2c3d4-0001-4000-8000-000000000001";
 const PEOPLE: Record<string, string> = { "u-me": "Demo user", "u-rg": "R. Govender", "u-an": "A. Naidoo", "u-tm": "T. Mokoena", "u-pk": "P. Khumalo", "u-sd": "S. Dlamini" };
@@ -74,31 +74,31 @@ function build(): State {
   return {
     seq: 0,
     comments: [
-      { id: "cm-1", target_kind: "record", target_id: "material_master:MATNR=000000000000000100", body: "Check the unit with purchasing before Friday, @a.naidoo.", author_id: "u-rg", author_label: "R. Govender", mentions: ["u-an"], created_at: "2026-10-19T09:12:00Z", mine: false },
-      { id: "cm-2", target_kind: "rule", target_id: "MM142", body: "Most of these are KG against PC in plant 3000.", author_id: "u-an", author_label: "A. Naidoo", mentions: [], created_at: "2026-10-18T14:40:00Z", mine: false },
+      { id: "cm-1", target_kind: "record", target_id: "material_master:MATNR=000000000000000100", body: "Check the unit with purchasing before Friday, @a.naidoo.", author_id: "u-rg", author_label: "R. Govender", mentions: ["u-an"], created_at: "2026-08-03T09:12:00Z", mine: false },
+      { id: "cm-2", target_kind: "rule", target_id: "MM142", body: "Most of these are KG against PC in plant 3000.", author_id: "u-an", author_label: "A. Naidoo", mentions: [], created_at: "2026-08-02T14:40:00Z", mine: false },
     ],
     watches: [{ target_kind: "object", target_id: `${ECC}:material_master`, watching: true, events: [] }],
     subs: {},
     mentions: 2,
-    delegations: [{ id: "dl-1", from_user_id: "u-tm", to_user_id: ME, from_name: "T. Mokoena", to_name: "Demo user", starts_on: "2026-10-19", ends_on: "2026-10-30", reason: "Annual leave", state: "active" }],
+    delegations: [{ id: "dl-1", from_user_id: "u-tm", to_user_id: ME, from_name: "T. Mokoena", to_name: "Demo user", starts_on: "2026-08-03", ends_on: "2026-08-14", reason: "Annual leave", state: "active" }],
     team: [
       { grant_id: "tg-1", user_id: "u-an", email: "a.naidoo@demo.example", name: "A. Naidoo", role_key: "data_enhancer", system_id: null, module: "material_master", granted_by: ME, expires_at: null },
       { grant_id: "tg-2", user_id: "u-pk", email: "p.khumalo@demo.example", name: "P. Khumalo", role_key: "data_capturer", system_id: null, module: "material_master", granted_by: "u-an", expires_at: null },
-      { grant_id: "tg-3", user_id: "u-sd", email: "s.dlamini@demo.example", name: "S. Dlamini", role_key: "data_capturer", system_id: null, module: "business_partner", granted_by: ME, expires_at: "2026-12-31T00:00:00Z" },
+      { grant_id: "tg-3", user_id: "u-sd", email: "s.dlamini@demo.example", name: "S. Dlamini", role_key: "data_capturer", system_id: null, module: "business_partner", granted_by: ME, expires_at: "2026-10-15T00:00:00Z" },
     ],
     chain: [{ level: 1, after_minutes: 240, target: "team_lead", user_id: null, user_name: null }],
     contracts: [
-      { id: "ct-1", tenant_id: "00000000-0000-4000-8000-0000000000a1", created_at: "2026-08-20T08:00:00Z", name: "Material master to S/4HANA", description: "What the migration load needs from Material master.", producer: "material_master", consumer: "S/4HANA migration", status: "active", version: 2, quality_contract: { module: "material_master", min_score: 85 }, freshness_contract: { max_age_days: 7 }, created_by: "u-rg", latest_compliant: false, last_checked: "2026-10-16T05:20:00Z" },
-      { id: "ct-2", tenant_id: "00000000-0000-4000-8000-0000000000a1", created_at: "2026-10-02T08:00:00Z", name: "Vendor bank data for payments", description: null, producer: "accounts_payable", consumer: "Accounts payable", status: "draft", version: 1, quality_contract: { module: "accounts_payable", min_score: 90 }, freshness_contract: null, created_by: ME, latest_compliant: null, last_checked: null },
+      { id: "ct-1", tenant_id: "00000000-0000-4000-8000-0000000000a1", created_at: "2026-06-04T08:00:00Z", name: "Material master to S/4HANA", description: "What the migration load needs from Material master.", producer: "material_master", consumer: "S/4HANA migration", status: "active", version: 2, quality_contract: { module: "material_master", min_score: 85 }, freshness_contract: { max_age_days: 7 }, created_by: "u-rg", latest_compliant: false, last_checked: "2026-07-31T05:20:00Z" },
+      { id: "ct-2", tenant_id: "00000000-0000-4000-8000-0000000000a1", created_at: "2026-07-17T08:00:00Z", name: "Vendor bank data for payments", description: null, producer: "accounts_payable", consumer: "Accounts payable", status: "draft", version: 1, quality_contract: { module: "accounts_payable", min_score: 90 }, freshness_contract: null, created_by: ME, latest_compliant: null, last_checked: null },
     ],
-    versions: { "ct-1": [{ version: 1, snapshot: { name: "Material master to S/4HANA", status: "active", quality_contract: { min_score: 80 } }, note: "Raised the bar for mock load 2", created_by: "R. Govender", created_at: "2026-09-01T08:00:00Z" }] },
+    versions: { "ct-1": [{ version: 1, snapshot: { name: "Material master to S/4HANA", status: "active", quality_contract: { min_score: 80 } }, note: "Raised the bar for mock load 2", created_by: "R. Govender", created_at: "2026-06-16T08:00:00Z" }] },
     gates: {
-      "w-1": { min_score: 85, zero_criticals: true, contracts_met: true, configured: true, updated_by: "R. Govender", updated_at: "2026-10-12T10:00:00Z" },
-      "w-2": { min_score: 80, zero_criticals: true, contracts_met: false, configured: true, updated_by: "R. Govender", updated_at: "2026-10-12T10:00:00Z" },
+      "w-1": { min_score: 85, zero_criticals: true, contracts_met: true, configured: true, updated_by: "R. Govender", updated_at: "2026-07-27T10:00:00Z" },
+      "w-2": { min_score: 80, zero_criticals: true, contracts_met: false, configured: true, updated_by: "R. Govender", updated_at: "2026-07-27T10:00:00Z" },
     },
     links: [
-      { id: "sl-1", route: "/o/ecc-production/material-master", state: { tab: "rules" }, role: "viewer", label: "Material master rules for the audit", created_by: ME, created_by_label: "Demo user", created_at: "2026-10-18T08:00:00Z", expires_at: "2026-10-25T08:00:00Z", revoked_at: null, last_opened_at: "2026-10-19T11:00:00Z", open_count: 3, state_word: "active" },
-      { id: "sl-2", route: "/", state: {}, role: "viewer", label: null, created_by: "u-rg", created_by_label: "R. Govender", created_at: "2026-09-01T08:00:00Z", expires_at: "2026-09-08T08:00:00Z", revoked_at: null, last_opened_at: null, open_count: 0, state_word: "expired" },
+      { id: "sl-1", route: "/o/ecc-production/material-master", state: { tab: "rules" }, role: "viewer", label: "Material master rules for the audit", created_by: ME, created_by_label: "Demo user", created_at: "2026-08-02T08:00:00Z", expires_at: "2026-08-09T08:00:00Z", revoked_at: null, last_opened_at: "2026-08-03T11:00:00Z", open_count: 3, state_word: "active" },
+      { id: "sl-2", route: "/", state: {}, role: "viewer", label: null, created_by: "u-rg", created_by_label: "R. Govender", created_at: "2026-06-16T08:00:00Z", expires_at: "2026-06-23T08:00:00Z", revoked_at: null, last_opened_at: null, open_count: 0, state_word: "expired" },
     ],
     template,
     templateSaved: false,
@@ -258,7 +258,7 @@ export function rolesFixtureResponse(path: string, params: Params): unknown {
     return { target_kind: kind, target_id: id, comments: s.comments.filter((c) => c.target_kind === kind && c.target_id === id) };
   }
   if (path === "/comments/mentions/unread") return { count: s.mentions };
-  if (path === "/watches/mine") return { watches: s.watches.map((w) => ({ target_kind: w.target_kind, target_id: w.target_id, events: w.events, created_at: "2026-10-12T09:30:00Z" })) };
+  if (path === "/watches/mine") return { watches: s.watches.map((w) => ({ target_kind: w.target_kind, target_id: w.target_id, events: w.events, created_at: "2026-07-27T09:30:00Z" })) };
   if (path === "/watches") {
     const hit = s.watches.find((w) => w.target_kind === params.target_kind && w.target_id === params.target_id);
     return hit ?? { target_kind: params.target_kind, target_id: params.target_id, watching: false, events: [] };
@@ -267,9 +267,9 @@ export function rolesFixtureResponse(path: string, params: Params): unknown {
   const act = /^\/people\/([^/]+)\/activity$/.exec(path);
   if (act) {
     const entries: ActivityEntry[] = [
-      { id: "a-1", action: "decide", entity_type: "work", entity_id: "MM142", method: "POST", path: "/api/v1/work/decide", status_code: 200, created_at: "2026-10-16T08:55:00Z" },
-      { id: "a-2", action: "comment.create", entity_type: "comment:rule", entity_id: "MM142", method: "POST", path: "/api/v1/comments", status_code: 201, created_at: "2026-10-15T13:10:00Z" },
-      { id: "a-3", action: "approve", entity_type: "remediation", entity_id: "B-238", method: "POST", path: "/api/v1/remediation/batches/B-238/approve", status_code: 200, created_at: "2026-10-14T09:02:00Z" },
+      { id: "a-1", action: "decide", entity_type: "work", entity_id: "MM142", method: "POST", path: "/api/v1/work/decide", status_code: 200, created_at: "2026-07-31T08:55:00Z" },
+      { id: "a-2", action: "comment.create", entity_type: "comment:rule", entity_id: "MM142", method: "POST", path: "/api/v1/comments", status_code: 201, created_at: "2026-07-30T13:10:00Z" },
+      { id: "a-3", action: "approve", entity_type: "remediation", entity_id: "B-238", method: "POST", path: "/api/v1/remediation/batches/B-238/approve", status_code: 200, created_at: "2026-07-29T09:02:00Z" },
     ];
     return { user_id: decodeURIComponent(act[1]), entries };
   }
@@ -283,7 +283,7 @@ export function rolesFixtureResponse(path: string, params: Params): unknown {
   if (cd) {
     const c = s.contracts.find((x) => x.id === decodeURIComponent(cd[1]));
     if (!c) throw new Refused(404, "Contract not found");
-    const breaches = c.latest_compliant === false ? [{ version_id: "d3229ded-0708-4967-9dfb-1b7f4fada953", violations: [{ dimension: "validity", expected: 85, actual: 66 }], recorded_at: "2026-10-16T05:20:00Z" }] : [];
+    const breaches = c.latest_compliant === false ? [{ version_id: "d3229ded-0708-4967-9dfb-1b7f4fada953", violations: [{ dimension: "validity", expected: 85, actual: 66 }], recorded_at: "2026-07-31T05:20:00Z" }] : [];
     return { contract: c, versions: s.versions[c.id] ?? [], breaches, checks: c.last_checked ? 4 : 0 } satisfies ContractDetail;
   }
   if (path === "/migration/waves/gates") return { gates: WAVES.map(([id, name, mods]) => gateOf(id, name, mods, s)) };
@@ -291,7 +291,7 @@ export function rolesFixtureResponse(path: string, params: Params): unknown {
   const res = /^\/share-links\/resolve\/([^/]+)$/.exec(path);
   if (res) {
     if (decodeURIComponent(res[1]) === "expired") throw new Refused(410, "This link was expired. Ask whoever shared it for a new one.");
-    return { id: "sl-1", route: "/o/ecc-production/material-master", state: { tab: "rules" }, role: "viewer", label: "Material master rules for the audit", expires_at: "2026-10-25T08:00:00Z", shared_by: "Demo user" };
+    return { id: "sl-1", route: "/o/ecc-production/material-master", state: { tab: "rules" }, role: "viewer", label: "Material master rules for the audit", expires_at: "2026-08-09T08:00:00Z", shared_by: "Demo user" };
   }
   if (path === "/admin/assignment-template") return { template: s.template, saved: s.templateSaved, updated_by: s.templateSaved ? "Demo user" : null, updated_at: s.templateSaved ? NOW : null, active_slices: ACTIVE, labels: Object.fromEntries(Object.keys(s.template.objects).map((m) => [m, label(m)])) } satisfies TemplateOut;
   if (path === "/admin/steward-assignments") {
@@ -372,7 +372,7 @@ export function rolesFixtureWrite(method: string, path: string, body: unknown, p
     if (to === "u-sd") throw new Refused(422, "The person covering cannot approve, so approvals would stall. Choose someone who may approve.");
     if (str(b.ends_on) < str(b.starts_on)) throw new Refused(422, "The last day comes before the first.");
     if (s.delegations.some((d) => d.from_user_id === ME && d.state !== "revoked" && d.starts_on <= str(b.ends_on) && d.ends_on >= str(b.starts_on))) throw new Refused(409, "An out-of-office delegation already covers some of those days.");
-    const d: Delegation = { id: nextId("dl"), from_user_id: ME, to_user_id: to, from_name: "Demo user", to_name: PEOPLE[to], starts_on: str(b.starts_on), ends_on: str(b.ends_on), reason: (b.reason as string) ?? null, state: str(b.starts_on) <= "2026-10-20" ? "active" : "scheduled" };
+    const d: Delegation = { id: nextId("dl"), from_user_id: ME, to_user_id: to, from_name: "Demo user", to_name: PEOPLE[to], starts_on: str(b.starts_on), ends_on: str(b.ends_on), reason: (b.reason as string) ?? null, state: str(b.starts_on) <= "2026-08-04" ? "active" : "scheduled" };
     s.delegations.push(d);
     audit("delegation.create");
     return d;
@@ -447,12 +447,11 @@ export function rolesFixtureWrite(method: string, path: string, body: unknown, p
     const TABLES: Record<string, [string, number | null][]> = { material_master: [["MARA", 61816], ["MARC", 148202], ["MAKT", 61816], ["MARM", 92310], ["MBEW", 148202]], business_partner: [["BUT000", 41208], ["BUT020", 39120], ["ADRC", null]] };
     const tables = objects.flatMap((o) => (TABLES[o] ?? [[`${o.toUpperCase().slice(0, 4)}`, null]]).map(([table, rows]) => ({ table, objects: [o], rows })));
     const total = tables.reduce((n, t) => n + (t.rows ?? 0), 0);
-    return { dry_run: true, objects, tables, total_rows: total, unknown_tables: tables.filter((t) => t.rows === null).length, seconds: Math.round(total / 4210.5), rate: 4210.5, rate_basis: "measured", delta: objects.includes("material_master") ? { available: true, reason: "Only records that SAP's change documents name since the last download are read; tables without change documents are read in full." } : { available: false, reason: "No earlier download of these objects with this scope to build on." } } satisfies DryRun;
+    return { dry_run: true, objects, tables, total_rows: total, unknown_tables: tables.filter((t) => t.rows === null).length, seconds: Math.round(total / 4210.5), rate: 4210.5, rate_basis: "measured", delta: objects.includes("material_master") ? { available: true, reason: "Only records that SAP's change documents name since the last download are read; tables without change documents are read in full.", since: "2026-08-03T02:00:00Z", full_at: "20260801", baseline_version_id: "f0000000-0000-4000-8000-000000000499" } : { available: false, reason: "No earlier download of these objects with this scope to build on." } } satisfies DryRun;
   }
-  if (method === "POST" && dl && b.delta) return { job_id: nextId("dl"), status: "queued", delta: true };
   if (method === "POST" && path === "/share-links") {
     const token = `fx${nextId("tok")}`;
-    const link: ShareLink = { id: nextId("sl"), route: str(b.route), state: (b.state as Record<string, string>) ?? {}, role: "viewer", label: (b.label as string) ?? null, created_by: ME, created_by_label: "Demo user", created_at: NOW, expires_at: "2026-10-27T08:00:00Z", revoked_at: null, last_opened_at: null, open_count: 0, state_word: "active" };
+    const link: ShareLink = { id: nextId("sl"), route: str(b.route), state: (b.state as Record<string, string>) ?? {}, role: "viewer", label: (b.label as string) ?? null, created_by: ME, created_by_label: "Demo user", created_at: NOW, expires_at: "2026-08-11T08:00:00Z", revoked_at: null, last_opened_at: null, open_count: 0, state_word: "active" };
     if (!isAppPath(link.route)) throw new Refused(422, "Only a page of Meridian can be shared.");
     s.links.unshift(link);
     audit("share_link.create");

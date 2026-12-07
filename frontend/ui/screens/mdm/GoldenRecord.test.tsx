@@ -37,4 +37,21 @@ describe("GoldenRecord", () => {
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: "Ask Aletheia" })).toBeNull();
   });
+
+  it("disables the steward actions for a viewer and says why", async () => {
+    window.history.replaceState(null, "", "/mdm/golden/gr-0?fixture=1&role=viewer");
+    renderWithQuery(screenWithChat());
+    const save = await screen.findByRole("button", { name: "Save override" }, { timeout: 4000 });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    const promote = screen.queryByRole("button", { name: "Promote" });
+    if (promote) expect((promote as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getAllByText("Your role cannot approve.").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the steward actions open for a steward", async () => {
+    window.history.replaceState(null, "", "/mdm/golden/gr-0?fixture=1&role=steward");
+    renderWithQuery(screenWithChat());
+    await screen.findByRole("button", { name: "Save override" }, { timeout: 4000 });
+    expect(screen.queryByText("Your role cannot approve.")).toBeNull();
+  });
 });

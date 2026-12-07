@@ -140,9 +140,67 @@ def notify(session, tenant_id: str, version_id: str, summary: dict) -> None:
     from workers.tasks.send_user_invitation import _resolve_app_base_url
     alert = build_alert("immediate", version_id, None, None, set(), 0, 0, _resolve_app_base_url(),
                         regressed_records=n)
-    for ch in _channels(session, "immediate_critical") if alert else []:
-        deliver(ch, alert)
+    if alert:
+        for ch in _channels(session, "immediate_critical"):
+            deliver(ch, alert)
 
+
+SENTINEL_ALERT_VERDICTS = ("novel", "drift")
+
+
+def _measure(b: dict) -> str:
+    """One basis line: the measure's name, what was expected and what the latest run shows."""
+    from api.services.aletheia_engine import METRICS
+    name = METRICS.get(str(b.get("metric")), str(b.get("metric")))
+    if b.get("low") is not None and b.get("high") is not None:
+        return f"{name} {b.get('observed')}, normal range {b.get('low')} to {b.get('high')}"
+    z = f", z {b['z']}" if b.get("z") is not None else ""
+    return f"{name} {b.get('observed')}, expected {b.get('expected')}{z}"
+
+
+def notify_sentinel(session, tenant_id: str, version_id: str, modules: list[str]) -> list[str]:
+    """Alert when the Aletheia sentinel calls this run novel or drift for an object, through the same in-app
+    ``monitor`` notice and immediate channels as ``notify``. Once per run and object: ``metadata.sentinel_alert``
+    lists the objects already alerted for this run. Only scores and counts reach the engine. Returns the
+    objects alerted."""
+    from api.services import aletheia_sentinel, insights_aggregate
+    from api.services.notifications import create_notification_sync
+    row = session.execute(text("SELECT metadata->'sentinel_alert' FROM analysis_versions WHERE id = :v"),
+                          {"v": version_id}).first()
+    done = set((row[0] if row else None) or [])
+    alerted: list[str] = []
+    for module in modules:
+        if module in done:
+            continue
+        trend = insights_aggregate.trends(session, tenant_id, version_id, None, 12, module)
+        if not trend:
+            continue
+        out = aletheia_sentinel.sentinel(trend["runs"], module)
+        if out["verdict"] not in SENTINEL_ALERT_VERDICTS or (out["latest"] or {}).get("version_id") != version_id:
+            continue
+        ev = (out["novelty"] if out["verdict"] == "novel" else out["drift"])["evidence"]
+        top = [_measure(b) for b in out["basis"][:3]]
+        link = app_links.object_page(module, run=version_id)
+        create_notification_sync(
+            tenant_id=tenant_id, user_id=None, type="monitor",
+            title=f"Aletheia sentinel: {module} latest run is {out['verdict']}",
+            body=(f"Top measures: {'; '.join(top) or 'none listed'}. Evidence: {ev['method']} "
+                  f"Over {ev.get('runs')} run(s) from {ev.get('first_run')} to {ev.get('last_run')}."),
+            link=link, session=session)
+        from workers.tasks.send_notifications import _channels, build_alert, deliver
+        from workers.tasks.send_user_invitation import _resolve_app_base_url
+        base = _resolve_app_base_url()
+        alert = build_alert("immediate", version_id, None, None, set(), 0, 0, base, sentinel={
+            "module": module, "verdict": out["verdict"], "summary": "; ".join(top), "link": f"{base}{link}"})
+        if alert:
+            for ch in _channels(session, "immediate_critical"):
+                deliver(ch, alert)
+        alerted.append(module)
+    if alerted:
+        session.execute(text("UPDATE analysis_versions SET metadata = COALESCE(metadata,'{}'::jsonb) || "
+                             "jsonb_build_object('sentinel_alert', CAST(:m AS jsonb)) WHERE id = :v"),
+                        {"m": json.dumps(sorted(done | set(alerted))), "v": version_id})
+    return alerted
 
 # The cleaned copy (an uploaded cleaning workbook, metadata.cleaned_overlay) made from the previous real
 # extraction of this lineage: its edits were made in Excel, not in SAP, so a real extraction that still fails

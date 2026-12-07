@@ -11,6 +11,7 @@ import {
   type ExceptionRow, type ExceptionRule,
 } from "@/lib/api/v2/exceptions";
 import { exportExceptions } from "@/lib/api/v2/work";
+import { ExportOptions, useExportOptions } from "./ExportOptions";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { money } from "@/lib/v2/format";
 import { labelText, moduleText } from "@/lib/v2/labels";
@@ -158,6 +159,7 @@ export function Exceptions() {
   useInterfaceLang();
   const fx = useFixture();
   const stacked = useStacked();
+  const xo = useExportOptions();
   const qc = useQueryClient();
   const params = useSearchParams();
   const v = params.get("view");
@@ -182,7 +184,8 @@ export function Exceptions() {
     <>
       <PageHeader crumbs={crumbs("work", t("Exceptions"))} title={t("Exceptions")} context={t("Things that need a person to decide")}
         actions={<>
-          <ExportMenu label={t("Export sign-offs")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportExceptions({})} />
+          <ExportMenu label={t("Export sign-offs")} formats={[{ id: "xlsx", label: t("Excel workbook") }]}
+            options={<ExportOptions o={xo} status={false} />} onExport={() => exportExceptions(xo.query.severity ? { severity: xo.query.severity } : {})} />
         </>} />
       {m ? (
         <dl className="mx-tiles">

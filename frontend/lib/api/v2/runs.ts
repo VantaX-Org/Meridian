@@ -37,6 +37,8 @@ export interface TimelineObject {
   findings_new?: number | null;
   /** Net fall in failing records against the previous run of the system; null with no previous run. */
   findings_closed?: number | null;
+  /** Failing rules against the previous run of the system: new, resolved, unchanged; null with no previous run. */
+  finding_delta?: { new: number; resolved: number; unchanged: number } | null;
   /** Priced cost of the open findings; null when nothing could be priced, never invented. */
   value_at_risk?: { amount: number; currency: string } | null;
 }
@@ -137,6 +139,8 @@ export interface VersionHead {
   parent_version_id?: string | null;
   status: string;
   dqs_summary: Record<string, { total_checks?: number; composite_score?: number | null; raw_score?: number | null; capped?: boolean;
+    /** Score per quality dimension (api/services/scoring.py DQSResult). */
+    dimension_scores?: Record<string, number> | null;
     /** Clean-record share per country (ISO code), worst first, "unknown" last (api/services/scoring.py); older APIs leave it out. */
     by_country?: CountryScore[] | null }> | null;
   metadata: { system_id?: string; trigger?: string; baseline?: boolean; archived?: boolean; modules?: string[]; source?: string; upload_id?: string; file_name?: string; filename?: string; module_rows?: Record<string, number>;

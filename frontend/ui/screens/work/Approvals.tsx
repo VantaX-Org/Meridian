@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { postApproveBatch, postSendBack } from "@/lib/api/v2/work";
-import { approveWriteback, cancelBatchRun, checkBatchWriteback, getBatchRun, getPendingWritebacks, OPEN_RUN, reassignBatch, resumeBatchRun, retryFailedBatchRun, sendBatchWriteback, type BatchWritebackCheck, type PendingWriteback, type WritebackRun } from "@/lib/api/v2/batches";
+import { approveWriteback, cancelBatchRun, checkBatchWriteback, downloadBatchSheet, getBatch, getBatchRun, getPendingWritebacks, OPEN_RUN, reassignBatch, resumeBatchRun, retryFailedBatchRun, sendBatchWriteback, type BatchWritebackCheck, type PendingWriteback, type WritebackRun } from "@/lib/api/v2/batches";
 import { approveBlock, BATCH_STATUS_LABEL, sentLine, trailOf, type BatchRow } from "@/lib/v2/batches";
 import { useAssignable, useBatchEvents, useBatches } from "@/lib/v2/approvals-queries";
 import { whole } from "@/lib/v2/format";
@@ -16,6 +16,9 @@ import { ExportPanel, RunRecords } from "./BatchSend";
 import { day, useDo, writebackOutcome } from "./shared";
 import { displayKey } from "@/lib/v2/work";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
+import { policyBlocks, type PolicyBlock } from "@/lib/api/v2/step10";
+import { PolicyBlocked } from "@/ui/screens/requests/RequestScreen";
+import { useCan } from "@/ui/screens/admin/common";
 
 function Trail({ id }: { id: string }) {
   const q = useBatchEvents(id);
@@ -39,6 +42,12 @@ export function BatchDetail({ b }: { b: BatchRow }) {
   const [note, setNote] = useState("");
   const [who, setWho] = useState("");
   const [ask, setAsk] = useState<"approve" | "back" | null>(null);
+  // A policy gate on the fields in the batch refuses the approve with the failing rules; the batch stays a draft.
+  const [blocked, setBlocked] = useState<PolicyBlock[]>([]);
+  const approve = async () => {
+    try { const r = await postApproveBatch(b.id, false); setBlocked([]); return r; } catch (e) { setBlocked(policyBlocks(e)); throw e; }
+  };
+  const can = useCan();
   const block = approveBlock(b, { approve: true }, null);
   return (
     <>
@@ -50,17 +59,21 @@ export function BatchDetail({ b }: { b: BatchRow }) {
         {b.verification ? <p>{t("After the load: {a} fixed, {b} still failing", { a: whole(b.verification.fixed), b: whole(b.verification.stillFailing) })}</p> : null}
         {block ? <p className="mx-muted">{block}</p> : null}
         <div className="mx-row">
-          <Button variant="primary" disabled={b.status !== "draft"} onClick={() => setAsk("approve")}>{t("Approve")}</Button>
-          <Button variant="secondary" disabled={b.status !== "draft"} onClick={() => setAsk("back")}>{t("Send back")}</Button>
+          <Button variant="primary" disabled={b.status !== "draft" || !can("approve")} onClick={() => setAsk("approve")}>{t("Approve")}</Button>
+          <Button variant="secondary" disabled={b.status !== "draft" || !can("approve")} onClick={() => setAsk("back")}>{t("Send back")}</Button>
         </div>
         <Field label={t("Hand over to")}>
           <Select value={who} onChange={(e) => setWho(e.target.value)} options={[{ value: "", label: t("Pick a person") }, ...(people.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />
         </Field>
-        <Button variant="ghost" disabled={!who} onClick={() => void run(() => reassignBatch(b.id, who), () => t("The batch is handed over."))}>{t("Hand over")}</Button>
+        <Button variant="ghost" disabled={!who || !can("assign")} onClick={() => void run(() => reassignBatch(b.id, who), () => t("The batch is handed over."))}>{t("Hand over")}</Button>
+        {can("export") ? (
+          <Button variant="secondary" onClick={() => void run(async () => downloadBatchSheet(b.name, (await getBatch(b.id)).items), (name) => t("Saved {name}.", { name }))}>{t("Download the batch sheet")}</Button>
+        ) : null}
       </Card>
+      {blocked.length ? <PolicyBlocked blocks={blocked} sub={t("Fix the failing rules, then approve again.")} /> : null}
       <Card title={t("Trail")}><Trail id={b.id} /></Card>
       <Confirm open={ask === "approve"} title={t("Approve this batch?")} confirmLabel={t("Approve")} cancelLabel={t("Cancel")} onCancel={() => setAsk(null)}
-        onConfirm={() => { setAsk(null); void run(() => postApproveBatch(b.id, false), () => t("The batch is approved.")); }}>
+        onConfirm={() => { setAsk(null); void run(approve, () => t("The batch is approved.")); }}>
         {t("{n} records go to the approved list.", { n: whole(b.records) })}
       </Confirm>
       <Confirm open={ask === "back"} title={t("Send this batch back?")} confirmLabel={t("Send back")} cancelLabel={t("Cancel")} danger onCancel={() => setAsk(null)}
@@ -104,10 +117,11 @@ function Batches() {
 function RunPanel({ id }: { id: string }) {
   const fx = useFixture();
   const run = useDo();
+  const ok = useCan()("approve");
   const q = useQuery({ queryKey: ["v2", "batch-run", fx, id], queryFn: () => getBatchRun(id), retry: false });
   const r: WritebackRun | undefined = q.data;
   if (q.isLoading) return <Skeleton lines={2} label={t("Loading the run")} />;
-  if (!r) return <p className="mx-muted">{t("No send has run for this batch.")}</p>;
+  if (!r) return <EmptyState heading={t("No send has run for this batch.")} />;
   const open = OPEN_RUN.includes(r.status);
   return (
     <>
@@ -120,9 +134,9 @@ function RunPanel({ id }: { id: string }) {
       {r.pause_reason ? <p>{r.pause_reason}</p> : null}
       {r.errors.map((e) => <p key={e} className="mx-muted">{e}</p>)}
       <div className="mx-row">
-        <Button variant="secondary" disabled={!open} onClick={() => void run(() => resumeBatchRun(id), () => t("The run resumes."))}>{t("Resume")}</Button>
-        <Button variant="secondary" disabled={!open} onClick={() => void run(() => cancelBatchRun(id), () => t("The run is cancelled."))}>{t("Cancel run")}</Button>
-        <Button variant="secondary" disabled={open || r.counts.failed === 0} onClick={() => void run(() => retryFailedBatchRun(id), () => t("Failed records go again."))}>{t("Retry failed")}</Button>
+        <Button variant="secondary" disabled={!open || !ok} onClick={() => void run(() => resumeBatchRun(id), () => t("The run resumes."))}>{t("Resume")}</Button>
+        <Button variant="secondary" disabled={!open || !ok} onClick={() => void run(() => cancelBatchRun(id), () => t("The run is cancelled."))}>{t("Cancel run")}</Button>
+        <Button variant="secondary" disabled={open || r.counts.failed === 0 || !ok} onClick={() => void run(() => retryFailedBatchRun(id), () => t("Failed records go again."))}>{t("Retry failed")}</Button>
       </div>
       <RunRecords id={id} />
     </>
@@ -131,13 +145,14 @@ function RunPanel({ id }: { id: string }) {
 
 function SendDetail({ b, live }: { b: BatchRow; live: boolean }) {
   const run = useDo();
+  const ok = useCan()("approve");
   const [chk, setChk] = useState<BatchWritebackCheck | null>(null);
   return (
     <Card title={`${b.label} ${b.name}`} sub={t("{n} records", { n: whole(b.records) })}>
       {!live ? <p className="mx-muted">{t("Live write-back is off. The batch goes out as an export for the SAP load.")}</p> : null}
       <div className="mx-row">
         <Button variant="secondary" onClick={() => void run(() => checkBatchWriteback(b.id), (x) => t("Check done, {n} records can be sent.", { n: whole(x.bapi) })).then((x) => setChk(x))}>{t("Check with SAP")}</Button>
-        <Button variant="primary" disabled={!live || b.status !== "approved"} onClick={() => void run(() => sendBatchWriteback(b.id), () => t("The send has started."))}>{t("Send to SAP")}</Button>
+        <Button variant="primary" disabled={!live || b.status !== "approved" || !ok} onClick={() => void run(() => sendBatchWriteback(b.id), () => t("The send has started."))}>{t("Send to SAP")}</Button>
       </div>
       {chk ? (
         <DataTable label={t("Fields in this batch")} rows={chk.fields} rowKey={(f) => `${f.record_key}-${f.field}`} height={240}
@@ -162,6 +177,7 @@ function Send() {
   const bq = useBatches();
   const [pick, setPick] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const ok = useCan()("approve");
   const live = wb.data?.live_enabled ?? false;
   const ready = bq.rows.filter((b) => b.status === "approved" || b.status === "awaiting_load" || b.status === "exported");
   const sel = ready.find((r) => r.id === pick) ?? null;
@@ -179,7 +195,7 @@ function Send() {
                 { key: "n", label: t("Records"), render: (p) => whole(p.records_updated), align: "end" },
                 { key: "u", label: t("Asked by"), value: (p) => p.requested_by_name ?? "", render: (p) => (
                   <span className="mx-row-end"><span>{p.requested_by_name ?? ""}</span>
-                    <span className="mx-row-acts"><Button variant="secondary" disabled={busy === p.id} onClick={(e) => { e.stopPropagation(); setBusy(p.id); void run(() => approveWriteback(p.id), writebackOutcome).finally(() => setBusy(null)); }}>{t("Approve")}</Button></span>
+                    <span className="mx-row-acts"><Button variant="secondary" disabled={busy === p.id || !ok} onClick={(e) => { e.stopPropagation(); setBusy(p.id); void run(() => approveWriteback(p.id), writebackOutcome).finally(() => setBusy(null)); }}>{t("Approve")}</Button></span>
                   </span>) },
               ]} />
           )}
@@ -213,6 +229,7 @@ export function Approvals() {
     },
   });
   const crumbs = useCrumbs();
+  if (!useCan()("approve")) return <EmptyState heading={t("You do not have access to {section}", { section: t("Approvals") })} body={t("Ask a tenant administrator for access.")} />;
   return (
     <>
       <PageHeader crumbs={crumbs("work", t("Approvals"))} stepper={<Flow label={t("Approval")} at={1} steps={[t("Proposed"), t("Reviewed"), t("Approved"), t("Sent to SAP")]} />} title={t("Approvals")} context={t("Four eyes before anything reaches SAP")} />

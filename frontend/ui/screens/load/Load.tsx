@@ -6,7 +6,9 @@ import { useLoadHistory, useLoadRuns } from "@/lib/api/next/load";
 import { Button, Card, DataTable, EmptyState, KpiStrip, PageHeader, useAletheiaScope } from "@/ui/kit";
 import { Gate, useHref, when } from "./common";
 import { useLoadPlan } from "./hooks";
+import { LoadD, useLoadHeadline } from "./LoadD";
 import { LoadBoard } from "./LoadBoard";
+import { LoadDesk } from "./LoadDesk";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
 
 /** The Load area home: the order to load in, the files handed over, and a way into every part of the area. */
@@ -45,9 +47,11 @@ export function Load() {
   ];
 
   const crumbs = useCrumbs();
+  const { headline } = useLoadHeadline();
   return (
     <>
-      <PageHeader crumbs={crumbs("load")} stepper={<Flow label={t("Load journey")} at={0} steps={LOAD_STEPS()} />} title={t("Load")} context={t("Move clean data into the new system, in the right order.")} actions={<Button variant="primary" href={href("/load/plan")}>{t("Review the load order")}</Button>} />
+      <PageHeader crumbs={crumbs("load")} stepper={<Flow label={t("Load journey")} at={0} steps={LOAD_STEPS()} />} title={headline} lead={t("Move clean data into the new system, in the right order.")} actions={<Button variant="primary" href={href("/load/plan")}>{t("Review the load order")}</Button>} />
+      <LoadD scope={t("load")} />
       <LoadBoard />
       <div className="mx-col">
         <KpiStrip label={t("Load plan")} cells={[
@@ -57,6 +61,7 @@ export function Load() {
           { label: t("Migration runs"), value: runs.isError ? null : String(runs.data?.length ?? 0), note: runs.isError ? t("Unavailable") : undefined, href: href("/load/runs") },
           { label: t("Files handed over"), value: hist.isError ? null : String(hist.data?.total ?? 0), note: hist.isError ? t("Unavailable") : undefined },
         ]} />
+        <LoadDesk />
           <Card title={t("Files handed over")} sub={t("{n} in total", { n: hist.data?.total ?? 0 })}>
             <Gate loading={hist.isLoading} error={hist.isError} retry={() => void hist.refetch()} what={t("the load history")}>
               {hist.data?.items.length ? (

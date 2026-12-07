@@ -26,8 +26,10 @@ export interface Preferences {
   timezone?: string;
   /** Saved table views by table id. */
   saved_views?: Record<string, SavedViewRecord[]>;
-  /** Ids of the tours the user finished or dismissed (wired by the tour component). */
+  /** Ids (the tour's `video`) of the lessons the user finished; set when a Help video plays to the end. */
   tours_done?: string[];
+  /** When each lesson was finished, by lesson id (ISO time); read by the admin Adoption view. */
+  tours_done_at?: Record<string, string>;
   /** The last "What's new" version the user saw (wired by the What's new drawer). */
   seen_version?: string;
   notifications?: NotificationPrefs;
@@ -43,6 +45,7 @@ export interface PreferencesPatch {
   timezone?: string | null;
   saved_views?: Record<string, SavedViewRecord[] | null> | null;
   tours_done?: string[] | null;
+  tours_done_at?: Record<string, string | null> | null;
   seen_version?: string | null;
   ui_next?: boolean | null;
   notifications?: {
@@ -319,4 +322,11 @@ export function timezoneOptions(): string[] {
   const fn = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf;
   const zones = fn ? fn("timeZone") : [];
   return ["UTC", ...zones.filter((z) => z !== "UTC")];
+}
+
+/** Records a finished lesson (a Help video played to the end) in the synced document, so admins can see it. */
+export function markLessonDone(id: string, now: Date = new Date()): void {
+  const done = readPrefs().tours_done ?? [];
+  if (done.includes(id)) return;
+  setPreferences({ tours_done: [...done, id], tours_done_at: { [id]: now.toISOString() } });
 }

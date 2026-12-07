@@ -27,7 +27,7 @@ export function Value() {
   return (
     <div className="b8-page">
       <PageHeader crumbs={crumbs("insights",t("Value"))} title={t("Value")} context={t("What the programme returns against what it costs, and how each figure is worked out.")}
-        actions={<InsightsNav here="value" />} />
+        tabs={<InsightsNav here="value" />} />
       <Gate q={val} empty={!v || !v.roi} emptyHeading={t("No value measured yet")} emptyBody={t("Value appears once findings are fixed and costed.")}>
         {v ? (
           <div className="b8-stack">

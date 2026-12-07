@@ -39,32 +39,32 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | TIMESHEET | OVERTIME_HOURS |  | y | 4 / 4 | TIME014, TIME022, TIME023, TIME035 |  |
 | TIMESHEET | COST_CENTER |  | y | 4 / 4 | TIME021, TIME033, TIME034, TIME045 |  |
 | TIMESHEET | APPROVAL_STATUS |  | y | 9 / 9 | TIME005, TIME019, TIME024, TIME025, TIME036, TIME037 +3 more |  |
-| TIMESHEET | ABSENCE_TYPE |  | y | 13 / 13 | TIME013, TIME015, TIME019, TIME022, TIME023, TIME026 +7 more |  |
-| TIMESHEET | TIME_ACCOUNT_TYPE |  | y | 6 / 6 | TIME016, TIME031, TIME032, TIME041, TIME044, TIME054 |  |
+| TIMESHEET | ABSENCE_TYPE |  | y | 16 / 16 | TIME013, TIME015, TIME019, TIME022, TIME023, TIME026 +10 more |  |
+| TIMESHEET | TIME_ACCOUNT_TYPE |  | y | 7 / 7 | TIME016, TIME031, TIME032, TIME041, TIME044, TIME054 +1 more |  |
 | TIMESHEET | BALANCE |  | y | 6 / 6 | TIME031, TIME032, TIME041, TIME044, TIME053, TIME082 |  |
 | TIMESHEET | APPROVER_ID | Approver user ID | y | 6 / 6 | TIME025, TIME037, TIME038, TIME039, TIME040, TIME042 |  |
 | TIMESHEET | SUBMITTED_DATE | Date timesheet was submitted for approval | y | 4 / 4 | TIME027, TIME028, TIME043, TIME083 |  |
-| TIMESHEET | LAST_MODIFIED_DATE | Last modified timestamp of the time record | y | 2 / 2 | TIME036, TIME084 |  |
-| TIMESHEET | QUANTITY_IN_DAYS | Absence quantity expressed in days (full/half day) | y | 3 / 3 | TIME029, TIME030, TIME078 |  |
-| TIMESHEET | ENTRY_TIME_TYPE | Attendance time type of the entry | y | 2 / 2 | TIME047, TIME048 |  |
-| TIMESHEET | ENTRY_START_TIME | Clock-in time (HH:MM or HH:MM:SS) | y | 6 / 6 | TIME073, TIME074, TIME075, TIME076, TIME087, TIME090 |  |
+| TIMESHEET | LAST_MODIFIED_DATE | Last modified timestamp of the time record | y | 3 / 3 | TIME036, TIME084, TIME105 |  |
+| TIMESHEET | QUANTITY_IN_DAYS | Absence quantity expressed in days (full/half day) | y | 4 / 4 | TIME029, TIME030, TIME078, TIME099 |  |
+| TIMESHEET | ENTRY_TIME_TYPE | Attendance time type of the entry | y | 3 / 3 | TIME047, TIME048, TIME101 |  |
+| TIMESHEET | ENTRY_START_TIME | Clock-in time (HH:MM or HH:MM:SS) | y | 7 / 7 | TIME073, TIME074, TIME075, TIME076, TIME087, TIME090 +1 more |  |
 | TIMESHEET | ENTRY_END_TIME | Clock-out time (HH:MM or HH:MM:SS) | y | 6 / 6 | TIME073, TIME074, TIME075, TIME077, TIME087, TIME090 |  |
 | TIMESHEET | SHEET_START_DATE | Timesheet period start | y | 3 / 3 | TIME066, TIME067, TIME068 |  |
 | TIMESHEET | SHEET_END_DATE | Timesheet period end | y | 3 / 3 | TIME066, TIME067, TIME068 |  |
-| TIMESHEET | ABSENCE_ID | Absence record ID | y | 3 / 3 | TIME056, TIME059, TIME079 |  |
-| TIMESHEET | ABSENCE_START_DATE | Absence start | y | 6 / 6 | TIME057, TIME058, TIME062, TIME063, TIME065, TIME080 |  |
-| TIMESHEET | ABSENCE_END_DATE | Absence end | y | 6 / 6 | TIME057, TIME058, TIME062, TIME064, TIME080, TIME089 |  |
+| TIMESHEET | ABSENCE_ID | Absence record ID | y | 5 / 5 | TIME056, TIME059, TIME079, TIME103, TIME104 |  |
+| TIMESHEET | ABSENCE_START_DATE | Absence start | y | 7 / 7 | TIME057, TIME058, TIME062, TIME063, TIME065, TIME080 +1 more |  |
+| TIMESHEET | ABSENCE_END_DATE | Absence end | y | 7 / 7 | TIME057, TIME058, TIME062, TIME064, TIME080, TIME089 +1 more |  |
 | TIMESHEET | ABSENCE_APPROVAL_STATUS | Absence approval status | y | 4 / 4 | TIME060, TIME065, TIME079, TIME084 |  |
-| TIMESHEET | ABSENCE_HOURS | Absence quantity in hours | y | 2 / 2 | TIME061, TIME062 |  |
-| TIMESHEET | UNDETERMINED_END | Absence has an open (undetermined) end date | y | 1 / 1 | TIME089 |  |
-| TIMESHEET | TIME_ACCOUNT_ID | Time account ID | y | 3 / 3 | TIME054, TIME055, TIME081 |  |
+| TIMESHEET | ABSENCE_HOURS | Absence quantity in hours | y | 3 / 3 | TIME061, TIME062, TIME100 |  |
+| TIMESHEET | UNDETERMINED_END | Absence has an open (undetermined) end date | y | 3 / 3 | TIME089, TIME092, TIME104 |  |
+| TIMESHEET | TIME_ACCOUNT_ID | Time account ID | y | 5 / 5 | TIME054, TIME055, TIME081, TIME106, TIME107 |  |
 | TIMESHEET | ACCOUNT_START_DATE | Time account validity start | y | 3 / 3 | TIME049, TIME081, TIME082 |  |
-| TIMESHEET | ACCOUNT_END_DATE | Time account validity end | y | 4 / 4 | TIME049, TIME052, TIME085, TIME086 |  |
+| TIMESHEET | ACCOUNT_END_DATE | Time account validity end | y | 5 / 5 | TIME049, TIME052, TIME085, TIME086, TIME106 |  |
 | TIMESHEET | BOOKING_START_DATE | First date bookable against the account | y | 2 / 2 | TIME050, TIME086 |  |
 | TIMESHEET | BOOKING_END_DATE | Last date bookable against the account | y | 3 / 3 | TIME050, TIME051, TIME085 |  |
-| TIMESHEET | ACCOUNT_CLOSED | Time account closed | y | 3 / 3 | TIME051, TIME052, TIME053 |  |
-| TIMESHEET | WORK_SCHEDULE | Work schedule of the employee | y | 1 / 1 | TIME070 |  |
-| TIMESHEET | HOLIDAY_CALENDAR | Holiday calendar of the employee | y | 1 / 1 | TIME069 |  |
-| TIMESHEET | TIME_TYPE_PROFILE | Time profile (allowed time types) | y | 1 / 1 | TIME071 |  |
-| TIMESHEET | TIME_RECORDING_PROFILE | Time recording profile | y | 1 / 1 | TIME072 |  |
-| TIMESHEET | TIME_RECORDING_VARIANT | DURATION or CLOCK_TIME recording | y | 1 / 1 | TIME090 |  |
+| TIMESHEET | ACCOUNT_CLOSED | Time account closed | y | 4 / 4 | TIME051, TIME052, TIME053, TIME093 |  |
+| TIMESHEET | WORK_SCHEDULE | Work schedule of the employee | y | 2 / 2 | TIME070, TIME095 |  |
+| TIMESHEET | HOLIDAY_CALENDAR | Holiday calendar of the employee | y | 2 / 2 | TIME069, TIME096 |  |
+| TIMESHEET | TIME_TYPE_PROFILE | Time profile (allowed time types) | y | 2 / 2 | TIME071, TIME097 |  |
+| TIMESHEET | TIME_RECORDING_PROFILE | Time recording profile | y | 2 / 2 | TIME072, TIME098 |  |
+| TIMESHEET | TIME_RECORDING_VARIANT | DURATION or CLOCK_TIME recording | y | 3 / 3 | TIME090, TIME094, TIME102 |  |

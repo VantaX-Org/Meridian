@@ -1,5 +1,5 @@
-import { Reports } from "@/ui/screens/admin/Reports";
+import { ReportsFusion } from "@/ui/screens/insights/fusion/ReportsFusion";
 
 export default function Page() {
-  return <Reports />;
+  return <ReportsFusion />;
 }

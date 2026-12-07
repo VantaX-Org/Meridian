@@ -5,7 +5,7 @@ import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider, SheetHost, ToastHost } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
-import { CleaningQueue } from "./CleaningQueue";
+import { CleaningQueue, changedFields, editedValues } from "./CleaningQueue";
 import { CleanBoard } from "./CleanBoard";
 import { Work } from "./Work";
 import { Exceptions } from "./Exceptions";
@@ -24,10 +24,13 @@ const m = vi.hoisted(() => ({
   bulkTriage: vi.fn(),
   submitDataRequest: vi.fn(),
   postSendBack: vi.fn(),
+  postApproveBatch: vi.fn(),
+  approveProposal: vi.fn(),
   getGroups: vi.fn(),
   getRecord: vi.fn(),
   listDataRequests: vi.fn(),
   getDataRequest: vi.fn(),
+  sendAiFeedback: vi.fn(async () => ({ id: "f1", status: "recorded" })),
   real: {} as Record<string, (...a: never[]) => unknown>,
 }));
 
@@ -38,12 +41,17 @@ vi.mock("@/lib/api/v2/work", async (orig) => {
   const a = await orig<typeof import("@/lib/api/v2/work")>();
   m.real.getGroups = a.getGroups as never;
   m.real.getRecord = a.getRecord as never;
-  return { ...a, postAcceptAll: m.postAcceptAll, postSetValue: m.postSetValue, postSendBack: m.postSendBack, getGroups: m.getGroups, getRecord: m.getRecord };
+  return { ...a, postAcceptAll: m.postAcceptAll, postSetValue: m.postSetValue, postSendBack: m.postSendBack, postApproveBatch: m.postApproveBatch, getGroups: m.getGroups, getRecord: m.getRecord };
 });
 vi.mock("@/lib/api/v2/landscape", async (orig) => {
   const a = await orig<typeof import("@/lib/api/v2/landscape")>();
   m.getLandscape.mockImplementation(a.getLandscape);
   return { ...a, getLandscape: m.getLandscape };
+});
+vi.mock("@/lib/api/v2/cleaning", async (orig) => {
+  const a = await orig<typeof import("@/lib/api/v2/cleaning")>();
+  m.real.approveProposal = a.approveProposal as never;
+  return { ...a, approveProposal: m.approveProposal, sendAiFeedback: m.sendAiFeedback };
 });
 vi.mock("@/lib/api/v2/triage", async (orig) => ({ ...(await orig<typeof import("@/lib/api/v2/triage")>()), bulkTriage: m.bulkTriage }));
 vi.mock("@/lib/api/v2/data-requests", async (orig) => {
@@ -56,7 +64,7 @@ vi.mock("@/lib/api/v2/data-requests", async (orig) => {
 let undo: () => void = () => undefined;
 beforeEach(() => {
   undo = stubLayout(); window.sessionStorage.clear();
-  for (const k of ["getGroups", "getRecord", "listDataRequests", "getDataRequest"] as const) m[k].mockImplementation((...a: never[]) => m.real[k](...a));
+  for (const k of ["getGroups", "getRecord", "listDataRequests", "getDataRequest", "approveProposal"] as const) m[k].mockImplementation((...a: never[]) => m.real[k](...a));
 });
 afterEach(() => { undo(); vi.clearAllMocks(); });
 
@@ -77,6 +85,63 @@ describe("Cleaning queue reject", () => {
     expect(within(dialog).getByText("A reason is required.")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Reject" }));
     expect(screen.getByRole("alertdialog", { name: "Reject the fix" })).toBeTruthy();
+  });
+});
+
+describe("Cleaning queue proposed change", () => {
+  it("shows each proposal's suggested before and after value, and says what each button does", async () => {
+    mount("/work/cleaning?fixture=1", <CleaningQueue />);
+    fireEvent.click((await screen.findAllByRole("row", {}, { timeout: 5000 }))[1]);
+    const cells = await screen.findAllByTestId("proposed-change", {}, { timeout: 5000 });
+    expect(cells.some((c) => c.textContent === "MEINS: ea → EA")).toBe(true);
+    expect(screen.getAllByRole("button", { name: "Approve" })[0].getAttribute("title")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Approve the confident ones" }).getAttribute("title")).toBeTruthy();
+  });
+});
+
+describe("Cleaning queue editable approve", () => {
+  it("prefills each proposal's value, approves it unchanged, and sends the approver's edit when changed", async () => {
+    mount("/work/cleaning?fixture=1", <CleaningQueue />);
+    fireEvent.click((await screen.findAllByRole("row", {}, { timeout: 5000 }))[1]);
+    const boxes = (await screen.findAllByTestId("approve-value", {}, { timeout: 5000 })) as HTMLInputElement[];
+    const box = boxes.find((b) => b.value === "EA") as HTMLInputElement;
+    expect(box).toBeTruthy();
+    expect(box.getAttribute("title")).toContain("Suggested by Meridian from the cleaning engine");
+    const row = box.closest("tr") as HTMLElement;
+    const approve = within(row).getByTestId("approve-one");
+    expect(approve.textContent).toBe("Approve");
+    fireEvent.change(box, { target: { value: "PC" } });
+    expect(approve.textContent).toBe("Approve edited value");
+    expect(approve.getAttribute("title")).toBe("Approve the value you typed instead of the proposed one");
+    fireEvent.click(within(row).getByRole("button", { name: "Reset to suggestion" }));
+    expect(box.value).toBe("EA");
+    expect(approve.textContent).toBe("Approve");
+    fireEvent.change(box, { target: { value: "PC" } });
+    fireEvent.click(approve);
+    await waitFor(() => expect(m.approveProposal).toHaveBeenCalledTimes(1));
+    expect(m.approveProposal.mock.calls[0][1]).toEqual({ MEINS: "PC" });
+  });
+
+  it("sends no edit when the approver keeps the proposed value", () => {
+    const x = { record_data_before: { MEINS: "ea", MATKL: "0420" }, record_data_after: { MEINS: "EA", MATKL: "0420" } };
+    expect(changedFields(x)).toEqual([["MEINS", "EA"]]);
+    expect(editedValues(x, undefined)).toEqual({});
+    expect(editedValues(x, { MEINS: "EA" })).toEqual({});
+    expect(editedValues(x, { MEINS: "PC" })).toEqual({ MEINS: "PC" });
+  });
+});
+
+describe("Cleaning queue teaches Aletheia", () => {
+  it("sends the rejection reason as Aletheia feedback for one fix", async () => {
+    mount("/work/cleaning?fixture=1", <CleaningQueue />);
+    fireEvent.click((await screen.findAllByRole("row", {}, { timeout: 5000 }))[1]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Reject" }, { timeout: 5000 }))[0]);
+    const dialog = await screen.findByRole("alertdialog", { name: "Reject the fix" });
+    const toggle = within(dialog).getByRole("switch", { name: "Teach Aletheia from this rejection" }) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Wrong unit" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Reject" }));
+    await waitFor(() => expect(m.sendAiFeedback).toHaveBeenCalledWith(expect.any(String), expect.any(String), "Wrong unit"));
   });
 });
 
@@ -277,6 +342,20 @@ describe("Approvals send back", () => {
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Reason" }), { target: { value: "Wrong plant" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Send back" }));
     await waitFor(() => expect(m.postSendBack).toHaveBeenCalledWith("b1", "Wrong plant"));
+  });
+
+  it("shows the policy block when a gate refuses the approve", async () => {
+    const policy_blocks = [{ pack_id: "gxp", class_id: "shelf_life", label: "Shelf life", authority: "EU GMP Annex 11", min_severity: "medium", rules: [{ check_id: "MM326", severity: "medium", field: "MARA.IPRKZ", message: "Period indicator is not a valid value" }] }];
+    m.postApproveBatch.mockRejectedValue(Object.assign(new Error("422"), { response: { status: 422, data: { detail: { detail: "Blocked by policy: Shelf life (EU GMP Annex 11). Fix the failing rules, then approve again.", policy_blocks } } } }));
+    mount("/approvals?fixture=1", <BatchDetail b={batch} />);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Approve this batch?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(m.postApproveBatch).toHaveBeenCalledWith("b1", false));
+    expect(await screen.findByText("Blocked by policy")).toBeTruthy();
+    expect(screen.getByText("Fix the failing rules, then approve again.")).toBeTruthy();
+    expect(screen.getByText("Shelf life")).toBeTruthy();
+    expect(screen.getAllByText("MM326").length).toBeGreaterThan(0);
   });
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCompliance, useScimToken, useStatusPage, useThemeSettings } from "@/lib/v2/enterprise-queries";
+import { useCompliance, useMaintenanceWindows, useScimToken, useStatusPage, useThemeSettings } from "@/lib/v2/enterprise-queries";
+import { useCan } from "@/ui/screens/admin/common";
 import { t } from "@/lib/v2/i18n";
 import { Card, Code, DataTable, Badge, StatTile, EmptyState } from "@/ui/kit";
 import { statusOf } from "@/lib/v2/status-vocab";
@@ -15,7 +16,11 @@ export function Enterprise() {
   const theme = useThemeSettings();
   const comp = useCompliance();
   const scim = useScimToken();
+  const manage = useCan()("manage_settings");
+  const stored = useMaintenanceWindows(manage);
   const s = status.data;
+  // The editor writes the whole stored list, so it edits the stored windows; without manage_settings the status page's list shows.
+  const windows = manage && stored.data ? stored.data.windows : s?.maintenance ?? [];
   const c = comp.data;
   return (
     <Sec title={t("Enterprise")} scope="enterprise" q={[status, theme, comp, scim]} context={t("Status page, branding, compliance and provisioning.")}
@@ -34,8 +39,8 @@ export function Enterprise() {
           ]} />
       </Card>
       <Card title={t("Maintenance windows")}>
-        {(s?.maintenance.length ?? 0) === 0 ? <EmptyState heading={t("No maintenance is planned.")} body={t("Add a maintenance window to tell users in advance.")} /> : null}
-        <MaintenanceEditor windows={s?.maintenance ?? []} />
+        {windows.length === 0 ? <EmptyState heading={t("No maintenance is planned.")} body={t("Add a maintenance window to tell users in advance.")} /> : null}
+        <MaintenanceEditor windows={windows} />
       </Card>
       <Card title={t("Branding")}>
         {theme.data ? <ThemeEditor key={`${theme.data.updated_at}`} theme={theme.data} /> : null}

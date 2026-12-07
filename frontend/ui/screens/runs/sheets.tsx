@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { fixtureActive, useFixture, withFixture } from "@/lib/api/v2/fixture";
@@ -10,11 +10,13 @@ import { getSystemsExtended } from "@/lib/api/v2/runs";
 import { getSystemObjects } from "@/lib/api/system-objects";
 import { startRun, useRunsPage } from "@/lib/api/next/runs";
 import { FIXTURE_MODULES } from "@/lib/api/next/runs-fixture";
-import { checkCleaned, checksOf, needsParent, uploadCleaned, uploadSentence } from "@/lib/api/v2/roundtrip";
+import { checkCleaned, checksOf, needsParent, uploadCleaned, uploadFix, uploadRows, uploadSentence, type RejectedRow } from "@/lib/api/v2/roundtrip";
+import { RejectedRows } from "@/ui/screens/work/RejectedRows";
 import { validationOf } from "@/lib/api/v2/upload-checks";
 import { getRunExtractTarget, openExtractTargetFile, refillExtractTarget } from "@/lib/api/v2/extract-target";
 import { Button, Chip, DataTable, EmptyState, Field, Select, Skeleton, Toggle, useSheet, useToast, type Column, type SheetDef, ExportMenu, ImportSheet } from "@/ui/kit";
 import { runPath, runTitle } from "./util";
+import { PullMode, usePullMode } from "./PullMode";
 import "./runs.css";
 
 
@@ -34,9 +36,11 @@ function Cycle() {
   const [picked, setPicked] = useState<string[]>([]);
   const [analyse, setAnalyse] = useState(true);
   const [busy, setBusy] = useState(false);
+  const pull = usePullMode(system, picked);
+  const objsLabel = useId();
   const go = async () => {
     setBusy(true);
-    try { await startRun(system, { objects: picked, scope: {}, analyse }); toast(t("Run started"), "good"); sheet.close(); router.push(withFixture("/runs?view=jobs", fx)); }
+    try { await startRun(system, { objects: picked, scope: {}, analyse, delta: pull.delta }); toast(t("Run started"), "good"); sheet.close(); router.push(withFixture("/runs?view=jobs", fx)); }
     catch { toast(t("The run could not start."), "bad"); } finally { setBusy(false); }
   };
   if (systems.isLoading) return <Skeleton lines={4} label={t("Loading the systems")} />;
@@ -44,11 +48,13 @@ function Cycle() {
   return (
     <div className="rn-stack">
       <Field label={t("System")}><Select value={system} onChange={(e) => { setSys(e.target.value); setPicked([]); }} options={systems.data.map((s) => ({ value: s.id, label: s.name }))} /></Field>
-      <Field label={t("Objects to pull")}>
-        <div className="rn-filters">{(objs.data ?? []).map((o) => <Chip key={o} selected={picked.includes(o)} onClick={() => setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]))}>{moduleText(o)}</Chip>)}</div>
-      </Field>
+      <div className="mx-field">
+        <span className="mx-field-l" id={objsLabel}>{t("Objects to pull")}</span>
+        <div className="rn-filters" role="group" aria-labelledby={objsLabel}>{(objs.data ?? []).map((o) => <Chip key={o} selected={picked.includes(o)} onClick={() => setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o]))}>{moduleText(o)}</Chip>)}</div>
+      </div>
+      <PullMode pull={pull} />
       <Toggle label={t("Score the data when the pull ends")} checked={analyse} onChange={setAnalyse} />
-      <Button disabled={!picked.length || busy} onClick={go}>{t("Start the run")}</Button>
+      <Button disabled={!picked.length || busy} onClick={go} title={busy ? t("The pull is starting.") : !picked.length ? t("Pick at least one object first.") : pull.delta ? t("Pull only what changed since the last pull.") : t("Pull every record of the picked objects.")}>{t("Start the run")}</Button>
     </div>
   );
 }
@@ -59,7 +65,9 @@ function Upload({ arg }: { arg: unknown }) {
   const sheet = useSheet();
   const fx = useFixture();
   const router = useRouter();
+  const [unmatched, setUnmatched] = useState<{ rows: RejectedRow[]; fix?: string }>({ rows: [] });
   return (
+    <>
     <ImportSheet accept=".xlsx,.csv" fileLabel={t("Cleaned file")} hint={t("Drop the Excel file you cleaned.")} target={t("PROD")}
       onDirty={sheet.guard}
       validate={async (f) => {
@@ -71,12 +79,20 @@ function Upload({ arg }: { arg: unknown }) {
         }
       }}
       apply={async (f, v) => {
-        const r = await uploadCleaned(f, a.run, a.module, (v?.warnings ?? 0) > 0);
+        setUnmatched({ rows: [] });
+        let r;
+        try { r = await uploadCleaned(f, a.run, a.module, (v?.warnings ?? 0) > 0); }
+        catch (e) {
+          setUnmatched({ rows: uploadRows(e), fix: uploadFix(e) });
+          throw new Error(uploadSentence(e, t("The upload did not work. Nothing was changed.")));
+        }
         qc.invalidateQueries({ queryKey: ["next"] });
         sheet.close();
         router.push(withFixture(runPath(r.version_id), fx));
         return t("Uploaded. {n} values changed.", { n: r.applied });
       }} />
+    <RejectedRows rows={unmatched.rows} fix={unmatched.fix} />
+    </>
   );
 }
 

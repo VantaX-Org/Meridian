@@ -592,6 +592,7 @@ export function mdmFixture(path: string, params: Params): unknown {
   }
   if (path === "/match-scores") return pairList(params);
   if (path === "/match-scores/across-systems") return acrossSystems(params);
+  if (path === "/match-scores/clusters") { const r: Record<string, unknown> = { ...(acrossSystems(params) as Record<string, unknown>) }; delete r.by_systems; return r; }
   const pair = /^\/match-scores\/([^/]+)$/.exec(path);
   if (pair) return pairDetail(decodeURIComponent(pair[1]));
   if (path === "/survivorship-rules") return { rules: params.domain === MM ? SURVIVORSHIP : [], total: params.domain === MM ? SURVIVORSHIP.length : 0 };
@@ -638,6 +639,8 @@ export function mdmFixtureWrite(method: string, path: string, body: unknown): un
     state.promoted.add(decodeURIComponent(promote[1]));
     return { status: "golden", promoted_at: iso(23), related_reviews_queued: 2 };
   }
+  const wbCheck = /^\/master-records\/([^/]+)\/writeback$/.exec(path);
+  if (method === "POST" && wbCheck) return writebackPreview(decodeURIComponent(wbCheck[1]));
   const wbw = /^\/master-records\/([^/]+)\/writeback\/(requests|approve|reject|requests\/([^/]+)\/submit)$/.exec(path);
   if (method === "POST" && wbw) return wbWrite(decodeURIComponent(wbw[1]), wbw[2] === "requests" ? "create" : wbw[3] ? "submit" : wbw[2], wbw[3] ? decodeURIComponent(wbw[3]) : undefined);
   const unmerge = /^\/master-records\/([^/]+)\/unmerge$/.exec(path);

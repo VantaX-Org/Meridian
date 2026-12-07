@@ -10,11 +10,36 @@ import {
   type RequestDetail,
 } from "@/lib/api/v2/requests";
 import { t } from "@/lib/v2/i18n";
+import { describeField } from "@/lib/v2/sap-fields";
 import { Badge, Button, Card, Code, Confirm, DataTable, DetailPanel, Field, Input, useToast, ExportMenu } from "@/ui/kit";
 import { Async, Empty, Head, num, useRead, useScreenScope, when } from "../mdm/catalogue/shared";
 import { kindText, objectText, StatusBadge, statusText } from "./RequestsScreen";
 import { statusBadge } from "@/lib/v2/status-vocab";
 import { PrecheckView } from "./RequestNewScreen";
+import { RoleNote, roleReason, useCan } from "@/lib/permissions";
+import { errorSentence } from "@/lib/api/v2/client";
+import { policyBlocks, type PolicyBlock } from "@/lib/api/v2/step10";
+
+/** Why policy refused the submit: each blocking class with its authority and the failing rules. */
+export function PolicyBlocked({ blocks, sub }: { blocks: PolicyBlock[]; sub?: string }) {
+  return (
+    <Card title={t("Blocked by policy")} sub={sub ?? t("Fix the failing rules, then submit again.")}>
+      {blocks.map((b) => (
+        <div key={`${b.pack_id}-${b.class_id}`} className="mx-col">
+          <p><strong>{b.label}</strong> <span className="mx-muted">{b.authority}</span></p>
+          <DataTable label={t("Failing rules for {label}", { label: b.label })} rows={b.rules} rowKey={(x) => `${x.check_id}-${x.field}`} height={200}
+            columns={[
+              { key: "r", label: t("Rule"), render: (x) => <Code code={x.check_id} description={x.message ?? undefined} /> },
+              { key: "f", label: t("Field"), render: (x) => (x.field ? <Code code={x.field} description={describeField(x.field) ?? undefined} /> : "") },
+              { key: "s", label: t("Severity"), render: (x) => sevText(x.severity) },
+            ]} />
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+const sevText = (s: string) => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : t("Info"));
 
 function Overview({ d }: { d: RequestDetail }) {
   const r = d.request;
@@ -50,6 +75,7 @@ function Overview({ d }: { d: RequestDetail }) {
 }
 
 function Approval({ d, id, onDone }: { d: RequestDetail; id: string; onDone: () => Promise<void> }) {
+  const can = useCan();
   const toast = useToast();
   const [comment, setComment] = useState("");
   const decide = async (decision: "approve" | "reject", taskId: string) => {
@@ -61,6 +87,7 @@ function Approval({ d, id, onDone }: { d: RequestDetail; id: string; onDone: () 
     <>
       <Card title={d.workflow.definition_key} sub={`${t("Version")} ${d.workflow.definition_version}`}>
         <Field label={t("Comment for your decision")}><Input value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
+        <RoleNote may={can("approve")} action="approve" />
         <DataTable label={t("Approval steps")} rows={tasks} rowKey={(x) => x.id} height={280}
           columns={[
             { key: "n", label: t("Step"), render: (x) => `${x.step_index + 1} ${x.step_name}` },
@@ -69,8 +96,8 @@ function Approval({ d, id, onDone }: { d: RequestDetail; id: string; onDone: () 
             { key: "c", label: t("Decision"), render: (x) => (x.decision ? `${x.decision} ${x.decided_by_label ?? ""} ${x.comment ?? ""}` : t("n/a")) },
             { key: "a", label: "", render: (x) => (x.status === "pending" || x.status === "active" ? (
               <>
-                <Button variant="primary" onClick={() => void decide("approve", x.id)}>{t("Approve")}</Button>
-                <Button variant="secondary" onClick={() => void decide("reject", x.id)}>{t("Reject")}</Button>
+                <Button title={can("approve") ? undefined : roleReason("approve")} disabled={!can("approve")} variant="primary" onClick={() => void decide("approve", x.id)}>{t("Approve")}</Button>
+                <Button title={can("approve") ? undefined : roleReason("approve")} disabled={!can("approve")} variant="secondary" onClick={() => void decide("reject", x.id)}>{t("Reject")}</Button>
               </>) : null) },
           ]} />
       </Card>
@@ -153,7 +180,7 @@ function Preview({ id }: { id: string }) {
             <DataTable label={t("Mass change preview")} rows={d.rows} rowKey={(x) => `${x.record_key}-${x.field}`} height={360}
               columns={[
                 { key: "r", label: t("Record"), render: (x) => <Code code={x.record_key} description={x.text ?? undefined} /> },
-                { key: "f", label: t("Field"), render: (x) => <Code code={x.field} /> },
+                { key: "f", label: t("Field"), render: (x) => (x.field ? <Code code={x.field} description={describeField(x.field) ?? undefined} /> : "") },
                 { key: "b", label: t("Before"), render: (x) => x.before ?? t("n/a") },
                 { key: "a", label: t("After"), render: (x) => (x.unchanged ? `${x.after} (${t("unchanged")})` : x.after) },
               ]} />
@@ -166,6 +193,7 @@ function Preview({ id }: { id: string }) {
 }
 
 export function RequestScreen({ id }: { id: string }) {
+  const can = useCan();
   const toast = useToast();
   const qc = useQueryClient();
   const [tab, setTab] = useState("overview");
@@ -176,14 +204,18 @@ export function RequestScreen({ id }: { id: string }) {
   useScreenScope("request", `${t("Request")} ${id}`, [
     { prompt: t("Where is this request stuck?"), answer: () => ({ text: r ? `${statusText(r.status)}${r.waiting_step ? `, ${r.waiting_step}` : ""}${r.overdue ? `, ${t("overdue")}` : ""}` : t("None") }) },
   ]);
+  const [blocked, setBlocked] = useState<PolicyBlock[]>([]);
   const run = async (fn: () => Promise<unknown>, fail: string) => { try { await fn(); await refresh(); } catch { toast(fail, "bad"); } };
+  const submit = async () => {
+    try { await submitRequest(id); setBlocked([]); await refresh(); } catch (e) { setBlocked(policyBlocks(e)); toast(errorSentence(e, t("The request could not be submitted")), "bad"); }
+  };
   const actions = r ? (
     <>
-      {r.status === "draft" ? <Button variant="secondary" onClick={() => void run(() => validateRequest(id), t("The checks could not run"))}>{t("Validate")}</Button> : null}
-      {r.status === "draft" ? <Button variant="primary" onClick={() => void run(() => submitRequest(id), t("The request could not be submitted"))}>{t("Submit")}</Button> : null}
-      {r.status === "failed" ? <Button variant="secondary" onClick={() => void run(() => retryRequest(id, false), t("The retry could not start"))}>{t("Retry")}</Button> : null}
+      {r.status === "draft" ? <Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} disabled={!can("mdm.write")} variant="secondary" onClick={() => void run(() => validateRequest(id), t("The checks could not run"))}>{t("Validate")}</Button> : null}
+      {r.status === "draft" ? <Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} disabled={!can("mdm.write")} variant="primary" onClick={() => void submit()}>{t("Submit")}</Button> : null}
+      {r.status === "failed" ? <Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} disabled={!can("mdm.write")} variant="secondary" onClick={() => void run(() => retryRequest(id, false), t("The retry could not start"))}>{t("Retry")}</Button> : null}
       {r.has_export ? <ExportMenu formats={[{ id: "file", label: t("Request file"), hint: t("The request with its history") }]} onExport={() => exportRequest(id)} /> : null}
-      {["draft", "submitted", "in_approval"].includes(r.status) ? <Button variant="ghost" onClick={() => setAsk(true)}>{t("Cancel request")}</Button> : null}
+      {["draft", "submitted", "in_approval"].includes(r.status) ? <Button title={can("mdm.write") ? undefined : roleReason("mdm.write")} disabled={!can("mdm.write")} variant="ghost" onClick={() => setAsk(true)}>{t("Cancel request")}</Button> : null}
     </>
   ) : null;
   const tabs = [
@@ -194,6 +226,7 @@ export function RequestScreen({ id }: { id: string }) {
   return (
     <>
       <Head place="requests" stepper={r ? <Flow label={t("Data request")} steps={REQUEST_STEPS()} {...requestFlow(r.status, statusText(r.status))} /> : undefined} title={r?.title ?? `${t("Request")} ${id}`} context={<Code code={id} description={r ? statusText(r.status) : undefined} />} actions={actions} />
+      {blocked.length && r?.status === "draft" ? <PolicyBlocked blocks={blocked} /> : null}
       <Async q={q}>{(d) => (
         <DetailPanel idBase="cr" label={t("Request detail")} tabsLabel={t("Request views")} header={null} tabs={tabs} value={tab} onChange={setTab}>
           {tab === "overview" ? <Overview d={d} /> : null}

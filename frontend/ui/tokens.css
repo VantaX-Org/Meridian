@@ -27,6 +27,7 @@
   --mx-sev-high: #B84308;
   --mx-sev-medium: #8A6400;
   --mx-sev-low: #1F6E7A;
+  --mx-sev-good: var(--mx-good);
   --mx-violet: #6A4BD8;
   --mx-violet-ink: #3A2890;
   --mx-violet-soft: #EFEBFF;
@@ -43,9 +44,19 @@
   --mx-scrim: rgb(15 17 21 / 40%);
   --mx-glass: rgb(255 255 255 / 96%);
   --mx-elev-1: 0 1px 0 rgb(15 17 21 / 4%);
-  --mx-elev-2: 0 4px 12px rgb(15 17 21 / 10%), 0 0 0 1px rgb(15 17 21 / 6%);
-  --mx-elev-3: 0 16px 48px rgb(15 17 21 / 18%), 0 0 0 1px rgb(15 17 21 / 8%);
-  --mx-elev-dock: 0 10px 30px rgb(58 40 144 / 18%);
+  --mx-recess: #EEF1F5;
+  --mx-raised: #FFFFFF;
+  --mx-hilite: rgb(255 255 255 / 0%);
+  --mx-elev-card: 0 1px 1px rgb(15 17 21 / 4%), 0 2px 6px -1px rgb(15 17 21 / 6%);
+  --mx-elev-card-hover: 0 1px 1px rgb(15 17 21 / 5%), 0 6px 16px -2px rgb(15 17 21 / 12%);
+  --mx-elev-card-press: 0 1px 1px rgb(15 17 21 / 6%);
+  --mx-elev-2: 0 0 0 1px rgb(15 17 21 / 6%), 0 2px 4px rgb(15 17 21 / 6%), 0 8px 24px -4px rgb(15 17 21 / 14%);
+  --mx-elev-3: 0 0 0 1px rgb(15 17 21 / 8%), 0 8px 16px -4px rgb(15 17 21 / 10%), 0 24px 64px -8px rgb(15 17 21 / 22%);
+  --mx-elev-inset: inset 0 1px 2px rgb(15 17 21 / 5%);
+  --mx-elev-bar-up: 0 -1px 0 rgb(15 17 21 / 4%), 0 -6px 16px -4px rgb(15 17 21 / 8%);
+  --mx-elev-dock: 0 0 0 1px rgb(106 75 216 / 10%), 0 2px 6px rgb(58 40 144 / 10%), 0 12px 32px -6px rgb(58 40 144 / 22%);
+  --mx-focus-halo: 0 0 0 4px rgb(31 79 216 / 16%);
+  --mx-chart-band: rgb(31 79 216 / 10%);
   --mx-good-ink: #11603A;
   --mx-warn-ink: #7A4500;
   --mx-bad-ink: #A61F1F;
@@ -94,7 +105,9 @@
   --mx-chart-4: #7A4B2A;
   --mx-chart-5: #5E6572;
   --mx-chart-6: #6B7A1F;
-  --mx-chart-grid: var(--mx-line);
+  --mx-chart-grid: var(--mx-row-line);
+  --mx-chart-h: 13.75rem;
+  --mx-chart-h-phone: 10rem;
   --mx-chart-axis: var(--mx-ink-3);
   --mx-env-prod: var(--mx-bad-ink);
   --mx-env-prod-soft: var(--mx-stop-soft);
@@ -113,33 +126,35 @@
   --mx-s6: 32px;
   --mx-s7: 48px;
   --mx-gutter: var(--mx-s4);
-  --mx-h-control: 32px;
+  --mx-h-control: 44px;
   --mx-h-row: 32px;
   --mx-row: 32px;
   --mx-row-comfort: 40px;
-  --mx-h-bar: 48px;
-  --mx-h-subbar: 40px;
-  --mx-page-gutter: var(--mx-s5);
+  --mx-h-bar: 61px;
+  --mx-h-subbar: 42px;
+  --mx-page-gutter: var(--mx-s6);
   --mx-page-max: 105rem;
   --mx-prose-max: 72ch;
   --mx-r-chip: 4px;
-  --mx-r-control: 6px;
-  --mx-r-card: 8px;
+  --mx-r-control: 8px;
+  --mx-r-card: 10px;
+  --mx-r-panel: 12px;
   --mx-r-pill: 999px;
 
-  --mx-font-sans: var(--font-geist-sans), "Geist", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
-  --mx-font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", monospace;
+  --mx-font-sans: var(--font-plex-sans), "IBM Plex Sans", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --mx-font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", monospace;
   --mx-fs-micro: 0.6875rem;
   --mx-fs-small: 0.75rem;
-  --mx-fs-body: 0.8125rem;
-  --mx-fs-title: 0.9375rem;
-  --mx-fs-h1: 1.375rem;
-  --mx-fs-display: 1.75rem;
+  --mx-fs-secondary: 0.8125rem;
+  --mx-fs-body: 0.875rem;
+  --mx-fs-title: 1rem;
+  --mx-fs-h1: 1.875rem;
+  --mx-fs-display: 2.125rem;
   --mx-fs-score: 3.5rem;
   --mx-lh-small: 1rem;
   --mx-lh-body: 1.25rem;
   --mx-lh-title: 1.375rem;
-  --mx-lh-h1: 1.75rem;
+  --mx-lh-h1: 2.25rem;
   --mx-w-label: 500;
   --mx-w-heading: 600;
 
@@ -148,6 +163,11 @@
   --mx-dur: 120ms;
   --mx-dur-panel: 200ms;
   --mx-dur-value: 400ms;
+  --mx-dur-enter: 180ms;
+  --mx-dur-skel: 1400ms;
+  --mx-stagger: 30ms;
+  --mx-lift: -1px;
+  --mx-press: 0.985;
   --mx-ease: cubic-bezier(0.2, 0, 0, 1);
   --mx-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --mx-ease-value: cubic-bezier(0.3, 0, 0.2, 1);
@@ -182,6 +202,7 @@ html[data-theme="dark"] .mx-root {
   --mx-sev-high: #FF8A4C;
   --mx-sev-medium: #F2C94C;
   --mx-sev-low: #6FC6CF;
+  --mx-sev-good: var(--mx-good);
   --mx-violet: #A590FF;
   --mx-violet-ink: #D9CFFF;
   --mx-violet-soft: #231D45;
@@ -198,14 +219,24 @@ html[data-theme="dark"] .mx-root {
   --mx-scrim: rgb(0 0 0 / 60%);
   --mx-glass: rgb(21 22 29 / 96%);
   --mx-elev-1: 0 1px 0 rgb(0 0 0 / 40%);
-  --mx-elev-2: 0 4px 12px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 8%);
-  --mx-elev-3: 0 16px 48px rgb(0 0 0 / 60%), 0 0 0 1px rgb(255 255 255 / 8%);
+  --mx-recess: #101118;
+  --mx-raised: #1B1D27;
+  --mx-hilite: rgb(255 255 255 / 6%);
+  --mx-elev-card: inset 0 1px 0 rgb(255 255 255 / 5%), 0 1px 2px rgb(0 0 0 / 40%), 0 4px 10px -2px rgb(0 0 0 / 45%);
+  --mx-elev-card-hover: inset 0 1px 0 rgb(255 255 255 / 7%), 0 2px 4px rgb(0 0 0 / 45%), 0 10px 24px -4px rgb(0 0 0 / 60%);
+  --mx-elev-card-press: inset 0 1px 0 rgb(255 255 255 / 4%), 0 1px 1px rgb(0 0 0 / 40%);
+  --mx-elev-2: inset 0 1px 0 rgb(255 255 255 / 6%), 0 0 0 1px rgb(255 255 255 / 8%), 0 8px 24px -4px rgb(0 0 0 / 60%);
+  --mx-elev-3: inset 0 1px 0 rgb(255 255 255 / 6%), 0 0 0 1px rgb(255 255 255 / 10%), 0 24px 64px -8px rgb(0 0 0 / 70%);
+  --mx-elev-inset: inset 0 1px 2px rgb(0 0 0 / 45%);
+  --mx-elev-bar-up: 0 -1px 0 rgb(255 255 255 / 5%), 0 -8px 20px -4px rgb(0 0 0 / 55%);
+  --mx-focus-halo: 0 0 0 4px rgb(125 156 255 / 24%);
+  --mx-chart-band: rgb(125 156 255 / 16%);
   --mx-chart-2: #3FC1D0;
   --mx-chart-3: #E07AB8;
   --mx-chart-4: #C9966B;
   --mx-chart-5: #A3ABBA;
   --mx-chart-6: #B5C45A;
-  --mx-elev-dock: 0 10px 30px rgb(0 0 0 / 55%);
+  --mx-elev-dock: inset 0 1px 0 rgb(255 255 255 / 6%), 0 0 0 1px rgb(165 144 255 / 22%), 0 12px 32px -6px rgb(0 0 0 / 65%);
   --mx-good-ink: #7BDDAA;
   --mx-warn-ink: #F6C478;
   --mx-bad-ink: #FF9A9A;
@@ -254,6 +285,7 @@ html[data-theme="dark"] .mx-root {
     --mx-sev-high: #FF8A4C;
     --mx-sev-medium: #F2C94C;
     --mx-sev-low: #6FC6CF;
+    --mx-sev-good: var(--mx-good);
     --mx-violet: #A590FF;
     --mx-violet-ink: #D9CFFF;
     --mx-violet-soft: #231D45;
@@ -270,14 +302,24 @@ html[data-theme="dark"] .mx-root {
     --mx-scrim: rgb(0 0 0 / 60%);
     --mx-glass: rgb(21 22 29 / 96%);
     --mx-elev-1: 0 1px 0 rgb(0 0 0 / 40%);
-    --mx-elev-2: 0 4px 12px rgb(0 0 0 / 50%), 0 0 0 1px rgb(255 255 255 / 8%);
-    --mx-elev-3: 0 16px 48px rgb(0 0 0 / 60%), 0 0 0 1px rgb(255 255 255 / 8%);
+    --mx-recess: #101118;
+    --mx-raised: #1B1D27;
+    --mx-hilite: rgb(255 255 255 / 6%);
+    --mx-elev-card: inset 0 1px 0 rgb(255 255 255 / 5%), 0 1px 2px rgb(0 0 0 / 40%), 0 4px 10px -2px rgb(0 0 0 / 45%);
+    --mx-elev-card-hover: inset 0 1px 0 rgb(255 255 255 / 7%), 0 2px 4px rgb(0 0 0 / 45%), 0 10px 24px -4px rgb(0 0 0 / 60%);
+    --mx-elev-card-press: inset 0 1px 0 rgb(255 255 255 / 4%), 0 1px 1px rgb(0 0 0 / 40%);
+    --mx-elev-2: inset 0 1px 0 rgb(255 255 255 / 6%), 0 0 0 1px rgb(255 255 255 / 8%), 0 8px 24px -4px rgb(0 0 0 / 60%);
+    --mx-elev-3: inset 0 1px 0 rgb(255 255 255 / 6%), 0 0 0 1px rgb(255 255 255 / 10%), 0 24px 64px -8px rgb(0 0 0 / 70%);
+    --mx-elev-inset: inset 0 1px 2px rgb(0 0 0 / 45%);
+    --mx-elev-bar-up: 0 -1px 0 rgb(255 255 255 / 5%), 0 -8px 20px -4px rgb(0 0 0 / 55%);
+    --mx-focus-halo: 0 0 0 4px rgb(125 156 255 / 24%);
+    --mx-chart-band: rgb(125 156 255 / 16%);
     --mx-chart-2: #3FC1D0;
     --mx-chart-3: #E07AB8;
     --mx-chart-4: #C9966B;
     --mx-chart-5: #A3ABBA;
     --mx-chart-6: #B5C45A;
-    --mx-elev-dock: 0 10px 30px rgb(0 0 0 / 55%);
+    --mx-elev-dock: inset 0 1px 0 rgb(255 255 255 / 6%), 0 0 0 1px rgb(165 144 255 / 22%), 0 12px 32px -6px rgb(0 0 0 / 65%);
     --mx-good-ink: #7BDDAA;
     --mx-warn-ink: #F6C478;
     --mx-bad-ink: #FF9A9A;
@@ -305,9 +347,9 @@ html[data-theme="dark"] .mx-root {
   }
 }
 
-/* Density: compact by default; comfortable and touch pointers get 40px rows and 36px controls. */
-.mx-root[data-density="comfortable"] { --mx-h-row: 40px; --mx-h-control: 36px; }
-@media (pointer: coarse) { .mx-root { --mx-h-row: 40px; --mx-h-control: 40px; } }
+/* Density: compact by default (44px controls, as in the D mock); comfortable and touch pointers get 40px rows and 48px controls. */
+.mx-root[data-density="comfortable"] { --mx-h-row: 40px; --mx-h-control: 48px; }
+@media (pointer: coarse) { .mx-root { --mx-h-row: 40px; --mx-h-control: 48px; } }
 @media (max-width: 48rem) { .mx-root { --mx-page-gutter: var(--mx-s4); } }
 /* Kanji at 13px with 20px leading is too tight. Row heights do not change. */
 .mx-root:lang(ja) { --mx-fs-body: 0.875rem; --mx-lh-body: 1.5rem; --mx-lh-small: 1.25rem; }
@@ -317,11 +359,25 @@ html[data-theme="dark"] .mx-root {
 .mx-root .mx-row,
 .mx-root .mx-tab,
 .mx-root .mx-bar > span,
-.mx-root .mx-chip-btn {
-  transition: background-color var(--mx-dur) var(--mx-ease), border-color var(--mx-dur) var(--mx-ease), inline-size var(--mx-dur) var(--mx-ease);
+.mx-root .mx-chip-btn,
+.mx-root .mx-mode-b,
+.mx-root .mx-tabbar-i,
+.mx-root .mx-dock-go,
+.mx-root .mx-menuitem {
+  transition: background-color var(--mx-dur) var(--mx-ease), border-color var(--mx-dur) var(--mx-ease), box-shadow var(--mx-dur) var(--mx-ease), color var(--mx-dur) var(--mx-ease), inline-size var(--mx-dur) var(--mx-ease), transform var(--mx-dur-instant) var(--mx-ease);
+}
+/* Press: buttons and segments shrink a little while held. */
+.mx-root .mx-btn:active:not(:disabled),
+.mx-root .mx-chip-btn:active:not(:disabled),
+.mx-root .mx-mode-b:active:not(:disabled),
+.mx-root .mx-tab:active,
+.mx-root .mx-tabbar-i:active,
+.mx-root .mx-dock-go:active:not(:disabled),
+.mx-root .mx-menuitem:active {
+  transform: scale(var(--mx-press));
 }
 .mx-root .mx-skel {
-  animation: mx-pulse 1400ms var(--mx-ease) infinite alternate;
+  animation: mx-pulse var(--mx-dur-skel) var(--mx-ease) infinite alternate;
 }
 .mx-root .mx-sheet {
   animation: mx-rise var(--mx-dur) var(--mx-ease);
@@ -332,14 +388,75 @@ html[data-theme="dark"] .mx-root {
 @keyframes mx-slide-in { from { transform: translateX(var(--mx-s5)); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes mx-pulse { from { opacity: 0.55; } to { opacity: 1; } }
 @keyframes mx-rise { from { transform: translateY(var(--mx-s4)); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes mx-pop { from { opacity: 0; transform: translateY(calc(var(--mx-s1) * -1)) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes mx-modal { from { opacity: 0; transform: translateY(var(--mx-s2)) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes mx-fade { from { opacity: 0; } to { opacity: 1; } }
 /* Ruler markers glide to a new score. --mx-dur-value is 0ms under reduced motion, so no extra entry is needed. */
 .mx-root .mx-ruler-mk { transition: transform var(--mx-dur-value) var(--mx-ease-value); }
 .mx-root .mx-cg-fill { transition: inline-size var(--mx-dur-value) var(--mx-ease-value); }
-/* D motion: a card moves between cycle columns in 240ms; hover is 120ms (--mx-dur). */
-.mx-root .mx-ocard { transition: transform var(--mx-dur-move) var(--mx-ease), border-color var(--mx-dur) var(--mx-ease); }
-.mx-root .mx-ocard[data-moved="true"] { animation: mx-rise var(--mx-dur-move) var(--mx-ease); }
+
+/* Tier 2 (raised cards): lift on hover, settle on press. Shadow and border change too, so the state survives reduced motion. */
+.mx-root .mx-ocard,
+.mx-root .mx-syscard,
+.mx-root .mx-wave,
+.mx-root .mx-board-card,
+.mx-root .mx-pc {
+  transition: transform var(--mx-dur) var(--mx-ease), box-shadow var(--mx-dur) var(--mx-ease), border-color var(--mx-dur) var(--mx-ease);
+}
+.mx-root .mx-ocard:hover,
+.mx-root .mx-syscard:hover,
+.mx-root .mx-wave:hover,
+.mx-root .mx-board-card:hover,
+.mx-root .mx-pc:hover {
+  transform: translateY(var(--mx-lift));
+  box-shadow: var(--mx-elev-card-hover);
+}
+.mx-root .mx-ocard:active,
+.mx-root .mx-syscard:active,
+.mx-root .mx-wave:active,
+.mx-root .mx-board-card:active,
+.mx-root .mx-pc:active {
+  transform: scale(var(--mx-press));
+  box-shadow: var(--mx-elev-card-press);
+  transition-duration: var(--mx-dur-instant);
+}
+/* First paint of card lists: a short stagger, the component caps --i at 6. */
+.mx-root .mx-cycle-col .mx-ocard,
+.mx-root .mx-syscards > *,
+.mx-root .mx-waves > * {
+  animation: mx-rise var(--mx-dur-enter) var(--mx-ease) backwards;
+  animation-delay: calc(var(--mx-stagger) * var(--i, 0));
+}
+/* D motion: a card that moved between cycle columns rises in over 240ms. */
+.mx-root .mx-cycle-col .mx-ocard[data-moved="true"], .mx-root .mx-ocard[data-moved="true"] { animation: mx-rise var(--mx-dur-move) var(--mx-ease), mx-moved-fade 1s var(--mx-ease) 1; }
+@keyframes mx-moved-fade { from { border-color: var(--mx-accent); box-shadow: 0 0 0 2px var(--mx-accent-soft); } }
+/* Tier 3 popovers and tier 4 modals enter; the scrim fades. */
+.mx-root .mx-menu,
+.mx-root .mx-pop-panel,
+.mx-root .mx-plot-tip,
+.mx-root .mx-bell-panel,
+.mx-root .mx-ctx-panel {
+  animation: mx-pop var(--mx-dur-enter) var(--mx-ease);
+}
+.mx-root .mx-dialog,
+.mx-root .mx-palette {
+  animation: mx-modal var(--mx-dur-panel) var(--mx-ease);
+}
+.mx-root .mx-scrim {
+  animation: mx-fade var(--mx-dur-panel) var(--mx-ease);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .mx-root { --mx-dur-instant: 0ms; --mx-dur: 0ms; --mx-dur-panel: 0ms; --mx-dur-value: 0ms; --mx-dur-move: 0ms; }
+  .mx-root { --mx-dur-instant: 0ms; --mx-dur: 0ms; --mx-dur-enter: 0ms; --mx-dur-panel: 0ms; --mx-dur-value: 0ms; --mx-dur-move: 0ms; --mx-stagger: 0ms; }
   .mx-root .mx-btn, .mx-root .mx-row, .mx-root .mx-tab, .mx-root .mx-bar > span, .mx-root .mx-chip-btn, .mx-root .mx-skel, .mx-root .mx-sheet, .mx-root .mx-detail[data-side] { transition: none; animation: none; }
+  .mx-root .mx-ocard, .mx-root .mx-ocard:hover, .mx-root .mx-ocard:active,
+  .mx-root .mx-syscard, .mx-root .mx-syscard:hover, .mx-root .mx-syscard:active,
+  .mx-root .mx-wave, .mx-root .mx-wave:hover, .mx-root .mx-wave:active,
+  .mx-root .mx-board-card, .mx-root .mx-board-card:hover, .mx-root .mx-board-card:active,
+  .mx-root .mx-pc, .mx-root .mx-pc:hover, .mx-root .mx-pc:active,
+  .mx-root .mx-ruler-mk, .mx-root .mx-cg-fill, .mx-root .mx-menu, .mx-root .mx-pop-panel, .mx-root .mx-plot-tip,
+  .mx-root .mx-bell-panel, .mx-root .mx-ctx-panel, .mx-root .mx-dialog, .mx-root .mx-palette, .mx-root .mx-scrim,
+  .mx-root .mx-tabbar-i, .mx-root .mx-tabbar-i:active, .mx-root .mx-mode-b, .mx-root .mx-mode-b:active,
+  .mx-root .mx-btn:active, .mx-root .mx-chip-btn:active, .mx-root .mx-tab:active, .mx-root .mx-dock-go, .mx-root .mx-menuitem,
+  .mx-root .mx-syscards > *, .mx-root .mx-waves > * { transition: none; animation: none; transform: none; }
 }

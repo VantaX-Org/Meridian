@@ -14,7 +14,7 @@ A system is one SAP or cloud source Meridian reads from: ECC, S/4HANA on premise
 2. **Connect SuccessFactors**: optional. Choose SuccessFactors as the system type, or **Skip for now**.
 3. **Choose objects**: the objects the SAP system offers, each with its number of tables. Tick at least one, then **Continue**.
 4. **Choose policy packs**: GxP, SOX and GDPR with their authority. Ticking a pack applies it at once; untick to remove it.
-5. **Schedule runs**: the rhythm and mode, as on the Schedules view (the default is every night at 02:00, changes only). **Save schedule** creates one schedule for each chosen object.
+5. **Schedule runs**: the rhythm, and the **Pull** picker: **Full pull** ("Pull every record of the picked objects.") or **Changes since last pull** ("Pull only what changed since the last pull."). **Save schedule** creates one schedule for each chosen object.
 6. **Invite people**: an email and a role (data steward, data owner, analyst or viewer) per line, **Add another**, then **Finish setup**. Empty lines are skipped.
 
 "Setup complete" follows: "The first run starts on the schedule you set. Open the system to start it now." **Open the system** opens its canvas.
@@ -47,29 +47,38 @@ The header gives the health ("Connected"), the type and protocol ("ECC, RFC"), t
 
 The banner under it says "State of the system" and puts the one thing to know in its headline: "An extraction from ECC production is running, 40% done", "The latest extraction from ECC production failed", "ECC production is connected", "The connection to ECC production has not been tested yet", or "The connection to ECC production needs attention". The line under it says when it was last extracted ("The last extraction was on 16 Oct 2026, 05:09." or "It has never been extracted."). Three figures: **Objects extracted**, **Extractions kept** ("to compare against") and **Objects scored** ("by the latest run"). Aletheia is docked on the right, as on every screen.
 
-Five views:
+The tabs are **Extractions**, **Connection**, **Design**, **Configuration**, **Pilot**, **Reference files** and **Custom objects**.
 
-- **Overview**: **Records per object**, a horizontal bar per object: "What the latest extraction, on 16 Oct 2026, 05:09, read from each object." Then "What the latest run scored", object by object, and **Recent jobs** from the job registry.
-- **Extractions**: the stored extractions of this system and whether each was analysed.
+- **Extractions**: "Every extraction of this system, newest first." **Read objects** reads the objects you pick, with the **Pull** picker above it (see below), a **Scope** you can split by organisation or document dates (**Documents from**, **Documents to**), **Skip records flagged for deletion** and **Analyse after reading**, which scores the new extraction when it lands. **Extract by module** does the same for the enabled modules. **Re-check objects** "Scores the latest stored extraction again. Nothing is read from SAP." The **Schedules** card lists each schedule with **Last run**, **Next run** and its pull; **Add schedule** adds one "with the pull chosen above", and each row has **Pause**, **Resume** and **Delete**.
 - **Configuration**: the configuration Meridian read from the system's customising tables, by area (enterprise structure, financial accounting, controlling, materials management and so on), each with "Loaded, 3 of 3 objects" and what it found, such as "4 company codes, 11 plants". **Load again**, **Discover now**, the **Drift log** and **Compare with target** (the target system chosen in the connection settings, or the SAP standard baseline). A table that could not be read says why, for example "T500P: No authorisation to read this table. The user needs read access to it."
-- **Schedules**: "Each schedule extracts the object again and re-runs its checks, so trends and alerts see every run. Times are UTC." Add a schedule with an object, a rhythm (daily, weekly, monthly, hourly or a custom cron) and a mode: **Full extraction** or **Changes only**. "Changes only reads the records SAP changed since the last download, with a full download at least once a week." Pause or delete a schedule from its row.
 - **Custom objects**: "Custom (Z) objects found across every connected system in this workspace, from the latest analysis." Facts (custom objects, active anomalies, ghost and dormant, mapped to standard), **Detect now**, and the registry, anomalies, ghost, dormant, drift, rules and mapping views. Open a Z object to map it to its standard equivalent or add a Z rule.
-- **Source design**: the data dictionary as discovery read it from this system, against the SAP standard. Facts (SAP product and release, last discovery, tables, customer tables, customer fields, configuration read) and **Discover again** (needs the trigger sync permission). **Tables and fields** lists each table with its description, kind and customer fields; open one to see every field here beside its SAP standard definition and check table, with the difference in words, and the standard fields this system does not have. **Configuration against standard** shows each check table's live entries against the standard list the rules fall back to, naming customer entries and missing standard entries. **Drift between discoveries** compares two finished discoveries and lists tables and fields added, removed or changed, with the old and new definition.
+- **Design**: the data dictionary as discovery read it from this system, against the SAP standard. Facts (SAP product and release, last discovery, tables, customer tables, customer fields, configuration read) and **Discover again** (needs the trigger sync permission). **Tables and fields** lists each table with its description, kind and customer fields; open one to see every field here beside its SAP standard definition and check table, with the difference in words, and the standard fields this system does not have. **Configuration against standard** shows each check table's live entries against the standard list the rules fall back to, naming customer entries and missing standard entries. **Drift between discoveries** compares two finished discoveries and lists tables and fields added, removed or changed, with the old and new definition.
+
+## Full or changes-only pull
+
+Every place that starts or schedules a pull shows the same **Pull** picker: setup, a new system, the Extractions tab, the Extract screen, schedules under Administration and the run sheets.
+
+- **Full pull**: "Reads every record of the chosen objects. Use it for the first pull or to rebuild the base."
+- **Changes since last pull**: "Reads only the records SAP changed since the last completed pull. Much faster."
+
+**Changes since last pull** needs a base. Until an object has one completed full pull, the choice is greyed out: "Run a full pull first. A changes-only pull builds on it."
+
+Under the picker Meridian says what the pull will read. With nothing picked: "Pick an object to see what the pull reads." For a full pull: "Full pull of 1,204,330 rows, about 14 minutes.", with a table of **Table** and **Rows**. For changes only: "Changes only. Reads far fewer than the 1,204,330 rows in the tables." When Meridian cannot work it out: "What the pull reads could not be worked out, so it reads in full."
+
+The run page shows how the data was read in its **Pull** tile (**Full** or **Changes only**, with "Since" the date the changes start). Its **What changed** card gives **Rows read**, **New**, **Changed** and **Removed**, and a row per table (see Runs).
 
 ## Extract with a scope
 
-In the system inspector, **Extract** asks for the objects and the scope: "Choose objects to set the scope: company codes, plants, organisations and a date window." With no filter the scope reads "Scope: everything, no organisational filter." The same extraction form under Administration, Start and schedule adds company codes, plants, a document date window and **Analyse straight after extracting**, which scores the new extraction when it lands.
-
-**Dry run** shows "What an extraction of 3 objects would read, without reading it": the rows per table last time and an estimated duration, in the form "rows in tables, about a duration (this system's recent speed, rows a second)". Where the system has no recent extraction the speed reads "an assumed speed". From there **Extract changes only** starts a delta extraction that reads the change documents since the last download, where the system supports it; otherwise the reason is shown.
+The scope narrows a pull by company codes, plants, organisations and a document date window. "Comma-separated. Empty reads all." Some objects take no organisational filter: "The chosen objects accept no organisational filter. They are read in full."
 
 **Run analysis on ECC production** scores a stored extraction against the rules as they stand now. "Earlier scores are kept as they were."
 
 ## Look into a connected SAP system
 
 1. **Test the connection**: open the system and select **Test connection**. A pass shows the client and the time taken; a fail names the step that failed in plain words.
-2. **Browse the system**: open **Source design** and read **Tables and fields** to look at the tables the system holds and their fields, with the dictionary text beside each name, before you choose what to extract. Browsing reads only the structure, never the records.
+2. **Browse the system**: open **Design** and read **Tables and fields** to look at the tables the system holds and their fields, with the dictionary text beside each name, before you choose what to extract. Browsing reads only the structure, never the records.
 3. **Pull the configuration**: select **Pull configuration** to read which plants, company codes and features are active. Rules that do not apply to your setup are then left out of the config-aware score.
-4. **Extract**: select **Extract**, choose the objects and the scope, use **Dry run** to see the size, then start it. The run appears on Runs when it finishes.
+4. **Extract**: on **Extractions**, pick the objects, choose **Full pull** or **Changes since last pull**, read the size under the picker, set the scope, then **Read objects**. The run appears on Runs when it finishes.
 
 Do not start an extraction while another one is running on the same system.
 

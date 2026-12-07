@@ -155,6 +155,10 @@ export interface Finding {
   check_id: string;
   /** YAML rule check_class (e.g. "domain_value_check"); null for tenant custom rules. */
   check_class?: string | null;
+  /** Field the finding checks: details.field_checked, else the rule's field. */
+  field?: string | null;
+  /** The rule's message; null when the rule has none. */
+  message?: string | null;
   severity: Severity;
   dimension: Dimension;
   affected_count: number;

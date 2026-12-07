@@ -85,7 +85,7 @@ function withTenant(t: Raw): Raw {
       terms: TERMS[id] ?? [],
       profile: p
         ? {
-            version_id: RUN, system_id: ECC, module: "material_master", run_at: "2026-11-10T02:14:00+00:00",
+            version_id: RUN, system_id: ECC, module: "material_master", run_at: "2026-08-25T02:14:00+00:00",
             stats: { rows: PROFILE_ROWS, table_rows: PROFILE_ROWS, sampled: false, blank: p[0], blank_pct: Math.round((p[0] / PROFILE_ROWS) * 10000) / 100, distinct: p[1], min_length: p[2], max_length: p[3], masked: true },
           }
         : null,

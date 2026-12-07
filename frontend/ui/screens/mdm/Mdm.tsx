@@ -4,7 +4,9 @@ import { formatInt } from "@/lib/format";
 import { useCrumbs } from "@/ui/screens/flow";
 import { useQuery } from "@tanstack/react-query";
 import { getMdmHealth } from "@/lib/api/v2/mdm-health";
-import { useFixture } from "@/lib/api/v2/fixture";
+import { fixtureParam, useFixture } from "@/lib/api/v2/fixture";
+import { useCurrentUser } from "@/context/auth-context";
+import { useShareMode, useViewAs } from "@/lib/v2/view-as";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, StatTile, TrendArea, useAletheiaScope } from "@/ui/kit";
 import { day, pct, useHref } from "./shared";
@@ -26,8 +28,21 @@ const LINKS: { path: string; title: () => string; body: () => string; own: boole
   { path: "/requests", own: false, title: () => t("Requests"), body: () => t("Change requests for master data.") },
 ];
 
+/** Roles the API serves empty MDM data to (api/routes/mdm_metrics.py RESTRICTED_ROLES). */
+const MDM_RESTRICTED = new Set(["viewer", "process_analyst"]);
+
+/** The role the API answers for: a share link reads as viewer, then View as, then the fixture `?role=`, then the user. */
+function useEffectiveRole(): string | null {
+  const fx = useFixture();
+  const role = useCurrentUser()?.role ?? null;
+  const viewAs = useViewAs();
+  if (useShareMode() !== null) return "viewer";
+  return viewAs ?? (fx ? fixtureParam("role") : role);
+}
+
 export function Mdm() {
   const crumbs = useCrumbs();
+  const role = useEffectiveRole();
   useInterfaceLang();
   const fx = useFixture();
   const href = useHref();
@@ -55,6 +70,7 @@ export function Mdm() {
       context={snap ? t("Snapshot of {date}", { date: day(snap.snapshot_date) }) : undefined}
     />
   );
+  if (role && MDM_RESTRICTED.has(role)) return <>{header}<EmptyState heading={t("Master data is not part of your role")} body={t("Your role sees data quality and process views. Ask an administrator for a steward or analyst role to see master data health.")} /></>;
   if (q.isLoading) return <>{header}<Skeleton lines={6} label={t("Loading master data health")} /></>;
   if (q.isError) return <>{header}<ErrorState heading={t("Master data health could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /></>;
 

@@ -60,7 +60,7 @@ const summary = { tables: 3, comparable: 2, in_source: 42_520, in_target: 42_360
 
 const comparison: Comparison = {
   id: "cmp-0002", pair_id: "pair-0001", status: "done", progress: { stage: "done", done: 3, total: 3 }, error: null,
-  created_at: "2026-11-10T06:00:00Z", completed_at: "2026-11-10T06:04:00Z", summary, tables, scores,
+  created_at: "2026-07-31T06:00:00Z", completed_at: "2026-07-31T06:04:00Z", summary, tables, scores,
   config: {
     available: true, only_in_source: ["T001L"], only_in_target: [],
     objects: [
@@ -70,7 +70,7 @@ const comparison: Comparison = {
   },
 };
 
-const at = (d: string) => `2026-11-${d}T06:00:00Z`;
+const at = (d: string) => `2026-08-${String(15 + Number(d)).padStart(2, "0")}T06:00:00Z`;
 let pairs: ComparePair[] = [{
   id: "pair-0001", module: "material_master", key_map: {}, source: ECC, target: S4, created_at: at("01"), updated_at: at("01"),
   last: { id: comparison.id, status: "done", at: comparison.completed_at, summary, scores },

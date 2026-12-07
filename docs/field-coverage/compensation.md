@@ -41,7 +41,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | COMPINFO | PAY_GRADE |  | y | 8 / 8 | COMP002, COMP018, COMP030, COMP033, COMP039, COMP040 +2 more |  |
 | COMPINFO | PAY_TYPE | Pay component | y | 9 / 8 | COMP010, COMP016, COMP036, COMP168, COMP169, COMP242 +3 more |  |
 | COMPINFO | SALARY | Pay component amount | y | 41 / 41 | COMP005, COMP021, COMP022, COMP025, COMP026, COMP027 +35 more |  |
-| COMPINFO | CURRENCY |  | y | 11 / 11 | COMP003, COMP004, COMP020, COMP024, COMP048, COMP056 +5 more |  |
+| COMPINFO | CURRENCY |  | y | 12 / 12 | COMP003, COMP004, COMP020, COMP024, COMP048, COMP056 +6 more |  |
 | COMPINFO | COMP_FREQUENCY |  | y | 9 / 9 | COMP006, COMP021, COMP066, COMP067, COMP104, COMP105 +3 more |  |
 | COMPINFO | PAY_RANGE_MIN |  | y | 18 / 18 | COMP008, COMP011, COMP012, COMP019, COMP033, COMP034 +12 more |  |
 | COMPINFO | PAY_RANGE_MID |  | y | 9 / 9 | COMP011, COMP012, COMP015, COMP019, COMP033, COMP071 +3 more |  |
@@ -87,7 +87,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PAYCOMPNONREC | PAY_COMPONENT | One-time pay component | y | 9 / 9 | COMP077, COMP088, COMP094, COMP151, COMP205, COMP206 +3 more |  |
 | PAYCOMPNONREC | PAY_DATE |  | y | 23 / 23 | COMP078, COMP085, COMP086, COMP087, COMP088, COMP151 +17 more |  |
 | PAYCOMPNONREC | VALUE |  | y | 23 / 23 | COMP079, COMP080, COMP081, COMP082, COMP151, COMP155 +17 more |  |
-| PAYCOMPNONREC | CURRENCY |  | y | 9 / 9 | COMP080, COMP083, COMP084, COMP152, COMP155, COMP156 +3 more |  |
+| PAYCOMPNONREC | CURRENCY |  | y | 10 / 10 | COMP080, COMP083, COMP084, COMP152, COMP155, COMP156 +4 more |  |
 | PAYCOMPNONREC | ALT_COST_CENTER | Cost centre charged instead of the employee's own | y | 6 / 6 | COMP092, COMP153, COMP154, COMP159, COMP207, COMP222 |  |
 | PAYCOMPNONREC | SEQUENCE_NUMBER | Sequence of several payments of one component on one date | y | 5 / 5 | COMP088, COMP093, COMP151, COMP215, COMP217 |  |
 | PAYCOMPNONREC | NUMBER_OF_UNITS | Quantity paid (units-based component) | y | 5 / 5 | COMP089, COMP090, COMP156, COMP200, COMP224 |  |

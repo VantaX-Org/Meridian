@@ -9,10 +9,46 @@ import { relTime } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Split, StatTile, Toggle, useAletheiaScope, useToast } from "@/ui/kit";
 import { Gate, day, refreshV2, useQ } from "./common";
+import { roleReason, useCan } from "@/lib/permissions";
+import { getRoleMatrix, sendOwnerDigests } from "@/lib/api/v2/setup-d";
+import { roleWord } from "@/lib/v2/people";
+import { errorSentence } from "@/lib/api/v2/client";
 
-const BLANK: DigestBody = { name: "", audience: "role", role: "", wave_id: null, cron: PRESETS[1].value, timezone: "UTC", channel: "email", recipients: [], recipient_user_ids: [], alert_channel_id: null, attach_pdf: false, enabled: true };
+/** GET /auth/roles as the role picker: every role with its code beside its words. Falls back to free text when unread. */
+function RolePick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const q = useQ(["auth-roles"], () => getRoleMatrix());
+  const roles = Object.keys(q.data ?? {}).sort();
+  if (!roles.length) return <Input value={value} onChange={(e) => onChange(e.target.value)} />;
+  return <Select value={value} onChange={(e) => onChange(e.target.value)} options={roles.map((r) => ({ value: r, label: `${r} (${roleWord(r)}, ${t("{n} permissions", { n: q.data?.[r]?.length ?? 0 })})` }))} />;
+}
+
+/** POST /owners/digests/send: mails the weekly owner digest now, to one owner or every owner. Needs manage_rules. */
+function OwnerDigestSend() {
+  const can = useCan();
+  const toast = useToast();
+  const may = can("manage_rules");
+  const [open, setOpen] = useState(false);
+  const [owner, setOwner] = useState("");
+  const send = useMutation({
+    mutationFn: () => sendOwnerDigests(owner.trim() || undefined),
+    onSuccess: (r) => { setOpen(false); toast(t("{n} owner digests mailed", { n: r.sent }), "good"); },
+    onError: (e) => toast(errorSentence(e, t("The owner digests could not be sent.")), "bad"),
+  });
+  return (
+    <>
+      <Button variant="secondary" title={may ? t("Mail each owner the open items assigned to them, now") : roleReason("manage_rules")} disabled={!may} onClick={() => setOpen(true)}>{t("Send owner digests")}</Button>
+      <Confirm open={open} title={t("Send owner digests by mail now?")} confirmLabel={t("Send mail")} cancelLabel={t("Cancel")} onConfirm={() => send.mutate()} onCancel={() => setOpen(false)}>
+        <p>{t("This sends mail now. Each owner with open items gets the weekly digest of what is assigned to them, outside the usual schedule.")}</p>
+        <Field label={t("Owner")} hint={t("Leave empty to mail every owner with open items, such as Demo Steward")}><Input value={owner} onChange={(e) => setOwner(e.target.value)} /></Field>
+      </Confirm>
+    </>
+  );
+}
+
+const BLANK: DigestBody = { name: "", audience: "role", role: "data_steward", wave_id: null, cron: PRESETS[1].value, timezone: "UTC", channel: "email", recipients: [], recipient_user_ids: [], alert_channel_id: null, attach_pdf: false, enabled: true };
 
 function Form({ initial, id, onDone }: { initial: DigestBody; id?: string; onDone: (d?: Digest) => void }) {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const [b, setB] = useState<DigestBody>(initial);
@@ -36,7 +72,7 @@ function Form({ initial, id, onDone }: { initial: DigestBody; id?: string; onDon
           <Select disabled={!!id} value={b.audience} onChange={(e) => set("audience", e.target.value as DigestBody["audience"])} options={[{ value: "role", label: t("A role") }, { value: "wave", label: t("A migration wave") }]} />
         </Field>
         {b.audience === "role"
-          ? <Field label={t("Role")}><Input value={b.role ?? ""} onChange={(e) => set("role", e.target.value)} /></Field>
+          ? <Field label={t("Role")}><RolePick value={b.role ?? ""} onChange={(v) => set("role", v)} /></Field>
           : <Field label={t("Wave")}><Input value={b.wave_id ?? ""} onChange={(e) => set("wave_id", e.target.value)} /></Field>}
         <Field label={t("Schedule")} hint={t("Times are UTC")}>
           <Select value={custom ? CUSTOM : b.cron} onChange={(e) => { if (e.target.value === CUSTOM) setCustom(true); else { setCustom(false); set("cron", e.target.value); } }} options={PRESETS.map((p) => ({ value: p.value, label: p.label }))} />
@@ -50,7 +86,7 @@ function Form({ initial, id, onDone }: { initial: DigestBody; id?: string; onDon
         <Toggle label={t("Enabled")} checked={b.enabled} onChange={(v) => set("enabled", v)} />
         {save.isError ? <p role="alert" className="mx-muted">{t("The digest could not be saved")}</p> : null}
         <div className="mx-head-actions">
-          <Button variant="primary" disabled={!ok || save.isPending} onClick={() => save.mutate()}>{t("Save digest")}</Button>
+          <Button title={(can("manage_settings") || can("manage_digests")) ? undefined : roleReason("manage_digests")} variant="primary" disabled={!ok || save.isPending || !(can("manage_settings") || can("manage_digests"))} onClick={() => save.mutate()}>{t("Save digest")}</Button>
           <Button variant="ghost" onClick={() => onDone()}>{t("Cancel")}</Button>
         </div>
       </div>
@@ -59,6 +95,7 @@ function Form({ initial, id, onDone }: { initial: DigestBody; id?: string; onDon
 }
 
 function Detail({ d: listed, onEdit, onGone }: { d: Digest; onEdit: () => void; onGone: () => void }) {
+  const can = useCan();
   const qc = useQueryClient();
   // A fresh single read: last sent and next run change after a toggle or a send, and the list may be older.
   const one = useQ(["digest", listed.id], () => getDigest(listed.id));
@@ -74,15 +111,15 @@ function Detail({ d: listed, onEdit, onGone }: { d: Digest; onEdit: () => void; 
     <div className="mx-col">
       <h2 className="mx-card-t">{d.name}</h2>
       <p className="mx-muted">{describeCron(d.cron)}, {d.channel.replace(/_/g, " ")}, {d.audience === "role" ? (d.role ?? "") : (d.wave_id ?? "")}</p>
-      <Toggle label={t("Enabled")} checked={d.enabled} onChange={(v) => flip.mutate(v)} />
+      <Toggle disabled={!(can("manage_settings") || can("manage_digests"))} label={t("Enabled")} checked={d.enabled} onChange={(v) => flip.mutate(v)} />
       {one.isError ? <ErrorState heading={t("The latest times could not be read")} body={t("The times below come from the list and may be out of date.")} retryLabel={t("Try again")} onRetry={() => void one.refetch()} /> : null}
       <dl className="mx-tiles" aria-busy={one.isFetching}>
         <StatTile label={t("Last sent")} value={d.last_sent_at ? relTime(d.last_sent_at) : t("Never")} note={t("Latest digest delivered")} />
         <StatTile label={t("Next run")} value={d.next_run_at ? day(d.next_run_at) : t("Not scheduled")} note={describeCron(d.cron)} />
       </dl>
       <div className="mx-head-actions">
-        <Button variant="primary" disabled={send.isPending} onClick={() => send.mutate()}>{t("Send now")}</Button>
-        <Button variant="secondary" onClick={onEdit}>{t("Edit")}</Button>
+        <Button title={(can("manage_settings") || can("manage_digests")) ? undefined : roleReason("manage_digests")} variant="primary" disabled={send.isPending || !(can("manage_settings") || can("manage_digests"))} onClick={() => send.mutate()}>{t("Send now")}</Button>
+        <Button title={(can("manage_settings") || can("manage_digests")) ? undefined : roleReason("manage_digests")} disabled={!(can("manage_settings") || can("manage_digests"))} variant="secondary" onClick={onEdit}>{t("Edit")}</Button>
         <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, onClick: () => setConfirm(true) }]} />
       </div>
       <Card title={t("What it says now")} sub={t("The numbers the next digest is built from")}>
@@ -131,6 +168,7 @@ function EditLoad({ id, onDone }: { id: string; onDone: () => void }) {
 }
 
 export function Digests() {
+  const can = useCan();
   const crumbs = useCrumbs();
   const q = useQ(["digests"], () => listDigests());
   const [sel, setSel] = useState<string | null>(null);
@@ -164,7 +202,7 @@ export function Digests() {
     : <EmptyState heading={t("Select a digest")} body={t("Its schedule, numbers and deliveries appear here.")} />;
   return (
     <>
-      <PageHeader crumbs={crumbs("people",t("Digests"))} title={t("Digests")} context={t("Scheduled summaries for roles and waves")} actions={<Button variant="primary" onClick={() => setMode("new")}>{t("New digest")}</Button>} />
+      <PageHeader crumbs={crumbs("people",t("Digests"))} title={t("Digests")} context={t("Scheduled summaries for roles and waves")} actions={<span className="mx-links"><OwnerDigestSend /><Button title={(can("manage_settings") || can("manage_digests")) ? t("Schedule a new digest for a role or a wave") : roleReason("manage_digests")} disabled={!(can("manage_settings") || can("manage_digests"))} variant="primary" onClick={() => setMode("new")}>{t("New digest")}</Button></span>} />
       <Split left={left} right={right} leftLabel={t("Digests")} rightLabel={t("Digest detail")} />
     </>
   );

@@ -432,9 +432,63 @@ async def groups(
         built = len(await _unbuilt(db, tenant, sel)) < len(sel.runs)
     else:
         built = await _built(db, sel.runs[0])
+    sug = await _group_suggestions(db, tenant, rows)
+    none = {"suggested_value": None, "suggestion_basis": None, "suggestion_share": None}
     return {"version_id": sel.vid, "built": built, "total": int(total or 0),
             "groups": [{**dict(r), "open": sum(int((r["statuses"] or {}).get(s, 0)) for s in OPEN),
-                        "with_proposal": int(r["proposed"] or 0)} for r in rows]}
+                        "with_proposal": int(r["proposed"] or 0),
+                        **sug.get((r["version_id"], r["module"], r["check_id"]), none)} for r in rows]}
+
+
+async def _group_suggestions(db: AsyncSession, tenant: Tenant, rows) -> dict[tuple[str, str, str], dict]:
+    """Per group (version_id, module, check_id) with a proposal: the value most of its records are proposed, from the
+    same sources in the same order as one record (the rule's own fix for the record, else the rule's fix for its
+    current value, else a pending cleaning proposal), the source most of those records got it from, and the share of
+    the group's records that get it. Groups with no proposal are left out: nothing is invented."""
+    keys = [(r["version_id"], r["module"], r["check_id"], int(r["records"] or 0)) for r in rows if (r["proposed"] or 0) > 0]
+    if not keys:
+        return {}
+    p = {"t": str(tenant.id), "kv": [k[0] for k in keys], "km": [k[1] for k in keys], "kc": [k[2] for k in keys]}
+    out = (await db.execute(text(f"""
+        WITH g AS (SELECT * FROM unnest(CAST(:kv AS uuid[]), CAST(:km AS text[]), CAST(:kc AS text[]))
+                                 AS g(version_id, module, check_id)),
+             auto AS (SELECT DISTINCT ON (f.version_id, f.check_id, e->>'record_key')
+                             f.version_id, f.check_id, e->>'record_key' AS record_key, e->>'proposed_value' AS value
+                        FROM findings f JOIN g ON g.version_id = f.version_id AND g.check_id = f.check_id,
+                             jsonb_array_elements(CASE WHEN jsonb_typeof(f.record_fixes) = 'array'
+                                                       THEN f.record_fixes ELSE '[]'::jsonb END) e
+                       WHERE e->>'proposed_value' IS NOT NULL),
+             s AS (SELECT g.version_id, g.module, g.check_id,
+                          COALESCE(a.value, vm.value, cl.value) AS value,
+                          CASE WHEN a.value IS NOT NULL THEN 'rule' WHEN vm.value IS NOT NULL THEN 'value_map'
+                               ELSE 'cleaning' END AS source
+                     FROM g
+                     JOIN findings f ON f.version_id = g.version_id AND f.check_id = g.check_id
+                     JOIN finding_records fr ON fr.tenant_id = CAST(:t AS uuid) AND fr.version_id = g.version_id
+                                            AND fr.check_id = g.check_id AND fr.module = g.module
+                     LEFT JOIN auto a ON a.version_id = g.version_id AND a.check_id = g.check_id
+                                     AND a.record_key = fr.record_key
+                     CROSS JOIN LATERAL (SELECT CASE WHEN jsonb_typeof(f.value_fix_map) = 'object' THEN
+                                f.value_fix_map -> (fr.field_values ->> (f.details->>'field_checked'))
+                                ->> 'suggested_value' END AS value) vm
+                     LEFT JOIN LATERAL (SELECT COALESCE(cq.record_data_after ->> (f.details->>'field_checked'),
+                                               cq.record_data_after ->> substring(f.details->>'field_checked' from '[^.]*$')) AS value
+                                          FROM cleaning_queue cq
+                                         WHERE a.value IS NULL AND vm.value IS NULL AND {CLEANING_VALUE_MATCH}
+                                         ORDER BY cq.detected_at DESC LIMIT 1) cl ON true),
+             n AS (SELECT version_id, module, check_id, value, count(*) AS n,
+                          mode() WITHIN GROUP (ORDER BY source) AS basis
+                     FROM s WHERE value IS NOT NULL GROUP BY version_id, module, check_id, value)
+        SELECT DISTINCT ON (version_id, module, check_id) version_id::text AS version_id, module, check_id, value, n, basis
+          FROM n ORDER BY version_id, module, check_id, n DESC, value"""), p)).fetchall()
+    size = {(k[0], k[1], k[2]): k[3] for k in keys}
+    res = {}
+    for r in out:
+        total = size.get((r.version_id, r.module, r.check_id)) or 0
+        res[(r.version_id, r.module, r.check_id)] = {
+            "suggested_value": r.value, "suggestion_basis": r.basis,
+            "suggestion_share": round(min(1.0, int(r.n) / total), 4) if total else None}
+    return res
 
 
 
