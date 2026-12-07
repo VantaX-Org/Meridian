@@ -11,7 +11,7 @@ Endpoints:
 import copy
 import logging
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
@@ -387,7 +387,20 @@ async def promote_master_record(
     return {"status": "golden", "promoted_at": now.isoformat(), "related_reviews_queued": queued_count}
 
 
-@router.post("/master-records/{record_id}/writeback")
+class WritebackPreview(BaseModel):
+    """What a write-back of one golden record would do, per target system (golden_writeback.build_preview)."""
+    record_id: Any
+    domain: Optional[str] = None
+    sap_object_key: Optional[str] = None
+    golden_fields: dict[str, Any] = {}
+    writeback_supported: bool
+    live_enabled: bool
+    message: str
+    targets: list[dict[str, Any]] = []
+    unresolved_sources: list[Any] = []
+
+
+@router.post("/master-records/{record_id}/writeback", response_model=WritebackPreview)
 async def writeback_master_record(
     record_id: str,
     role: str = Depends(require_permission("apply", scope=scope_from_path)),
