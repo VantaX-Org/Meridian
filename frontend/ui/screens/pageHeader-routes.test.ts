@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
  * page's imports into ui/screens. A page that only redirects, the kit gallery and the public share and status pages (own brand line, no shell) are exempt.
  */
 const ROOT = join(__dirname, "..", "..");
-const EXEMPT = [/^app\/\(app\)\/kit\//, /^app\/\(app\)\/share\//, /^app\/\(app\)\/status\//];
+const EXEMPT = [/^app\/\(app\)\/kit\//, /^app\/\(app\)\/share\//, /^app\/\(app\)\/status\//,
+  // Direction D fusion pages: the mock heads them with an eyebrow and a sentence headline; the section tabs are their trail.
+  /^app\/\(app\)\/insights\/(analytics\/)?page\.tsx$/];
 
 function pages(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

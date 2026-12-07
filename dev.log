@@ -1,0 +1,1339 @@
+▲ Next.js 16.3.8 (Turbopack)
+- Local:         http://localhost:3134
+- Network:       http://172.20.10.2:3134
+✓ Ready in 243ms
+✓ Running next.config.ts took 972ms
+
+(node:33908) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:33947) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ GET /sign-in?next=%2Finsights%3Ffixture%3D1 200 in 2.3s (next.js: 2.0s, proxy.ts: 3ms, application-code: 273ms)
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/theme Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/theme Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /sign-in?next=%2Fwork%2Fanalytics%3Ffixture%3D1 200 in 52ms (next.js: 14ms, proxy.ts: 2ms, application-code: 36ms)
+Failed to proxy http://api:8000/api/v1/theme Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/theme Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /sign-in?next=%2Freports%3Ffixture%3D1 200 in 46ms (next.js: 5ms, proxy.ts: 1.6ms, application-code: 40ms)
+Failed to proxy http://api:8000/api/v1/theme Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/theme Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/oidc/config Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /insights?fixture=1 200 in 1763ms (next.js: 1610ms, proxy.ts: 7ms, application-code: 146ms)
+Failed to proxy http://api:8000/api/v1/auth/refresh Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /work/analytics?fixture=1 200 in 490ms (next.js: 458ms, proxy.ts: 1.5ms, application-code: 31ms)
+Failed to proxy http://api:8000/api/v1/auth/refresh Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /reports?fixture=1 200 in 367ms (next.js: 328ms, proxy.ts: 3ms, application-code: 36ms)
+Failed to proxy http://api:8000/api/v1/auth/refresh Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /reports?fixture=1 200 in 254ms (next.js: 163ms, proxy.ts: 4ms, application-code: 87ms)
+Failed to proxy http://api:8000/api/v1/auth/refresh Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /insights%20after-insights?fixture=1 404 in 628ms (next.js: 418ms, proxy.ts: 2ms, application-code: 208ms)
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/refresh Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /insights/analytics%20after-analytics?fixture=1 404 in 34ms (next.js: 10ms, proxy.ts: 1.8ms, application-code: 23ms)
+Failed to proxy http://api:8000/api/v1/auth/refresh Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /reports%20after-reports?fixture=1 404 in 29ms (next.js: 3ms, proxy.ts: 1.9ms, application-code: 24ms)
+Failed to proxy http://api:8000/api/v1/auth/refresh Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /insights?fixture=1 200 in 220ms (next.js: 20ms, proxy.ts: 3ms, application-code: 197ms)
+Failed to proxy http://api:8000/api/v1/auth/refresh Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /insights/analytics?fixture=1 200 in 399ms (next.js: 363ms, proxy.ts: 1.4ms, application-code: 35ms)
+Failed to proxy http://api:8000/api/v1/auth/refresh Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+ GET /reports?fixture=1 200 in 58ms (next.js: 16ms, proxy.ts: 6ms, application-code: 37ms)
+Failed to proxy http://api:8000/api/v1/auth/refresh Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/licence Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Failed to proxy http://api:8000/api/v1/auth/me Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
+Error: getaddrinfo ENOTFOUND api
+    at ignore-listed frames {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'api'
+}
