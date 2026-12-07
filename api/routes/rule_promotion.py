@@ -160,11 +160,19 @@ async def _evaluate(db: AsyncSession, tenant: Tenant, module: str, system_id: Op
 async def modules(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     """Modules with generated rules: pack size, promoted count and the last evaluation's bucket counts."""
     await _rls(db, tenant)
+    # One query for every module's state, and only the small fields: the promoted evidence can be large.
+    rows = (await db.execute(text(
+        "SELECT key, value->'summary', value->>'at', "
+        "CASE WHEN jsonb_typeof(value->'promoted') = 'object' "
+        "THEN (SELECT count(*) FROM jsonb_object_keys(value->'promoted')) ELSE 0 END "
+        "FROM tenant_settings WHERE tenant_id = :t AND key LIKE 'rule_promotion.%'"),
+        {"t": str(tenant.id)})).fetchall()
+    st = {r[0]: r for r in rows}
     out = []
-    for m in rp.generated_modules():
-        st = await rp.state(db, tenant.id, m)
-        out.append({"module": m, "generated": len(rp.generated_rules(m)), "promoted": len(st.get("promoted") or {}),
-                    "summary": st.get("summary"), "evaluated_at": st.get("at")})
+    for m, path in rp.generated_modules().items():
+        r = st.get(rp._key(m))
+        out.append({"module": m, "generated": rp.generated_count(path), "promoted": int(r[3]) if r else 0,
+                    "summary": r[1] if r else None, "evaluated_at": r[2] if r else None})
     return {"modules": out}
 
 

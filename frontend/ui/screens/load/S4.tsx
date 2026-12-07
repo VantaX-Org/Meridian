@@ -32,13 +32,13 @@ export function S4() {
     answer: () => {
       const bad = areas.filter((a) => a.blocking_failing > 0);
       return bad.length
-        ? { text: t("{n} areas have blocking rules that fail.", { n: bad.length }), evidence: bad.slice(0, 5).map((a) => `${a.area} ${a.label}`) }
+        ? { text: t("{n} areas have blocking rules that fail.", { n: bad.length }), evidence: bad.slice(0, 5).map((a) => a.label) }
         : { text: t("No area has a blocking rule that fails."), evidence: [] };
     },
   });
 
   const detail = cur ? (
-    <Card title={`${cur.area} ${cur.label}`} sub={cur.simplification_item ?? undefined}>
+    <Card title={cur.label} sub={cur.simplification_item ?? undefined}>
       <dl className="mx-tiles">
         <StatTile label={t("Rules")} value={cur.rules} note={t("Readiness rules in this area")} />
         <StatTile label={t("Evaluated")} value={cur.evaluated} note={t("of {n} rules", { n: cur.rules })} />
@@ -82,7 +82,7 @@ export function S4() {
                   label={t("Areas")}
                   selectedId={cur?.area ?? null}
                   onSelect={(id) => { setSel(id); setOpen(true); }}
-                  rows={areas.map((a) => ({ id: a.area, severity: sevOf(a.status), severityLabel: statusLabel(a.status), code: a.area, text: a.simplification_item ? `${a.label} (${a.simplification_item})` : a.label, countLabel: String(a.failing_records), ratio: a.failing_records / max }))}
+                  rows={areas.map((a) => ({ id: a.area, severity: sevOf(a.status), severityLabel: statusLabel(a.status), text: a.simplification_item ? `${a.label} · ${a.simplification_item}` : a.label, countLabel: String(a.failing_records), ratio: a.failing_records / max }))}
                 />
               ) : <EmptyState heading={t("No S/4 rule evaluated yet")} body={t("Run an analysis to evaluate the rules.")} />}
             </Gate>

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import type { LoadObject } from "@/lib/api/v2/load-plan";
 import { Card, DataTable, DetailPanel, EmptyState, FieldChip, PageHeader, Sheet, StatTile, useAletheiaScope, useStacked } from "@/ui/kit";
-import { Gate, Verdict, humanize, useBack } from "./common";
+import { formatModuleName as humanize } from "@/lib/format";
+import { Gate, Verdict, useBack } from "./common";
 import { useLoadPlan } from "./hooks";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
 
@@ -28,7 +29,7 @@ export function Plan() {
     answer: () => {
       const o = cur ?? objects.find((x) => x.blocked_by.length);
       return o
-        ? { text: t("{o} waits for {w}.", { o: o.module, w: o.blocked_by.join(", ") || t("nothing") }), evidence: [] }
+        ? { text: t("{o} waits for {w}.", { o: o.label || humanize(o.module), w: o.blocked_by.map(humanize).join(", ") || t("nothing") }), evidence: [] }
         : { text: t("No object waits for another."), evidence: [] };
     },
   });
@@ -48,7 +49,7 @@ export function Plan() {
           <p><Verdict v={cur.status} /></p>
           {cur.blocked_by.length ? <p>{t("Waits for")} {cur.blocked_by.map((b) => <FieldChip key={b} code={b} description={humanize(b)} />)}</p> : <p className="mx-muted">{t("Waits for nothing.")}</p>}
           {edges.filter((e) => e.after === cur.module).map((e) => (
-            <Card key={e.before} title={`${e.before} ${humanize(e.before)}`} sub={e.kind === "required" ? t("Required") : t("Reference")}>
+            <Card key={e.before} title={humanize(e.before)} sub={e.kind === "required" ? t("Required") : t("Reference")}>
               {e.deferred ? <p className="mx-muted">{t("Deferred: load it after this object.")}</p> : null}
               <ul aria-label={t("Evidence")}>
                 {e.evidence.map((ev) => (
