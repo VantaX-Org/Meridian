@@ -8,7 +8,7 @@ import { usePortfolio } from "@/lib/api/next/portfolio";
 import { useLandscape } from "@/lib/v2/queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { int } from "@/lib/v2/score";
-import { Button, EmptyState, ErrorState, HfAletheia, HfBriefing, HfCycle, HfGates, HfKpis, Skeleton, useAletheia, useAletheiaScope, type HfAction, type HfTone } from "@/ui/kit";
+import { AletheiaInline, Button, EmptyState, ErrorState, HfAletheia, PageHeader, StageScore, HfBriefing, HfCycle, HfGates, HfKpis, Skeleton, useAletheia, useAletheiaScope, type HfAction, type HfTone } from "@/ui/kit";
 import { BOARD_COLS, boardCol, boardStatus, type BoardCol, type BoardStatus } from "./board";
 import { objectPath } from "./links";
 
@@ -56,8 +56,8 @@ export function Flowboard() {
   const fmt = (r: (typeof rows)[number]) => (r.system_id && systems.find((x) => x.id === r.system_id) ? t("{object} in {system}", { object: r.label, system: systems.find((x) => x.id === r.system_id)?.name ?? "" }) : r.label);
 
   const actions: HfAction[] = [];
-  if (ready) actions.push({ id: "load", title: t("Load the {n} ready objects", { n: ready }), sub: t("Score 85 or more"), cta: t("Start load"), href: href("/o?zone=go"), tip: t("Open the objects that are ready to load"), primary: true });
-  items.forEach((it, i) => actions.push({ id: `attn-${it.id}`, title: it.title, sub: it.detail, cta: it.action_label, href: href(it.href), tip: it.action_label, primary: !ready && i === 0 }));
+  if (ready) actions.push({ id: "load", title: t("Load the {n} ready objects", { n: ready }), sub: t("Score 85 or more"), cta: t("Start load"), href: href("/o?zone=go"), tip: t("Open the objects that are ready to load"), primary: false });
+  items.forEach((it) => actions.push({ id: `attn-${it.id}`, title: it.title, sub: it.detail, cta: it.action_label, href: href(it.href), tip: it.action_label, primary: false }));
   if (none) actions.push({ id: "score", title: t("Score the {n} objects not yet scored", { n: none }), sub: t("Pull to score"), cta: t("Score now"), href: href("/o?zone=none"), tip: t("Open the objects that have no score yet") });
 
   const gateRows = rows.filter((r) => r.composite_score !== null).sort((a, b) => (b.composite_score ?? 0) - (a.composite_score ?? 0)).slice(0, 10).map((r) => {
@@ -85,8 +85,23 @@ export function Flowboard() {
 
   if (!rows.length) return <EmptyState heading={t("No objects have run yet")} body={t("Pull an object to see its score here.")} action={<Button href={href("/o")}>{t("Open objects")}</Button>} />;
 
+  const scoredRows = rows.filter((r) => r.composite_score !== null);
+  const mean = scoredRows.length ? scoredRows.reduce((n, r) => n + (r.composite_score as number), 0) / scoredRows.length : null;
+  const lead = actions[0];
+  const field = [...rows].sort((a, b) => (b.composite_score ?? -1) - (a.composite_score ?? -1)).map((r) => ({
+    id: r.module + (r.system_id ?? ""), label: `${fmt(r)}: ${r.composite_score === null ? t("Not scored yet") : Math.round(r.composite_score)}`,
+    tone: (r.composite_score === null ? "none" : toneOf(r.composite_score) === "go" ? "go" : toneOf(r.composite_score) === "watch" ? "watch" : "stop") as "go" | "watch" | "stop" | "none", href: href(objectPath(r, systems)),
+  }));
+
   return (
     <div className="mx-hf mx-home">
+      <PageHeader variant="stage" title={scored ? t("{r} of {n} objects are ready to load. {h} are held under 85.", { r: ready, n: rows.length, h: held }) : t("No object has a score yet. Pull one to start.")} context={t("Portfolio")}
+        meta={[strip?.records_checked != null && strip.rules_measured != null ? t("{n} records checked against {r} rules", { n: int(strip.records_checked), r: int(strip.rules_measured) }) : null]}
+        visual={<StageScore value={mean} label={t("Portfolio score")} naLabel={t("n/a")} caption={t("Average of {n} scored objects", { n: scoredRows.length })} field={field} fieldLabel={t("Every object, coloured by its gate")} />}
+        actions={lead ? <Button variant="primary" size="xl" href={lead.href} title={lead.tip}>{lead.cta}</Button> : undefined} />
+      <AletheiaInline variant="strip" title={t("Aletheia")} scope={t("Asking about all objects")} question={null}
+        answer={top ? [`${top.title}. ${top.detail}`] : []} empty={t("Nothing needs you right now.")} evidenceLabel={t("Evidence")} evidence={[]}
+        actions={aiActions.map((a) => ({ ...a, title: a.tip }))} askLabel={t("Ask Aletheia about all objects")} askPlaceholder={t("Ask Aletheia")} askButton={t("Ask")} onAsk={(q) => { aletheia.setOpen(true); aletheia.ask(q); }} />
       <div className="mx-hf-top">
         <HfBriefing
           date={new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date())}

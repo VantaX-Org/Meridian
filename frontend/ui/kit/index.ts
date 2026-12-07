@@ -22,7 +22,7 @@ export { ImportSheet, ImportDialog, type ImportProblem, type ImportValidation, t
 export { ToastHost, useToast, type ToastTone } from "./Toast";
 export { useStacked } from "./useStacked";
 export { AletheiaDock } from "./AletheiaDock";
-export { AppShell, initials, type ShellMenuItem, type ShellSection } from "./AppShell";
+export { AppShell, initials, type RailGroup, type RailItem, type ShellMenuItem, type ShellRail, type ShellSection } from "./AppShell";
 export { Button, type ButtonVariant } from "./Button";
 export { Card } from "./Card";
 export { DetailPanel } from "./DetailPanel";
@@ -36,7 +36,7 @@ export { ScoreRing } from "./ScoreRing";
 export { CountryGates, type CountryRow } from "./CountryGates";
 export { ScoreRuler, type RulerLabels, type RulerMark, type RulerTone } from "./ScoreRuler";
 export { SeverityStrip, type Severity, type SeverityTile } from "./SeverityStrip";
-export { Blank, ChartSkeleton, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, RouteSkeleton, Skeleton } from "./states";
+export { Blank, ChartSkeleton, DeniedState, EmptyState, ErrorState, GridSkeleton, HeroSkeleton, LoadingState, RouteSkeleton, Skeleton } from "./states";
 export { ProposalChip, type RejectReason } from "./ProposalChip";
 export { ShortcutSheet, type Shortcut } from "./ShortcutSheet";
 export { StatTile, deltaOf, type StatDelta } from "./StatTile";
@@ -99,3 +99,7 @@ export { AletheiaInline, type AletheiaInlineProps, type InlineAction, type Inlin
 export { ScoreGateBar, TableSpark, CountryCell } from "./GateCells";
 export { SetupTabs, type SetupTab } from "./SetupHead";
 export { HfBriefing, HfGates, HfAletheia, HfKpis, HfCycle, type HfAction, type HfGateRow, type HfChip, type HfBar, type HfKpi, type HfCard, type HfColumn, type HfTone } from "./HomeFusion";
+export { RailIcon } from "./RailIcon";
+export { ScoreWaterfall, type ScoreStep } from "./ScoreWaterfall";
+export { MobileTabBar, type MobileTab } from "./MobileTabBar";
+export { StageScore, type StageDot, type StageTone } from "./StageScore";

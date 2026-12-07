@@ -1,13 +1,17 @@
 import type { ReactNode } from "react";
 import { t } from "@/lib/v2/i18n";
+import { RailIcon } from "./RailIcon";
+
+const Tile = ({ icon }: { icon: string }) => <span className="mx-state-i"><RailIcon name={icon} size={20} /></span>;
 
 /** An empty cell value: says what is missing in muted ink, never a bare n/a or None. */
 export const Blank = ({ children }: { children: ReactNode }) => <span className="mx-muted" data-blank="">{children}</span>;
 
-/** One sentence, one action, no illustration. */
-export function EmptyState({ heading, body, action }: { heading: string; body?: string; action?: ReactNode }) {
+/** One sentence, one action, an icon tile and no illustration. */
+export function EmptyState({ heading, body, action, icon = "inbox" }: { heading: string; body?: string; action?: ReactNode; icon?: string }) {
   return (
-    <div className="mx-state" role="status">
+    <div className="mx-state" role="status" data-tone="empty">
+      <Tile icon={icon} />
       <p className="mx-state-h">{heading}</p>
       {body ? <p className="mx-muted">{body}</p> : null}
       {action}
@@ -25,12 +29,36 @@ export function ErrorState({ heading, body, retryLabel, onRetry, request, stale,
   return (
     <>
       <div className="mx-state" role="alert" data-tone="error">
+        <Tile icon="x" />
         <H className="mx-state-h">{h}</H>
         {body ? <p className="mx-muted">{body}</p> : null}
         {onRetry ? <button type="button" className="mx-btn" data-variant="secondary" onClick={onRetry}>{retryLabel ?? t("Retry")}</button> : null}
       </div>
       {stale ? <div className="mx-stale" data-testid="stale">{stale}</div> : null}
     </>
+  );
+}
+
+/** The user may not open this. Access is by assignment, so the body says who to ask. */
+export function DeniedState({ heading, body, action }: { heading?: string; body?: string; action?: ReactNode }) {
+  return (
+    <div className="mx-state" role="status" data-tone="denied">
+      <Tile icon="lock" />
+      <p className="mx-state-h">{heading ?? t("You do not have access to this")}</p>
+      <p className="mx-muted">{body ?? t("Access is by assignment. Ask the owner of this object to add you.")}</p>
+      {action}
+    </div>
+  );
+}
+
+/** A named wait, for a step that takes longer than a skeleton can cover. */
+export function LoadingState({ heading, body }: { heading?: string; body?: string }) {
+  return (
+    <div className="mx-state" role="status" aria-busy="true" data-tone="loading">
+      <Tile icon="clock" />
+      <p className="mx-state-h">{heading ?? t("Loading")}</p>
+      {body ? <p className="mx-muted">{body}</p> : null}
+    </div>
   );
 }
 

@@ -7,12 +7,13 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { listDefinitions, listRequests } from "@/lib/api/v2/requests";
 import { getStewardMetrics } from "@/lib/api/v2/stewardship";
 import { getAllDelegations, listContracts } from "@/lib/api/v2/roles";
-import { listPolicyPacks } from "@/lib/api/v2/step10";
+import { listPolicyPacks, type PolicyPack } from "@/lib/api/v2/step10";
 import { verifyAudit } from "@/lib/api/v2/admin";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { Button, Card, PageHeader, StatTile, useAletheiaScope } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
 import { useHref } from "@/ui/screens/mdm/shared";
+import { GovernStrip } from "@/ui/screens/govern/Strip";
 
 type Link = { path: string; title: () => string; body: () => string };
 
@@ -72,6 +73,24 @@ function Tile({ label, note, q, value }: { label: string; note: string; q: { isL
   return <StatTile label={label} value={shown} note={note} />;
 }
 
+/** The four policy packs as giant percentages: the share of each pack's evidencing rules that a run has measured. */
+function PackPercents({ packs }: { packs: { isLoading: boolean; isError: boolean; data?: { packs: PolicyPack[] } } }) {
+  if (packs.isError) return <p className="mx-muted" role="status">{t("Policy packs could not be read")}</p>;
+  if (packs.isLoading) return <p className="mx-muted" role="status">{t("Loading")}</p>;
+  const list = (packs.data?.packs ?? []).slice(0, 4);
+  if (list.length === 0) return <p className="mx-muted" role="status">{t("No policy pack is available")}</p>;
+  return (
+    <dl className="mx-tiles" aria-label={t("Policy packs, share of evidencing rules measured")}>
+      {list.map((p) => {
+        const c = p.coverage;
+        const share = c.rules_evidencing ? Math.round((c.rules_measured / c.rules_evidencing) * 100) : null;
+        return <StatTile key={p.id} label={`${p.id} ${p.name}`} value={share === null ? t("n/a") : `${share}%`}
+          note={`${p.applied ? t("Applied") : t("Not applied")}. ${t("{n} rules measured", { n: formatInt(c.rules_measured) })}`} />;
+      })}
+    </dl>
+  );
+}
+
 /** Governance and workflow in one place: live counts from each governance source, then every screen that works on them. */
 export function Governance() {
   useInterfaceLang();
@@ -110,7 +129,12 @@ export function Governance() {
 
   return (
     <>
-      <PageHeader crumbs={crumbs("governance")} title={t("Governance")} context={t("Workflow, approvals, policy, ownership and audit")} />
+      <PageHeader variant="stage" crumbs={crumbs("governance")} title={t("Governance")} lead={t("Workflow, approvals, policy, ownership and audit")}
+        visual={<PackPercents packs={packs} />}
+        actions={<Button variant="primary" href={href("/requests")} title={t("Open the change requests that are submitted or in approval")}>{open === null ? t("Review open changes") : t("Review {n} open changes", { n: formatInt(open) })}</Button>} />
+      <GovernStrip line={open !== null && backlog !== null ? t("{open} change requests are open and {backlog} steward items are waiting, {overdue} of them overdue.", { open, backlog, overdue: overdue ?? 0 }) : null}
+        empty={t("Aletheia reads governance once the sources answer.")}
+        actions={[{ id: "approvals", label: t("Open approvals"), href: href("/approvals"), title: t("Workflow tasks waiting for your decision") }, { id: "audit", label: t("Audit trail"), href: href("/admin/audit"), title: t("Every change and decision in a tamper-evident chain") }]} />
       <div className="mx-col">
         <dl className="mx-tiles">
           <Tile q={mine} label={t("Waiting for you")} note={t("Change requests you may decide")} value={() => formatInt(waiting ?? 0)} />
@@ -126,7 +150,7 @@ export function Governance() {
         {GROUPS.map((g) => (
           <Card key={g.title()} title={g.title()}>
             <div className="mx-tiles">
-              {g.links.map((l) => <Button key={l.path} variant="secondary" href={href(l.path)}>{l.title()}</Button>)}
+              {g.links.map((l) => <Button key={l.path} variant="secondary" href={href(l.path)} title={l.body()}>{l.title()}</Button>)}
             </div>
             <ul className="mx-muted">
               {g.links.map((l) => <li key={l.path}><strong>{l.title()}</strong> {l.body()}</li>)}

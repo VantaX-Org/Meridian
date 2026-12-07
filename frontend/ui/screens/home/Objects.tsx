@@ -15,7 +15,7 @@ import { exportObject, exportObjects } from "@/lib/api/v2/object-records";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { countryName, countryNote } from "@/lib/v2/country";
 import { ObjectModeSwitch } from "@/ui/screens/object/ObjectModeSwitch";
-import { AletheiaInline, BarList, Button, Card, Chip, Confirm, CountryCell, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, PrevLatestMap, ScoreGateBar, ScreenTabs, Search, Skeleton, TableSpark, useAletheia, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
+import { AletheiaInline, BarList, Button, Card, Chip, Confirm, CountryCell, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, PrevLatestMap, StageScore, ScoreGateBar, ScreenTabs, Search, Skeleton, TableSpark, useAletheia, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { inZone, zoneCounts, ZONES, type Zone } from "./board";
 import { actionLabel, cycleHints, objectPath, sevOfScore, STEPS, stepLabel } from "./links";
 
@@ -35,6 +35,7 @@ export function Objects() {
   const [pick, setPick] = useState<string | null>(null);
   const [keys, setKeys] = useState<string[]>([]);
   const [ask, setAsk] = useState(false);
+  const [runAll, setRunAll] = useState(false);
   const [steward, setSteward] = useState("");
   const router = useRouter();
   const zp = useSearchParams().get("zone");
@@ -105,6 +106,9 @@ export function Objects() {
   return (
     <>
       <PageHeader
+        variant="stage"
+        visual={<StageScore value={scored.length ? scored.reduce((n, r) => n + (r.composite_score as number), 0) / scored.length : null} label={t("Portfolio score")} naLabel={t("n/a")} caption={t("Average of {n} scored objects", { n: scored.length })} fieldLabel={t("Every object, coloured by its gate")}
+          field={[...(all.data?.objects ?? [])].sort((a, b) => (b.composite_score ?? -1) - (a.composite_score ?? -1)).map((r) => ({ id: key(r), label: `${r.label}: ${r.composite_score === null ? t("Not scored yet") : Math.round(r.composite_score)}`, tone: r.composite_score === null ? "none" as const : r.composite_score >= 85 ? "go" as const : r.composite_score >= 70 ? "watch" as const : "stop" as const, href: href(objectPath(r, systems)) }))} />}
         title={headline}
         crumbs={[{ label: t("Objects") }]}
         meta={[t("{n} assigned to you, latest run of each", { n: all.data?.total ?? 0 }), pinned ? t("Pinned to one run") : null]}
@@ -125,9 +129,14 @@ export function Objects() {
               if (rows.length > SHOWN_MAX) return Promise.reject(new Error(t("Narrow the list to {n} objects or fewer.", { n: SHOWN_MAX })));
               return downloadWorkbooks(rows);
             }} />
-          <Button variant="primary" href={href("/s")} title={t("Open systems to pull an object that is not in this list yet")}>{t("Pull a new object")}</Button>
+          <Button variant="secondary" href={href("/s")} title={t("Open systems to pull an object that is not in this list yet")}>{t("Pull a new object")}</Button>
+          <Button variant="primary" size="xl" onClick={() => setRunAll(true)} disabled={!(all.data?.objects.length)} title={t("Pull and score every object in this list as a new run")}>{t("Start portfolio run")}</Button>
         </>}
       />
+      <AletheiaInline variant="strip" title={t("Aletheia readout")} scope={t("Scoped to all {n} objects", { n: all.data?.total ?? 0 })} question={null} answer={weakLine ? [weakLine] : []}
+        empty={t("No object reports scores by country yet, so there is nothing to compare.")} evidenceLabel={t("Evidence")} evidence={[]}
+        actions={[...(worstObj ? [{ id: "open", label: t("Open {object}", { object: worstObj.label }), href: href(objectPath(worstObj, systems)), title: t("Open the object with the lowest score") }] : []), { id: "chat", label: t("Ask Aletheia more"), onClick: () => ai.setOpen(true), title: t("Open the chat scoped to all objects") }]}
+        askLabel={t("Ask about all objects")} askPlaceholder={t("Ask about all {n} objects", { n: all.data?.total ?? 0 })} askButton={t("Ask")} onAsk={(q) => void ai.ask(q)} />
       {pinned ? (
         <p className="mx-muted" role="status" data-testid="objects-pinned">
           {t("Pinned to one run. Pinned scores come from that run only.")} <a href={href("/o")}>{t("Show each object at its newest run")}</a>
@@ -222,7 +231,7 @@ export function Objects() {
         <Card title={t("{object} on {system}", { object: sel.label, system: sysName(sel) })} sub={t("Next step: {step}", { step: actionLabel(sel) })}>
           <CycleStepper label={t("Clean cycle")} step={sel.step ?? null} hints={cycleHints(sel)} labels={{ pull: stepLabel("pull"), clean: stepLabel("clean"), upload: stepLabel("upload"), score: stepLabel("score"), compare: stepLabel("compare") }} />
           <div className="mx-links">
-            <Button variant="primary" href={href(objectPath(sel, systems))}>{t("Open object")}</Button>
+            <Button variant="secondary" href={href(objectPath(sel, systems))}>{t("Open object")}</Button>
             <ExportMenu formats={[
               { id: "xlsx", label: t("Excel workbook"), hint: t("The cleaning workbook for this object") },
               { id: "rules-xlsx", label: t("Rule results as Excel"), hint: t("Every rule result for this object in this run") },
@@ -233,6 +242,9 @@ export function Objects() {
         </Card>
       ) : null}
       </>}
+      <Confirm open={runAll} title={t("Start a portfolio run?")} confirmLabel={t("Start run")} cancelLabel={t("Cancel")} onConfirm={() => { setRunAll(false); void run(() => startObjects((all.data?.objects ?? []).map((r) => r.module)), t("Pull queued.")); }} onCancel={() => setRunAll(false)}>
+        <p>{t("Every object in this list is read again from its system and scored as a new run.")}</p>
+      </Confirm>
       <Confirm open={ask} title={t("Pull {object} again?", { object: sel?.label ?? "" })} confirmLabel={t("Pull now")} cancelLabel={t("Cancel")} onConfirm={() => sel && void run(() => startObjects([sel.module]), t("Pull queued."))} onCancel={() => setAsk(false)}>
         <p>{t("The object is read again from its system and scored as a new run.")}</p>
       </Confirm>

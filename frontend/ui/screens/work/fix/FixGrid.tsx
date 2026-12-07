@@ -110,7 +110,11 @@ export function FixGrid({ rows, state, module, drafts, fullRules, decide, hasMor
       render: (r) => {
         if (isDraft(r)) return <span className="mx-fix-draft" data-testid="draft-value"><span className="mx-num">{r.new_value ?? ""}</span></span>;
         const m = machineValue(r);
-        if (r.status !== "to_fix" || m === null) return <span className="mx-muted" title={r.status === "to_fix" ? t("Meridian has no suggestion for this value. Press E to type one.") : undefined}>{r.status === "to_fix" ? t("No proposal") : "-"}</span>;
+        if (r.status !== "to_fix") return <span className="mx-muted">-</span>;
+        if (m === null) {
+          const why = t("No rule derives this value from data in the record, so there is nothing to propose. Press E to type one.");
+          return <span className="mx-muted" data-testid="no-proposal" title={r.top_message ? `${r.top_message}. ${why}` : why}>{t("No proposal")}: {t("no basis in the record")}</span>;
+        }
         const code = displayKey(r.record_key);
         const text = r.suggested_label ? `${m} ${r.suggested_label}` : m;
         return (

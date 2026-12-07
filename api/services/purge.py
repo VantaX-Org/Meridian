@@ -54,11 +54,15 @@ logger = logging.getLogger("meridian.purge")
 OPEN_ISSUE_STATUSES: tuple[str, ...] = ("open", "in_progress")
 CLOSED_ISSUE_STATUSES: tuple[str, ...] = ("resolved", "accepted")
 _OPEN_ISSUES = "status IN ('open', 'in_progress')"
-# The newest remaining version of the same system as the issue (uploads are system "upload").
-_NEWEST_OTHER_VERSION = (
-    "SELECT av.id FROM analysis_versions av WHERE av.tenant_id = :t AND av.id <> :v "
-    "AND COALESCE(av.metadata->>'system_id', 'upload') = record_issues.scope "
-    "ORDER BY av.run_at DESC NULLS LAST, av.id LIMIT 1"
+# The newest remaining version of each system (uploads are system "upload"), looked up once per purge by
+# _with_newest() into :ns_scopes / :ns_ids. A per-row subquery here re-read analysis_versions' metadata for every
+# issue and ran for hours on a 2.5M-issue run.
+_HAS_OTHER_VERSION = "scope = ANY(CAST(:ns_scopes AS text[]))"
+_NEWEST_OTHER_VERSION = "(CAST(:ns_ids AS uuid[]))[array_position(CAST(:ns_scopes AS text[]), scope)]"
+_NEWEST_SQL = (
+    "SELECT DISTINCT ON (scope) scope, CAST(id AS text) FROM ("
+    "SELECT COALESCE(metadata->>'system_id', 'upload') AS scope, id, run_at FROM analysis_versions "
+    "WHERE tenant_id = :t AND id <> :v) x ORDER BY scope, run_at DESC NULLS LAST, id"
 )
 _VERSION_FINDINGS = "SELECT id FROM findings WHERE tenant_id = :t AND version_id = :v"
 
@@ -97,7 +101,7 @@ DELETE_ORDER: tuple[tuple[str, str], ...] = (
     # an open one goes too only when no other version of its system remains, which
     # open_work() refuses unless the purge is forced (whole-tenant purge)
     ("record_issues", f"tenant_id = :t AND last_seen_version = :v AND (NOT ({_OPEN_ISSUES}) "
-                      f"OR NOT EXISTS ({_NEWEST_OTHER_VERSION}))"),
+                      f"OR NOT {_HAS_OTHER_VERSION})"),
     ("reports", "tenant_id = :t AND version_id = :v"),
 )
 
@@ -106,8 +110,8 @@ UNLINK: tuple[tuple[str, str, str], ...] = (
     ("exceptions", "linked_finding_id = NULL",
      f"tenant_id = :t AND linked_finding_id IN ({_VERSION_FINDINGS})"),
     # open issues last seen in this version move to the newest remaining version of their system
-    ("record_issues", f"last_seen_version = ({_NEWEST_OTHER_VERSION})",
-     f"tenant_id = :t AND last_seen_version = :v AND {_OPEN_ISSUES} AND EXISTS ({_NEWEST_OTHER_VERSION})"),
+    ("record_issues", f"last_seen_version = {_NEWEST_OTHER_VERSION}",
+     f"tenant_id = :t AND last_seen_version = :v AND {_OPEN_ISSUES} AND {_HAS_OTHER_VERSION}"),
     ("record_issues", "first_seen_version = last_seen_version",
      "tenant_id = :t AND first_seen_version = :v AND last_seen_version <> :v"),
     ("record_issues", "resolved_version = NULL", "tenant_id = :t AND resolved_version = :v"),
@@ -161,7 +165,7 @@ OPEN_WRITEBACK_SQL = f"""
 STRANDED_ISSUES_SQL = f"""
     SELECT count(*) FROM record_issues
      WHERE tenant_id = :t AND last_seen_version = :v AND {_OPEN_ISSUES}
-       AND NOT EXISTS ({_NEWEST_OTHER_VERSION})
+       AND NOT {_HAS_OTHER_VERSION}
 """
 
 
@@ -188,6 +192,12 @@ class PurgeResult:
                 "purge_log_id": self.purge_log_id}
 
 
+def _with_newest(session: Any, p: dict) -> dict:
+    """``p`` plus the newest other version of each system, for _HAS_OTHER_VERSION and _NEWEST_OTHER_VERSION."""
+    rows = session.execute(text(_NEWEST_SQL), p).fetchall()
+    return {**p, "ns_scopes": [r[0] for r in rows], "ns_ids": [r[1] for r in rows]}
+
+
 class VersionNotFound(LookupError):
     pass
 
@@ -196,6 +206,7 @@ def open_work(session: Any, tenant_id: str, version_id: str) -> Optional[str]:
     """Why this version cannot be purged yet, or None."""
     p = {"t": str(tenant_id), "v": str(version_id)}
     reasons = []
+    sp = _with_newest(session, p)
     n = session.execute(text(OPEN_STEWARDSHIP_SQL), p).scalar() or 0
     if n:
         reasons.append(f"{n} stewardship item{'s' if n != 1 else ''} not resolved")
@@ -205,7 +216,7 @@ def open_work(session: Any, tenant_id: str, version_id: str) -> Optional[str]:
     n = session.execute(text(OPEN_WRITEBACK_SQL), p).scalar() or 0
     if n:
         reasons.append(f"{n} write-back request{'s' if n != 1 else ''} pending or approved")
-    n = session.execute(text(STRANDED_ISSUES_SQL), p).scalar() or 0
+    n = session.execute(text(STRANDED_ISSUES_SQL), sp).scalar() or 0
     if n:
         reasons.append(f"{n} open record issue{'s were' if n != 1 else ' was'} only observed in this run; "
                        "resolve or dismiss them first")
@@ -375,6 +386,7 @@ def purge_version(session: Any, tenant_id: str, version_id: str, *, dry_run: boo
         return result.as_dict()
 
     targets = _storage_targets(session, tid, vid, metadata)
+    p = _with_newest(session, p)
     notes: dict[str, Any] = {"skipped_untrusted_key": targets["skipped"]} if targets["skipped"] else {}
     if targets["skipped"]:
         logger.warning("purge %s: storage keys outside the tenant's prefixes skipped: %s", vid, targets["skipped"])
