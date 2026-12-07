@@ -19186,6 +19186,10 @@ export const en = {
   "Why does {rule} fail?": "Why does {rule} fail?",
   "Why the batch goes back": "Why the batch goes back",
   "Write the value above to every blank failing record": "Write the value above to every blank failing record",
+  "The findings could not be loaded": "The findings could not be loaded",
+  "Nothing is failing right now.": "Nothing is failing right now.",
+  "Failing rules, worst first": "Failing rules, worst first",
+  "Open this finding": "Open this finding",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

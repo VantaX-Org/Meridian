@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RailIcon } from "./RailIcon";
 import type { ShellMenuItem } from "./AppShell";
 
@@ -11,6 +11,12 @@ export interface MobileTabBarProps { tabs: MobileTab[]; label: string; more?: { 
 /** The Noon line phone bar: Home, Findings, Approve, Aletheia, then More. Ink bar, lime for the current item. Shown on phones only by CSS. */
 export function MobileTabBar({ tabs, label, more }: MobileTabBarProps) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [open]);
   return (
     <nav className="mx-mtabs" aria-label={label}>
       {tabs.map((x) => (
@@ -26,11 +32,12 @@ export function MobileTabBar({ tabs, label, more }: MobileTabBarProps) {
           <span>{more.label}</span>
         </button>
       ) : null}
+      {more && open ? <div className="mx-mtabs-scrim" aria-hidden="true" onClick={() => setOpen(false)} /> : null}
       {more && open ? (
-        <div className="mx-menu mx-mtabs-m" role="menu" aria-label={more.label}>
+        <div className="mx-mtabs-m" role="menu" aria-label={more.label}>
           {more.items.map((m) => m.href
-            ? <Link key={m.id} href={m.href} role="menuitem" className="mx-menuitem" onClick={() => setOpen(false)}>{m.label}</Link>
-            : <button key={m.id} type="button" role="menuitem" className="mx-menuitem" onClick={() => { setOpen(false); m.onClick?.(); }}>{m.label}</button>)}
+            ? <Link key={m.id} href={m.href} role="menuitem" className="mx-mtabs-mi" onClick={() => setOpen(false)}>{m.label}</Link>
+            : <button key={m.id} type="button" role="menuitem" className="mx-mtabs-mi" onClick={() => { setOpen(false); m.onClick?.(); }}>{m.label}</button>)}
         </div>
       ) : null}
     </nav>

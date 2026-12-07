@@ -19187,4 +19187,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Why does {rule} fail?": "Warum schlägt {rule} fehl?",
   "Why the batch goes back": "Warum der Stapel zurückgeht",
   "Write the value above to every blank failing record": "Den obigen Wert in jeden leeren fehlerhaften Datensatz schreiben",
+  "The findings could not be loaded": "Die Befunde konnten nicht geladen werden",
+  "Nothing is failing right now.": "Im Moment schlägt nichts fehl.",
+  "Failing rules, worst first": "Fehlschlagende Regeln, schlimmste zuerst",
+  "Open this finding": "Diesen Befund öffnen",
 };

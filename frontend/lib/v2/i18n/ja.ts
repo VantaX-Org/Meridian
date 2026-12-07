@@ -19187,4 +19187,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Why does {rule} fail?": "{rule} が不合格になるのはなぜですか?",
   "Why the batch goes back": "バッチを差し戻す理由",
   "Write the value above to every blank failing record": "上の値を、空欄で不合格の全レコードに書き込む",
+  "The findings could not be loaded": "指摘を読み込めませんでした",
+  "Nothing is failing right now.": "現在、失敗しているものはありません。",
+  "Failing rules, worst first": "失敗しているルール(重大度の高い順)",
+  "Open this finding": "この指摘を開く",
 };

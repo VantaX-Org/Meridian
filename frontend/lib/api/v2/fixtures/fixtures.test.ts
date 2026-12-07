@@ -180,3 +180,14 @@ describe("fixture dates follow today", () => {
       .toEqual({ a: "2026-10-23", b: ["2026-10-22T08:00:00.000Z"], born: "1984-02-01", code: "MM035" });
   });
 });
+
+describe("batch diff fixture", () => {
+  it("groups a draft batch's proposals by record with the rule text", () => {
+    const list = fixtureResponse<{ items: { id: string; status: string; items: number }[] }>("/remediation/batches", {});
+    const b = list.items.find((x) => x.items > 0) as { id: string };
+    const d = fixtureResponse<{ records: { record_key: string; table: string; changes: { field: string; after: string; rule: string }[] }[] }>(`/remediation/batches/${b.id}/diff`, {});
+    expect(d.records.length).toBeGreaterThan(0);
+    expect(d.records[0].changes[0].rule.length).toBeGreaterThan(0);
+    expect(d.records[0].changes[0].after.length).toBeGreaterThan(0);
+  });
+});

@@ -32,5 +32,8 @@ describe("MobileTabBar", () => {
     expect(screen.queryByText("Settings")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     expect(screen.getByText("Settings")).toBeTruthy();
+    expect(screen.getByRole("menu", { name: "More" }).className).toContain("mx-mtabs-m");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByText("Settings")).toBeNull();
   });
 });

@@ -210,10 +210,7 @@ export interface BackAfterClean {
 
 export const getBackAfterClean = (weeks = 12): Promise<BackAfterClean> => v2Get("/work/back-after-clean", { weeks });
 
-export const getBatchDiff = async (id: string): Promise<{ records: DiffRecord[] }> => {
-  const { data } = await apiClient.get<{ records: DiffRecord[] }>(`/api/v1/remediation/batches/${id}/diff`);
-  return data;
-};
+export const getBatchDiff = (id: string): Promise<{ records: DiffRecord[] }> => v2Get(`/remediation/batches/${encodeURIComponent(id)}/diff`);
 
 export const getBatchPackages = async (id: string): Promise<{ items: ExportPackage[] }> => {
   const { data } = await apiClient.get<{ items: ExportPackage[] }>(`/api/v1/remediation/batches/${id}/packages`);

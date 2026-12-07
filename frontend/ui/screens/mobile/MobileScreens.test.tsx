@@ -8,6 +8,7 @@ import { Flowboard } from "@/ui/screens/home/Flowboard";
 import { AletheiaPage } from "@/ui/screens/aletheia/AletheiaPage";
 import { MobileAletheia } from "./MobileAletheia";
 import { MobileFinding } from "./MobileFinding";
+import { FindingsRoute } from "./MobileFindings";
 import { MobileApprove } from "./MobileApprove";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
@@ -85,6 +86,17 @@ describe("MobileAletheia", () => {
   it("replaces the desktop page on a phone", async () => {
     wrap(<AletheiaPage />);
     expect(await screen.findByTestId("mobile-aletheia")).toBeTruthy();
+  });
+});
+
+describe("FindingsRoute on a phone", () => {
+  it("lists one card per finding linking to its screen, with severity and failing count", async () => {
+    wrap(<FindingsRoute />);
+    const a = (await screen.findByText("Base unit missing")).closest("a") as HTMLAnchorElement;
+    expect(a.getAttribute("href")).toMatch(/^\/work\/findings\/f1/);
+    expect(a.textContent).toMatch(/High/);
+    expect(a.textContent).toMatch(/40 failing/);
+    expect(document.querySelector('[data-testid="mobile-findings"]')).toBeTruthy();
   });
 });
 

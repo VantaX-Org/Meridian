@@ -151,7 +151,7 @@ function Shell({ children }: { children: ReactNode }) {
       menu={menu}
       more={{ label: t("More"), items: moreItems }}
       tabBar={phoneTabs(sections, moreItems, t("Phone navigation"), t("More"))}
-      mobileTabs={{ label: t("Phone navigation"), tabs: phoneFour, more: { label: t("More"), items: [...sections.map(({ id, label, href }) => ({ id, label, href })), ...moreItems].filter((m) => !phoneFour.some((x) => x.href === m.href)), active: !phoneFour.some((x) => x.active) } }}
+      mobileTabs={{ label: t("Phone navigation"), tabs: phoneFour, more: { label: t("More"), items: [...sections.map(({ id, label, href }) => ({ id, label, href })), ...moreItems, { id: "admin", label: t("Admin"), href: link("/admin") }].filter((m) => !phoneFour.some((x) => x.href === m.href)), active: !phoneFour.some((x) => x.active) } }}
       search={{ label: t("Jump to"), hint, onOpen: () => setPalette(true) }}
       dock={chat.open ? null : (
         <AletheiaDock
