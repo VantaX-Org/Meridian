@@ -21,4 +21,10 @@ describe("Load", () => {
     expect((await screen.findAllByRole("row")).length).toBeGreaterThan(0);
     expect(document.body.textContent ?? "").not.toContain(String.fromCharCode(0xb7));
   });
+
+  it("shows the primary action and the five-stage move", async () => {
+    renderScreen(<Load />);
+    expect(await screen.findByRole("link", { name: "Approve the move" })).toBeTruthy();
+    expect((await screen.findAllByText("Reconcile")).length).toBeGreaterThan(0);
+  });
 });
