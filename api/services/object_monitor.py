@@ -56,7 +56,7 @@ logger = logging.getLogger(__name__)
 # A finished run's record diff against a given baseline never changes, and on a large tenant it costs seconds
 # per run (a FULL JOIN over millions of finding_records), so Home would time out recomputing it on every load.
 DRIFT_TTL_S = 6 * 3600
-_NO_BASELINE = ({"kind": None, "version_id": None, "run_at": None}, {})
+_NO_BASELINE: tuple[dict[str, Any], dict[str, Any]] = ({"kind": None, "version_id": None, "run_at": None}, {})
 
 
 async def _drift(db: AsyncSession, tenant_id: Any, version_id: str) -> tuple[dict, dict[str, dict]]:
