@@ -23,7 +23,7 @@ describe("Flowboard", () => {
     expect(board.querySelectorAll(".mx-hf-col").length).toBe(6);
     expect(board.querySelectorAll("article.mx-hf-oc").length).toBeGreaterThan(0);
     expect(within(board).getAllByRole("heading", { level: 3 }).length).toBeGreaterThan(0);
-    expect(document.querySelector("dl.mx-hf-kpis")).toBeTruthy();
+    expect(document.querySelector(".mx-hf-kpis[role=group]")).toBeTruthy();
     expect(document.querySelector(".mx-hf-gates")).toBeTruthy();
     expect(document.querySelector(".mx-hf-ai")).toBeTruthy();
   });

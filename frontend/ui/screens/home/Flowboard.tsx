@@ -57,7 +57,7 @@ export function Flowboard() {
 
   const actions: HfAction[] = [];
   if (ready) actions.push({ id: "load", title: t("Load the {n} ready objects", { n: ready }), sub: t("Score 85 or more"), cta: t("Start load"), href: href("/o?zone=go"), tip: t("Open the objects that are ready to load"), primary: true });
-  if (top) actions.push({ id: "attn", title: top.title, sub: top.detail, cta: top.action_label, href: href(top.href), tip: top.action_label, primary: !ready });
+  items.forEach((it, i) => actions.push({ id: `attn-${it.id}`, title: it.title, sub: it.detail, cta: it.action_label, href: href(it.href), tip: it.action_label, primary: !ready && i === 0 }));
   if (none) actions.push({ id: "score", title: t("Score the {n} objects not yet scored", { n: none }), sub: t("Pull to score"), cta: t("Score now"), href: href("/o?zone=none"), tip: t("Open the objects that have no score yet") });
 
   const gateRows = rows.filter((r) => r.composite_score !== null).sort((a, b) => (b.composite_score ?? 0) - (a.composite_score ?? 0)).slice(0, 10).map((r) => {

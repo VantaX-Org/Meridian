@@ -117,15 +117,15 @@ export interface HfKpi { id: string; label: string; value: string; note?: string
 
 export function HfKpis({ label, cells }: { label: string; cells: HfKpi[] }) {
   return (
-    <dl className="mx-hf-kpis" aria-label={label}>
+    <div className="mx-hf-kpis" role="group" aria-label={label}>
       {cells.map((c) => (
         <Link key={c.id} className="mx-hf-kpi" href={c.href} title={c.label}>
-          <dt>{c.label}</dt>
-          <dd><span className="mx-hf-kv" data-tone={c.tone}>{c.value}</span>{c.note ? <span className="mx-hf-kn">{c.note}</span> : null}</dd>
+          <span className="mx-hf-kl">{c.label}</span>
+          <span className="mx-hf-kd"><span className="mx-hf-kv" data-tone={c.tone}>{c.value}</span>{c.note ? <span className="mx-hf-kn">{c.note}</span> : null}</span>
           {c.seg ? <span className="mx-hf-seg" aria-hidden="true">{(["go", "watch", "none"] as const).map((k) => c.seg![k] > 0 ? <span key={k} data-k={k} style={{ flex: c.seg![k] }} /> : null)}</span> : null}
         </Link>
       ))}
-    </dl>
+    </div>
   );
 }
 

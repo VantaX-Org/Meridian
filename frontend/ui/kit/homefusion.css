@@ -67,8 +67,8 @@
 .mx-root .mx-hf-kpi { display: grid; gap: var(--mx-s1); padding: var(--mx-s3) var(--mx-s4); align-content: start; color: inherit; text-decoration: none; min-inline-size: 0; }
 .mx-root .mx-hf-kpi + .mx-hf-kpi { border-inline-start: 1px solid var(--mx-line); }
 .mx-root a.mx-hf-kpi:hover { background: var(--mx-row-hover); }
-.mx-root .mx-hf-kpi dt { font-size: 0.75rem; color: var(--mx-ink-2); }
-.mx-root .mx-hf-kpi dd { margin: 0; display: flex; gap: var(--mx-s3); align-items: baseline; flex-wrap: wrap; }
+.mx-root .mx-hf-kpi .mx-hf-kl { font-size: 0.75rem; color: var(--mx-ink-2); }
+.mx-root .mx-hf-kpi .mx-hf-kd { margin: 0; display: flex; gap: var(--mx-s3); align-items: baseline; flex-wrap: wrap; }
 .mx-root .mx-hf-kv { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .mx-root .mx-hf-kv[data-tone="stop"] { color: var(--mx-bad-ink); }
 .mx-root .mx-hf-kn { font-size: var(--mx-fs-secondary); color: var(--mx-ink-2); }
