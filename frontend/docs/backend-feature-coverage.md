@@ -6,28 +6,28 @@ Generated on 2026-12-07 from origin/main plus this branch. The route-to-screen l
 
 - Routes: 950
 - Reachable from a screen before this change: 874
-- Newly reachable with this change: 25
+- Newly reachable with this change: 35
 - Covered by an equivalent route already on a screen: 2
-- Internal, not user-facing: 25
-- Still missing a screen: 24
+- Internal, not user-facing: 26
+- Still missing a screen: 13
 
 | route | feature | screen | D page |
 |---|---|---|---|
-| `POST /api/v1/assistant/ask` | ask | MISSING: non-streaming ask; the chat uses /assistant/ask/stream | - |
+| `POST /api/v1/assistant/ask` | ask | internal: no screen needed; the Aletheia chat uses /assistant/ask/stream, this non-streaming twin serves integrations | n/a |
 | `GET /api/v1/auth/roles` | The permission matrix itself (api/services/rbac | people/digests/page.tsx (role picker) | p31 |
 | `GET /api/v1/comments/mentions/unread` | unread_mentions | Frame.tsx top nav badge | shell |
-| `GET /api/v1/config-pairing/finding-context` | get_finding_context | MISSING: config context for a finding; belongs in Findings drawer (p18) | - |
+| `GET /api/v1/config-pairing/finding-context` | get_finding_context | NEW: Clean > Findings, finding drawer, Configuration behind this rule card | p18 |
 | `GET /api/v1/config/alignment/{module}` | List alignment findings for a specific SAP module | s/page.tsx (Alignment by module) | p26 |
 | `POST /api/v1/config/discover` | Run full config intelligence analysis on SAP transactional data | s/page.tsx (Discover from records, role-gated confirm) | p26 |
 | `GET /api/v1/connectivity/config-load` | Configuration status of every active system (latest source load each): loaded, with_gaps,  | s/page.tsx (Configuration across the landscape) | p26 |
 | `GET /api/v1/data-requests/{request_id}/status` | Progress counts and the state of each item, read from its change request or cleaning queue | MISSING: request status poll; request detail reads the full request instead | - |
 | `GET /api/v1/ddic/fields` | Standard ECC 6 | rules/page.tsx (rule editor field picker) | p28 |
 | `GET /api/v1/field-mappings/module/{module_name}` | Return all field mappings for a specific SAP module | MISSING: field mapping per module; belongs in Load maps (p20) | - |
-| `GET /api/v1/findings/rules/{check_id}/applicability` | Where a rule applies: one row per active system with the applicability judged from that sy | MISSING: rule applicability; belongs in Findings drawer (p18) | - |
-| `GET /api/v1/findings/{finding_id}/report-context` | Return report-level context for a single finding (cross-finding patterns, | MISSING: report context for one finding; belongs in Findings drawer (p18) | - |
+| `GET /api/v1/findings/rules/{check_id}/applicability` | Where a rule applies: one row per active system with the applicability judged from that sy | NEW: Clean > Findings, finding drawer, Where this rule applies card | p18 |
+| `GET /api/v1/findings/{finding_id}/report-context` | Return report-level context for a single finding (cross-finding patterns, | NEW: Clean > Findings, finding drawer, Report context card | p18 |
 | `POST /api/v1/glossary/batch-lookup` | Batch lookup glossary terms by TABLE | no-screen: bulk term lookup for integrations only | n/a |
-| `GET /api/v1/lineage/impact/{version_id}` | get_impact | MISSING: lineage impact; belongs in object Lineage tab (p10) | - |
-| `POST /api/v1/master-records/{record_id}/writeback` | What a write-back of this golden record would do, per target system | MISSING: golden-record write-back to SAP; write action to source, needs explicit approval flow | - |
+| `GET /api/v1/lineage/impact/{version_id}` | get_impact | NEW: Object > Lineage, What this run's failures reach card | p10 |
+| `POST /api/v1/master-records/{record_id}/writeback` | What a write-back of this golden record would do, per target system | NEW: MDM > golden record, Write-back check card (read only, role-gated button, writes nothing) | p19 |
 | `GET /api/v1/migration/move/plans` | list_plans | MISSING: move plans list; Load > Move shows the current plan only | - |
 | `POST /api/v1/owners/digests/send` | Write the weekly digest notification now, for one owner or all of this tenant's owners | people/digests/page.tsx (role-gated confirm, says it sends mail) | p31 |
 | `GET /api/v1/policy-packs/{pack_id}/evidence` | Per class of the pack: its authority, the rules that evidence it with their pass rate and  | rules/page.tsx (policy pack evidence) | p30 |
@@ -46,13 +46,13 @@ Generated on 2026-12-07 from origin/main plus this branch. The route-to-screen l
 | `GET /api/v1/rules/history` | Hit-rate history for every check in one module, newest-run-first: the last | rules/page.tsx (hit rate history) | p28 |
 | `GET /api/v1/rules/names` | Plain rule names by check id for this tenant: | rules/page.tsx (rule names in history and matrix) | p28 |
 | `GET /api/v1/rules/{rule_id}/history/export` | Hit rate of one rule per analysis run, newest first, as CSV or XLSX | rules/page.tsx (rule history export) | p28 |
-| `GET /api/v1/systems/{system_id}/versions/{version_id}/profile` | version_profile | MISSING: version profile; overlaps object Profile tab, needs a per-run view | - |
+| `GET /api/v1/systems/{system_id}/versions/{version_id}/profile` | version_profile | NEW: Runs > run > Profile tab, read through the run's system | p12 |
 | `POST /api/v1/upload/match` | Detect SAP module and map CSV/Excel columns to expected TABLE | MISSING: column auto-match for uploads; needs to sit inside the upload wizard (group C clean flow) | - |
 | `POST /api/v1/upload/roundtrip/batch` | Several edited files in one call (one per object) | MISSING: batch round-trip upload; single-file round-trip is on the clean flow, batch needs a multi-file upload design | - |
-| `GET /api/v1/versions/compare/records` | Per check: records newly failing, no longer failing, and still failing between two runs | MISSING: record-level run compare; belongs in Paired run (p12), group B scope | - |
-| `GET /api/v1/versions/compare/records/{check_id}` | compare_records_list | MISSING: record-level run compare; belongs in Paired run (p12), group B scope | - |
-| `GET /api/v1/versions/{version_id}/findings/{check_id}/records` | The SAP records this check found failing in this version (finding_records): key plus | MISSING: failing records per rule; belongs in Findings drawer (p18), group scope | - |
-| `GET /api/v1/versions/{version_id}/findings/{check_id}/records/export` | Every SAP record this check found failing in this version, as CSV or XLSX | MISSING: failing records export; belongs in Findings drawer (p18) | - |
+| `GET /api/v1/versions/compare/records` | Per check: records newly failing, no longer failing, and still failing between two runs | NEW: Runs > paired run, Record changes by rule card | p12 |
+| `GET /api/v1/versions/compare/records/{check_id}` | compare_records_list | NEW: Runs > paired run, Record changes by rule, Show records (paged keys) | p12 |
+| `GET /api/v1/versions/{version_id}/findings/{check_id}/records` | The SAP records this check found failing in this version (finding_records): key plus | NEW: Clean > Findings, finding drawer, failing records table (paged) | p18 |
+| `GET /api/v1/versions/{version_id}/findings/{check_id}/records/export` | Every SAP record this check found failing in this version, as CSV or XLSX | NEW: Clean > Findings, finding drawer, failing records Export button | p18 |
 | `POST /api/v1/work/build` | Queue a work-list build for a run that has none (runs from before the work list, or a fail | MISSING: work-item builder; action needs a confirm flow in Steward queues (p17) | - |
 | `GET /api/v1/writeback/requests` | Every live write-back request, newest first, whatever its state (pending, approved, reject | MISSING: SAP write-back request log; write-back screen not in D, needs a design | - |
 | `GET /api/v1/writeback/requests/{request_id}` | One request with each changed field before and after, who requested it, who can approve it | MISSING: SAP write-back request log; write-back screen not in D, needs a design | - |
