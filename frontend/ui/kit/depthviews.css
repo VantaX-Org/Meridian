@@ -1,3 +1,4 @@
+.mx-root .mx-fheat-wrap { max-inline-size: 100%; min-inline-size: 0; overflow-x: auto; }
 .mx-root .mx-fheat { border-collapse: separate; border-spacing: var(--mx-s1); inline-size: 100%; }
 .mx-root .mx-fheat th { font-weight: var(--mx-w-label); text-align: start; color: var(--mx-ink-2); }
 .mx-root .mx-fheat td { text-align: center; min-inline-size: var(--mx-s7); padding: var(--mx-s1) var(--mx-s2); border-radius: var(--mx-r-control); color: var(--mx-ink); background: var(--mx-surface-2); }

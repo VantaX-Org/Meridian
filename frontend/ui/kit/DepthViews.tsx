@@ -8,6 +8,7 @@ export interface FailHeatCol { key: string; label: string }
 export function FailHeat({ rows, columns, ariaLabel, none }: { rows: FailHeatRow[]; columns: FailHeatCol[]; ariaLabel: string; none: string }) {
   const max = Math.max(1, ...rows.flatMap((r) => Object.values(r.cells)));
   return (
+    <div className="mx-fheat-wrap" role="region" aria-label={ariaLabel} tabIndex={0}>
     <table className="mx-fheat" aria-label={ariaLabel}>
       <thead><tr><th scope="col" />{columns.map((c) => <th key={c.key} scope="col">{c.label}</th>)}</tr></thead>
       <tbody>
@@ -22,6 +23,7 @@ export function FailHeat({ rows, columns, ariaLabel, none }: { rows: FailHeatRow
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 
