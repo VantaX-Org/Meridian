@@ -296,6 +296,9 @@ def test_delete_version_blocked_by_open_record_issues(monkeypatch):
         def fetchone(self):
             return self.rows[0] if self.rows else None
 
+        def fetchall(self):
+            return self.rows
+
         def scalar(self):
             return self.rows[0][0] if self.rows else None
 
@@ -307,6 +310,8 @@ def test_delete_version_blocked_by_open_record_issues(monkeypatch):
             sql = " ".join(str(stmt).split())
             if sql.startswith("SELECT label, metadata FROM analysis_versions"):
                 return _Res([("Q1", {})])
+            if sql.startswith("SELECT DISTINCT ON (scope)"):
+                return _Res([])
             if sql.startswith("SELECT count(*) FROM record_issues"):
                 return _Res([(2,)])
             if sql.startswith("SELECT count(*)"):
