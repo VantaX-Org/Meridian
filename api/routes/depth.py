@@ -12,11 +12,12 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
+from api.middleware.licence import licensed_module
 from api.routes.record_issues import _rls
 from api.services import depth as d
 from api.services.rbac import Scope, require_permission, require_scope
 
-router = APIRouter(prefix="/api/v1/depth", tags=["depth"])
+router = APIRouter(prefix="/api/v1/depth", tags=["depth"], dependencies=[Depends(licensed_module())])
 _SAMPLE = 60000  # rows of finding_records read per request when a country has to be resolved from context
 
 
