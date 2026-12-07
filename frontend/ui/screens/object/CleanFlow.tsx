@@ -3,19 +3,23 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
-import { exportFixSheet, postAcceptAll } from "@/lib/api/v2/work";
+import { exportFixSheet, postAcceptAll, postDecide } from "@/lib/api/v2/work";
 import { ExportOptions, useExportOptions } from "@/ui/screens/work/ExportOptions";
 import type { WorkRow } from "@/lib/api/v2/types";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { DASH, int } from "@/lib/v2/score";
+import { formatDate } from "@/lib/format";
+import { usePortfolio } from "@/lib/api/next/portfolio";
+import { useCountryStack } from "@/lib/api/next/depth";
 import { useSimulation } from "@/lib/v2/step9-queries";
 import { useWorkRows } from "@/lib/v2/work-queries";
 import {
-  Badge, Button, Card, Confirm, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, HeroSkeleton, PageHeader, ScoreRuler, Sheet, Skeleton, Stepper,
+  AletheiaInline, BarList, Badge, StackBars, Button, Card, Confirm, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, HeroSkeleton, PageHeader, ScoreRuler, Sheet, Skeleton, Stepper,
   TabPanel, Tabs, useAletheia, useAletheiaScope, useSheet, useToast, type AletheiaAnswer, type Column,
 } from "@/ui/kit";
 import { BOARD_COLS, type BoardCol } from "@/ui/screens/home/board";
 import { machineValue } from "@/ui/screens/work/fix/fixlib";
+import "./objectd.css";
 import { ObjectModeSwitch } from "./ObjectModeSwitch";
 import { score as fmt } from "./format";
 import { useObjectData } from "./useObjectData";
@@ -48,6 +52,10 @@ export function CleanFlow({ system, module }: { system: string; module: string }
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const xo = useExportOptions();
+  const [held, setHeld] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const stack = useCountryStack(o.module, o.runId);
+  const pf = usePortfolio({}, true);
 
   const rows = useWorkRows({ module: o.module }, "value", !!o.module);
   const all = useMemo<WorkRow[]>(() => rows.data?.pages.flatMap((p) => p.items) ?? [], [rows.data]);
@@ -69,7 +77,17 @@ export function CleanFlow({ system, module }: { system: string; module: string }
     return [...m.values()].sort((a, b) => b.rows - a.rows);
   }, [personRows]);
 
-  const sim = useSimulation(autoGroups.length && o.runId ? { module: o.module, run_id: o.runId, ...(o.systemId ? { system_id: o.systemId } : {}), rules: autoGroups.map((g) => g.check_id) } : null);
+  // The proposals table: every auto-clean row is picked until the user changes the pick; held rows stay out of the apply.
+  const rowId = (r: WorkRow) => `${r.record_key}|${r.top_field ?? ""}`;
+  const heldSet = useMemo(() => new Set(held), [held]);
+  const open = useMemo(() => autoRows.filter((r) => !heldSet.has(rowId(r))), [autoRows, heldSet]);
+  const chosen = useMemo(() => (picked === null ? open : open.filter((r) => picked.includes(rowId(r)))), [picked, open]);
+  const chosenRules = useMemo(() => {
+    const auto = new Set(autoGroups.map((g) => g.check_id));
+    return [...new Set(chosen.flatMap((r) => r.checks).filter((c) => auto.has(c)))];
+  }, [chosen, autoGroups]);
+  const next = (o.run?.run_number ?? o.heads.length) + 1;
+  const sim = useSimulation(chosenRules.length && o.runId ? { module: o.module, run_id: o.runId, ...(o.systemId ? { system_id: o.systemId } : {}), rules: chosenRules } : null);
   const projected = sim.data?.after.score ?? null;
 
   const reminder = (w: Owner) => t("Draft a reminder to {owner}", { owner: w.name });
@@ -108,10 +126,32 @@ export function CleanFlow({ system, module }: { system: string; module: string }
     }
   };
 
+  const applyChosen = async () => {
+    setBusy(true);
+    try {
+      const res = await postDecide(chosen.map((r) => ({ module: r.module, record_key: r.record_key, check_id: r.checks[0], action: "accept" as const })), o.runId ?? undefined);
+      toast(t("Applied {n} fixes", { n: res.updated }), "good");
+    } catch {
+      toast(t("The fixes could not be applied. Try again."), "bad");
+    } finally {
+      setBusy(false);
+      void qc.invalidateQueries({ queryKey: ["v2"] });
+    }
+  };
+
+  const holdChosen = () => { setHeld((h) => [...h, ...chosen.map(rowId)]); setPicked(null); };
+
+  const failing = d.open;
+  const headline = failing > 0
+    ? t("Meridian can fix {a} of the {n} failing records itself. The other {p} need the business.", { a: int(d.proposed), n: int(failing), p: int(d.person) })
+    : t("No record is failing in {object}, so there is nothing to fix.", { object: o.label });
+  const lead = t("Step 3 of the clean cycle for {object}. Meridian fixes what a rule can decide. Everything else goes to the owners in Excel.", { object: o.label });
   const steps = BOARD_COLS.map((c) => ({ id: c, label: colName(c) }));
   const labels = { atRisk: t("At risk"), go: t("Go"), cap70: t("Cap at 70"), cap85: t("Cap at 85"), measured: (n: number) => t("Measured {n}", { n }), projected: (n: number) => t("Projected {n}", { n }) };
   const marks = d.now === null ? [] : [{ id: "object", label: o.label, shown: d.now, measured: null, projected }];
   const objectHref = href(`/o/${system}/${module}`);
+  const cycle = pf.data?.objects.find((r) => r.version_id === o.runId)?.cycle ?? null;
+  const cycleLine = cycle ? [t("Cycle {n}", { n: cycle.number }), cycle.since ? t("since {date}", { date: formatDate(cycle.since, "date") }) : null, cycle.downloaded_at ? t("workbook downloaded {date}", { date: formatDate(cycle.downloaded_at, "date") }) : null].filter(Boolean).join(", ") : null;
 
   const reviewCols: Column<WorkRow>[] = [
     { key: "record", label: t("Record"), width: 160, value: (r) => r.record_key, render: (r) => <span className="mx-num">{r.record_key}</span> },
@@ -121,6 +161,7 @@ export function CleanFlow({ system, module }: { system: string; module: string }
     { key: "basis", label: t("Basis"), value: (r) => r.suggestion?.source ?? "", render: (r) => (r.suggestion ? <>{sourceText(r.suggestion.source)}{r.suggestion.confidence ? <> <Badge tone={r.suggestion.confidence === "high" ? "go" : "watch"}>{r.suggestion.confidence === "high" ? t("High confidence") : t("Medium confidence")}</Badge></> : null}</> : <span className="mx-muted">{t("Not reported")}</span>) },
     { key: "why", label: t("Why"), value: (r) => r.suggestion?.why ?? r.top_message ?? "", render: (r) => r.suggestion?.why ?? r.top_message ?? DASH },
   ];
+  const proposalCols = reviewCols.slice(0, 5);
   const ownerCols: Column<Owner>[] = [
     { key: "owner", label: t("Owner"), value: (w) => w.name, render: (w) => w.name },
     { key: "rows", label: t("Rows to fix"), align: "end", sort: (w) => w.rows, render: (w) => int(w.rows) },
@@ -139,10 +180,12 @@ export function CleanFlow({ system, module }: { system: string; module: string }
   return (
     <>
       <PageHeader
-        title={t("Fix {object}", { object: o.label })}
+        title={headline}
+        context={o.label}
+        lead={lead}
+        meta={cycleLine ? [cycleLine] : undefined}
         crumbs={[{ label: t("Objects"), href: href("/o") }, { label: o.label, href: objectHref }, { label: t("Fix") }]}
         stepper={<Stepper label={t("Where this object is in the clean cycle")} current={BOARD_COLS.indexOf("fix")} steps={steps} />}
-        meta={[t("Meridian fixes what a rule can decide. Everything else goes to the owners in Excel. When the workbooks come back, move to Import.")]}
         actions={<><ObjectModeSwitch module={o.module} label={o.label} /><Button variant="ghost" href={href(d.fixPath("proposed"))}>{t("Full fix screen")}</Button></>}
       />
 
@@ -178,13 +221,53 @@ export function CleanFlow({ system, module }: { system: string; module: string }
         </div>
 
         <div className="mx-col">
-          <Card title={t("Ask Aletheia")} sub={t("Drafts reminders for the owners. Meridian sends no mail.")}>
-            {owners.length
-              ? <div className="mx-links" role="group" aria-label={t("Reminder drafts")}>{owners.map((w) => <Button key={w.id} variant="secondary" onClick={() => chat.ask(reminder(w))}>{reminder(w)}</Button>)}</div>
-              : <p className="mx-muted">{t("No owner holds records for this object.")}</p>}
+          <Card title={t("Who fixes what")} sub={t("Failing records by who can fix them.")}>
+            {failing > 0
+              ? <BarList label={t("Who fixes what")} max={failing} items={[
+                { id: "auto", label: t("Meridian, by rule"), value: d.proposed, display: int(d.proposed), sev: "good" },
+                { id: "person", label: t("The business, in Excel"), value: d.person, display: int(d.person), sev: "medium" },
+              ]} />
+              : <p className="mx-muted">{t("Nothing to split: no failing records.")}</p>}
           </Card>
+          <AletheiaInline
+            title={t("Aletheia")} scope={t("Scoped to {object}", { object: o.label })}
+            question={owners[0] ? reminder(owners[0]) : null}
+            answer={owners.length ? [t("{n} owners hold records that need a person. {o} holds the most, with {r} records.", { n: owners.length, o: owners[0].name, r: int(owners[0].rows) })] : []}
+            empty={t("No owner holds records for this object.")}
+            evidenceLabel={t("Evidence")}
+            evidence={owners.slice(0, 3).map((w) => ({ id: w.id, label: `${w.name}: ${t("{n} records", { n: int(w.rows) })}` }))}
+            actions={owners.slice(0, 2).map((w) => ({ id: w.id, label: reminder(w), title: t("Ask Aletheia to draft the reminder. Meridian sends no mail."), onClick: () => chat.ask(reminder(w)) }))}
+            askLabel={t("Ask Aletheia")} askPlaceholder={t("Ask about this object")} askButton={t("Ask")}
+            onAsk={(q) => void chat.ask(q)}
+          />
         </div>
       </div>
+
+      <div className="mx-split">
+        <Card title={t("Fixes by country")} sub={t("Records the auto-clean can fix and records that need a person, per country.")}>
+          {stack.isLoading ? <Skeleton lines={3} label={t("Loading the countries")} />
+            : stack.data && stack.data.countries.length
+              ? <StackBars label={t("Fixes by country")} autoLabel={t("Meridian, by rule")} manualLabel={t("The business, in Excel")}
+                items={stack.data.countries.map((c) => ({ id: c.country, label: c.country, auto: c.auto, manual: c.manual }))} />
+              : <EmptyState heading={t("No country split")} body={stack.data?.reason ?? t("The country split could not be loaded for this run.")} />}
+        </Card>
+        <Card title={t("Where Version {n} would land", { n: next })} sub={t("The projected score if the ticked fixes are applied.")}>
+          <p className="mx-hero-n" data-testid="land-dqs">{d.now === null ? DASH : fmt(d.now)}{projected !== null && chosenRules.length ? <span className="mx-muted"> {t("to {n}", { n: fmt(projected) })}</span> : null}</p>
+          <ScoreRuler marks={d.now === null ? [] : [{ id: "land", label: o.label, shown: d.now, measured: null, projected: chosenRules.length ? projected : null }]} labels={labels} ariaLabel={t("Current score and where the ticked fixes would land")} showName={false} />
+          {chosenRules.length ? null : <p className="mx-muted" data-testid="land-gap">{t("Tick at least one fix to see where the next version would land.")}</p>}
+        </Card>
+      </div>
+
+      <Card title={t("Proposed fixes")} sub={t("Tick the fixes to apply. Held fixes stay out until you bring them back.")}
+        action={<div className="mx-links">
+          <Button variant="secondary" disabled={!chosen.length || busy} title={t("Keep the ticked fixes out of this apply. They stay open in the ledger.")} onClick={holdChosen}>{t("Hold selected")}</Button>
+          {held.length ? <Button variant="ghost" title={t("Bring every held fix back into the table.")} onClick={() => setHeld([])}>{t("Restore held")}</Button> : null}
+          <Button variant="primary" disabled={!chosen.length || busy || !o.runId} title={t("Accept the ticked values. They go into your draft fix batch for approval.")} onClick={() => void applyChosen()}>{t("Apply {n} fixes", { n: int(chosen.length) })}</Button>
+        </div>}>
+        {rows.isLoading ? <Skeleton lines={4} label={t("Loading the fixes")} />
+          : open.length ? <DataTable columns={proposalCols} rows={open} rowKey={rowId} label={t("Proposed fixes")} height={360} selection="multi" selectedKeys={chosen.map(rowId)} onSelectedKeys={setPicked} />
+            : <EmptyState heading={t("Nothing to apply")} body={held.length ? t("Every proposed fix is held.") : t("No rule proposes a value for this object in this run.")} />}
+      </Card>
 
       <Card
         title={t("With the business in Excel")}

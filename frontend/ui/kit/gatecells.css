@@ -1,0 +1,18 @@
+.mx-root .mx-gb { display: inline-flex; align-items: center; gap: var(--mx-s2); }
+.mx-root .mx-gb b { min-inline-size: 2ch; text-align: end; }
+.mx-root .mx-gb-track { position: relative; inline-size: 6rem; block-size: 6px; border-radius: var(--mx-r-pill); background: var(--mx-surface-2); }
+.mx-root .mx-gb-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--mx-stop); }
+.mx-root .mx-gb-fill[data-tone="watch"] { background: var(--mx-watch); }
+.mx-root .mx-gb-fill[data-tone="go"] { background: var(--mx-go); }
+.mx-root .mx-gb-track i { position: absolute; inset-block: -3px; inline-size: 1px; background: var(--mx-ink-3); }
+.mx-root .mx-gs { color: var(--mx-stop); }
+.mx-root .mx-gs[data-tone="watch"] { color: var(--mx-watch); }
+.mx-root .mx-gs[data-tone="go"] { color: var(--mx-go); }
+.mx-root .mx-cc { display: inline-block; min-inline-size: 3ch; padding: 0 var(--mx-s2); border-radius: var(--mx-r-control); text-align: center; font-variant-numeric: tabular-nums; font-weight: 500; background: var(--mx-stop-soft); color: var(--mx-ink); }
+.mx-root .mx-cc[data-tone="watch"] { background: var(--mx-watch-soft); }
+.mx-root .mx-cc[data-tone="go"] { background: var(--mx-go-soft); }
+.mx-root .mx-objgrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--mx-s4); align-items: start; }
+@media (max-width: 64rem) { .mx-root .mx-objgrid { grid-template-columns: minmax(0, 1fr); } }
+.mx-root .mx-objsel { display: inline-flex; align-items: center; gap: var(--mx-s2); color: var(--mx-ink-3); font-size: var(--mx-fs-small); }
+.mx-root .mx-objsel select { min-block-size: var(--mx-h-control); border: 1px solid var(--mx-border-strong); border-radius: var(--mx-r-control); background: var(--mx-surface); color: var(--mx-ink); font: inherit; padding: 0 var(--mx-s2); }
+.mx-root .mx-tag { display: inline-block; padding: 0 var(--mx-s2); border-radius: var(--mx-r-pill); background: var(--mx-surface-2); color: var(--mx-ink-2); font-size: var(--mx-fs-small); }

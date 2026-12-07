@@ -48,3 +48,10 @@ def test_feed_publishes_severity_owner_and_runs():
     assert {"severity", "owner"} <= set(schemas["FeedItemOut"]["properties"])
     assert {"version_id", "resolved", "module", "label", "baseline_version_id", "detected_at", "owner"} <= set(schemas["FeedRunOut"]["properties"])
     assert "runs" in schemas["FeedOut"]["properties"]
+
+
+def test_portfolio_row_carries_the_per_country_scores():
+    from api.main import app
+
+    row = app.openapi()["components"]["schemas"]["PortfolioRowOut"]["properties"]
+    assert "by_country" in row

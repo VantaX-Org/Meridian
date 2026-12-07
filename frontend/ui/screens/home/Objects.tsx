@@ -10,16 +10,18 @@ import { useCurrentUser } from "@/context/auth-context";
 import { NoObjectsAssigned } from "./Home";
 import { useRunParam } from "@/lib/v2/hooks";
 import type { LandscapeCell } from "@/lib/api/v2/types";
-import { Lead } from "@/ui/screens/object-tabs/Lead";
-import { formatDate, formatInt } from "@/lib/format";
+import { formatInt } from "@/lib/format";
 import { exportObject, exportObjects } from "@/lib/api/v2/object-records";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { int } from "@/lib/v2/score";
-import { Button, Card, Chip, Confirm, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, PageHeader, ReadinessMap, Search, Skeleton, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
+import { countryName, countryNote } from "@/lib/v2/country";
+import { ObjectModeSwitch } from "@/ui/screens/object/ObjectModeSwitch";
+import { AletheiaInline, BarList, Button, Card, Chip, Confirm, CountryCell, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, PrevLatestMap, ScoreGateBar, ScreenTabs, Search, Skeleton, TableSpark, useAletheia, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { inZone, zoneCounts, ZONES, type Zone } from "./board";
-import { actionLabel, cycleHints, objectPath, readinessLabel, STEPS, stepLabel } from "./links";
+import { actionLabel, cycleHints, objectPath, sevOfScore, STEPS, stepLabel } from "./links";
 
 const SHOWN_MAX = 50;
+// The countries the portfolio reports; a row without one shows n/a.
+const COUNTRIES = ["ZAF", "NAM", "BWA", "MOZ"];
 
 /** Every object at its newest run: search, filter by cycle step, then open, download its workbook or pull it again. */
 export function Objects() {
@@ -33,6 +35,7 @@ export function Objects() {
   const [pick, setPick] = useState<string | null>(null);
   const [keys, setKeys] = useState<string[]>([]);
   const [ask, setAsk] = useState(false);
+  const [steward, setSteward] = useState("");
   const router = useRouter();
   const zp = useSearchParams().get("zone");
   const zone: Zone | null = zp === "go" || zp === "watch" || zp === "stop" || zp === "held" || zp === "none" ? zp : null;
@@ -46,16 +49,31 @@ export function Objects() {
   const nameOf = (m: string) => land.data?.objects.find((o) => o.module === m)?.label ?? m;
   const sysOf = (id: string) => systems.find((s) => s.id === id)?.name ?? t("n/a");
   const zc = zoneCounts(all.data?.objects ?? []);
-  const rows = useMemo(() => (pf.data?.objects ?? []).filter((r) => inZone(r, zone)), [pf.data, zone]);
+  const rows = useMemo(() => (pf.data?.objects ?? []).filter((r) => inZone(r, zone) && (!steward || (r.owner ?? "") === steward)), [pf.data, zone, steward]);
   const key = (r: PortfolioRow) => `${r.system_id}/${r.module}`;
   const sel = rows.find((r) => key(r) === pick) ?? null;
   const sysName = (r: PortfolioRow) => systems.find((s) => s.id === r.system_id)?.name ?? t("n/a");
   const href = (p: string) => withFixture(p, fx);
 
+  const ai = useAletheia();
+  const scored = (all.data?.objects ?? []).filter((r) => r.composite_score !== null);
+  // Records-weighted score per country over every object that reports countries.
+  const byCountry = useMemo(() => {
+    const m = new Map<string, { w: number; s: number; n: number }>();
+    for (const r of all.data?.objects ?? []) for (const c of r.by_country ?? []) {
+      if (c.score === null || c.score === undefined) continue;
+      const w = Math.max(c.records ?? 0, 1), e = m.get(c.country) ?? { w: 0, s: 0, n: 0 };
+      m.set(c.country, { w: e.w + w, s: e.s + c.score * w, n: e.n + 1 });
+    }
+    return [...m.entries()].map(([code, e]) => ({ code, score: e.s / e.w, n: e.n })).sort((x, y) => x.score - y.score);
+  }, [all.data]);
+  const weakest = byCountry[0] ?? null;
+  const worstObj = [...scored].sort((x, y) => (x.composite_score ?? 0) - (y.composite_score ?? 0))[0] ?? null;
+
   useAletheiaScope({
     key: "objects",
     label: t("Asking about all objects"),
-    suggestions: [t("Which objects are not ready?")],
+    suggestions: [t("Which objects are not ready?"), t("Which country holds my objects back?")],
     answer: () => {
       const bad = rows.filter((r) => r.readiness === "fail").slice(0, 5).map((r) => r.label);
       return { text: bad.length ? t("Not ready: {list}.", { list: bad.join(", ") }) : t("Every object in this list is ready or close.") };
@@ -71,14 +89,31 @@ export function Objects() {
 
   if (me?.objects && me.objects.length === 0) return <NoObjectsAssigned />;
 
+  const first = all.data?.objects[0] ?? null;
+  const paired = (all.data?.objects ?? []).find((r) => r.cycle?.parent_run) ?? null;
+  const owners = [...new Set((all.data?.objects ?? []).map((r) => r.owner).filter((o): o is string => !!o))].sort();
+  const under = zc.watch + zc.stop;
+  const headline = all.data?.objects.some((r) => r.composite_score !== null)
+    ? t("{r} objects are ready to load. {u} are under 85, and {h} of those are held.", { r: zc.go, u: under, h: zc.stop })
+    : t("No object has a score yet.");
+  const weakLine = weakest
+    ? t("{country} scores lowest, at {score}, across {n} objects. The weakest object overall is {object}, at {os}.", { country: countryName(weakest.code), score: Math.round(weakest.score), n: weakest.n, object: worstObj?.label ?? "", os: Math.round(worstObj?.composite_score ?? 0) })
+    : null;
+
   return (
     <>
       <PageHeader
-        title={t("Objects")}
+        title={headline}
         crumbs={[{ label: t("Objects") }]}
-        meta={[all.data?.objects.some((r) => r.composite_score !== null) ? t("{r} of {n} objects are ready to load. {h} are held under 85.", { r: all.data.objects.filter((r) => (r.composite_score ?? 0) >= 85).length, n: all.data.objects.length, h: all.data.objects.filter((r) => r.composite_score !== null && r.composite_score < 85).length }) : null, pf.data ? t("{n} objects, each at its newest run", { n: pf.data.total }) : null, pinned ? t("Pinned to one run") : null]}
+        meta={[t("{n} assigned to you, latest run of each", { n: all.data?.total ?? 0 }), pinned ? t("Pinned to one run") : null]}
+        tabs={<ScreenTabs label={t("Objects views")} active="all" tabs={[
+          { id: "all", label: t("All objects"), href: href("/o"), title: t("Every object at its latest run") },
+          { id: "detail", label: t("Object detail"), href: first ? href(objectPath(first, systems)) : null, title: first ? t("Open {object}", { object: first.label }) : t("No object to open yet") },
+          { id: "paired", label: t("Paired run"), href: paired?.cycle?.parent_run ? href(`/run/${paired.cycle.parent_run}/vs/${paired.version_id}`) : null, title: paired ? t("Compare {object} with the run it was cleaned from", { object: paired.label }) : t("No object has a paired run yet") },
+        ]} />}
+        lead={t("Each object is at its newest run. Hollow dot: previous run. Solid dot: latest run.")}
         actions={<>
-          <ExportMenu formats={[
+          <ExportMenu triggerLabel={t("Export this list")} formats={[
             { id: "xlsx", label: t("Excel workbooks"), hint: t("One cleaning workbook per object") },
             { id: "scores-xlsx", label: t("Scores as Excel"), hint: t("One row per object with its score in the run") },
             { id: "scores-csv", label: t("Scores as CSV"), hint: t("One row per object with its score in the run") },
@@ -88,31 +123,14 @@ export function Objects() {
               if (rows.length > SHOWN_MAX) return Promise.reject(new Error(t("Narrow the list to {n} objects or fewer.", { n: SHOWN_MAX })));
               return downloadWorkbooks(rows);
             }} />
+          <Button variant="primary" href={href("/s")} title={t("Open systems to pull an object that is not in this list yet")}>{t("Pull a new object")}</Button>
         </>}
       />
-      <KpiStrip label={t("Objects at a glance")} cells={[
-        { label: t("Objects"), value: all.data ? int(zc.all) : null, href: href("/o") },
-        { label: t("Ready"), value: all.data ? int(zc.go) : null, note: t("Score 85 or more"), href: href("/o?zone=go") },
-        { label: t("At risk"), value: all.data ? int(zc.watch) : null, note: t("Score 70 to 85"), href: href("/o?zone=watch") },
-        { label: t("Not ready"), value: all.data ? int(zc.stop) : null, note: t("Score under 70"), href: href("/o?zone=stop") },
-        { label: t("Not scored"), value: all.data ? int(zc.none) : null, note: t("Pull to score"), href: href("/o?zone=none") },
-      ]} />
       {pinned ? (
         <p className="mx-muted" role="status" data-testid="objects-pinned">
           {t("Pinned to one run. Pinned scores come from that run only.")} <a href={href("/o")}>{t("Show each object at its newest run")}</a>
         </p>
       ) : null}
-      <Lead
-        tab="objects"
-        title={t("How the scores spread")}
-        sentence={t("{n} objects by score, out of 100.", { n: zc.all })}
-        bars={[
-          { id: "good", label: t("85 or more"), value: zc.go, tone: "good" },
-          { id: "warn", label: t("70 to 85"), value: zc.watch, tone: "warn" },
-          { id: "bad", label: t("Under 70"), value: zc.stop, tone: "bad" },
-          { id: "none", label: t("Not scored"), value: zc.none },
-        ]}
-      />
       {pinned ? (
         land.isLoading ? <Skeleton lines={8} label={t("Loading objects")} />
           : land.isError ? <ErrorState heading={t("The objects could not be loaded")} retryLabel={t("Try again")} onRetry={() => void land.refetch()} />
@@ -134,20 +152,35 @@ export function Objects() {
             />
           )
       ) : <>
-      {all.data?.objects.some((r) => r.composite_score !== null) ? (
-        <Card title={t("Readiness map")} sub={t("Every scored object against the 70 and 85 gates.")}>
-          <ReadinessMap items={all.data.objects.filter((r) => r.composite_score !== null).map((r) => ({ module: r.module, label: r.label, composite_score: r.composite_score as number }))} ariaLabel={t("Readiness of every object")} zoneLabels={{ stop: t("At risk"), watch: t("Cap at 85"), go: t("Go") }} />
-        </Card>
-      ) : null}
-      <Card title={t("Find an object")}>
-        <Search value={q} onChange={setQ} label={t("Search objects")} clearLabel={t("Clear search")} placeholder={t("Search by object name")} />
-        <div className="mx-chips" role="group" aria-label={t("Filter by cycle step")}>
-          <Chip selected={step === null} onClick={() => setStep(null)} count={all.data?.total}>{t("All steps")}</Chip>
-          {STEPS.map((s) => <Chip key={s} selected={step === s} onClick={() => setStep(s)} count={counts(s)}>{stepLabel(s)}</Chip>)}
+      {scored.length ? (
+        <div className="mx-objgrid">
+          <Card title={t("Readiness map")} sub={t("Hollow dot: previous run. Solid dot: latest run.")}>
+            <PrevLatestMap ariaLabel={t("Readiness of every object, previous and latest run")} axis={{ held: t("70, held below"), ready: t("85, ready for load") }}
+              items={scored.map((r) => ({ id: key(r), label: r.label, previous: r.previous_score, latest: r.composite_score as number, href: href(objectPath(r, systems)) }))} />
+          </Card>
+          <AletheiaInline
+            title={t("Aletheia")} scope={t("Scoped to all {n} objects", { n: all.data?.total ?? 0 })}
+            question={t("Which country holds my objects back?")} empty={t("No object reports scores by country yet, so there is nothing to compare.")}
+            answer={weakLine ? [weakLine] : []}
+            evidenceLabel={t("Evidence")}
+            evidence={[...(worstObj ? [{ id: "obj", label: `${worstObj.label} ${worstObj.module}`, href: href(objectPath(worstObj, systems)) }] : []), ...byCountry.slice(0, 3).map((c) => ({ id: c.code, label: `${c.code} ${countryName(c.code)}` }))]}
+            actions={[
+              ...(worstObj ? [{ id: "open", label: t("Open {object}", { object: worstObj.label }), href: href(objectPath(worstObj, systems)), title: t("Open the object with the lowest score") }] : []),
+              { id: "chat", label: t("Ask Aletheia more"), onClick: () => ai.setOpen(true), title: t("Open the chat scoped to all objects") },
+            ]}
+            askLabel={t("Ask about all objects")} askPlaceholder={t("Ask about all {n} objects", { n: all.data?.total ?? 0 })} askButton={t("Ask")}
+            onAsk={(q) => void ai.ask(q)}>
+            {byCountry.length ? <BarList label={t("Score by country")} items={byCountry.map((c) => ({ id: c.code, label: `${c.code} ${countryName(c.code)}`, value: Math.round(c.score), display: String(Math.round(c.score)), sev: sevOfScore(c.score) }))} max={100} /> : null}
+          </AletheiaInline>
         </div>
+      ) : null}
+      <Card title={t("Object by country, against the gates")} sub={t("Score against the 70 and 85 gates, then each country's score.")}>
+        <Search value={q} onChange={setQ} label={t("Search objects")} clearLabel={t("Clear search")} placeholder={t("Search by object name")} />
         <div className="mx-chips" role="group" aria-label={t("Filter by score")}>
-          <Chip selected={zone === null} onClick={() => setZone(null)}>{t("All scores")}</Chip>
-          {ZONES.map((z) => <Chip key={z} selected={zone === z} onClick={() => setZone(z)} count={zc[z]}>{z === "go" ? t("Ready") : z === "watch" ? t("At risk") : z === "stop" ? t("Not ready") : t("Not scored")}</Chip>)}
+          <Chip selected={zone === null} onClick={() => setZone(null)} count={zc.all}>{t("All")}</Chip>
+          {ZONES.map((z) => <Chip key={z} selected={zone === z} onClick={() => setZone(z)} count={zc[z]}>{z === "go" ? t("Ready") : z === "watch" ? t("Under 85") : z === "stop" ? t("Held below 70") : t("Not scored")}</Chip>)}
+          <label className="mx-objsel">{t("Steward")} <select value={steward} onChange={(e) => setSteward(e.target.value)} title={t("Show one steward's objects")}><option value="">{t("All stewards")}</option>{owners.map((o) => <option key={o} value={o}>{o}</option>)}</select></label>
+          <label className="mx-objsel">{t("Cycle step")} <select value={step ?? ""} onChange={(e) => setStep((e.target.value || null) as CycleStep | null)} title={t("Show objects at one cycle step")}><option value="">{t("All steps")}</option>{STEPS.map((s) => <option key={s} value={s}>{stepLabel(s)} ({counts(s)})</option>)}</select></label>
         </div>
       </Card>
       {pf.isLoading ? <Skeleton lines={8} label={t("Loading objects")} />
@@ -171,19 +204,18 @@ export function Objects() {
             onSelect={(r) => setPick(key(r))}
             height={440}
             columns={[
-              { key: "label", label: t("Object"), sort: (r) => r.label, render: (r) => <><a href={href(objectPath(r, systems))} onClick={(e) => e.stopPropagation()}><strong>{r.label}</strong></a> <FieldChip code={r.module} /></> },
-              { key: "system", label: t("System"), sort: sysName, render: sysName },
-              { key: "score", label: t("Score"), align: "end", sort: (r) => r.composite_score ?? -1, render: (r) => <span className="mx-num">{r.composite_score === null ? t("n/a") : Math.round(r.composite_score)}</span> },
-              { key: "prev", label: t("Previous"), align: "end", sort: (r) => r.previous_score ?? -1, render: (r) => <span className="mx-num">{r.previous_score === null ? t("n/a") : Math.round(r.previous_score)}</span> },
-              { key: "chg", label: t("Change"), align: "end", sort: (r) => (r.composite_score !== null && r.previous_score !== null ? r.composite_score - r.previous_score : -999), render: (r) => <span className="mx-num">{r.composite_score === null || r.previous_score === null ? t("n/a") : (r.composite_score - r.previous_score >= 0 ? "+" : "") + Math.round((r.composite_score - r.previous_score) * 10) / 10}</span> },
-              { key: "ready", label: t("Readiness"), sort: (r) => r.readiness ?? "", render: (r) => readinessLabel(r.readiness) },
-              { key: "step", label: t("Next step"), sort: (r) => r.step ?? "", render: actionLabel },
-              { key: "run", label: t("Run"), align: "end", sort: (r) => r.run_number ?? 0, render: (r) => <span className="mx-num">{r.run_number ?? t("n/a")}</span> },
-              { key: "owner", label: t("Owner"), sort: (r) => r.owner ?? "", render: (r) => r.owner ?? t("Not assigned") },
-              { key: "at", label: t("Last run"), sort: (r) => r.run_at ?? "", render: (r) => (r.run_at ? formatDate(r.run_at, "date") : t("n/a")) },
+              { key: "label", label: t("Object"), sort: (r) => r.label, render: (r) => <><a href={href(objectPath(r, systems))} onClick={(e) => e.stopPropagation()}><strong>{r.label}</strong></a> <FieldChip code={r.module} /><br /><span className="mx-muted">{sysName(r)}{r.run_number ? `, ${t("Version {n}", { n: r.run_number })}` : ""}</span></> },
+              { key: "step", label: t("Cycle step"), sort: (r) => r.step ?? "", render: (r) => <span className="mx-tag">{actionLabel(r)}</span> },
+              { key: "mode", label: t("Clean mode"), render: (r) => <ObjectModeSwitch module={r.module} label={r.label} /> },
+              { key: "owner", label: t("Steward"), sort: (r) => r.owner ?? "", render: (r) => r.owner ?? t("Not assigned") },
+              { key: "score", label: t("Score against the gates"), sort: (r) => r.composite_score ?? -1, render: (r) => <ScoreGateBar score={r.composite_score} empty={t("n/a")} label={r.composite_score === null ? t("n/a") : t("Score {n} against the 70 and 85 gates", { n: Math.round(r.composite_score) })} /> },
+              { key: "trend", label: t("Trend"), render: (r) => <TableSpark values={r.trend ?? []} label={t("Score trend over the last runs")} /> },
+              ...COUNTRIES.map((c) => ({ key: `c-${c}`, label: `${c} ${countryName(c)}`, sort: (r: PortfolioRow) => r.by_country?.find((x) => x.country === c)?.score ?? -1, render: (r: PortfolioRow) => { const e = r.by_country?.find((x) => x.country === c); return <CountryCell score={e?.score} empty={t("n/a")} title={e ? (countryNote({ records: e.records, failing: e.failing_records }) ?? "") : t("No records for this country")} />; } })),
+              { key: "next", label: t("Next action"), render: (r) => <a href={href(objectPath(r, systems))} onClick={(e) => e.stopPropagation()} title={t("Open {object}", { object: r.label })}>{actionLabel(r)}</a> },
             ]}
           />
         )}
+      <p className="mx-muted">{t("Country cells use the same gates unless a country has its own, set in Setup, Scoring and access. A dash means the object holds no records for that country or has not been scored.")}</p>
       {sel ? (
         <Card title={t("{object} on {system}", { object: sel.label, system: sysName(sel) })} sub={t("Next step: {step}", { step: actionLabel(sel) })}>
           <CycleStepper label={t("Clean cycle")} step={sel.step ?? null} hints={cycleHints(sel)} labels={{ pull: stepLabel("pull"), clean: stepLabel("clean"), upload: stepLabel("upload"), score: stepLabel("score"), compare: stepLabel("compare") }} />

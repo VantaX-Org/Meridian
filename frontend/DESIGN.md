@@ -204,6 +204,18 @@ adds the system scope and "Data as of" to that row (`ui/screens/pageHeader-route
 lapses after 1.2 seconds): `h` Home, `o` Objects, `c` Clean, `l` Load, `m` Monitor, `r` Runs, `u` Rules, `k` Insights,
 `a` Admin. The map is `CHORD_MAP` in `ui/shell/global`.
 
+## D Fusion exact build, group B (objects, object detail, clean flow, paired run, journey map)
+
+New kit components, each in its own file with its own CSS and only `--mx-*` tokens: `ScreenTabs` (sub-tabs across All objects, Object detail and Paired run; a tab with no target is disabled and its title says why), `PrevLatestMap` (one row per object, hollow dot at the previous run, solid dot at the latest, 70 and 85 gates, axis from 40), `AletheiaInline` (question, answer, evidence chips, actions, ask box; the screen supplies the text from real fields) and `GateCells` (`ScoreGateBar`, `TableSpark`, `CountryCell`).
+
+Backend: the portfolio row and items carry `by_country`, the per-country composite from `dqs_summary[module].by_country`. A country with no records shows a dash. Test: `tests/test_batch_c_portfolio.py`.
+
+New screen: `/map` Journey map (`ui/screens/map`). Every stop is a real link with a tooltip. It has no nav entry yet.
+
+Depth views (added after the first build): the API now answers `GET /api/v1/depth/{module}/rule-heatmap?run_id=&by=plant|country`, `/country-stack?run_id=` and `/paired?run_id=`, computed from `dqs_summary`, run findings and the newest finished system comparison that read the run (`api/services/depth.py`, tests in `tests/test_depth_endpoints.py`). Object detail carries the Where rules fail heatmap, the Worst in column, cycle facts and the projection point; Clean flow carries Fixes by country, Proposed fixes with checkboxes and Where Version N would land; Paired run carries source, projected and actual scores, waterfall, cause clusters and a plant by dimension heatmap (`PairedDepth`). Empty states say why: the actual S/4 score is Not available until an S/4 load exists, and a view with no comparison or no plant in the keys shows the endpoint's reason. Deviations: the waterfall shows net steps only; the plant heatmap shows failing counts, not pass share by rule family; Hold selected is a local hold because no hold action exists; country labels are raw codes; import and per-country workbook return are not tracked.
+
+Token changes requested from group A: IBM Plex Sans as the UI font, accent `#1F4FD8`, 30px page H1, 10px card radius, a nav entry for `/map`.
+
 ## Direction D, group C (steward queues, findings, match, load, monitor)
 
 - Shared kit: `ui/kit/DAsk.tsx` (Aletheia side card with suggestions from the active scope) and `DGrid` (1fr / 1.3fr / 398px, stacks under 64rem).

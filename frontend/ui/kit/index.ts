@@ -85,6 +85,7 @@ export { CycleBoard, CYCLE_COLUMNS } from "./CycleBoard";
 export { ReadinessMap, type ReadinessItem } from "./ReadinessMap";
 export { DqsTriple, type TripleLabels, type TripleScore } from "./DqsTriple";
 export { Heatmap, heatBand, type HeatRow } from "./Heatmap";
+export { FailHeat, StackBars, type FailHeatCol, type FailHeatRow, type StackItem } from "./DepthViews";
 export { ModeSwitch, type CleanMode, type ModeLabels } from "./ModeSwitch";
 export { PairCompare, type PairField, type Survivor } from "./PairCompare";
 export { WaveList, type Wave, type WaveStatus } from "./WaveList";
@@ -92,5 +93,9 @@ export { RuleBuilder, type RuleBuilderLabels, type RuleDraft, type RuleSeverity 
 export { BrandArt } from "./BrandArt";
 export { TabBar, phoneTabs, type TabBarProps } from "./TabBar";
 export { DelayedSkeleton, NoMatch, NotAssigned, NothingPulled, PullProgress, QueueClear, RowsRejected, SapUnreachable, StaleData } from "./DStates";
+export { ScreenTabs, type ScreenTab } from "./ScreenTabs";
+export { PrevLatestMap, type PrevLatestItem } from "./PrevLatestMap";
+export { AletheiaInline, type AletheiaInlineProps, type InlineAction, type InlineEvidence } from "./AletheiaInline";
+export { ScoreGateBar, TableSpark, CountryCell } from "./GateCells";
 export { SetupTabs, type SetupTab } from "./SetupHead";
 export { HfBriefing, HfGates, HfAletheia, HfKpis, HfCycle, type HfAction, type HfGateRow, type HfChip, type HfBar, type HfKpi, type HfCard, type HfColumn, type HfTone } from "./HomeFusion";
