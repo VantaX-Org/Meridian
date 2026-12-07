@@ -17555,6 +17555,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Reset to suggestion": "Auf Vorschlag zurücksetzen",
   "The current value is right; close this finding without a change": "Der aktuelle Wert ist richtig; diesen Befund ohne Änderung schließen",
   "Meridian has no suggestion for this value. Press E to type one.": "Meridian hat für diesen Wert keinen Vorschlag. Drücken Sie E, um einen einzugeben.",
+  "No rule derives this value from data in the record, so there is nothing to propose. Press E to type one.": "Keine Regel leitet diesen Wert aus Daten im Datensatz ab, daher gibt es keinen Vorschlag. Drücken Sie E, um einen einzugeben.",
+  "no basis in the record": "keine Grundlage im Datensatz",
   "Accept Meridian's suggested value (A)": "Vorschlagswert von Meridian übernehmen (A)",
   "Reject the suggestion and give a reason (N)": "Vorschlag ablehnen und einen Grund angeben (N)",
   "Change the suggested value before you accept it (E)": "Vorschlagswert vor dem Übernehmen ändern (E)",
