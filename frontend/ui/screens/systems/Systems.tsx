@@ -13,6 +13,7 @@ import { SetupHead } from "@/ui/screens/setup/SetupHead";
 import { NoMatch } from "@/ui/kit/DStates";
 import "./systems.css";
 import { SystemCards } from "./SystemCards";
+import { ConfigLandscapeCard } from "./LandscapeConfig";
 import { errMsg, staleSync, when } from "./shared";
 
 /** Counts above the system list: how many are connected, how many answer, which need attention and when data last arrived. */
@@ -87,6 +88,7 @@ export function Systems() {
           <SystemTiles systems={systems} />
           <div className="sy-find"><Search value={find} onChange={setFind} label={t("Search systems")} clearLabel={t("Clear search")} placeholder={t("Name, host or type")} /></div>
           {rows.length ? <SystemCards systems={rows} onRemove={setDrop} /> : <NoMatch onClear={() => setFind("")} />}
+          <ConfigLandscapeCard />
         </div>
       )}
       <Confirm open={drop !== null} danger title={t("Remove {name}?", { name: drop?.name ?? "" })} confirmLabel={t("Remove system")} cancelLabel={t("Cancel")} onConfirm={() => void remove()} onCancel={() => setDrop(null)}>
