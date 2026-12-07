@@ -5,15 +5,15 @@
    and status marks use the *-fill hues, which are vivid but never carry text.
    Fonts are vendored so output does not depend on the host;
    HTML(string=..., base_url=TEMPLATE_DIR) resolves the relative paths.
-   Instrument Sans for UI (500/600; 700 reuses the 600 face so headings are deterministic),
-   JetBrains Mono for SAP identifiers and run ids. No serif. */
+   IBM Plex Sans for UI, the app's own face (500/600; 700 reuses the 600 face so headings are deterministic),
+   IBM Plex Mono for SAP identifiers and run ids. No serif. */
 
-@font-face { font-family: "Instrument Sans"; font-weight: 400; src: url("fonts/InstrumentSans-400.woff2") format("woff2"); }
-@font-face { font-family: "Instrument Sans"; font-weight: 500; src: url("fonts/InstrumentSans-500.woff2") format("woff2"); }
-@font-face { font-family: "Instrument Sans"; font-weight: 600; src: url("fonts/InstrumentSans-600.woff2") format("woff2"); }
-@font-face { font-family: "Instrument Sans"; font-weight: 700; src: url("fonts/InstrumentSans-600.woff2") format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url("fonts/JetBrainsMono-400.woff2") format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url("fonts/JetBrainsMono-500.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url("fonts/IBMPlexSans-latin-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; src: url("fonts/IBMPlexSans-latin-500.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; src: url("fonts/IBMPlexSans-latin-600.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 700; src: url("fonts/IBMPlexSans-latin-600.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("fonts/IBMPlexMono-latin-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; src: url("fonts/IBMPlexMono-latin-400.woff2") format("woff2"); }
 
 :root {
     --ink: #1A2233;
@@ -47,34 +47,34 @@
     size: A4;
     margin: 24mm 16mm 20mm 16mm;
     @top-left {
-        width: 50%; font: 500 7.5pt "Instrument Sans"; color: var(--ink-3);
+        width: 50%; font: 500 7.5pt "IBM Plex Sans"; color: var(--ink-3);
         vertical-align: bottom; padding-bottom: 3mm; border-bottom: 0.3pt solid var(--line);
     }
     @top-right {
-        width: 50%; font: 400 7.5pt "Instrument Sans"; color: var(--ink-3); text-align: right;
+        width: 50%; font: 400 7.5pt "IBM Plex Sans"; color: var(--ink-3); text-align: right;
         vertical-align: bottom; padding-bottom: 3mm; border-bottom: 0.3pt solid var(--line);
     }
     @bottom-left {
-        width: 46%; white-space: nowrap; font: 400 7.5pt "Instrument Sans"; color: var(--ink-3);
+        width: 46%; white-space: nowrap; font: 400 7.5pt "IBM Plex Sans"; color: var(--ink-3);
         vertical-align: top; padding-top: 4mm;
     }
     @bottom-center {
-        width: 30%; white-space: nowrap; font: 400 7.5pt "Instrument Sans"; color: var(--ink-3); text-align: center;
+        width: 30%; white-space: nowrap; font: 400 7.5pt "IBM Plex Sans"; color: var(--ink-3); text-align: center;
         vertical-align: top; padding-top: 4mm;
     }
     @bottom-right {
         content: "Page " counter(page) " of " counter(pages); text-align: right;
-        width: 24%; font: 400 7.5pt "Instrument Sans"; color: var(--ink-3);
+        width: 24%; font: 400 7.5pt "IBM Plex Sans"; color: var(--ink-3);
         vertical-align: top; padding-top: 4mm;
     }
 }
 
 /* ── Base type ─────────────────────────────────────────────────────────── */
 
-html { font-family: "Instrument Sans", sans-serif; font-size: 9pt; line-height: 1.45; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+html { font-family: "IBM Plex Sans", sans-serif; font-size: 9pt; line-height: 1.45; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 body { margin: 0; }
 .num, td.r, th.r { font-variant-numeric: tabular-nums lining-nums; }
-.mono { font-family: "JetBrains Mono", monospace; font-size: 8pt; }
+.mono { font-family: "IBM Plex Mono", monospace; font-size: 8pt; }
 .muted { color: var(--ink-3); }
 
 h1 { font-size: 20pt; font-weight: 700; letter-spacing: -0.015em; line-height: 1.15; margin: 0 0 2mm; }
@@ -242,6 +242,6 @@ ol.actions li b { font-weight: 600; }
 .guide-chapter li { margin: 0 0 1mm; }
 .guide-chapter a { color: var(--accent); text-decoration: none; }
 .guide-chapter pre.code {
-    font-family: "JetBrains Mono", monospace; font-size: 8pt; background: var(--wash);
+    font-family: "IBM Plex Mono", monospace; font-size: 8pt; background: var(--wash);
     border: 1px solid var(--line); border-radius: 6px; padding: 2.5mm 3mm; white-space: pre-wrap; break-inside: avoid;
 }
