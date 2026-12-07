@@ -17554,6 +17554,8 @@ export const en = {
   "Reset to suggestion": "Reset to suggestion",
   "The current value is right; close this finding without a change": "The current value is right; close this finding without a change",
   "Meridian has no suggestion for this value. Press E to type one.": "Meridian has no suggestion for this value. Press E to type one.",
+  "No rule derives this value from data in the record, so there is nothing to propose. Press E to type one.": "No rule derives this value from data in the record, so there is nothing to propose. Press E to type one.",
+  "no basis in the record": "no basis in the record",
   "Accept Meridian's suggested value (A)": "Accept Meridian's suggested value (A)",
   "Reject the suggestion and give a reason (N)": "Reject the suggestion and give a reason (N)",
   "Change the suggested value before you accept it (E)": "Change the suggested value before you accept it (E)",
