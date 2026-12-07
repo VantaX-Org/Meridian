@@ -2,11 +2,6 @@
 .mx-root .su-tab { padding: var(--mx-s3) 0; border-block-end: 2px solid transparent; color: var(--mx-ink-3); font-size: var(--mx-fs-body); font-weight: var(--mx-w-label); white-space: nowrap; text-decoration: none; }
 .mx-root .su-tab:hover { color: var(--mx-ink); }
 .mx-root .su-tab[aria-current="page"] { color: var(--mx-accent); border-block-end-color: var(--mx-accent); font-weight: var(--mx-w-heading); }
-.mx-root .su-head { display: grid; gap: var(--mx-s3); margin-block-end: var(--mx-s5); }
-.mx-root .su-crumb { margin: 0; color: var(--mx-ink-3); font-size: var(--mx-fs-small); }
-.mx-root .su-h1 { margin: 0; font-size: var(--mx-fs-display); line-height: 1.2; font-weight: var(--mx-w-heading); max-inline-size: 28ch; text-wrap: balance; }
-.mx-root .su-lead { margin: 0; color: var(--mx-ink-2); font-size: var(--mx-fs-title); max-inline-size: 62ch; }
-.mx-root .su-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--mx-s4); flex-wrap: wrap; }
 .mx-root .su-grid { display: grid; gap: var(--mx-s4); grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
 .mx-root .su-grid-2 { display: grid; gap: var(--mx-s4); grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
 @media (max-width: 64rem) { .mx-root .su-grid-2 { grid-template-columns: minmax(0, 1fr); } }

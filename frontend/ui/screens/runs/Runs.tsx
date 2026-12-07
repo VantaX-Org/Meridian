@@ -15,8 +15,9 @@ import { streamJobs } from "@/lib/api/jobs";
 import { useCompareSets, useRunsPage, type RunStatusFilter } from "@/lib/api/next/runs";
 import type { Job } from "@/types/jobs";
 import {
-  Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, Select, SetupHead, Skeleton, Tabs,
+  Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, Select, Skeleton, Tabs,
   useAletheiaScope, Badge, useSheet, useToast, type Column, ExportMenu } from "@/ui/kit";
+import { SetupHead } from "@/ui/screens/setup/SetupHead";
 import type { VersionHead } from "@/lib/api/v2/runs";
 import { answer } from "./answers";
 import { JobHairline } from "./JobHairline";

@@ -10,7 +10,8 @@ import { useVersionsPage } from "@/lib/v2/runs-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import type { ModelSummary } from "@/types/process-model";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, SetupHead, Skeleton, StatTile, useToast, type Column } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, useToast, type Column } from "@/ui/kit";
+import { SetupHead } from "@/ui/screens/setup/SetupHead";
 import { Editor, Variants } from "@/ui/screens/object-tabs/ProcessDesign";
 
 /** Setup, process designer: the SAP reference processes, your own models, and the variants a run really followed. */

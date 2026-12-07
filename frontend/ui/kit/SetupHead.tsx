@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import "./SetupHead.css";
@@ -27,22 +26,5 @@ export function SetupTabs({ at }: { at: SetupTab }) {
         <Link key={x.id} href={withFixture(x.href, fx)} className="su-tab" title={x.tip()} aria-current={x.id === at ? "page" : undefined}>{x.label()}</Link>
       ))}
     </nav>
-  );
-}
-
-/** Setup screen head: sub-tabs, crumb, a sentence headline made from live data, a lead line and the screen's actions. */
-export function SetupHead({ at, crumb, headline, lead, actions }: { at: SetupTab; crumb: string; headline: string; lead?: ReactNode; actions?: ReactNode }) {
-  return (
-    <>
-      <SetupTabs at={at} />
-      <header className="su-head">
-        <p className="su-crumb">{t("Setup")} <span aria-hidden="true">/</span> {crumb}</p>
-        <div className="su-head-row">
-          <h1 className="su-h1">{headline}</h1>
-          {actions ? <div className="su-row">{actions}</div> : null}
-        </div>
-        {lead ? <p className="su-lead">{lead}</p> : null}
-      </header>
-    </>
   );
 }

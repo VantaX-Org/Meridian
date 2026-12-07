@@ -9,7 +9,8 @@ import { loadHelp, videoUrl, type HelpChapter } from "@/lib/v2/help";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { overallWord, statusWord } from "@/lib/v2/status";
 import { statusOf } from "@/lib/v2/status-vocab";
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, SetupHead, Skeleton, Timeline, useAletheiaScope } from "@/ui/kit";
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Skeleton, Timeline, useAletheiaScope } from "@/ui/kit";
+import { SetupHead } from "@/ui/screens/setup/SetupHead";
 
 const matches = (c: HelpChapter, q: string) => {
   const n = q.trim().toLowerCase();

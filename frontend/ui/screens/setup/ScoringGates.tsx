@@ -4,7 +4,8 @@ import { fixed } from "@/lib/v2/format";
 import { useScoring } from "@/lib/v2/admin-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, EmptyState, SetupHead, Skeleton } from "@/ui/kit";
+import { Button, EmptyState, Skeleton } from "@/ui/kit";
+import { SetupHead } from "@/ui/screens/setup/SetupHead";
 import { Scoring } from "@/ui/screens/admin/access/Scoring";
 
 const sum = (o: object) => (Object.values(o) as number[]).reduce((a, b) => a + b, 0);
