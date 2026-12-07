@@ -108,7 +108,7 @@ export function ReportsFusion() {
 
   return (
     <FusionPage>
-      <FusionHead eyebrow={t("Insights · reports")} title={title}
+      <FusionHead eyebrow={t("Insights, reports")} title={title}
         lead={t("Pick a report, choose the run and the format, and Meridian builds it. Every report is the same figures you see on screen, with the run and the time it was built printed on each page.")} />
       {loading ? <Skeleton lines={8} label={t("Loading {screen}", { screen: t("Reports") })} /> : (
         <>
@@ -117,7 +117,7 @@ export function ReportsFusion() {
               <Select aria-label={t("Run")} title={t("Choose the run the reports are built for")} value={latest} onChange={(e) => setRunId(e.target.value)}
                 options={[...runList].reverse().map((r) => ({ value: r.id, label: r.label ?? when(r.run_at) }))} />}>
               {entries.length === 0 ? <EmptyState heading={t("No reports are available")} body={t("Reports appear once a run has been scored.")} /> : (
-                <table className="fx-tbl">
+                <table className="fx-tbl" data-stack="">
                   <thead><tr><th>{t("Report")}</th><th>{t("Sections")}</th><th>{t("Pages")}</th><th>{t("Format")}</th><th><span className="mx-sr">{t("Actions")}</span></th></tr></thead>
                   <tbody>
                     {entries.map((r) => (
@@ -140,7 +140,7 @@ export function ReportsFusion() {
             <FxCard title={t("Executive pack")} sub={d ? d.name : t("The numbers a digest is built from")}>
               {d ? (
                 <div className="fx-pack">
-                  <small>{t("{tenant} · built {when}", { tenant: d.tenant, when: when(d.generated_at) })}</small>
+                  <small>{t("{tenant}, built {when}", { tenant: d.tenant, when: when(d.generated_at) })}</small>
                   <strong>{d.landscape.text}</strong>
                   <BarList label={t("Score moves")} items={d.score_moves.map((m) => ({ id: `${m.system}-${m.module}`, label: `${m.module} ${m.system}`, value: m.after, display: `${m.before} ${t("to")} ${m.after}`, sev: m.delta < 0 ? "critical" : undefined }))} />
                 </div>
@@ -182,9 +182,9 @@ export function ReportsFusion() {
           </div>
 
           <div className="fx-row" data-cols="3b">
-            <FxCard title={t("Scheduled")} action={<Button variant="secondary" title={t("Add a report schedule")} onClick={() => sheet.open("new")}>{t("New schedule")}</Button>}>
+            <FxCard title={t("Schedules")} action={<Button variant="secondary" title={t("Add a report schedule")} onClick={() => sheet.open("new")}>{t("New schedule")}</Button>}>
               {schedules.length === 0 ? <EmptyState heading={t("No report schedules yet.")} body={t("Add a schedule to send a report on a regular day.")} /> : (
-                <table className="fx-tbl">
+                <table className="fx-tbl" data-stack="">
                   <thead><tr><th>{t("Report")}</th><th>{t("When")}</th><th>{t("Goes to")}</th><th><span className="mx-sr">{t("Actions")}</span></th></tr></thead>
                   <tbody>
                     {schedules.map((s) => (
@@ -206,7 +206,7 @@ export function ReportsFusion() {
               </div>
               <div className="fx-wkx"><span>{t("Week {n}", { n: 1 })}</span><span>{t("Week {n}", { n: 8 })}</span></div>
               {files.length === 0 ? <EmptyState heading={t("No report has been built yet.")} body={t("Build a report to see it here.")} /> : (
-                <table className="fx-tbl">
+                <table className="fx-tbl" data-stack="">
                   <thead><tr><th>{t("File")}</th><th>{t("Built")}</th><th>{t("By")}</th><th><span className="mx-sr">{t("Actions")}</span></th></tr></thead>
                   <tbody>
                     {files.slice(0, 5).map((f) => (

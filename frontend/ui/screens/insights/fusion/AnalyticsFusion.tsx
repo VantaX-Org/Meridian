@@ -94,7 +94,7 @@ export function AnalyticsFusion() {
 
   return (
     <FusionPage>
-      <FusionHead eyebrow={t("Analytics · scores, slices, rules and people")} title={title} />
+      <FusionHead eyebrow={t("Analytics, scores, slices, rules and people")} title={title} />
       <div className="fx-pills">
         <Select aria-label={t("Object")} title={t("Show one object or all objects")} value={only} onChange={(e) => setOnly(e.target.value)} options={[{ value: "", label: t("All objects") }, ...objects.map((m) => ({ value: m, label: modText(m) }))]} />
         <Select aria-label={t("Runs shown")} title={t("How many runs the chart shows")} value={String(runs)} onChange={(e) => setRuns(Number(e.target.value))} options={[4, 8, 12].map((n) => ({ value: String(n), label: t("Last {n} runs", { n: String(n) }) }))} />
@@ -185,8 +185,8 @@ export function AnalyticsFusion() {
           )}
           <p className="fx-foot">
             {t("{open} open items", { open: n0(burn.data?.open_now ?? 0) })}
-            {ttf.data?.overall?.median_days != null ? ` · ${t("{n} days median time to fix", { n: n1(ttf.data.overall.median_days) })}` : ""}
-            {` · ${t("{n} in the team queue", { n: n0(teamOpen) })}`}
+            {ttf.data?.overall?.median_days != null ? `, ${t("{n} days median time to fix", { n: n1(ttf.data.overall.median_days) })}` : ""}
+            {`, ${t("{n} in the team queue", { n: n0(teamOpen) })}`}
           </p>
         </FxCard>
       </div>

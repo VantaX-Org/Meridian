@@ -82,7 +82,7 @@ export function InsightsFusion() {
 
   return (
     <FusionPage>
-      <FusionHead eyebrow={t("Insights · what Aletheia found across all objects")} title={title}
+      <FusionHead eyebrow={t("Insights, what Aletheia found across all objects")} title={title}
         lead={t("Each finding names the rule, the field, how many records, what it blocks in the business and what to do next. Values are estimates from the cost model, shown with their basis.")} />
       {loading ? <Skeleton lines={8} label={t("Loading {screen}", { screen: t("Insights") })} /> : (
         <>

@@ -21,8 +21,8 @@
 .mx-root .fx-pills { display: flex; flex-wrap: wrap; gap: var(--mx-s3); }
 .mx-root .fx-tbl { width: 100%; border-collapse: collapse; font-size: var(--mx-fs-body); }
 .mx-root .fx-tbl th { text-align: start; font-weight: 500; font-size: var(--mx-fs-small); color: var(--mx-ink-2); padding: var(--mx-s2) var(--mx-s2); }
-.mx-root .fx-tbl td { padding: var(--mx-s3) var(--mx-s2); vertical-align: top; border-block-start: 1px solid var(--mx-row-line); }
-.mx-root .fx-tbl td.fx-end, .mx-root .fx-tbl th.fx-end { text-align: end; }
+.mx-root .fx-tbl[data-stack] td { padding: var(--mx-s3) var(--mx-s2); vertical-align: top; border-block-start: 1px solid var(--mx-row-line); }
+.mx-root .fx-tbl[data-stack] td.fx-end, .mx-root .fx-tbl th.fx-end { text-align: end; }
 .mx-root .fx-tbl strong { display: block; font-weight: 600; color: var(--mx-ink); }
 .mx-root .fx-tbl small { display: block; color: var(--mx-ink-2); font-size: var(--mx-fs-small); }
 .mx-root .fx-tbl .fx-code { font-family: var(--mx-font-mono); font-size: var(--mx-fs-small); color: var(--mx-ink-2); }
@@ -67,3 +67,12 @@
 .mx-root .fx-score[data-tone="go"] { color: var(--mx-go); }
 .mx-root .fx-score[data-tone="watch"] { color: var(--mx-watch); }
 .mx-root .fx-score[data-tone="stop"] { color: var(--mx-stop); }
+/* Narrow screens (320 px reflow): table rows become wrapped blocks; the header row stays for screen readers only. */
+@media (max-width: 30rem) {
+  .mx-root .fx-tbl[data-stack] thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mx-root .fx-tbl[data-stack] tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-s2) var(--mx-s3); padding-block: var(--mx-s3); border-block-start: 1px solid var(--mx-row-line); }
+  .mx-root .fx-tbl[data-stack] tbody, .mx-root .fx-tbl[data-stack] td { display: block; }
+  .mx-root .fx-tbl[data-stack] td { padding: 0; border: 0; }
+  .mx-root .fx-tbl[data-stack] td:first-child { flex-basis: 100%; }
+  .mx-root .fx-tbl[data-stack] td.fx-end { margin-inline-start: auto; }
+}
