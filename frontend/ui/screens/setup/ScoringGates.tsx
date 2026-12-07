@@ -24,7 +24,7 @@ export function ScoringGates() {
         headline={d ? t("A score of {target} is on target, {warning} is a warning and {critical} is critical.", { ...d.thresholds }) : t("Loading the scoring rules.")}
         lead={d ? t("The dimension weights add up to {n}. Change a weight or a gate and every new score uses it.", { n: fixed(sum(d.dimension_weights), 2) }) : undefined}
         actions={<Button href="/rules" title={t("Open the rule library")}>{t("Open the rules")}</Button>} />
-      {sc.isLoading ? <Skeleton lines={6} label={t("Loading the scoring rules.")} /> : <Scoring />}
+      {sc.isLoading ? <Skeleton lines={6} label={t("Loading the scoring rules.")} /> : <Scoring bare />}
     </div>
   );
 }

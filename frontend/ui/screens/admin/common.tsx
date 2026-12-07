@@ -81,8 +81,10 @@ export function useAct() {
 export const useAdminBack = () => { const fx = useFixture(); return { href: withFixture("/admin", fx), label: t("Back to Administration") }; };
 
 /** The page frame every section uses: title, one-line lead, loading and error states. */
-export function Frame({ slug, title, lead, actions, loading, error, children }: {
-  slug: string; title: string; lead: string; actions?: ReactNode; loading?: boolean; error?: boolean; children: ReactNode;
+export function Frame({ slug, title, lead, actions, loading, error, bare, children }: {
+  slug: string; title: string; lead: string; actions?: ReactNode; loading?: boolean; error?: boolean;
+  /** Skip the page header when a host screen already shows one. */
+  bare?: boolean; children: ReactNode;
 }) {
   useInterfaceLang();
   const qc = useQueryClient();
@@ -90,7 +92,7 @@ export function Frame({ slug, title, lead, actions, loading, error, children }: 
   const crumbs = useCrumbs();
   return (
     <div className="mx-col" data-admin={slug}>
-      <PageHeader crumbs={crumbs("admin", title)} back={back} title={title} context={lead} actions={actions} />
+      {!bare && <PageHeader crumbs={crumbs("admin", title)} back={back} title={title} context={lead} actions={actions} />}
       {loading ? <Skeleton lines={6} label={t("Loading {section}", { section: title })} />
         : error ? <ErrorState heading={t("{section} could not be loaded", { section: title })} retryLabel={t("Try again")} onRetry={() => void qc.invalidateQueries({ queryKey: ["v2", "admin"] })} />
         : children}

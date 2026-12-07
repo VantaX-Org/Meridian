@@ -168,3 +168,9 @@ def test_apply_and_revert_audit(monkeypatch):
     asyncio.run(rp.revert(db2, "t", None, "m", [GEN], st2))
     assert db2.sql[-1][0] == "DELETE"
     json.dumps(st2)
+
+
+def test_generated_count_matches_yaml_for_every_pack():
+    from api.services import rule_promotion as rp
+    for module, path in rp.generated_modules().items():
+        assert rp.generated_count(path) == len(rp.generated_rules(module)), module

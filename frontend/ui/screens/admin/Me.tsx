@@ -6,7 +6,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import { putSubscriptions } from "@/lib/api/v2/roles";
 import { rolesKeys, useSubscriptions } from "@/lib/v2/roles-queries";
-import { Button, Card, DataTable, Badge, EmptyState, FieldChip, Toggle, useSheet } from "@/ui/kit";
+import { Button, Card, DataTable, Badge, EmptyState, Toggle, useSheet } from "@/ui/kit";
 import { statusOf } from "@/lib/v2/status-vocab";
 import { PrefsForm } from "./PrefsForm";
 import { Row, Sec, useAct, when } from "./ops/shared";
@@ -69,8 +69,7 @@ function Subscriptions() {
     <Card title={t("What you are told about")}>
       {events.length === 0 ? <EmptyState heading={t("No events to choose from.")} /> : events.map((e) => (
         <Row key={e.event}>
-          <Toggle label={e.label} hideLabel checked={e.enabled} disabled={busy} onChange={(v) => save(e.event, v)} />
-          <FieldChip code={e.event} description={e.label} />
+          <Toggle label={e.label} checked={e.enabled} disabled={busy} onChange={(v) => save(e.event, v)} />
         </Row>
       ))}
     </Card>

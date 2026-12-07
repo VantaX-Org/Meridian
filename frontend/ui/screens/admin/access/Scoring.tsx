@@ -16,7 +16,7 @@ type Band = QualityBands & { key: string; module: string; dimension: string; own
 
 const sum = (o: object) => (Object.values(o) as number[]).reduce((a, b) => a + b, 0);
 
-export function Scoring() {
+export function Scoring({ bare }: { bare?: boolean } = {}) {
   const sc = useScoring();
   const qt = useQualityThresholds();
   const costFeatures = useCostFeatures();
@@ -74,7 +74,7 @@ export function Scoring() {
   const featureRows = costFeatures.data ?? [];
   const featureValues = cost.data?.features ?? {};
   return (
-    <Frame slug="scoring" title={t("Scoring")} lead={brief} loading={sc.isLoading || qt.isLoading} error={sc.isError || qt.isError}>
+    <Frame slug="scoring" bare={bare} title={t("Scoring")} lead={brief} loading={sc.isLoading || qt.isLoading} error={sc.isError || qt.isError}>
       <Confirm open={drop !== null} danger title={t("Remove the {dimension} override for {module}", { dimension: labelText(drop?.dimension ?? ""), module: drop ? `${drop.module}, ${moduleText(drop.module)}` : "" })}
         confirmLabel={t("Remove the override")} cancelLabel={t("Cancel")}
         onConfirm={() => { const d = drop; setDrop(null); if (d) void run(() => deleteQualityThreshold(d.module, d.dimension), t("Override removed."), ["settings"]); }} onCancel={() => setDrop(null)}>
