@@ -160,6 +160,8 @@ services:
   db:
     logging: *default-logging
     image: postgres:16-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+    # Docker's 64 MB /dev/shm is too small for parallel hash joins over finding_records (DiskFullError).
+    shm_size: 1g
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
