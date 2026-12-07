@@ -353,3 +353,21 @@ async def run_change(
     if scope == "current":
         return await wa.run_change_current(db, tenant.id, await _pairs(db, tenant, version_id, module), module)
     return await wa.run_change(db, tenant.id, await _run(db, tenant, version_id, module), module)
+
+
+@router.get("/by-country")
+async def by_country(
+    version_id: uuid.UUID | None = None,
+    module: str | None = _MODULE,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _perm: str = Depends(require_permission("view")),
+):
+    """Failing rows per rule split by the record's own country (never defaulted; no country counts as unknown)."""
+    from api.services import depth_d
+
+    await _rls(db, tenant)
+    vid = await _run(db, tenant, version_id, module)
+    if not vid:
+        return {"version_id": None, "rules": {}, "truncated": False}
+    return await depth_d.by_country(db, tenant.id, vid, module)

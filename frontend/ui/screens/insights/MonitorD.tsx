@@ -5,6 +5,7 @@ import { getBackAfterClean } from "@/lib/api/remediation";
 import { getLearnedMonitors } from "@/lib/api/v2/learned-monitors";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { BarList, Button, Card, DAsk, DGrid, EmptyState, FieldChip, SeverityPill, useAletheiaScope } from "@/ui/kit";
+import { MonitorDepth } from "./MonitorDepth";
 import { Mod, day, n0, sevLabel, sevOf, useQ } from "./shared";
 
 export function useMonitorHeadline() {
@@ -59,6 +60,7 @@ export function MonitorD({ scope, mon, weeks }: { scope: string } & Pick<ReturnT
         )}
       </Card>
       <DAsk scope={scope} />
+      <MonitorDepth />
     </DGrid>
   );
 }

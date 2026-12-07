@@ -148,3 +148,13 @@ async def load_plan(
              for e in plan.edges]
     return LoadPlanOut(release=dictionary.release, objects=objects, edges=edges, unknown=plan.unknown,
                        steps=max((o.step for o in plan.objects), default=0))
+
+
+@router.get("/cycle")
+async def clean_cycle(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
+                      _perm: str = Depends(require_permission("view"))):
+    """Where the pull, export, fix, import, re-score and load cycle stands, from the run, import and load history."""
+    from api.services import depth_d
+
+    await _rls(db, tenant)
+    return await depth_d.cycle(db, tenant.id)

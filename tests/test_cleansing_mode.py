@@ -69,3 +69,26 @@ def test_auto_batches_route_is_typed() -> None:
                                    "version_id": None, "modules": ["sd_customer_master"], "items": 4,
                                    "auto_accepted": 3, "held": 1, "unrouted": 1}])
     assert out.batches[0].auto_accepted == 3 and out.batches[0].modules == ["sd_customer_master"]
+
+
+def test_accept_queue_is_mine_with_a_value_and_four_eyes() -> None:
+    s = cm.ACCEPT_QUEUE_SQL
+    assert "it.assigned_to = CAST(:actor AS uuid)" in s and "NOT it.accepted" in s and "b.status = 'draft'" in s
+    assert "b.created_by IS DISTINCT FROM" in s and "RETURNING it.id" in s
+
+
+def test_queue_xlsx_round_trips() -> None:
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    ws = load_workbook(BytesIO(cm.queue_xlsx([{"module": "customer", "field": "LAND1", "proposed_value": "ZA"}]))).active
+    assert [c.value for c in ws[1]][:2] == ["module", "check_id"]
+    assert ws[2][0].value == "customer" and ws[2][5].value == "ZA" and ws[2][1].value in (None, "")
+
+
+def test_queue_accept_and_export_routes() -> None:
+    from api.routes.cleansing_mode import router
+
+    paths = {(r.path, m) for r in router.routes for m in r.methods}
+    assert {("/api/v1/cleansing/queue/accept", "POST"), ("/api/v1/cleansing/queue/export", "GET")} <= paths

@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { acceptQueue, exportQueueXlsx } from "@/lib/api/v2/depth-d";
 import { getCleanModes, objectMode, putCleanMode, type CleanModeValue } from "@/lib/api/v2/cleaning";
 import { getAutoBatches, getStewardGaps, getStewardQueue, getStewardTeam, postAllocate, postUndoAuto, type QueueItem } from "@/lib/api/v2/steward-queue";
 import { roleReason, useCan } from "@/lib/permissions";
@@ -55,9 +56,11 @@ export function Queues() {
   const fail = () => toast(t("The change was not saved."), "bad");
   const setMode = useMutation({ mutationFn: (v: { module: string; mode: CleanModeValue }) => putCleanMode(v.module, v.mode), onSuccess: (_r, v) => done(t("{object} is now {mode}", { object: labelText(v.module), mode: v.mode === "auto" ? t("Auto") : t("Manual") })), onError: fail });
   const alloc = useMutation({ mutationFn: (v: { ids: string[]; to: string }) => postAllocate(v.ids, v.to), onSuccess: (r) => { setAsk(false); done(t("{n} fixes allocated", { n: r.allocated })); }, onError: fail });
+  const accept = useMutation({ mutationFn: (ids?: string[]) => acceptQueue(ids), onSuccess: (r) => done(t("{n} suggested values accepted", { n: r.accepted })), onError: () => toast(t("Nothing was accepted. You cannot accept your own batch."), "bad") });
   const undoAuto = useMutation({ mutationFn: (id: string) => postUndoAuto(id), onSuccess: (r) => { setUndo(null); done(t("{n} fixes put back", { n: r.undone })); }, onError: () => { setUndo(null); fail(); } });
 
   const nMine = mine.data?.items.length ?? 0;
+  const withValue = (mine.data?.items ?? []).filter((i) => i.proposed_value !== null).length;
   const teamItems = team.data?.items ?? [];
   const free = teamItems.filter((i) => !i.assigned_to);
   const ready = mine.data && team.data;
@@ -146,7 +149,10 @@ export function Queues() {
       </DGrid>
       <div id="q-mine" />
       <Card title={t("My queue")} sub={t("{n, plural, one {# fix} other {# fixes}} held for you", { n: nMine })}
-        action={<ExportMenu label={t("Export my queue")} disabled={!mine.data?.items.length} formats={[{ id: "csv", label: t("CSV file") }]} onExport={async () => { const url = URL.createObjectURL(new Blob([csv(mine.data?.items ?? [])], { type: "text/csv" })); const a = document.createElement("a"); a.href = url; a.download = "steward-queue.csv"; a.click(); URL.revokeObjectURL(url); }} />}>
+        action={<span className="mx-chips">
+          <Button variant="primary" disabled={withValue === 0 || accept.isPending || !can("approve")} title={can("approve") ? t("Accept every suggested value held for you. A batch you made yourself is skipped.") : roleReason("approve")} onClick={() => accept.mutate(undefined)}>{t("Accept {n} suggested values", { n: whole(withValue) })}</Button>
+          <ExportMenu label={t("Export to Excel")} disabled={!mine.data?.items.length} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV file") }]} onExport={async (f) => { if (f === "xlsx") { await exportQueueXlsx("mine"); return; } const url = URL.createObjectURL(new Blob([csv(mine.data?.items ?? [])], { type: "text/csv" })); const a = document.createElement("a"); a.href = url; a.download = "steward-queue.csv"; a.click(); URL.revokeObjectURL(url); }} />
+        </span>}>
         <Gate q={mine} label={t("Loading the queue")}>
           {(d) => d.items.length === 0 ? <EmptyState heading={t("Nothing held")} body={t("No fixes wait in this view.")} /> : (
             <DataTable<QueueItem>
@@ -157,6 +163,7 @@ export function Queues() {
                 { key: "why", label: t("Why it is held"), render: (i) => (i.mode === "manual" ? t("Manual mode: waits for a steward") : i.proposed_value === null ? t("No value to write") : t("Below the auto-apply bar")) },
                 { key: "fix", label: t("Suggested value"), render: (i) => <span className="mx-col"><span>{`${i.current_value || t("Blank")} ${t("to")} ${i.proposed_value ?? t("n/a")}`}</span>{i.basis ? <span className="mx-muted">{i.basis}</span> : null}</span> },
                 { key: "age", label: t("Waiting"), sort: (i) => i.assigned_at ?? "", render: (i) => (i.assigned_at ? relTime(i.assigned_at) : "") },
+                { key: "decide", label: t("Decide"), render: (i) => <Button variant="secondary" disabled={i.proposed_value === null || accept.isPending || !can("approve")} title={i.proposed_value === null ? t("No value to write. Set one in Findings.") : can("approve") ? t("Accept the suggested value for this record") : roleReason("approve")} onClick={() => accept.mutate([i.id])}>{t("Accept")}</Button> },
               ]}
             />
           )}

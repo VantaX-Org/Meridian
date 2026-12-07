@@ -6,6 +6,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { Button, Card, DAsk, DGrid, EmptyState, ExportMenu, FieldChip } from "@/ui/kit";
 import { compactCount } from "../object/format";
 import { humanize, useHref } from "./common";
+import { LoadDepth } from "./LoadDepth";
 import { useLoadPlan, usePairLatest, usePairs } from "./hooks";
 import "./load-d.css";
 
@@ -69,6 +70,7 @@ export function LoadD({ scope }: { scope: string }) {
         )}
       </Card>
       <DAsk scope={scope} />
+      <LoadDepth />
     </DGrid>
   );
 }

@@ -118,6 +118,39 @@ QUEUE_SQL = """
      ORDER BY it.module, it.check_id, it.record_key LIMIT :limit""".replace("{mode}", MODE_OF.format(t="it")) \
     .replace("{held}", HELD_REASON_OF)
 
+# Accept the proposed values in one steward's own queue (draft batches, assigned to :actor, a value to write). Four
+# eyes: never in a batch the actor created, same as the batch accept.
+ACCEPT_QUEUE_SQL = f"""
+    UPDATE remediation_items it SET accepted = true, updated_at = now()
+      FROM remediation_batches b
+     WHERE b.id = it.batch_id AND b.status = 'draft' AND it.tenant_id = CAST(:tid AS uuid)
+       AND it.assigned_to = CAST(:actor AS uuid) AND NOT it.accepted
+       AND {has_value_sql("it.proposed_value")}
+       AND (b.created_by IS NULL OR b.created_by IS DISTINCT FROM CAST(:actor AS uuid))
+       AND (CAST(:ids AS uuid[]) IS NULL OR it.id = ANY(CAST(:ids AS uuid[])))
+    RETURNING it.id"""
+
+QUEUE_COLUMNS = ("module", "check_id", "record_key", "field", "current_value", "proposed_value", "proposal_source",
+                 "confidence", "basis", "batch_name")
+
+
+def queue_xlsx(rows: list[dict]) -> bytes:
+    """The queue as an Excel sheet, one row per held fix, with the same columns the screen shows."""
+    from io import BytesIO
+
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "My queue"
+    ws.append(list(QUEUE_COLUMNS))
+    for r in rows:
+        ws.append(["" if r.get(c) is None else str(r.get(c)) for c in QUEUE_COLUMNS])
+    out = BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
 # Batches auto mode acted on (at least one auto acceptance), newest first, with what it accepted and what it held.
 # :module keeps batches holding that object's fixes; :vid batches made from that run's findings (filter.version_id).
 AUTO_BATCHES_SQL = """

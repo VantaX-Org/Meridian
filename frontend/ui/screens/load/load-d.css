@@ -10,3 +10,8 @@
 .mx-root .mx-ld-bar[data-k="ok"] i { background: var(--mx-go); }
 .mx-root .mx-ld-bar[data-k="diff"] i { background: var(--mx-watch); }
 .mx-root .mx-ld-bar[data-k="miss"] i, .mx-root .mx-ld-bar[data-k="extra"] i { background: var(--mx-stop); }
+.mx-root .mx-ld-cycle { list-style: none; margin: 0 0 var(--mx-s2); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--mx-s2); }
+.mx-root .mx-ld-cycle li { display: grid; gap: var(--mx-s1); padding: var(--mx-s2); border: 1px solid var(--mx-line); border-radius: var(--mx-r-md); font-size: var(--mx-fs-small); }
+.mx-root .mx-ld-cycle li[data-state="done"] .mx-num { color: var(--mx-go); }
+.mx-root .mx-ld-cycle li[data-state="current"] { border-color: var(--mx-accent); background: var(--mx-accent-soft); }
+.mx-root .mx-ld-actions { display: flex; flex-wrap: wrap; gap: var(--mx-s2); align-items: center; margin-block: var(--mx-s2); }

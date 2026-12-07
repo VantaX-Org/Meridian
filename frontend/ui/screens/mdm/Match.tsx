@@ -18,11 +18,12 @@ import "./match.css";
 import "../work/findings.css";
 import { MatchBoard } from "./MatchBoard";
 import { ClusterDetail } from "./ClusterDetail";
+import { ClusterCompare } from "./ClusterCompare";
 import { DEFAULT_DOMAIN, DomainSelect, codeText, day, pct, useAct, useHref } from "./shared";
 import { roleReason, useCan } from "@/lib/permissions";
 
 type Tab = "review" | "clusters" | "constraints" | "tuning" | "pack";
-type Pending = null | { kind: "merge" | "dismiss"; pair: ReviewPair } | { kind: "bulk" } | { kind: "propose" } | { kind: "apply" } | { kind: "clear"; id: string };
+type Pending = null | { kind: "merge" | "dismiss"; pair: ReviewPair } | { kind: "bulk" } | { kind: "propose" } | { kind: "apply" } | { kind: "clear"; id: string } | { kind: "cmerge"; ids: string[]; survivor: string } | { kind: "cnot"; ids: string[] };
 /** The record name beside a key: the name-like attribute the match compared, else what the key field means. */
 const NAME_FIELD = /(^|-)(MAKTX|NAME1|NAME|DESCRIPTION|BU_SORT1)$/i;
 const keyDesc = (p: ReviewPair, side: "a" | "b"): string | undefined => {
@@ -78,12 +79,14 @@ export function Match() {
     else if (p.kind === "dismiss") await act(() => markNotDuplicate(p.pair.id, why || t("Not a duplicate")), t("Marked as not a duplicate"));
     else if (p.kind === "bulk") await act(() => bulkMergePairs({ min_score: Number(minScore) / 100, reason: why || t("Bulk merge by a steward"), domain }), (r) => t("{n} pairs merged", { n: r.merged }));
     else if (p.kind === "propose") await act(() => proposeMerges(list.slice(0, 20).map((x, i) => ({ match_score_id: x.id, priority: i + 1 }))), (r) => t("{n} merge decisions queued", { n: r.created.length }));
+    else if (p.kind === "cmerge") await act(async () => { for (const id of p.ids) await mergePair(id, { survivor: p.survivor, overrides: {}, reason: why || t("Merged by a steward from the cluster compare") }); return p.ids.length; }, (n) => t("{n} pairs merged", { n }));
+    else if (p.kind === "cnot") await act(async () => { for (const id of p.ids) await markNotDuplicate(id, why || t("Not the same company")); return p.ids.length; }, t("Marked as not a duplicate"));
     else if (p.kind === "clear") await act(() => clearPairConstraint(p.id, why || undefined), t("Constraint cleared"));
     else if (p.kind === "apply") await act(() => applyMatchCalibration({ domain, reason: why || t("Calibrated from steward decisions"), add_profile_rules: true }), (r) => t("{n} weights changed", { n: r.changed.length }));
   };
   const titles: Record<NonNullable<Pending>["kind"], string> = {
     merge: t("Merge this pair?"), dismiss: t("Mark this pair as not a duplicate?"), bulk: t("Merge every pair at or above the score?"),
-    propose: t("Queue merge decisions for the top pairs?"), apply: t("Apply the recommended weights?"), clear: t("Clear this pair constraint?"),
+    propose: t("Queue merge decisions for the top pairs?"), cmerge: t("Merge this cluster into its survivor?"), cnot: t("Mark this cluster as not the same company?"), apply: t("Apply the recommended weights?"), clear: t("Clear this pair constraint?"),
   };
 
   return (
@@ -229,6 +232,17 @@ export function Match() {
         )}
         {tab === "clusters" && <MatchBoard domain={domain} />}
         {tab === "clusters" && (
+          <ClusterCompare
+            key={domain}
+            domain={domain}
+            clusters={(across.data?.clusters ?? []).filter((c) => !c.merged)}
+            busy={busy}
+            onMerge={(ids, survivor) => setPending({ kind: "cmerge", ids, survivor })}
+            onNotSame={(ids) => setPending({ kind: "cnot", ids })}
+            onSideBySide={(id) => { const x = list.find((q) => q.id === id); if (x) { setOpen(x); setChoice({}); } setTab("review"); }}
+          />
+        )}
+        {tab === "clusters" && (
           <Card title={t("Cross-system clusters")} sub={t("Duplicates whose records sit in different connected systems.")}>
             {across.isError ? <ErrorState heading={t("Cross-system clusters could not be loaded")} retryLabel={t("Try again")} onRetry={() => void across.refetch()} /> : (across.data?.clusters ?? []).length === 0 ? <EmptyState heading={t("No cross-system clusters")} body={t("Run matching on at least two systems to find clusters across them.")} /> : (
               <DataTable
@@ -333,7 +347,7 @@ export function Match() {
         title={pending ? titles[pending.kind] : ""}
         confirmLabel={t("Confirm")}
         cancelLabel={t("Cancel")}
-        danger={pending?.kind === "merge" || pending?.kind === "bulk"}
+        danger={pending?.kind === "merge" || pending?.kind === "bulk" || pending?.kind === "cmerge"}
         onConfirm={run}
         onCancel={close}
       >

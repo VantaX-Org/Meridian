@@ -11,6 +11,7 @@ import { useCrumbs } from "@/ui/screens/flow";
 import { acceptHighConfidenceBatch, getBatches } from "@/lib/api/v2/batches";
 import { Button, Card, Chip, Confirm, DAsk, DGrid, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, SeverityPill, Select, UndoToast, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { Gate, refreshV2, useQ } from "@/ui/screens/people/common";
+import { ByCountryCard, PackageActions } from "./FindingsDepth";
 import "./findings.css";
 import { fieldText, groupHint, sevLabel, sevOf } from "./shared";
 
@@ -136,14 +137,16 @@ export function FindingsBoard() {
                       <span className="mx-pkg-n">{x.name}</span>
                       <span className="mx-pkg-s" data-status={x.status}>{({ draft: t("Draft"), approved: t("Approved"), awaiting_load: t("Awaiting load"), exported: t("Exported") } as Record<string, string>)[x.status] ?? x.status}</span>
                       <span className="mx-pkg-c">{t("{n} fixes, {a} sure", { n: whole(x.items), a: whole(x.auto_approvable) })}</span>
+                      <PackageActions id={x.id} name={x.name} status={x.status} />
                       <Button variant="secondary" disabled={x.status !== "draft" || x.auto_approvable === 0 || sure.isPending} title={x.status !== "draft" ? t("Only a draft batch can be accepted") : t("Accept the proposals Meridian is sure of in this batch")} onClick={() => sure.mutate(x.id)}>{t("Accept sure fixes")}</Button>
                     </li>
                   ))}
                 </ul>
               )}
             </Gate>
-            <Button variant="ghost" href="/load" title={t("Open the load desk to see the diff, send back or reassign")}>{t("Open the load desk")}</Button>
+            <Button variant="ghost" href="/load" title={t("Open the load desk")}>{t("Open the load desk")}</Button>
           </Card>
+          <ByCountryCard module={module || undefined} />
           <DAsk scope={t("findings")} />
         </DGrid>
         <Card title={t("Worklist grouped by rule")} sub={t("Pick rows to fix several rules at once")}>
