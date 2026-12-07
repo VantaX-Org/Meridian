@@ -11,7 +11,11 @@ import { exportRules } from "@/lib/api/v2/setup-d";
 import type { Rule } from "@/lib/api/rules";
 import { bytesToBase64 } from "@/lib/api/download";
 import { Button, Chip, DataTable, EmptyState, ErrorState, FieldChip, ImportDialog, Search, Select, SeverityPill, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, type Column, ActionMenu, TabPanel, Tabs } from "@/ui/kit";
-import { SetupHead } from "@/ui/screens/setup/SetupHead";
+import { SetupTabs } from "@/ui/kit";
+import { PageHeader } from "@/ui/kit";
+import { GovernStrip } from "@/ui/screens/govern/Strip";
+import { useCrumbs } from "@/ui/screens/flow";
+import { RulesHero } from "./RulesHero";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, ruleCheck, SEVERITIES, sevLabel } from "./format";
 import { useRuleLibrary, useRulesSummary } from "./queries";
@@ -32,6 +36,7 @@ export function Rules() {
   const params = useSearchParams();
   const raw = params.get("view");
   const view: View = (VIEWS as readonly string[]).includes(raw ?? "") ? (raw as View) : "library";
+  const crumbs = useCrumbs();
   const lib = useRuleLibrary();
   const sum = useRulesSummary().data?.summary;
   const rules = lib.data?.rules ?? [];
@@ -75,17 +80,20 @@ export function Rules() {
 
   const enabled = rules.filter((r) => r.enabled).length;
   const own = (sum ?? []).filter((x) => x.source !== "yaml").reduce((n, x) => n + x.count, 0);
+  const worstRule = [...rules].filter((r) => r.last_affected_count).sort((a, b) => (b.last_affected_count ?? 0) - (a.last_affected_count ?? 0))[0];
   const failing = rules.reduce((n, r) => n + (r.last_affected_count ?? 0), 0);
 
   return (
     <div className="mx-col">
-      <SetupHead at="rules" crumb={t("Rule library")}
-        headline={lib.data ? t("{n} rules across {m} objects, {on} switched on, {own} written by your team or mined from your data.", { n: compactCount(rules.length), m: compactCount(modules.length), on: compactCount(enabled), own: compactCount(own) }) : t("Every check Meridian runs.")}
+      <SetupTabs at="rules" />
+      <PageHeader variant="stage" crumbs={crumbs("rules")}
+        title={lib.data ? t("{n} rules across {m} objects, {on} switched on, {own} written by your team or mined from your data.", { n: compactCount(rules.length), m: compactCount(modules.length), on: compactCount(enabled), own: compactCount(own) }) : t("Every check Meridian runs.")}
         lead={t("Every check Meridian runs, and the tools to write, tune and switch them on.")}
+        visual={<RulesHero />}
         actions={
           <>
-            <Button variant="primary" href={href("/rules/dry-run")}>{t("Write a rule")}</Button>
-            <Button variant="secondary" href={href("/rules/promotion")}>{t("Rule promotion")}</Button>
+            <Button variant="primary" href={href("/rules/dry-run")} title={t("Draft a new rule and try it on real records before it goes live")}>{t("New rule")}</Button>
+            <Button variant="secondary" href={href("/rules/promotion")} title={t("See rules moving from draft to live and who approved each step")}>{t("Rule promotion")}</Button>
             <ActionMenu label={t("More")} items={[
               { id: "scoring", label: t("Scoring weights and thresholds"), onClick: () => router.push(href("/admin/scoring")) },
               { id: "yaml", label: `${t("Export rules")}: ${t("YAML")}`, onClick: () => void exportRulesBulk("yaml") },
@@ -97,6 +105,9 @@ export function Rules() {
           </>
         }
       />
+      <GovernStrip line={rules.length ? (worstRule ? t("{rule} fails the most records: {n}.", { rule: ruleCheck(worstRule), n: compactCount(worstRule.last_affected_count ?? 0) }) : t("No rule has run yet.")) : null}
+        empty={t("Aletheia reads the library once rules exist.")}
+        actions={[{ id: "cov", label: t("Open coverage"), title: t("Show rules by object and dimension"), onClick: () => go("coverage") }]} />
       <ImportDialog open={importing} onClose={() => setImporting(false)} label={t("Import rules")} closeLabel={t("Close")}
         accept=".yaml,.yml,.xlsx" fileLabel={t("Rule file to import")} hint={t("Drop a YAML file or an Excel workbook of rules.")} target={t("Rule library")}
         validate={async (f) => {
