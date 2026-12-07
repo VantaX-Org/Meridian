@@ -705,7 +705,8 @@ def _auto_fixes(rule: dict, check: BaseCheck, scoped: pd.DataFrame, result: Chec
     if ev is None:
         return None
     # the proposals are verified on edited values: a fresh check, never one holding typed columns
-    hits = auto_fix.proposals(rule, scoped, ev.failing, frames.frames, type(check)(rule).evaluate)
+    basis: dict[int, str] = {}
+    hits = auto_fix.proposals(rule, scoped, ev.failing, frames.frames, type(check)(rule).evaluate, basis)
     if not hits:
         return None
     keys = result.details.get("record_key_fields") or []
@@ -719,6 +720,10 @@ def _auto_fixes(rule: dict, check: BaseCheck, scoped: pd.DataFrame, result: Chec
     fixes = FixGenerator().build_record_fixes(
         recs, result.details.get("id_field_used") or "record_key", field, rule.get("fix_map") or {},
         rule.get("record_fix_template"), table or None, props)
+    why = {str(k): basis[p] for k, p in zip(rk, sorted(hits)) if p in basis}
+    for f in fixes:  # the evidence behind a derived value is what the steward reads first
+        if f.record_key in why:
+            f.fix_instruction = f"{why[f.record_key]}. {f.fix_instruction}".strip()
     return [dict(vars(f)) for f in fixes]  # flat dataclasses: asdict's deepcopy is the cost
 
 
