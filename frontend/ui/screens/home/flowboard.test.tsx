@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider, ToastHost } from "@/ui/kit";
@@ -11,34 +11,48 @@ let undo: () => void = () => undefined;
 beforeEach(() => { undo = stubLayout(); window.history.replaceState(null, "", "/?fixture=1"); });
 afterEach(() => undo());
 
-const boardName = "Objects by clean cycle step";
+const boardName = "The clean cycle";
+const wrap = () => renderWithQuery(<AletheiaProvider><ToastHost><Flowboard /></ToastHost></AletheiaProvider>);
 
 describe("Flowboard", () => {
-  it("shows six step columns, the briefing and one card per object", async () => {
-    renderWithQuery(<AletheiaProvider><ToastHost><Flowboard /></ToastHost></AletheiaProvider>);
-    expect(await screen.findByRole("heading", { level: 1, name: "Where every object is in the clean cycle" })).toBeTruthy();
-    const board = await screen.findByRole("group", { name: boardName });
-    expect(board.querySelectorAll("section.mx-cycle-col").length).toBe(6);
-    expect(board.querySelectorAll("article.mx-ocard").length).toBeGreaterThan(0);
-    expect(within(board).getAllByText("FI general ledger").length).toBeGreaterThan(0);
-    expect(screen.getByLabelText("Portfolio at a glance")).toBeTruthy();
-    expect(screen.getByText(/objects are ready to load/)).toBeTruthy();
+  it("shows the briefing, KPI strip, gates, Aletheia panel and six step columns", async () => {
+    wrap();
+    const h1 = await screen.findByRole("heading", { level: 1 });
+    expect(h1.textContent).toMatch(/objects are ready to load/);
+    const board = await screen.findByRole("region", { name: boardName });
+    expect(board.querySelectorAll(".mx-hf-col").length).toBe(6);
+    expect(board.querySelectorAll("article.mx-hf-oc").length).toBeGreaterThan(0);
+    expect(within(board).getAllByRole("heading", { level: 3 }).length).toBeGreaterThan(0);
+    expect(document.querySelector(".mx-hf-kpis[role=group]")).toBeTruthy();
+    expect(document.querySelector(".mx-hf-gates")).toBeTruthy();
+    expect(document.querySelector(".mx-hf-ai")).toBeTruthy();
   });
 
-  it("opens the object when the card action is pressed", async () => {
-    renderWithQuery(<AletheiaProvider><ToastHost><Flowboard /></ToastHost></AletheiaProvider>);
-    const board = await screen.findByRole("group", { name: boardName });
-    const btn = board.querySelector("article.mx-ocard button") as HTMLButtonElement;
-    btn.click();
-    expect(btn).toBeTruthy();
+  it("shows three next actions and opens the rest with Show all", async () => {
+    wrap();
+    const more = await screen.findByRole("button", { name: /Show all/ });
+    const list = () => document.querySelectorAll(".mx-hf-next li").length;
+    expect(list()).toBe(3);
+    expect(more.getAttribute("title")).toBeTruthy();
+    fireEvent.click(more);
+    expect(list()).toBeGreaterThan(3);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("every card carries a linked action with a tooltip", async () => {
+    wrap();
+    const board = await screen.findByRole("region", { name: boardName });
+    const links = board.querySelectorAll("article.mx-hf-oc a.mx-hf-oc-a");
+    expect(links.length).toBeGreaterThan(0);
+    links.forEach((a) => { expect(a.getAttribute("href")).toBeTruthy(); expect(a.getAttribute("title")).toBeTruthy(); });
   });
 
   it("paints the board from the portfolio without waiting for the landscape", async () => {
     const queries = await import("@/lib/v2/queries");
     const spy = vi.spyOn(queries, "useLandscape").mockReturnValue({ isLoading: true, isError: false, data: undefined } as unknown as ReturnType<typeof queries.useLandscape>);
     try {
-      renderWithQuery(<AletheiaProvider><ToastHost><Flowboard /></ToastHost></AletheiaProvider>);
-      expect(await screen.findByRole("group", { name: boardName })).toBeTruthy();
+      wrap();
+      expect(await screen.findByRole("region", { name: boardName })).toBeTruthy();
     } finally { spy.mockRestore(); }
   });
 });
