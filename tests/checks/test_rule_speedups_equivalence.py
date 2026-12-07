@@ -139,7 +139,8 @@ def _old_auto_fixes(rule: dict, check: runner.BaseCheck, scoped: pd.DataFrame, r
     ev = check.evaluate(scoped)
     if ev is None:
         return None
-    hits = auto_fix.proposals(rule, scoped, ev.failing, frames.frames, check.evaluate)
+    basis: dict[int, str] = {}
+    hits = auto_fix.proposals(rule, scoped, ev.failing, frames.frames, check.evaluate, basis)
     if not hits:
         return None
     keys = result.details.get("record_key_fields") or []
@@ -153,6 +154,10 @@ def _old_auto_fixes(rule: dict, check: runner.BaseCheck, scoped: pd.DataFrame, r
     fixes = FixGenerator().build_record_fixes(
         recs, result.details.get("id_field_used") or "record_key", field, rule.get("fix_map") or {},
         rule.get("record_fix_template"), table or None, props)
+    why = {str(k): basis[p] for k, p in zip(rk, sorted(hits)) if p in basis}
+    for f in fixes:
+        if f.record_key in why:
+            f.fix_instruction = f"{why[f.record_key]}. {f.fix_instruction}".strip()
     return [asdict(f) for f in fixes]
 
 
@@ -377,8 +382,23 @@ def _old_path(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(runner, "_auto_fixes", _old_auto_fixes)
 
 
-def _dump(results: list[CheckResult]) -> str:
-    return json.dumps([r.model_dump() for r in results], sort_keys=True, default=str)
+def _dump(results: list[CheckResult]) -> list[str]:
+    return [json.dumps(r.model_dump(), sort_keys=True, default=str) for r in results]
+
+
+def _difference(a: list[str], b: list[str]) -> str | None:
+    """The first result that differs, briefly. A bare ``assert a == b`` on the whole pack's
+    output (megabytes of JSON) made pytest's failure diff run for most of an hour and
+    time the CI shard out instead of failing."""
+    if len(a) != len(b):
+        return f"{len(a)} results against {len(b)}"
+    for x, y in zip(a, b):
+        if x != y:
+            dx, dy = json.loads(x), json.loads(y)
+            keys = sorted(k for k in dx.keys() | dy.keys() if dx.get(k) != dy.get(k))
+            return f"{dx.get('check_id')} differs in {keys}: " + "; ".join(
+                f"{k}: {str(dx.get(k))[:300]} against {str(dy.get(k))[:300]}" for k in keys)
+    return None
 
 
 def test_material_master_pack_gives_the_same_findings_on_the_old_and_new_path(
@@ -400,6 +420,6 @@ def test_material_master_pack_gives_the_same_findings_on_the_old_and_new_path(
     with monkeypatch.context() as m:
         _old_path(m)
         old = {lazy: run(lazy) for lazy in (True, False)}
-    assert new[True] == old[True]
-    assert new[False] == old[False]
-    assert new[True] == new[False]
+    for diff in (_difference(new[True], old[True]), _difference(new[False], old[False]),
+                 _difference(new[True], new[False])):
+        assert diff is None, diff

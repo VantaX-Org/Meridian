@@ -7,6 +7,7 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { formatModuleName } from "@/lib/format";
 import { exportRulesBulk, importRulesBulk } from "@/lib/api/v2/roles";
+import { exportRules } from "@/lib/api/v2/setup-d";
 import type { Rule } from "@/lib/api/rules";
 import { bytesToBase64 } from "@/lib/api/download";
 import { Button, Chip, DataTable, EmptyState, ErrorState, FieldChip, ImportDialog, Search, Select, SeverityPill, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, type Column, ActionMenu, TabPanel, Tabs } from "@/ui/kit";
@@ -89,6 +90,8 @@ export function Rules() {
               { id: "scoring", label: t("Scoring weights and thresholds"), onClick: () => router.push(href("/admin/scoring")) },
               { id: "yaml", label: `${t("Export rules")}: ${t("YAML")}`, onClick: () => void exportRulesBulk("yaml") },
               { id: "xlsx", label: `${t("Export rules")}: ${t("Excel workbook")}`, onClick: () => void exportRulesBulk("xlsx") },
+              { id: "csv", label: t("Rule list as CSV, with the filters shown"), onClick: () => void exportRules("csv", { module: module || undefined, severity: sev ?? undefined, search: q || undefined }) },
+              { id: "list-xlsx", label: t("Rule list as Excel, with the filters shown"), onClick: () => void exportRules("xlsx", { module: module || undefined, severity: sev ?? undefined, search: q || undefined }) },
               { id: "import", label: t("Import rules"), onClick: () => setImporting(true) },
             ]} />
           </>
