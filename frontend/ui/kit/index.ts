@@ -21,6 +21,7 @@ export { ExportMenu, type ExportFormat } from "./ExportMenu";
 export { ImportSheet, ImportDialog, type ImportProblem, type ImportValidation, type ImportSheetProps } from "./ImportSheet";
 export { ToastHost, useToast, type ToastTone } from "./Toast";
 export { useStacked } from "./useStacked";
+export { usePhone } from "./usePhone";
 export { AletheiaDock } from "./AletheiaDock";
 export { AppShell, initials, type RailGroup, type RailItem, type ShellMenuItem, type ShellRail, type ShellSection } from "./AppShell";
 export { Button, type ButtonVariant } from "./Button";

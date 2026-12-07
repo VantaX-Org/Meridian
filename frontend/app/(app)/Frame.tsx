@@ -120,6 +120,13 @@ function Shell({ children }: { children: ReactNode }) {
     ],
     mentions: { label: mentions > 0 ? t("{n} unread mentions", { n: mentions }) : t("Mentions"), href: link("/me/notifications"), count: mentions },
   };
+  // The phone bar: the four places a phone is for. Approve shows only for those who may decide.
+  const phoneFour = [
+    place("home", t("Home"), "/", "home"),
+    place("findings", t("Findings"), "/work/findings", "flag", counts?.fix),
+    ...(session.can("approve") ? [place("approvals", t("Approve"), "/approvals", "check")] : []),
+    place("aletheia", t("Aletheia"), "/insights/aletheia", "spark"),
+  ];
   const commands = [
     ...[...sections, ...moreItems].map((s) => ({ id: s.id, label: t("Go to {place}", { place: s.label }), group: t("Go to"), run: () => router.push(s.href) })),
     { id: "act-keys", label: t("Keyboard shortcuts"), group: t("Actions"), run: () => setKeys(true) },
@@ -144,6 +151,7 @@ function Shell({ children }: { children: ReactNode }) {
       menu={menu}
       more={{ label: t("More"), items: moreItems }}
       tabBar={phoneTabs(sections, moreItems, t("Phone navigation"), t("More"))}
+      mobileTabs={{ label: t("Phone navigation"), tabs: phoneFour, more: { label: t("More"), items: [...sections.map(({ id, label, href }) => ({ id, label, href })), ...moreItems].filter((m) => !phoneFour.some((x) => x.href === m.href)), active: !phoneFour.some((x) => x.active) } }}
       search={{ label: t("Jump to"), hint, onOpen: () => setPalette(true) }}
       dock={chat.open ? null : (
         <AletheiaDock

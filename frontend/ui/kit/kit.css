@@ -910,6 +910,8 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 @media (max-width: 720px) {
   .mx-root .mx-mtabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 16; padding-block-end: env(safe-area-inset-bottom); background: var(--mx-stage); border-block-start: 1px solid var(--mx-stage-line); }
   .mx-root .mx-mtabs-i { position: relative; display: grid; justify-items: center; gap: var(--mx-s1); min-block-size: 3.5rem; padding: var(--mx-s2) var(--mx-s1); color: var(--mx-stage-text-2); font-size: var(--mx-fs-12); text-decoration: none; }
+  .mx-root .mx-mtabs-i { background: none; border: 0; font-family: inherit; cursor: pointer; align-content: center; min-inline-size: 2.75rem; }
+  .mx-root .mx-mtabs-m { position: absolute; inset-block-end: 100%; inset-inline-end: 0; min-inline-size: 12rem; }
   .mx-root .mx-mtabs-i[aria-current="page"] { color: var(--mx-action); font-weight: var(--mx-w-heading); }
   .mx-root .mx-mtabs-n { position: absolute; inset-block-start: var(--mx-s1); inset-inline-start: 55%; min-inline-size: 1.1rem; padding: 0 var(--mx-s1); border-radius: var(--mx-r-pill); background: var(--mx-action); color: var(--mx-action-ink); font-size: var(--mx-fs-12); text-align: center; }
 }

@@ -7,11 +7,12 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { getObjectsMonitor } from "@/lib/api/v2/run-ops";
 import { isForbidden } from "@/lib/v2/denied";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, DeniedState, EmptyState, ErrorState, Input, PageHeader, Select, Skeleton, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Button, Card, DeniedState, EmptyState, ErrorState, Input, PageHeader, Select, Skeleton, usePhone, useAletheia, useAletheiaScope } from "@/ui/kit";
 import { Message } from "@/ui/kit/aletheia/Message";
 import { TrendArea } from "@/ui/kit/TrendArea";
 import { BarList } from "@/ui/kit/BarList";
 import { useCrumbs } from "@/ui/screens/flow";
+import { MobileAletheia } from "@/ui/screens/mobile/MobileAletheia";
 
 /**
  * Aletheia as a full page: a stage header, a scope bar (whole estate or one object), suggested questions read from the
@@ -20,6 +21,7 @@ import { useCrumbs } from "@/ui/screens/flow";
 export function AletheiaPage() {
   useInterfaceLang();
   const crumbs = useCrumbs();
+  const phone = usePhone();
   const f = useFixture();
   const { thread, ask, setOpen, open } = useAletheia();
   const [module, setModule] = useState("");
@@ -44,6 +46,7 @@ export function AletheiaPage() {
     setDraft("");
   };
   const denied = isForbidden(objects.error);
+  if (phone) return denied ? <DeniedState /> : <MobileAletheia label={label} thread={thread} suggestions={suggestions} onAsk={ask} />;
   return (
     <>
       <PageHeader crumbs={crumbs("insights", t("Aletheia"))} variant="stage" title={t("Aletheia")}
