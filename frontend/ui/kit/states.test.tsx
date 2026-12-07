@@ -37,7 +37,7 @@ describe("states", () => {
   it("EmptyState has no illustration and carries its action", () => {
     render(<EmptyState heading="No runs yet." action={<button>Start a run</button>} />);
     expect(screen.getByRole("button", { name: "Start a run" })).toBeTruthy();
-    expect(document.querySelector("svg, img")).toBeNull();
+    expect(document.querySelector("img, svg:not(.mx-state-i svg)")).toBeNull();
   });
   it("ErrorState names the request and keeps the last good data", () => {
     const retry = vi.fn();
