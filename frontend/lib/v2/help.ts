@@ -148,6 +148,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/monitor": "v2:monitoring",
   "/monitor/controls": "v2:monitoring",
   "/insights": "v2:monitoring",
+  "/insights/analytics": "v2:monitoring",
   "/insights/forecast": "v2:monitoring",
   "/insights/money": "v2:monitoring",
   "/insights/score": "v2:monitoring",

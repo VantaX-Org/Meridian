@@ -147,7 +147,7 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
 }
 
 /** PUT replaces the schedule, so the whole input is sent back with the three fields the person may change. */
-function EditSchedule({ s, onDone }: { s: ReportSchedule; onDone: () => void }) {
+export function EditSchedule({ s, onDone }: { s: ReportSchedule; onDone: () => void }) {
   const { run, busy } = useAct("reports");
   const [name, setName] = useState(s.name);
   const [cadence, setCadence] = useState<ScheduleCadence>(s.cadence);

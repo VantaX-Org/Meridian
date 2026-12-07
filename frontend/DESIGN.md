@@ -216,6 +216,12 @@ Depth views (added after the first build): the API now answers `GET /api/v1/dept
 
 Token changes requested from group A: IBM Plex Sans as the UI font, accent `#1F4FD8`, 30px page H1, 10px card radius, a nav entry for `/map`.
 
+## Direction D fusion: Insights, Analytics, Reports
+
+- New kit component `ui/kit/ScoreLines.tsx`: multi-object score-by-run lines on the shared 70/85 ruler (PlotLayer based), end labels with the latest score.
+- Screen-local `fx-*` classes live in `ui/screens/insights/fusion/fusion.css` (eyebrow, sentence headline, cards, bars, heat table, score tone). They use existing tokens only; no global token changed.
+- Token requests for the app shell owner: h1 30px / 600 / -0.6px, lead 15px, card radius 10px, IBM Plex Sans.
+
 ## D Fusion exact build, group A (shell, auth, brand, first run, states, mobile)
 
 - Sign in (p13): `ui/kit/AuthArt.tsx` is the decorative art panel; `ui/auth/AuthFrame.tsx` lays out the two-column frame. The SSO divider shows only when OIDC is configured. At 390px the art panel is hidden and the form fills the width.
