@@ -109,11 +109,11 @@ export function LicencePanel() {
   return (
     <Panel title={t("Licence")} sub={l?.company_name} q={q}>
       {!l ? <EmptyState heading={t("No licence information")} /> : (
-        <div className="mx-chips">
+        <dl className="mx-chips">
           <StatTile label={t("Tier")} value={l.tier ?? l.status} />
           <StatTile label={t("Days left")} value={l.days_remaining ?? t("None")} />
           <StatTile label={t("Seats used")} value={l.seats != null ? `${l.seats_used ?? 0} / ${l.seats}` : String(l.seats_used ?? 0)} />
-        </div>
+        </dl>
       )}
     </Panel>
   );
