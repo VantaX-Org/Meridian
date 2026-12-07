@@ -92,7 +92,7 @@ export function Rules() {
         visual={<RulesHero />}
         actions={
           <>
-            <Button variant="primary" href={href("/rules/dry-run")} title={t("Draft a new rule and try it on real records before it goes live")}>{t("New rule")}</Button>
+            <Button variant="primary" href={href("/rules/dry-run")} title={t("Draft a new rule and try it on real records before it goes live")}>{t("Write a rule")}</Button>
             <Button variant="secondary" href={href("/rules/promotion")} title={t("See rules moving from draft to live and who approved each step")}>{t("Rule promotion")}</Button>
             <ActionMenu label={t("More")} items={[
               { id: "scoring", label: t("Scoring weights and thresholds"), onClick: () => router.push(href("/admin/scoring")) },

@@ -964,6 +964,7 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-shell[data-rail] .mx-topbar .mx-gbtn, .mx-root .mx-shell[data-rail] .mx-topbar .mx-ctx-tenant { color: var(--mx-stage-text); }
 .mx-root .mx-shell[data-rail] .mx-topbar .mx-ctx-sep::before { color: var(--mx-stage-text-2); }
 .mx-root .mx-shell[data-rail] .mx-topbar .mx-src > span:first-child { color: var(--mx-stage-text-2); }
+.mx-root .mx-shell[data-rail] .mx-topbar .mx-src .mx-env { color: var(--mx-stage-text-2); border-color: var(--mx-stage-line); }
 @media (max-width: 48rem) { .mx-root .mx-src .mx-ctx { display: none; } }
 /* The demo bar clears the fixed rail instead of sitting behind it. */
 @media (min-width: 901px) { .mx-root .mx-demobar { padding-inline-start: calc(var(--mx-rail-w) + var(--mx-s4)); } }

@@ -19,7 +19,7 @@ beforeEach(() => { undo = stubLayout(); denied.on = false; window.sessionStorage
 afterEach(() => undo());
 
 const mount = () => {
-  window.history.replaceState(null, "", "/approvals?fixture=1");
+  window.history.replaceState(null, "", "/approvals?view=stewardship&fixture=1");
   renderWithQuery(<AletheiaProvider><SheetHost sheets={SHEETS} closeLabel="Close"><StewardshipHub /></SheetHost></AletheiaProvider>);
 };
 

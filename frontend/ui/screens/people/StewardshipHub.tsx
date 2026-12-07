@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Stewardship hub (route /approvals): the inbox of fixes waiting on a person, the team and who is late, handoffs and
+ * Stewardship hub (route /approvals?view=stewardship): the inbox of fixes waiting on a person, the team and who is late, handoffs and
  * delegation, held fixes that need a decision, escalations and the numbers. The metrics view stays at /people/stewardship.
  */
 import { useState } from "react";

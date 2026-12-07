@@ -266,7 +266,7 @@ export function CleanCycle({ object }: { object: string }) {
           <figure><ScoreRing value={applied ? shown : null} label={t("After upload")} naLabel={t("Upload to see")} size={96} /><figcaption>{t("After upload")}</figcaption></figure>
           <figure><ScoreRing value={best} label={t("After the best open fix")} naLabel={t("No projection")} size={96} /><figcaption>{t("After the best open fix")}</figcaption></figure>
         </div>
-        {owner?.owner_name ? <Button href={withFixture("/approvals", fx)} title={t("Open the stewardship screen to ask the owner")}>{t("Ask {name}", { name: owner.owner_name })}</Button> : null}
+        {owner?.owner_name ? <Button href={withFixture("/approvals?view=stewardship", fx)} title={t("Open the stewardship screen to ask the owner")}>{t("Ask {name}", { name: owner.owner_name })}</Button> : null}
       </Card>
 
       <ImportDialog open={importing} onClose={() => setImporting(false)} label={t("Upload the cleaned file")} closeLabel={t("Close")}

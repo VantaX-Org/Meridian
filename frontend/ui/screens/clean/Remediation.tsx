@@ -120,7 +120,7 @@ export function Remediation() {
         context={props.data ? t("{n} waiting", { n: whole(props.data.total) }) : undefined}
         actions={<>
           <Button variant="primary" disabled={!can("approve") || safeN === 0 || acceptSafe.isPending} title={can("approve") ? t("Accept every suggestion SAP's own checks passed") : roleReason("approve")} onClick={() => setAsk(true)}>{t("Accept suggestion for {n}", { n: whole(safeN) })}</Button>
-          <Button href={withFixture("/approvals", fx)} title={t("Open stewardship to route the held fixes")}>{t("Send {n} to stewards", { n: whole(stewardN) })}</Button>
+          <Button href={withFixture("/approvals?view=stewardship", fx)} title={t("Open stewardship to route the held fixes")}>{t("Send {n} to stewards", { n: whole(stewardN) })}</Button>
         </>} />
 
       <div className="mx-tiles">
