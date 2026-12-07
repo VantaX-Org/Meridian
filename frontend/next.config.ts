@@ -210,6 +210,7 @@ export const REDIRECTS: Redirect[] = [
   r("/config", "/s"),
   r("/entry-gate", "/monitor?view=gate"),
   r("/monitors", "/monitor?view=learned"),
+  r("/monitoring", "/monitor"),
   r("/issues", "/mdm/issues"),
   r("/links", "/mdm/links"),
   r("/catalogue", "/mdm/catalogue"),

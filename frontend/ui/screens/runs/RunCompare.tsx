@@ -6,7 +6,8 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
 import { describeField } from "@/lib/v2/sap-fields";
 import { useCompareSets, useCompareSummary, useRun, type Change, type CompareRecord } from "@/lib/api/next/runs";
-import { Button, Card, Chip, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, ScreenTabs, Skeleton, StatTile, useAletheiaScope, type Column } from "@/ui/kit";
+import { sendOwnerDigests } from "@/lib/api/owners";
+import { AletheiaInline, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, FailHeat, FieldChip, PageHeader, ScreenTabs, Skeleton, StageScore, StatTile, useAletheia, useAletheiaScope, useToast, type Column } from "@/ui/kit";
 import { answer } from "./answers";
 import { CompareBoard } from "./CompareBoard";
 import { CompareObject, capRuns } from "./CompareObject";
@@ -14,7 +15,7 @@ import { CompareSteps } from "./CompareSteps";
 import { PairedDepth } from "./PairedDepth";
 import { CompareRecordsCard } from "./CompareRecordsCard";
 import { JobHairline } from "./JobHairline";
-import { modulesOf, runPath, runTitle } from "./util";
+import { modulesOf, runPath, runScore, runTitle } from "./util";
 import "./runs.css";
 import { useCrumbs, Cycle as CleanCycle } from "@/ui/screens/flow";
 
@@ -29,6 +30,9 @@ export function RunCompare({ a, b, runs, objects }: { a: string; b: string; runs
   const href = (p: string) => withFixture(p, fx);
   const [change, setChange] = useState<Change | "">("");
   const [check, setCheck] = useState("");
+  const [send, setSend] = useState(false);
+  const toast = useToast();
+  const chat = useAletheia();
   const ra = useRun(a);
   const rb = useRun(b);
   const sum = useCompareSummary(a, b);
@@ -55,10 +59,17 @@ export function RunCompare({ a, b, runs, objects }: { a: string; b: string; runs
     { key: "why", label: t("Why"), render: (r) => r.reason ?? "" },
   ];
   const rows = sets.data?.records ?? [];
+  const moved = [...s.checks].map((c) => ({ c, n: CHANGES.reduce((x, k) => x + (c[k] ?? 0), 0) })).filter((x) => x.n > 0).sort((x, y) => y.n - x.n).slice(0, 12);
+  const sendDigests = async () => {
+    setSend(false);
+    try { const r = await sendOwnerDigests({}); toast(t("{n} owner digests written.", { n: r.sent }), "good"); } catch { toast(t("That did not work. Nothing was changed."), "bad"); }
+  };
+  const sa = ra.data ? runScore(ra.data) : null, sb = rb.data ? runScore(rb.data) : null;
   return (
     <div className="mx-col">
       <JobHairline />
-      <PageHeader crumbs={crumbs("runs", t("Compare runs"))} stepper={<CleanCycle at="compare" />} title={t("{fixed} records are fixed and {added} are newly failing between the two runs.", { fixed: s.totals.resolved ?? 0, added: s.totals.new ?? 0 })}
+      <PageHeader variant="stage" crumbs={crumbs("runs", t("Compare runs"))}
+        visual={<StageScore value={sb} label={t("Score of the second run")} naLabel={t("n/a")} caption={sa === null ? undefined : t("First run {score}", { score: Math.round(sa) })} field={[]} fieldLabel={t("Runs")} />} stepper={<CleanCycle at="compare" />} title={t("{fixed} records are fixed and {added} are newly failing between the two runs.", { fixed: s.totals.resolved ?? 0, added: s.totals.new ?? 0 })}
         lead={t("Every record is compared by key, first run to second. {worse} got worse and {still} still fail.", { worse: s.totals.regressed ?? 0, still: s.totals.persisting ?? 0 })}
         tabs={<ScreenTabs label={t("Objects views")} active="paired" tabs={[
           { id: "all", label: t("All objects"), href: href("/o"), title: t("Every object at its latest run") },
@@ -66,7 +77,21 @@ export function RunCompare({ a, b, runs, objects }: { a: string; b: string; runs
           { id: "paired", label: t("Paired run"), href: href(`/run/${a}/vs/${b}`), title: t("This comparison of two runs") },
         ]} />}
         context={`${ra.data ? runTitle(ra.data) : a} ${t("with")} ${rb.data ? runTitle(rb.data) : b}`}
-        actions={<span className="rn-row-actions"><Button variant="secondary" href={href(runPath(a))}>{t("Open first run")}</Button><Button variant="secondary" href={href(runPath(b))}>{t("Open second run")}</Button></span>} />
+        actions={<span className="rn-row-actions"><Button variant="secondary" href={href(runPath(a))}>{t("Open first run")}</Button><Button variant="secondary" href={href(runPath(b))}>{t("Open second run")}</Button><Button variant="primary" size="xl" onClick={() => setSend(true)} title={t("Write the weekly digest for every owner now")}>{t("Send summary to owners")}</Button></span>} />
+      <Confirm open={send} title={t("Send the summary to owners?")} confirmLabel={t("Send")} cancelLabel={t("Cancel")} onConfirm={() => void sendDigests()} onCancel={() => setSend(false)}>
+        <p>{t("Every owner gets the weekly digest as a notification now.")}</p>
+      </Confirm>
+      <AletheiaInline variant="strip" title={t("Aletheia readout")} scope={t("Scoped to this comparison")} question={null} empty={t("There is nothing to explain yet. Run a score first.")} evidenceLabel={t("Evidence")}
+        answer={[t("{fixed} records are fixed and {added} are newly failing.", { fixed: s.totals.resolved ?? 0, added: s.totals.new ?? 0 }), ...(moved[0] ? [t("{id} moved the most, with {n} records.", { id: moved[0].c.check_id, n: moved[0].n })] : [])]}
+        evidence={moved.slice(0, 3).map((x) => ({ id: x.c.check_id, label: x.c.check_id }))}
+        actions={[{ id: "chat", label: t("Ask Aletheia more"), onClick: () => chat.setOpen(true), title: t("Open the chat scoped to this comparison") }]}
+        askLabel={t("Ask about this comparison")} askPlaceholder={t("Ask about this comparison")} askButton={t("Ask")} onAsk={(q) => void chat.ask(q)} />
+      <Card title={t("Change by rule")} sub={t("Records that changed between the two runs, by rule. Darker means more records.")}>
+        {moved.length
+          ? <FailHeat ariaLabel={t("Records changed by rule, first run to second")} none="0" columns={CHANGES.map((k) => ({ key: k, label: changeText(k) }))}
+            rows={moved.map((x) => ({ id: x.c.check_id, head: <FieldChip code={x.c.check_id} description={moduleText(x.c.module)} />, cells: Object.fromEntries(CHANGES.map((k) => [k, x.c[k] ?? 0])) }))} />
+          : <EmptyState heading={t("No rule changed")} body={t("Nothing changed between these two runs.")} />}
+      </Card>
       <CompareBoard a={a} b={b} module={objects?.[0] ?? (ra.data ? modulesOf(ra.data)[0] ?? null : null)} />
       <PairedDepth module={objects?.[0] ?? (ra.data ? modulesOf(ra.data)[0] ?? null : null)} runId={a} />
       <CompareRecordsCard v2={b} v1={a} />

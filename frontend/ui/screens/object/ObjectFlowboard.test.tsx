@@ -21,7 +21,7 @@ describe("ObjectFlowboard", () => {
     expect(screen.getByText("Score by country against the gates", { selector: "h2, h3" })).toBeTruthy();
     expect((await screen.findAllByTestId("country-gate")).length).toBeGreaterThan(0);
     expect(await screen.findByRole("radio", { name: "Manual" })).toBeTruthy();
-    const fix = await screen.findByRole("link", { name: "Continue: Fix" });
+    const fix = await screen.findByRole("link", { name: "Continue cleaning" });
     expect(fix.getAttribute("href")).toContain("/clean");
     expect(screen.getByRole("link", { name: "Full analysis" }).getAttribute("href")).toContain("/analysis");
   });

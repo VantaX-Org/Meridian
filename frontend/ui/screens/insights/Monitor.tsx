@@ -24,6 +24,8 @@ import { useCrumbs } from "@/ui/screens/flow";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { monitorLanes } from "./monitorLanes";
 import { MonitorD, useMonitorHeadline } from "./MonitorD";
+import { MonitorPulse } from "./MonitorPulse";
+import { GovernStrip } from "@/ui/screens/govern/Strip";
 import "../load/load-d.css";
 
 type View = "feed" | "objects" | "after-clean" | "learned" | "shifts" | "config" | "contracts" | "gate" | "schedule";
@@ -424,6 +426,10 @@ export function Monitor({ set = "changes" }: { set?: MonitorSet }) {
   });
   const crumbs = useCrumbs();
   const md = useMonitorHeadline();
+  const fx = useFixture();
+  const href = (p: string) => withFixture(p, fx);
+  const first = md.mon.data?.breaks[0];
+  const alerts = md.mon.data?.breaks.length ?? 0;
   const seg = (
     <div className="mx-tabs-mini" role="tablist" aria-label={t("Monitor views")}>
       {items.map((i) => (
@@ -433,9 +439,14 @@ export function Monitor({ set = "changes" }: { set?: MonitorSet }) {
   );
   return (
     <div className="b8-page">
-      <PageHeader crumbs={crumbs("monitor")} title={set === "changes" ? md.headline : t("Controls")}
+      <PageHeader variant="stage" crumbs={crumbs("monitor")} title={set === "changes" ? md.headline : t("Controls")}
         lead={set === "changes" ? t("What changed, what came back and what is drifting, after every run.") : t("The configuration, contracts, load gate and schedules that guard each run.")}
+        visual={set === "changes" ? <MonitorPulse /> : undefined}
+        actions={set === "changes" ? <Button variant="primary" href={href(alerts > 0 ? "/monitor?view=learned" : "/monitor?view=feed")} title={t("Open the alerts and the breaks behind them")}>{alerts > 0 ? t("Review {n} open alerts", { n: n0(alerts) }) : t("Review the monitor")}</Button> : undefined}
         tabs={<InsightsNav here={set === "changes" ? "monitor" : "controls"} />} />
+      {set === "changes" ? <GovernStrip line={md.mon.data ? (alerts > 0 ? t("{n} open alerts. The first is {r}.", { n: alerts, r: first?.subject_description ?? first?.subject_code ?? first?.module ?? "" }) : t("No alert is open.")) : null}
+        empty={t("Aletheia reads the monitor once the alerts load.")}
+        actions={[{ id: "learned", label: t("Open learned monitors"), href: href("/monitor?view=learned"), title: t("Breaks outside the usual range, with evidence") }]} /> : null}
       {set === "changes" ? <MonitorD scope={t("monitor")} mon={md.mon} weeks={md.weeks} /> : null}
       {set === "changes" ? <MonitorBoard lead={seg} /> : <div className="b8-bar">{seg}</div>}
       <div id={`b8-mon-panel-${view}`} role="tabpanel" aria-labelledby={`b8-mon-tab-${view}`} className="b8-stack">

@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useLoadHistory, useLoadRuns } from "@/lib/api/next/load";
-import { Button, Card, DataTable, EmptyState, KpiStrip, PageHeader, useAletheiaScope } from "@/ui/kit";
+import { Card, DataTable, EmptyState, KpiStrip, useAletheiaScope } from "@/ui/kit";
 import { Gate, useHref, when } from "./common";
 import { useLoadPlan } from "./hooks";
-import { LoadD, useLoadHeadline } from "./LoadD";
+import { LoadStage } from "./LoadStage";
+import { LoadTabs } from "./LoadTabs";
 import { LoadBoard } from "./LoadBoard";
 import { LoadDesk } from "./LoadDesk";
-import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
 
 /** The Load area home: the order to load in, the files handed over, and a way into every part of the area. */
 export function Load() {
@@ -46,12 +46,10 @@ export function Load() {
     { to: "/load/compare", title: t("Paired systems"), note: t("Source against target, object by object.") },
   ];
 
-  const crumbs = useCrumbs();
-  const { headline } = useLoadHeadline();
   return (
     <>
-      <PageHeader crumbs={crumbs("load")} stepper={<Flow label={t("Load journey")} at={0} steps={LOAD_STEPS()} />} title={headline} lead={t("Move clean data into the new system, in the right order.")} actions={<Button variant="primary" href={href("/load/plan")}>{t("Review the load order")}</Button>} />
-      <LoadD scope={t("load")} />
+      <LoadStage />
+      <LoadTabs />
       <LoadBoard />
       <div className="mx-col">
         <KpiStrip label={t("Load plan")} cells={[

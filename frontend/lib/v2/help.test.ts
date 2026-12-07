@@ -30,7 +30,7 @@ function v2Routes(dir = APP, out: string[] = []): string[] {
   return out.sort();
 }
 /** An address for a route pattern, with sample values in its brackets. */
-const sample = (route: string) => route.replace("[system]", "ecc-production").replace("[module]", "material-master").replace("[section]", "users").replace("[token]", "fx-token").replace("[b]", "r2").replace("[id]", "r1").replace("[key]", "MATNR%3D100");
+const sample = (route: string) => route.replace("[system]", "ecc-production").replace("[module]", "material-master").replace("[section]", "users").replace("[token]", "fx-token").replace("[object]", "material-master").replace("[b]", "r2").replace("[id]", "r1").replace("[key]", "MATNR%3D100");
 
 describe("the help index", () => {
   it("is the one the build script writes from docs/guide", () => {

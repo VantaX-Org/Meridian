@@ -26,7 +26,7 @@ afterEach(() => undo());
 
 describe("breadcrumbs and steppers", () => {
   it.each([
-    ["Load", () => <Load />, "Load journey"],
+    ["Load", () => <Load />, "The move in five stages"],
     ["Plan", () => <Plan />, "Load journey"],
     ["Approvals", () => <Approvals />, "Approval"],
     ["Templates", () => <Templates />, "Workbook fill"],
