@@ -6,11 +6,11 @@
  */
 import { isAnalysed } from "@/lib/v2/run-label";
 import "./clean.css";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { getCleaningMetrics } from "@/lib/api/v2/cleaning";
-import { downloadCleaningWorkbook, uploadCleaned, uploadFix, uploadRows, uploadSentence, type RejectedRow } from "@/lib/api/v2/roundtrip";
+import { downloadCleaningWorkbook, uploadCleaned, uploadCleanedBatch, uploadFix, type RoundTripBatchResult, uploadRows, uploadSentence, type RejectedRow } from "@/lib/api/v2/roundtrip";
 import { RejectedRows } from "./RejectedRows";
 import { checkWorkbook, checkSentence, flagReason, validationOf, type UploadChecks } from "@/lib/api/v2/upload-checks";
 import { postAcceptAll } from "@/lib/api/v2/work";
@@ -42,6 +42,9 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   const [applied, setApplied] = useState(false);
   const [unmatched, setUnmatched] = useState<{ rows: RejectedRow[]; fix?: string }>({ rows: [] });
   const [askAll, setAskAll] = useState(false);
+  const [batch, setBatch] = useState<RoundTripBatchResult | null>(null);
+  const [batching, setBatching] = useState(false);
+  const many = useRef<HTMLInputElement>(null);
 
   const landscape = useLandscape(null);
   const L = landscape.data;
@@ -67,6 +70,21 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   const measured = receipt?.measured ?? cell?.raw_score ?? null;
   const dq = (h: (typeof heads)[number]) => h.dqs_summary?.[mod ?? ""];
   const step = !head ? 0 : applied ? 3 : chk ? 2 : 1;
+  const sendMany = async (list: FileList | null) => {
+    const files = list ? [...list].slice(0, 20) : [];
+    if (!files.length || !head) return;
+    setBatching(true);
+    try {
+      const r = await uploadCleanedBatch(files, head.id, mod ?? undefined, true);
+      setBatch(r);
+      toast(t("{ok} of {n} files applied.", { ok: r.succeeded, n: r.items.length }));
+    } catch (e) {
+      toast(uploadSentence(e, t("The upload did not work. Nothing was changed.")), "bad");
+    } finally {
+      setBatching(false);
+      if (many.current) many.current.value = "";
+    }
+  };
 
   useAletheiaScope({
     key: "work", label: t("Asking about your work"),
@@ -211,7 +229,19 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         }} />
 
       <Card title={t("Upload check")} sub={file ? file.name : t("No file yet")}
-        action={<Button disabled={!head} onClick={() => setImporting(true)}>{file ? t("Replace file") : t("Choose file")}</Button>}>
+        action={<>
+          <Button disabled={!head} onClick={() => setImporting(true)}>{file ? t("Replace file") : t("Choose file")}</Button>
+          <Button disabled={!head || batching} onClick={() => many.current?.click()}
+            title={t("Upload up to 20 cleaned workbooks at once. Each file is applied on its own; one bad file does not stop the others.")}>
+            {batching ? t("Uploading") : t("Upload several files")}
+          </Button>
+          <input ref={many} type="file" multiple accept=".xlsx,.csv" hidden aria-label={t("Cleaned files")} onChange={(e) => void sendMany(e.target.files)} />
+        </>}>
+        {batch ? (
+          <ul className="mx-clean-why" aria-label={t("Batch upload results")}>
+            {batch.items.map((i) => <li key={i.file_name}>{i.file_name}: {i.ok ? t("{n} rows applied", { n: i.result?.applied ?? 0 }) : i.error ?? t("Not applied")}</li>)}
+          </ul>
+        ) : null}
         {!chk ? <EmptyState heading={t("No upload to check yet")} body={t("Download the workbook, type the fixes in Excel, then choose the saved file here.")} /> : (
           <>
             <ul className="mx-tiles" aria-label={t("Upload counts")}>

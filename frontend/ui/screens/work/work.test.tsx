@@ -75,3 +75,14 @@ describe("Approvals batch sheet", () => {
     expect(await screen.findByText(/^Saved .*-sheet\.csv\.$/)).toBeTruthy();
   });
 });
+
+describe("Data request status", () => {
+  it("shows the status tiles of the picked request", async () => {
+    window.history.replaceState(null, "", "/work/requests?fixture=1");
+    renderWithQuery(<AletheiaProvider><SheetHost sheets={SHEETS} closeLabel="Close"><DataRequests /></SheetHost></AletheiaProvider>);
+    fireEvent.click(await screen.findByText("Sam Owner", {}, { timeout: 5000 }));
+    const tiles = await screen.findByLabelText("Request status", {}, { timeout: 5000 });
+    expect(within(tiles).getByText("0 of 2 approved")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send answers" }).getAttribute("title")).toBeTruthy();
+  });
+});
