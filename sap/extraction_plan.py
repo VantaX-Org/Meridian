@@ -75,6 +75,9 @@ ORG_CONTEXT: dict[str, tuple[str, tuple[str, ...]]] = {
 # a licensed object's own master tables, read with every column: a field populated in the source
 # but read by no enabled rule (the DDIC-derived rules ship disabled) must still reach the cleaning
 # sheet and the load file, and a field the S/4 load format carries must be extractable
+# ...but only while rows x columns stays under WIDE_READ_CELLS (SAP's own row count): MARC read with
+# all 239 fields (18.5M rows) was killed at 64 GiB; with its planned fields it reads and stores
+WIDE_READ_CELLS = 1_000_000_000
 OBJECT_TABLES: dict[str, tuple[str, ...]] = {
     "material_master": ("MARA", "MAKT", "MARM", "MEAN", "MARC", "MARD", "MBEW", "MVKE", "MLAN", "MLGN",
                         "MLGT", "MDMA", "QMAT", "MCH1", "MCHA"),
@@ -248,6 +251,7 @@ class TablePlan:
     modules: set[str] = field(default_factory=set)
     partial: bool = False              # windowed / parent-keyed / scoped: not every record of the table
     columns_dropped: bool = False      # every record read, but a wanted column is not in the system's dictionary
+    object_fields: set[str] = field(default_factory=set)  # OBJECT_TABLES: every column, read only within WIDE_READ_CELLS
     slices: list[str] = field(default_factory=list)   # one full WHERE per month slice (process events)
     also_via: list[str] = field(default_factory=list)  # further via parents, IN-lists concatenated
     in_field: Optional[str] = None     # via: child field of the IN-list (default: most selective join field)
@@ -257,6 +261,15 @@ class TablePlan:
 
     def columns(self) -> list[str]:
         return list(dict.fromkeys(self.keys + sorted(self.fields - set(self.keys))))
+
+
+def wide_columns(cols: list[str], object_fields: set[str], table, rows: Optional[int]) -> tuple[list[str], int]:
+    """The planned columns plus the object's other columns when rows x columns fits WIDE_READ_CELLS.
+    Returns (columns to read, columns left out). Unknown row count (filtered read): read them all."""
+    extra = sorted(f for f in object_fields if table is not None and f in table.fields and f not in cols)
+    if extra and rows and rows * (len(cols) + len(extra)) > WIDE_READ_CELLS:
+        return cols, len(extra)
+    return cols + extra, 0
 
 
 @lru_cache(maxsize=1)
@@ -663,7 +676,9 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     for m in modules:
         for t in OBJECT_TABLES.get(m, ()):
             if (tbl := dictionary.table(t)) is not None:
-                add(t, set(tbl.fields), m)
+                add(t, set(), m)
+                if t in plans:
+                    plans[t].object_fields |= set(tbl.fields)
 
     # keys, join fields, filters
     for t, p in plans.items():
