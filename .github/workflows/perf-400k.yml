@@ -19,6 +19,11 @@ on:
       - "tests/checks/test_perf_400k.py"
       - ".github/workflows/perf-400k.yml"
 
+# A newer push to a PR cancels that PR's running check. Scheduled and main runs never cancel.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   perf-400k:
     runs-on: ubuntu-latest
