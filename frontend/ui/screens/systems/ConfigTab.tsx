@@ -13,6 +13,7 @@ import { Button, Card, Chip, DataTable, FieldChip, SeverityPill, StatTile, useTo
 import { errMsg, Gate, when } from "./shared";
 import { ProcessCard, RediscoverCard } from "./ConfigProcess";
 import { ConfigFindingsCard } from "./ConfigFindings";
+import { ConfigHealthCard } from "./ConfigHealth";
 
 export function ConfigTab({ id }: { id: string }) {
   const qc = useQueryClient();
@@ -71,6 +72,7 @@ export function ConfigTab({ id }: { id: string }) {
       <ConfigFindingsCard kind="alignment" system={id} />
       <ConfigFindingsCard kind="ghost" system={id} />
       <ConfigFindingsCard kind="shadow" system={id} />
+      <ConfigHealthCard system={id} />
       <ProcessCard />
       <RediscoverCard />
       <Card title={t("Configuration drift")}>
