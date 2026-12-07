@@ -18,6 +18,8 @@ import { SHEETS } from "@/ui/sheets";
 import { Banners, FailedJobLine, HealthWord, usePaletteSearch, ViewAsSheet } from "@/ui/shell/parts";
 import { CHORD_MAP, envOf, useShellMeta, LocaleClock, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
 import { useV2Session } from "@/lib/v2/hooks";
+import { useCounts } from "@/lib/v2/queries";
+import { useUnreadMentions } from "@/lib/v2/roles-queries";
 import { useTenantSettings } from "@/lib/v2/admin-queries";
 
 // Lazy slot: the one chat instance, scoped by whichever screen is open.
@@ -103,6 +105,21 @@ function Shell({ children }: { children: ReactNode }) {
     ...(session.can("approve") ? [{ id: "approvals", label: t("Approvals"), href: "/approvals" }] : []),
     { id: "reports", label: t("Reports"), href: "/reports" },
   ].map((m) => ({ ...m, href: link(m.href) }));
+  const counts = useCounts().data;
+  const mentions = useUnreadMentions().data?.count ?? 0;
+  const on = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
+  const place = (id: string, label: string, href: string, icon: string, count?: number | null) => ({ id, label, href: link(href), icon, active: on(href), count });
+  // The Noon line rail: five groups, real routes only. Counts come from GET /shell/counts.
+  const rail = {
+    groups: [
+      { id: "understand", label: t("Understand"), items: [place("home", t("Home"), "/", "home"), place("objects", t("Objects"), "/o", "cube"), place("runs", t("Runs"), PATHS.runs, "run"), place("insights", t("Insights"), "/insights", "graph")] },
+      { id: "clean", label: t("Clean"), items: [place("clean", t("Clean"), PATHS.work, "cycle", counts?.fix), place("mdm", t("MDM"), "/mdm", "inbox", counts?.inbox), place("rules", t("Rules"), "/rules", "flag")] },
+      { id: "move", label: t("Move"), items: [place("load", t("Load"), PATHS.load, "truck"), place("systems", t("Systems"), "/s", "flow"), place("requests", t("Requests"), "/requests", "book")] },
+      { id: "assure", label: t("Assure"), items: [place("governance", t("Governance"), "/governance", "shield"), place("monitor", t("Monitor"), "/monitor", "pulse"), ...(session.can("approve") ? [place("approvals", t("Approvals"), "/approvals", "check")] : [])] },
+      { id: "platform", label: t("Platform"), items: [place("people", t("People"), "/people", "users"), place("reports", t("Reports"), "/reports", "book"), place("setup", t("Setup"), PATHS.more, "gear")] },
+    ],
+    mentions: { label: mentions > 0 ? t("{n} unread mentions", { n: mentions }) : t("Mentions"), href: link("/me/notifications"), count: mentions },
+  };
   const commands = [
     ...[...sections, ...moreItems].map((s) => ({ id: s.id, label: t("Go to {place}", { place: s.label }), group: t("Go to"), run: () => router.push(s.href) })),
     { id: "act-keys", label: t("Keyboard shortcuts"), group: t("Actions"), run: () => setKeys(true) },
@@ -113,6 +130,7 @@ function Shell({ children }: { children: ReactNode }) {
     <>
     <AppShell
       brand={t("Meridian")}
+      rail={rail}
       sections={sections}
       navLabel={t("Main sections")}
       skipLabel={t("Skip to content")}

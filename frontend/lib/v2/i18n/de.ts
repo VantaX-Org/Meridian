@@ -18409,4 +18409,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "{n} change requests opened": "{n} Änderungsanträge eröffnet",
   "The request status could not be loaded.": "Der Status der Anfrage konnte nicht geladen werden.",
   "Send the values you typed for approval": "Die eingegebenen Werte zur Genehmigung senden",
+  "Assure": "Absichern",
+  "Platform": "Plattform",
+  "{n} unread mentions": "{n} ungelesene Erwähnungen",
+  "Mentions": "Erwähnungen",
+  "Access is by assignment. Ask the owner of this object to add you.": "Der Zugriff erfolgt per Zuweisung. Bitten Sie den Eigentümer dieses Objekts, Sie hinzuzufügen.",
 };

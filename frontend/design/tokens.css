@@ -123,9 +123,9 @@
   --m-grad-count-settle: linear-gradient(90deg, var(--m-accent-soft) 0%, transparent 100%);
 
   /* ---------- Type ---------- */
-  --m-font-ui: var(--font-plex-sans, system-ui), system-ui, sans-serif;
+  --m-font-ui: var(--font-hanken, system-ui), system-ui, sans-serif;
   --m-font-sans: var(--m-font-ui);
-  --m-font-mono: var(--font-plex-mono, ui-monospace), ui-monospace, monospace;
+  --m-font-mono: var(--font-jbmono, ui-monospace), ui-monospace, monospace;
 
   --m-text-hero: 96px;      --m-leading-hero: 88px;      /* the score: a plain large number */
   --m-text-verdict: 22px;   --m-leading-verdict: 30px;   /* verdict sentence */
@@ -637,7 +637,7 @@
 .m-ranked-row { display: flex; align-items: center; gap: var(--m-space-2); padding: var(--m-space-2) var(--m-space-2) var(--m-space-2) var(--m-space-3); border-bottom: 1px solid var(--m-line); box-shadow: inset 2px 0 0 transparent; }
 .m-ranked-row:last-child { border-bottom: 0; }
 .m-ranked-row:hover { background: var(--m-sheet-raised); }
-.m-ranked-row[data-selected="true"] { background: var(--m-accent-soft); box-shadow: inset 2px 0 0 var(--m-accent); }
+.m-ranked-row[data-selected="true"] { background: var(--m-accent-soft); }
 .m-ranked-action { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; color: inherit; }
 .m-ranked-track { display: block; width: 100%; height: 6px; overflow: hidden; border-radius: var(--m-radius-pill); background: var(--m-sheet-sunken); }
 .m-ranked-fill { display: block; height: 100%; border-radius: inherit; background: var(--m-low-fill); }

@@ -18409,4 +18409,9 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "{n} change requests opened": "{n} 件の変更依頼を作成",
   "The request status could not be loaded.": "依頼のステータスを読み込めませんでした。",
   "Send the values you typed for approval": "入力した値を承認に送信",
+  "Assure": "保証",
+  "Platform": "プラットフォーム",
+  "{n} unread mentions": "未読のメンション {n} 件",
+  "Mentions": "メンション",
+  "Access is by assignment. Ask the owner of this object to add you.": "アクセスは割り当て制です。このオブジェクトの所有者に追加を依頼してください。",
 };

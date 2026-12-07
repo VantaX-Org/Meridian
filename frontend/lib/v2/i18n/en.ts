@@ -18408,6 +18408,11 @@ export const en = {
   "{n} change requests opened": "{n} change requests opened",
   "The request status could not be loaded.": "The request status could not be loaded.",
   "Send the values you typed for approval": "Send the values you typed for approval",
+  "Assure": "Assure",
+  "Platform": "Platform",
+  "{n} unread mentions": "{n} unread mentions",
+  "Mentions": "Mentions",
+  "Access is by assignment. Ask the owner of this object to add you.": "Access is by assignment. Ask the owner of this object to add you.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
