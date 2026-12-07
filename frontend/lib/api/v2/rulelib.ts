@@ -19,13 +19,11 @@ export interface RuleList {
 /** GET /rules, page by page (the API answers at most 1000 per call) until every rule of the tenant is read. */
 export async function getRuleList(): Promise<RuleList> {
   const first = await v2Get<RuleList>("/rules", { limit: 1000, offset: 0 });
-  const rules = [...first.rules];
-  while (rules.length < first.total) {
-    const next = await v2Get<RuleList>("/rules", { limit: 1000, offset: rules.length });
-    if (!next.rules.length) break;
-    rules.push(...next.rules);
-  }
-  return { rules, total: first.total };
+  // Pages by offset into total, not rows received: an object-scoped caller's pages come back filtered, often short.
+  const offsets: number[] = [];
+  for (let o = 1000; o < first.total; o += 1000) offsets.push(o);
+  const pages = await Promise.all(offsets.map((offset) => v2Get<RuleList>("/rules", { limit: 1000, offset })));
+  return { rules: [first, ...pages].flatMap((p) => p.rules), total: first.total };
 }
 
 /** GET /rules/coverage/{module}: the rules of one object with their check class and dimension. */
