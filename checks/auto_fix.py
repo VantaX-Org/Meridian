@@ -71,7 +71,7 @@ def _spec(rule: dict) -> Optional[dict]:
         return rule["auto_fix"]
     fv = rule.get("fix_value")
     if fv is None:
-        return _domain_snap(rule) or _regex_conform(rule)
+        return _domain_snap(rule) or _regex_conform(rule) or _equal_copy(rule)
     step = {"op": "map", "values": fv} if isinstance(fv, dict) else {"op": "set", "value": fv}
     return {"steps": [step], "confidence": LEGACY_CONFIDENCE}
 
@@ -96,6 +96,22 @@ def _regex_conform(rule: dict) -> Optional[dict]:
     if rule.get("check_class") != "regex_check" or not isinstance(rule.get("pattern"), str):
         return None
     return {"steps": [{"op": "conform", "pattern": rule["pattern"]}], "confidence": "medium"}
+
+
+_NOT_EQUAL = re.compile(r"^\s*`([^`]+)`\s*!=\s*`([^`]+)`\s*$")
+
+
+def _equal_copy(rule: dict) -> Optional[dict]:
+    """Implicit fix for a cross-field rule that fails when the field differs from another column
+    (`A` != `B`): propose the other column's value. Self-verification keeps it only where it passes."""
+    if rule.get("check_class") != "cross_field_check" or not isinstance(rule.get("fail_when"), str):
+        return None
+    m = _NOT_EQUAL.match(rule["fail_when"])
+    field = rule.get("field")
+    if not m or field not in m.groups() or m.group(1) == m.group(2):
+        return None
+    other = m.group(2) if m.group(1) == field else m.group(1)
+    return {"steps": [{"op": "copy", "from": other}], "confidence": "medium"} if _COLUMN.match(other) else None
 
 
 _SEPARATORS = re.compile(r"[\s\-./_]+")
@@ -137,7 +153,7 @@ def _guard_columns(expr: str) -> list[str]:
 
 def columns(rule: dict) -> list[str]:
     """Record columns auto_fix reads besides the rule's field (guard, copy, lookup match)."""
-    spec = rule.get("auto_fix") or {}
+    spec = _spec(rule) or {}
     cols: list[Any] = _guard_columns(spec["when"]) if isinstance(spec.get("when"), str) else []
     for s in spec.get("steps") or []:
         if isinstance(s, dict) and s.get("op") == "copy":
@@ -410,6 +426,13 @@ def peer_groups(df: pd.DataFrame, determinant: str, field: str, min_confidence: 
     return out
 
 
+def _copy_basis(src: str, source_value: str, value: str) -> str:
+    """The evidence sentence of a value taken from another column of the same record."""
+    if source_value.strip() == value:
+        return f"Taken from {src} ({value}) on the same record"
+    return f"Derived from {src} ({source_value.strip()}): {value}"
+
+
 def _peer_refs(spec: dict, field: str, df: pd.DataFrame, refs: dict) -> dict:
     """``refs`` plus the peer statistics of every impute_peer step, computed over the whole frame."""
     steps = [s for s in spec["steps"] if isinstance(s, dict) and s.get("op") == "impute_peer"]
@@ -472,6 +495,10 @@ def proposals(rule: dict, df: pd.DataFrame, rows: pd.Series, refs: dict | None =
     why: dict[int, str] = {}
     for p, ok, rec in zip(pos, guard, sub[[c for c in sub.columns if c in read]].to_dict("records")):
         hit = _steps(spec, field, rec, refs) if ok else None
+        if hit and not peer_steps:
+            src = next((st["from"] for st in spec["steps"] if st.get("op") == "copy"), None)
+            if src:
+                why[int(p)] = _copy_basis(src, _text(rec.get(src)) or "", hit[0])
         if hit and peer_steps:
             det = peer_steps[-1]
             g = refs[_PEERS][det].get((_text(rec.get(det)) or "").strip())

@@ -68,6 +68,12 @@ rules:
     record_fix_template: >-
       Employee {COMPINFO.USERID}: CURRENCY is missing on compensation record. Assign
       the correct ISO 4217 currency code via Admin Center > Compensation Import.
+    # the legal entity's currency (FOCOMPANY.CURRENCY, the basis COMP024 compares against)
+    auto_fix:
+      steps:
+      - op: copy
+        from: FOCOMPANY.CURRENCY
+      confidence: medium
 
   - id: COMP004
     field: COMPINFO.CURRENCY
@@ -3691,6 +3697,13 @@ rules:
       __other__: Confirm the pay currency with payroll and correct it to the local currency, and maintain the legal entity
         currency.
     record_fix_template: 'Employee {COMPINFO.USERID}: compensation in {COMPINFO.CURRENCY}, company country {EMPEMPLOYMENT.COUNTRY_OF_COMPANY}.'
+    auto_fix:
+      steps:
+      - op: copy
+        from: EMPEMPLOYMENT.COUNTRY_OF_COMPANY
+      - op: map
+        values: {ZAF: ZAR, BWA: BWP, MOZ: MZN, NAM: NAD}
+      confidence: medium
   - id: COMP264
     field: PAYCOMPNONREC.CURRENCY
     check_class: cross_field_check

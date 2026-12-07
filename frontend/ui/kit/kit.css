@@ -927,3 +927,6 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-stagescore-d[data-tone="watch"] { background: var(--mx-working); }
 .mx-root .mx-stagescore-d[data-tone="stop"] { background: var(--mx-hold); }
 @media (max-width: 720px) { .mx-root .mx-stagescore { justify-items: start; text-align: start; } .mx-root .mx-stagescore-n { font-size: var(--mx-fs-72); } .mx-root .mx-stagescore-f { justify-content: flex-start; } }
+.mx-root .mx-kv { display: grid; grid-template-columns: max-content 1fr; gap: var(--mx-s1) var(--mx-s3); margin: 0; font-size: var(--mx-fs-small); }
+.mx-root .mx-kv dt { color: var(--mx-ink-2); font-weight: var(--mx-w-label); }
+.mx-root .mx-kv dd { margin: 0; }

@@ -13,6 +13,7 @@ import { CompareBoard } from "./CompareBoard";
 import { CompareObject, capRuns } from "./CompareObject";
 import { CompareSteps } from "./CompareSteps";
 import { PairedDepth } from "./PairedDepth";
+import { CompareRecordsCard } from "./CompareRecordsCard";
 import { JobHairline } from "./JobHairline";
 import { modulesOf, runPath, runScore, runTitle } from "./util";
 import "./runs.css";
@@ -93,6 +94,7 @@ export function RunCompare({ a, b, runs, objects }: { a: string; b: string; runs
       </Card>
       <CompareBoard a={a} b={b} module={objects?.[0] ?? (ra.data ? modulesOf(ra.data)[0] ?? null : null)} />
       <PairedDepth module={objects?.[0] ?? (ra.data ? modulesOf(ra.data)[0] ?? null : null)} runId={a} />
+      <CompareRecordsCard v2={b} v1={a} />
       <dl className="mx-tiles">{CHANGES.map((c) => <StatTile key={c} label={changeText(c)} value={s.totals[c] ?? 0} note={t("Records, first run to second")} />)}</dl>
       <Card title={t("Rules that changed")} sub={t("Pick a rule to see its records.")}>
         <div className="rn-filters">
