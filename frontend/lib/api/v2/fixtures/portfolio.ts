@@ -65,6 +65,10 @@ function build(): PortfolioRow[] {
       regressed: (i * 7) % 11,
       resolved: (i * 17) % 61,
       freshness: stale ? "stale" : "fresh",
+      by_country: cell.score == null ? null : ["ZAF", "NAM", "BWA", "MOZ"].map((c, k) => {
+        const records = 4200 - k * 900, sc = Math.max(0, Math.min(99, score + 3 - k * 4));
+        return { country: c, records, failing_records: Math.round(records * (100 - sc) / 100), score: sc };
+      }),
     });
   });
   return rows;

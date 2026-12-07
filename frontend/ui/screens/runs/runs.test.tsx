@@ -57,7 +57,7 @@ describe("runs screens in fixture mode", () => {
   it("RunCompare shows its title", async () => {
     at(`/run/${id(499)}/vs/${id(498)}`);
     wrap(<RunCompare a={id(499)} b={id(498)} />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Compare runs" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: /records are fixed and .* are newly failing between the two runs/ })).toBeTruthy();
   });
   it("RunCompare shows one object across three runs", async () => {
     at(`/run/${id(497)}/vs/${id(499)}`);

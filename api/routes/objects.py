@@ -365,6 +365,7 @@ class PortfolioRowOut(BaseModel):
     regressed: int = 0                        # records failing now that were fixed in an earlier run
     resolved: int = 0                         # records failing in the baseline that pass now
     freshness: Optional[str] = None           # object monitor freshness: fresh, due, stale, failed, paused, manual
+    by_country: Optional[list[dict]] = None   # clean-record share per country of this run (scoring by_country), None when not split
 
 
 class PortfolioOut(BaseModel):
@@ -432,7 +433,7 @@ async def portfolio(sort: str = Query("module", description="module, measured_sc
                       "raw_score": m.get("raw_score"), "measured_score": measured_of(m), "capped": bool(m.get("capped")),
                       "readiness": tier(score, thresholds) if score is not None else None,
                       "cycle": cyc, "step": cyc["step"] if cyc else None, "run_number": run["run_number"],
-                      "owner": owners.get(pr["module"]), **_trend_of(trends.get(run["scope"], []), pr["module"]),
+                      "by_country": m.get("by_country"), "owner": owners.get(pr["module"]), **_trend_of(trends.get(run["scope"], []), pr["module"]),
                       **drift.get(pr["module"], {})})
     if system_id:
         items = [i for i in items if i["system_id"] == system_id]

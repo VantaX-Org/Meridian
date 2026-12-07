@@ -11,11 +11,12 @@ import { DASH, int } from "@/lib/v2/score";
 import { useSimulation } from "@/lib/v2/step9-queries";
 import { useWorkRows } from "@/lib/v2/work-queries";
 import {
-  Badge, Button, Card, Confirm, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, HeroSkeleton, PageHeader, ScoreRuler, Sheet, Skeleton, Stepper,
+  AletheiaInline, BarList, Badge, Button, Card, Confirm, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, HeroSkeleton, PageHeader, ScoreRuler, Sheet, Skeleton, Stepper,
   TabPanel, Tabs, useAletheia, useAletheiaScope, useSheet, useToast, type AletheiaAnswer, type Column,
 } from "@/ui/kit";
 import { BOARD_COLS, type BoardCol } from "@/ui/screens/home/board";
 import { machineValue } from "@/ui/screens/work/fix/fixlib";
+import "./objectd.css";
 import { ObjectModeSwitch } from "./ObjectModeSwitch";
 import { score as fmt } from "./format";
 import { useObjectData } from "./useObjectData";
@@ -108,6 +109,11 @@ export function CleanFlow({ system, module }: { system: string; module: string }
     }
   };
 
+  const failing = d.open;
+  const headline = failing > 0
+    ? t("Meridian can fix {a} of the {n} failing records itself. The other {p} need the business.", { a: int(d.proposed), n: int(failing), p: int(d.person) })
+    : t("No record is failing in {object}, so there is nothing to fix.", { object: o.label });
+  const lead = t("Step 3 of the clean cycle for {object}. Meridian fixes what a rule can decide. Everything else goes to the owners in Excel.", { object: o.label });
   const steps = BOARD_COLS.map((c) => ({ id: c, label: colName(c) }));
   const labels = { atRisk: t("At risk"), go: t("Go"), cap70: t("Cap at 70"), cap85: t("Cap at 85"), measured: (n: number) => t("Measured {n}", { n }), projected: (n: number) => t("Projected {n}", { n }) };
   const marks = d.now === null ? [] : [{ id: "object", label: o.label, shown: d.now, measured: null, projected }];
@@ -139,10 +145,11 @@ export function CleanFlow({ system, module }: { system: string; module: string }
   return (
     <>
       <PageHeader
-        title={t("Fix {object}", { object: o.label })}
+        title={headline}
+        context={o.label}
+        lead={lead}
         crumbs={[{ label: t("Objects"), href: href("/o") }, { label: o.label, href: objectHref }, { label: t("Fix") }]}
         stepper={<Stepper label={t("Where this object is in the clean cycle")} current={BOARD_COLS.indexOf("fix")} steps={steps} />}
-        meta={[t("Meridian fixes what a rule can decide. Everything else goes to the owners in Excel. When the workbooks come back, move to Import.")]}
         actions={<><ObjectModeSwitch module={o.module} label={o.label} /><Button variant="ghost" href={href(d.fixPath("proposed"))}>{t("Full fix screen")}</Button></>}
       />
 
@@ -178,11 +185,25 @@ export function CleanFlow({ system, module }: { system: string; module: string }
         </div>
 
         <div className="mx-col">
-          <Card title={t("Ask Aletheia")} sub={t("Drafts reminders for the owners. Meridian sends no mail.")}>
-            {owners.length
-              ? <div className="mx-links" role="group" aria-label={t("Reminder drafts")}>{owners.map((w) => <Button key={w.id} variant="secondary" onClick={() => chat.ask(reminder(w))}>{reminder(w)}</Button>)}</div>
-              : <p className="mx-muted">{t("No owner holds records for this object.")}</p>}
+          <Card title={t("Who fixes what")} sub={t("Failing records by who can fix them.")}>
+            {failing > 0
+              ? <BarList label={t("Who fixes what")} max={failing} items={[
+                { id: "auto", label: t("Meridian, by rule"), value: d.proposed, display: int(d.proposed), sev: "good" },
+                { id: "person", label: t("The business, in Excel"), value: d.person, display: int(d.person), sev: "medium" },
+              ]} />
+              : <p className="mx-muted">{t("Nothing to split: no failing records.")}</p>}
           </Card>
+          <AletheiaInline
+            title={t("Aletheia")} scope={t("Scoped to {object}", { object: o.label })}
+            question={owners[0] ? reminder(owners[0]) : null}
+            answer={owners.length ? [t("{n} owners hold records that need a person. {o} holds the most, with {r} records.", { n: owners.length, o: owners[0].name, r: int(owners[0].rows) })] : []}
+            empty={t("No owner holds records for this object.")}
+            evidenceLabel={t("Evidence")}
+            evidence={owners.slice(0, 3).map((w) => ({ id: w.id, label: `${w.name}: ${t("{n} records", { n: int(w.rows) })}` }))}
+            actions={owners.slice(0, 2).map((w) => ({ id: w.id, label: reminder(w), title: t("Ask Aletheia to draft the reminder. Meridian sends no mail."), onClick: () => chat.ask(reminder(w)) }))}
+            askLabel={t("Ask Aletheia")} askPlaceholder={t("Ask about this object")} askButton={t("Ask")}
+            onAsk={(q) => void chat.ask(q)}
+          />
         </div>
       </div>
 

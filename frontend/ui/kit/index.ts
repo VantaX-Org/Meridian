@@ -90,3 +90,7 @@ export { RuleBuilder, type RuleBuilderLabels, type RuleDraft, type RuleSeverity 
 export { BrandArt } from "./BrandArt";
 export { TabBar, phoneTabs, type TabBarProps } from "./TabBar";
 export { DelayedSkeleton, NoMatch, NotAssigned, NothingPulled, PullProgress, QueueClear, RowsRejected, SapUnreachable, StaleData } from "./DStates";
+export { ScreenTabs, type ScreenTab } from "./ScreenTabs";
+export { PrevLatestMap, type PrevLatestItem } from "./PrevLatestMap";
+export { AletheiaInline, type AletheiaInlineProps, type InlineAction, type InlineEvidence } from "./AletheiaInline";
+export { ScoreGateBar, TableSpark, CountryCell } from "./GateCells";

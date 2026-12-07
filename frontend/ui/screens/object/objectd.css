@@ -1,0 +1,4 @@
+/* Object detail layout (ObjectFlowboard.tsx): the cards on the left, the inline Aletheia panel on the right. */
+.mx-root .mx-od { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--mx-s4); align-items: start; }
+.mx-root .mx-od-main { display: grid; gap: var(--mx-s4); min-inline-size: 0; }
+@media (max-width: 1100px) { .mx-root .mx-od { grid-template-columns: minmax(0, 1fr); } }

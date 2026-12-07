@@ -9,6 +9,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { v2Get, v2Send } from "@/lib/api/v2/client";
 import { v2Download } from "@/lib/api/v2/download";
 import { useFixture } from "@/lib/api/v2/fixture";
+import type { CountryScore } from "@/lib/api/v2/runs";
 
 export type ScoreBand = "target" | "warning" | "critical";
 
@@ -46,6 +47,8 @@ export interface PortfolioRow {
   regressed: number;
   resolved: number;
   freshness: string | null;
+  /** The run's score per country (clean-record share); null or missing when the run was not split by country. */
+  by_country?: CountryScore[] | null;
 }
 
 export interface PortfolioPage {

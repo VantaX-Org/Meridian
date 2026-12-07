@@ -77,6 +77,6 @@ describe("compare board in fixture mode", () => {
     expect((await screen.findAllByTestId("compare-dim")).length).toBe(6);
     expect((await screen.findAllByTestId("compare-moved")).length).toBeGreaterThan(0);
     expect(screen.getByTestId("compare-net")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "Compare runs" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /records are fixed and .* are newly failing between the two runs/ })).toBeTruthy();
   });
 });

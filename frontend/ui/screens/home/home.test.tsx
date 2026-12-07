@@ -88,7 +88,7 @@ describe("Objects", () => {
   it("lists objects and filters by search", async () => {
     window.history.replaceState(null, "", "/o?fixture=1");
     wrap(<Objects />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Objects" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     await waitFor(() => expect(screen.getAllByRole("row").length).toBeGreaterThan(1));
     fireEvent.change(screen.getByRole("searchbox", { name: "Search objects" }), { target: { value: "zzzz-no-such" } });
     expect(await screen.findByText("No object matches")).toBeTruthy();
@@ -96,8 +96,7 @@ describe("Objects", () => {
 
   it("shows the readiness map and the change columns", async () => {
     wrap(<Objects />);
-    expect(await screen.findByLabelText("Readiness of every object")).toBeTruthy();
-    expect(await screen.findByText("Previous")).toBeTruthy();
+    expect(await screen.findByLabelText("Readiness of every object, previous and latest run")).toBeTruthy();
   });
 
   it("shows each object's name once with its module code beside it", async () => {
@@ -109,11 +108,12 @@ describe("Objects", () => {
     expect(within(row).getAllByText("FI general ledger").length).toBe(1);
   });
 
-  it("charts how the scores spread", async () => {
+  it("draws the readiness map with the Aletheia panel and the sub-tabs", async () => {
     window.history.replaceState(null, "", "/o?fixture=1");
     wrap(<Objects />);
-    const lead = await screen.findByTestId("lead-objects");
-    expect(within(lead).getByText("How the scores spread")).toBeTruthy();
+    expect(await screen.findByLabelText("Readiness of every object, previous and latest run")).toBeTruthy();
+    expect(await screen.findByRole("complementary", { name: "Aletheia" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Objects views" })).toBeTruthy();
   });
 
   it("pinned to a run, lists that run's objects and links back to the newest runs", async () => {
