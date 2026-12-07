@@ -11,6 +11,7 @@ import { overallWord, statusWord } from "@/lib/v2/status";
 import { statusOf } from "@/lib/v2/status-vocab";
 import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Skeleton, Timeline, useAletheiaScope } from "@/ui/kit";
 import { SetupHead } from "@/ui/screens/setup/SetupHead";
+import { v2Download } from "@/lib/api/v2/download";
 
 const matches = (c: HelpChapter, q: string) => {
   const n = q.trim().toLowerCase();
@@ -68,7 +69,7 @@ export function Help() {
           <Timeline label={t("What is new")} events={h.whatsNew.slice(0, 5).map((w) => ({ id: w.step, at: w.date, title: <><Badge tone="neutral">{w.ref}</Badge> {w.text}</> }))} />
         ) : !u?.release_notes ? <EmptyState heading={t("No release notes yet")} body={t("Notes appear here when a release is published.")} /> : null}
       </Card>
-      <Card title={t("The guide")}>
+      <Card title={t("The guide")} action={<Button variant="ghost" onClick={() => void v2Download("/docs/user-guide.pdf", undefined, "meridian-user-guide.pdf").catch(() => undefined)} title={t("Download the whole user guide as one PDF")}>{t("Download PDF")}</Button>}>
         <Field label={t("Search the guide")}><Input value={find} onChange={(e) => setFind(e.target.value)} /></Field>
         {hits.length === 0 ? <EmptyState heading={t("No chapter matches")} body={t("Try a shorter word.")} /> : (
           <div className="mx-help-grid">
