@@ -45,6 +45,39 @@ export function findingsRead(path: string, params: Params = {}): unknown {
     const items = workRecords({ q, limit: 20, status: "to_fix" }).items.map((r) => ({ module: r.module, version_id: r.version_id ?? "", record_key: r.record_key, name: r.name, issues: r.checks.length, status: r.status, severity: r.severity }));
     return { items };
   }
+  if (path === "/config-pairing/finding-context") {
+    return {
+      object: "T134", system_id: "sys-ecc-demo", target_label: "S/4HANA baseline", baseline: true,
+      source: ["ROH", "HALB", "FERT", "ZSPR", "ZSRV"], target: ["ROH", "HALB", "FERT", "DIEN"],
+      missing: ["ZSPR", "ZSRV"], missing_total: 2,
+    };
+  }
+  const ap = /^\/findings\/rules\/([^/]+)\/applicability$/.exec(path);
+  if (ap) {
+    return {
+      check_id: decodeURIComponent(ap[1]), module: String(params.module ?? "material_master"), object: "T134",
+      systems: [
+        { system_id: "sys-ecc-demo", name: "Demo ECC source", system_type: "ecc", applicability: "applies", reason: "Material types are configured in T134 on this system.", object: "T134",
+          configured_in: [{ object: "T134", kind: "img", path: "Logistics - General > Material Master > Basic Settings > Material Types", tcode: "OMS2" }] },
+        { system_id: "sys-s4-demo", name: "Demo S/4HANA target", system_type: "s4hana", applicability: "applies_by_default", reason: "No configuration loaded yet; the rule applies by default.", object: "T134", configured_in: [] },
+      ],
+    };
+  }
+  const rc = /^\/findings\/([^/]+)\/report-context$/.exec(path);
+  if (rc) {
+    const id = decodeURIComponent(rc[1]);
+    const check = id.replace(/^fd-/, "");
+    return {
+      finding_id: id, check_id: check, module: "material_master",
+      report_context: {
+        cross_finding_patterns: [{ pattern_description: "Records missing a base unit also miss a material group.", affected_check_ids: [check, "MAT-MATKL-001"], shared_record_count: 412, recommended_approach: "Fix both fields in one upload." }],
+        effort_estimate: { check_id: check, affected_count: 137, fix_complexity: "low", estimated_person_hours: 6, estimation_basis: "Single-field value fix, bulk upload" },
+        fix_sequence: { sequence: 2, check_id: check, reason: "Fix after material type so the defaults derive correctly." },
+        flags: [{ check_id: check, flag: "Blocks migration load" }],
+        executive_summary: "137 materials fail this rule; most come from one plant roll-out.",
+      },
+    };
+  }
   const m = /^\/runs\/([^/]+)\/cause-clusters$/.exec(path);
   if (m) {
     const ids = rows({}).map((r) => r.check_id);

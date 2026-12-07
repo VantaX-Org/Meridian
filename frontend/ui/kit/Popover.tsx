@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 /** A button that opens a floating panel. Closes on outside press and Escape. The panel gets a close function. */
 export function Popover({ label, trigger, children, className, triggerClassName, panelClassName, align = "end", triggerProps }: {
   label: string; trigger: ReactNode; children: (close: () => void) => ReactNode; className?: string; triggerClassName?: string; panelClassName?: string; align?: "start" | "end";
-  triggerProps?: Record<`data-${string}`, string | undefined>;
+  triggerProps?: Record<`data-${string}`, string | undefined> & { title?: string };
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

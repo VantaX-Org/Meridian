@@ -14,10 +14,11 @@ export interface ExportFormat { id: string; label: string; hint?: string }
  * return the saved file name), toasts the name, and on failure shows the reason with Retry. `count` makes the button read "Export N rows"
  * and, without a `summary`, states the scope as that count. `size` is shown only when the endpoint states it; while the file is
  * prepared a progress bar shows. `options` are extra choices the endpoint takes (which records, which load), shown under the format.
+ * `tip` is the trigger's tooltip.
  */
-export function ExportMenu({ formats, onExport, count, summary, size, personalData, disabled, label, triggerLabel, options }: {
+export function ExportMenu({ formats, onExport, count, summary, size, personalData, disabled, label, triggerLabel, options, tip }: {
   formats: ExportFormat[]; onExport: (format: string) => Promise<unknown>;
-  count?: number; summary?: string; size?: string; personalData?: boolean; disabled?: boolean; label?: string; triggerLabel?: string; options?: ReactNode;
+  count?: number; summary?: string; size?: string; personalData?: boolean; disabled?: boolean; label?: string; triggerLabel?: string; options?: ReactNode; tip?: string;
 }) {
   const toast = useToast();
   const allowed = useCan()("export");
@@ -37,7 +38,7 @@ export function ExportMenu({ formats, onExport, count, summary, size, personalDa
     finally { setBusy(false); }
   };
   return (
-    <Popover label={title} align="end" panelClassName="mx-export" triggerClassName="mx-btn" triggerProps={{ "data-variant": "secondary" }}
+    <Popover label={title} align="end" panelClassName="mx-export" triggerClassName="mx-btn" triggerProps={{ "data-variant": "secondary", title: tip }}
       trigger={<>{triggerLabel ?? title}</>}>
       {(close) => (
         <div className="mx-export-body">

@@ -85,6 +85,11 @@ export function getWritebackPreview(id: string): Promise<WritebackPreview> {
   return v2Get<WritebackPreview>(`${base(id)}/writeback/preview`);
 }
 
+/** POST /master-records/{id}/writeback: the same plan, checked as an apply-permission holder on a golden record only (400 before promotion). Writes nothing. */
+export function checkWriteback(id: string): Promise<WritebackPreview> {
+  return v2Send<WritebackPreview>("POST", `${base(id)}/writeback`, {});
+}
+
 /** GET .../writeback/requests: the record's last ten requests, newest first. Needs view. */
 export async function getWritebackRequests(id: string): Promise<WritebackRequest[]> {
   return (await v2Get<{ requests: WritebackRequest[] }>(`${base(id)}/writeback/requests`)).requests;

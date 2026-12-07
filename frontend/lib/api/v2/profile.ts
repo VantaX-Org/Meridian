@@ -60,7 +60,9 @@ export interface Profile {
 
 export type Severity = "critical" | "high" | "medium" | "low";
 
-export const getProfile = (versionId: string, object: string): Promise<Profile> => v2Get(`/versions/${encodeURIComponent(versionId)}/profile`, { object });
+/** GET /systems/{system_id}/versions/{version_id}/profile when the run names its system (checks the run belongs to it), else GET /versions/{id}/profile (uploads have no system). */
+export const getProfile = (versionId: string, object: string, systemId?: string): Promise<Profile> =>
+  v2Get(`${systemId ? `/systems/${encodeURIComponent(systemId)}` : ""}/versions/${encodeURIComponent(versionId)}/profile`, { object });
 export const acceptMinedRule = (body: { module: string; determinant: string; dependent: string; severity: Severity }): Promise<{ id: string; name: string; module: string; severity: Severity; enabled: boolean }> =>
   v2Send("POST", "/rules/mined", body);
 

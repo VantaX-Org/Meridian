@@ -57,7 +57,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPEMPLOYMENT | USERID | User ID | y | 36 / 36 | EC001, EC002, EC041, EC075, EC076, EC077 +30 more |  |
 | EMPEMPLOYMENT | PERSON_ID | Person ID (external) | y | 7 / 7 | EC046, EC085, EC108, EC198, EC442, EC449 +1 more |  |
 | EMPEMPLOYMENT | START_DATE | Employment start date | y | 21 / 21 | EC005, EC007, EC025, EC044, EC059, EC078 +15 more |  |
-| EMPEMPLOYMENT | END_DATE | Employment end date | y | 13 / 13 | EC025, EC060, EC081, EC082, EC085, EC115 +7 more |  |
+| EMPEMPLOYMENT | END_DATE | Employment end date | y | 14 / 14 | EC025, EC060, EC081, EC082, EC085, EC115 +8 more |  |
 | EMPEMPLOYMENT | CREATED_DATE | Created on | y | 2 / 2 | EC1285, EC604 |  |
 | EMPEMPLOYMENT | LAST_MODIFIED | Job info last modified | y | 2 / 2 | EC028, EC1285 |  |
 | EMPEMPLOYMENT | COMPANY | Legal entity | y | 7 / 7 | EC007, EC042, EC096, EC102, EC109, EC177 +1 more |  |
@@ -238,12 +238,12 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 |---|---|---|---|---|---|---|
 | EMPJOBHIST | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1007 |  |
 | EMPJOBHIST | USERID |  | y | 12 / 12 | EC1282, EC202, EC208, EC239, EC247, EC249 +6 more |  |
-| EMPJOBHIST | START_DATE | Record effective start | y | 16 / 16 | EC1281, EC202, EC203, EC206, EC207, EC247 +10 more |  |
+| EMPJOBHIST | START_DATE | Record effective start | y | 17 / 17 | EC1281, EC1314, EC202, EC203, EC206, EC207 +11 more |  |
 | EMPJOBHIST | SEQ_NUMBER | Sequence on the same start date | y | 6 / 6 | EC202, EC240, EC246, EC247, EC378, EC641 |  |
 | EMPJOBHIST | END_DATE | Record effective end | y | 27 / 27 | EC1007, EC202, EC203, EC259, EC271, EC359 +21 more |  |
 | EMPJOBHIST | EVENT |  | y | 3 / 3 | EC205, EC241, EC386 |  |
 | EMPJOBHIST | EVENT_REASON |  | y | 4 / 4 | EC205, EC258, EC411, EC438 |  |
-| EMPJOBHIST | STATUS |  | y | 51 / 50 | DXR56be2fb1, EC1281, EC204, EC242, EC243, EC244 +45 more |  |
+| EMPJOBHIST | STATUS |  | y | 52 / 51 | DXR56be2fb1, EC1281, EC1314, EC204, EC242, EC243 +46 more |  |
 | EMPJOBHIST | COMPANY |  | y | 4 / 4 | EC242, EC256, EC359, EC400 |  |
 | EMPJOBHIST | POSITION |  | y | 3 / 3 | EC257, EC366, EC405 |  |
 | EMPJOBHIST | MANAGER_ID |  | y | 7 / 7 | EC208, EC248, EC249, EC367, EC387, EC404 +1 more |  |

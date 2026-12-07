@@ -13,6 +13,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useGoldenEvents, useGoldenExplain, useGoldenHistory, useGoldenRecord, useWritebackPreview, useWritebackRequests } from "@/lib/v2/mdm-queries";
 import { Blank, Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Skeleton, TabPanel, Tabs, useAletheiaScope } from "@/ui/kit";
 import { codeText, day, pct, show, statusLabel, useAct, useHref } from "./shared";
+import { WritebackCheck } from "./WritebackCheck";
 
 type Tab = "fields" | "sources" | "history" | "writeback" | "events";
 type Pending = null | { kind: "promote" | "undo" | "split" | "approve" | "reject" | "revert"; arg?: string };
@@ -212,6 +213,7 @@ export function GoldenRecord({ id }: { id: string }) {
                 />
               )}
             </Card>
+            <WritebackCheck id={id} />
             <Card title={t("Write-back requests")} sub={t("A second person approves before anything is written.")}>
               <RoleNote may={may} action="approve" />
               {(requests.data ?? []).length === 0 ? <EmptyState heading={t("No write-back requests yet")} body={t("Request a write-back to send the golden value to a source system.")} /> : (

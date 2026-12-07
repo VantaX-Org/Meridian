@@ -581,6 +581,36 @@ tables:
       EFFECTIVE_START_DATE:       {source: Successor.startDate, type: DATE, verify: true, description: Effective start date of this nomination record}
       EFFECTIVE_END_DATE:         {source: Successor.endDate, type: DATE, verify: true, description: Effective end date of this nomination record}
 
+  TRENDDATAPERF:
+    description: Overall performance rating trend (one row per user and period)
+    source: TrendData_SysOverallPerformance
+    keys: [USERID, START_DATE, END_DATE]
+    fields:
+      USERID:      {source: TrendData_SysOverallPerformance.userId, type: STRING, length: 100, verify: true}
+      START_DATE:  {source: TrendData_SysOverallPerformance.startDate, type: DATE, verify: true, description: Start of the rating period}
+      END_DATE:    {source: TrendData_SysOverallPerformance.endDate, type: DATE, verify: true, description: End of the rating period}
+      RATING:      {source: TrendData_SysOverallPerformance.rating, type: DECIMAL, verify: true, description: Rating value on the scale}
+      MIN:         {source: TrendData_SysOverallPerformance.min, type: DECIMAL, verify: true, description: Lowest value of the rating scale}
+      MAX:         {source: TrendData_SysOverallPerformance.max, type: DECIMAL, verify: true, description: Highest value of the rating scale}
+      LABEL:       {source: TrendData_SysOverallPerformance.label, type: STRING, length: 255, verify: true, description: Text label of the rating}
+      NAME:        {source: TrendData_SysOverallPerformance.name, type: STRING, length: 255, verify: true, description: Name of the trend data series}
+      DESCRIPTION: {source: TrendData_SysOverallPerformance.description, type: STRING, length: 255, verify: true, description: Description of the rating}
+
+  TRENDDATAPOT:
+    description: Overall potential rating trend (one row per user and period)
+    source: TrendData_SysOverallPotential
+    keys: [USERID, START_DATE, END_DATE]
+    fields:
+      USERID:      {source: TrendData_SysOverallPotential.userId, type: STRING, length: 100, verify: true}
+      START_DATE:  {source: TrendData_SysOverallPotential.startDate, type: DATE, verify: true, description: Start of the rating period}
+      END_DATE:    {source: TrendData_SysOverallPotential.endDate, type: DATE, verify: true, description: End of the rating period}
+      RATING:      {source: TrendData_SysOverallPotential.rating, type: DECIMAL, verify: true, description: Rating value on the scale}
+      MIN:         {source: TrendData_SysOverallPotential.min, type: DECIMAL, verify: true, description: Lowest value of the rating scale}
+      MAX:         {source: TrendData_SysOverallPotential.max, type: DECIMAL, verify: true, description: Highest value of the rating scale}
+      LABEL:       {source: TrendData_SysOverallPotential.label, type: STRING, length: 255, verify: true, description: Text label of the rating}
+      NAME:        {source: TrendData_SysOverallPotential.name, type: STRING, length: 255, verify: true, description: Name of the trend data series}
+      DESCRIPTION: {source: TrendData_SysOverallPotential.description, type: STRING, length: 255, verify: true, description: Description of the rating}
+
   JOBREQUISITION:
     description: Job requisitions (Recruiting)
     source: JobRequisition

@@ -13,6 +13,7 @@ import { labelText, moduleText } from "@/lib/v2/labels";
 import { BarList, Button, Card, Field, Input, PageHeader, RuleBuilder, Select, StatTile, Textarea, YamlView, useAletheiaScope, useToast, type RuleDraft } from "@/ui/kit";
 import { compactCount, pct, SEVERITIES, sevLabel } from "./format";
 import { useCoverage } from "./queries";
+import { DdicPicker } from "./DdicPicker";
 
 const NO_CHANGE = "keep";
 const CONDITIONS = ["null_check", "domain_value_check", "regex_check"] as const;
@@ -70,6 +71,9 @@ export function DryRun() {
   const cov = useCoverage([module.trim()])[0]?.data;
   const fields = [...new Set((cov?.views ?? []).flatMap((v) => v.rules.map((x) => x.field).filter((f): f is string => Boolean(f))))].sort()
     .map((f) => ({ value: f, label: `${f}, ${labelText(f)}` }));
+  const [picked, setPicked] = useState<{ value: string; label: string }[]>([]);
+  const allFields = [...fields, ...picked.filter((p) => !fields.some((f) => f.value === p.value))];
+  const pick = (field: string, text: string) => { setPicked((p) => [...p.filter((x) => x.value !== field), { value: field, label: `${field}, ${text}` }]); setDraft((d) => ({ ...d, field })); };
   const custom = useMutation({ mutationFn: () => dryRunCustomRule(customBody(module.trim(), draft)), onError: fail });
   const customSave = useMutation({
     mutationFn: () => createCustomRule(customBody(module.trim(), draft)),
@@ -131,7 +135,8 @@ export function DryRun() {
         </div>
         <div className="mx-col">
           <Card title={t("Build a rule from fields")} sub={t("Pick a field of {object}, a condition and a severity, then try it on the data.", { object: moduleText(module) })}>
-            <RuleBuilder draft={draft} onChange={setDraft} fields={fields} conditions={CONDITIONS.map((v) => ({ value: v, label: condLabel(v) }))}
+            <DdicPicker suggestion={draft.field || (module.startsWith("material") ? "MARA.MTART" : "KNA1.KTOKD")} onPick={pick} />
+            <RuleBuilder draft={draft} onChange={setDraft} fields={allFields} conditions={CONDITIONS.map((v) => ({ value: v, label: condLabel(v) }))}
               severities={SEVERITIES.map((v) => ({ value: v, label: sevLabel(v) }))}
               labels={{ field: t("Field"), condition: t("Condition"), value: t("Value or pattern"), severity: t("Severity"), dryRun: t("Try it on the data"), save: t("Save rule"), result: t("Result of the check") }}
               busy={custom.isPending || customSave.isPending} onDryRun={() => custom.mutate()} onSave={() => customSave.mutate()}

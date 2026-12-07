@@ -260,6 +260,8 @@ class SuccessFactorsConnector(CloudSAPConnector):
             params["$filter"] = filter_expr
         if from_date:
             params["fromDate"] = from_date
+        # SAP does not document toDate's default; an open-ended end keeps future-dated rows in
+        to_date = to_date or ("9999-12-31" if from_date else None)
         if to_date:
             params["toDate"] = to_date
         if top > 0:
