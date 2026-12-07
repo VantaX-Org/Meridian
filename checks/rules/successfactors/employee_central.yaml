@@ -20706,3 +20706,19 @@ rules:
   fix_map:
     __other__: Assign a pay scale type of the legal entity's country, or correct the country on the pay scale type.
   record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: pay scale type {EMPEMPLOYMENT.PAY_SCALE_TYPE} is for {FOPAYSCALETYPE.COUNTRY}, legal entity country is {EMPEMPLOYMENT.COUNTRY_OF_COMPANY}.'
+- id: EC1314
+  field: EMPJOBHIST.START_DATE
+  check_class: cross_field_check
+  fail_when: "~(`EMPJOBHIST.START_DATE` - `EMPEMPLOYMENT.END_DATE`).dt.days.isin([0, 1])"
+  applies_when:
+    EMPJOBHIST.STATUS:
+    - T
+  severity: high
+  dimension: consistency
+  message: Termination job record does not start on the employment end date
+  why_it_matters: The termination is one fact held twice. EmpEmployment.endDate is the last day of employment and the termination EmpJob record starts on that day or the day after. A different start date means the two were maintained apart, so the leaver date differs between the employment record and the job history.
+  rule_authority: best_practice
+  sap_impact: Final pay, leave pay-out and headcount movement use whichever date the downstream system reads, so the leaver date reported to payroll and benefits is wrong, and a migrated history differs from the source termination date.
+  fix_map:
+    __other__: Align the termination job record start date with the employment end date (Take Action > Terminate, or correct the termination record in Employment Details).
+  record_fix_template: 'Employee {EMPJOBHIST.USERID}: termination job record starts {EMPJOBHIST.START_DATE}, employment ended {EMPEMPLOYMENT.END_DATE}.'

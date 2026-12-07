@@ -16,7 +16,7 @@ import { useRegisteredCommands } from "@/ui/kit/paletteContext";
 import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, phoneTabs, SheetHost, ToastHost, useAletheia } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { Banners, FailedJobLine, HealthWord, usePaletteSearch, ViewAsSheet } from "@/ui/shell/parts";
-import { CHORD_MAP, envOf, useShellMeta, LocaleClock, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
+import { CHORD_MAP, envOf, useShellMeta, LocaleClock, MentionsBadge, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
 import { useV2Session } from "@/lib/v2/hooks";
 import { useTenantSettings } from "@/lib/v2/admin-queries";
 
@@ -96,7 +96,9 @@ function Shell({ children }: { children: ReactNode }) {
     { id: "mdm", label: t("MDM"), href: "/mdm" },
     { id: "systems", label: t("Systems"), href: "/s" },
     { id: "people", label: t("People"), href: "/people" },
+    { id: "governance", label: t("Governance"), href: "/governance" },
     { id: "requests", label: t("Requests"), href: "/requests" },
+    { id: "workflows", label: t("Workflows"), href: "/requests/workflows" },
     // Approvals only for those who may decide; the screen itself refuses the rest.
     ...(session.can("approve") ? [{ id: "approvals", label: t("Approvals"), href: "/approvals" }] : []),
     { id: "reports", label: t("Reports"), href: "/reports" },
@@ -136,7 +138,7 @@ function Shell({ children }: { children: ReactNode }) {
         />
       )}
       banner={<><Banners /><FailedJobLine /></>}
-      actions={<><HealthWord /><NotificationsBell /></>}
+      actions={<><HealthWord /><MentionsBadge /><NotificationsBell /></>}
       launcher={{ label: t("Ask Aletheia"), onOpen: () => chat.setOpen(true) }}
       aside={chat.open ? (
         <Suspense fallback={null}>

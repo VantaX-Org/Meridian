@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider } from "@/ui/kit";
@@ -9,6 +9,8 @@ import { InsightsFusion, topShare } from "./InsightsFusion";
 import { ReportsFusion } from "./ReportsFusion";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
+const dl = vi.hoisted(() => ({ trend: vi.fn(async () => "t.pdf"), rules: vi.fn(async () => "r.pdf"), dict: vi.fn(async () => "d.pdf") }));
+vi.mock("@/lib/api/v2/reports", async (orig) => ({ ...(await orig<object>()), downloadTrendReport: dl.trend, downloadRulesReport: dl.rules, downloadDictionaryReport: dl.dict }));
 
 let undo: () => void = () => undefined;
 beforeEach(() => { undo = stubLayout(); window.sessionStorage.clear(); window.history.replaceState(null, "", "/insights?fixture=1"); });
@@ -38,5 +40,15 @@ describe("fusion screens in fixture mode", () => {
   it("renders reports", async () => {
     renderWithQuery(<AletheiaProvider><ReportsFusion /></AletheiaProvider>);
     expect((await screen.findAllByText("Reports", undefined, { timeout: 8000 })).length).toBeGreaterThan(0);
+  });
+  it("downloads the trend, rules and dictionary PDFs", async () => {
+    renderWithQuery(<AletheiaProvider><ReportsFusion /></AletheiaProvider>);
+    for (const [name, fn] of [["Trend PDF", dl.trend], ["Rules PDF", dl.rules], ["Dictionary PDF", dl.dict]] as const) {
+      const btn = await screen.findByRole("button", { name }, { timeout: 8000 });
+      expect(btn.getAttribute("title")).toMatch(/PDF/);
+      await waitFor(() => expect((btn as HTMLButtonElement).disabled).toBe(false), { timeout: 8000 });
+      fireEvent.click(btn);
+      await waitFor(() => expect(fn).toHaveBeenCalled());
+    }
   });
 });

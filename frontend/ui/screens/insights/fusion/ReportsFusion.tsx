@@ -6,7 +6,7 @@
  * Gaps: the catalogue has no audience, so the library shows the section count; there is no saved-template backend.
  */
 import { useState } from "react";
-import { buildReport, createSchedule, downloadReportFile, startExport } from "@/lib/api/v2/reports";
+import { buildReport, createSchedule, downloadDictionaryReport, downloadReportFile, downloadRulesReport, downloadTrendReport, startExport } from "@/lib/api/v2/reports";
 import { createShareLink } from "@/lib/api/v2/roles";
 import { getDigestHtml, getDigestNumbers, listDigests, sendDigestNow } from "@/lib/api/v2/step10";
 import type { ScheduleCadence } from "@/lib/api/reports";
@@ -73,6 +73,7 @@ export function ReportsFusion() {
   const { run, busy } = useAct("reports");
   const [dataset, setDataset] = useState("");
   const [moduleId, setModuleId] = useState("");
+  const [pdfMod, setPdfMod] = useState("");
   const [off, setOff] = useState<string[]>([]);
   const [edit, setEdit] = useState("");
   const [url, setUrl] = useState("");
@@ -86,6 +87,7 @@ export function ReportsFusion() {
   const sets = exp.data?.datasets ?? [];
   const ds = sets.find((x) => x.id === dataset) ?? sets[0];
   const mods = [...new Set(runList.filter((r) => r.id === latest).flatMap((r) => Object.keys(r.objects ?? {})))].sort();
+  const pm = mods.includes(pdfMod) ? pdfMod : mods[0] ?? "";
   const cols = ds?.columns.filter((c) => !off.includes(c.key)).map((c) => c.key) ?? [];
   const d = num.data;
   const exec = entries.find((e) => e.id === "executive");
@@ -135,6 +137,19 @@ export function ReportsFusion() {
                   </tbody>
                 </table>
               )}
+              <p className="fx-group">{t("Reference PDFs")}</p>
+              <Field label={t("Object")}>
+                <Select value={pm} title={t("Choose the object the rule catalogue and the data dictionary cover")} onChange={(e) => setPdfMod(e.target.value)}
+                  options={mods.map((m) => ({ value: m, label: m }))} />
+              </Field>
+              <div className="fx-actions">
+                <Button variant="secondary" disabled={busy || !latest} title={t("Download the score trend over the last 12 runs of this run as a PDF")}
+                  onClick={() => run(() => downloadTrendReport(latest), t("Report downloaded."))}>{t("Trend PDF")}</Button>
+                <Button variant="secondary" disabled={busy || !pm} title={t("Download the rule catalogue of this object as a PDF")}
+                  onClick={() => run(() => downloadRulesReport(pm), t("Report downloaded."))}>{t("Rules PDF")}</Button>
+                <Button variant="secondary" disabled={busy} title={t("Download the SAP tables and fields Meridian reads for this object as a PDF")}
+                  onClick={() => run(() => downloadDictionaryReport(pm || undefined), t("Report downloaded."))}>{t("Dictionary PDF")}</Button>
+              </div>
             </FxCard>
 
             <FxCard title={t("Executive pack")} sub={d ? d.name : t("The numbers a digest is built from")}>

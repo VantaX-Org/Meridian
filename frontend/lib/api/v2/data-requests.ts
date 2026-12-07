@@ -6,6 +6,7 @@
  *   POST /data-requests                       create a request (needs `assign`)
  *   GET  /data-requests?mine=                 requests with progress; all of them needs `assign`
  *   GET  /data-requests/{id}                  one request with its form rows
+ *   GET  /data-requests/{id}/status           progress of one request: counts plus each row's state and change request
  *   POST /data-requests/{id}/submit           the owner's values
  */
 import { v2Get, v2Send } from "./client";
@@ -25,6 +26,9 @@ export interface RequestItem {
   new_value?: string | null; state: ItemState; max_length?: number | null; allowed_values?: AllowedValue[] | null;
 }
 export interface RequestDetail extends RequestSummary { items: RequestItem[] }
+/** One row of GET /data-requests/{id}/status: its state and the change request an approval opened, if any. */
+export interface ItemProgress { id: string; record_key: string; field: string; state: ItemState; change_request_id?: string | null }
+export interface RequestProgress extends RequestSummary { items: ItemProgress[] }
 export interface CreateRequestBody { module: string; check_ids: string[]; owner_id: string; due_date: string; note: string; version_id?: string; max_records?: number }
 export interface ItemError { item_id: string; error: string }
 export interface SubmitOut { submitted: number; errors: ItemError[] }
@@ -33,5 +37,6 @@ export const getRequestFindings = (module: string): Promise<FindingOptions> => v
 export const createDataRequest = (body: CreateRequestBody): Promise<RequestSummary> => v2Send("POST", "/data-requests", body);
 export const listDataRequests = (mine: boolean): Promise<RequestSummary[]> => v2Get("/data-requests", { mine });
 export const getDataRequest = (id: string): Promise<RequestDetail> => v2Get(`/data-requests/${encodeURIComponent(id)}`);
+export const getDataRequestStatus = (id: string): Promise<RequestProgress> => v2Get(`/data-requests/${encodeURIComponent(id)}/status`);
 export const submitDataRequest = (id: string, values: { item_id: string; value: string }[]): Promise<SubmitOut> =>
   v2Send("POST", `/data-requests/${encodeURIComponent(id)}/submit`, { values });
