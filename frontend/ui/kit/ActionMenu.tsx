@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export interface ActionMenuItem { id: string; label: string; onClick: () => void; disabled?: boolean; danger?: boolean }
+export interface ActionMenuItem { id: string; label: string; onClick: () => void; disabled?: boolean; danger?: boolean; title?: string }
 
 /** A secondary button that opens a short list of actions. Escape and an outside click close it. */
-export function ActionMenu({ label, items }: { label: string; items: ActionMenuItem[] }) {
+export function ActionMenu({ label, items, title }: { label: string; items: ActionMenuItem[]; title?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -18,9 +18,9 @@ export function ActionMenu({ label, items }: { label: string; items: ActionMenuI
   }, [open]);
   return (
     <div className="mx-actionmenu" ref={ref}>
-      <button type="button" className="mx-btn" data-variant="secondary" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{label}</button>
+      <button type="button" className="mx-btn" data-variant="secondary" title={title ?? label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{label}</button>
       <div className="mx-menu" role="menu" aria-label={label} hidden={!open}>
-          {items.map((m) => <button key={m.id} type="button" role="menuitem" className="mx-menuitem" data-danger={m.danger || undefined} disabled={m.disabled} onClick={() => { setOpen(false); m.onClick(); }}>{m.label}</button>)}
+          {items.map((m) => <button key={m.id} type="button" role="menuitem" className="mx-menuitem" data-danger={m.danger || undefined} disabled={m.disabled} title={m.title ?? m.label} onClick={() => { setOpen(false); m.onClick(); }}>{m.label}</button>)}
       </div>
     </div>
   );

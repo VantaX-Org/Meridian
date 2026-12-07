@@ -11,13 +11,17 @@ import { deleteDraft } from "@/lib/api/v2/rulelib";
 import { approveProposedRule, rejectProposedRule } from "@/lib/api/v2/match-rules";
 import { approveFix, rejectFix } from "@/lib/api/v2/fix-drafts";
 import { applyPolicyPack, clearPolicyGate, setPolicyGate, unapplyPolicyPack, type PolicyClass, type PolicySeverity } from "@/lib/api/v2/step10";
-import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Select, SeverityPill, Skeleton, StatTile, YamlView, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, SeverityPill, Skeleton, StatTile, YamlView, type Column } from "@/ui/kit";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, sevLabel } from "./format";
 import { DraftReview } from "./DraftReview";
 import { LearnedReview } from "./LearnedReview";
 import { useCan } from "@/ui/screens/admin/common";
-import { useAccuracy, useAct, useAllDrafts, useCoverage, useFixCoverage, useFixDrafts, useLearnedAll, usePacks, useProposed, useScenarios } from "./queries";
+import { useAccuracy, useAct, useAllDrafts, useCoverage, useFixCoverage, useFixDrafts, useLearnedAll, usePacks, useProposed, useRuleCoverageMatrix, useRuleHitHistory, useRuleNames, useScenarios } from "./queries";
+import { DIMENSIONS } from "@/lib/api/v2/types";
+import { PackEvidence } from "./PackEvidence";
+import { formatDate } from "@/lib/format";
+import { useVersionsPage } from "@/lib/v2/runs-queries";
 
 const mod = (m: string) => formatModuleName(m);
 const sev = (s: string | null | undefined) => <SeverityPill sev={(s ?? "info") as Severity} label={sevLabel(s)} />;
@@ -152,6 +156,84 @@ export function LearnedView({ modules }: { modules: string[] }) {
 const SCENARIOS = ["new_implementation", "system_conversion", "selective_transition", "carve_out"] as const;
 const scenarioName = (s: string) => (s === "new_implementation" ? t("New implementation") : s === "system_conversion" ? t("System conversion") : s === "selective_transition" ? t("Selective transition") : t("Carve-out"));
 
+const THIN = 5; // api/services/rule_coverage.py: a cell with 1 to 4 rules is thin
+const dimName = (k: string) => DIMENSIONS.find((d) => d.key === k)?.label ?? k;
+
+/** GET /rules/coverage: rules per object and DAMA dimension, with thin and empty cells called out. */
+export function CoverageMatrixCard() {
+  const q = useRuleCoverageMatrix();
+  const m = q.data;
+  type Row = NonNullable<typeof m>["objects"][number];
+  const cell = (n: number) => <span className="mx-num" title={n === 0 ? t("No rule for this dimension") : n < THIN ? t("Thin: fewer than {n} rules", { n: THIN }) : t("{n} rules", { n })}>{n === 0 ? "0" : n < THIN ? `${n} ${t("thin")}` : compactCount(n)}</span>;
+  return (
+    <Card title={t("Rules by object and dimension")} sub={t("Each cell counts the rules of one object for one DAMA dimension; thin cells have fewer than five")}>
+      <Load q={q}>
+        {m ? (
+          <>
+            <dl className="mx-tiles">
+              <StatTile label={t("Rules")} value={m.totals.rules} note={t("{n} enabled", { n: m.totals.enabled })} />
+              <StatTile label={t("Objects")} value={m.totals.objects} note={t("Objects with at least one rule")} />
+              <StatTile label={t("Thin cells")} value={m.totals.thin_cells} note={t("Object and dimension pairs with fewer than five rules")} />
+              <StatTile label={t("Never run")} value={m.totals.never_run} note={t("Rules no run has measured yet")} />
+            </dl>
+            <DataTable
+              columns={[
+                { key: "m", label: t("Object"), render: (r: Row) => mod(r.module), sort: (r) => r.module },
+                ...m.dimensions.map((d) => ({ key: d, label: dimName(d), render: (r: Row) => cell(r.by_dimension[d] ?? 0), sort: (r: Row) => r.by_dimension[d] ?? 0, align: "end" as const })),
+                { key: "t", label: t("Total"), render: (r: Row) => compactCount(r.total), sort: (r: Row) => r.total, align: "end" as const },
+              ]}
+              rows={m.objects}
+              rowKey={(r) => r.module}
+              label={t("Rules by object and dimension")}
+            />
+          </>
+        ) : null}
+      </Load>
+    </Card>
+  );
+}
+
+/** GET /rules/history: how often each rule of one object fired over the recent runs, newest first. */
+export function HitHistoryCard({ modules }: { modules: string[] }) {
+  const runs = useVersionsPage({ limit: 20 });
+  const runRows = runs.data?.versions ?? [];
+  const [run, setRun] = useState("");
+  const [module, setModule] = useState("");
+  const runId = run || runRows[0]?.id || "";
+  const mod0 = module || modules[0] || "";
+  const q = useRuleHitHistory(runId || null, mod0 || null);
+  const hist = q.data?.history ?? {};
+  const ids = Object.keys(hist);
+  const names = useRuleNames(ids);
+  const cols = (hist[ids[0]] ?? []).map((h) => ({ id: h.version_id, at: h.run_at }));
+  type Row = { id: string; runs: (typeof hist)[string] };
+  const rows: Row[] = ids.map((id) => ({ id, runs: hist[id] }));
+  return (
+    <Card title={t("Hit rate history")} sub={t("The share of records each rule flagged in the recent runs, newest first")}>
+      <div className="mx-rules-row">
+        <Field label={t("From run")}><Select value={runId} onChange={(e) => setRun(e.target.value)} options={runRows.map((r) => ({ value: r.id, label: r.label ?? `${t("Run")} ${r.run_number ?? ""} (${formatDate(r.run_at, "date")})` }))} /></Field>
+        <Field label={t("Object")}><Select value={mod0} onChange={(e) => setModule(e.target.value)} options={modules.map((m) => ({ value: m, label: `${m} ${mod(m)}` }))} /></Field>
+      </div>
+      {runId && mod0 ? (
+        <Load q={q}>
+          {rows.length ? (
+            <DataTable
+              columns={[
+                { key: "r", label: t("Rule"), render: (r: Row) => <FieldChip code={r.id} description={names.data?.names[r.id] ?? undefined} />, sort: (r) => r.id },
+                { key: "s", label: t("Severity"), render: (r: Row) => sev(r.runs[0]?.severity) },
+                ...cols.map((c, i) => ({ key: c.id, label: formatDate(c.at, "date"), render: (r: Row) => <span className="mx-num">{pct(r.runs[i]?.hit_rate)}</span>, sort: (r: Row) => r.runs[i]?.hit_rate ?? 0, align: "end" as const })),
+              ]}
+              rows={rows}
+              rowKey={(r) => r.id}
+              label={t("Hit rate history")}
+            />
+          ) : <EmptyState heading={t("No rule of this object fired in these runs")} body={t("Pick another object or an earlier run.")} />}
+        </Load>
+      ) : <EmptyState heading={t("No run yet")} body={t("Hit rates appear after the first run.")} />}
+    </Card>
+  );
+}
+
 /** Rule coverage per object, how right the rules are against injected errors, and what each migration path needs. */
 export function CoverageView({ modules }: { modules: string[] }) {
   const cov = useCoverage(modules);
@@ -164,6 +246,8 @@ export function CoverageView({ modules }: { modules: string[] }) {
   const scRules = sc.data?.rules ?? [];
   return (
     <div className="mx-col">
+      <CoverageMatrixCard />
+      <HitHistoryCard modules={modules} />
       <Card title={t("Coverage by object")} sub={t("Rules per object and how many have never run")}>
         {cov.some((c) => c.isLoading) && !covRows.length ? <Skeleton lines={5} label={t("Loading")} /> : (
           <DataTable
@@ -266,7 +350,7 @@ export function PacksView() {
               sub={p.authority}
               action={p.applied
                 ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove the pack"), danger: true, disabled: !author || off.isPending, onClick: () => setGone({ id: p.id, name: p.name, authority: p.authority }) }]} />
-                : <Button variant="secondary" disabled={!author || on.isPending} onClick={() => on.mutate(p.id)}>{t("Apply the pack")}</Button>}
+                : <Button variant="secondary" title={t("Apply {name}: its classes count as policy breaches from now on", { name: p.name })} disabled={!author || on.isPending} onClick={() => on.mutate(p.id)}>{t("Apply the pack")}</Button>}
             >
               <p className="mx-muted">{p.description}</p>
               <dl className="mx-tiles">
@@ -278,6 +362,7 @@ export function PacksView() {
               {p.classes?.length ? (
                 <DataTable label={t("Classes of {name}", { name: p.name })} rows={p.classes} rowKey={(c) => c.id} height={240} rowHeight={48} columns={classCols(p.id, p.applied)} />
               ) : null}
+              <PackEvidence packId={p.id} name={p.name} />
             </Card>
           ))}
           <Confirm open={gone !== null} danger title={t("Remove the pack {name}", { name: gone?.name ?? "" })}

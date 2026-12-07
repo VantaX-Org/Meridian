@@ -13,6 +13,7 @@ import type { ModelSummary } from "@/types/process-model";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, useToast, type Column } from "@/ui/kit";
 import { SetupHead } from "@/ui/screens/setup/SetupHead";
 import { Editor, Variants } from "@/ui/screens/object-tabs/ProcessDesign";
+import { DesignerExports, DqOverlay, ModelSettings } from "@/ui/screens/setup/DesignerExtras";
 
 /** Setup, process designer: the SAP reference processes, your own models, and the variants a run really followed. */
 export function ProcessDesigner() {
@@ -75,7 +76,8 @@ export function ProcessDesigner() {
     <div className="mx-col">
       <SetupHead at="process" crumb={t("Process designer")}
         headline={list.length ? t("{n} process models drawn over {m} reference processes.", { n: list.length, m: l1.length }) : t("No process model is drawn yet, {m} reference processes are ready to copy.", { m: l1.length })}
-        lead={t("Start from the SAP reference, change it to how you work, and see which variants the data really follows.")} />
+        lead={t("Start from the SAP reference, change it to how you work, and see which variants the data really follows.")}
+        actions={<DesignerExports model={open && model.data ? model.data : null} />} />
       <dl className="mx-tiles">
         <StatTile label={t("Models")} value={list.length} note={t("Process models drawn by your team")} />
         <StatTile label={t("Reference processes")} value={l1.length} note={t("Level 1 processes from the reference library")} />
@@ -98,7 +100,7 @@ export function ProcessDesigner() {
           <Field label={t("Run")}><Select value={runId} onChange={(e) => setRunId(e.target.value)} options={[{ value: "", label: t("No run chosen") }, ...runRows.map((r) => ({ value: r.id, label: r.label ?? `${t("Run")} ${r.run_number ?? ""} (${formatDate(r.run_at, "date")})` }))]} /></Field>
         </Card>
       ) : null}
-      {open ? (model.isLoading ? <Skeleton lines={4} label={t("Loading the model")} /> : model.data ? <><Editor key={`${model.data.model.id}:${model.data.version_no}`} data={model.data} module="" onChanged={refresh} /><Variants model={model.data} runId={runId || null} onChanged={refresh} /></> : <ErrorState heading={t("The model could not be loaded.")} />) : null}
+      {open ? (model.isLoading ? <Skeleton lines={4} label={t("Loading the model")} /> : model.data ? <>{edit ? <ModelSettings key={`s:${model.data.model.id}:${model.data.model.name}:${model.data.model.status}`} model={model.data} onSaved={refresh} /> : null}<DqOverlay model={model.data} runId={runId} runs={runRows.map((r) => ({ value: r.id, label: r.label ?? `${t("Run")} ${r.run_number ?? ""} (${formatDate(r.run_at, "date")})` }))} /><Editor key={`${model.data.model.id}:${model.data.version_no}`} data={model.data} module="" onChanged={refresh} /><Variants model={model.data} runId={runId || null} onChanged={refresh} /></> : <ErrorState heading={t("The model could not be loaded.")} />) : null}
       <Confirm open={removing !== null} danger title={t("Delete {name}?", { name: removing?.name ?? "" })} confirmLabel={t("Delete model")} cancelLabel={t("Cancel")} onConfirm={() => removing && void remove(removing)} onCancel={() => setRemoving(null)}>
         {t("Every version of this model is removed. Runs and readiness already computed stay.")}
       </Confirm>
