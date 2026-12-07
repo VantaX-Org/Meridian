@@ -433,7 +433,7 @@ async def board_report_pdf(version_id: uuid.UUID, request: Request, compare: Opt
     return res
 
 
-@router.get("/reports/trend.pdf")
+@router.get("/reports/trend.pdf", response_class=Response)
 async def trend_report_pdf(version_id: uuid.UUID, request: Request, runs: int = Query(12, ge=2, le=52),
                            db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> Response:
     """Trend report: the score over the last ``runs`` finished runs of this run's lineage, dimension
@@ -444,7 +444,7 @@ async def trend_report_pdf(version_id: uuid.UUID, request: Request, runs: int = 
     return res
 
 
-@router.get("/reports/rules.pdf")
+@router.get("/reports/rules.pdf", response_class=Response)
 async def rules_report_pdf(request: Request, module: Optional[str] = None, db: AsyncSession = Depends(get_db),
                            tenant: Tenant = Depends(get_tenant)) -> Response:
     """Rule catalogue: one object's rules, with severity, dimension, description and SAP field. Needs no run.
@@ -460,7 +460,7 @@ async def rules_report_pdf(request: Request, module: Optional[str] = None, db: A
     return res
 
 
-@router.get("/reports/dictionary.pdf")
+@router.get("/reports/dictionary.pdf", response_class=Response)
 async def dictionary_report_pdf(request: Request, module: Optional[str] = None, db: AsyncSession = Depends(get_db),
                                 tenant: Tenant = Depends(get_tenant)) -> Response:
     """Data dictionary: the SAP tables and fields Meridian reads, by table and the objects that read it.
