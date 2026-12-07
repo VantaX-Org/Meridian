@@ -50,12 +50,10 @@ const SAMPLE: [string, string][] = [
   ["/workbench?tab=batches&batch=B1", "/work?batch=B1&tab=batches"],
 ];
 
-/** Pages, not config: these three open a tool on the fix screen from the query, so the redirect is temporary and happens in the page. */
+/** Pages, not config: these two open a tool on the fix screen from the query, so the redirect is temporary and happens in the page. */
 const TOOL_PAGES: [string, string][] = [
   ["/work/triage", "/work?open=triage"],
   ["/work/exceptions", "/work?open=exceptions"],
-  ["/approvals", "/work?open=approvals"],
-  ["/approvals?rule=MM142", "/work?open=approvals&rule=MM142"],
 ];
 
 /** The Location of a redirect as path and query, whether the server wrote it absolute or relative. */

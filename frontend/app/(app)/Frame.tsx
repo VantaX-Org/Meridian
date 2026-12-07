@@ -136,7 +136,7 @@ function Shell({ children }: { children: ReactNode }) {
       skipLabel={t("Skip to content")}
       skipNavLabel={t("Skip links")}
       sourceLabel={t("Source system")}
-      environment={env ? <EnvBadge environment={system?.environment} title={env === "PROD" ? t("Production system") : env === "QA" ? t("Quality assurance system") : t("Development system")} /> : null}
+      environment={<>{env ? <EnvBadge environment={system?.environment} title={env === "PROD" ? t("Production system") : env === "QA" ? t("Quality assurance system") : t("Development system")} /> : null}<SystemSwitcher /></>}
       prod={env === "PROD"}
       menuExtra={<><SystemSwitcher /><LocaleClock inMenu /></>}
       user={{ name: user?.name ?? user?.email ?? t("Demo user"), email: user?.email, meta: [session.label, ...(tenantName ? [tenantName] : [])] }}

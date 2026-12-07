@@ -18,10 +18,11 @@ import { SplitCapped } from "./SplitCapped";
 import { MinedDependencies } from "./MinedDependencies";
 import { baselineRefusalOf, getSemanticTypes, getVersionChanges, putSemanticType, type SemanticColumn, type SemanticType, type TableChange, type VersionChanges } from "@/lib/api/v2/step9";
 import { getRunPrediction } from "@/lib/api/v2/step10";
+import { useWorkGroups } from "@/lib/v2/object-queries";
 import { useObjectCycle, useRun, useRunsPage } from "@/lib/api/next/runs";
 import {
-  ActionMenu, Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, Input, PageHeader, Select, Skeleton, StatTile, CycleStepper, Tabs, TrendArea,
-  useAletheiaScope, useSheet, useToast, type Column, ExportMenu } from "@/ui/kit";
+  ActionMenu, AletheiaInline, Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, Input, PageHeader, ScoreWaterfall, Select, Skeleton, StatTile, CycleStepper, Tabs, TrendArea,
+  useAletheia, useAletheiaScope, useSheet, useToast, type Column, ExportMenu } from "@/ui/kit";
 import { answer } from "./answers";
 import { JobHairline } from "./JobHairline";
 import { Modules, StatusPill } from "./Runs";
@@ -254,6 +255,11 @@ export function Run({ id }: { id: string }) {
   // The last five other runs of this system, oldest first, then this run: the multi-run compare link.
   const recent = useRunsPage({ system_id: systemId, limit: 6 }, !!systemId);
   const cmp = [...(recent.data?.versions ?? []).map((v) => v.id).filter((x) => x !== id).slice(0, 5).reverse(), id];
+  const groups = useWorkGroups(focus, id, !!focus);
+  const proposals = (groups.data ?? []).reduce((n, g) => n + Math.min(g.proposed, g.open), 0);
+  const chat = useAletheia();
+  // Score by run, oldest to newest, for the runs of this system that carry a score: the waterfall of what each run changed.
+  const series = [...(recent.data?.versions ?? [])].sort((a, b) => String(a.run_at).localeCompare(String(b.run_at))).map((v) => ({ v, score: runScore(v) })).filter((x): x is { v: typeof x.v; score: number } => x.score !== null);
   const opened = params.get("open") === "extract-target";
   useEffect(() => { if (opened && h) sheet.open("extract-target", { run: id }); }, [opened, h, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -287,15 +293,26 @@ export function Run({ id }: { id: string }) {
   return (
     <div className="mx-col">
       <JobHairline only={id} />
-      <PageHeader crumbs={crumbs("runs", runTitle(h))} title={runTitle(h)} context={`${sourceLabel(h)}, ${when(h.run_at)}`} stepper={focus ? <Cycle id={id} module={focus} status={h.status} /> : undefined}
+      <PageHeader variant="stage" crumbs={crumbs("runs", runTitle(h))} title={runTitle(h)} context={`${sourceLabel(h)}, ${when(h.run_at)}`}
+        visual={series.length > 1
+          ? <ScoreWaterfall label={t("Score by run, what each run changed")} start={series[0].score} startLabel={runTitle(series[0].v)} endLabel={t("Now")}
+            steps={series.slice(1).map((x, i) => ({ label: runTitle(x.v), delta: x.score - series[i].score }))} />
+          : undefined}
+        stepper={focus ? <Cycle id={id} module={focus} status={h.status} /> : undefined}
         actions={
           <span className="rn-row-actions">
             <Button variant="secondary" onClick={() => sheet.open("compare", { run: id })}>{t("Compare")}</Button>
             {cmp.length > 2 ? <span data-testid="run-compare"><Button variant="secondary" href={href(`/run/${cmp[0]}/vs/${id}?runs=${cmp.join(",")}`)}>{t("Compare with the last {n} runs", { n: cmp.length - 1 })}</Button></span> : null}
             <Button variant="secondary" onClick={() => router.push(href(`${runPath(id)}/agreement`))}>{t("Agreement")}</Button>
-            <Button onClick={() => sheet.open("upload", { run: id, module: focus })}>{t("Upload cleaned file")}</Button>
+            <Button variant={proposals > 0 ? "secondary" : "primary"} size={proposals > 0 ? undefined : "xl"} onClick={() => sheet.open("upload", { run: id, module: focus })}>{t("Upload cleaned file")}</Button>
+            {proposals > 0 ? <Button variant="primary" size="xl" href={href(`/work?module=${encodeURIComponent(focus)}&seg=proposed`)} title={t("Review the fixes Aletheia proposes for this run")}>{t("Open {n} proposals", { n: proposals })}</Button> : null}
           </span>
         } />
+      <AletheiaInline variant="strip" title={t("Aletheia readout")} scope={t("Scoped to {run}", { run: runTitle(h) })} question={null} empty={t("There is nothing to explain yet. Run a score first.")} evidenceLabel={t("Evidence")}
+        answer={[t("{run} scored {score}.", { run: runTitle(h), score: scoreText(runScore(h)) }), ...(series.length > 1 ? [t("Over the last {n} runs the score moved from {a} to {b}.", { n: series.length, a: scoreText(series[0].score), b: scoreText(series[series.length - 1].score) })] : [])]}
+        evidence={Object.entries(h.dqs_summary ?? {}).map(([m, sc]) => ({ id: m, label: `${moduleText(m)} ${scoreText(sc.composite_score ?? sc.raw_score ?? null)}` }))}
+        actions={[{ id: "cmp", label: t("Compare with another run"), onClick: () => sheet.open("compare", { run: id }), title: t("Pick a second run and see what changed") }, { id: "chat", label: t("Ask Aletheia more"), onClick: () => chat.setOpen(true), title: t("Open the chat scoped to this run") }]}
+        askLabel={t("Ask about this run")} askPlaceholder={t("Ask about this run")} askButton={t("Ask")} onAsk={(q) => void chat.ask(q)} />
       <dl className="mx-tiles">
         <StatTile label={t("Score")} value={scoreText(runScore(h))} note={t("Data quality score for this run")} />
         <StatTile label={t("Status")} value={<StatusPill s={h.status} />} note={t("Where this run is now")} />

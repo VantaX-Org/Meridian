@@ -25,7 +25,7 @@ const OLD_ROUTES = [
   "/runs", "/runs/[versionId]", "/runs/[versionId]/vs/[b]", "/search", "/systems", "/systems/[systemId]",
   "/systems/[systemId]/extractions/[runId]",
   "/n/work", "/next/work", "/portfolio", "/more/x", "/cleansing", "/aletheia", "/aletheia/chat", "/aletheia-survivorship",
-  "/fix-drafts", "/anomaly-rules", "/atlas", "/config", "/entry-gate", "/monitors", "/issues", "/links", "/catalogue",
+  "/fix-drafts", "/anomaly-rules", "/atlas", "/config", "/entry-gate", "/monitors", "/monitoring", "/issues", "/links", "/catalogue",
   "/mining", "/reference-data", "/processes", "/materials", "/score", "/forecast", "/value", "/rule-dry-run",
   "/rule-promotion", "/data-requests", "/work/monitor", "/admin/matchrules", "/admin/workflows", "/admin/runschedules",
   "/admin/step10", "/admin/thresholds", "/admin/accuracy", "/admin/kit", "/admin/capabilities", "/admin/tenant",
