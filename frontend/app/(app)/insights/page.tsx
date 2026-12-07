@@ -1,5 +1,5 @@
-import { InsightsScreen } from "@/ui/screens/insights/InsightsScreen";
+import { InsightsFusion } from "@/ui/screens/insights/fusion/InsightsFusion";
 
 export default function Page() {
-  return <InsightsScreen />;
+  return <InsightsFusion />;
 }
