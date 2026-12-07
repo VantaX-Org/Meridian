@@ -54,6 +54,8 @@ class _Session:
         if sql.startswith("SELECT count(*) FROM"):
             table = sql.split("FROM ")[1].split()[0]
             return _Result([(self.counts.get(table, 0),)])
+        if sql.startswith("SELECT DISTINCT ON (scope)"):
+            return _Result([("sys-1", OTHER)])
         if sql.startswith("SELECT id FROM migration_runs"):
             return _Result([])
         if sql.startswith("SELECT pdf_path FROM reports"):
@@ -123,7 +125,7 @@ def test_purge_statements_bind_tenant_and_version(monkeypatch):
     assert len(data_writes) == len(DELETE_ORDER) + len(UNLINK) + 1
     for sql, p in data_writes:
         assert "tenant_id = :t" in sql, sql
-        assert p == {"t": TENANT, "v": VID}
+        assert p == {"t": TENANT, "v": VID, "ns_scopes": ["sys-1"], "ns_ids": [OTHER]}
 
 
 # ── finding 9: verified cleaning items are finished ──────────────────────────
@@ -166,18 +168,24 @@ def test_open_issues_are_repointed_before_closed_ones_are_deleted(monkeypatch):
     purge_version(s, TENANT, VID, dry_run=False, actor=None)
     sqls = [sql for sql, _ in s.writes]
     repoint = next(i for i, q in enumerate(sqls)
-                   if q.startswith("UPDATE record_issues SET last_seen_version = (SELECT av.id"))
+                   if q.startswith("UPDATE record_issues SET last_seen_version = (CAST(:ns_ids"))
     first_seen = next(i for i, q in enumerate(sqls)
                       if q.startswith("UPDATE record_issues SET first_seen_version = last_seen_version"))
     delete = next(i for i, q in enumerate(sqls) if q.startswith("DELETE FROM record_issues"))
     assert repoint < first_seen < delete
     # the re-point targets open issues of the same system and only when one remains
     assert "status IN ('open', 'in_progress')" in sqls[repoint]
-    assert "COALESCE(av.metadata->>'system_id', 'upload') = record_issues.scope" in sqls[repoint]
-    assert "ORDER BY av.run_at DESC NULLS LAST" in sqls[repoint]
-    assert "EXISTS (SELECT av.id" in sqls[repoint]
+    assert "array_position(CAST(:ns_scopes AS text[]), scope)" in sqls[repoint]
+    assert "AND scope = ANY(CAST(:ns_scopes AS text[]))" in sqls[repoint]
     # the delete leaves open issues alone unless no other version of their system exists
-    assert "NOT (status IN ('open', 'in_progress')) OR NOT EXISTS" in sqls[delete]
+    assert "NOT (status IN ('open', 'in_progress')) OR NOT scope = ANY" in sqls[delete]
+
+
+def test_newest_version_lookup_runs_once_per_system():
+    # one row per system, newest first: a per-issue subquery ran for hours on a 2.5M-issue run
+    assert "DISTINCT ON (scope)" in purge._NEWEST_SQL
+    assert "ORDER BY scope, run_at DESC NULLS LAST, id" in purge._NEWEST_SQL
+    assert "id <> :v" in purge._NEWEST_SQL
 
 
 # ── findings 5 and 7: storage targets ────────────────────────────────────────
