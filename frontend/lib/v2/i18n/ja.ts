@@ -17555,6 +17555,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Reset to suggestion": "提案に戻す",
   "The current value is right; close this finding without a change": "現在の値は正しいため、変更せずにこの指摘を閉じる",
   "Meridian has no suggestion for this value. Press E to type one.": "この値には Meridian の提案がありません。E を押して入力してください。",
+  "No rule derives this value from data in the record, so there is nothing to propose. Press E to type one.": "レコード内のデータからこの値を導出するルールがないため、提案はありません。E を押して入力してください。",
+  "no basis in the record": "レコードに根拠なし",
   "Accept Meridian's suggested value (A)": "Meridian の提案値を承認 (A)",
   "Reject the suggestion and give a reason (N)": "提案を却下し、理由を入力 (N)",
   "Change the suggested value before you accept it (E)": "承認する前に提案値を変更 (E)",
