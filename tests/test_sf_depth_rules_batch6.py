@@ -148,7 +148,9 @@ def test_batch_ids_present_and_contiguous(module):
     p, a, b = BATCH[module]
     ids = [r["id"] for r in RULES[module]]
     assert len(set(ids)) == len(ids)
-    assert ids[-(b - a + 1):] == [f"{p}{n:03d}" for n in range(a, b + 1)]
+    want = [f"{p}{n:03d}" for n in range(a, b + 1)]
+    i = ids.index(want[0])
+    assert ids[i:i + len(want)] == want
 
 
 def test_new_domains_labelled_and_auto_fix_only_on_flags():

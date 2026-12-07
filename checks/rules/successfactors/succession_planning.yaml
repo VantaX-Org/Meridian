@@ -1928,3 +1928,165 @@ rules:
       __other__: Finish or close the calibration session, then set the status to CALIBRATED or NOT_STARTED.
     record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for position {SUCCESSIONCANDIDATE.POSITION_ID}: calibration
       in progress since {SUCCESSIONCANDIDATE.CALIBRATION_DATE}.'
+
+  - id: SUC102
+    field: TRENDDATAPERF.RATING
+    check_class: cross_field_check
+    fail_when: "`TRENDDATAPERF.RATING`.notna() & `TRENDDATAPERF.MIN`.notna() & `TRENDDATAPERF.MAX`.notna() & ((`TRENDDATAPERF.RATING` < `TRENDDATAPERF.MIN`) | (`TRENDDATAPERF.RATING` > `TRENDDATAPERF.MAX`))"
+    severity: high
+    dimension: validity
+    message: "The overall performance rating lies outside the min to max scale of its own row"
+    why_it_matters: "Each TrendData_SysOverallPerformance row carries the rating together with the lowest (min) and highest (max) value of the scale it was given on. A rating below min or above max cannot exist on that scale, so the value or the scale on the row is wrong."
+    rule_authority: best_practice
+    sap_impact: "Talent review, calibration and the overall performance trend show a rating that is not on the scale; a migrated value is one point off."
+    fix_map:
+      __other__: "Correct the rating, or the min and max of the scale, so the rating lies on the scale of the row."
+    record_fix_template: "Employee {TRENDDATAPERF.USERID}: overall performance rating {TRENDDATAPERF.RATING} is outside the scale {TRENDDATAPERF.MIN} to {TRENDDATAPERF.MAX}."
+
+  - id: SUC103
+    field: TRENDDATAPERF.RATING
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: "The overall performance rating is missing"
+    why_it_matters: "A TrendData_SysOverallPerformance row is only usable when it holds the rating and the min and max of its scale. Without the rating the row cannot be placed on the scale or compared with other periods."
+    rule_authority: best_practice
+    sap_impact: "The overall performance trend has a gap or an unverifiable point; range and scale checks skip the row."
+    fix_map:
+      __blank__: "Enter the rating on the row, or remove the row if it was created in error."
+    record_fix_template: "Employee {TRENDDATAPERF.USERID}: overall performance rating is blank for the period starting {TRENDDATAPERF.START_DATE}."
+
+  - id: SUC104
+    field: TRENDDATAPERF.MIN
+    check_class: null_check
+    severity: medium
+    dimension: completeness
+    message: "The overall performance scale minimum is missing"
+    why_it_matters: "A TrendData_SysOverallPerformance row is only usable when it holds the rating and the min and max of its scale. Without the scale minimum the row cannot be placed on the scale or compared with other periods."
+    rule_authority: best_practice
+    sap_impact: "The overall performance trend has a gap or an unverifiable point; range and scale checks skip the row."
+    fix_map:
+      __blank__: "Enter the scale minimum on the row, or remove the row if it was created in error."
+    record_fix_template: "Employee {TRENDDATAPERF.USERID}: overall performance scale minimum is blank for the period starting {TRENDDATAPERF.START_DATE}."
+
+  - id: SUC105
+    field: TRENDDATAPERF.MAX
+    check_class: null_check
+    severity: medium
+    dimension: completeness
+    message: "The overall performance scale maximum is missing"
+    why_it_matters: "A TrendData_SysOverallPerformance row is only usable when it holds the rating and the min and max of its scale. Without the scale maximum the row cannot be placed on the scale or compared with other periods."
+    rule_authority: best_practice
+    sap_impact: "The overall performance trend has a gap or an unverifiable point; range and scale checks skip the row."
+    fix_map:
+      __blank__: "Enter the scale maximum on the row, or remove the row if it was created in error."
+    record_fix_template: "Employee {TRENDDATAPERF.USERID}: overall performance scale maximum is blank for the period starting {TRENDDATAPERF.START_DATE}."
+
+  - id: SUC106
+    field: TRENDDATAPERF.MIN
+    check_class: cross_field_check
+    fail_when: "`TRENDDATAPERF.MIN`.notna() & `TRENDDATAPERF.MAX`.notna() & ((`TRENDDATAPERF.MIN` != `TRENDDATAPERF.MIN`.mode().max()) | (`TRENDDATAPERF.MAX` != `TRENDDATAPERF.MAX`.mode().max()))"
+    severity: medium
+    dimension: consistency
+    message: "The overall performance scale differs from the scale used by most rows"
+    why_it_matters: "All TrendData_SysOverallPerformance rows of one entity share one scale (one min and one max). A row on a different scale, for example 0 to 3 history beside 1 to 5 current ratings, makes the trend compare values that do not mean the same thing."
+    rule_authority: best_practice
+    sap_impact: "The overall performance trend, averages and calibration mix scales; rows on the old scale read one point too high or too low."
+    fix_map:
+      __other__: "Rescale the rows on the odd scale to the scale used by most rows, or confirm that the scale really changed and migrate the old rows with their own scale."
+    record_fix_template: "Employee {TRENDDATAPERF.USERID}: overall performance scale {TRENDDATAPERF.MIN} to {TRENDDATAPERF.MAX} differs from the scale used by most rows."
+
+  - id: SUC107
+    field: TRENDDATAPERF.LABEL
+    check_class: dependency_check
+    determinant: TRENDDATAPERF.RATING
+    severity: medium
+    dimension: consistency
+    message: "The same overall performance rating carries a different label than on other rows"
+    why_it_matters: "Within one TrendData_SysOverallPerformance entity a rating value has one label. A row that shows a different label for the same rating means the labels were renamed or the rating was keyed by hand."
+    rule_authority: best_practice
+    sap_impact: "Reports and talent cards show different text for the same rating."
+    fix_map:
+      __other__: "Set the label to the one used for this rating on the other rows, or correct the rating if it is the wrong value."
+    record_fix_template: "Employee {TRENDDATAPERF.USERID}: overall performance rating {TRENDDATAPERF.RATING} has label {TRENDDATAPERF.LABEL}, which differs from the label on other rows with this rating."
+
+  - id: SUC108
+    field: TRENDDATAPOT.RATING
+    check_class: cross_field_check
+    fail_when: "`TRENDDATAPOT.RATING`.notna() & `TRENDDATAPOT.MIN`.notna() & `TRENDDATAPOT.MAX`.notna() & ((`TRENDDATAPOT.RATING` < `TRENDDATAPOT.MIN`) | (`TRENDDATAPOT.RATING` > `TRENDDATAPOT.MAX`))"
+    severity: high
+    dimension: validity
+    message: "The overall potential rating lies outside the min to max scale of its own row"
+    why_it_matters: "Each TrendData_SysOverallPotential row carries the rating together with the lowest (min) and highest (max) value of the scale it was given on. A rating below min or above max cannot exist on that scale, so the value or the scale on the row is wrong."
+    rule_authority: best_practice
+    sap_impact: "Talent review, calibration and the overall potential trend show a rating that is not on the scale; a migrated value is one point off."
+    fix_map:
+      __other__: "Correct the rating, or the min and max of the scale, so the rating lies on the scale of the row."
+    record_fix_template: "Employee {TRENDDATAPOT.USERID}: overall potential rating {TRENDDATAPOT.RATING} is outside the scale {TRENDDATAPOT.MIN} to {TRENDDATAPOT.MAX}."
+
+  - id: SUC109
+    field: TRENDDATAPOT.RATING
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: "The overall potential rating is missing"
+    why_it_matters: "A TrendData_SysOverallPotential row is only usable when it holds the rating and the min and max of its scale. Without the rating the row cannot be placed on the scale or compared with other periods."
+    rule_authority: best_practice
+    sap_impact: "The overall potential trend has a gap or an unverifiable point; range and scale checks skip the row."
+    fix_map:
+      __blank__: "Enter the rating on the row, or remove the row if it was created in error."
+    record_fix_template: "Employee {TRENDDATAPOT.USERID}: overall potential rating is blank for the period starting {TRENDDATAPOT.START_DATE}."
+
+  - id: SUC110
+    field: TRENDDATAPOT.MIN
+    check_class: null_check
+    severity: medium
+    dimension: completeness
+    message: "The overall potential scale minimum is missing"
+    why_it_matters: "A TrendData_SysOverallPotential row is only usable when it holds the rating and the min and max of its scale. Without the scale minimum the row cannot be placed on the scale or compared with other periods."
+    rule_authority: best_practice
+    sap_impact: "The overall potential trend has a gap or an unverifiable point; range and scale checks skip the row."
+    fix_map:
+      __blank__: "Enter the scale minimum on the row, or remove the row if it was created in error."
+    record_fix_template: "Employee {TRENDDATAPOT.USERID}: overall potential scale minimum is blank for the period starting {TRENDDATAPOT.START_DATE}."
+
+  - id: SUC111
+    field: TRENDDATAPOT.MAX
+    check_class: null_check
+    severity: medium
+    dimension: completeness
+    message: "The overall potential scale maximum is missing"
+    why_it_matters: "A TrendData_SysOverallPotential row is only usable when it holds the rating and the min and max of its scale. Without the scale maximum the row cannot be placed on the scale or compared with other periods."
+    rule_authority: best_practice
+    sap_impact: "The overall potential trend has a gap or an unverifiable point; range and scale checks skip the row."
+    fix_map:
+      __blank__: "Enter the scale maximum on the row, or remove the row if it was created in error."
+    record_fix_template: "Employee {TRENDDATAPOT.USERID}: overall potential scale maximum is blank for the period starting {TRENDDATAPOT.START_DATE}."
+
+  - id: SUC112
+    field: TRENDDATAPOT.MIN
+    check_class: cross_field_check
+    fail_when: "`TRENDDATAPOT.MIN`.notna() & `TRENDDATAPOT.MAX`.notna() & ((`TRENDDATAPOT.MIN` != `TRENDDATAPOT.MIN`.mode().max()) | (`TRENDDATAPOT.MAX` != `TRENDDATAPOT.MAX`.mode().max()))"
+    severity: medium
+    dimension: consistency
+    message: "The overall potential scale differs from the scale used by most rows"
+    why_it_matters: "All TrendData_SysOverallPotential rows of one entity share one scale (one min and one max). A row on a different scale, for example 0 to 3 history beside 1 to 5 current ratings, makes the trend compare values that do not mean the same thing."
+    rule_authority: best_practice
+    sap_impact: "The overall potential trend, averages and calibration mix scales; rows on the old scale read one point too high or too low."
+    fix_map:
+      __other__: "Rescale the rows on the odd scale to the scale used by most rows, or confirm that the scale really changed and migrate the old rows with their own scale."
+    record_fix_template: "Employee {TRENDDATAPOT.USERID}: overall potential scale {TRENDDATAPOT.MIN} to {TRENDDATAPOT.MAX} differs from the scale used by most rows."
+
+  - id: SUC113
+    field: TRENDDATAPOT.LABEL
+    check_class: dependency_check
+    determinant: TRENDDATAPOT.RATING
+    severity: medium
+    dimension: consistency
+    message: "The same overall potential rating carries a different label than on other rows"
+    why_it_matters: "Within one TrendData_SysOverallPotential entity a rating value has one label. A row that shows a different label for the same rating means the labels were renamed or the rating was keyed by hand."
+    rule_authority: best_practice
+    sap_impact: "Reports and talent cards show different text for the same rating."
+    fix_map:
+      __other__: "Set the label to the one used for this rating on the other rows, or correct the rating if it is the wrong value."
+    record_fix_template: "Employee {TRENDDATAPOT.USERID}: overall potential rating {TRENDDATAPOT.RATING} has label {TRENDDATAPOT.LABEL}, which differs from the label on other rows with this rating."
