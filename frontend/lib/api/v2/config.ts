@@ -12,8 +12,8 @@ import { v2Download } from "./download";
 
 export type { AlignmentFinding, ConfigDriftEntry, ConfigElement, ConfigHealthScore, LicenceUtilisation, ProcessHealth, ProcessStep, RootCause, RootCauseType } from "@/lib/api/config-intelligence";
 
-export const getConfigHealth = () => v2Get<{ run_id: string; scores: ConfigHealthScore[] }>("/config/health-score");
-export const getConfigInventory = () => v2Get<{ run_id: string; total: number; elements: ConfigElement[] }>("/config/inventory");
+export const getConfigHealth = (systemId?: string) => v2Get<{ run_id: string; scores: ConfigHealthScore[] }>("/config/health-score", { system_id: systemId });
+export const getConfigInventory = (systemId?: string) => v2Get<{ run_id: string; total: number; elements: ConfigElement[] }>("/config/inventory", { system_id: systemId });
 export const getConfigProcesses = () => v2Get<{ run_id: string; processes: ProcessHealth[] }>("/config/processes");
 /** One business process (PTP, OTC, ...) of the latest run, step by step. */
 export const getConfigProcess = (id: string) => v2Get<ProcessHealth>(`/config/processes/${encodeURIComponent(id)}`);
@@ -26,7 +26,7 @@ export const getConfigGhost = (systemId?: string) => v2Get<AlignmentList>("/conf
 export const getConfigShadow = (systemId?: string) => v2Get<AlignmentList>("/config/shadow", { system_id: systemId });
 /** Whether a config finding is bad data, bad config, both, or a process gap, with the fix. */
 export const getConfigRootCauseV2 = (checkId: string) => v2Get<RootCause>(`/config/root-cause/${encodeURIComponent(checkId)}`);
-export const getConfigLicence = () => v2Get<{ run_id: string; modules: LicenceUtilisation[] }>("/config/licence-utilisation");
+export const getConfigLicence = (systemId?: string) => v2Get<{ run_id: string; modules: LicenceUtilisation[] }>("/config/licence-utilisation", { system_id: systemId });
 export const rediscoverConfig = () => v2Send<{ queued: boolean; version_id: string }>("POST", "/config/discover/latest");
 
 /**
