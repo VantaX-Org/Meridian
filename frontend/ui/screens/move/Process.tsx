@@ -2,6 +2,7 @@
 
 /** Noon line Process: the discovered flow with its data quality overlay, the designer models, and every export. */
 import { useState } from "react";
+import { whole } from "@/lib/v2/format";
 import { useQueryClient } from "@tanstack/react-query";
 import { getConformance, getDfg, getDiscoveryRuns, getVariants, type NodeStats } from "@/lib/api/v2/discovery";
 import { getMiningOverview } from "@/lib/api/v2/mining";
@@ -15,7 +16,7 @@ import { FlowGraph } from "@/ui/screens/mdm/catalogue/FlowGraph";
 import { useSystemPick } from "@/ui/screens/mdm/catalogue/shared";
 import { Panel, useMove } from "./shared";
 
-const num = (n: number) => n.toLocaleString("en-GB");
+const num = (n: number) => whole(n);
 const pct = (n: number | null | undefined) => (n == null ? t("n/a") : `${Math.round(n * 100)}%`);
 const STATUSES = ["draft", "published", "archived"];
 const TONE = { green: "go", amber: "watch", red: "stop" } as const;

@@ -2,6 +2,7 @@
 
 /** Noon line Lineage: the field lineage in five columns, what a failing rule reaches, and what guards the move. */
 import { useState } from "react";
+import { whole } from "@/lib/v2/format";
 import { getCatalogueTables } from "@/lib/api/v2/catalogue";
 import { getFirewallSummary } from "@/lib/api/v2/dq-firewall";
 import { getFieldLineage, type FieldLineageRow, type FieldLineageTable } from "@/lib/api/v2/field-lineage";
@@ -15,7 +16,7 @@ import { useHref } from "@/ui/screens/load/common";
 import { Panel, useMove } from "./shared";
 
 const MODULES = ["material_master", "customer_master", "vendor_master"];
-const num = (n: number) => n.toLocaleString("en-GB");
+const num = (n: number) => whole(n);
 interface FlatField extends FieldLineageRow { table: string; table_text: string }
 const flatten = (tables: FieldLineageTable[]): FlatField[] =>
   tables.flatMap((tb) => tb.fields.map((f) => ({ ...f, table: tb.table, table_text: tb.text })));
