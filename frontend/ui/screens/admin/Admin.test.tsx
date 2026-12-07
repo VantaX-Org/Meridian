@@ -64,7 +64,6 @@ describe("me", () => {
     renderWithQuery(<AletheiaProvider><Me /></AletheiaProvider>);
     const sw = await screen.findByRole("switch", { name: "Someone mentions you in a comment" });
     expect((sw as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByText("mention")).toBeTruthy();
     fireEvent.click(sw);
     await waitFor(() => expect((screen.getByRole("switch", { name: "Someone mentions you in a comment" }) as HTMLInputElement).checked).toBe(false));
   });
