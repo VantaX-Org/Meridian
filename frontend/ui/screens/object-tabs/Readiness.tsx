@@ -9,6 +9,7 @@ import { score } from "@/ui/screens/object/format";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { Lead } from "./Lead";
 import { useTabChat } from "./TabFrame";
+import { TopFixesCard } from "./TopFixes";
 
 const VERDICT = { go: () => t("Ready"), at_risk: () => t("At risk"), no_go: () => t("Blocked") } as const;
 
@@ -43,6 +44,7 @@ export function Readiness({ o, system, module }: { o: ObjectRun; system: string;
       <Card title={t("Readiness by wave")}>
         {rows.length ? <DataTable id="object-readiness" columns={cols} rows={rows} rowKey={(r) => r.wave} label={t("Readiness by wave")} /> : <EmptyState heading={t("This object is not planned into a wave yet.")} body={t("Add the object to a wave in the load plan to see its readiness here.")} action={<Button href={withFixture("/load/plan", fx)}>{t("Open the load plan")}</Button>} />}
       </Card>
+      <TopFixesCard module={module} systemId={o.systemId} runId={o.runId} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 """One branded layout for every email Meridian sends.
 
 Inline styles only: Outlook desktop and several webmail clients strip <head> styles. Colours
-and type follow frontend/design/tokens.css (the Instrument): cobalt accent, near-black ink,
+and type follow frontend/design/tokens.css: cobalt accent, near-black ink,
 cool slate canvas, sentence case, no all-caps eyebrows. Ember and gradients stay in the app's
 hero zones; email is a plain sheet so it reads the same in every client and in dark mode.
 """
@@ -24,7 +24,7 @@ RAISED = "#F9FAFB"
 CRITICAL = "#C2410C"
 PASS = "#15803D"
 FONT = "'Public Sans','Segoe UI',Helvetica,Arial,sans-serif"
-MONO = "'JetBrains Mono',Menlo,Consolas,monospace"
+MONO = "'IBM Plex Mono',Menlo,Consolas,monospace"
 
 TONE = {"critical": CRITICAL, "pass": PASS, None: INK}
 

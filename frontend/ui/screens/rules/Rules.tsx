@@ -1,6 +1,5 @@
 "use client";
 
-import { useCrumbs } from "@/ui/screens/flow";
 import "./rules.css";
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -8,9 +7,11 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { formatModuleName } from "@/lib/format";
 import { exportRulesBulk, importRulesBulk } from "@/lib/api/v2/roles";
+import { exportRules } from "@/lib/api/v2/setup-d";
 import type { Rule } from "@/lib/api/rules";
 import { bytesToBase64 } from "@/lib/api/download";
-import { Button, Chip, DataTable, EmptyState, ErrorState, FieldChip, ImportDialog, PageHeader, Search, Select, SeverityPill, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, type Column, ActionMenu, TabPanel, Tabs } from "@/ui/kit";
+import { Button, Chip, DataTable, EmptyState, ErrorState, FieldChip, ImportDialog, Search, Select, SeverityPill, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, type Column, ActionMenu, TabPanel, Tabs } from "@/ui/kit";
+import { SetupHead } from "@/ui/screens/setup/SetupHead";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, ruleCheck, SEVERITIES, sevLabel } from "./format";
 import { useRuleLibrary, useRulesSummary } from "./queries";
@@ -22,7 +23,6 @@ const viewLabel = (v: View) => (v === "library" ? t("Library") : v === "drafts" 
 
 /** The rule library and everything around it: authoring, learned rules, coverage, packs, fix drafts. Journey J5 step one. */
 export function Rules() {
-  const crumbs = useCrumbs();
   useInterfaceLang();
   const fx = useFixture();
   const chat = useAletheia();
@@ -79,9 +79,9 @@ export function Rules() {
 
   return (
     <div className="mx-col">
-      <PageHeader crumbs={crumbs("rules")}
-        title={t("Rules")}
-        context={lib.data ? t("{n} rules across {m} objects, {on} switched on, {own} written by your team or mined from your data.", { n: compactCount(rules.length), m: compactCount(modules.length), on: compactCount(enabled), own: compactCount(own) }) : t("Every check Meridian runs, and the tools to write, tune and switch them on.")}
+      <SetupHead at="rules" crumb={t("Rule library")}
+        headline={lib.data ? t("{n} rules across {m} objects, {on} switched on, {own} written by your team or mined from your data.", { n: compactCount(rules.length), m: compactCount(modules.length), on: compactCount(enabled), own: compactCount(own) }) : t("Every check Meridian runs.")}
+        lead={t("Every check Meridian runs, and the tools to write, tune and switch them on.")}
         actions={
           <>
             <Button variant="primary" href={href("/rules/dry-run")}>{t("Write a rule")}</Button>
@@ -90,6 +90,8 @@ export function Rules() {
               { id: "scoring", label: t("Scoring weights and thresholds"), onClick: () => router.push(href("/admin/scoring")) },
               { id: "yaml", label: `${t("Export rules")}: ${t("YAML")}`, onClick: () => void exportRulesBulk("yaml") },
               { id: "xlsx", label: `${t("Export rules")}: ${t("Excel workbook")}`, onClick: () => void exportRulesBulk("xlsx") },
+              { id: "csv", label: t("Rule list as CSV, with the filters shown"), onClick: () => void exportRules("csv", { module: module || undefined, severity: sev ?? undefined, search: q || undefined }) },
+              { id: "list-xlsx", label: t("Rule list as Excel, with the filters shown"), onClick: () => void exportRules("xlsx", { module: module || undefined, severity: sev ?? undefined, search: q || undefined }) },
               { id: "import", label: t("Import rules"), onClick: () => setImporting(true) },
             ]} />
           </>

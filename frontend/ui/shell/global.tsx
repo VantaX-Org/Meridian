@@ -9,6 +9,7 @@ import { browserTimezone, formatDate, relativeTime, systemTypeLabel, zoneName } 
 import { useTenantSettings } from "@/lib/v2/admin-queries";
 import { usePreferences } from "@/hooks/use-preferences";
 import { useMarkRead, useNotifications, useUnread } from "@/lib/v2/approvals-queries";
+import { useUnreadMentions } from "@/lib/v2/roles-queries";
 import { useSystemsExtended } from "@/lib/v2/runs-queries";
 import { PATHS } from "@/lib/next/nav-defaults";
 import { ANY_SYSTEM, int, systemSlug } from "@/lib/v2/score";
@@ -61,6 +62,18 @@ export function SystemSwitcher() {
 /** Environment of the selected system, only when its record carries one. */
 export function envOf(system: SAPSystemExtended | null): "PROD" | "QA" | "DEV" | null {
   return envCode(system?.environment);
+}
+
+/** GET /comments/mentions/unread: unread mentions of the caller; links to the inbox, where each mention is a notification. */
+export function MentionsBadge() {
+  const fx = useFixture();
+  const count = useUnreadMentions().data?.count ?? 0;
+  const label = t("{count} unread mentions", { count: int(count) });
+  return (
+    <Link href={withFixture("/me/notifications", fx)} className="mx-gbtn" title={label} aria-label={label} data-testid="mentions">
+      <span aria-hidden="true">{t("Mentions")}{count ? <b className="mx-count">{int(count)}</b> : null}</span>
+    </Link>
+  );
 }
 
 /** Bell with the unread count. The panel lists the newest notifications; it needs no second source. */

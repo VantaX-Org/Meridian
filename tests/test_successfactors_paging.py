@@ -32,6 +32,20 @@ def test_unlimited_read_follows_next_link_with_its_query():
     assert len(seen) == 2 and "$skiptoken=p2" in seen[1]
 
 
+def test_from_date_sends_open_ended_to_date_so_future_rows_are_read():
+    seen: list[httpx.URL] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url)
+        return httpx.Response(200, json={"d": {"results": []}})
+
+    c = _connector(handler)
+    c.read_entity_set("EmpJob", from_date="1900-01-01")
+    c.read_entity_set("EmpJob", from_date="1900-01-01", to_date="2026-01-01")
+    c.read_entity_set("EmpJob")
+    assert [u.params.get("toDate") for u in seen] == ["9999-12-31", "2026-01-01", None]
+
+
 def test_top_still_caps_rows():
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"d": {

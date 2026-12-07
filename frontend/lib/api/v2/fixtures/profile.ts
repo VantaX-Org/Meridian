@@ -41,7 +41,7 @@ let deps: Dependency[] | null = null;
 const state = (): Dependency[] => (deps ??= DEPS());
 export const resetProfileFixture = (): void => { deps = null; };
 
-const PROFILE = /^\/versions\/([^/]+)\/profile$/;
+const PROFILE = /^\/(?:systems\/[^/]+\/)?versions\/([^/]+)\/profile$/;
 
 export function profileRead(path: string, params: Record<string, unknown>): unknown {
   const m = PROFILE.exec(path);

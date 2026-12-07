@@ -148,3 +148,26 @@ async def load_plan(
              for e in plan.edges]
     return LoadPlanOut(release=dictionary.release, objects=objects, edges=edges, unknown=plan.unknown,
                        steps=max((o.step for o in plan.objects), default=0))
+
+
+class CycleStepOut(BaseModel):
+    step: str
+    state: str         # done | current | waiting
+    at: Optional[str] = None
+
+
+class CycleOut(BaseModel):
+    steps: list[CycleStepOut]
+    current: Optional[str] = None
+    to_fix: int
+    fixed: int
+
+
+@router.get("/cycle", response_model=CycleOut)
+async def clean_cycle(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
+                      _perm: str = Depends(require_permission("view"))):
+    """Where the pull, export, fix, import, re-score and load cycle stands, from the run, import and load history."""
+    from api.services import depth_d
+
+    await _rls(db, tenant)
+    return await depth_d.cycle(db, tenant.id)

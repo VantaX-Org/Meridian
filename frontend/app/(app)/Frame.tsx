@@ -16,7 +16,7 @@ import { useRegisteredCommands } from "@/ui/kit/paletteContext";
 import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, phoneTabs, SheetHost, ToastHost, useAletheia } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { Banners, FailedJobLine, HealthWord, usePaletteSearch, ViewAsSheet } from "@/ui/shell/parts";
-import { CHORD_MAP, envOf, useShellMeta, LocaleClock, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
+import { CHORD_MAP, envOf, useShellMeta, LocaleClock, MentionsBadge, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
 import { useV2Session } from "@/lib/v2/hooks";
 import { useTenantSettings } from "@/lib/v2/admin-queries";
 
@@ -87,19 +87,21 @@ function Shell({ children }: { children: ReactNode }) {
     { id: "clean", label: t("Clean"), href: PATHS.work },
     { id: "load", label: t("Load"), href: PATHS.load },
     { id: "monitor", label: t("Monitor"), href: "/monitor" },
+    { id: "insights", label: t("Insights"), href: "/insights" },
+    { id: "setup", label: t("Setup"), href: PATHS.more },
   ].map((s) => ({ ...s, href: link(s.href), active: s.href === "/" ? path === "/" : path.startsWith(s.href) }));
   const moreItems = [
     { id: "runs", label: t("Runs"), href: PATHS.runs },
-    { id: "insights", label: t("Insights"), href: "/insights" },
     { id: "rules", label: t("Rules"), href: "/rules" },
     { id: "mdm", label: t("MDM"), href: "/mdm" },
     { id: "systems", label: t("Systems"), href: "/s" },
     { id: "people", label: t("People"), href: "/people" },
+    { id: "governance", label: t("Governance"), href: "/governance" },
     { id: "requests", label: t("Requests"), href: "/requests" },
+    { id: "workflows", label: t("Workflows"), href: "/requests/workflows" },
     // Approvals only for those who may decide; the screen itself refuses the rest.
     ...(session.can("approve") ? [{ id: "approvals", label: t("Approvals"), href: "/approvals" }] : []),
     { id: "reports", label: t("Reports"), href: "/reports" },
-    { id: "admin", label: t("Admin"), href: PATHS.more },
   ].map((m) => ({ ...m, href: link(m.href) }));
   const commands = [
     ...[...sections, ...moreItems].map((s) => ({ id: s.id, label: t("Go to {place}", { place: s.label }), group: t("Go to"), run: () => router.push(s.href) })),
@@ -115,10 +117,10 @@ function Shell({ children }: { children: ReactNode }) {
       navLabel={t("Main sections")}
       skipLabel={t("Skip to content")}
       skipNavLabel={t("Skip links")}
-      context={<SystemSwitcher />}
+      sourceLabel={t("Source system")}
       environment={env ? <EnvBadge environment={system?.environment} title={env === "PROD" ? t("Production system") : env === "QA" ? t("Quality assurance system") : t("Development system")} /> : null}
       prod={env === "PROD"}
-      menuExtra={<><div className="mx-phone-only"><SystemSwitcher /></div><LocaleClock inMenu /></>}
+      menuExtra={<><SystemSwitcher /><LocaleClock inMenu /></>}
       user={{ name: user?.name ?? user?.email ?? t("Demo user"), email: user?.email, meta: [session.label, ...(tenantName ? [tenantName] : [])] }}
       userMenuLabel={t("Account menu")}
       menu={menu}
@@ -136,7 +138,7 @@ function Shell({ children }: { children: ReactNode }) {
         />
       )}
       banner={<><Banners /><FailedJobLine /></>}
-      actions={<><HealthWord /><NotificationsBell /></>}
+      actions={<><HealthWord /><MentionsBadge /><NotificationsBell /></>}
       launcher={{ label: t("Ask Aletheia"), onOpen: () => chat.setOpen(true) }}
       aside={chat.open ? (
         <Suspense fallback={null}>

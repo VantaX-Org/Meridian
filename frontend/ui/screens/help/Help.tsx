@@ -9,8 +9,9 @@ import { loadHelp, videoUrl, type HelpChapter } from "@/lib/v2/help";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { overallWord, statusWord } from "@/lib/v2/status";
 import { statusOf } from "@/lib/v2/status-vocab";
-import { useFixture, withFixture } from "@/lib/api/v2/fixture";
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, PageHeader, Skeleton, Timeline, useAletheiaScope } from "@/ui/kit";
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Skeleton, Timeline, useAletheiaScope } from "@/ui/kit";
+import { SetupHead } from "@/ui/screens/setup/SetupHead";
+import { v2Download } from "@/lib/api/v2/download";
 
 const matches = (c: HelpChapter, q: string) => {
   const n = q.trim().toLowerCase();
@@ -21,7 +22,6 @@ const matches = (c: HelpChapter, q: string) => {
 /** The guide in one place: search the chapters, watch a recording, read what is new, and see whether the platform is working. */
 export function Help() {
   useInterfaceLang();
-  const fx = useFixture();
   const q = useQuery({ queryKey: ["help-index"], queryFn: loadHelp, retry: false });
   const status = useStatusPage();
   const update = useUpdateStatus();
@@ -54,7 +54,7 @@ export function Help() {
   const s = status.data;
   return (
     <>
-      <PageHeader crumbs={[{ label: t("Home"), href: withFixture("/", fx) }, { label: t("Help") }]} title={t("Help")} context={brief} />
+      <SetupHead at="help" crumb={t("Help and training")} headline={brief} lead={t("Guides, recorded walkthroughs and what changed in this release.")} />
       <Card title={t("Is the platform working")} sub={t("Read from the status page.")} action={<Button href="/status">{t("Open the status page")}</Button>}>
         {status.isError ? <ErrorState heading={t("The status could not be read")} retryLabel={t("Try again")} onRetry={() => void status.refetch()} /> : !s ? <Skeleton lines={2} label={t("Loading the status")} /> : (
           <ul className="mx-chips" aria-label={t("Services")}>
@@ -69,7 +69,7 @@ export function Help() {
           <Timeline label={t("What is new")} events={h.whatsNew.slice(0, 5).map((w) => ({ id: w.step, at: w.date, title: <><Badge tone="neutral">{w.ref}</Badge> {w.text}</> }))} />
         ) : !u?.release_notes ? <EmptyState heading={t("No release notes yet")} body={t("Notes appear here when a release is published.")} /> : null}
       </Card>
-      <Card title={t("The guide")}>
+      <Card title={t("The guide")} action={<Button variant="ghost" onClick={() => void v2Download("/docs/user-guide.pdf", undefined, "meridian-user-guide.pdf").catch(() => undefined)} title={t("Download the whole user guide as one PDF")}>{t("Download PDF")}</Button>}>
         <Field label={t("Search the guide")}><Input value={find} onChange={(e) => setFind(e.target.value)} /></Field>
         {hits.length === 0 ? <EmptyState heading={t("No chapter matches")} body={t("Try a shorter word.")} /> : (
           <div className="mx-help-grid">

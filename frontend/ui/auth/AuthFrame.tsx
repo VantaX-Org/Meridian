@@ -3,20 +3,13 @@
 import { forwardRef, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { t } from "@/lib/v2/i18n";
 import { productName, useTenantTheme } from "@/lib/v2/theme";
-import { BrandArt } from "@/ui/kit/BrandArt";
+import { Mark } from "@/ui/kit/Logo";
+import { AuthArt } from "@/ui/kit/AuthArt";
 import "./auth.css";
 
 const appVersion = process.env.NEXT_PUBLIC_APP_VERSION;
 
-/** The mark: a diamond with a meridian line. */
-export function Mark({ size = 22 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" strokeWidth="1.75" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 2.5 21.5 12 12 21.5 2.5 12Z" />
-      <path d="M12 2.5C7.6 7.6 7.6 16.4 12 21.5" />
-    </svg>
-  );
-}
+export { Mark };
 
 /** Holds document.title at "<h1 text> – Meridian" for a page whose h1 is the first on the page. */
 export function useWindowTitle(ref: RefObject<HTMLElement | null>): void {
@@ -50,15 +43,10 @@ export function AuthFrame({ title, lead, children }: { title: string; lead?: Rea
   return (
     <main className="mx-auth" id="main">
       <aside className="mx-auth-art" aria-label={productName(theme)}>
+        <span className="mx-auth-art-brand"><Mark size={28} /><span>{productName(theme)}</span></span>
+        <AuthArt />
         <h2>{t("Know what is ready before you load it.")}</h2>
         <p>{t("Meridian scores your SAP master data, tells you in plain words what holds each object back, and takes it through one clean cycle until it passes the gate.")}</p>
-        <BrandArt />
-        <p>{t("Every score shows the rules behind it and the records that failed them.")}</p>
-        <dl className="mx-auth-figs">
-          <div><dt>70</dt><dd>{t("Held under 70")}</dd></div>
-          <div><dt>85</dt><dd>{t("85 or more")}</dd></div>
-          <div><dt>6</dt><dd>{t("Steps in one clean cycle")}</dd></div>
-        </dl>
         <ol className="mx-auth-steps" aria-label={t("Clean cycle")}>
           {steps.map((x, i) => <li key={x}><span className="mx-num">{i + 1}</span>{x}</li>)}
         </ol>

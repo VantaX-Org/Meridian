@@ -28,6 +28,7 @@ import { NONE_STEP9, receiptContractBreaches, resetStep9Fixture, step9Download, 
 import { NONE_REQ, requestsDownload, requestsRead, requestsWrite, resetRequestsFixture } from "./requests";
 import { externalDbRead, externalDbWrite, NONE_EXTERNAL_DB } from "./external-db";
 import { configDownload, configMatchRead, configRead, configWrite, NONE_CONFIG } from "./config";
+import { NONE_SETUP_D, setupDRead, setupDWrite } from "./setup-d";
 import { cleaningRead, cleaningWrite, NONE_CLEANING, resetCleaningFixture } from "./cleaning";
 import { NONE_FINDINGS, findingsRead, findingsWrite, resetFindingsFixture } from "./findings";
 import { NONE_STEWARDQ, resetStewardQueueFixture, stewardQueueRead, stewardQueueWrite } from "./steward-queue";
@@ -42,6 +43,7 @@ import { NONE_S4, s4Read } from "./s4";
 import { NONE_SCORE, scoreRead } from "./score";
 import { NONE_RECORDS, recordsRead, recordsWrite } from "./records";
 import { designRead, designWrite, NONE_DESIGN } from "./design";
+import { depthRead, NONE_DEPTH } from "./depth";
 import { linksRead, NONE_LINKS } from "./links";
 import { catalogueRead, NONE_CATALOGUE } from "./catalogue";
 import { attentionRead, NONE_ATTENTION } from "./attention";
@@ -200,6 +202,8 @@ const fxWritebacks = [
   { id: "wb-2", finding_id: "f-2", version_id: null, requested_by: "u-me", records_updated: 4, sap_host: "sap-ecc.example.com", created_at: "2026-07-31T09:00:00Z", check_id: "MM031", module: "material_master", rule_message: "Base unit is blank.", requested_by_name: "Demo user" },
 ];
 export function fixtureWrite<T>(method: string, path: string, body: unknown, params: Params): T {
+  const sdw = setupDWrite(method, path, body);
+  if (sdw !== NONE_SETUP_D) return sdw as T;
   const recw = recordsWrite(method, path, body);
   if (recw !== NONE_RECORDS) return recw as T;
   const wbw = wbWrite(method, path, body);
@@ -499,6 +503,8 @@ export function fixtureResponse<T>(path: string, params: Params): T {
 }
 
 function fixtureResponseRaw<T>(path: string, params: Params): T {
+  const sd = setupDRead(path, params);
+  if (sd !== NONE_SETUP_D) return sd as T;
   const ext = extensionsRead(path, params);
   if (ext !== NONE_EXTENSIONS) return ext as T;
   const rec = recordsRead(path, params);
@@ -581,6 +587,8 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (sc !== NONE_SCORE) return sc as T;
   const ds = designRead(path, params);
   if (ds !== NONE_DESIGN) return ds as T;
+  const dp = depthRead(path, params);
+  if (dp !== NONE_DEPTH) return dp as T;
   const lk = linksRead(path, params);
   if (lk !== NONE_LINKS) return lk as T;
   const ctg = catalogueRead(path, params);

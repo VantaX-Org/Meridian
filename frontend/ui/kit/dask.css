@@ -1,0 +1,16 @@
+/* Design D: Aletheia side card and the three-column row (1fr / 1.3fr / 398px). */
+.mx-root .mx-dgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 398px; gap: var(--mx-s4); align-items: start; }
+.mx-root .mx-dgrid > .mx-dask { grid-column: 3; grid-row: 1 / span 2; }
+@media (max-width: 64rem) { .mx-root .mx-dgrid { grid-template-columns: minmax(0, 1fr); } .mx-root .mx-dgrid > .mx-dask { grid-column: auto; grid-row: auto; } }
+.mx-root .mx-dask { display: flex; flex-direction: column; gap: var(--mx-s3); padding: var(--mx-s4) var(--mx-s5); background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: var(--mx-r-card); }
+.mx-root .mx-dask-h { display: flex; align-items: center; gap: var(--mx-s2); }
+.mx-root .mx-dask-h h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.mx-root .mx-dask-h p { margin: 0; font-size: var(--mx-fs-micro); color: var(--mx-ink-3); }
+.mx-root .mx-dask-body { font-size: var(--mx-fs-body); }
+.mx-root .mx-dask-acts { display: flex; flex-direction: column; gap: var(--mx-s1); margin: 0; padding: 0; list-style: none; }
+.mx-root .mx-dask-acts button { inline-size: 100%; text-align: start; padding: var(--mx-s2) var(--mx-s3); border: 0; border-radius: var(--mx-r-control); background: transparent; color: var(--mx-accent); font: inherit; font-size: var(--mx-fs-body); cursor: pointer; }
+.mx-root .mx-dask-acts button:hover { background: var(--mx-surface-2); }
+.mx-root .mx-dask-ask { display: flex; gap: var(--mx-s2); }
+.mx-root .mx-dask-ask input { flex: 1; min-inline-size: 0; height: var(--mx-h-control); padding: 0 var(--mx-s3); border: 1px solid var(--mx-border); border-radius: var(--mx-r-control); background: var(--mx-surface); color: var(--mx-ink); font: inherit; }
+.mx-root .mx-dask-ask button { height: var(--mx-h-control); padding: 0 var(--mx-s4); border: 0; border-radius: var(--mx-r-control); background: var(--mx-ink); color: var(--mx-on-solid); font: inherit; font-weight: 500; cursor: pointer; }
+.mx-root .mx-dask-ask button:disabled { opacity: 0.5; cursor: not-allowed; }

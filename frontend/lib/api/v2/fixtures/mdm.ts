@@ -639,6 +639,8 @@ export function mdmFixtureWrite(method: string, path: string, body: unknown): un
     state.promoted.add(decodeURIComponent(promote[1]));
     return { status: "golden", promoted_at: iso(23), related_reviews_queued: 2 };
   }
+  const wbCheck = /^\/master-records\/([^/]+)\/writeback$/.exec(path);
+  if (method === "POST" && wbCheck) return writebackPreview(decodeURIComponent(wbCheck[1]));
   const wbw = /^\/master-records\/([^/]+)\/writeback\/(requests|approve|reject|requests\/([^/]+)\/submit)$/.exec(path);
   if (method === "POST" && wbw) return wbWrite(decodeURIComponent(wbw[1]), wbw[2] === "requests" ? "create" : wbw[3] ? "submit" : wbw[2], wbw[3] ? decodeURIComponent(wbw[3]) : undefined);
   const unmerge = /^\/master-records\/([^/]+)\/unmerge$/.exec(path);

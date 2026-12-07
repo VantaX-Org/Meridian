@@ -455,7 +455,7 @@ class ConnectivityManager:
         import os
 
         from api.services.source_design import dictionary_for
-        from sap.extraction_plan import (ABAP_SYSTEM_TYPES, PROCESS_EVENT_CLOUD_MODULES, choose_read_paths, pe_edges,
+        from sap.extraction_plan import (ABAP_SYSTEM_TYPES, PROCESS_EVENT_CLOUD_MODULES, choose_read_paths, pe_edges, wide_columns,
                                          plan_modules, read_order, resolve_extraction_path, via_filters)
 
         system_row = self._load_system(system_id)
@@ -570,6 +570,7 @@ class ConnectivityManager:
                     plan = plans[table]
                     t = dictionary.table(table)
                     cols = [c for c in plan.columns() if t is not None and c in t.fields]
+                    cols, trimmed = wide_columns(cols, plan.object_fields, t, counts.get(table))
                     if t is None or not cols:
                         coverage.append({"table": table, "status": "not_in_system", "purpose": plan.purpose})
                         continue
@@ -640,6 +641,7 @@ class ConnectivityManager:
                         raw[table] = df
                     entry = {"table": table, "status": "live", "rows": len(df), "purpose": plan.purpose,
                              "partial": plan.partial, "columns_dropped": plan.columns_dropped, "modules": sorted(plan.modules),
+                             **({"columns_not_read": trimmed} if trimmed else {}),
                              "window": where if where and not where.startswith(tuple(
                                  f"{f} = " for f in ("DATBI", "BDATU", "INACT"))) else None,
                              "truncated": len(df) >= max_rows, "seconds": round(time.monotonic() - t0, 1)}

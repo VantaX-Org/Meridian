@@ -1,6 +1,5 @@
 "use client";
 
-import { useCrumbs } from "@/ui/screens/flow";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
@@ -9,10 +8,12 @@ import { runKeys, useSystemsExtended } from "@/lib/v2/runs-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import type { SAPSystemExtended } from "@/types/api";
-import { Button, Confirm, EmptyState, ErrorState, KpiStrip, PageHeader, Search, Skeleton, useAletheiaScope, useToast } from "@/ui/kit";
+import { Button, Confirm, EmptyState, ErrorState, KpiStrip, Search, Skeleton, useAletheiaScope, useToast } from "@/ui/kit";
+import { SetupHead } from "@/ui/screens/setup/SetupHead";
 import { NoMatch } from "@/ui/kit/DStates";
 import "./systems.css";
 import { SystemCards } from "./SystemCards";
+import { ConfigLandscapeCard } from "./LandscapeConfig";
 import { errMsg, staleSync, when } from "./shared";
 
 /** Counts above the system list: how many are connected, how many answer, which need attention and when data last arrived. */
@@ -32,7 +33,6 @@ export function SystemTiles({ systems }: { systems: SAPSystemExtended[] }) {
 }
 
 export function Systems() {
-  const crumbs = useCrumbs();
   useInterfaceLang();
   const fx = useFixture();
   const href = (p: string) => withFixture(p, fx);
@@ -45,6 +45,7 @@ export function Systems() {
   const systems = useMemo(() => q.data ?? [], [q.data]);
   const rows = useMemo(() => systems.filter((s) => `${s.name} ${s.host ?? ""} ${s.system_type}`.toLowerCase().includes(find.trim().toLowerCase())), [systems, find]);
   const manage = me.can("manage_systems");
+  const attention = systems.filter((x) => (x.health_status && x.health_status !== "healthy" && x.health_status !== "unknown") || staleSync(x.health_status, x.last_sync_at));
 
   useAletheiaScope({
     key: "systems",
@@ -75,12 +76,10 @@ export function Systems() {
 
   return (
     <>
-      <PageHeader crumbs={crumbs("systems")}
-        title={t("Systems")}
-        context={t("{n} connected", { n: systems.length })}
-        actions={<>
-          {manage ? <Button variant="primary" href={href("/s/new")}>{t("Connect a system")}</Button> : null}
-        </>}
+      <SetupHead at="systems" crumb={t("Systems and connectivity")}
+        headline={systems.length === 0 ? t("No system is connected yet.") : attention.length === 0 ? t("{n} systems connected, and every one answers.", { n: systems.length }) : t("{n} systems connected, {m} need attention.", { n: systems.length, m: attention.length })}
+        lead={t("Each system is read by Meridian through its own connection. Test it, sync it, or pair it as a target here.")}
+        actions={manage ? <Button variant="primary" href={href("/s/new")} title={t("Connect a new SAP or SuccessFactors system")}>{t("Connect a system")}</Button> : null}
       />
       {systems.length === 0 ? (
         <EmptyState heading={t("No system is connected")} body={t("Connect your first SAP system to extract data and measure its quality.")} action={manage ? <Button variant="primary" href={href("/s/new")}>{t("Connect a system")}</Button> : undefined} />
@@ -89,6 +88,7 @@ export function Systems() {
           <SystemTiles systems={systems} />
           <div className="sy-find"><Search value={find} onChange={setFind} label={t("Search systems")} clearLabel={t("Clear search")} placeholder={t("Name, host or type")} /></div>
           {rows.length ? <SystemCards systems={rows} onRemove={setDrop} /> : <NoMatch onClear={() => setFind("")} />}
+          <ConfigLandscapeCard />
         </div>
       )}
       <Confirm open={drop !== null} danger title={t("Remove {name}?", { name: drop?.name ?? "" })} confirmLabel={t("Remove system")} cancelLabel={t("Cancel")} onConfirm={() => void remove()} onCancel={() => setDrop(null)}>

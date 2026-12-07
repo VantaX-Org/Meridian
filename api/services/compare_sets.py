@@ -11,8 +11,9 @@ findings rows (a record fails a check, so the check explains it): ``data``, ``ne
 
 finding_records has no field column, so the unit is (check, record), not (check, record, field).
 """
+import asyncio
 import json
-from typing import Any, Optional
+from typing import Any, Awaitable, Callable, Optional
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -93,8 +94,33 @@ async def earlier_runs(db: AsyncSession, scope: str, before: Any) -> list[str]:
     return [r[0] for r in rows]
 
 
+# Finished runs never change their finding_records, so a diff of two runs is computed once per process. The lock per
+# key stops concurrent page loads from each running the same multi-second join (they piled up and starved Home).
+# ponytail: process-local and unbounded but tiny (a few KB per run pair); clear() above 500 keys.
+_diffs: dict[tuple, Any] = {}
+_locks: dict[tuple, asyncio.Lock] = {}
+
+
+async def once(key: tuple, compute: Callable[[], Awaitable[Any]]) -> Any:
+    """``compute()`` the first time ``key`` is asked for, the stored answer after."""
+    if key in _diffs:
+        return _diffs[key]
+    async with _locks.setdefault(key, asyncio.Lock()):
+        if key not in _diffs:
+            if len(_diffs) > 500:
+                _diffs.clear()
+            _diffs[key] = await compute()
+    _locks.pop(key, None)
+    return _diffs[key]
+
+
 async def counts(db: AsyncSession, v1, v2, earlier: list[str]) -> dict[str, Any]:
-    """Totals per change and per check, each check with its reason."""
+    """Totals per change and per check, each check with its reason; computed once per run pair."""
+    return await once(("counts", str(v1), str(v2), tuple(sorted(map(str, earlier)))),
+                      lambda: _counts(db, v1, v2, earlier))
+
+
+async def _counts(db: AsyncSession, v1, v2, earlier: list[str]) -> dict[str, Any]:
     metas = await check_metas(db, v1, v2)
     totals = dict.fromkeys(CHANGES, 0)
     by_check: dict[str, dict] = {}

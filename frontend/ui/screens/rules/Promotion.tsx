@@ -29,7 +29,9 @@ export function Promotion() {
   const mods = usePromotionModules();
   const list = mods.data?.modules ?? [];
   const [pick, setPick] = useState("");
-  const mod = pick || list[0]?.module || null;
+  // Default to a module this tenant already evaluated, else the biggest pack (not the alphabetical first).
+  const fallback = list.find((m) => m.evaluated_at) ?? list.reduce<(typeof list)[number] | undefined>((a, m) => (!a || m.generated > a.generated ? m : a), undefined);
+  const mod = pick || fallback?.module || null;
   const prev = usePromotionPreview(mod);
   const [reason, setReason] = useState("");
   const [bucket, setBucket] = useState<PromotionBucket | "all">("all");
