@@ -1,9 +1,7 @@
-import { redirect } from "next/navigation";
+import { Approvals } from "@/ui/screens/work/Approvals";
+import { StewardshipHub } from "@/ui/screens/people/StewardshipHub";
 
-/** Folded into the one fix screen; the tool opens from the query. */
+/** The batch list and its detail are the default; the stewardship hub opens with ?view=stewardship. */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(await searchParams)) if (v !== undefined) p.set(k, v);
-  p.set("open", "approvals");
-  redirect(`/work?${p.toString()}`);
+  return (await searchParams).view === "stewardship" ? <StewardshipHub /> : <Approvals />;
 }

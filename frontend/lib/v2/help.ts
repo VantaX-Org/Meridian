@@ -120,6 +120,8 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/": "v2:landscape",
   "/o": "v2:objects",
   "/map": "v2:objects",
+  "/map/process": "v2:objects",
+  "/map/journeys": "v2:objects",
   "/o/[system]/[module]": "v2:object",
   "/o/[system]/[module]/analysis": "v2:object",
   "/o/[system]/[module]/rules": "v2:object",
@@ -144,6 +146,8 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/work/findings": "v2:work",
   "/work/queues": "v2:work",
   "/work/triage": "v2:work",
+  "/work/clean/[object]": "v2:work",
+  "/work/proposals": "v2:approvals",
   "/work/requests": "v2:rules",
   "/approvals": "v2:approvals",
   "/monitor": "v2:monitoring",
@@ -188,12 +192,14 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/rules/dry-run": "v2:rules",
   "/rules/promotion": "v2:rules",
   "/governance": "v2:approvals",
+  "/reports/governance": "v2:approvals",
   "/requests": "v2:approvals",
   "/requests/[id]": "v2:approvals",
   "/requests/analytics": "v2:approvals",
   "/requests/new": "v2:approvals",
   "/requests/workflows": "v2:approvals",
   "/runs": "v2:runs",
+  "/runs/compare": "v2:run-compare",
   "/run/[id]": "v2:run-compare",
   "/run/[id]/agreement": "v2:run-compare",
   "/run/[id]/vs/[b]": "v2:run-compare",
@@ -267,6 +273,7 @@ export function routeOf(pathname: string): string | null {
   if (a === "requests" && b) return b === "analytics" || b === "new" || b === "workflows" ? `/requests/${b}` : "/requests/[id]";
   if (a === "load" && c && (b === "runs" || b === "waves" || b === "compare")) return b === "compare" ? "/load/compare/[pair]" : `/load/${b}/[id]`;
   if (a === "mdm" && c && (b === "golden" || b === "match")) return `/mdm/${b}/[id]`;
+  if (a === "work" && b === "clean" && c) return "/work/clean/[object]";
   if (a === "admin") return b ? "/admin/[section]" : "/admin";
   return b && ROUTE_CHAPTERS[`/${a}/${b}`] ? `/${a}/${b}` : `/${a}`;
 }

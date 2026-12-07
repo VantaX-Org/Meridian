@@ -5,13 +5,14 @@ import { isAnalysed } from "@/lib/v2/run-label";
 import { formatDate } from "@/lib/format";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { usePortfolio } from "@/lib/api/next/portfolio";
-import { useRuleHeatmap, type HeatBy } from "@/lib/api/next/depth";
+import { usePaired, useRuleHeatmap, type HeatBy } from "@/lib/api/next/depth";
 import { useSimulation } from "@/lib/v2/step9-queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useLandscape } from "@/lib/v2/queries";
 import { DASH, int } from "@/lib/v2/score";
+import { moduleText } from "@/lib/v2/labels";
 import {
-  AletheiaInline, Badge, Button, Card, ChartFrame, CountryGates, DataTable, EmptyState, ErrorState, ExportMenu, FailHeat, FieldChip, HeroSkeleton, PageHeader, RunLines, ScoreRuler, SeverityPill, SeverityStrip, Skeleton, Stepper, TabPanel, Tabs,
+  AletheiaInline, Badge, Button, Card, ChartFrame, CountryGates, DataTable, DqsTriple, StageScore, EmptyState, ErrorState, ExportMenu, FailHeat, FieldChip, HeroSkeleton, PageHeader, RunLines, ScoreRuler, SeverityPill, SeverityStrip, Skeleton, Stepper, TabPanel, Tabs,
   useAletheia, useAletheiaScope, type Column, type Severity,
 } from "@/ui/kit";
 import { BOARD_COLS, boardCol, boardStatus, type BoardCol } from "@/ui/screens/home/board";
@@ -42,6 +43,7 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
   const chat = useAletheia();
   const [by, setBy] = useState<HeatBy>("plant");
   const heat = useRuleHeatmap(o.module, o.runId, by);
+  const paired = usePaired(o.module, o.runId);
   const autoRules = useMemo(() => d.groups.filter((g) => Math.min(g.proposed, g.open) > 0).map((g) => g.check_id), [d.groups]);
   const sim = useSimulation(autoRules.length && o.runId ? { module: o.module, run_id: o.runId, ...(o.systemId ? { system_id: o.systemId } : {}), rules: autoRules } : null);
   const projected = sim.data?.after.score ?? null;
@@ -115,7 +117,10 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
   return (
     <>
       <PageHeader
+        variant="stage"
         title={headline}
+        visual={<StageScore value={d.now} label={t("Object score")} naLabel={DASH} caption={t("Shown score of this run")} fieldLabel={t("Countries, coloured by their gate")}
+          field={byCountry.map((c) => ({ id: c.code, label: `${c.code} ${c.name}${c.score === null ? "" : ` ${fmt(c.score)}`}`, tone: c.score === null ? "none" : c.score >= 85 ? "go" : c.score >= 70 ? "watch" : "stop" }))} />}
         lead={lead}
         context={o.label}
         crumbs={[{ label: t("Objects"), href: href("/o") }, { label: o.systemName }, { label: o.label }]}
@@ -123,7 +128,7 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
         stepper={<Stepper label={t("Where this object is in the clean cycle")} current={col ? BOARD_COLS.indexOf(col) : -1} steps={steps} />}
         meta={[o.systemName, o.run?.run_at ? t("As of {date}", { date: formatDate(o.run.run_at, "datetime") }) : null, cycleFacts(row?.cycle), d.cell ? t("{n} records checked against {m} rules", { n: compactCount(d.cell.records_checked ?? 0), m: d.measured }) : null]}
         actions={onLatest
-          ? <><ObjectModeSwitch module={o.module} label={o.label} /><Button variant="secondary" href={fixHref("proposed")}>{t("Fix records")}</Button><Button variant="primary" href={href(`/o/${system}/${module}/clean`)}>{t("Continue: Fix")}</Button></>
+          ? <><ObjectModeSwitch module={o.module} label={o.label} /><Button variant="secondary" href={fixHref("proposed")}>{t("Fix records")}</Button><Button variant="primary" size="xl" href={href(`/o/${system}/${module}/clean`)} title={t("Open the clean cycle for this object")}>{t("Continue cleaning")}</Button></>
           : <Button variant="primary" href={o.hrefWith(`/o/${system}/${module}`, { run: latest })}>{t("Open the current run to act")}</Button>}
       />
       <ObjectTabNav o={o} system={system} module={module} active="overview" />
@@ -159,6 +164,14 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
           </Card>
         </div>
       </div>
+
+      <Card title={t("Source, projected and actual")} sub={t("The score of the source run, what the target should score, and what it scored after the load.")}>
+        {paired.isLoading ? <Skeleton lines={3} label={t("Loading the scores")} />
+          : paired.data && paired.data.source !== null
+            ? <DqsTriple scores={[{ module: o.module, source: paired.data.source, projected: paired.data.projected, actual: paired.data.actual, ...(paired.data.actual_reason ? { actual_reason: paired.data.actual_reason } : {}) }]}
+              labels={{ source: t("Source score"), projected: t("Projected target score"), actual: t("Actual target score"), na: t("Not available"), reasonSourceToProjected: paired.data.projected_reason ?? t("Mapping and cleaning change the score from source to target."), reasonProjectedToActual: t("The load changes it from projected to actual.") }} nameOf={moduleText} />
+            : <EmptyState heading={t("No scores for this pair")} body={paired.data?.reason ?? t("The paired scores could not be loaded for this comparison.")} />}
+      </Card>
 
       <Card title={t("Where rules fail")} sub={t("Failing records of the largest rules, by plant or by country. Darker means more.")}>
         <Tabs idBase="heat" label={t("Split the failing records by")} value={by} onChange={(v) => setBy(v as HeatBy)} items={[{ id: "plant", label: t("By plant") }, { id: "country", label: t("By country") }]} />

@@ -12,14 +12,13 @@ export interface HfAction { id: string; title: string; sub: string; cta: string;
 
 export interface HfMore { all: string; allTip: string; fewer: string; fewerTip: string }
 
-/** The mock shows three next actions; the rest sit behind one Show all button. */
+/** The page hero already states the headline, so it only names the section here. The mock shows three next actions; the rest sit behind one Show all button. */
 export function HfBriefing({ date, headline, lead, nextTitle, actions, more }: { date: string; headline: string; lead: string; nextTitle: string; actions: HfAction[]; more: HfMore }) {
   const [open, setOpen] = useState(false);
   const shown = open ? actions : actions.slice(0, 3);
   return (
     <section className="mx-hf-brief" aria-label={headline}>
       <p className="mx-hf-date">{date}</p>
-      <h1 className="mx-hf-h1">{headline}</h1>
       <p className="mx-hf-lead">{lead}</p>
       {actions.length ? (
         <div className="mx-hf-next">

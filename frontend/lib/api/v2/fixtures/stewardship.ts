@@ -10,6 +10,7 @@ const H = 3_600_000;
 const ago = (h: number) => new Date(Date.now() - h * H).toISOString();
 
 // id, type, domain, priority, assigned, status, sla hours, created hours ago, AI recommendation, confidence, check, module, title
+const NAMES: Record<string, string> = { "u-me": "Demo user", "u-an": "Demo analyst", "u-tm": "Demo steward", "u-pk": "Demo approver" };
 const ROWS: [string, string, string, number, string | null, string, number, number, string | null, number | null, string, string, string][] = [
   ["sq-01", "finding", "material_master", 1, "u-an", "open", 24, 30, "approve", 0.94, "MM022", "material_master", "Material group is blank"],
   ["sq-02", "finding", "material_master", 2, null, "open", 48, 6, "approve", 0.91, "MM031", "material_master", "Base unit of measure is blank"],
@@ -60,7 +61,7 @@ function metrics() {
     ai_acceptance_rate: 82.4,
     steward_breakdown: Object.entries(all.reduce<Record<string, StewardItem[]>>((m, i) => (i.assigned_to ? { ...m, [i.assigned_to]: [...(m[i.assigned_to] ?? []), i] } : m), {})).map(([user_id, items]) => ({
       user_id,
-      name: user_id,
+      name: NAMES[user_id] ?? user_id,
       open: items.filter((i) => OPEN.includes(i.status)).length,
       resolved: items.filter((i) => !OPEN.includes(i.status)).length,
       overdue: items.filter((i) => OPEN.includes(i.status) && i.due_at && Date.parse(i.due_at) < Date.now()).length,
