@@ -166,7 +166,7 @@ function ProfileTab({ id, systemId, modules }: { id: string; systemId: string; m
   const toast = useToast();
   const qc = useQueryClient();
   const [obj, setObj] = useState(modules[0] ?? "");
-  const profile = useQuery({ queryKey: ["next", "run", id, "profile", obj, fx], queryFn: () => getProfile(id, obj), enabled: !!obj });
+  const profile = useQuery({ queryKey: ["next", "run", id, "profile", obj, systemId, fx], queryFn: () => getProfile(id, obj, systemId || undefined), enabled: !!obj });
   const sem = useQuery({ queryKey: ["next", "run", id, "sem", fx], queryFn: () => getSemanticTypes(id) });
   const set = async (c: SemanticColumn, v: string) => {
     try { await putSemanticType(id, c.column, v as SemanticType | "none"); qc.invalidateQueries({ queryKey: ["next", "run", id, "sem"] }); toast(t("Column type saved"), "good"); }

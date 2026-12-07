@@ -8,6 +8,7 @@ import { t } from "@/lib/v2/i18n";
 import { Card, EmptyState, ErrorState, FieldChip, Skeleton } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { BlastCard } from "./Blast";
+import { ImpactCard } from "./Impact";
 import { Lead } from "./Lead";
 import { useTabChat } from "./TabFrame";
 
@@ -47,6 +48,7 @@ export function Lineage({ o, system, module }: { o: ObjectRun; system: string; m
       ))}
     </div>
     <BlastCard runId={o.runId} rules={rules.data ?? []} />
+    <ImpactCard runId={o.runId} />
     </div>
   );
 }
