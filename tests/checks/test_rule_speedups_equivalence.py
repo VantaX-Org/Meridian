@@ -139,7 +139,8 @@ def _old_auto_fixes(rule: dict, check: runner.BaseCheck, scoped: pd.DataFrame, r
     ev = check.evaluate(scoped)
     if ev is None:
         return None
-    hits = auto_fix.proposals(rule, scoped, ev.failing, frames.frames, check.evaluate)
+    basis: dict[int, str] = {}
+    hits = auto_fix.proposals(rule, scoped, ev.failing, frames.frames, check.evaluate, basis)
     if not hits:
         return None
     keys = result.details.get("record_key_fields") or []
@@ -153,6 +154,10 @@ def _old_auto_fixes(rule: dict, check: runner.BaseCheck, scoped: pd.DataFrame, r
     fixes = FixGenerator().build_record_fixes(
         recs, result.details.get("id_field_used") or "record_key", field, rule.get("fix_map") or {},
         rule.get("record_fix_template"), table or None, props)
+    why = {str(k): basis[p] for k, p in zip(rk, sorted(hits)) if p in basis}
+    for f in fixes:
+        if f.record_key in why:
+            f.fix_instruction = f"{why[f.record_key]}. {f.fix_instruction}".strip()
     return [asdict(f) for f in fixes]
 
 
