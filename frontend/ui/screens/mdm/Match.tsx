@@ -11,10 +11,11 @@ import { bulkMergePairs, clearPairConstraint, getPairConstraints, matchTuningDry
 import { describeField, describeTable } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useAcrossSystems, useConsolidationPack, useMatchCalibration, useMatchPairs } from "@/lib/v2/mdm-queries";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, PageHeader, PairCompare, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, useAletheiaScope, ExportMenu } from "@/ui/kit";
+import { Button, Card, Confirm, DAsk, DGrid, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, PageHeader, PairCompare, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, useAletheiaScope, ExportMenu } from "@/ui/kit";
 import type { Survivor } from "@/ui/kit/PairCompare";
 import { alphaOut, whole } from "@/lib/v2/format";
 import "./match.css";
+import "../work/findings.css";
 import { MatchBoard } from "./MatchBoard";
 import { ClusterDetail } from "./ClusterDetail";
 import { DEFAULT_DOMAIN, DomainSelect, codeText, day, pct, useAct, useHref } from "./shared";
@@ -88,12 +89,48 @@ export function Match() {
   return (
     <>
       <PageHeader crumbs={crumbs("mdm",t("Match review"))} stepper={<Flow label={t("Master data journey")} at={0} steps={MDM_STEPS()} />}
-        title={t("Match review")}
-        context={t("{n} pairs waiting", { n: whole(pairs.data?.total ?? 0) })}
+        title={pairs.data ? t("{n} pairs of records look like the same thing. {a} are safe to merge.", { n: whole(pairs.data.total), a: whole(bands?.auto_merge ?? 0) }) : t("Match review")}
+        lead={t("Meridian scores every candidate pair. Merge the safe ones, and decide the rest yourself.")}
         actions={<Link className="mx-linkbtn" href={href("/mdm/match-rules")}>{t("Match rules")}</Link>}
       />
       <div className="mx-col">
         <div className="mx-matchbar"><DomainSelect value={domain} onChange={setDomain} /></div>
+        <DGrid>
+          <Card title={t("Match score of candidate pairs")} sub={th ? t("Auto-merge from {a}, steward decides from {r}", { a: pct(th.auto_merge), r: pct(th.review_floor) }) : undefined}>
+            {bands ? (
+              <>
+                <ul className="mx-hist" data-cols="3" aria-label={t("Match score of candidate pairs")}>
+                  {([["low", t("Low"), bands.low], ["review", t("Steward decides"), bands.review], ["auto_merge", t("Safe to merge"), bands.auto_merge]] as const).map(([k, l, n]) => (
+                    <li key={k} data-sure={k === "auto_merge" ? "" : undefined} title={`${l}: ${whole(n)}`}>
+                      <span className="mx-hist-bar" style={{ blockSize: `${Math.max(2, (n / Math.max(1, bands.low, bands.review, bands.auto_merge)) * 100)}%` }} />
+                      <span className="mx-hist-n">{whole(n)}</span>
+                      <span className="mx-hist-l">{l}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button variant="primary" disabled={busy || !can("approve") || bands.auto_merge === 0 || !th} title={can("approve") ? t("Merge every pair at or above the auto-merge score") : roleReason("approve")} onClick={() => { if (th) { setMinScore(String(Math.round(th.auto_merge * 100))); setPending({ kind: "bulk" }); } }}>{t("Merge the {n} safe pairs", { n: whole(bands.auto_merge) })}</Button>
+              </>
+            ) : <Skeleton lines={4} label={t("Loading match pairs")} />}
+          </Card>
+          <Card title={t("Clusters to decide")} sub={t("Records linked across systems that are not merged yet")}>
+            {(() => {
+              const open = (across.data?.clusters ?? []).filter((c) => !c.merged).slice(0, 5);
+              return open.length === 0 ? <EmptyState heading={t("No clusters to decide")} body={t("Every cluster across systems is merged.")} /> : (
+                <ul className="mx-pkgs">
+                  {open.map((c) => (
+                    <li key={c.id}>
+                      <span className="mx-pkg-n">{c.members.slice(0, 2).map((m) => alphaOut(m.key)).join(", ")}</span>
+                      <span className="mx-pkg-s">{pct(c.best)}</span>
+                      <span className="mx-pkg-c">{t("{n} records", { n: c.members.length })}</span>
+                      <Button variant="secondary" title={t("Compare the records in this cluster")} onClick={() => { setTab("clusters"); setCluster(c.members.find((m) => m.golden_record_id)?.golden_record_id ?? null); }}>{t("Compare")}</Button>
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()}
+          </Card>
+          <DAsk scope={t("match review")} />
+        </DGrid>
         <KpiStrip label={t("Match summary")} cells={[
           { label: t("Auto-merge band"), value: whole(bands?.auto_merge ?? 0), note: th ? t("from {s}", { s: pct(th.auto_merge) }) : undefined },
           { label: t("Review band"), value: whole(bands?.review ?? 0), note: th ? t("from {s}", { s: pct(th.review_floor) }) : undefined },

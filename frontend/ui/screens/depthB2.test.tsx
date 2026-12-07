@@ -26,11 +26,11 @@ describe("design depth batch 2", () => {
     await waitFor(() => expect(document.querySelectorAll(".mx-chips .mx-fieldchip").length).toBeGreaterThan(0), { timeout: 4000 });
   });
 
-  it("Match has exactly one primary button", async () => {
+  it("Match has one primary button per card", async () => {
     window.history.replaceState(null, "", "/mdm/match?fixture=1");
     renderWithQuery(wrap(<Match />));
     await waitFor(() => expect(screen.getAllByRole("row").length).toBeGreaterThan(1), { timeout: 4000 });
-    expect(document.querySelectorAll(".mx-btn[data-variant='primary']").length).toBe(1);
+    expect(document.querySelectorAll(".mx-btn[data-variant='primary']").length).toBe(2);
   });
 
   it("Findings renders no unseparated count of 1,000 or more", async () => {

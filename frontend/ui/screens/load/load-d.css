@@ -1,0 +1,12 @@
+/* Load (design D): load order list and reconciliation bars. */
+.mx-root .mx-ld-order { list-style: none; margin: 0 0 var(--mx-s3); padding: 0; display: grid; gap: var(--mx-s2); }
+.mx-root .mx-ld-order li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--mx-s2); align-items: baseline; font-size: var(--mx-fs-small); }
+.mx-root .mx-ld-order li[data-status="go"] .mx-num { color: var(--mx-go); }
+.mx-root .mx-ld-order li[data-status="no_go"] .mx-num { color: var(--mx-stop); }
+.mx-root .mx-ld-bars { list-style: none; margin: 0 0 var(--mx-s3); padding: 0; display: grid; gap: var(--mx-s2); }
+.mx-root .mx-ld-bars li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 4rem; gap: var(--mx-s2); align-items: center; font-size: var(--mx-fs-small); }
+.mx-root .mx-ld-bar { height: 0.75rem; border-radius: var(--mx-r-pill); background: var(--mx-surface-2); overflow: hidden; }
+.mx-root .mx-ld-bar i { display: block; height: 100%; background: var(--mx-accent); }
+.mx-root .mx-ld-bar[data-k="ok"] i { background: var(--mx-go); }
+.mx-root .mx-ld-bar[data-k="diff"] i { background: var(--mx-watch); }
+.mx-root .mx-ld-bar[data-k="miss"] i, .mx-root .mx-ld-bar[data-k="extra"] i { background: var(--mx-stop); }
