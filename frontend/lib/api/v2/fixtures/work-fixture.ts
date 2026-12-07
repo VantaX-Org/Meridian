@@ -1320,6 +1320,18 @@ export function batchFixtureDetail(id: string): BatchDetail {
   return { batch: batch as Batch, items };
 }
 
+/** GET /remediation/batches/{id}/diff: the batch's items grouped by record, each change with its rule text. */
+export function batchDiffFixture(id: string): { records: { record_key: string; table: string; changes: { field: string; before: string | null; after: string; rule: string }[] }[] } {
+  const byRecord = new Map<string, { record_key: string; table: string; changes: { field: string; before: string | null; after: string; rule: string }[] }>();
+  for (const it of batchFixtureDetail(id).items) {
+    if (it.proposed_value === null) continue;
+    const rec = byRecord.get(it.record_key) ?? { record_key: it.record_key, table: (it.field ?? "").split(".")[0] || it.module, changes: [] };
+    rec.changes.push({ field: it.field ?? "", before: it.current_value ?? null, after: String(it.proposed_value), rule: RULES[it.check_id]?.message ?? it.check_id });
+    byRecord.set(it.record_key, rec);
+  }
+  return { records: [...byRecord.values()] };
+}
+
 export function batchEventsFixture(id: string): { items: (Omit<BatchEvent, "action"> & { action: string })[] } {
   const b = findBatch(id);
   const items: (Omit<BatchEvent, "action"> & { action: string })[] = [];

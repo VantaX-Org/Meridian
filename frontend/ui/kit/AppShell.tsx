@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileTabBar, type MobileTabBarProps } from "./MobileTabBar";
 import { TabBar, type TabBarProps } from "./TabBar";
 import { Logo } from "./Logo";
 import { RailIcon } from "./RailIcon";
@@ -22,7 +23,7 @@ export function initials(name: string, email?: string): string {
 }
 
 /** One bar: brand, sections with the current one underlined, source system with its environment pill, Ask Aletheia, and a compact account menu that also carries Jump to, health, inbox and the other places. */
-export function AppShell({ rail, tabBar, environment, menuExtra, prod, more, search, dock, sourceLabel, brand, sections, navLabel, skipLabel, skipNavLabel, user, userMenuLabel, menu, launcher, aside, banner, actions, children }: { /** Left ink rail with grouped places. With it, the top bar becomes the command bar and the sections row is not drawn. */ rail?: ShellRail; brand: string; sections: ShellSection[]; navLabel: string; skipLabel: string; skipNavLabel: string; user: { name: string; email?: string; meta?: string[] }; userMenuLabel: string; menu: ShellMenuItem[]; /** Violet Aletheia launcher in the top bar. */ launcher?: { label: string; onOpen: () => void }; /** Slot for the lazy AletheiaPanel. */ aside?: ReactNode; /** Lines under the top bar: offline, sandbox, view-as. */ banner?: ReactNode; /** Small controls before the launcher: health word, inbox. */ actions?: ReactNode; children: ReactNode; /** "Source system" caption before the environment pill. */ sourceLabel?: string; /** Environment pill. */ environment?: ReactNode; /** Extra block at the top of the account menu (phone: the switcher). */ menuExtra?: ReactNode; /** The selected system is production: a 2px stop-colour top edge on the global bar. */ prod?: boolean; /** Secondary destinations: a menu after the primary sections. */ more?: { label: string; items: ShellMenuItem[] }; /** Jump button that opens the command palette. */ search?: { label: string; hint: string; onOpen: () => void }; /** Aletheia dock at the foot of the screen. */ dock?: ReactNode; /** Phone variant: below 720 points the sections become a bottom tab bar. */ tabBar?: TabBarProps }) {
+export function AppShell({ rail, tabBar, mobileTabs, environment, menuExtra, prod, more, search, dock, sourceLabel, brand, sections, navLabel, skipLabel, skipNavLabel, user, userMenuLabel, menu, launcher, aside, banner, actions, children }: { /** Left ink rail with grouped places. With it, the top bar becomes the command bar and the sections row is not drawn. */ rail?: ShellRail; brand: string; sections: ShellSection[]; navLabel: string; skipLabel: string; skipNavLabel: string; user: { name: string; email?: string; meta?: string[] }; userMenuLabel: string; menu: ShellMenuItem[]; /** Violet Aletheia launcher in the top bar. */ launcher?: { label: string; onOpen: () => void }; /** Slot for the lazy AletheiaPanel. */ aside?: ReactNode; /** Lines under the top bar: offline, sandbox, view-as. */ banner?: ReactNode; /** Small controls before the launcher: health word, inbox. */ actions?: ReactNode; children: ReactNode; /** "Source system" caption before the environment pill. */ sourceLabel?: string; /** Environment pill. */ environment?: ReactNode; /** Extra block at the top of the account menu (phone: the switcher). */ menuExtra?: ReactNode; /** The selected system is production: a 2px stop-colour top edge on the global bar. */ prod?: boolean; /** Secondary destinations: a menu after the primary sections. */ more?: { label: string; items: ShellMenuItem[] }; /** Jump button that opens the command palette. */ search?: { label: string; hint: string; onOpen: () => void }; /** Aletheia dock at the foot of the screen. */ dock?: ReactNode; /** Phone variant: below 720 points the sections become a bottom tab bar. */ tabBar?: TabBarProps; /** The Noon line phone bar (four places and More); replaces tabBar when given. */ mobileTabs?: MobileTabBarProps }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -42,7 +43,7 @@ export function AppShell({ rail, tabBar, environment, menuExtra, prod, more, sea
   }, []);
   const initial = initials(user.name, user.email);
   return (
-    <div className="mx-shell" data-tabs={tabBar ? "" : undefined} data-rail={rail ? "" : undefined}>
+    <div className="mx-shell" data-tabs={tabBar || mobileTabs ? "" : undefined} data-rail={rail ? "" : undefined}>
       <nav aria-label={skipNavLabel} className="mx-skip"><a href="#nx-main">{skipLabel}</a></nav>
       <header className="mx-topbar" data-prod={prod ? "" : undefined} data-scrolled={scrolled ? "" : undefined}>
         {rail ? null : <Link href="/" className="mx-brand">{brand}</Link>}
@@ -109,7 +110,7 @@ export function AppShell({ rail, tabBar, environment, menuExtra, prod, more, sea
       <main id="nx-main" tabIndex={-1} className="mx-main">{children}</main>
       {aside}
       {dock}
-      {tabBar ? <TabBar {...tabBar} /> : null}
+      {mobileTabs ? <MobileTabBar {...mobileTabs} /> : tabBar ? <TabBar {...tabBar} /> : null}
     </div>
   );
 }
