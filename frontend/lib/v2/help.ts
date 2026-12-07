@@ -144,12 +144,14 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/work/analytics": "v2:monitoring",
   "/work/exceptions": "v2:work",
   "/work/findings": "v2:work",
+  "/work/findings/[id]": "v2:work",
   "/work/queues": "v2:work",
   "/work/triage": "v2:work",
   "/work/clean/[object]": "v2:work",
   "/work/proposals": "v2:approvals",
   "/work/requests": "v2:rules",
   "/approvals": "v2:approvals",
+  "/approvals/[batch]": "v2:approvals",
   "/monitor": "v2:monitoring",
   "/monitor/controls": "v2:monitoring",
   "/insights": "v2:monitoring",
@@ -158,6 +160,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/insights/money": "v2:monitoring",
   "/insights/score": "v2:monitoring",
   "/insights/value": "v2:monitoring",
+  "/insights/aletheia": "v2:ask",
   "/mdm": "v2:monitoring",
   "/mdm/catalogue": "v2:catalogue",
   "/mdm/glossary": "v2:glossary",
@@ -217,6 +220,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/people/stewardship": "v2:people",
   "/me": "v2:preferences",
   "/me/notifications": "v2:preferences",
+  "/me/inbox": "v2:preferences",
   "/reports": "v2:schedules",
   "/admin": "v2:administration",
   "/admin/[section]": "v2:administration",
@@ -272,6 +276,8 @@ export function routeOf(pathname: string): string | null {
   if (a === "load" && c && (b === "runs" || b === "waves" || b === "compare")) return b === "compare" ? "/load/compare/[pair]" : `/load/${b}/[id]`;
   if (a === "mdm" && c && (b === "golden" || b === "match")) return `/mdm/${b}/[id]`;
   if (a === "work" && b === "clean" && c) return "/work/clean/[object]";
+  if (a === "work" && b === "findings" && c) return "/work/findings/[id]";
+  if (a === "approvals" && b) return "/approvals/[batch]";
   if (a === "admin") return b ? "/admin/[section]" : "/admin";
   return b && ROUTE_CHAPTERS[`/${a}/${b}`] ? `/${a}/${b}` : `/${a}`;
 }

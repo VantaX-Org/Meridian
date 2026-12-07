@@ -5,6 +5,7 @@ import { AdminBoard } from "./AdminBoard";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { Button, Card, EmptyState, PageHeader } from "@/ui/kit";
+import { ApiKeysPanel, CustomObjectsPanel, DiagnosticsPanel, LicencePanel, SigninsPanel } from "./AdminPanels";
 import { canAny, useCan, useSectionChat } from "./common";
 import { SECTIONS, isSection } from "./sections";
 
@@ -21,12 +22,18 @@ export function Admin() {
   ], [t("What can I administer?")]);
   return (
     <div className="mx-col">
-      <PageHeader crumbs={crumbs("admin")} title={t("Administration")} context={t("People, tenant settings and integrations.")} />
+      <PageHeader crumbs={crumbs("admin")} variant="stage" title={t("Administration")} context={t("People, tenant settings and integrations.")}
+        lead={t("You can open {n} of {total} sections.", { n: open.length, total: Object.keys(SECTIONS).length })} />
       {open.length === 0 ? (
         <EmptyState heading={t("You have no administration access")} body={t("Ask a tenant administrator for access to the sections you need.")} />
       ) : (
         <>
           <AdminBoard />
+          <SigninsPanel />
+          <CustomObjectsPanel />
+          <DiagnosticsPanel />
+          <ApiKeysPanel />
+          <LicencePanel />
           <Card title={t("Everything in Administration")} sub={t("{n} of {total} sections open to you", { n: open.length, total: Object.keys(SECTIONS).length })}>
             <div className="ab-dir">
               {groups.map((g) => (

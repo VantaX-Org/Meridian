@@ -8,10 +8,11 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useCrumbs } from "@/ui/screens/flow";
 import { useAdminBack } from "../common";
 import "../adminboard.css";
-import { ErrorState, PageHeader, Skeleton, useAletheiaScope, useToast } from "@/ui/kit";
+import { isForbidden } from "@/lib/v2/denied";
+import { DeniedState, ErrorState, PageHeader, Skeleton, useAletheiaScope, useToast } from "@/ui/kit";
 
 /** The least a query result must show for a section: loading, failed, and a retry. */
-export interface Q { isLoading: boolean; isError: boolean; refetch: () => unknown }
+export interface Q { isLoading: boolean; isError: boolean; refetch: () => unknown; error?: unknown }
 
 export const day = (iso: string | null | undefined) => formatDate(iso, "date");
 export const when = (iso: string | null | undefined) => formatDate(iso, "datetime");
@@ -23,8 +24,8 @@ export const errText = (e: unknown): string => (e instanceof Error && e.message 
  * One admin section: the title always shows; the body waits for every read, shows a retry when one fails, and
  * hands the chat a one-line answer built from what is on screen.
  */
-export function Sec({ title, context, actions, q = [], scope, facts = [], stepper, children }: {
-  title: string; stepper?: ReactNode; context?: ReactNode; actions?: ReactNode; q?: Q[]; scope: string; facts?: string[]; children: ReactNode;
+export function Sec({ title, context, actions, q = [], scope, facts = [], stepper, stage, visual, lead, children }: {
+  title: string; stage?: boolean; visual?: ReactNode; lead?: ReactNode; stepper?: ReactNode; context?: ReactNode; actions?: ReactNode; q?: Q[]; scope: string; facts?: string[]; children: ReactNode;
 }) {
   useInterfaceLang();
   const back = useAdminBack();
@@ -38,8 +39,9 @@ export function Sec({ title, context, actions, q = [], scope, facts = [], steppe
   const failed = q.find((x) => x.isError);
   return (
     <>
-      <PageHeader crumbs={crumbs("admin", title)} back={back} title={title} context={context} actions={actions} stepper={stepper} />
-      {failed ? <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => q.forEach((x) => x.refetch())} />
+      <PageHeader crumbs={crumbs("admin", title)} back={back} title={title} context={context} actions={actions} stepper={stepper} variant={stage ? "stage" : undefined} visual={visual} lead={lead} />
+      {failed && isForbidden(failed.error) ? <DeniedState />
+        : failed ? <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => q.forEach((x) => x.refetch())} />
         : q.some((x) => x.isLoading) ? <Skeleton lines={8} label={t("Loading {screen}", { screen: title })} />
         : <Stack>{children}</Stack>}
     </>
