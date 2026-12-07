@@ -129,7 +129,7 @@ export function Governance() {
 
   return (
     <>
-      <PageHeader variant="stage" crumbs={crumbs("governance")} title={t("Governance")} context={t("Workflow, approvals, policy, ownership and audit")}
+      <PageHeader variant="stage" crumbs={crumbs("governance")} title={t("Governance")} lead={t("Workflow, approvals, policy, ownership and audit")}
         visual={<PackPercents packs={packs} />}
         actions={<Button variant="primary" href={href("/requests")} title={t("Open the change requests that are submitted or in approval")}>{open === null ? t("Review open changes") : t("Review {n} open changes", { n: formatInt(open) })}</Button>} />
       <GovernStrip line={open !== null && backlog !== null ? t("{open} change requests are open and {backlog} steward items are waiting, {overdue} of them overdue.", { open, backlog, overdue: overdue ?? 0 }) : null}

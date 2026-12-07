@@ -353,9 +353,7 @@
 .mx-root { --mx-dock-h: 3.5rem; --mx-nav-h: 3.5rem; --mx-dock-clear: calc(var(--mx-dock-h) + var(--mx-s4) * 2); }
 /* Everything that reaches the viewport bottom stops at --mx-dock-clear, so the floating dock never covers content. */
 .mx-root .mx-main { padding-block-end: var(--mx-dock-clear); }
-/* Mid-scroll the dock still floats, so it sits on a band the page background paints: rows and columns scroll under the band, never half behind the pill. The dock is hidden under 720px, so the band is too. */
-.mx-root { --mx-dock-band: var(--mx-dock-clear); }
-.mx-root .mx-shell:has(.mx-dock)::after { content: ""; position: fixed; inset-inline: 0; inset-block-end: 0; block-size: var(--mx-dock-band); background: var(--mx-bg); border-block-start: 1px solid var(--mx-line); z-index: 14; pointer-events: none; }
+/* The dock floats with no band behind it; .mx-main's bottom padding keeps the last row clear of the pill. */
 /* Focus and anchor jumps stop above the dock. html sits outside .mx-root, so the rem values mirror --mx-dock-clear. */
 html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 /* G2: at rest the dock is a compact pill at the inline end; it widens to the full bar on focus, on '/', and while it has text. */
@@ -777,7 +775,6 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
   /* The load order: the title (with its table chip) takes its own row, so the status and count never squeeze it. */
   .mx-root .mx-wave-t { grid-column: 2 / -1; }
   .mx-root .mx-wave-s { grid-column: 2; justify-self: start; }
-  .mx-root .mx-shell:has(.mx-dock)::after { display: none; }
   .mx-root .mx-tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 16; min-block-size: var(--mx-nav-h); padding-block-end: env(safe-area-inset-bottom); background: var(--mx-surface); border-block-start: 1px solid var(--mx-line); box-shadow: var(--mx-elev-bar-up); }
   .mx-root .mx-tabbar-i { position: relative; display: grid; place-items: center; min-block-size: 3rem; padding: var(--mx-s2) var(--mx-s1); text-align: center; background: none; border: 0; color: var(--mx-ink-2); font: inherit; font-size: var(--mx-fs-small); text-decoration: none; cursor: pointer; }
   .mx-root .mx-tabbar-i[aria-current="page"] { color: var(--mx-accent); font-weight: var(--mx-w-heading); }
@@ -930,3 +927,73 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-stagescore-d[data-tone="watch"] { background: var(--mx-working); }
 .mx-root .mx-stagescore-d[data-tone="stop"] { background: var(--mx-hold); }
 @media (max-width: 720px) { .mx-root .mx-stagescore { justify-items: start; text-align: start; } .mx-root .mx-stagescore-n { font-size: var(--mx-fs-72); } .mx-root .mx-stagescore-f { justify-content: flex-start; } }
+
+/* Review fixes: everything drawn on the ink stage reads on ink in both themes. */
+.mx-root .mx-head[data-variant="stage"] .mx-page-crumbs { margin-block-end: var(--mx-s3); }
+.mx-root .mx-head[data-variant="stage"] .mx-crumbs ol, .mx-root .mx-head[data-variant="stage"] .mx-crumbs a { color: var(--mx-stage-text-2); }
+.mx-root .mx-head[data-variant="stage"] .mx-crumbs li + li::before { color: var(--mx-stage-text-2); }
+.mx-root .mx-head[data-variant="stage"] .mx-crumb-last { color: var(--mx-stage-text); }
+.mx-root .mx-head[data-variant="stage"] .mx-head-lead { color: var(--mx-stage-text-2); margin: 0; }
+.mx-root .mx-head[data-variant="stage"] .mx-head-row { align-items: flex-start; }
+.mx-root .mx-head[data-variant="stage"] .mx-stab { color: var(--mx-stage-text-2); }
+.mx-root .mx-head[data-variant="stage"] .mx-stab[data-on], .mx-root .mx-head[data-variant="stage"] a.mx-stab:hover { color: var(--mx-stage-text); }
+.mx-root .mx-head[data-variant="stage"] .mx-stab[data-on] { border-block-end-color: var(--mx-action); }
+.mx-root .mx-head[data-variant="stage"] .mx-stabs { border-block-end-color: var(--mx-stage-line); margin-block-end: 0; }
+.mx-root .mx-head[data-variant="stage"] .mx-stepper li { color: var(--mx-stage-text-2); }
+.mx-root .mx-head[data-variant="stage"] .mx-stepper li[data-state="current"] { color: var(--mx-stage-text); }
+.mx-root .mx-head[data-variant="stage"] .mx-stepper li + li::before { background: var(--mx-stage-line); }
+.mx-root .mx-head[data-variant="stage"] .mx-stepper li[data-state="done"] + li::before { background: var(--mx-action); }
+.mx-root .mx-head[data-variant="stage"] .mx-step-n { background: transparent; border-color: var(--mx-stage-text-2); }
+.mx-root .mx-head[data-variant="stage"] .mx-stepper li[data-state="current"] .mx-step-n, .mx-root .mx-head[data-variant="stage"] .mx-stepper li[data-state="done"] .mx-step-n { background: var(--mx-action); border-color: var(--mx-action); color: var(--mx-action-ink); }
+.mx-root .mx-head[data-variant="stage"] .mx-step-hint, .mx-root .mx-head[data-variant="stage"] .mx-step-opt { color: var(--mx-stage-text-2); }
+.mx-root .mx-head[data-variant="stage"] .mx-heat th { color: var(--mx-stage-text); }
+.mx-root .mx-head[data-variant="stage"] .mx-heat-c[data-band="none"] { color: var(--mx-stage-text-2); border-color: var(--mx-stage-line); }
+/* The score caption sits on its own line above the dots. */
+.mx-root .mx-stagescore { gap: var(--mx-s3); }
+.mx-root .mx-stagescore-l { display: grid; gap: var(--mx-s1); color: var(--mx-stage-text); }
+.mx-root .mx-stagescore-l .mx-muted { color: var(--mx-stage-text-2); }
+/* Aletheia strip: AA text on stage-2, actions in one row. */
+.mx-root .mx-ali[data-variant="strip"] .mx-ali-a { color: var(--mx-stage-text); }
+.mx-root .mx-ali[data-variant="strip"] .mx-ali-ev, .mx-root .mx-ali[data-variant="strip"] .mx-ali-ev li { color: var(--mx-stage-text-2); }
+.mx-root .mx-ali[data-variant="strip"] .mx-ali-act { display: flex; flex-wrap: wrap; gap: var(--mx-s2); }
+.mx-root .mx-ali[data-variant="strip"] .mx-ali-btn { inline-size: auto; white-space: nowrap; }
+.mx-root .mx-ali[data-variant="strip"] .mx-ali-btn:hover { border-color: var(--mx-action); }
+/* Top bar on the rail: the launcher and the switcher are ink-coloured controls on ink. */
+.mx-root .mx-shell[data-rail] .mx-topbar .mx-launcher { background: transparent; border: 1px solid var(--mx-stage-line); color: var(--mx-stage-text); }
+.mx-root .mx-shell[data-rail] .mx-topbar .mx-launcher:hover, .mx-root .mx-shell[data-rail] .mx-topbar .mx-gbtn:hover { background: var(--mx-stage-2); }
+.mx-root .mx-shell[data-rail] .mx-topbar .mx-gbtn, .mx-root .mx-shell[data-rail] .mx-topbar .mx-ctx-tenant { color: var(--mx-stage-text); }
+.mx-root .mx-shell[data-rail] .mx-topbar .mx-ctx-sep::before { color: var(--mx-stage-text-2); }
+.mx-root .mx-shell[data-rail] .mx-topbar .mx-src > span:first-child { color: var(--mx-stage-text-2); }
+@media (max-width: 48rem) { .mx-root .mx-src .mx-ctx { display: none; } }
+/* The demo bar clears the fixed rail instead of sitting behind it. */
+@media (min-width: 901px) { .mx-root .mx-demobar { padding-inline-start: calc(var(--mx-rail-w) + var(--mx-s4)); } }
+/* 721-900px: the rail is gone, so the tab bar takes over there too, with the dock above it. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .mx-root .mx-shell[data-rail] .mx-tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 16; min-block-size: var(--mx-nav-h); padding-block-end: env(safe-area-inset-bottom); background: var(--mx-surface); border-block-start: 1px solid var(--mx-line); box-shadow: var(--mx-elev-bar-up); }
+  .mx-root .mx-shell[data-rail] .mx-tabbar-i { position: relative; display: grid; place-items: center; min-block-size: 3rem; padding: var(--mx-s2) var(--mx-s1); text-align: center; background: none; border: 0; color: var(--mx-ink-2); font: inherit; font-size: var(--mx-fs-small); text-decoration: none; cursor: pointer; }
+  .mx-root .mx-shell[data-rail] .mx-tabbar-i[aria-current="page"] { color: var(--mx-accent); font-weight: var(--mx-w-heading); }
+  .mx-root .mx-shell[data-rail] .mx-tabbar-m { position: absolute; inset-block-end: 100%; inset-inline-end: 0; }
+  .mx-root .mx-dock { inset-block-end: calc(var(--mx-nav-h) + var(--mx-s2)); }
+  .mx-root { --mx-dock-clear: calc(var(--mx-nav-h) + var(--mx-dock-h) + var(--mx-s6)); }
+}
+/* Phone: stage heroes tighten and nothing scrolls sideways. */
+@media (max-width: 720px) {
+  .mx-root .mx-head[data-variant="stage"] { padding: var(--mx-s4); }
+  .mx-root .mx-head[data-variant="stage"] .mx-h1 { font-size: var(--mx-fs-28); overflow-wrap: anywhere; }
+  .mx-root .mx-head-visual { margin-inline-start: 0; max-inline-size: 100%; }
+  .mx-root .mx-head-actions { inline-size: 100%; }
+  .mx-root .mx-main { overflow-x: clip; }
+  .mx-root .mx-ali[data-variant="strip"] { padding: var(--mx-s3); }
+}
+/* On the stage the context line is the eyebrow: it sits above the title, never under it. */
+.mx-root .mx-head[data-variant="stage"] .mx-head-t { display: flex; flex-direction: column; gap: var(--mx-s2); min-inline-size: 0; }
+.mx-root .mx-head[data-variant="stage"] .mx-head-t > .mx-muted { order: -1; margin: 0; font-size: var(--mx-fs-13); }
+/* A tile grid as the hero visual (Governance): title and action share the first row, the tiles run under them. */
+.mx-root .mx-head[data-variant="stage"] .mx-head-visual:has(.mx-tiles) { order: 2; flex: 1 1 100%; margin-inline-start: 0; }
+.mx-root .mx-head[data-variant="stage"] .mx-head-actions { order: 1; }
+.mx-root .mx-head[data-variant="stage"] .mx-stat { background: var(--mx-stage-2); box-shadow: none; border: 1px solid var(--mx-stage-line); }
+.mx-root .mx-head[data-variant="stage"] .mx-stat dt, .mx-root .mx-head[data-variant="stage"] .mx-stat .mx-muted { color: var(--mx-stage-text-2); }
+.mx-root .mx-head[data-variant="stage"] .mx-stat .mx-big { color: var(--mx-stage-text); font-family: var(--mx-font-display); font-weight: 900; }
+
+/* Disabled buttons read as disabled, including the lime primary */
+.mx-root .mx-btn:disabled { cursor: not-allowed; filter: grayscale(1); opacity: 0.45; }

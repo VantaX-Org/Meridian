@@ -29,6 +29,8 @@ describe("StewardshipHub", () => {
     expect(await screen.findByRole("heading", { level: 1 }, { timeout: 5000 })).toBeTruthy();
     const approve = await screen.findByRole("button", { name: /^Approve \d+ selected$/ }, { timeout: 5000 });
     expect(approve.getAttribute("title")).toBeTruthy();
+    expect((approve as HTMLButtonElement).disabled).toBe(true);
+    expect(document.body.textContent ?? "").not.toMatch(/\bu-(an|tm|pk|me)\b/);
     fireEvent.click(screen.getByRole("tab", { name: "Metrics" }));
     expect(await screen.findByText("Open full metrics", {}, { timeout: 5000 })).toBeTruthy();
     expect(document.body.textContent ?? "").not.toContain(String.fromCharCode(0xb7));
