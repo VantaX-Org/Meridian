@@ -91,3 +91,4 @@ export { BrandArt } from "./BrandArt";
 export { TabBar, phoneTabs, type TabBarProps } from "./TabBar";
 export { DelayedSkeleton, NoMatch, NotAssigned, NothingPulled, PullProgress, QueueClear, RowsRejected, SapUnreachable, StaleData } from "./DStates";
 export { SetupTabs, type SetupTab } from "./SetupHead";
+export { HfBriefing, HfGates, HfAletheia, HfKpis, HfCycle, type HfAction, type HfGateRow, type HfChip, type HfBar, type HfKpi, type HfCard, type HfColumn, type HfTone } from "./HomeFusion";

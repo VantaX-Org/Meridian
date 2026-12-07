@@ -9,7 +9,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { budgetMessage, budgetOf, type Journey } from "../../lib/v2/journey-budget";
 
 const JOURNEYS: Journey[] = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "docs", "journeys", "steps.json"), "utf8"));
@@ -24,6 +24,15 @@ const IDS: Record<string, string> = {
 const fill = (route: string) => route.replace(/\{([a-z0-9_]+)\}/g, (_, k: string) => IDS[k] ?? k);
 const withFixture = (route: string, role: string) => `${route}${route.includes("?") ? "&" : "?"}fixture=1&role=${role}`;
 const pattern = (text: string) => new RegExp(text.split(/\{[a-z0-9_]+\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+?"), "i");
+
+// Home lists three next actions and folds the rest behind one "Show all" button: open it when the control sits there.
+async function revealed(page: Page, control: Locator): Promise<boolean> {
+  const more = page.locator("button[data-show-all][aria-expanded=false]");
+  await expect(control.first().or(more).first(), "control or Show all").toBeAttached({ timeout: 30_000 });
+  if ((await control.count()) > 0) return false;
+  await more.click();
+  return true;
+}
 
 async function prepare(page: Page) {
   await page.context().addCookies([{ name: "mn_session", value: "1", domain: "localhost", path: "/" }]);
@@ -46,6 +55,8 @@ for (const j of JOURNEYS.filter((x) => x.target_clicks !== undefined)) {
         if (s.needs) return;
         await page.goto(url, { timeout: 90_000 });
         const control = page.locator("a, button, [role=tab], [role=menuitem], summary").filter({ hasText: pattern(s.control as string) });
+        // Opening Show all is a click the person makes, so it counts against the budget.
+        if (await revealed(page, control)) clicks += 1;
         await expect(control.first(), `${url} offers "${s.control}"`).toBeAttached({ timeout: 30_000 });
       });
     }

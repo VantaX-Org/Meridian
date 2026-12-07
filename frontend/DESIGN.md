@@ -10,7 +10,7 @@ Flowboard (picked 2026-12-03) replaces "The line". The Home board shows every ob
 (Pull, Export to Excel, Fix, Import, Re-score, Load). The object detail opens on the same six-step stepper, the DQS with the
 70 and 85 gates, failing rules by severity, a table of the fields holding the object back with Export to Excel, an Aletheia
 panel scoped to the object and one primary action (Continue: Fix) into the clean flow. The earlier overview lives at
-`/o/{system}/{module}/analysis`. The mock's Inter and green map to Geist and the existing `--mx-*` accent tokens; no new
+`/o/{system}/{module}/analysis`. The mock's Inter and green map to IBM Plex Sans and the existing `--mx-*` accent tokens; no new
 colours or fonts. What follows still holds for the shell: one score ruler with the 70 and 85 gates drawn on it, and the same few verbs on every screen. The shell is a
 top bar with five sections (Home, Objects, Clean, Load, Monitor), a More menu and the palette for every other destination
 (Insights, Runs, Rules, MDM, Systems, People, Requests, Approvals, Reports, Admin), and an Aletheia dock at the foot of
@@ -49,7 +49,7 @@ dark applies when `html[data-theme="dark"]` or when the system is dark and the p
 
 - **Tokens**: colour, border, ink, accent, status and Aletheia violet are `--mx-*` names; spacing is `--mx-s1` to
   `--mx-s6` on a 4px grid, radii are `--mx-r-control`, `--mx-r-card` and `--mx-r-pill`.
-- **Type**: Geist for UI and numerals, Geist Mono for SAP identifiers only, self-hosted from `app/_fonts`
+- **Type**: IBM Plex Sans for UI and numerals, IBM Plex Mono for SAP identifiers only, self-hosted from `app/_fonts`
   (`app/fonts.ts`). Sentence case. Never a middle dot (U+00B7) anywhere under `frontend/`; a test fails on it.
 - **Localisation**: every user-visible string goes through `lib/v2/i18n` (`t`, `tn`, `lc`) with English, German and
   Japanese entries; `node scripts/i18n-extract.mjs` must report 0 untranslated, 0 missing, 0 gaps.
@@ -86,21 +86,22 @@ Never colour a severity with a status token or the reverse.
 
 ## Type scale
 
-One family, Geist, at seven sizes. Use the size for the job and do not invent sizes in between.
+One family, IBM Plex Sans, at eight sizes (matched to the D Fusion mock). Use the size for the job and do not invent sizes in between.
 
 | Token | Size | Line | Use for |
 | --- | --- | --- | --- |
 | `--mx-fs-score` | 56px | | the one hero score on an object page |
-| `--mx-fs-display` | 28px | | the one large number on a score or a home card |
-| `--mx-fs-h1` | 22px | `--mx-lh-h1` (28px) | the page title in `PageHeader`, once per page |
-| `--mx-fs-title` | 15px | `--mx-lh-title` (22px) | card, sheet and section titles; the score on an object card |
-| `--mx-fs-body` | 13px | `--mx-lh-body` (20px) | body text, table cells, inputs and buttons |
+| `--mx-fs-display` | 34px | | the one large number on a score or a home card |
+| `--mx-fs-h1` | 30px | `--mx-lh-h1` (36px) | the page title in `PageHeader`, once per page |
+| `--mx-fs-title` | 16px | `--mx-lh-title` (22px) | card, sheet and section titles; the score on an object card |
+| `--mx-fs-secondary` | 13px | | secondary lines under a body line, dense table cells |
+| `--mx-fs-body` | 14px | `--mx-lh-body` (20px) | body text, table cells, inputs and buttons |
 | `--mx-fs-small` | 12px | `--mx-lh-small` (16px) | captions, hints, table headers, chip text and the card sub line |
 | `--mx-fs-micro` | 11px | | every chart label (axis, gate, zone, value), gate tick labels and counts inside a badge |
 
 Weights are `--mx-w-label` (500) for labels and buttons and `--mx-w-heading` (600) for headings. Numbers in tables
 and tiles use tabular figures so columns line up. SAP identifiers (field names, table names, rule codes) use
-Geist Mono through `FieldChip`, always with their description beside them.
+IBM Plex Mono through `FieldChip`, always with their description beside them.
 
 ## Space, size and shape
 
@@ -109,8 +110,8 @@ Spacing is a 4px grid: `--mx-s1` 4px, `--mx-s2` 8px, `--mx-s3` 12px, `--mx-s4` 1
 Inside a component use `s1` to `s3`; between components in a card use `s4`; between cards and sections use `s5` or
 `s6`. The page gutter is `--mx-page-gutter`: 24px on desktop, 16px (`--mx-gutter`) at 768px and below.
 
-Every control (button, input, select, chip row) is `--mx-h-control` (32px) high, so controls line up in a row.
-Corners are `--mx-r-chip` (4px) for chips, `--mx-r-control` (6px) for controls, `--mx-r-card` (8px) for cards,
+Every control (button, input, select, chip row) is `--mx-h-control` (44px) high, as in the mock, so controls line up in a row.
+Corners are `--mx-r-chip` (4px) for chips, `--mx-r-control` (8px) for controls, `--mx-r-card` (10px) for cards,
 `--mx-r-panel` (12px) for modals and sheets, and `--mx-r-pill` for pills, badges and the primary button.
 
 Charts are `--mx-chart-h` (220px) high, `--mx-chart-h-phone` (160px) below 720px. Every chart draws in CSS pixels:
@@ -208,3 +209,12 @@ lapses after 1.2 seconds): `h` Home, `o` Objects, `c` Clean, `l` Load, `m` Monit
 `ui/kit/SetupHead` renders the Setup sub-tab strip, crumb, sentence headline and lead for the seven Setup screens (`su-*` classes in `SetupHead.css`, `--mx-*` tokens only). The routes `/setup/process` and `/setup/scoring` sit on the existing process-designer and scoring endpoints.
 
 Token requests for the shell owner: the mock keeps the Setup tab strip in the app shell and uses a 15px body size where the screens use 13px. Neither is changed here.
+
+## D Fusion exact build, group A (shell, auth, brand, first run, states, mobile)
+
+- Sign in (p13): `ui/kit/AuthArt.tsx` is the decorative art panel; `ui/auth/AuthFrame.tsx` lays out the two-column frame. The SSO divider shows only when OIDC is configured. At 390px the art panel is hidden and the form fills the width.
+- Logo and favicon (p14): `/brand` renders the mark at every size, its construction, the favicon, the colours and the files in `public/brand/d`. It is not linked from the nav.
+- First run (p25): `/setup` is one page: a rail, five step cards and an objects table, ending in "Start the first pull". It renders inside the app shell.
+- States (p33): `.mx-state` (empty, error, stale) and `.mx-progress` in `ui/kit/kit.css` follow the mock. The `/kit` gallery keeps the real components with no invented figures.
+- Mobile (p34): at 720px and below the shell shows the bottom `.mx-tabbar`; Home stacks to one column and the primary action stays reachable. Aletheia opens as a sheet.
+- Controls are 44px high, body text is 14px and the page gutter is 32px at desktop width.

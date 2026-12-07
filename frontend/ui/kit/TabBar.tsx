@@ -6,8 +6,9 @@ export interface TabBarProps { tabs: ShellSection[]; more: { label: string; item
 
 /** Phone bar items: Home, Objects, Clean, Load, then More. Monitor and every other place sit in More, and More is current whenever no tab is. */
 export function phoneTabs(sections: ShellSection[], moreItems: ShellMenuItem[], label: string, moreLabel: string): TabBarProps {
-  const tabs = sections.filter((s) => s.id !== "monitor");
-  const rest: ShellMenuItem[] = sections.filter((s) => s.id === "monitor").map(({ id, label: l, href }) => ({ id, label: l, href }));
+  const lower = (s: ShellSection) => ["monitor", "insights", "setup"].includes(s.id);
+  const tabs = sections.filter((s) => !lower(s));
+  const rest: ShellMenuItem[] = sections.filter(lower).map(({ id, label: l, href }) => ({ id, label: l, href }));
   return { label, tabs, more: { label: moreLabel, items: [...rest, ...moreItems], active: !tabs.some((s) => s.active) } };
 }
 

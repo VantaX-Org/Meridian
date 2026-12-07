@@ -7,10 +7,10 @@ const decl = (name: string): string[] => [...css.matchAll(new RegExp(`${name}:\\
 
 describe("enterprise tokens", () => {
   it("sets compact density and the wider page", () => {
-    expect(decl("--mx-h-control")[0]).toBe("32px");
+    expect(decl("--mx-h-control")[0]).toBe("44px");
     expect(decl("--mx-h-row")[0]).toBe("32px");
     expect(decl("--mx-page-max")[0]).toBe("105rem");
-    expect(decl("--mx-fs-body")[0]).toBe("0.8125rem");
+    expect(decl("--mx-fs-body")[0]).toBe("0.875rem");
   });
   it("keeps categorical chart series off status colours", () => {
     for (const n of [2, 3, 4, 5, 6]) {
@@ -40,8 +40,8 @@ describe("enterprise tokens", () => {
     expect(forced.length).toBeGreaterThan(20);
     expect(block('html:not([data-theme="light"]) .mx-root')).toEqual(forced);
   });
-  it("restores 40px rows and 36px controls for comfortable density and coarse pointers", () => {
-    expect(css).toMatch(/\.mx-root\[data-density="comfortable"\]\s*\{\s*--mx-h-row:\s*40px;\s*--mx-h-control:\s*36px;/);
+  it("restores 40px rows and 48px controls for comfortable density and coarse pointers", () => {
+    expect(css).toMatch(/\.mx-root\[data-density="comfortable"\]\s*\{\s*--mx-h-row:\s*40px;\s*--mx-h-control:\s*48px;/);
     expect(css).toMatch(/@media \(pointer: coarse\)\s*\{\s*\.mx-root\s*\{\s*--mx-h-row:\s*40px;/);
   });
   it("leaves sizes to the tokens: no component hard-codes 36px, 40px, 56px or 80rem", () => {
