@@ -15,6 +15,7 @@ import { useCrumbs } from "@/ui/screens/flow";
 import { signed } from "../object/format";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { InsightsBoard } from "./InsightsBoard";
+import { MoneyCard } from "./MoneyCard";
 import { Briefing, ConfigImpact } from "./InsightsD";
 import { Gate, InsightsNav, Mod, Tbl, day, money, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
 
@@ -333,6 +334,7 @@ export function InsightsScreen({ set = "findings" }: { set?: InsightSet }) {
         {tab === "trends" ? <Trends /> : null}
         {tab === "cleansing" ? <Cleansing /> : null}
         {tab === "impact" ? <Impact /> : null}
+        {tab === "impact" ? <MoneyCard /> : null}
         {tab === "cost" ? <Cost /> : null}
         {tab === "owners" ? <Owners /> : null}
         {tab === "duplicates" ? <Rules filter={(f) => f.action.kind === "merge" || f.action.kind === "across"} /> : null}

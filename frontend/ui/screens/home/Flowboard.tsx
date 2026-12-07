@@ -94,6 +94,7 @@ export function Flowboard() {
           lead={strip?.records_checked != null && strip.rules_measured != null ? t("Latest run checked {n} records against {r} rules.", { n: int(strip.records_checked), r: int(strip.rules_measured) }) : t("Each column is a step. Move an object right until it loads.")}
           nextTitle={t("What to do next")}
           actions={actions}
+          more={{ all: t("Show all {n}", { n: actions.length }), allTip: t("Show every action that needs you"), fewer: t("Show fewer"), fewerTip: t("Show only the first three actions") }}
         />
         <HfGates
           title={t("Readiness against the gates")} sub={t("Gates at 70 and 85. Previous run against latest run.")}

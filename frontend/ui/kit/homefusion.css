@@ -119,3 +119,4 @@
   .mx-root .mx-hf-col { scroll-snap-align: start; }
   .mx-root .mx-hf-rows { grid-template-columns: minmax(0, 1fr) minmax(0, 9rem) auto auto; }
 }
+.mx-root .mx-hf-next .mx-hf-more { justify-self: start; margin-block-start: var(--mx-s2); }

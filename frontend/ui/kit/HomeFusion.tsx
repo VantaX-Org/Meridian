@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import "./homefusion.css";
 
 /** Pieces of the D Fusion home screen. All text arrives translated through props; the pieces hold no data of their own. */
@@ -8,7 +10,12 @@ export type HfTone = "go" | "watch" | "stop";
 
 export interface HfAction { id: string; title: string; sub: string; cta: string; href: string; tip: string; primary?: boolean }
 
-export function HfBriefing({ date, headline, lead, nextTitle, actions }: { date: string; headline: string; lead: string; nextTitle: string; actions: HfAction[] }) {
+export interface HfMore { all: string; allTip: string; fewer: string; fewerTip: string }
+
+/** The mock shows three next actions; the rest sit behind one Show all button. */
+export function HfBriefing({ date, headline, lead, nextTitle, actions, more }: { date: string; headline: string; lead: string; nextTitle: string; actions: HfAction[]; more: HfMore }) {
+  const [open, setOpen] = useState(false);
+  const shown = open ? actions : actions.slice(0, 3);
   return (
     <section className="mx-hf-brief" aria-label={headline}>
       <p className="mx-hf-date">{date}</p>
@@ -18,7 +25,7 @@ export function HfBriefing({ date, headline, lead, nextTitle, actions }: { date:
         <div className="mx-hf-next">
           <h2>{nextTitle}</h2>
           <ol>
-            {actions.map((a, i) => (
+            {shown.map((a, i) => (
               <li key={a.id}>
                 <span className="mx-hf-n" aria-hidden="true">{i + 1}</span>
                 <span><strong>{a.title}</strong><small>{a.sub}</small></span>
@@ -26,6 +33,11 @@ export function HfBriefing({ date, headline, lead, nextTitle, actions }: { date:
               </li>
             ))}
           </ol>
+          {actions.length > 3 ? (
+            <button type="button" className="mx-btn mx-hf-more" data-variant="ghost" data-show-all="" aria-expanded={open} title={open ? more.fewerTip : more.allTip} onClick={() => setOpen((o) => !o)}>
+              {open ? more.fewer : more.all}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </section>

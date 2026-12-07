@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider, ToastHost } from "@/ui/kit";
@@ -26,6 +26,17 @@ describe("Flowboard", () => {
     expect(document.querySelector(".mx-hf-kpis[role=group]")).toBeTruthy();
     expect(document.querySelector(".mx-hf-gates")).toBeTruthy();
     expect(document.querySelector(".mx-hf-ai")).toBeTruthy();
+  });
+
+  it("shows three next actions and opens the rest with Show all", async () => {
+    wrap();
+    const more = await screen.findByRole("button", { name: /Show all/ });
+    const list = () => document.querySelectorAll(".mx-hf-next li").length;
+    expect(list()).toBe(3);
+    expect(more.getAttribute("title")).toBeTruthy();
+    fireEvent.click(more);
+    expect(list()).toBeGreaterThan(3);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("every card carries a linked action with a tooltip", async () => {
