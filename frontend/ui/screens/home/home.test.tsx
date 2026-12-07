@@ -116,6 +116,19 @@ describe("Objects", () => {
     expect(screen.getByRole("navigation", { name: "Objects views" })).toBeTruthy();
   });
 
+  it("opens the picked object from the Object detail tab, not always the first one", async () => {
+    window.history.replaceState(null, "", "/o?fixture=1");
+    wrap(<Objects />);
+    const table = await screen.findByRole("group", { name: "Objects" });
+    const tab = () => within(screen.getByRole("navigation", { name: "Objects views" })).getByRole("link", { name: "Object detail" });
+    await waitFor(() => expect(tab().getAttribute("href")).toBeTruthy());
+    const before = tab().getAttribute("href");
+    const rows = within(table).getAllByRole("row").filter((r) => r.querySelector("td"));
+    const other = rows.find((r) => !before!.startsWith(r.querySelector("a")!.getAttribute("href")!.split("?")[0]))!;
+    fireEvent.click(other.querySelector("td:last-child")!);
+    await waitFor(() => expect(tab().getAttribute("href")).toBe(other.querySelector("a")!.getAttribute("href")));
+  });
+
   it("pinned to a run, lists that run's objects and links back to the newest runs", async () => {
     window.history.replaceState(null, "", "/o?fixture=1&run=b0500000-0000-4000-8000-000000000005");
     wrap(<Objects />);
