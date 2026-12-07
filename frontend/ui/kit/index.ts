@@ -95,3 +95,4 @@ export { ScreenTabs, type ScreenTab } from "./ScreenTabs";
 export { PrevLatestMap, type PrevLatestItem } from "./PrevLatestMap";
 export { AletheiaInline, type AletheiaInlineProps, type InlineAction, type InlineEvidence } from "./AletheiaInline";
 export { ScoreGateBar, TableSpark, CountryCell } from "./GateCells";
+export { HfBriefing, HfGates, HfAletheia, HfKpis, HfCycle, type HfAction, type HfGateRow, type HfChip, type HfBar, type HfKpi, type HfCard, type HfColumn, type HfTone } from "./HomeFusion";
