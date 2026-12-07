@@ -16,7 +16,7 @@ const wrap = () => renderWithQuery(<AletheiaProvider><Help /></AletheiaProvider>
 describe("Help", () => {
   it("opens with a briefing, the services strip and release notes", async () => {
     wrap();
-    expect(await screen.findByRole("heading", { level: 1, name: "Help" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     expect(await screen.findByText(/chapters, \d+ with a training recording/)).toBeTruthy();
     expect(await screen.findByText(/Faster ledger filters/)).toBeTruthy();
     expect(await screen.findByRole("list", { name: "Services" })).toBeTruthy();

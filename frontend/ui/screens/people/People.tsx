@@ -1,6 +1,5 @@
 "use client";
 
-import { useCrumbs } from "@/ui/screens/flow";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
@@ -11,7 +10,7 @@ import { useNextSteps, usePeople } from "@/lib/v2/approvals-queries";
 import { relTime, whole } from "@/lib/v2/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { objectsLine, roleWord, slaMet, slaWord, sortPeople } from "@/lib/v2/people";
-import { ActionMenu, Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, Popover, Select, Skeleton, useAletheiaScope, useSheet, useToast, PageHeader } from "@/ui/kit";
+import { ActionMenu, Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, Popover, Select, Skeleton, useAletheiaScope, useSheet, useToast, SetupHead } from "@/ui/kit";
 import { Gate, day, refreshV2, useQ } from "./common";
 import { useTeamOptions } from "./TeamAccess";
 import { AccessCard } from "./AccessCard";
@@ -85,7 +84,6 @@ function DelegationsCard() {
 
 export function People() {
   const can = useCan();
-  const crumbs = useCrumbs();
   useInterfaceLang();
   const fx = useFixture();
   const qc = useQueryClient();
@@ -123,9 +121,9 @@ export function People() {
   const open = (id: string, arg?: unknown) => sheet.open(id, arg);
   return (
     <>
-      <PageHeader crumbs={crumbs("people")}
-        title={t("People")}
-        context={t("{n} people with work, {late} items overdue, {w} approvals waiting", { n: list.length, late, w: waiting })}
+      <SetupHead at="people" crumb={t("People and licence")}
+        headline={t("{n} people with work, {late} items overdue, {w} approvals waiting", { n: list.length, late, w: waiting })}
+        lead={t("Who can sign in, what each role may do, and who has work waiting.")}
         actions={<>
           <Button title={can("manage_users") ? undefined : roleReason("manage_users")} disabled={!can("manage_users")} variant="primary" onClick={() => open("invite")}>{t("Invite a person")}</Button>
           <Button title={can("assign") ? undefined : roleReason("assign")} disabled={!can("assign")} variant="secondary" onClick={() => open("balance")}>{t("Balance the work")}</Button>

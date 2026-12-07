@@ -15,7 +15,7 @@ import { streamJobs } from "@/lib/api/jobs";
 import { useCompareSets, useRunsPage, type RunStatusFilter } from "@/lib/api/next/runs";
 import type { Job } from "@/types/jobs";
 import {
-  Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, PageHeader, Select, Skeleton, Tabs,
+  Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, Select, SetupHead, Skeleton, Tabs,
   useAletheiaScope, Badge, useSheet, useToast, type Column, ExportMenu } from "@/ui/kit";
 import type { VersionHead } from "@/lib/api/v2/runs";
 import { answer } from "./answers";
@@ -25,7 +25,6 @@ import { MAX_COMPARE_RUNS } from "./CompareObject";
 import { Extract } from "./Extract";
 import { isLive, modulesOf, runPath, runScore, runTitle, scoreText, sourceLabel, statusLabel, statusTone, when } from "./util";
 import "./runs.css";
-import { useCrumbs } from "@/ui/screens/flow";
 import { useCan } from "@/ui/screens/admin/common";
 
 const VIEWS = ["runs", "extract", "jobs", "sets", "full"] as const;
@@ -239,10 +238,12 @@ export function Runs() {
     },
   });
 
-  const crumbs = useCrumbs();
   return (
     <div className="mx-col">
-      <PageHeader crumbs={crumbs("runs")} title={t("Runs")} context={t("{n, plural, one {# run} other {# runs}}", { n: facts.total })} actions={<Button onClick={() => sheet.open("cycle")}>{t("Start a run")}</Button>} />
+      <SetupHead at="runs" crumb={t("Extract runs")}
+        headline={facts.total === 0 ? t("No run has started yet.") : (() => { const f = facts.rows.filter((h) => h.status === "failed").length; return f ? t("{n, plural, one {# run} other {# runs}} on record, {f} failed.", { n: facts.total, f }) : t("{n, plural, one {# run} other {# runs}} on record, none failed.", { n: facts.total }); })()}
+        lead={t("Pull data from a system, watch it land, and open any run to see what it found.")}
+        actions={<Button variant="primary" title={t("Start a new extract run")} onClick={() => sheet.open("cycle")}>{t("Start a run")}</Button>} />
       <JobHairline />
       <Tabs idBase="runs-view" label={t("Runs views")} value={view} onChange={(v) => setView(v as (typeof VIEWS)[number])}
         items={[{ id: "runs", label: t("Runs") }, { id: "extract", label: t("Extract") }, { id: "jobs", label: t("Jobs") }, { id: "sets", label: t("Compare sets") }, { id: "full", label: t("Timeline") }]} />

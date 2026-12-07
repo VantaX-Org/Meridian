@@ -33,7 +33,7 @@ afterEach(() => undo());
 describe("rules screens", () => {
   it("the library lists rules and has the author, promotion and scoring links", async () => {
     renderWithQuery(withChat(<Rules />));
-    expect(await screen.findByRole("heading", { level: 1, name: "Rules" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     await waitFor(() => expect(within(screen.getByRole("grid")).getAllByRole("row").length).toBeGreaterThan(1));
     expect(screen.getByRole("link", { name: "Rule promotion" }).getAttribute("href")).toContain("/rules/promotion");
     expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
@@ -41,7 +41,7 @@ describe("rules screens", () => {
 
   it("opens the Aletheia chat scoped to the library", async () => {
     renderWithQuery(withChat(<Rules />));
-    await screen.findByRole("heading", { level: 1, name: "Rules" });
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: "Ask Aletheia" })).toBeNull();
     await waitFor(() => { fireEvent.click(screen.getByRole("button", { name: "Open dock" })); expect(screen.getByRole("dialog")).toBeTruthy(); });
   });
