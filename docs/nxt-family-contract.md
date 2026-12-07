@@ -61,12 +61,15 @@ Jidoku sends design requirements: one entry per object, and per field `mandatory
 
 Meridian stores these requirements as a draft data contract named `NXT Jidoku {engagement} {module}`. The producer is NXT Jidoku and the consumer is NXT Meridian. Meridian never activates the contract itself; a person activates it. Meridian then checks the contract against the golden records. A mapped field is read through its source field, and a mapping key counts as allowed.
 
-Every value that breaks the contract becomes a design question. Each object returns the 50 most frequent values per field. Each question carries a recommendation and its basis:
+Every value that breaks the contract becomes a design question. Each object returns the 50 most frequent values per field, with the questions on the most records first. Each question carries a recommendation, the method that produced it, a confidence between 0 and 1, and its basis. The strongest evidence wins:
 
-- `add:V` when the value is on at least 5% of the records.
-- Otherwise, `map:V->T` when an allowed value is close enough (difflib, cutoff 0.6).
-- Otherwise, `clean:V` at source.
-- An empty mandatory field gets the options `clean:fill at source` and `design:make optional in target`.
+1. `map:V->T` when V equals an allowed value once case, spaces and punctuation are ignored (confidence 0.95).
+2. `map:V->T` when an earlier contract of the same engagement already maps V to T (0.9).
+3. `add:V` when the value is on at least 5% of the records (0.6 plus the share, at most 0.95).
+4. `map:V->T` when V is a unique prefix or abbreviation of an allowed value, at least two characters long (0.75), or failing that, when an allowed value is close enough (difflib, cutoff 0.6; 0.8 times the ratio).
+5. Otherwise, `clean:V` at source (0.6).
+
+An empty mandatory field gets the options `clean:fill at source` and `design:make optional in target`. The recommendation is `design:make optional in target` when the field is empty on at least half the records (0.7), and `clean:fill at source` otherwise (0.8).
 
 ```json
 {"contract_version": "1", "engagement_id": "E1", "object": "employee_central", "owner": "client",

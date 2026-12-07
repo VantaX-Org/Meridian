@@ -21,6 +21,7 @@ from __future__ import annotations
 import difflib
 import json
 import os
+import re
 import urllib.parse
 import urllib.request
 import uuid
@@ -33,13 +34,14 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
+from api.middleware.licence import licensed_module
 from api.routes.field_mappings import _set_rls
 from api.services import jobs
 from api.services.contract_compliance import evaluate_schema
 from api.services.rbac import current_user_id, require_permission, write_audit
 from api.services.version_status import finished_sql
 
-router = APIRouter(prefix="/api/v1/family", tags=["nxt-family"])
+router = APIRouter(prefix="/api/v1/family", tags=["nxt-family"], dependencies=[Depends(licensed_module())])
 
 CONTRACT_VERSION = "1"
 # Jidoku types are SF / S/4 metadata types; field_mappings knows four.
@@ -251,24 +253,73 @@ async def receive_design_requirements(
     return {"contract_version": CONTRACT_VERSION, "objects": out}
 
 
-def _question(field: str, value: str, n: int, carried: int, rule: dict) -> dict:
-    """One design question for one offending value, with options and an evidence-based recommendation."""
+def _norm(s: str) -> str:
+    return re.sub(r"[\W_]+", "", s).casefold()
+
+
+def _match(value: str, allowed: list[str], prior: dict[str, str]) -> tuple[Optional[str], str, float]:
+    """Best allowed value for an offending value: (target, method, confidence), strongest evidence first."""
+    v = _norm(value)
+    for a in allowed:
+        if v and _norm(a) == v:
+            return a, "same value after case, space and punctuation", 0.95
+    if prior.get(value) in allowed:
+        return prior[value], "mapped the same way on another object of this engagement", 0.9
+    pref = [a for a in allowed if len(v) >= 2 and (_norm(a).startswith(v) or v.startswith(_norm(a)))]
+    if len(pref) == 1:
+        return pref[0], "abbreviation or prefix of exactly one allowed value", 0.75
+    close = difflib.get_close_matches(value, allowed, n=1, cutoff=0.6)
+    if close:
+        return close[0], "close spelling", round(difflib.SequenceMatcher(None, value, close[0]).ratio() * 0.8, 2)
+    return None, "", 0.0
+
+
+def _question(field: str, value: str, n: int, carried: int, rule: dict, records: int = 0,
+              prior: Optional[dict[str, str]] = None) -> dict:
+    """One design question for one offending value, with options and an evidence-based recommendation.
+
+    Order of evidence: the same value written differently, a mapping already decided on this engagement, a common
+    value (5% or more of the records that carry the field), an abbreviation, a close spelling, then clean at source.
+    An empty mandatory field on half or more of the golden records is a design question, not a cleaning job."""
     share = round(n / carried, 4) if carried else None
     allowed = rule.get("allowed_values") or []
     if value == "":
         options = ["clean:fill at source", "design:make optional in target"]
-        rec, why = options[0], f"{n} golden records have no {field}; the target marks it mandatory"
-    else:
-        close = difflib.get_close_matches(value, allowed, n=1, cutoff=0.6)
-        options = [f"add:{value}"] + ([f"map:{value}->{close[0]}"] if close else []) + [f"clean:{value}"]
-        if share is not None and share >= 0.05:
-            rec, why = f"add:{value}", f"'{value}' is on {n} of {carried} records ({share:.0%}); a real value in use"
-        elif close:
-            rec, why = f"map:{value}->{close[0]}", f"'{value}' is close to allowed value '{close[0]}' and rare ({n} records)"
+        if records and n / records >= 0.5:
+            rec, method, conf = options[1], "empty on most records", 0.7
+            why = f"{n} of {records} golden records have no {field}; filling that many at source is unlikely"
         else:
-            rec, why = f"clean:{value}", f"'{value}' is rare ({n} records) and near no allowed value"
+            rec, method, conf = options[0], "empty on few records", 0.8
+            why = f"{n} golden records have no {field}; the target marks it mandatory"
+    else:
+        target, how, mconf = _match(value, allowed, prior or {})
+        options = [f"add:{value}"] + ([f"map:{value}->{target}"] if target else []) + [f"clean:{value}"]
+        if target and mconf >= 0.9:
+            rec, method, conf, why = f"map:{value}->{target}", how, mconf, f"'{value}' is '{target}': {how}"
+        elif share is not None and share >= 0.05:
+            rec, method, conf = f"add:{value}", "common value", round(min(0.95, 0.6 + share), 2)
+            why = f"'{value}' is on {n} of {carried} records ({share:.0%}); a real value in use"
+        elif target:
+            rec, method, conf = f"map:{value}->{target}", how, mconf
+            why = f"'{value}' is rare ({n} records); {how} of allowed value '{target}'"
+        else:
+            rec, method, conf = f"clean:{value}", "rare and near no allowed value", 0.6
+            why = f"'{value}' is rare ({n} records) and near no allowed value"
     return {"field": field, "value": value, "records": n, "share": share, "options": options,
-            "recommendation": rec, "basis": [why] + list(rule.get("basis") or [])}
+            "recommendation": rec, "method": method, "confidence": conf,
+            "basis": [why] + list(rule.get("basis") or [])}
+
+
+async def _engagement_mappings(db: AsyncSession, t: str, engagement_id: str) -> dict[str, dict[str, str]]:
+    """Mappings already decided on every object of this engagement, per target field."""
+    rows = await db.execute(text("SELECT schema_contract FROM contracts WHERE tenant_id = CAST(:t AS uuid) "
+                                 "AND name LIKE :n"), {"t": t, "n": _contract_name(engagement_id, "%")})
+    out: dict[str, dict[str, str]] = {}
+    for (sc,) in rows.fetchall():
+        for f, r in (sc or {}).items():
+            if isinstance(r, dict) and r.get("mappings"):
+                out.setdefault(f, {}).update(r["mappings"])
+    return out
 
 
 async def _contract(db: AsyncSession, t: str, engagement_id: str, module: str) -> dict:
@@ -291,7 +342,10 @@ async def design_questions(
     await _set_rls(db, tenant.id)
     schema = await _contract(db, str(tenant.id), engagement_id, module)
     conflicts, carried, records = await _conflicts(db, module, schema)
-    qs = [_question(f, v, n, carried[f], schema[f]) for f, c in conflicts.items() for v, n in c.most_common(50)]
+    prior = await _engagement_mappings(db, str(tenant.id), engagement_id)
+    qs = [_question(f, v, n, carried[f], schema[f], records, prior.get(f))
+          for f, c in conflicts.items() for v, n in c.most_common(50)]
+    qs.sort(key=lambda q: -q["records"])
     return {"contract_version": CONTRACT_VERSION, "engagement_id": engagement_id, "object": module,
             "golden_records": records, "owner": "client", "questions": qs,
             "source": {"from": "NXT Meridian"}}

@@ -81,6 +81,20 @@ def test_question_recommends_from_evidence():
     assert empty["recommendation"] == "clean:fill at source"
 
 
+def test_question_uses_strongest_evidence_first():
+    rule = {"allowed_values": ["Married", "Single", "Divorced"]}
+    case = family._question("maritalStatus", "MARRIED ", 40, 100, rule)
+    assert case["recommendation"] == "map:MARRIED ->Married" and case["confidence"] == 0.95
+    prior = family._question("maritalStatus", "M", 30, 100, rule, prior={"M": "Married"})
+    assert prior["recommendation"] == "map:M->Married" and "engagement" in prior["method"]
+    abbr = family._question("maritalStatus", "Div", 1, 100, rule)
+    assert abbr["recommendation"] == "map:Div->Divorced" and abbr["confidence"] == 0.75
+    common = family._question("maritalStatus", "Widowed", 40, 100, rule)
+    assert common["recommendation"] == "add:Widowed" and common["method"] == "common value"
+    mostly_empty = family._question("maritalStatus", "", 60, 60, {"mandatory": True}, records=100)
+    assert mostly_empty["recommendation"] == "design:make optional in target"
+
+
 def test_job_unknown_is_404(monkeypatch):
     monkeypatch.setattr(family.jobs, "get_job", lambda t, j: None)
     c = _client(monkeypatch, enabled=True)
