@@ -28,7 +28,7 @@ export function Inbox() {
   };
   return (
     <Sec title={t("Inbox")} scope="inbox" q={[q]} stage lead={t("Everything that needs you, newest first.")}
-      visual={<StatTile label={t("Unread")} value={unread} />} context={t("{n} unread", { n: unread })}
+      visual={<dl><StatTile label={t("Unread")} value={unread} /></dl>} context={t("{n} unread", { n: unread })}
       facts={[t("{n} notifications are unread.", { n: unread })]}
       actions={<Button variant="secondary" disabled={unread === 0} title={t("Mark every notification as read")} onClick={() => act(putReadAll)}>{t("Mark all read")}</Button>}>
       <Card title={t("Notifications")}>
@@ -62,7 +62,7 @@ function Mentions() {
   const q = useUnreadMentions();
   return (
     <Panel title={t("Mentions")} sub={t("Comments that name you.")} q={q}>
-      <StatTile label={t("Unread mentions")} value={q.data?.count ?? 0} />
+      <dl><StatTile label={t("Unread mentions")} value={q.data?.count ?? 0} /></dl>
     </Panel>
   );
 }
