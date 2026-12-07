@@ -919,3 +919,14 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-kv { display: grid; grid-template-columns: max-content 1fr; gap: var(--mx-s1) var(--mx-s3); margin: 0; font-size: var(--mx-fs-small); }
 .mx-root .mx-kv dt { color: var(--mx-ink-2); font-weight: var(--mx-w-label); }
 .mx-root .mx-kv dd { margin: 0; }
+
+/* Noon line: stage score (hero visual of the Understand screens). */
+.mx-root .mx-stagescore { margin: 0; display: grid; gap: var(--mx-s2); justify-items: end; text-align: end; }
+.mx-root .mx-stagescore-n { margin: 0; font-family: var(--mx-font-display); font-weight: 900; font-size: var(--mx-fs-120); line-height: 0.9; color: var(--mx-stage-text); }
+.mx-root .mx-stagescore-l { font-size: var(--mx-fs-13); color: var(--mx-stage-text-2); }
+.mx-root .mx-stagescore-f { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--mx-s2); max-inline-size: 22rem; margin: 0; padding: 0; list-style: none; }
+.mx-root .mx-stagescore-d { display: block; inline-size: var(--mx-s4); block-size: var(--mx-s4); border-radius: var(--mx-r-pill); background: var(--mx-stage-line); }
+.mx-root .mx-stagescore-d[data-tone="go"] { background: var(--mx-ramp-ink-5); }
+.mx-root .mx-stagescore-d[data-tone="watch"] { background: var(--mx-working); }
+.mx-root .mx-stagescore-d[data-tone="stop"] { background: var(--mx-hold); }
+@media (max-width: 720px) { .mx-root .mx-stagescore { justify-items: start; text-align: start; } .mx-root .mx-stagescore-n { font-size: var(--mx-fs-72); } .mx-root .mx-stagescore-f { justify-content: flex-start; } }

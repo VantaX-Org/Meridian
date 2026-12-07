@@ -19,7 +19,7 @@ export function HfBriefing({ date, headline, lead, nextTitle, actions, more }: {
   return (
     <section className="mx-hf-brief" aria-label={headline}>
       <p className="mx-hf-date">{date}</p>
-      <h1 className="mx-hf-h1">{headline}</h1>
+      <h2 className="mx-hf-h1">{headline}</h2>
       <p className="mx-hf-lead">{lead}</p>
       {actions.length ? (
         <div className="mx-hf-next">

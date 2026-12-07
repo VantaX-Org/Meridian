@@ -193,6 +193,7 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/requests/new": "v2:approvals",
   "/requests/workflows": "v2:approvals",
   "/runs": "v2:runs",
+  "/runs/compare": "v2:run-compare",
   "/run/[id]": "v2:run-compare",
   "/run/[id]/agreement": "v2:run-compare",
   "/run/[id]/vs/[b]": "v2:run-compare",
