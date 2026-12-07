@@ -102,3 +102,4 @@ export { HfBriefing, HfGates, HfAletheia, HfKpis, HfCycle, type HfAction, type H
 export { RailIcon } from "./RailIcon";
 export { ScoreWaterfall, type ScoreStep } from "./ScoreWaterfall";
 export { MobileTabBar, type MobileTab } from "./MobileTabBar";
+export { StageScore, type StageDot, type StageTone } from "./StageScore";
