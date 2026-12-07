@@ -305,6 +305,8 @@ def test_rate_limited_per_acting_admin(monkeypatch: pytest.MonkeyPatch, path: st
 
     redis = _Redis()
     monkeypatch.setattr(rl, "get_redis", lambda: redis)
+    # Pin the fixed window: 11 password hashes on a slow runner can cross a minute edge and split the count.
+    monkeypatch.setattr(rl, "_current_window", lambda _w: 0)
     uid = str(uuid.uuid4())
     db = _DB(_team(**{uid: _user()}))
     c = _client(monkeypatch, db)

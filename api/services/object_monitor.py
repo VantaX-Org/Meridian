@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -69,7 +69,7 @@ async def _drift(db: AsyncSession, tenant_id: Any, version_id: str) -> tuple[dic
     try:
         hit = r.get(key) if r is not None else None
         if hit:
-            baseline, by_module = json.loads(hit)
+            baseline, by_module = json.loads(cast(str, hit))
             return baseline, by_module
     except Exception as exc:  # noqa: BLE001
         logger.warning("drift cache read failed: %s", exc)
