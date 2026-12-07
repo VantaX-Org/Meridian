@@ -699,6 +699,8 @@ export function adminFixtureResponse(path: string, params: Record<string, unknow
   if (path === "/settings/retention") return clone(s.retention);
   if (path === "/settings/retention/preview") return { items: [{ version_id: "b0000000-0000-4000-8000-000000000000", label: null, run_at: "2026-06-12T05:11:00Z", system_id: SYS_ECC, blocked_reason: null, rows_by_table: { findings: 18420, record_issues: 9210 }, bytes_freed: 48_000_000 }], generated_at: "2026-08-04T08:00:00Z" };
   if (path === "/settings/purge-log") return { items: [{ id: "pl-1", kind: "version", target_id: "b0000000", dry_run: true, rows_by_table: { findings: 18420 }, bytes_freed: 48_000_000, blocked_reason: null, actor_email: null, created_at: ago(1, 2) }] };
+  const modMap = /^\/field-mappings\/module\/([^/]+)$/.exec(path);
+  if (modMap) { const mod = decodeURIComponent(modMap[1]); return { module: mod, mappings: clone(s.mappings.filter((m) => m.module === mod)) }; }
   if (path === "/field-mappings") {
     const list = s.mappings.filter((m) => (!params.module || m.module === params.module) && (params.is_mapped === undefined || String(m.is_mapped) === String(params.is_mapped)) && (!params.search || `${m.standard_field} ${m.standard_label ?? ""} ${m.customer_field ?? ""}`.toLowerCase().includes(text(params.search).toLowerCase())));
     return { mappings: clone(list), total: list.length, self_service_enabled: true };

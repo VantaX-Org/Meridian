@@ -177,7 +177,7 @@ def test_data_dictionary_short_values_only():
 
 def _owner_inputs() -> tuple[list[dict], list[dict]]:
     owners = [
-        {"user_id": "u1", "owner": "Thandi Mokoena", "score": 82.0, "delta": 3.0,
+        {"user_id": "u1", "owner": "Demo steward", "score": 82.0, "delta": 3.0,
          "open_by_severity": {"high": 2, "low": 8}, "fixed_since_baseline": 5, "oldest_item_age_days": 40},
         {"user_id": "u2", "owner": "Pieter Naidoo", "score": 41.0, "delta": -6.0,
          "open_by_severity": {"critical": 4, "high": 3}, "fixed_since_baseline": 0, "oldest_item_age_days": 90},
@@ -198,7 +198,7 @@ def _owner_inputs() -> tuple[list[dict], list[dict]]:
 def test_owner_report():
     owners, objects = _owner_inputs()
     ctx = pr.owners_context(fx.V2, owners, objects, scoring={}, system=fx.SYSTEM, **KW)
-    assert [o["owner"] for o in ctx["owners"]] == ["Pieter Naidoo", "Thandi Mokoena", "Aisha Khan"]
+    assert [o["owner"] for o in ctx["owners"]] == ["Pieter Naidoo", "Demo steward", "Aisha Khan"]
     assert ctx["owners"][0]["open"] == 7 and ctx["owners"][0]["trend"] == "slipped"
     assert ctx["owners"][1]["trend"] == "improved"
     assert [x["module"] for x in ctx["unassigned"]] == ["accounts_payable", "fi_gl"]
@@ -208,7 +208,7 @@ def test_owner_report():
               "Accounts payable", "AP002", "Slipped 6.0", "Improved 3.0", "No blocking rule",
               "No object is assigned to Aisha Khan", "Methodology", "loses 10 for each open critical"):
         assert s in text, s
-    assert text.index("Pieter Naidoo") < text.index("Thandi Mokoena")
+    assert text.index("Pieter Naidoo") < text.index("Demo steward")
     _pdf("owner_report.html", ctx)
 
 

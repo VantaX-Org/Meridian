@@ -83,6 +83,8 @@ export interface ObjectCycle {
   parent_run: string | null;
   downloaded_at: string | null;
   downloaded_by: string | null;
+  /** When a cleaned workbook came back (the newest run has a parent); null before any import. */
+  imported_at?: string | null;
 }
 
 const clean = (q: object) => Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== "")) as Record<string, string | number>;

@@ -178,6 +178,8 @@ export async function executeTenantPurge(token: string): Promise<string> {
 /* ── Field mappings ── */
 
 export const listFieldMappings = (q: { module?: string; is_mapped?: boolean; search?: string } = {}): Promise<FieldMappingsListResponse> => v2Get("/field-mappings", q);
+/** GET /field-mappings/module/{module}: the customer's own field names for one module's standard fields. */
+export const listModuleFieldMappings = (module: string): Promise<{ module: string; mappings: FieldMapping[] }> => v2Get(`/field-mappings/module/${enc(module)}`);
 export const updateFieldMapping = (id: string, body: { customer_field?: string; customer_label?: string; data_type?: string; is_mapped?: boolean; notes?: string }): Promise<FieldMapping> =>
   v2Send("PUT", `/field-mappings/${enc(id)}`, body);
 export interface FieldMappingCreate { module: string; standard_field: string; standard_label?: string; customer_field?: string; customer_label?: string; data_type: string; is_mapped: boolean; notes?: string }

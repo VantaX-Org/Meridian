@@ -2,16 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { createSimulation, getSimulation, isDone, type SimulationState } from "@/lib/api/v2/simulations";
+import { draftBatchFromSimulation } from "@/lib/api/v2/batches";
+import { useCan } from "@/ui/screens/admin/common";
 import { useBatches } from "@/lib/v2/approvals-queries";
 import { useRecordLinks, useWorkSummary } from "@/lib/v2/work-queries";
 import { fixed } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import { useCanvasRun } from "@/lib/v2/scope";
 import type { SheetDef } from "@/ui/kit/SheetHost";
-import { Button, DataTable, EmptyState, FieldChip, Skeleton, StatTile } from "@/ui/kit";
+import { Button, Confirm, DataTable, EmptyState, Field, FieldChip, Input, Skeleton, StatTile } from "@/ui/kit";
 import { BatchDetail } from "./Approvals";
 import { RecordDetail } from "./RecordDetail";
-import { day } from "./shared";
+import { day, useDo } from "./shared";
 
 type RecArg = { module: string; recordKey: string; version?: string };
 
@@ -48,6 +50,24 @@ function Approve({ id }: { id: string }) {
   const q = useBatches();
   const b = q.rows.find((r) => r.id === id);
   return b ? <BatchDetail b={b} /> : <EmptyState heading={t("Batch not found")} body={t("Go back to the batches and open another one.")} />;
+}
+
+/** Drafts a remediation batch from a finished simulation's record fixes (apply), behind a Confirm with a prefilled name. */
+export function DraftFromSimulation({ id, records }: { id: string; records: number }) {
+  const run = useDo();
+  const can = useCan();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(() => t("What-if fixes {date}", { date: day(new Date().toISOString()) }));
+  return (
+    <>
+      <Button variant="secondary" disabled={!can("apply")} title={t("Put these record fixes in a draft batch for approval. Nothing changes in SAP.")} onClick={() => setOpen(true)}>{t("Draft a batch from these fixes")}</Button>
+      <Confirm open={open} title={t("Draft a batch from these fixes?")} confirmLabel={t("Draft the batch")} cancelLabel={t("Cancel")} onCancel={() => setOpen(false)}
+        onConfirm={() => { if (!name.trim()) return; setOpen(false); void run(() => draftBatchFromSimulation(name.trim(), id), (r) => t("Draft batch {id} holds {n} fixes.", { id: r.id, n: r.items })); }}>
+        <p>{t("The fixes of {n} records go into a draft batch. It still needs approval before anything is sent.", { n: records })}</p>
+        <Field label={t("Batch name")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      </Confirm>
+    </>
+  );
 }
 
 /** What if: runs every proposed rule fix as a simulation and shows the score before and after. */
@@ -91,6 +111,7 @@ function WhatIf() {
             <StatTile label={t("Records fixed")} value={sim.records.resolved} note={t("Failing records the fixes resolve")} />
           </dl>
           {sim.side_effects.length ? <p>{t("{n} rules would get worse.", { n: sim.side_effects.length })}</p> : null}
+          {id ? <DraftFromSimulation id={id} records={sim.records.resolved} /> : null}
         </>
       ) : null}
     </>

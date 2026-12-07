@@ -9,7 +9,7 @@ const scoped = (version_id?: string) => (version_id ? { version_id } : { scope: 
 
 export type WorkStatus = "to_fix" | "proposed" | "approved" | "awaiting_load" | "sent" | "not_an_issue" | "fixed";
 export type WorkSeverity = "critical" | "high" | "medium" | "low" | "info";
-export type WorkAction = "accept" | "edit" | "not_an_issue" | "accept_risk" | "undo" | "assign" | "comment";
+export type WorkAction = "accept" | "edit" | "not_an_issue" | "accept_risk" | "undo" | "assign" | "comment" | "hold" | "release";
 
 export interface WorkObject {
   module: string;

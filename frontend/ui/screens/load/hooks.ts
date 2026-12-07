@@ -8,6 +8,7 @@ import * as mig from "@/lib/api/v2/migration";
 import { getS4Readiness } from "@/lib/api/v2/s4";
 import { getCertificates } from "@/lib/api/v2/step9";
 import { getLoadPlan } from "@/lib/api/v2/load-plan";
+import { listModuleFieldMappings } from "@/lib/api/v2/admin";
 import { getWaves, getWaveCockpit } from "@/lib/api/v2/reports";
 
 const K = (fx: boolean, ...r: unknown[]) => ["ui", "load", fx, ...r] as const;
@@ -19,6 +20,7 @@ export const useRun = (id: string) => { const fx = useFixture(); return useQuery
 export const useRecon = (id: string) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "recon", id), queryFn: () => mig.getReconciliation(id), retry: false }); };
 export const useRecords = (id: string, status: "load_fail" | "load_ready") => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "records", id, status), queryFn: () => mig.getMigrationRecords(id, status) }); };
 export const useFieldMap = (module: string, dest: string) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "fieldmap", module, dest), queryFn: () => mig.getFieldMap(module, dest) }); };
+export const useCustomerFields = (module: string) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "customer-fields", module), queryFn: () => listModuleFieldMappings(module) }); };
 export const useValueMap = (module: string, field: string | null) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "valuemap", module, field), queryFn: () => mig.getValueMap(module, field as string), enabled: !!field }); };
 export const useTemplateList = (module: string) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "templates", module), queryFn: () => mig.getTemplates(module) }); };
 export const usePairs = () => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "pairs"), queryFn: cmp.getPairs }); };

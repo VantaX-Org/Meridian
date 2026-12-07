@@ -60,7 +60,7 @@ Use **Back** to return to an earlier step. Every other tab of the object stays r
 
 Press `d` or open **Downloads** in the bar. Each item says what it is for: the **cleaning workbook** for the cycle, the **fix workbook** for approved fixes, and **Export in load order** for the target load.
 
-The fix workbook of one owner ("The fix workbook with the records held by Thandi Mokoena.") asks two things before it downloads. **Which records**: **Open records** (the default; "Open records are the ones not fixed or signed off yet."), **Only those still to fix**, or **All records, fixed ones too**. **Severity**: **Every severity**, **Critical and high**, or one severity.
+The fix workbook of one owner ("The fix workbook with the records held by Demo steward.") asks two things before it downloads. **Which records**: **Open records** (the default; "Open records are the ones not fixed or signed off yet."), **Only those still to fix**, or **All records, fixed ones too**. **Severity**: **Every severity**, **Critical and high**, or one severity.
 
 ## The next cycle: download, clean, upload, score again
 

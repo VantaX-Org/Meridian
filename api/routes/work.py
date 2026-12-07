@@ -883,10 +883,14 @@ async def _row_extras(db: AsyncSession, tenant: Tenant, rows) -> dict[tuple[str,
                (SELECT min(ri.first_seen_at) FROM record_issues ri
                  WHERE ri.tenant_id = CAST(:t AS uuid) AND ri.scope = w.scope AND ri.record_key = w.record_key
                    AND ri.check_id = ANY(w.checks)) AS first_seen_at,
+               (SELECT max(ri.snoozed_until) FROM record_issues ri
+                 WHERE ri.tenant_id = CAST(:t AS uuid) AND ri.scope = w.scope AND ri.record_key = w.record_key
+                   AND ri.check_id = ANY(w.checks) AND ri.snoozed_until > now()) AS held_until,
                CASE WHEN w.proposed > 0 THEN """ + _suggestion_sql(_AUTO_PAGE) + """ END AS sg
           FROM pw w"""), keys)).fetchall()
     return {(r.version_id, r.module, r.record_key): {
         "first_seen_at": r.first_seen_at.isoformat() if r.first_seen_at else None,
+        "held_until": r.held_until.isoformat() if r.held_until else None,
         "suggested_value": r.sg["value"] if r.sg else None, "_sg": r.sg, "_scope": r.scope} for r in out}
 
 
@@ -1438,7 +1442,7 @@ class Decision(BaseModel):
     module: str = Field(min_length=1, max_length=64)
     record_key: str = Field(min_length=1, max_length=2000)
     check_id: Optional[str] = Field(None, max_length=200, description="None: every failing check of the record")
-    action: Literal["accept", "edit", "not_an_issue", "accept_risk", "undo", "assign", "comment"]
+    action: Literal["accept", "edit", "not_an_issue", "accept_risk", "undo", "assign", "comment", "hold", "release"]
     value: Optional[str] = Field(None, max_length=4000)
     note: Optional[str] = Field(None, max_length=4000)
     assignee: Optional[str] = Field(None, description="user id, '' to unassign, 'me'")
@@ -1450,7 +1454,8 @@ class DecideBody(BaseModel):
 
 
 _NEEDS = {"accept": "propose", "edit": "propose", "undo": "propose", "not_an_issue": "approve", "accept_risk": "approve",
-          "assign": "assign", "comment": "analyse"}
+          "assign": "assign", "comment": "analyse", "hold": "propose", "release": "propose"}
+HOLD_DAYS = 30  # a held fix stays out of the clean flow's apply until it is released or this lapses
 
 
 async def _allowed(db: AsyncSession, tenant: Tenant, request: Request, role: str, action: str) -> bool:
@@ -1653,6 +1658,19 @@ async def _apply_decisions(body: DecideBody, request: Request, db: AsyncSession,
                                  {"a": assignee, "ids": issue_ids})
                 await _event(db, tenant, request, issue_ids, "assign", None, assignee, d.note)
             touched += [(r["check_id"], d.record_key) for r in rows]
+            done += len(issue_ids)
+        elif d.action in ("hold", "release"):
+            # A hold is the triage snooze (record_issues.snoozed_until): it persists, and the triage queue honours it too.
+            if issue_ids:
+                if d.action == "hold":
+                    await db.execute(text(
+                        "UPDATE record_issues SET snoozed_until = now() + make_interval(days => :days), "
+                        "snooze_reason = :why, updated_at = now() WHERE id = ANY(CAST(:ids AS uuid[]))"),
+                        {"days": HOLD_DAYS, "why": (d.note or "").strip() or "Held in the clean flow", "ids": issue_ids})
+                else:
+                    await db.execute(text("UPDATE record_issues SET snoozed_until = NULL, snooze_reason = NULL, "
+                                          "updated_at = now() WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": issue_ids})
+                await _event(db, tenant, request, issue_ids, "snooze" if d.action == "hold" else "unsnooze", None, None, d.note)
             done += len(issue_ids)
         elif d.action == "comment":
             await _event(db, tenant, request, issue_ids, "comment", None, None, d.note)

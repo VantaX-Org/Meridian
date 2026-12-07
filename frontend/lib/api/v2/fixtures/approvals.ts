@@ -19,7 +19,7 @@ const USERS: AssignableUser[] = [
   { id: "u-me", name: "Demo user", email: "demo.user@example.com", role: "programme_lead" },
   { id: "u-rg", name: "R. Govender", email: "r.govender@example.com", role: "programme_lead" },
   { id: "u-an", name: "A. Naidoo", email: "a.naidoo@example.com", role: "data_steward" },
-  { id: "u-tm", name: "T. Mokoena", email: "t.mokoena@example.com", role: "data_owner" },
+  { id: "u-tm", name: "Demo approver", email: "demo.approver@example.com", role: "data_owner" },
   { id: "u-pk", name: "P. Khumalo", email: "p.khumalo@example.com", role: "data_owner" },
   { id: "u-sd", name: "S. Dlamini", email: "s.dlamini@example.com", role: "sap_basis" },
 ];
@@ -90,7 +90,7 @@ function buildNotifications(): Notification[] {
     n("n2", "sla_at_risk", "41 records of Material master are close to their due date", "They are due within two days; A. Naidoo holds 38 of them.", "/o/ecc-production/material-master", false, at(0, 7, 58)),
     n("n3", "sla_breached", "3 records breached their SLA", "Critical rule MM003 is 2 days past its due date on 3 records.", "/work?due=overdue", false, at(0, 7, 20)),
     n("n4", "info", "Analysis finished on ECC production", "61,816 records checked; Material master scores 70.0, capped by MM003 and MM035.", "/runs", false, at(0, 5, 31)),
-    n("n5", "approval", "Batch B-236 was approved", "T. Mokoena approved 180 records. It is ready to send to SAP.", "/work?filter=open&batch=B-236&open=batch:B-236", false, at(1, 11, 5)),
+    n("n5", "approval", "Batch B-236 was approved", "Demo approver approved 180 records. It is ready to send to SAP.", "/work?filter=open&batch=B-236&open=batch:B-236", false, at(1, 11, 5)),
     n("n6", "dq_alert", "MM142 failures rose by 112 records", "Base unit of measure is not valid on 112 more records than in the run before.", "/r/MM142", false, at(1, 6, 2)),
     n("n7", "exception", "A. Naidoo signed off 4 records as not an issue", "Material master, rule MM007. Open Exceptions to review the reasons.", "/work?filter=exceptions", false, at(2, 15, 12)),
     n("n8", "digest", "Your weekly digest", "38 records assigned to you, 3 overdue, 2 batches waiting for approval.", "/people", true, at(3, 7, 0)),

@@ -1,10 +1,20 @@
 import apiClient from "@/lib/api/client";
-import type { Batch, BatchDetail, BatchEvent, BatchItem, BatchSummary, ExportFormat, ExportPackage } from "@/lib/api/remediation";
+import type { Batch, BatchDetail, BatchEvent, BatchFromSimulation, BatchItem, BatchSummary, DiffRecord, ExportFormat, ExportPackage } from "@/lib/api/remediation";
 import { fixtureActive } from "./fixture";
 import { fixtureWrite } from "./fixtures";
 import { v2Get, v2Send } from "./client";
 
-export type { Batch, BatchDetail, BatchEvent, BatchItem, BatchSummary };
+export type { Batch, BatchDetail, BatchEvent, BatchItem, BatchSummary, DiffRecord };
+
+/** POST /remediation/batches/from-cleaning (apply): a draft batch from the approved proposals of one run. 400 when none changes a value. */
+export const draftBatchFromCleaning = (name: string, versionId: string): Promise<BatchFromSimulation> => v2Send("POST", "/remediation/batches/from-cleaning", { name, version_id: versionId });
+/** POST /remediation/batches/from-simulation (apply): a draft batch from a finished what-if's record fixes. 404 once it expired. */
+export const draftBatchFromSimulation = (name: string, simulationId: string): Promise<BatchFromSimulation> => v2Send("POST", "/remediation/batches/from-simulation", { name, simulation_id: simulationId });
+/** GET /remediation/batches/{id}/diff: each record's changes, value before and after. */
+export const getBatchDiff = (id: string): Promise<{ records: DiffRecord[] }> => v2Get(`/remediation/batches/${enc(id)}/diff`);
+/** PATCH /remediation/batches/{id}/items/{item_id} (apply): edit a draft item's proposed value; null sends it back to manual. 409 when not draft. */
+export const patchBatchItem = (id: string, itemId: string, proposedValue: string | null): Promise<{ id: string; proposed_value: string | null }> =>
+  v2Send("PATCH", `/remediation/batches/${enc(id)}/items/${enc(itemId)}`, { proposed_value: proposedValue });
 
 const enc = encodeURIComponent;
 

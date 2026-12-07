@@ -86,7 +86,7 @@ const CURRENT_RUN = runs[0].id;
 const DAYS_PER_MONTH = 30.44;
 /** The gate minimum of each wave, as the roles fixture's wave gates hold them; 80 for a wave without one. */
 const GATE_MIN: Record<string, number> = { "w-1": 85, "w-2": 80 };
-const NAMES: Record<string, string> = { "u-me": "Demo user", "u-rg": "R. Govender", "u-tm": "T. Mokoena", "u-pk": "P. Khumalo", "u-an": "A. Naidoo" };
+const NAMES: Record<string, string> = { "u-me": "Demo user", "u-rg": "R. Govender", "u-tm": "Demo approver", "u-pk": "P. Khumalo", "u-an": "A. Naidoo" };
 /** The data owners the certificate needs: the roles fixture's owners, plus Customer master, which it leaves unowned. */
 const OWNERS: Record<string, string> = { material_master: "u-rg", business_partner: "u-tm", asset_accounting: "u-pk", accounts_receivable: ME };
 

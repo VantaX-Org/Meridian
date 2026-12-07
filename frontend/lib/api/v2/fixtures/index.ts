@@ -296,6 +296,10 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
     if (method === "POST" && path === "/actions/undo") return wf.undoFixture(body as { action_id: string });
     const batch = /^\/remediation\/batches\/([^/]+)\/(approve|send-back)$/.exec(path);
     if (method === "POST" && batch) return wf.batchFixture(batch[2] as "approve" | "send-back", decodeURIComponent(batch[1]), (body as { note?: string } | undefined)?.note, (body as { without_blank?: boolean } | undefined)?.without_blank === true);
+    if (method === "POST" && path === "/remediation/batches/from-cleaning") return wf.draftBatchFixture((body as { name: string }).name, 24);
+    if (method === "POST" && path === "/remediation/batches/from-simulation") return wf.draftBatchFixture((body as { name: string }).name, 18);
+    const item = /^\/remediation\/batches\/([^/]+)\/items\/([^/]+)$/.exec(path);
+    if (method === "PATCH" && item) return wf.patchBatchItemFixture(decodeURIComponent(item[1]), decodeURIComponent(item[2]), (body as { proposed_value: string | null }).proposed_value);
     const accept = /^\/remediation\/batches\/([^/]+)\/accept-high-confidence$/.exec(path);
     if (method === "POST" && accept) return wf.acceptHighConfidenceFixture(decodeURIComponent(accept[1]));
     const reassign = /^\/remediation\/batches\/([^/]+)\/reassign$/.exec(path);
@@ -668,6 +672,8 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
     if (events) return wf.batchEventsFixture(decodeURIComponent(events[1]));
     const pkgs = /^\/remediation\/batches\/([^/]+)\/packages$/.exec(path);
     if (pkgs) return wf.batchPackagesFixture(decodeURIComponent(pkgs[1]));
+    const diff = /^\/remediation\/batches\/([^/]+)\/diff$/.exec(path);
+    if (diff) return wf.batchDiffFixture(decodeURIComponent(diff[1]));
     const batchOne = /^\/remediation\/batches\/([^/]+)$/.exec(path);
     if (batchOne) return wf.batchFixtureDetail(decodeURIComponent(batchOne[1]));
     if (path === "/writeback/approvals") return { approvals: fxWritebacks, live_enabled: false };

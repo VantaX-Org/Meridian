@@ -10,11 +10,13 @@ import { getSystemsExtended } from "@/lib/api/v2/runs";
 import { getSystemObjects } from "@/lib/api/system-objects";
 import { startRun, useRunsPage } from "@/lib/api/next/runs";
 import { FIXTURE_MODULES } from "@/lib/api/next/runs-fixture";
-import { checkCleaned, checksOf, needsParent, uploadCleaned, uploadFix, uploadRows, uploadSentence, type RejectedRow } from "@/lib/api/v2/roundtrip";
+import { checkCleaned, checksOf, matchFileColumns, needsParent, uploadCleaned, uploadFix, uploadRows, uploadSentence, type RejectedRow } from "@/lib/api/v2/roundtrip";
 import { RejectedRows } from "@/ui/screens/work/RejectedRows";
+import { describeField } from "@/lib/v2/sap-fields";
+import type { ColumnMapping } from "@/lib/api/upload";
 import { validationOf } from "@/lib/api/v2/upload-checks";
 import { getRunExtractTarget, openExtractTargetFile, refillExtractTarget } from "@/lib/api/v2/extract-target";
-import { Button, Chip, DataTable, EmptyState, Field, Select, Skeleton, Toggle, useSheet, useToast, type Column, type SheetDef, ExportMenu, ImportSheet } from "@/ui/kit";
+import { Button, Chip, DataTable, EmptyState, Field, FieldChip, Select, Skeleton, Toggle, useSheet, useToast, type Column, type SheetDef, ExportMenu, ImportSheet } from "@/ui/kit";
 import { runPath, runTitle } from "./util";
 import { PullMode, usePullMode } from "./PullMode";
 import "./runs.css";
@@ -59,6 +61,33 @@ function Cycle() {
   );
 }
 
+/** Column auto-match (POST /upload/match): which SAP field each column of the chosen file reads as. */
+function ColumnMatch({ file, module }: { file: File; module?: string }) {
+  const fx = useFixture();
+  const q = useQuery({ queryKey: ["next", "upload-match", fx, file.name, file.size, file.lastModified, module], queryFn: () => matchFileColumns(file, module) });
+  if (q.isLoading) return <Skeleton lines={3} label={t("Matching the columns")} />;
+  if (q.isError) return <p className="mx-muted">{t("The columns could not be matched. The upload still reads the columns it knows.")}</p>;
+  const m = q.data;
+  if (!m) return null;
+  const kind = (c: ColumnMapping) => ({ exact: t("Exact name"), alias: t("Known alias"), short_name: t("Field name"), ai: t("Suggested") })[c.match_type] ?? t("Not matched");
+  const cols: Column<ColumnMapping>[] = [
+    { key: "s", label: t("Column in the file"), render: (c) => c.source_column },
+    { key: "f", label: t("SAP field"), render: (c) => c.target_field ? <FieldChip code={c.target_field} description={describeField(c.target_field) ?? undefined} /> : t("Not matched") },
+    { key: "k", label: t("How it matched"), render: (c) => c.target_field ? t("{kind}, {pct}%", { kind: kind(c), pct: Math.round(c.confidence * 100) }) : kind(c) },
+    { key: "r", label: t("Required"), render: (c) => (c.is_required ? t("Yes") : "") },
+  ];
+  return (
+    <section aria-label={t("Column match")} className="rn-stack">
+      <h3>{t("Column match")}</h3>
+      <p className="mx-muted">{t("The file reads as {object} ({pct}% sure). Matched {n} of {m} columns.", { object: m.module_label, pct: Math.round(m.module_confidence * 100), n: m.mappings.filter((c) => c.target_field).length, m: m.mappings.length })}</p>
+      <DataTable id="upload-match" label={t("Column match")} rows={m.mappings} rowKey={(c) => c.source_column} columns={cols} />
+      {m.unmapped_required.length ? (
+        <p role="note">{t("Required fields with no column:")} {m.unmapped_required.map((f) => <FieldChip key={f} code={f} description={describeField(f) ?? undefined} />)}</p>
+      ) : null}
+    </section>
+  );
+}
+
 function Upload({ arg }: { arg: unknown }) {
   const a = (arg ?? {}) as { run?: string; module?: string };
   const qc = useQueryClient();
@@ -66,11 +95,13 @@ function Upload({ arg }: { arg: unknown }) {
   const fx = useFixture();
   const router = useRouter();
   const [unmatched, setUnmatched] = useState<{ rows: RejectedRow[]; fix?: string }>({ rows: [] });
+  const [picked, setPicked] = useState<File | null>(null);
   return (
     <>
     <ImportSheet accept=".xlsx,.csv" fileLabel={t("Cleaned file")} hint={t("Drop the Excel file you cleaned.")} target={t("PROD")}
       onDirty={sheet.guard}
       validate={async (f) => {
+        setPicked(f);
         try { return validationOf(await checkCleaned(f, a.run, a.module)); }
         catch (e) {
           const c = checksOf(e);
@@ -91,6 +122,7 @@ function Upload({ arg }: { arg: unknown }) {
         router.push(withFixture(runPath(r.version_id), fx));
         return t("Uploaded. {n} values changed.", { n: r.applied });
       }} />
+    {picked ? <ColumnMatch file={picked} module={a.module} /> : null}
     <RejectedRows rows={unmatched.rows} fix={unmatched.fix} />
     </>
   );

@@ -126,10 +126,10 @@ const SF_RULES: RuleMeta[] = SF_MODULES.flatMap((mod) =>
 );
 for (const r of SF_RULES) RULES[r.id] = r;
 const isSf = (module: unknown) => typeof module === "string" && SF_MODULES.includes(module);
-const SF_PEOPLE = ["Thandi Mokoena", "Johan van Wyk", "Neo Seretse", "Ana Machava", "Pieter Shikongo", "Lerato Dlamini", "Kagiso Molefe", "Ines Cossa"];
+const SF_PEOPLE = ["Demo steward", "Johan van Wyk", "Neo Seretse", "Ana Machava", "Pieter Shikongo", "Lerato Dlamini", "Kagiso Molefe", "Ines Cossa"];
 
 const SIGN_OFF: { by: string; note: [string, string] }[] = [
-  { by: "T. Mokoena", note: ["Legacy material, blocked for use; the value is correct for the old plant", "Replaced by the new plant in wave 2; the risk is accepted until then"] },
+  { by: "Demo approver", note: ["Legacy material, blocked for use; the value is correct for the old plant", "Replaced by the new plant in wave 2; the risk is accepted until then"] },
   { by: "R. Govender", note: ["Service item: no unit of measure applies", "Migration cut-over is first; fix after go-live"] },
   { by: "P. Khumalo", note: ["Sample material, never procured", "Supplier will correct the master data in Q1"] },
 ];
@@ -342,6 +342,7 @@ interface Override {
   resolution_note?: string | null;
   resolved_by?: string | null;
   resolved_at?: string | null;
+  held_until?: string | null;
 }
 interface Delta {
   to_fix: number;
@@ -400,8 +401,8 @@ function buildBatches(): FxBatch[] {
     b({ id: "B-241", name: "Unit of measure and material type", status: "draft", created_by: "u-rg", created_by_label: "R. Govender", steward_label: "A. Naidoo", created_at: "2026-07-29T08:10:00Z", items: 328, value_at_risk: 412600, due_at: "2026-08-07T00:00:00Z", events: [created("R. Govender", "2026-07-29T08:10:00Z"), { action: "proposed", user_label: "A. Naidoo", at: "2026-07-29T15:42:00Z", note: null }] }),
     b({ id: "B-238", name: "Purchasing and MRP data", status: "draft", blank: 3, created_by: "u-an", created_by_label: "A. Naidoo", steward_label: "A. Naidoo", created_at: "2026-07-28T10:30:00Z", items: 272, value_at_risk: 233400, due_at: "2026-08-12T00:00:00Z", events: [created("A. Naidoo", "2026-07-28T10:30:00Z")] }),
     b({ id: "B-244", name: "Fixes by Demo user", status: "draft", created_by: "u-me", created_by_label: "Demo user", steward_label: "Demo user", created_at: "2026-07-31T08:02:00Z", items: 12, value_at_risk: 9800, due_at: null, events: [created("Demo user", "2026-07-31T08:02:00Z")] }),
-    b({ id: "B-236", name: "Material groups", status: "approved", created_by: "u-an", created_by_label: "A. Naidoo", steward_label: "A. Naidoo", created_at: "2026-07-24T09:00:00Z", approved_by: "u-tm", approved_by_label: "T. Mokoena", approved_at: "2026-07-30T11:05:00Z", items: 180, value_at_risk: 121300, due_at: "2026-08-14T00:00:00Z", events: [created("A. Naidoo", "2026-07-24T09:00:00Z"), { action: "approved", user_label: "T. Mokoena", at: "2026-07-30T11:05:00Z", note: null }] }),
-    b({ id: "B-229", name: "Valuation classes", status: "exported", created_by: "u-rg", created_by_label: "R. Govender", steward_label: "R. Govender", created_at: "2026-07-17T09:00:00Z", approved_by: "u-tm", approved_by_label: "T. Mokoena", approved_at: "2026-07-23T10:00:00Z", exported_at: "2026-07-24T13:20:00Z", items: 96, value_at_risk: 64200, due_at: "2026-07-24T00:00:00Z", events: [created("R. Govender", "2026-07-17T09:00:00Z"), { action: "approved", user_label: "T. Mokoena", at: "2026-07-23T10:00:00Z", note: null }, { action: "exported", user_label: "R. Govender", at: "2026-07-24T13:20:00Z", note: "cockpit_xlsx" }], verification: { version_id: VERSION, run_at: "2026-07-27T06:00:00Z", records: 96, fixed: 88, still_failing: 8, verified_at: "2026-07-27T06:20:00Z", sentence: "Verified on run 12 Oct 2026: 88 fixed, 8 still failing." } }),
+    b({ id: "B-236", name: "Material groups", status: "approved", created_by: "u-an", created_by_label: "A. Naidoo", steward_label: "A. Naidoo", created_at: "2026-07-24T09:00:00Z", approved_by: "u-tm", approved_by_label: "Demo approver", approved_at: "2026-07-30T11:05:00Z", items: 180, value_at_risk: 121300, due_at: "2026-08-14T00:00:00Z", events: [created("A. Naidoo", "2026-07-24T09:00:00Z"), { action: "approved", user_label: "Demo approver", at: "2026-07-30T11:05:00Z", note: null }] }),
+    b({ id: "B-229", name: "Valuation classes", status: "exported", created_by: "u-rg", created_by_label: "R. Govender", steward_label: "R. Govender", created_at: "2026-07-17T09:00:00Z", approved_by: "u-tm", approved_by_label: "Demo approver", approved_at: "2026-07-23T10:00:00Z", exported_at: "2026-07-24T13:20:00Z", items: 96, value_at_risk: 64200, due_at: "2026-07-24T00:00:00Z", events: [created("R. Govender", "2026-07-17T09:00:00Z"), { action: "approved", user_label: "Demo approver", at: "2026-07-23T10:00:00Z", note: null }, { action: "exported", user_label: "R. Govender", at: "2026-07-24T13:20:00Z", note: "cockpit_xlsx" }], verification: { version_id: VERSION, run_at: "2026-07-27T06:00:00Z", records: 96, fixed: 88, still_failing: 8, verified_at: "2026-07-27T06:20:00Z", sentence: "Verified on run 12 Oct 2026: 88 fixed, 8 still failing." } }),
   ];
 }
 
@@ -418,8 +419,11 @@ class WorkFixture {
   seq = 0;
   views: SavedView[] = [];
   history: Map<string, RecordLinks["history"]> = new Map();
+  /** Proposed values edited on a draft batch's items (PATCH /remediation/batches/{id}/items/{item_id}). */
+  itemEdits = new Map<string, string | null>();
 
   reset(): void {
+    this.itemEdits.clear();
     this.rows = buildRows();
     this.batches = buildBatches();
     this.overrides.clear();
@@ -844,6 +848,8 @@ function applyOne(d: Decision, before: Map<string, Override | null>, delta: Delt
   } else if (d.action === "assign") {
     next.assigned_to = d.assignee === "" ? null : (d.assignee ?? ME);
     next.assignee_email = d.assignee === "" ? null : "demo.user@example.com";
+  } else if (d.action === "hold" || d.action === "release") {
+    next.held_until = d.action === "hold" ? "2026-09-01T09:00:00Z" : null;
   } else if (d.action === "undo") {
     next.status = base.base_status === "not_an_issue" ? "to_fix" : base.base_status;
     next.new_value = null;
@@ -876,7 +882,7 @@ export function decideFixture(body: { items: Decision[] }): DecideResult {
   for (const d of body.items) {
     if (d.action === "comment") continue;
     const k = rowKey(d.module, d.record_key);
-    const label = d.action === "accept" ? "Fix proposed" : d.action === "edit" ? `Value set to ${d.value}` : d.action === "assign" ? "Assigned" : d.action === "undo" ? "Decision undone" : "Signed off";
+    const label = d.action === "accept" ? "Fix proposed" : d.action === "edit" ? `Value set to ${d.value}` : d.action === "assign" ? "Assigned" : d.action === "undo" ? "Decision undone" : d.action === "hold" ? "Held" : d.action === "release" ? "Released" : "Signed off";
     state.history.set(k, [{ check_id: d.check_id ?? "", action: d.action === "assign" ? "assign" : "status", from_value: null, to_value: label, note: d.note ?? null, user: "Demo user", at: "2026-07-31T09:00:00Z" }, ...(state.history.get(k) ?? [])]);
   }
   return { updated: n, draft_batch_id: "fx-batch", action_id: id };
@@ -1306,7 +1312,7 @@ export function batchFixtureDetail(id: string): BatchDetail {
       grain: null,
       field: m.field,
       current_value: row?.current_value ?? currentFor(rule, `${id}${i}`),
-      proposed_value: i < (b.blank ?? 0) ? null : (row?.new_value ?? m.suggestion),
+      proposed_value: state.itemEdits.has(`${id}-item-${i + 1}`) ? (state.itemEdits.get(`${id}-item-${i + 1}`) as string | null) : i < (b.blank ?? 0) ? null : (row?.new_value ?? m.suggestion),
       proposal_source: "steward",
       confidence: null,
       accepted: b.status !== "draft",
@@ -1318,6 +1324,34 @@ export function batchFixtureDetail(id: string): BatchDetail {
   }
   const batch = batchesFixture().items.find((x) => x.id === id) as BatchRowApi;
   return { batch: batch as Batch, items };
+}
+
+/** PATCH /remediation/batches/{id}/items/{item_id}: draft only (409 otherwise), as the API. */
+export function patchBatchItemFixture(id: string, itemId: string, proposed: string | null): { id: string; proposed_value: string | null } {
+  if (findBatch(id).status !== "draft") throw Object.assign(new Error("Only draft batches can be edited."), { response: { status: 409, data: { detail: "Only draft batches can be edited." } } });
+  state.itemEdits.set(itemId, proposed);
+  return { id: itemId, proposed_value: proposed };
+}
+
+/** GET /remediation/batches/{id}/diff: each record's changes, before and after, from the batch's items with a value. */
+export function batchDiffFixture(id: string): { records: { record_key: string; table: string; changes: { field: string; before: string | null; after: string; rule: string }[] }[] } {
+  const by = new Map<string, { record_key: string; table: string; changes: { field: string; before: string | null; after: string; rule: string }[] }>();
+  for (const i of batchFixtureDetail(id).items) {
+    if (!i.field || i.proposed_value == null) continue;
+    const [table, field] = i.field.includes(".") ? i.field.split(".", 2) : ["MARA", i.field];
+    const rec = by.get(i.record_key) ?? { record_key: i.record_key, table, changes: [] };
+    rec.changes.push({ field, before: i.current_value, after: i.proposed_value, rule: i.check_id });
+    by.set(i.record_key, rec);
+  }
+  return { records: [...by.values()] };
+}
+
+/** POST /remediation/batches/from-cleaning and /from-simulation: a new draft batch. */
+export function draftBatchFixture(name: string, items: number): { id: string; status: "draft"; items: number; with_proposal: number; auto_approvable: number } {
+  const id = `B-${250 + state.batches.length}`;
+  const at = new Date().toISOString();
+  state.batches = [{ id, name, status: "draft", created_by: "u-me", created_by_label: "Demo user", steward_label: "Demo user", created_at: at, approved_by: null, approved_by_label: null, approved_at: null, exported_at: null, items, value_at_risk: 0, due_at: null, returned: null, events: [{ action: "created", user_label: "Demo user", at, note: null }] }, ...state.batches];
+  return { id, status: "draft", items, with_proposal: items, auto_approvable: 0 };
 }
 
 export function batchEventsFixture(id: string): { items: (Omit<BatchEvent, "action"> & { action: string })[] } {

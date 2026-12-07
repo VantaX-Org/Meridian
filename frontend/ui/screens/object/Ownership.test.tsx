@@ -6,7 +6,7 @@ import { Ownership } from "./Ownership";
 const m = vi.hoisted(() => ({ owners: vi.fn(), defs: vi.fn(), put: vi.fn(), can: vi.fn() }));
 vi.mock("@/lib/api/v2/mdm", async (orig) => ({ ...(await orig<typeof import("@/lib/api/v2/mdm")>()), getObjectOwners: m.owners, putOwner: m.put }));
 vi.mock("@/lib/api/v2/requests", async (orig) => ({ ...(await orig<typeof import("@/lib/api/v2/requests")>()), listDefinitions: m.defs }));
-vi.mock("@/lib/v2/approvals-queries", () => ({ useAssignable: () => ({ data: [{ id: "u1", name: "Thandi Mokoena" }, { id: "u2", name: "Pieter Botha" }] }) }));
+vi.mock("@/lib/v2/approvals-queries", () => ({ useAssignable: () => ({ data: [{ id: "u1", name: "Demo steward" }, { id: "u2", name: "Pieter Botha" }] }) }));
 vi.mock("@/lib/v2/hooks", () => ({ useV2Session: () => ({ can: m.can, shared: false, viewAs: null }) }));
 
 const def = (assignee: Record<string, unknown>) => ({ items: [{ id: "d1", key: "fb", name: "Fix batch", object_kind: "fix_batch", active: true, definition: { steps: [{ name: "Approve", assignee }] } }] });
@@ -17,12 +17,12 @@ afterEach(() => vi.clearAllMocks());
 
 describe("Ownership", () => {
   it("shows owner, steward and the approver from a data-owner step together, each with a role", async () => {
-    m.owners.mockResolvedValue([row("material_master", "Thandi Mokoena", "Pieter Botha"), row("customer_master", "Other", null)]);
+    m.owners.mockResolvedValue([row("material_master", "Demo steward", "Pieter Botha"), row("customer_master", "Other", null)]);
     m.defs.mockResolvedValue(def({ rule: "data_owner" }));
     renderWithQuery(<Ownership module="material_master" />);
     const table = await screen.findByRole("group", { name: "Ownership" });
     for (const role of ["Owner", "Steward", "Approver"]) expect(within(table).getByText(role)).toBeTruthy();
-    expect(within(table).getAllByText("Thandi Mokoena").length).toBe(2);
+    expect(within(table).getAllByText("Demo steward").length).toBe(2);
     expect(within(table).getByText("Pieter Botha")).toBeTruthy();
     expect(within(table).getByText("First step of the active fix-batch workflow.")).toBeTruthy();
   });

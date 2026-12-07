@@ -8,6 +8,7 @@ import { getByCountry } from "@/lib/api/v2/depth-d";
 import { getStewardTeam } from "@/lib/api/v2/steward-queue";
 import { postSendBack } from "@/lib/api/v2/work";
 import { roleReason, useCan } from "@/lib/permissions";
+import { countryLabel } from "@/lib/v2/country";
 import { whole } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import { useRuleText } from "@/lib/v2/sys-queries";
@@ -30,7 +31,7 @@ export function ByCountryCard({ module }: { module?: string }) {
                 <li key={rule}>
                   <FieldChip code={rule} description={ruleText(rule)} />
                   <span className="mx-chips">
-                    {r.countries.map((c) => <span key={c.country} className="mx-muted" title={t("{n} failing rows in {c}", { n: whole(c.rows), c: c.country })}>{`${c.country} ${whole(c.rows)}`}</span>)}
+                    {r.countries.map((c) => <span key={c.country} className="mx-muted" title={t("{n} failing rows in {c}", { n: whole(c.rows), c: countryLabel(c.country) })}>{`${countryLabel(c.country)} ${whole(c.rows)}`}</span>)}
                     {r.unknown > 0 ? <span className="mx-muted" title={t("These records carry no country")}>{`${t("Unknown")} ${whole(r.unknown)}`}</span> : null}
                   </span>
                   <span className="mx-num">{whole(r.total)}</span>

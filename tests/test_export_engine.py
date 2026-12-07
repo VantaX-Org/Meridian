@@ -66,7 +66,7 @@ EMPLOYEE_RECORDS = [
     {
         "employee_id": "00010001",
         "first_name": "Thabo",
-        "last_name": "Mokoena",
+        "last_name": "Demo",
         "hire_date": "2020-01-15",
         "job_code": "50001234",
         "cost_center": "CC4400",

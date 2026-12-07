@@ -6,10 +6,10 @@ Generated on 2026-12-07 from origin/main plus this branch. The route-to-screen l
 
 - Routes: 950
 - Reachable from a screen before this change: 874
-- Newly reachable with this change: 6
+- Newly reachable with this change: 13
 - Covered by an equivalent route already on a screen: 2
 - Internal, not user-facing: 24
-- Still missing a screen: 44
+- Still missing a screen: 37
 
 | route | feature | screen | D page |
 |---|---|---|---|
@@ -22,13 +22,13 @@ Generated on 2026-12-07 from origin/main plus this branch. The route-to-screen l
 | `GET /api/v1/connectivity/config-load` | Configuration status of every active system (latest source load each): loaded, with_gaps,  | MISSING: connection config load; admin connection wizard, needs design | - |
 | `GET /api/v1/data-requests/{request_id}/status` | Progress counts and the state of each item, read from its change request or cleaning queue | MISSING: request status poll; request detail reads the full request instead | - |
 | `GET /api/v1/ddic/fields` | Standard ECC 6 | MISSING: DDIC field list; belongs in rule editor field picker (p28) | - |
-| `GET /api/v1/field-mappings/module/{module_name}` | Return all field mappings for a specific SAP module | MISSING: field mapping per module; belongs in Load maps (p20) | - |
+| `GET /api/v1/field-mappings/module/{module_name}` | Return all field mappings for a specific SAP module | ui/screens/load/Maps.tsx (Customer fields tab) | p20 |
 | `GET /api/v1/findings/rules/{check_id}/applicability` | Where a rule applies: one row per active system with the applicability judged from that sy | MISSING: rule applicability; belongs in Findings drawer (p18) | - |
 | `GET /api/v1/findings/{finding_id}/report-context` | Return report-level context for a single finding (cross-finding patterns, | MISSING: report context for one finding; belongs in Findings drawer (p18) | - |
 | `POST /api/v1/glossary/batch-lookup` | Batch lookup glossary terms by TABLE | MISSING: bulk term lookup; used only by integrations, no screen use case yet | - |
 | `GET /api/v1/lineage/impact/{version_id}` | get_impact | MISSING: lineage impact; belongs in object Lineage tab (p10) | - |
 | `POST /api/v1/master-records/{record_id}/writeback` | What a write-back of this golden record would do, per target system | MISSING: golden-record write-back to SAP; write action to source, needs explicit approval flow | - |
-| `GET /api/v1/migration/move/plans` | list_plans | MISSING: move plans list; Load > Move shows the current plan only | - |
+| `GET /api/v1/migration/move/plans` | list_plans | ui/screens/load/move/Plans.tsx (Load > Move, plans already built) | p20 |
 | `POST /api/v1/owners/digests/send` | Write the weekly digest notification now, for one owner or all of this tenant's owners | MISSING: sends owner digests; outbound mail, needs role-gated confirm in People > Digests (p31) | - |
 | `GET /api/v1/policy-packs/{pack_id}/evidence` | Per class of the pack: its authority, the rules that evidence it with their pass rate and  | MISSING: policy pack evidence; belongs in Scoring and gates (p30) | - |
 | `PATCH /api/v1/process-designer/models/{model_id}` | patch_model | MISSING: process model edit (PATCH); belongs in Process designer (p29) | - |
@@ -37,17 +37,17 @@ Generated on 2026-12-07 from origin/main plus this branch. The route-to-screen l
 | `GET /api/v1/process-designer/models/{model_id}/overlay/{version_id}` | DQ colouring per L5 and per L4 for an analysed dataset version, plus its discovered varian | MISSING: run overlay on a process model; belongs in Process designer (p29) | - |
 | `GET /api/v1/process-designer/reference/export/pptx` | export_reference_pptx | MISSING: PPTX export; belongs in Process designer (p29) header | - |
 | `GET /api/v1/process-designer/reference/export/signavio` | export_reference | MISSING: Signavio export; belongs in Process designer (p29) header | - |
-| `POST /api/v1/remediation/batches/from-cleaning` | Draft batch from approved cleaning items | MISSING: creates a remediation batch; write action, needs role-gated confirm flow in Clean flow (p11) | - |
-| `POST /api/v1/remediation/batches/from-simulation` | Draft batch from a finished simulation's record fixes (Redis, 24 h) | MISSING: creates a remediation batch; write action, needs role-gated confirm flow | - |
-| `GET /api/v1/remediation/batches/{batch_id}/diff` | Before/after per record, grouped — what this batch actually changes | MISSING: batch diff view; belongs in the batch detail of the Clean flow (p11) | - |
-| `PATCH /api/v1/remediation/batches/{batch_id}/items/{item_id}` | Steward enters (or clears) the proposed value | MISSING: edit one batch item; write action, needs batch-item editor | - |
+| `POST /api/v1/remediation/batches/from-cleaning` | Draft batch from approved cleaning items | ui/screens/object/CleanFlow.tsx (Draft a batch, role-gated confirm) | p11 |
+| `POST /api/v1/remediation/batches/from-simulation` | Draft batch from a finished simulation's record fixes (Redis, 24 h) | ui/screens/work/sheets.tsx (what-if sheet, Draft a batch, role-gated confirm) | p11 |
+| `GET /api/v1/remediation/batches/{batch_id}/diff` | Before/after per record, grouped — what this batch actually changes | ui/screens/work/Approvals.tsx (batch detail, Before and after tab) | p11 |
+| `PATCH /api/v1/remediation/batches/{batch_id}/items/{item_id}` | Steward enters (or clears) the proposed value | ui/screens/work/Approvals.tsx (batch detail, inline proposed value) | p11 |
 | `GET /api/v1/rules/coverage` | Rules per module and DAMA dimension for this tenant, from the same rows as /rules | MISSING: rule coverage per object; belongs in Rules (p28), group E scope | - |
 | `GET /api/v1/rules/export` | Every rule matching the same filters as GET /rules, as CSV or XLSX (no pagination) | MISSING: rule export csv/xlsx; belongs in Rules (p28) header | - |
 | `GET /api/v1/rules/history` | Hit-rate history for every check in one module, newest-run-first: the last | MISSING: rule change history; belongs in Rules (p28) | - |
 | `GET /api/v1/rules/names` | Plain rule names by check id for this tenant: | MISSING: rule name lookup; used by rule-text helpers, not a feature | - |
 | `GET /api/v1/rules/{rule_id}/history/export` | Hit rate of one rule per analysis run, newest first, as CSV or XLSX | MISSING: rule history export; belongs in Rules (p28) | - |
 | `GET /api/v1/systems/{system_id}/versions/{version_id}/profile` | version_profile | MISSING: version profile; overlaps object Profile tab, needs a per-run view | - |
-| `POST /api/v1/upload/match` | Detect SAP module and map CSV/Excel columns to expected TABLE | MISSING: column auto-match for uploads; needs to sit inside the upload wizard (group C clean flow) | - |
+| `POST /api/v1/upload/match` | Detect SAP module and map CSV/Excel columns to expected TABLE | ui/screens/runs/sheets.tsx (upload wizard, Column match step) | p11 |
 | `POST /api/v1/upload/roundtrip/batch` | Several edited files in one call (one per object) | MISSING: batch round-trip upload; single-file round-trip is on the clean flow, batch needs a multi-file upload design | - |
 | `GET /api/v1/versions/compare/records` | Per check: records newly failing, no longer failing, and still failing between two runs | MISSING: record-level run compare; belongs in Paired run (p12), group B scope | - |
 | `GET /api/v1/versions/compare/records/{check_id}` | compare_records_list | MISSING: record-level run compare; belongs in Paired run (p12), group B scope | - |

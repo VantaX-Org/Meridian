@@ -7,6 +7,7 @@ import { useBack } from "../common";
 import { Delta } from "./Delta";
 import { MoveLoad } from "./MoveLoad";
 import { PlanStep } from "./PlanStep";
+import { Plans } from "./Plans";
 import { Preflight } from "./Preflight";
 import { Reconcile } from "./Reconcile";
 import { Scope, type Scope as ScopeState } from "./Scope";
@@ -30,6 +31,7 @@ export function Move() {
     <div className="mx-col">
       <PageHeader crumbs={crumbs("load", t("Move to new instance"))} back={back} title={t("Move to new instance")} context={t("Move every object and its history from one system to a new one, then prove it arrived.")} stepper={<Stepper steps={steps} current={step} label={t("Steps")} />} />
       {step === 0 ? <Systems pick={pick} onPick={setPick} onNext={go(1)} /> : null}
+      {step === 0 ? <Plans onOpen={(id) => { setPlanId(id); setRunId(null); setStep(2); }} /> : null}
       {step === 1 ? <Scope pick={pick} scope={scope} onScope={setScope} onBack={go(0)} onPlan={(id) => { setPlanId(id); setRunId(null); setStep(2); }} /> : null}
       {step === 2 && planId ? <PlanStep planId={planId} onBack={go(1)} onNext={go(3)} /> : null}
       {step === 3 && planId ? <Preflight planId={planId} onBack={go(2)} onNext={go(4)} /> : null}
