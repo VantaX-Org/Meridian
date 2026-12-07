@@ -2,7 +2,7 @@
  * Data collection fixture, shaped like api/routes/data_collection.py: one request for a required-field rule with two
  * records. Submitting checks the value against the allowed list and moves the row to submitted. Synthetic keys only.
  */
-import type { FindingOptions, RequestDetail, RequestItem, RequestSummary, SubmitOut } from "../data-requests";
+import type { FindingOptions, RequestDetail, RequestItem, RequestProgress, RequestSummary, SubmitOut } from "../data-requests";
 
 export const NONE_DATA_REQUESTS = Symbol("not a data requests path");
 
@@ -36,6 +36,10 @@ export function dataRequestsRead(path: string): unknown {
   }
   if (path === "/data-requests") return [summary()];
   if (path === "/data-requests/req-1") { const d: RequestDetail = { ...summary(), items }; return d; }
+  if (path === "/data-requests/req-1/status") {
+    const d: RequestProgress = { ...summary(), items: items.map((i) => ({ id: i.id, record_key: i.record_key, field: i.field, state: i.state, change_request_id: null })) };
+    return d;
+  }
   return NONE_DATA_REQUESTS;
 }
 

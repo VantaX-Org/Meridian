@@ -60,7 +60,7 @@ export function Wave({ id }: { id: string }) {
         actions={<>
           <Button variant="primary" disabled={!can("analyse") || run.isPending} onClick={() => run.mutate()}>{t("Run wave analysis")}</Button>
           <Button variant="secondary" disabled={!can("approve") || sign.isPending || c?.verdict !== "go"} onClick={() => sign.mutate()}>{t("Sign off")}</Button>
-          <ExportMenu disabled={!can("export")} label={t("Export report")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF report") }]} onExport={(f) => downloadWaveReport(id, f as "xlsx" | "pdf")} />
+          <ExportMenu disabled={!can("export")} label={t("Export report")} tip={t("Download the wave readiness report as Excel or PDF")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF report") }]} onExport={(f) => downloadWaveReport(id, f as "xlsx" | "pdf")} />
           <ActionMenu label={t("More actions")} items={[
             { id: "del", label: t("Delete wave"), onClick: () => setConfirm(true), disabled: !can("approve") },
           ]} />

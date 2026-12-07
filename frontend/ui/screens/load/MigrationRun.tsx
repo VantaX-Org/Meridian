@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useFixture } from "@/lib/api/v2/fixture";
 import {
-  acceptReconciliation, deleteMigrationRun, exportDryRunReport, exportLoadFiles, exportMigrationFindings, exportReconciliation,
+  acceptReconciliation, deleteMigrationRun, downloadRealignment, exportDryRunReport, exportLoadFiles, exportMigrationFindings, exportReconciliation,
   extractMigrationTarget, getLoadEvents, getMigrationFindings, startReconciliation, type GapGroup, type LoadEvent, type MigrationFinding,
 } from "@/lib/api/v2/migration";
 import { useDecideLoad, useLoadApproval, useLoadSimulation } from "@/lib/api/next/load";
@@ -64,6 +64,8 @@ export function MigrationRun({ id }: { id: string }) {
         context={run ? `${modeLabel(run.mode)}, ${run.modules.map(humanize).join(", ")}` : ""}
         actions={<>
           {run?.dest_system_id ? <Button variant="primary" onClick={() => extract.mutate()} disabled={extract.isPending}>{t("Extract the target")}</Button> : null}
+          <ExportMenu label={t("Realignment report")} tip={t("Download the configuration realignment report: unmapped values and applied mappings")}
+            formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF report") }]} onExport={(f) => downloadRealignment(id, f as "xlsx" | "pdf")} />
           <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete run"), danger: true, onClick: () => setDel(true) }]} />
         </>}
       />
