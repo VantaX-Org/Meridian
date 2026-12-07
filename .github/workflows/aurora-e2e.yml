@@ -16,11 +16,11 @@ on:
       - ".github/workflows/aurora-e2e.yml"
   workflow_dispatch: {}
 
-# A new push to a PR cancels that PR's running check. On main, runs never
-# cancel: one runs, and only the newest waiting commit queues behind it.
+# A newer push cancels the running check, on PRs and on main: the newest
+# commit's run covers every earlier one.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   checks:
