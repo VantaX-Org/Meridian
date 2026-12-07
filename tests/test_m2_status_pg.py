@@ -122,7 +122,8 @@ async def test_status_page_shape(owner, monkeypatch):
         fixed_components(monkeypatch, "down")
         assert (await client.get("/api/v1/status/page", params={"tenant": tid})).json()["status"] == "outage"
         h = (await client.get("/health")).json()
-        assert {"status", "version", "llm_provider", "licence", "timestamp"} <= set(h)
+        assert {"status", "version", "licence", "timestamp"} <= set(h)
+        assert "llm_provider" not in h  # /health is unauthenticated: the LLM stays unidentifiable
 
 
 @pytest.mark.anyio
