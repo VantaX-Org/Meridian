@@ -203,3 +203,12 @@ adds the system scope and "Data as of" to that row (`ui/screens/pageHeader-route
 `Cmd` or `Ctrl` plus `K` opens the command palette and `?` lists every shortcut. `g` then a letter jumps (the chord
 lapses after 1.2 seconds): `h` Home, `o` Objects, `c` Clean, `l` Load, `m` Monitor, `r` Runs, `u` Rules, `k` Insights,
 `a` Admin. The map is `CHORD_MAP` in `ui/shell/global`.
+
+## D Fusion exact build, group A (shell, auth, brand, first run, states, mobile)
+
+- Sign in (p13): `ui/kit/AuthArt.tsx` is the decorative art panel; `ui/auth/AuthFrame.tsx` lays out the two-column frame. The SSO divider shows only when OIDC is configured. At 390px the art panel is hidden and the form fills the width.
+- Logo and favicon (p14): `/brand` renders the mark at every size, its construction, the favicon, the colours and the files in `public/brand/d`. It is not linked from the nav.
+- First run (p25): `/setup` is one page: a rail, five step cards and an objects table, ending in "Start the first pull". It renders inside the app shell.
+- States (p33): `.mx-state` (empty, error, stale) and `.mx-progress` in `ui/kit/kit.css` follow the mock. The `/kit` gallery keeps the real components with no invented figures.
+- Mobile (p34): at 720px and below the shell shows the bottom `.mx-tabbar`; Home stacks to one column and the primary action stays reachable. Aletheia opens as a sheet.
+- Controls are 44px high, body text is 14px and the page gutter is 32px at desktop width.

@@ -97,7 +97,7 @@ export default function SignInPage() {
   const showForm = !sso?.enforce || adminForm;
 
   return (
-    <AuthFrame title={t("Sign in")}>
+    <AuthFrame title={t("Sign in")} lead={t("You will see the objects assigned to you.")}>
       {ssoError ? <AuthNote tone="danger">{ssoError}</AuthNote> : null}
       {sso?.enabled ? (
         <a className="mx-btn" data-variant="secondary" data-wide="" href={ssoStartHref(next)}>
@@ -115,7 +115,7 @@ export default function SignInPage() {
           ) : null}
           <AuthField label={t("Work email")} error={emailError}>
             {(p) => (
-              <input {...p} type="email" required autoComplete="username" inputMode="email" autoFocus readOnly={loading} placeholder={t("you@company.com")} value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input {...p} className="mx-input" type="email" required autoComplete="username" inputMode="email" autoFocus readOnly={loading} placeholder={t("you@company.com")} value={email} onChange={(e) => setEmail(e.target.value)} />
             )}
           </AuthField>
           <PasswordField label={t("Password")} value={password} onChange={setPassword} autoComplete="current-password" error={passwordError} readOnly={loading} />

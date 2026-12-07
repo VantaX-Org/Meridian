@@ -142,8 +142,8 @@
 .mx-root .mx-linkgrid > li { display: grid; gap: var(--mx-s1); align-content: start; }
 
 /* States */
-.mx-root .mx-state { padding: var(--mx-s5); display: grid; gap: var(--mx-s2); justify-items: start; background: var(--mx-surface); border: 1px dashed var(--mx-border-strong); border-radius: var(--mx-r-card); box-shadow: var(--mx-elev-1); }
-.mx-root .mx-state[data-tone="error"] { border-color: var(--mx-bad); }
+.mx-root .mx-state { padding: var(--mx-s4) var(--mx-s5); display: grid; gap: var(--mx-s2); justify-items: start; background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: var(--mx-r-card); }
+.mx-root .mx-state[data-tone="error"] { border-color: var(--mx-bad); background: var(--mx-stop-soft); color: var(--mx-bad-ink); }
 .mx-root .mx-state-h { font-weight: var(--mx-w-heading); font-size: inherit; margin: 0; }
 .mx-root .mx-skeleton { display: grid; gap: var(--mx-s3); }
 .mx-root .mx-skel { display: block; block-size: var(--mx-s4); border-radius: var(--mx-r-control); background: var(--mx-surface-2); }
@@ -766,8 +766,8 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-rb-a { display: flex; gap: var(--mx-s2); }
 .mx-root .mx-rb-r { padding: var(--mx-s3); background: var(--mx-recess); box-shadow: var(--mx-elev-inset); border-radius: var(--mx-r-card); }
 .mx-root .mx-art { inline-size: 100%; block-size: auto; border-radius: var(--mx-r-card); }
-.mx-root .mx-progress { inline-size: 100%; }
-.mx-root .mx-state[data-tone="stale"] { border-color: var(--mx-between-bar); }
+.mx-root .mx-progress { inline-size: 100%; block-size: var(--mx-s2); border-radius: var(--mx-s1); accent-color: var(--mx-accent); }
+.mx-root .mx-state[data-tone="stale"] { border-color: var(--mx-between-bar); background: var(--mx-watch-soft); }
 .mx-root .mx-tabbar { display: none; }
 @media (max-width: 720px) {
   .mx-root .mx-shell[data-tabs] .mx-subbar { display: none; }
