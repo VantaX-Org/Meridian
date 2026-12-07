@@ -90,6 +90,8 @@ export function Objects() {
   if (me?.objects && me.objects.length === 0) return <NoObjectsAssigned />;
 
   const first = all.data?.objects[0] ?? null;
+  // The picked row, else the first object: "Object detail" opens what the user chose, not always the same one.
+  const open = sel ?? first;
   const paired = (all.data?.objects ?? []).find((r) => r.cycle?.parent_run) ?? null;
   const owners = [...new Set((all.data?.objects ?? []).map((r) => r.owner).filter((o): o is string => !!o))].sort();
   const under = zc.watch + zc.stop;
@@ -108,7 +110,7 @@ export function Objects() {
         meta={[t("{n} assigned to you, latest run of each", { n: all.data?.total ?? 0 }), pinned ? t("Pinned to one run") : null]}
         tabs={<ScreenTabs label={t("Objects views")} active="all" tabs={[
           { id: "all", label: t("All objects"), href: href("/o"), title: t("Every object at its latest run") },
-          { id: "detail", label: t("Object detail"), href: first ? href(objectPath(first, systems)) : null, title: first ? t("Open {object}", { object: first.label }) : t("No object to open yet") },
+          { id: "detail", label: t("Object detail"), href: open ? href(objectPath(open, systems)) : null, title: open ? t("Open {object}", { object: open.label }) : t("No object to open yet") },
           { id: "paired", label: t("Paired run"), href: paired?.cycle?.parent_run ? href(`/run/${paired.cycle.parent_run}/vs/${paired.version_id}`) : null, title: paired ? t("Compare {object} with the run it was cleaned from", { object: paired.label }) : t("No object has a paired run yet") },
         ]} />}
         lead={t("Each object is at its newest run. Hollow dot: previous run. Solid dot: latest run.")}

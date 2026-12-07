@@ -15,6 +15,7 @@ import { inviteAttentionText, labelText, moduleText, roleText, seatsText, userSt
 import { t, tx } from "@/lib/v2/i18n";
 import { useLandscape } from "@/lib/v2/queries";
 import { writeClipboard } from "@/lib/browser";
+import { MODULE_LABELS } from "@/lib/format";
 
 type Ask = { kind: "remove" | "suspend" | "reactivate"; user: User } | { kind: "bulk"; action: BulkAction } | null;
 
@@ -231,7 +232,9 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
   const added = preview.data?.diff.added_actions ?? [];
   if (!user) return <Sheet open={false} onClose={onClose} label="" closeLabel="">{null}</Sheet>;
   const current = all.find((u) => u.id === id)?.manager_id ?? "";
-  const licensed = (lic.data?.enabled_modules ?? []).filter((m) => m !== "*");
+  // A "*" licence covers every object, including ones with no data yet (SuccessFactors, HCM), so offer them all.
+  const mods = lic.data?.enabled_modules ?? [];
+  const licensed = mods.includes("*") ? Object.keys(MODULE_LABELS) : mods;
   const objects = [...new Set([...licensed, ...(land.data?.objects ?? []).map((o) => o.module)])].sort();
 
   const cols: Column<NonNullable<typeof grants.data>[number]>[] = [
