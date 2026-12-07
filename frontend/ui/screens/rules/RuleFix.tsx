@@ -4,7 +4,7 @@ import "./rules.css";
 import { useState } from "react";
 import { t } from "@/lib/v2/i18n";
 import { Button, Field, Input, Select, StatTile, Textarea, Toggle, EmptyState, DiffView } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { RULE_VERSION_TRANSITIONS } from "@/lib/api/rule-authoring";
 import { createRuleVersion, endSuppression, setRuleEnabled, transitionRuleVersion, type RuleVersionState } from "@/lib/api/v2/rulelib";
 import { draftTunedVersion } from "@/lib/api/v2/pilot";
@@ -13,6 +13,7 @@ import { useStewards } from "@/lib/v2/object-queries";
 import { pct } from "./format";
 import { FailedReads } from "./FailedReads";
 import { useAct, useFeedback, useSuppressions, useTuning, useVersionDiff } from "./queries";
+import { formatDate } from "@/lib/format";
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -64,7 +65,7 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
           {sup.map((s) => (
             <li key={s.id} className="mx-rules-item">
               <span>{s.reason}</span>
-              <span className="mx-muted">{t("Until {date}", { date: s.expires_at.slice(0, 10) })}</span>
+              <span className="mx-muted">{t("Until {date}", { date: formatDate(s.expires_at, "date") })}</span>
               <Button variant="ghost" disabled={unsuppress.isPending} onClick={() => unsuppress.mutate(s.id)}>{t("End suppression")}</Button>
             </li>
           ))}
@@ -74,10 +75,10 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
       <h3 className="mx-card-t">{t("Feedback")}</h3>
       {feedback ? (
         <dl className="mx-tiles">
-          <StatTile label={t("Flagged by people")} value={feedback.flagged} />
-          <StatTile label={t("Called false positive")} value={feedback.false_positive} />
-          <StatTile label={t("Confirmed real")} value={feedback.real} />
-          <StatTile label={t("False positive rate")} value={pct(feedback.false_positive_rate)} />
+          <StatTile label={t("Flagged by people")} value={feedback.flagged} note={t("Failures people have reviewed")} />
+          <StatTile label={t("Called false positive")} value={feedback.false_positive} note={t("of {n} flagged", { n: String(feedback.flagged) })} />
+          <StatTile label={t("Confirmed real")} value={feedback.real} note={t("of {n} flagged", { n: String(feedback.flagged) })} />
+          <StatTile label={t("False positive rate")} value={pct(feedback.false_positive_rate)} note={t("Flags that were false positives")} />
         </dl>
       ) : <p className="mx-muted">{t("Nobody has given feedback on this rule yet.")}</p>}
 

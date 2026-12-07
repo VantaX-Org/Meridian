@@ -878,3 +878,490 @@ rules:
     fix_map:
       __other__: Enter the speed unit.
     record_fix_template: 'Vehicle {EQUI.EQUNR}: speed {FLEET.SPEED_MAX} has no unit.'
+  - id: FLEET050
+    field: FLEET_MASTER.EQUNR
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Fleet master record has no equipment number
+    why_it_matters: EQUNR links the vehicle to its SAP equipment master, maintenance plans and costs.
+    rule_authority: sap_hard_constraint
+    sap_impact: The vehicle cannot be tied to its equipment, so maintenance and cost reporting skip it.
+    fix_map:
+      __blank__: Link the vehicle to its equipment number in IE02.
+    record_fix_template: A fleet master record has no equipment number. Link it in IE02.
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET051
+    field: FLEET.OBJNR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Object number contains control characters or is too long
+    why_it_matters: OBJNR is free text of at most 22 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Object number break for this record.
+    fix_map:
+      __other__: Remove control characters from Object number.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Object number (OBJNR) fails the check: object number contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,22}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET052
+    field: FLEET.OBJECT_GRP
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Grouping of technical objects in Plant Maintenance is not a value of domain ITOBGROUP
+    why_it_matters: OBJECT_GRP carries a fixed-value domain (ITOBGROUP); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Grouping of technical objects in Plant Maintenance take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Grouping of technical objects in Plant Maintenance to one of the domain ITOBGROUP values.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Grouping of technical objects in Plant Maintenance (OBJECT_GRP) fails the check: grouping of technical objects in Plant Maintenance is not a value of domain ITOBGROUP.'
+    allowed_values:
+    - '01'
+    - '02'
+    valid_values_with_labels:
+      '01': Functional location
+      '02': Equipment/serial number
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET053
+    field: FLEET.FLEET_NUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Identification number for fleet object contains lower-case letters or control characters
+    why_it_matters: FLEET_NUM is a CHAR 18 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Identification number for fleet object miss this record.
+    fix_map:
+      __other__: Correct Identification number for fleet object to upper case without control characters.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Identification number for fleet object (FLEET_NUM) fails the check: identification number for fleet object contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,18}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET054
+    field: FLEET.CHASSIS_NUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Chassis number contains lower-case letters or control characters
+    why_it_matters: CHASSIS_NUM is a CHAR 30 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Chassis number miss this record.
+    fix_map:
+      __other__: Correct Chassis number to upper case without control characters.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Chassis number (CHASSIS_NUM) fails the check: chassis number contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,30}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET055
+    field: FLEET.PRI_CALC
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Indicator to determine the calculation method f. consumption contains lower-case letters or control characters
+    why_it_matters: PRI_CALC is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Indicator to determine the calculation method f. consumption miss this record.
+    fix_map:
+      __other__: Correct Indicator to determine the calculation method f. consumption to upper case without control characters.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Indicator to determine the calculation method f. consumption (PRI_CALC) fails the check: indicator to determine the calculation method f. consumption contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET056
+    field: FLEET.REPLA_ODOM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Odometer reading at replacement contains lower-case letters or control characters
+    why_it_matters: REPLA_ODOM is a CHAR 22 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Odometer reading at replacement miss this record.
+    fix_map:
+      __other__: Correct Odometer reading at replacement to upper case without control characters.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Odometer reading at replacement (REPLA_ODOM) fails the check: odometer reading at replacement contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,22}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET057
+    field: FLEET.REPLA_OPH
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Hour meter reading at replacement contains lower-case letters or control characters
+    why_it_matters: REPLA_OPH is a CHAR 22 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Hour meter reading at replacement miss this record.
+    fix_map:
+      __other__: Correct Hour meter reading at replacement to upper case without control characters.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Hour meter reading at replacement (REPLA_OPH) fails the check: hour meter reading at replacement contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,22}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET058
+    field: FLEET.NUM_AXLE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Number of Axles in Fleet Object is not numeric
+    why_it_matters: 'NUM_AXLE is NUMC 2: digits only, at most 2.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Number of Axles in Fleet Object fail for this record.
+    fix_map:
+      __other__: Correct Number of Axles in Fleet Object to digits only.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Number of Axles in Fleet Object (NUM_AXLE) fails the check: number of Axles in Fleet Object is not numeric.'
+    pattern: ^\d{1,2}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET059
+    field: FLEET.MAX_OCCUPANTS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Maximum number of occupants is not numeric
+    why_it_matters: 'MAX_OCCUPANTS is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Maximum number of occupants fail for this record.
+    fix_map:
+      __other__: Correct Maximum number of occupants to digits only.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Maximum number of occupants (MAX_OCCUPANTS) fails the check: maximum number of occupants is not numeric.'
+    pattern: ^\d{1,4}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET060
+    field: FLEET.CARD_NUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Fuel card number contains lower-case letters or control characters
+    why_it_matters: CARD_NUM is a CHAR 30 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Fuel card number miss this record.
+    fix_map:
+      __other__: Correct Fuel card number to upper case without control characters.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Fuel card number (CARD_NUM) fails the check: fuel card number contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,30}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET061
+    field: FLEET.KEY_NUM
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Key number of vehicle contains lower-case letters or control characters
+    why_it_matters: KEY_NUM is a CHAR 20 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Key number of vehicle miss this record.
+    fix_map:
+      __other__: Correct Key number of vehicle to upper case without control characters.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Key number of vehicle (KEY_NUM) fails the check: key number of vehicle contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,20}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET062
+    field: FLEET.FLEET_USE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Usage indicator contains lower-case letters or control characters
+    why_it_matters: FLEET_USE is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Usage indicator miss this record.
+    fix_map:
+      __other__: Correct Usage indicator to upper case without control characters.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Usage indicator (FLEET_USE) fails the check: usage indicator contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET063
+    field: FLEET.REVOLUTIONS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Revolutions per minute is not numeric
+    why_it_matters: 'REVOLUTIONS is NUMC 7: digits only, at most 7.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Revolutions per minute fail for this record.
+    fix_map:
+      __other__: Correct Revolutions per minute to digits only.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Revolutions per minute (REVOLUTIONS) fails the check: revolutions per minute is not numeric.'
+    pattern: ^\d{1,7}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET064
+    field: FLEET.ENGINE_CYL
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Number of cylinders is not numeric
+    why_it_matters: 'ENGINE_CYL is NUMC 2: digits only, at most 2.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Number of cylinders fail for this record.
+    fix_map:
+      __other__: Correct Number of cylinders to digits only.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Number of cylinders (ENGINE_CYL) fails the check: number of cylinders is not numeric.'
+    pattern: ^\d{1,2}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET065
+    field: FLEET.ENGINE_SNR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Engine serial number of manufacturer contains lower-case letters or control characters
+    why_it_matters: ENGINE_SNR is a CHAR 30 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Engine serial number of manufacturer miss this record.
+    fix_map:
+      __other__: Correct Engine serial number of manufacturer to upper case without control characters.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Engine serial number of manufacturer (ENGINE_SNR) fails the check: engine serial number of manufacturer contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,30}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET066
+    field: FLEET.FUEL_SEC
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Consumable type of secondary fuel does not exist in T370FLD
+    why_it_matters: FUEL_SEC must be a key of configuration table T370FLD (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Consumable type of secondary fuel fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Consumable type of secondary fuel with a value configured in T370FLD, or configure the value.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Consumable type of secondary fuel (FUEL_SEC) fails the check: consumable type of secondary fuel does not exist in T370FLD.'
+    reference_values: []
+    reference_table: T370FLD
+    reference_field: FLUID_TYPE
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET067
+    field: FLEET.OIL_TYPE
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Consumable type of oil does not exist in T370FLD
+    why_it_matters: OIL_TYPE must be a key of configuration table T370FLD (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Consumable type of oil fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Consumable type of oil with a value configured in T370FLD, or configure the value.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Consumable type of oil (OIL_TYPE) fails the check: consumable type of oil does not exist in T370FLD.'
+    reference_values: []
+    reference_table: T370FLD
+    reference_field: FLUID_TYPE
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET068
+    field: FLEET.NO_COMPART
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: NUmber of compartments is not numeric
+    why_it_matters: 'NO_COMPART is NUMC 2: digits only, at most 2.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on NUmber of compartments fail for this record.
+    fix_map:
+      __other__: Correct NUmber of compartments to digits only.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: NUmber of compartments (NO_COMPART) fails the check: nUmber of compartments is not numeric.'
+    pattern: ^\d{1,2}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET069
+    field: FLEET.CONSUMP_TOL
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: 'Indicator Consumption Recording: Permitted Tolerances contains lower-case letters or control characters'
+    why_it_matters: CONSUMP_TOL is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: 'Lookups and selections on Indicator Consumption Recording: Permitted Tolerances miss this record.'
+    fix_map:
+      __other__: 'Correct Indicator Consumption Recording: Permitted Tolerances to upper case without control characters.'
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Indicator Consumption Recording: Permitted Tolerances (CONSUMP_TOL) fails the check: indicator Consumption Recording: Permitted Tolerances contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET070
+    field: FLEET.CONSUMP_MOVE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: 'Indicator Consumption Recording: Material Movement contains lower-case letters or control characters'
+    why_it_matters: CONSUMP_MOVE is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: 'Lookups and selections on Indicator Consumption Recording: Material Movement miss this record.'
+    fix_map:
+      __other__: 'Correct Indicator Consumption Recording: Material Movement to upper case without control characters.'
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Indicator Consumption Recording: Material Movement (CONSUMP_MOVE) fails the check: indicator Consumption Recording: Material Movement contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET071
+    field: FLEET./DSD/RP_EIGEN
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Indicator for Own (X) or External Vehicle contains lower-case letters or control characters
+    why_it_matters: /DSD/RP_EIGEN is a CHAR 1 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Indicator for Own (X) or External Vehicle miss this record.
+    fix_map:
+      __other__: Correct Indicator for Own (X) or External Vehicle to upper case without control characters.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Indicator for Own (X) or External Vehicle (/DSD/RP_EIGEN) fails the check: indicator for Own (X) or External Vehicle contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,1}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET072
+    field: FLEET./DSD/RP_AHLAST
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Trailer Load is negative
+    why_it_matters: /DSD/RP_AHLAST is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Trailer Load are wrong.
+    fix_map:
+      __other__: Correct Trailer Load to the unsigned quantity.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Trailer Load (/DSD/RP_AHLAST) fails the check: trailer Load is negative.'
+    fail_when: '`FLEET./DSD/RP_AHLAST` < 0'
+    require_populated: true
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET073
+    field: FLEET./DSD/RP_AHLAST_U
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Unit of weight does not exist in T006
+    why_it_matters: /DSD/RP_AHLAST_U must be a key of configuration table T006 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Unit of weight fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Unit of weight with a value configured in T006, or configure the value.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Unit of weight (/DSD/RP_AHLAST_U) fails the check: unit of weight does not exist in T006.'
+    reference_values: []
+    reference_table: T006
+    reference_field: MSEHI
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET074
+    field: FLEET./DSD/RP_VARKAP
+    check_class: cross_field_check
+    severity: low
+    dimension: validity
+    message: Free Capacity Field with Variable Unit of Measure is negative
+    why_it_matters: /DSD/RP_VARKAP is a quantity. SAP stores quantities unsigned; the sign comes from the movement or debit/credit indicator, so a negative value is a load or conversion error.
+    rule_authority: best_practice
+    sap_impact: Quantity totals and availability using Free Capacity Field with Variable Unit of Measure are wrong.
+    fix_map:
+      __other__: Correct Free Capacity Field with Variable Unit of Measure to the unsigned quantity.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Free Capacity Field with Variable Unit of Measure (/DSD/RP_VARKAP) fails the check: free Capacity Field with Variable Unit of Measure is negative.'
+    fail_when: '`FLEET./DSD/RP_VARKAP` < 0'
+    require_populated: true
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET075
+    field: FLEET./DSD/RP_KAPUNIT
+    check_class: referential_check
+    severity: medium
+    dimension: consistency
+    message: Unit of Measure for Var. Capacity Field does not exist in T006
+    why_it_matters: /DSD/RP_KAPUNIT must be a key of configuration table T006 (DDIC check table). A value missing there cannot be interpreted by the transactions and reports that read it.
+    rule_authority: sap_hard_constraint
+    sap_impact: Processing that reads Unit of Measure for Var. Capacity Field fails or falls back to defaults for this record.
+    fix_map:
+      __other__: Replace Unit of Measure for Var. Capacity Field with a value configured in T006, or configure the value.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Unit of Measure for Var. Capacity Field (/DSD/RP_KAPUNIT) fails the check: unit of Measure for Var. Capacity Field does not exist in T006.'
+    reference_values: []
+    reference_table: T006
+    reference_field: MSEHI
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET076
+    field: FLEET./BEV1/LULEINH
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Loading Units is not numeric
+    why_it_matters: '/BEV1/LULEINH is NUMC 8: digits only, at most 8.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Loading Units fail for this record.
+    fix_map:
+      __other__: Correct Loading Units to digits only.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Loading Units (/BEV1/LULEINH) fails the check: loading Units is not numeric.'
+    pattern: ^\d{1,8}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET077
+    field: FLEET./VSO/M_VSO_FTYPE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Vehicle Type for Vehicle Space Optimation contains lower-case letters or control characters
+    why_it_matters: /VSO/M_VSO_FTYPE is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Vehicle Type for Vehicle Space Optimation miss this record.
+    fix_map:
+      __other__: Correct Vehicle Type for Vehicle Space Optimation to upper case without control characters.
+    record_fix_template: 'FLEET {FLEET.OBJNR}: Vehicle Type for Vehicle Space Optimation (/VSO/M_VSO_FTYPE) fails the check: vehicle Type for Vehicle Space Optimation contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+    applies_when:
+      EQUI.S_FLEET:
+      - X
+  - id: FLEET078
+    field: FLEET.IS_SI_UNIT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: 'PM: Vehicle Data in SI Unit (e.g. Dimensions) is not a value of domain IS_SI_UNIT'
+    why_it_matters: IS_SI_UNIT carries a fixed-value domain (IS_SI_UNIT); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: 'Programs reading PM: Vehicle Data in SI Unit (e.g. Dimensions) take no branch or the wrong one for this record.'
+    fix_map:
+      __other__: 'Set PM: Vehicle Data in SI Unit (e.g. Dimensions) to one of the domain IS_SI_UNIT values.'
+    record_fix_template: 'FLEET {FLEET.OBJNR}: PM: Vehicle Data in SI Unit (e.g. Dimensions) (IS_SI_UNIT) fails the check: pM: Vehicle Data in SI Unit (e.g. Dimensions) is not a value of domain IS_SI_UNIT.'
+    allowed_values:
+    - E
+    - F
+    - X
+    - Y
+    valid_values_with_labels:
+      E: SI Unit set individually (old)
+      F: DB Unit set individually (new)
+      X: SI Unit set through (old)
+      Y: DB Unit set through (new)
+    applies_when:
+      EQUI.S_FLEET:
+      - X

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSystemsExtended } from "@/lib/api/v2/runs";
@@ -12,7 +13,7 @@ import { displayKey } from "@/lib/v2/work";
 
 interface Row { key: string; wave: number; entity: string; sent: number; ok: number; failed: number; error_rate: number }
 
-const num = (n: number) => n.toLocaleString("en");
+const num = (n: number) => formatInt(n);
 
 const cols = (): Column<Row>[] => [
   { key: "wave", label: t("Wave"), sort: (r) => r.wave },
@@ -37,8 +38,8 @@ function RunCleansingCard({ c }: { c: RunCleansing }) {
     <Card title={t("Cleaned in this run")} sub={t("Every rule fix was applied. Records that could not be fixed loaded with their current value.")}>
       <div className="mx-col">
         <dl className="mx-tiles">
-          <StatTile label={t("Cells fixed")} value={num(fixed)} />
-          <StatTile label={t("Could not be fixed")} value={num(left.length)} />
+          <StatTile label={t("Cells fixed")} value={num(fixed)} note={t("Values a rule fix changed in this run")} />
+          <StatTile label={t("Could not be fixed")} value={num(left.length)} note={t("Records loaded with their current value")} />
         </dl>
         {left.length ? <DataTable columns={unfixCols()} rows={left.slice(0, 50)} rowKey={(r) => r.k} label={t("Could not be fixed")} /> : null}
       </div>
@@ -77,9 +78,9 @@ export function MoveLoad({ planId, runId, onRun, onBack, onNext }: { planId: str
           {r ? (
             <>
               <dl className="mx-tiles">
-                <StatTile label={t("Loaded")} value={num(rows.reduce((a, x) => a + x.ok, 0))} />
-                <StatTile label={t("Failed")} value={num(failed)} />
-                <StatTile label={t("Sent")} value={num(rows.reduce((a, x) => a + x.sent, 0))} />
+                <StatTile label={t("Loaded")} value={num(rows.reduce((a, x) => a + x.ok, 0))} note={t("Records the target accepted")} />
+                <StatTile label={t("Failed")} value={num(failed)} note={t("Records the target rejected")} />
+                <StatTile label={t("Sent")} value={num(rows.reduce((a, x) => a + x.sent, 0))} note={t("Records sent to the target")} />
               </dl>
               <WaveProgress waves={r.waves} planned={planned} label={t("Progress by wave")} />
             </>

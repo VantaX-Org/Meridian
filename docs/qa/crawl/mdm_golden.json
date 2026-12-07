@@ -116,6 +116,69 @@
    "ok": true
   },
   {
+   "kind": "link",
+   "label": "MATNR=000000000000000117Hex bolt M8 zinc 2",
+   "target": "/mdm/golden/gr-16?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "MATNR=000000000000000118Hex nut M8 zinc 2",
+   "target": "/mdm/golden/gr-17?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "MATNR=000000000000000119Washer 8 mm zinc 2",
+   "target": "/mdm/golden/gr-18?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "MATNR=000000000000000120Bearing 6204 2RS 2",
+   "target": "/mdm/golden/gr-19?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "MATNR=000000000000000121V-belt A42 2",
+   "target": "/mdm/golden/gr-20?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "MATNR=000000000000000122Hydraulic hose 1/2 in 2",
+   "target": "/mdm/golden/gr-21?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "MATNR=000000000000000123Gasket kit pump 40 2",
+   "target": "/mdm/golden/gr-22?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "MATNR=000000000000000124Shaft seal 35x52 2",
+   "target": "/mdm/golden/gr-23?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
+   "kind": "link",
+   "label": "MATNR=000000000000000125Cable gland M20 2",
+   "target": "/mdm/golden/gr-24?fixture=1",
+   "effect": "GET 200",
+   "ok": true
+  },
+  {
    "kind": "button",
    "label": "Ask Aletheia",
    "effect": "opens dialog or menu; DOM changes (3)",
@@ -130,31 +193,31 @@
   {
    "kind": "button",
    "label": "Status",
-   "effect": "DOM changes (15); requests: GET /mdm/golden/gr-10",
+   "effect": "DOM changes (28); requests: GET /mdm/golden/gr-10",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Confidence",
-   "effect": "DOM changes (39); requests: GET /mdm/golden/gr-12, GET /mdm/golden/gr-13, GET /mdm/golden/gr-22",
+   "effect": "DOM changes (74); requests: GET /mdm/golden/gr-12, GET /mdm/golden/gr-13, GET /mdm/golden/gr-16",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Sources",
-   "effect": "DOM changes (30); requests: GET /mdm/golden/gr-12, GET /mdm/golden/gr-15, GET /mdm/golden/gr-18",
+   "effect": "DOM changes (56); requests: GET /mdm/golden/gr-12, GET /mdm/golden/gr-15, GET /mdm/golden/gr-18",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Open issues",
-   "effect": "DOM changes (21); requests: GET /mdm/golden/gr-10",
+   "effect": "DOM changes (35); requests: GET /mdm/golden/gr-10",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Promoted",
-   "effect": "DOM changes (37); requests: GET /mdm/golden/gr-15, GET /mdm/golden/gr-16, GET /mdm/golden/gr-17",
+   "effect": "DOM changes (53); requests: GET /mdm/golden/gr-15, GET /mdm/golden/gr-16, GET /mdm/golden/gr-17",
    "ok": true
   },
   {

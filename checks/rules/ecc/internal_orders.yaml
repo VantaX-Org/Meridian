@@ -225,6 +225,8 @@ rules:
   check_class: domain_value_check
   allowed_values:
   - X
+  valid_values_with_labels:
+    "X": "AUFK.LOEKZ: set"
   severity: medium
   dimension: validity
   message: Deletion flag must be blank, X or L
@@ -241,6 +243,9 @@ rules:
   allowed_values:
   - ''
   - X
+  valid_values_with_labels:
+    "": "AUFK.PHAS0: not set"
+    "X": "AUFK.PHAS0: set"
   severity: low
   dimension: validity
   message: Phase 0 indicator must be blank or X
@@ -659,6 +664,9 @@ rules:
   allowed_values:
   - ''
   - X
+  valid_values_with_labels:
+    "": "AUFK.ASTKZ: not set"
+    "X": "AUFK.ASTKZ: set"
   severity: low
   dimension: validity
   message: Request indicator must be blank or X
@@ -674,6 +682,9 @@ rules:
   allowed_values:
   - ''
   - X
+  valid_values_with_labels:
+    "": "AUFK.PHAS1: not set"
+    "X": "AUFK.PHAS1: set"
   severity: low
   dimension: validity
   message: Phase 1 indicator must be blank or X
@@ -689,6 +700,9 @@ rules:
   allowed_values:
   - ''
   - X
+  valid_values_with_labels:
+    "": "AUFK.PHAS2: not set"
+    "X": "AUFK.PHAS2: set"
   severity: low
   dimension: validity
   message: Phase 2 indicator must be blank or X
@@ -704,6 +718,9 @@ rules:
   allowed_values:
   - ''
   - X
+  valid_values_with_labels:
+    "": "AUFK.PHAS3: not set"
+    "X": "AUFK.PHAS3: set"
   severity: low
   dimension: validity
   message: Phase 3 indicator must be blank or X
@@ -838,6 +855,9 @@ rules:
   allowed_values:
   - ''
   - X
+  valid_values_with_labels:
+    "": "AUFK.PLINT: not set"
+    "X": "AUFK.PLINT: set"
   severity: low
   dimension: validity
   message: Planning indicator must be blank or X
@@ -861,6 +881,17 @@ rules:
   - '7'
   - '8'
   - '9'
+  valid_values_with_labels:
+    "": "AUFK.VOGRP: not set"
+    "1": "Fixed value 1 of domain VOGRP"
+    "2": "Fixed value 2 of domain VOGRP"
+    "3": "Fixed value 3 of domain VOGRP"
+    "4": "Fixed value 4 of domain VOGRP"
+    "5": "Fixed value 5 of domain VOGRP"
+    "6": "Fixed value 6 of domain VOGRP"
+    "7": "Fixed value 7 of domain VOGRP"
+    "8": "Fixed value 8 of domain VOGRP"
+    "9": "Fixed value 9 of domain VOGRP"
   severity: low
   dimension: validity
   message: Object group is not a recognised value
@@ -996,6 +1027,9 @@ rules:
   allowed_values:
   - '1'
   - '2'
+  valid_values_with_labels:
+    "1": "Fixed value 1 of domain PLART"
+    "2": "Fixed value 2 of domain PLART"
   severity: low
   dimension: validity
   message: Planning type is not a recognised value
@@ -1014,6 +1048,11 @@ rules:
   - '1'
   - '2'
   - '3'
+  valid_values_with_labels:
+    "": "AFKO.TERKZ: not set"
+    "1": "Fixed value 1 of domain TERKZ"
+    "2": "Fixed value 2 of domain TERKZ"
+    "3": "Fixed value 3 of domain TERKZ"
   severity: low
   dimension: validity
   message: Scheduling type is not a recognised value
@@ -1033,6 +1072,12 @@ rules:
   - '2'
   - '3'
   - '4'
+  valid_values_with_labels:
+    "": "AFKO.REDKZ: not set"
+    "1": "Fixed value 1 of domain REDKZ"
+    "2": "Fixed value 2 of domain REDKZ"
+    "3": "Fixed value 3 of domain REDKZ"
+    "4": "Fixed value 4 of domain REDKZ"
   severity: low
   dimension: validity
   message: Reduction type is not a recognised value
@@ -1051,6 +1096,11 @@ rules:
   - '1'
   - '2'
   - '3'
+  valid_values_with_labels:
+    "": "AFKO.APRIO: not set"
+    "1": "Fixed value 1 of domain APRIO"
+    "2": "Fixed value 2 of domain APRIO"
+    "3": "Fixed value 3 of domain APRIO"
   severity: low
   dimension: validity
   message: Priority is not a recognised value
@@ -1181,3 +1231,1776 @@ rules:
     __missing__: Create the material or correct the planned material.
   record_fix_template: 'AFKO.PLNBEZ: ''{actual_value}'' has no MARA master record. Create the material
     or correct the planned material.'
+- id: IO090
+  field: AFKO.GETRI
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.GETRI`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Confirmed Order Finish Date (AFKO.GETRI) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the confirmed Order Finish Date: it is a placeholder
+    or a mis-converted legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the confirmed Order Finish Date work from an impossible date.
+  fix_map:
+    __other__: Correct the confirmed Order Finish Date in CO02 / KO02 (order header), or clear it if it is not known.
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GETRI {AFKO.GETRI} is before 1900.'
+- id: IO091
+  field: AFKO.FTRMP
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.FTRMP`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Planned release date (AFKO.FTRMP) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the planned release date: it is a placeholder or a
+    mis-converted legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the planned release date work from an impossible date.
+  fix_map:
+    __other__: Correct the planned release date in CO02 / KO02 (order header), or clear it if it is not known.
+  record_fix_template: 'AFKO {AFKO.AUFNR}: FTRMP {AFKO.FTRMP} is before 1900.'
+- id: IO092
+  field: AFKO.RSNUM
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,10}$
+  severity: low
+  dimension: validity
+  message: Number of reservation/dependent requirements (AFKO.RSNUM) contains non-digit characters or exceeds 10 digits
+  why_it_matters: 'AFKO.RSNUM is a NUMC field of length 10: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the number of reservation/dependent
+    requirements.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the number of reservation/dependent requirements miss or reject the record.
+  fix_map:
+    __other__: Correct RSNUM to digits only (up to 10) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RSNUM ''{AFKO.RSNUM}'' is not numeric.'
+- id: IO093
+  field: AFKO.PVERW
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Task list usage (AFKO.PVERW) contains lowercase characters
+  why_it_matters: AFKO.PVERW (domain PLN_VERWE) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the task list usage miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the task list usage miss the record.
+  fix_map:
+    __other__: Convert PVERW to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: PVERW ''{AFKO.PVERW}'' contains lowercase characters.'
+- id: IO094
+  field: AFKO.PLSVN
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.PLSVN` < 0'
+  severity: low
+  dimension: validity
+  message: From Lot Size (AFKO.PLSVN) is negative
+  why_it_matters: AFKO.PLSVN is stored unsigned in SAP. A negative from Lot Size cannot be produced by the SAP posting or
+    maintenance programs and shows a sign carried over from a legacy system or a broken mapping.
+  rule_authority: sap_hard_constraint
+  sap_impact: Totals and calculations that use the from Lot Size reverse or double-count the value.
+  fix_map:
+    __other__: Correct the sign of PLSVN in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: PLSVN {AFKO.PLSVN} is negative.'
+- id: IO095
+  field: AFKO.PAENR
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Change Number (AFKO.PAENR) contains lowercase characters
+  why_it_matters: AFKO.PAENR (domain AENNR) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the change Number miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the change Number miss the record.
+  fix_map:
+    __other__: Convert PAENR to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: PAENR ''{AFKO.PAENR}'' contains lowercase characters.'
+- id: IO096
+  field: AFKO.PLGRP
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Responsible planner group/department (AFKO.PLGRP) contains lowercase characters
+  why_it_matters: AFKO.PLGRP (domain VAGRP) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the responsible planner group/department miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the responsible planner group/department miss the record.
+  fix_map:
+    __other__: Convert PLGRP to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: PLGRP ''{AFKO.PLGRP}'' contains lowercase characters.'
+- id: IO097
+  field: AFKO.STLBEZ
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Material Number (AFKO.STLBEZ) contains lowercase characters
+  why_it_matters: AFKO.STLBEZ (domain MATNR) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the material Number miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the material Number miss the record.
+  fix_map:
+    __other__: Convert STLBEZ to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: STLBEZ ''{AFKO.STLBEZ}'' contains lowercase characters.'
+- id: IO098
+  field: AFKO.SDATV
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.SDATV`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Valid-From Date (AFKO.SDATV) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the valid-From Date: it is a placeholder or a mis-converted
+    legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the valid-From Date work from an impossible date.
+  fix_map:
+    __other__: Correct the valid-From Date in CO02 / KO02 (order header), or clear it if it is not known.
+  record_fix_template: 'AFKO {AFKO.AUFNR}: SDATV {AFKO.SDATV} is before 1900.'
+- id: IO099
+  field: AFKO.SBMEH
+  grain: AFKO
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Base Unit of Measure (AFKO.SBMEH) does not exist in check table T006
+  why_it_matters: The data dictionary checks AFKO.SBMEH against T006 (Units of Measurement). A value missing from T006 was
+    loaded past the check or its configuration entry was deleted, so transactions that read the base Unit of Measure raise
+    errors or fall back to defaults.
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the base Unit of Measure fail; the migration load rejects the record.
+  fix_map:
+    __other__: Create the missing T006 entry in configuration, or correct SBMEH to an existing value in CO02 / KO02 (order
+      header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: SBMEH ''{AFKO.SBMEH}'' is not in T006.'
+- id: IO100
+  field: AFKO.SAENR
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Change Number (AFKO.SAENR) contains lowercase characters
+  why_it_matters: AFKO.SAENR (domain AENNR) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the change Number miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the change Number miss the record.
+  fix_map:
+    __other__: Convert SAENR to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: SAENR ''{AFKO.SAENR}'' contains lowercase characters.'
+- id: IO101
+  field: AFKO.STLAN
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: BOM Usage (AFKO.STLAN) contains lowercase characters
+  why_it_matters: AFKO.STLAN (domain STLAN) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the BOM Usage miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the BOM Usage miss the record.
+  fix_map:
+    __other__: Convert STLAN to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: STLAN ''{AFKO.STLAN}'' contains lowercase characters.'
+- id: IO102
+  field: AFKO.AUFLD
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.AUFLD`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Date of BOM Explosion/Routing Transfer (AFKO.AUFLD) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the date of BOM Explosion/Routing Transfer: it is a
+    placeholder or a mis-converted legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the date of BOM Explosion/Routing Transfer work from an impossible
+    date.
+  fix_map:
+    __other__: Correct the date of BOM Explosion/Routing Transfer in CO02 / KO02 (order header), or clear it if it is not
+      known.
+  record_fix_template: 'AFKO {AFKO.AUFNR}: AUFLD {AFKO.AUFLD} is before 1900.'
+- id: IO103
+  field: AFKO.FHORI
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Scheduling Margin Key for Floats (AFKO.FHORI) contains lowercase characters
+  why_it_matters: AFKO.FHORI (domain FHORI) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the scheduling Margin Key for Floats miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the scheduling Margin Key for Floats miss the record.
+  fix_map:
+    __other__: Convert FHORI to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: FHORI ''{AFKO.FHORI}'' contains lowercase characters.'
+- id: IO104
+  field: AFKO.VORUE
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Superior activity (AFKO.VORUE) contains lowercase characters
+  why_it_matters: AFKO.VORUE (domain VORNR) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the superior activity miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the superior activity miss the record.
+  fix_map:
+    __other__: Convert VORUE to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: VORUE ''{AFKO.VORUE}'' contains lowercase characters.'
+- id: IO105
+  field: AFKO.PROFID
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Network profile (AFKO.PROFID) contains lowercase characters
+  why_it_matters: AFKO.PROFID (domain PROFILID) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the network profile miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the network profile miss the record.
+  fix_map:
+    __other__: Convert PROFID to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: PROFID ''{AFKO.PROFID}'' contains lowercase characters.'
+- id: IO106
+  field: AFKO.VORGZ
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,3}$
+  severity: low
+  dimension: validity
+  message: Float before production (in days) (AFKO.VORGZ) contains non-digit characters or exceeds 3 digits
+  why_it_matters: 'AFKO.VORGZ is a NUMC field of length 3: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the float before production (in days).'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the float before production (in days) miss or reject the record.
+  fix_map:
+    __other__: Correct VORGZ to digits only (up to 3) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: VORGZ ''{AFKO.VORGZ}'' is not numeric.'
+- id: IO107
+  field: AFKO.SICHZ
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,3}$
+  severity: low
+  dimension: validity
+  message: Float after production (in days) (AFKO.SICHZ) contains non-digit characters or exceeds 3 digits
+  why_it_matters: 'AFKO.SICHZ is a NUMC field of length 3: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the float after production (in days).'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the float after production (in days) miss or reject the record.
+  fix_map:
+    __other__: Correct SICHZ to digits only (up to 3) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: SICHZ ''{AFKO.SICHZ}'' is not numeric.'
+- id: IO108
+  field: AFKO.FREIZ
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,3}$
+  severity: low
+  dimension: validity
+  message: Release period (in days) (AFKO.FREIZ) contains non-digit characters or exceeds 3 digits
+  why_it_matters: 'AFKO.FREIZ is a NUMC field of length 3: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the release period (in days).'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the release period (in days) miss or reject the record.
+  fix_map:
+    __other__: Correct FREIZ to digits only (up to 3) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: FREIZ ''{AFKO.FREIZ}'' is not numeric.'
+- id: IO109
+  field: AFKO.UPTER
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: 'Indicator: Change to Scheduled Dates (AFKO.UPTER) contains lowercase characters'
+  why_it_matters: 'AFKO.UPTER (domain CHAR1) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the indicator: Change to Scheduled Dates miss the record.'
+  rule_authority: sap_hard_constraint
+  sap_impact: 'Selections and lookups on the indicator: Change to Scheduled Dates miss the record.'
+  fix_map:
+    __other__: Convert UPTER to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: UPTER ''{AFKO.UPTER}'' contains lowercase characters.'
+- id: IO110
+  field: AFKO.ZAEHL
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,8}$
+  severity: low
+  dimension: validity
+  message: Internal counter (AFKO.ZAEHL) contains non-digit characters or exceeds 8 digits
+  why_it_matters: 'AFKO.ZAEHL is a NUMC field of length 8: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the internal counter.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the internal counter miss or reject the record.
+  fix_map:
+    __other__: Correct ZAEHL to digits only (up to 8) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: ZAEHL ''{AFKO.ZAEHL}'' is not numeric.'
+- id: IO111
+  field: AFKO.MZAEHL
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,8}$
+  severity: low
+  dimension: validity
+  message: Internal counter (AFKO.MZAEHL) contains non-digit characters or exceeds 8 digits
+  why_it_matters: 'AFKO.MZAEHL is a NUMC field of length 8: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the internal counter.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the internal counter miss or reject the record.
+  fix_map:
+    __other__: Correct MZAEHL to digits only (up to 8) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: MZAEHL ''{AFKO.MZAEHL}'' is not numeric.'
+- id: IO112
+  field: AFKO.ZKRIZ
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,7}$
+  severity: low
+  dimension: validity
+  message: Counter for additional criteria (AFKO.ZKRIZ) contains non-digit characters or exceeds 7 digits
+  why_it_matters: 'AFKO.ZKRIZ is a NUMC field of length 7: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the counter for additional criteria.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the counter for additional criteria miss or reject the record.
+  fix_map:
+    __other__: Correct ZKRIZ to digits only (up to 7) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: ZKRIZ ''{AFKO.ZKRIZ}'' is not numeric.'
+- id: IO113
+  field: AFKO.KLVARP
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Costing variant for planned costs (AFKO.KLVARP) contains lowercase characters
+  why_it_matters: AFKO.KLVARP (domain KLVAR) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the costing variant for planned costs miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the costing variant for planned costs miss the record.
+  fix_map:
+    __other__: Convert KLVARP to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: KLVARP ''{AFKO.KLVARP}'' contains lowercase characters.'
+- id: IO114
+  field: AFKO.KLVARI
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Costing variant for actual costs (AFKO.KLVARI) contains lowercase characters
+  why_it_matters: AFKO.KLVARI (domain KLVAR) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the costing variant for actual costs miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the costing variant for actual costs miss the record.
+  fix_map:
+    __other__: Convert KLVARI to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: KLVARI ''{AFKO.KLVARI}'' contains lowercase characters.'
+- id: IO115
+  field: AFKO.RGEKZ
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - '2'
+  - '1'
+  valid_values_with_labels:
+    "2": "Fixed value 2 of domain CO_RGEKZ"
+    "1": "Fixed value 1 of domain CO_RGEKZ"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Backflushing for order (AFKO.RGEKZ) is not a fixed value of domain CO_RGEKZ'
+  why_it_matters: 'AFKO.RGEKZ uses domain CO_RGEKZ, whose fixed values are 2, 1. Any other value is unknown to the SAP programs
+    that read the indicator: Backflushing for order, so the order Header Data PP Orders record is treated as if the indicator
+    were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate RGEKZ cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set RGEKZ to one of the fixed values of domain CO_RGEKZ in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RGEKZ ''{AFKO.RGEKZ}'' is not a fixed value of domain CO_RGEKZ.'
+- id: IO116
+  field: AFKO.FLG_AOB
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: relationships: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: relationships (AFKO.FLG_AOB) is not a fixed value of domain FLAG'
+  why_it_matters: 'AFKO.FLG_AOB uses domain FLAG, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: relationships, so the order Header Data PP Orders record is treated as if the indicator were
+    not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate FLG_AOB cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set FLG_AOB to one of the fixed values of domain FLAG in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: FLG_AOB ''{AFKO.FLG_AOB}'' is not a fixed value of domain FLAG.'
+- id: IO117
+  field: AFKO.FLG_ARBEI
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Default value work is relevant: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Default value work is relevant (AFKO.FLG_ARBEI) is not a fixed value of domain FLAG'
+  why_it_matters: 'AFKO.FLG_ARBEI uses domain FLAG, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Default value work is relevant, so the order Header Data PP Orders record is treated as if the
+    indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate FLG_ARBEI cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set FLG_ARBEI to one of the fixed values of domain FLAG in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: FLG_ARBEI ''{AFKO.FLG_ARBEI}'' is not a fixed value of domain FLAG.'
+- id: IO118
+  field: AFKO.GLTPS
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.GLTPS`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Scheduled forecast finish (AFKO.GLTPS) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the scheduled forecast finish: it is a placeholder
+    or a mis-converted legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the scheduled forecast finish work from an impossible date.
+  fix_map:
+    __other__: Correct the scheduled forecast finish in CO02 / KO02 (order header), or clear it if it is not known.
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GLTPS {AFKO.GLTPS} is before 1900.'
+- id: IO119
+  field: AFKO.GSTPS
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.GSTPS`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Scheduled forecast start (AFKO.GSTPS) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the scheduled forecast start: it is a placeholder or
+    a mis-converted legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the scheduled forecast start work from an impossible date.
+  fix_map:
+    __other__: Correct the scheduled forecast start in CO02 / KO02 (order header), or clear it if it is not known.
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GSTPS {AFKO.GSTPS} is before 1900.'
+- id: IO120
+  field: AFKO.FTRPS
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.FTRPS`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Scheduled release date (forecast) (AFKO.FTRPS) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the scheduled release date (forecast): it is a placeholder
+    or a mis-converted legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the scheduled release date (forecast) work from an impossible date.
+  fix_map:
+    __other__: Correct the scheduled release date (forecast) in CO02 / KO02 (order header), or clear it if it is not known.
+  record_fix_template: 'AFKO {AFKO.AUFNR}: FTRPS {AFKO.FTRPS} is before 1900.'
+- id: IO121
+  field: AFKO.RDKZP
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - '4'
+  - '1'
+  - '5'
+  - '6'
+  - '3'
+  - '2'
+  valid_values_with_labels:
+    "4": "Fixed value 4 of domain REDKZ"
+    "1": "Fixed value 1 of domain REDKZ"
+    "5": "Fixed value 5 of domain REDKZ"
+    "6": "Fixed value 6 of domain REDKZ"
+    "3": "Fixed value 3 of domain REDKZ"
+    "2": "Fixed value 2 of domain REDKZ"
+  severity: low
+  dimension: validity
+  message: Reduction indicator for scheduling (forecast) (AFKO.RDKZP) is not a fixed value of domain REDKZ
+  why_it_matters: AFKO.RDKZP uses domain REDKZ, whose fixed values are 4, 1, 5, 6, 3, 2. Any other value is unknown to the
+    SAP programs that read the reduction indicator for scheduling (forecast), so the order Header Data PP Orders record is
+    treated as if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate RDKZP cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set RDKZP to one of the fixed values of domain REDKZ in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RDKZP ''{AFKO.RDKZP}'' is not a fixed value of domain REDKZ.'
+- id: IO122
+  field: AFKO.TRKZP
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Scheduling type (forecast) (AFKO.TRKZP) contains lowercase characters
+  why_it_matters: AFKO.TRKZP (domain TERART) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the scheduling type (forecast) miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the scheduling type (forecast) miss the record.
+  fix_map:
+    __other__: Convert TRKZP to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: TRKZP ''{AFKO.TRKZP}'' contains lowercase characters.'
+- id: IO123
+  field: AFKO.RUECK
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,10}$
+  severity: low
+  dimension: validity
+  message: Completion confirmation number for the operation (AFKO.RUECK) contains non-digit characters or exceeds 10 digits
+  why_it_matters: 'AFKO.RUECK is a NUMC field of length 10: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the completion confirmation number
+    for the operation.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the completion confirmation number for the operation miss or reject the
+    record.
+  fix_map:
+    __other__: Correct RUECK to digits only (up to 10) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RUECK ''{AFKO.RUECK}'' is not numeric.'
+- id: IO124
+  field: AFKO.RMZHL
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,8}$
+  severity: low
+  dimension: validity
+  message: Internal counter (AFKO.RMZHL) contains non-digit characters or exceeds 8 digits
+  why_it_matters: 'AFKO.RMZHL is a NUMC field of length 8: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the internal counter.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the internal counter miss or reject the record.
+  fix_map:
+    __other__: Correct RMZHL to digits only (up to 8) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RMZHL ''{AFKO.RMZHL}'' is not numeric.'
+- id: IO125
+  field: AFKO.IGMNG
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.IGMNG` < 0'
+  severity: low
+  dimension: validity
+  message: Yield confirmed from order confirmation (AFKO.IGMNG) is negative
+  why_it_matters: AFKO.IGMNG is stored unsigned in SAP. A negative yield confirmed from order confirmation cannot be produced
+    by the SAP posting or maintenance programs and shows a sign carried over from a legacy system or a broken mapping.
+  rule_authority: sap_hard_constraint
+  sap_impact: Totals and calculations that use the yield confirmed from order confirmation reverse or double-count the value.
+  fix_map:
+    __other__: Correct the sign of IGMNG in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: IGMNG {AFKO.IGMNG} is negative.'
+- id: IO126
+  field: AFKO.RATID
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,12}$
+  severity: low
+  dimension: validity
+  message: ID of the capacity requirements record (AFKO.RATID) contains non-digit characters or exceeds 12 digits
+  why_it_matters: 'AFKO.RATID is a NUMC field of length 12: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the ID of the capacity requirements
+    record.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the ID of the capacity requirements record miss or reject the record.
+  fix_map:
+    __other__: Correct RATID to digits only (up to 12) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RATID ''{AFKO.RATID}'' is not numeric.'
+- id: IO127
+  field: AFKO.GROID
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,12}$
+  severity: low
+  dimension: validity
+  message: ID of the capacity requirements record (AFKO.GROID) contains non-digit characters or exceeds 12 digits
+  why_it_matters: 'AFKO.GROID is a NUMC field of length 12: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the ID of the capacity requirements
+    record.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the ID of the capacity requirements record miss or reject the record.
+  fix_map:
+    __other__: Correct GROID to digits only (up to 12) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GROID ''{AFKO.GROID}'' is not numeric.'
+- id: IO128
+  field: AFKO.CUOBJ
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,18}$
+  severity: low
+  dimension: validity
+  message: Configuration (internal object number) (AFKO.CUOBJ) contains non-digit characters or exceeds 18 digits
+  why_it_matters: 'AFKO.CUOBJ is a NUMC field of length 18: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the configuration (internal object
+    number).'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the configuration (internal object number) miss or reject the record.
+  fix_map:
+    __other__: Correct CUOBJ to digits only (up to 18) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: CUOBJ ''{AFKO.CUOBJ}'' is not numeric.'
+- id: IO129
+  field: AFKO.GLUZS
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Scheduled finish time (AFKO.GLUZS) is not a valid time of day
+  why_it_matters: AFKO.GLUZS is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in a time
+    written by SAP and show a broken conversion of the scheduled finish time.
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the scheduled finish time fail.
+  fix_map:
+    __other__: Correct the scheduled finish time to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GLUZS ''{AFKO.GLUZS}'' is not a valid time.'
+- id: IO130
+  field: AFKO.GSUZS
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Scheduled Start (Time) (AFKO.GSUZS) is not a valid time of day
+  why_it_matters: AFKO.GSUZS is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in a time
+    written by SAP and show a broken conversion of the scheduled Start (Time).
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the scheduled Start (Time) fail.
+  fix_map:
+    __other__: Correct the scheduled Start (Time) to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GSUZS ''{AFKO.GSUZS}'' is not a valid time.'
+- id: IO131
+  field: AFKO.REVLV
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Revision level (AFKO.REVLV) contains lowercase characters
+  why_it_matters: AFKO.REVLV (domain REVLV) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the revision level miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the revision level miss the record.
+  fix_map:
+    __other__: Convert REVLV to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: REVLV ''{AFKO.REVLV}'' contains lowercase characters.'
+- id: IO132
+  field: AFKO.RSHTY
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - H
+  - A
+  - FH
+  - AA
+  valid_values_with_labels:
+    "H": "Fixed value H of domain CR_OBJTY"
+    "A": "Fixed value A of domain CR_OBJTY"
+    "FH": "Fixed value FH of domain CR_OBJTY"
+    "AA": "Fixed value AA of domain CR_OBJTY"
+  severity: low
+  dimension: validity
+  message: Object types of the CIM resource (AFKO.RSHTY) is not a fixed value of domain CR_OBJTY
+  why_it_matters: AFKO.RSHTY uses domain CR_OBJTY, whose fixed values are H, A, FH, AA. Any other value is unknown to the
+    SAP programs that read the object types of the CIM resource, so the order Header Data PP Orders record is treated as if
+    the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate RSHTY cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set RSHTY to one of the fixed values of domain CR_OBJTY in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RSHTY ''{AFKO.RSHTY}'' is not a fixed value of domain CR_OBJTY.'
+- id: IO133
+  field: AFKO.RSHID
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,8}$
+  severity: low
+  dimension: validity
+  message: Object ID of the resource (AFKO.RSHID) contains non-digit characters or exceeds 8 digits
+  why_it_matters: 'AFKO.RSHID is a NUMC field of length 8: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the object ID of the resource.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the object ID of the resource miss or reject the record.
+  fix_map:
+    __other__: Correct RSHID to digits only (up to 8) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RSHID ''{AFKO.RSHID}'' is not numeric.'
+- id: IO134
+  field: AFKO.RSNTY
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - H
+  - A
+  - FH
+  - AA
+  valid_values_with_labels:
+    "H": "Fixed value H of domain CR_OBJTY"
+    "A": "Fixed value A of domain CR_OBJTY"
+    "FH": "Fixed value FH of domain CR_OBJTY"
+    "AA": "Fixed value AA of domain CR_OBJTY"
+  severity: low
+  dimension: validity
+  message: Object types of the CIM resource (AFKO.RSNTY) is not a fixed value of domain CR_OBJTY
+  why_it_matters: AFKO.RSNTY uses domain CR_OBJTY, whose fixed values are H, A, FH, AA. Any other value is unknown to the
+    SAP programs that read the object types of the CIM resource, so the order Header Data PP Orders record is treated as if
+    the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate RSNTY cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set RSNTY to one of the fixed values of domain CR_OBJTY in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RSNTY ''{AFKO.RSNTY}'' is not a fixed value of domain CR_OBJTY.'
+- id: IO135
+  field: AFKO.RSNID
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,8}$
+  severity: low
+  dimension: validity
+  message: Object ID of the resource (AFKO.RSNID) contains non-digit characters or exceeds 8 digits
+  why_it_matters: 'AFKO.RSNID is a NUMC field of length 8: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the object ID of the resource.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the object ID of the resource miss or reject the record.
+  fix_map:
+    __other__: Correct RSNID to digits only (up to 8) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RSNID ''{AFKO.RSNID}'' is not numeric.'
+- id: IO136
+  field: AFKO.NAUTERM
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Do not schedule automatically: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Do not schedule automatically (AFKO.NAUTERM) is not a fixed value of domain KREUZ'
+  why_it_matters: 'AFKO.NAUTERM uses domain KREUZ, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Do not schedule automatically, so the order Header Data PP Orders record is treated as if the
+    indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate NAUTERM cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set NAUTERM to one of the fixed values of domain KREUZ in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: NAUTERM ''{AFKO.NAUTERM}'' is not a fixed value of domain KREUZ.'
+- id: IO137
+  field: AFKO.NAUCOST
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Do not cost automatically: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Do not cost automatically (AFKO.NAUCOST) is not a fixed value of domain KREUZ'
+  why_it_matters: 'AFKO.NAUCOST uses domain KREUZ, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Do not cost automatically, so the order Header Data PP Orders record is treated as if the indicator
+    were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate NAUCOST cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set NAUCOST to one of the fixed values of domain KREUZ in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: NAUCOST ''{AFKO.NAUCOST}'' is not a fixed value of domain KREUZ.'
+- id: IO138
+  field: AFKO.STUFE
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.STUFE` < 0'
+  severity: low
+  dimension: validity
+  message: Level (in Multi-Level BOM Explosions) (AFKO.STUFE) is negative
+  why_it_matters: AFKO.STUFE is stored unsigned in SAP. A negative level (in Multi-Level BOM Explosions) cannot be produced
+    by the SAP posting or maintenance programs and shows a sign carried over from a legacy system or a broken mapping.
+  rule_authority: sap_hard_constraint
+  sap_impact: Totals and calculations that use the level (in Multi-Level BOM Explosions) reverse or double-count the value.
+  fix_map:
+    __other__: Correct the sign of STUFE in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: STUFE {AFKO.STUFE} is negative.'
+- id: IO139
+  field: AFKO.WEGXX
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.WEGXX` < 0'
+  severity: low
+  dimension: validity
+  message: Path (for Multi-Level BOM Explosions) (AFKO.WEGXX) is negative
+  why_it_matters: AFKO.WEGXX is stored unsigned in SAP. A negative path (for Multi-Level BOM Explosions) cannot be produced
+    by the SAP posting or maintenance programs and shows a sign carried over from a legacy system or a broken mapping.
+  rule_authority: sap_hard_constraint
+  sap_impact: Totals and calculations that use the path (for Multi-Level BOM Explosions) reverse or double-count the value.
+  fix_map:
+    __other__: Correct the sign of WEGXX in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: WEGXX {AFKO.WEGXX} is negative.'
+- id: IO140
+  field: AFKO.VWEGX
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.VWEGX` < 0'
+  severity: low
+  dimension: validity
+  message: Path (for Multi-Level BOM Explosions) (AFKO.VWEGX) is negative
+  why_it_matters: AFKO.VWEGX is stored unsigned in SAP. A negative path (for Multi-Level BOM Explosions) cannot be produced
+    by the SAP posting or maintenance programs and shows a sign carried over from a legacy system or a broken mapping.
+  rule_authority: sap_hard_constraint
+  sap_impact: Totals and calculations that use the path (for Multi-Level BOM Explosions) reverse or double-count the value.
+  fix_map:
+    __other__: Correct the sign of VWEGX in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: VWEGX {AFKO.VWEGX} is negative.'
+- id: IO141
+  field: AFKO.ARSNR
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,10}$
+  severity: low
+  dimension: validity
+  message: Number of reservation/dependent requirements (AFKO.ARSNR) contains non-digit characters or exceeds 10 digits
+  why_it_matters: 'AFKO.ARSNR is a NUMC field of length 10: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the number of reservation/dependent
+    requirements.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the number of reservation/dependent requirements miss or reject the record.
+  fix_map:
+    __other__: Correct ARSNR to digits only (up to 10) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: ARSNR ''{AFKO.ARSNR}'' is not numeric.'
+- id: IO142
+  field: AFKO.ARSPS
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,4}$
+  severity: low
+  dimension: validity
+  message: Order item number (AFKO.ARSPS) contains non-digit characters or exceeds 4 digits
+  why_it_matters: 'AFKO.ARSPS is a NUMC field of length 4: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the order item number.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the order item number miss or reject the record.
+  fix_map:
+    __other__: Correct ARSPS to digits only (up to 4) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: ARSPS ''{AFKO.ARSPS}'' is not numeric.'
+- id: IO143
+  field: AFKO.MAUFNR
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(?!\d{1,11}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: Number of superior order (AFKO.MAUFNR) is not in SAP internal format
+  why_it_matters: 'AFKO.MAUFNR uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading zeros
+    to 12 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''000000004711'' or one in lowercase
+    does not match the same key entered in a transaction, so joins on the number of superior order fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Lookups and joins on the number of superior order miss the record.
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 12 characters and use uppercase, in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: MAUFNR ''{AFKO.MAUFNR}'' is not in internal format.'
+- id: IO144
+  field: AFKO.LKNOT
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(?!\d{1,11}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: Left node in collective order (AFKO.LKNOT) is not in SAP internal format
+  why_it_matters: 'AFKO.LKNOT uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading zeros
+    to 12 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''000000004711'' or one in lowercase
+    does not match the same key entered in a transaction, so joins on the left node in collective order fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Lookups and joins on the left node in collective order miss the record.
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 12 characters and use uppercase, in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: LKNOT ''{AFKO.LKNOT}'' is not in internal format.'
+- id: IO145
+  field: AFKO.RKNOT
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(?!\d{1,11}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: Right node of a collective order (AFKO.RKNOT) is not in SAP internal format
+  why_it_matters: 'AFKO.RKNOT uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading zeros
+    to 12 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''000000004711'' or one in lowercase
+    does not match the same key entered in a transaction, so joins on the right node of a collective order fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Lookups and joins on the right node of a collective order miss the record.
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 12 characters and use uppercase, in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RKNOT ''{AFKO.RKNOT}'' is not in internal format.'
+- id: IO146
+  field: AFKO.PRODNET
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Order is part of collective order: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Order is part of collective order (AFKO.PRODNET) is not a fixed value of domain KREUZ'
+  why_it_matters: 'AFKO.PRODNET uses domain KREUZ, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Order is part of collective order, so the order Header Data PP Orders record is treated as if
+    the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRODNET cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRODNET to one of the fixed values of domain KREUZ in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: PRODNET ''{AFKO.PRODNET}'' is not a fixed value of domain KREUZ.'
+- id: IO147
+  field: AFKO.IASMG
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.IASMG` < 0'
+  severity: low
+  dimension: validity
+  message: Scrap confirmed for order (AFKO.IASMG) is negative
+  why_it_matters: AFKO.IASMG is stored unsigned in SAP. A negative scrap confirmed for order cannot be produced by the SAP
+    posting or maintenance programs and shows a sign carried over from a legacy system or a broken mapping.
+  rule_authority: sap_hard_constraint
+  sap_impact: Totals and calculations that use the scrap confirmed for order reverse or double-count the value.
+  fix_map:
+    __other__: Correct the sign of IASMG in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: IASMG {AFKO.IASMG} is negative.'
+- id: IO148
+  field: AFKO.ABARB
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,3}$
+  severity: low
+  dimension: validity
+  message: 'Confirmation: Degree of processing (AFKO.ABARB) contains non-digit characters or exceeds 3 digits'
+  why_it_matters: 'AFKO.ABARB is a NUMC field of length 3: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the confirmation: Degree of processing.'
+  rule_authority: sap_hard_constraint
+  sap_impact: 'Selections and number-range logic on the confirmation: Degree of processing miss or reject the record.'
+  fix_map:
+    __other__: Correct ABARB to digits only (up to 3) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: ABARB ''{AFKO.ABARB}'' is not numeric.'
+- id: IO149
+  field: AFKO.AUFNT
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(?!\d{1,11}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: Number of superior network (AFKO.AUFNT) is not in SAP internal format
+  why_it_matters: 'AFKO.AUFNT uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading zeros
+    to 12 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''000000004711'' or one in lowercase
+    does not match the same key entered in a transaction, so joins on the number of superior network fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Lookups and joins on the number of superior network miss the record.
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 12 characters and use uppercase, in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: AUFNT ''{AFKO.AUFNT}'' is not in internal format.'
+- id: IO150
+  field: AFKO.AUFPT
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,10}$
+  severity: low
+  dimension: validity
+  message: Routing number of operations in the order (AFKO.AUFPT) contains non-digit characters or exceeds 10 digits
+  why_it_matters: 'AFKO.AUFPT is a NUMC field of length 10: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the routing number of operations
+    in the order.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the routing number of operations in the order miss or reject the record.
+  fix_map:
+    __other__: Correct AUFPT to digits only (up to 10) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: AUFPT ''{AFKO.AUFPT}'' is not numeric.'
+- id: IO151
+  field: AFKO.APLZT
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,8}$
+  severity: low
+  dimension: validity
+  message: General counter for order (AFKO.APLZT) contains non-digit characters or exceeds 8 digits
+  why_it_matters: 'AFKO.APLZT is a NUMC field of length 8: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the general counter for order.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the general counter for order miss or reject the record.
+  fix_map:
+    __other__: Correct APLZT to digits only (up to 8) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: APLZT ''{AFKO.APLZT}'' is not numeric.'
+- id: IO152
+  field: AFKO.NO_DISP
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  - '1'
+  valid_values_with_labels:
+    "X": "Effective for Materials Planning: set"
+    "1": "Fixed value 1 of domain NO_DISP_PLUS"
+  severity: low
+  dimension: validity
+  message: Effective for Materials Planning (AFKO.NO_DISP) is not a fixed value of domain NO_DISP_PLUS
+  why_it_matters: AFKO.NO_DISP uses domain NO_DISP_PLUS, whose fixed values are X, 1. Any other value is unknown to the SAP
+    programs that read the effective for Materials Planning, so the order Header Data PP Orders record is treated as if the
+    indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate NO_DISP cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set NO_DISP to one of the fixed values of domain NO_DISP_PLUS in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: NO_DISP ''{AFKO.NO_DISP}'' is not a fixed value of domain NO_DISP_PLUS.'
+- id: IO153
+  field: AFKO.CSPLIT
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Apportionment structure (AFKO.CSPLIT) contains lowercase characters
+  why_it_matters: AFKO.CSPLIT (domain CSPLIT) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the apportionment structure miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the apportionment structure miss the record.
+  fix_map:
+    __other__: Convert CSPLIT to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: CSPLIT ''{AFKO.CSPLIT}'' contains lowercase characters.'
+- id: IO154
+  field: AFKO.AENNR
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Change Number (AFKO.AENNR) contains lowercase characters
+  why_it_matters: AFKO.AENNR (domain AENNR) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the change Number miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the change Number miss the record.
+  fix_map:
+    __other__: Convert AENNR to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: AENNR ''{AFKO.AENNR}'' contains lowercase characters.'
+- id: IO155
+  field: AFKO.CY_SEQNR
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,14}$
+  severity: low
+  dimension: validity
+  message: Seq. number order (AFKO.CY_SEQNR) contains non-digit characters or exceeds 14 digits
+  why_it_matters: 'AFKO.CY_SEQNR is a NUMC field of length 14: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the seq. number order.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the seq. number order miss or reject the record.
+  fix_map:
+    __other__: Correct CY_SEQNR to digits only (up to 14) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: CY_SEQNR ''{AFKO.CY_SEQNR}'' is not numeric.'
+- id: IO156
+  field: AFKO.BREAKS
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator:  Scheduling allowing for breaks: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator:  Scheduling allowing for breaks (AFKO.BREAKS) is not a fixed value of domain XFELD'
+  why_it_matters: 'AFKO.BREAKS uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator:  Scheduling allowing for breaks, so the order Header Data PP Orders record is treated as if the
+    indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate BREAKS cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set BREAKS to one of the fixed values of domain XFELD in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: BREAKS ''{AFKO.BREAKS}'' is not a fixed value of domain XFELD.'
+- id: IO157
+  field: AFKO.VORGZ_TRM
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.VORGZ_TRM` < 0'
+  severity: low
+  dimension: validity
+  message: Scheduled float before production in days (AFKO.VORGZ_TRM) is negative
+  why_it_matters: AFKO.VORGZ_TRM is stored unsigned in SAP. A negative scheduled float before production in days cannot be
+    produced by the SAP posting or maintenance programs and shows a sign carried over from a legacy system or a broken mapping.
+  rule_authority: sap_hard_constraint
+  sap_impact: Totals and calculations that use the scheduled float before production in days reverse or double-count the value.
+  fix_map:
+    __other__: Correct the sign of VORGZ_TRM in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: VORGZ_TRM {AFKO.VORGZ_TRM} is negative.'
+- id: IO158
+  field: AFKO.SICHZ_TRM
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.SICHZ_TRM` < 0'
+  severity: low
+  dimension: validity
+  message: Scheduled float after production in days (AFKO.SICHZ_TRM) is negative
+  why_it_matters: AFKO.SICHZ_TRM is stored unsigned in SAP. A negative scheduled float after production in days cannot be
+    produced by the SAP posting or maintenance programs and shows a sign carried over from a legacy system or a broken mapping.
+  rule_authority: sap_hard_constraint
+  sap_impact: Totals and calculations that use the scheduled float after production in days reverse or double-count the value.
+  fix_map:
+    __other__: Correct the sign of SICHZ_TRM in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: SICHZ_TRM {AFKO.SICHZ_TRM} is negative.'
+- id: IO159
+  field: AFKO.TRMDT
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.TRMDT`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Date of the last scheduling (AFKO.TRMDT) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the date of the last scheduling: it is a placeholder
+    or a mis-converted legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the date of the last scheduling work from an impossible date.
+  fix_map:
+    __other__: Correct the date of the last scheduling in CO02 / KO02 (order header), or clear it if it is not known.
+  record_fix_template: 'AFKO {AFKO.AUFNR}: TRMDT {AFKO.TRMDT} is before 1900.'
+- id: IO160
+  field: AFKO.GLUZP
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Basic finish (time) (AFKO.GLUZP) is not a valid time of day
+  why_it_matters: AFKO.GLUZP is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in a time
+    written by SAP and show a broken conversion of the basic finish (time).
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the basic finish (time) fail.
+  fix_map:
+    __other__: Correct the basic finish (time) to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GLUZP ''{AFKO.GLUZP}'' is not a valid time.'
+- id: IO161
+  field: AFKO.GSUZP
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Basic start time (AFKO.GSUZP) is not a valid time of day
+  why_it_matters: AFKO.GSUZP is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in a time
+    written by SAP and show a broken conversion of the basic start time.
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the basic start time fail.
+  fix_map:
+    __other__: Correct the basic start time to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GSUZP ''{AFKO.GSUZP}'' is not a valid time.'
+- id: IO162
+  field: AFKO.GSUZI
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Actual start time (AFKO.GSUZI) is not a valid time of day
+  why_it_matters: AFKO.GSUZI is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in a time
+    written by SAP and show a broken conversion of the actual start time.
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the actual start time fail.
+  fix_map:
+    __other__: Correct the actual start time to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GSUZI ''{AFKO.GSUZI}'' is not a valid time.'
+- id: IO163
+  field: AFKO.GEUZI
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Confirmed order finish (time) (AFKO.GEUZI) is not a valid time of day
+  why_it_matters: AFKO.GEUZI is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in a time
+    written by SAP and show a broken conversion of the confirmed order finish (time).
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the confirmed order finish (time) fail.
+  fix_map:
+    __other__: Correct the confirmed order finish (time) to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GEUZI ''{AFKO.GEUZI}'' is not a valid time.'
+- id: IO164
+  field: AFKO.GLUPP
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Forecast finish (time) (AFKO.GLUPP) is not a valid time of day
+  why_it_matters: AFKO.GLUPP is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in a time
+    written by SAP and show a broken conversion of the forecast finish (time).
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the forecast finish (time) fail.
+  fix_map:
+    __other__: Correct the forecast finish (time) to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GLUPP ''{AFKO.GLUPP}'' is not a valid time.'
+- id: IO165
+  field: AFKO.GSUPP
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Forecast start (time) (AFKO.GSUPP) is not a valid time of day
+  why_it_matters: AFKO.GSUPP is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in a time
+    written by SAP and show a broken conversion of the forecast start (time).
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the forecast start (time) fail.
+  fix_map:
+    __other__: Correct the forecast start (time) to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GSUPP ''{AFKO.GSUPP}'' is not a valid time.'
+- id: IO166
+  field: AFKO.GLUPS
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Scheduled forecast finish time (AFKO.GLUPS) is not a valid time of day
+  why_it_matters: AFKO.GLUPS is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in a time
+    written by SAP and show a broken conversion of the scheduled forecast finish time.
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the scheduled forecast finish time fail.
+  fix_map:
+    __other__: Correct the scheduled forecast finish time to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GLUPS ''{AFKO.GLUPS}'' is not a valid time.'
+- id: IO167
+  field: AFKO.GSUPS
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Scheduled start time (Forecast) (AFKO.GSUPS) is not a valid time of day
+  why_it_matters: AFKO.GSUPS is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in a time
+    written by SAP and show a broken conversion of the scheduled start time (Forecast).
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the scheduled start time (Forecast) fail.
+  fix_map:
+    __other__: Correct the scheduled start time (Forecast) to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GSUPS ''{AFKO.GSUPS}'' is not a valid time.'
+- id: IO168
+  field: AFKO.CHSCH
+  grain: AFKO
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Search procedure for batch determination (AFKO.CHSCH) does not exist in check table T683
+  why_it_matters: The data dictionary checks AFKO.CHSCH against T683 (Pricing procedures). A value missing from T683 was loaded
+    past the check or its configuration entry was deleted, so transactions that read the search procedure for batch determination
+    raise errors or fall back to defaults.
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the search procedure for batch determination fail; the migration load rejects
+    the record.
+  fix_map:
+    __other__: Create the missing T683 entry in configuration, or correct CHSCH to an existing value in CO02 / KO02 (order
+      header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: CHSCH ''{AFKO.CHSCH}'' is not in T683.'
+- id: IO169
+  field: AFKO.KAPT_VORGZ
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,3}$
+  severity: low
+  dimension: validity
+  message: Float (bef. production) remaining after finite scheduling (AFKO.KAPT_VORGZ) contains non-digit characters or exceeds
+    3 digits
+  why_it_matters: 'AFKO.KAPT_VORGZ is a NUMC field of length 3: SAP stores digits only. Letters, signs or separators were
+    written past the dictionary type, typically by a direct load, and break numeric selection on the float (bef. production)
+    remaining after finite scheduling.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the float (bef. production) remaining after finite scheduling miss or reject
+    the record.
+  fix_map:
+    __other__: Correct KAPT_VORGZ to digits only (up to 3) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: KAPT_VORGZ ''{AFKO.KAPT_VORGZ}'' is not numeric.'
+- id: IO170
+  field: AFKO.KAPT_SICHZ
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,3}$
+  severity: low
+  dimension: validity
+  message: Remaining float after finite scheduling (AFKO.KAPT_SICHZ) contains non-digit characters or exceeds 3 digits
+  why_it_matters: 'AFKO.KAPT_SICHZ is a NUMC field of length 3: SAP stores digits only. Letters, signs or separators were
+    written past the dictionary type, typically by a direct load, and break numeric selection on the remaining float after
+    finite scheduling.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the remaining float after finite scheduling miss or reject the record.
+  fix_map:
+    __other__: Correct KAPT_SICHZ to digits only (up to 3) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: KAPT_SICHZ ''{AFKO.KAPT_SICHZ}'' is not numeric.'
+- id: IO171
+  field: AFKO.LEAD_AUFNR
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(?!\d{1,11}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: Leading order in current processing (AFKO.LEAD_AUFNR) is not in SAP internal format
+  why_it_matters: 'AFKO.LEAD_AUFNR uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading
+    zeros to 12 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''000000004711'' or one
+    in lowercase does not match the same key entered in a transaction, so joins on the leading order in current processing
+    fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Lookups and joins on the leading order in current processing miss the record.
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 12 characters and use uppercase, in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: LEAD_AUFNR ''{AFKO.LEAD_AUFNR}'' is not in internal format.'
+- id: IO172
+  field: AFKO.PNETSTARTD
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.PNETSTARTD`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Outline start of collective network (date) (AFKO.PNETSTARTD) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the outline start of collective network (date): it
+    is a placeholder or a mis-converted legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the outline start of collective network (date) work from an impossible
+    date.
+  fix_map:
+    __other__: Correct the outline start of collective network (date) in CO02 / KO02 (order header), or clear it if it is
+      not known.
+  record_fix_template: 'AFKO {AFKO.AUFNR}: PNETSTARTD {AFKO.PNETSTARTD} is before 1900.'
+- id: IO173
+  field: AFKO.PNETSTARTT
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Start time of a collective order (AFKO.PNETSTARTT) is not a valid time of day
+  why_it_matters: AFKO.PNETSTARTT is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in
+    a time written by SAP and show a broken conversion of the start time of a collective order.
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the start time of a collective order fail.
+  fix_map:
+    __other__: Correct the start time of a collective order to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: PNETSTARTT ''{AFKO.PNETSTARTT}'' is not a valid time.'
+- id: IO174
+  field: AFKO.PNETENDD
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.PNETENDD`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Outline finish of collective order (date) (AFKO.PNETENDD) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the outline finish of collective order (date): it is
+    a placeholder or a mis-converted legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the outline finish of collective order (date) work from an impossible
+    date.
+  fix_map:
+    __other__: Correct the outline finish of collective order (date) in CO02 / KO02 (order header), or clear it if it is not
+      known.
+  record_fix_template: 'AFKO {AFKO.AUFNR}: PNETENDD {AFKO.PNETENDD} is before 1900.'
+- id: IO175
+  field: AFKO.PNETENDT
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(([01]\d|2[0-3]):?[0-5]\d:?[0-5]\d|24:?00:?00)$
+  severity: low
+  dimension: validity
+  message: Outline finish time (AFKO.PNETENDT) is not a valid time of day
+  why_it_matters: AFKO.PNETENDT is a TIMS field (HHMMSS). Hours above 23 or minutes or seconds above 59 cannot occur in a
+    time written by SAP and show a broken conversion of the outline finish time.
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-based sequencing and audit evaluation of the outline finish time fail.
+  fix_map:
+    __other__: Correct the outline finish time to a valid HHMMSS time in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: PNETENDT ''{AFKO.PNETENDT}'' is not a valid time.'
+- id: IO176
+  field: AFKO.KBED
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Ind: do not create capacity requirements: set"
+  severity: low
+  dimension: validity
+  message: 'Ind: do not create capacity requirements (AFKO.KBED) is not a fixed value of domain XFELD'
+  why_it_matters: 'AFKO.KBED uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs that
+    read the ind: do not create capacity requirements, so the order Header Data PP Orders record is treated as if the indicator
+    were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate KBED cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set KBED to one of the fixed values of domain XFELD in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: KBED ''{AFKO.KBED}'' is not a fixed value of domain XFELD.'
+- id: IO177
+  field: AFKO.KKALKR
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Components will not be costed: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Components will not be costed (AFKO.KKALKR) is not a fixed value of domain XFELD'
+  why_it_matters: 'AFKO.KKALKR uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Components will not be costed, so the order Header Data PP Orders record is treated as if the
+    indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate KKALKR cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set KKALKR to one of the fixed values of domain XFELD in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: KKALKR ''{AFKO.KKALKR}'' is not a fixed value of domain XFELD.'
+- id: IO178
+  field: AFKO.SFCPF
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Production Scheduling Profile (AFKO.SFCPF) contains lowercase characters
+  why_it_matters: AFKO.SFCPF (domain CO_PRODPRF) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the production Scheduling Profile miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the production Scheduling Profile miss the record.
+  fix_map:
+    __other__: Convert SFCPF to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: SFCPF ''{AFKO.SFCPF}'' contains lowercase characters.'
+- id: IO179
+  field: AFKO.RMNGA
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.RMNGA` < 0'
+  severity: low
+  dimension: validity
+  message: Total confirmed rework quantity (AFKO.RMNGA) is negative
+  why_it_matters: AFKO.RMNGA is stored unsigned in SAP. A negative total confirmed rework quantity cannot be produced by the
+    SAP posting or maintenance programs and shows a sign carried over from a legacy system or a broken mapping.
+  rule_authority: sap_hard_constraint
+  sap_impact: Totals and calculations that use the total confirmed rework quantity reverse or double-count the value.
+  fix_map:
+    __other__: Correct the sign of RMNGA in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RMNGA {AFKO.RMNGA} is negative.'
+- id: IO180
+  field: AFKO.GSBTR
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.GSBTR`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Overall commitment date (AFKO.GSBTR) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the overall commitment date: it is a placeholder or
+    a mis-converted legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the overall commitment date work from an impossible date.
+  fix_map:
+    __other__: Correct the overall commitment date in CO02 / KO02 (order header), or clear it if it is not known.
+  record_fix_template: 'AFKO {AFKO.AUFNR}: GSBTR {AFKO.GSBTR} is before 1900.'
+- id: IO181
+  field: AFKO.VFMNG
+  grain: AFKO
+  check_class: cross_field_check
+  fail_when: '`AFKO.VFMNG` < 0'
+  severity: low
+  dimension: validity
+  message: Committed quantity for order acc. to ATP check components (AFKO.VFMNG) is negative
+  why_it_matters: AFKO.VFMNG is stored unsigned in SAP. A negative committed quantity for order acc. to ATP check components
+    cannot be produced by the SAP posting or maintenance programs and shows a sign carried over from a legacy system or a
+    broken mapping.
+  rule_authority: sap_hard_constraint
+  sap_impact: Totals and calculations that use the committed quantity for order acc. to ATP check components reverse or double-count
+    the value.
+  fix_map:
+    __other__: Correct the sign of VFMNG in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: VFMNG {AFKO.VFMNG} is negative.'
+- id: IO182
+  field: AFKO.NOPCOST
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Do not calculate planned costs for order: set"
+  severity: low
+  dimension: validity
+  message: Do not calculate planned costs for order (AFKO.NOPCOST) is not a fixed value of domain XFELD
+  why_it_matters: AFKO.NOPCOST uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the do not calculate planned costs for order, so the order Header Data PP Orders record is treated as if the
+    indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate NOPCOST cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set NOPCOST to one of the fixed values of domain XFELD in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: NOPCOST ''{AFKO.NOPCOST}'' is not a fixed value of domain XFELD.'
+- id: IO183
+  field: AFKO.NETZKONT
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - '2'
+  - '1'
+  valid_values_with_labels:
+    "2": "Fixed value 2 of domain NETZKONT"
+    "1": "Fixed value 1 of domain NETZKONT"
+  severity: low
+  dimension: validity
+  message: Indicator for the account assignment of a network(hdr/act.) (AFKO.NETZKONT) is not a fixed value of domain NETZKONT
+  why_it_matters: AFKO.NETZKONT uses domain NETZKONT, whose fixed values are 2, 1. Any other value is unknown to the SAP programs
+    that read the indicator for the account assignment of a network(hdr/act.), so the order Header Data PP Orders record is
+    treated as if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate NETZKONT cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set NETZKONT to one of the fixed values of domain NETZKONT in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: NETZKONT ''{AFKO.NETZKONT}'' is not a fixed value of domain NETZKONT.'
+- id: IO184
+  field: AFKO.ATRKZ
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - K
+  valid_values_with_labels:
+    "K": "Fixed value K of domain ATRKZ"
+  severity: low
+  dimension: validity
+  message: Request ID (AFKO.ATRKZ) is not a fixed value of domain ATRKZ
+  why_it_matters: AFKO.ATRKZ uses domain ATRKZ, whose fixed values are K. Any other value is unknown to the SAP programs that
+    read the request ID, so the order Header Data PP Orders record is treated as if the indicator were not set, and the target-system
+    load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate ATRKZ cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set ATRKZ to one of the fixed values of domain ATRKZ in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: ATRKZ ''{AFKO.ATRKZ}'' is not a fixed value of domain ATRKZ.'
+- id: IO185
+  field: AFKO.OBJTYPE
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - +
+  - '-'
+  valid_values_with_labels:
+    "+": "Fixed value + of domain OCM_OBJ_TYPE"
+    "-": "Fixed value - of domain OCM_OBJ_TYPE"
+  severity: low
+  dimension: validity
+  message: Change indicator (AFKO.OBJTYPE) is not a fixed value of domain OCM_OBJ_TYPE
+  why_it_matters: AFKO.OBJTYPE uses domain OCM_OBJ_TYPE, whose fixed values are +, -. Any other value is unknown to the SAP
+    programs that read the change indicator, so the order Header Data PP Orders record is treated as if the indicator were
+    not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate OBJTYPE cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set OBJTYPE to one of the fixed values of domain OCM_OBJ_TYPE in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: OBJTYPE ''{AFKO.OBJTYPE}'' is not a fixed value of domain OCM_OBJ_TYPE.'
+- id: IO186
+  field: AFKO.CH_PROC
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - '3'
+  - '2'
+  - '1'
+  valid_values_with_labels:
+    "3": "Fixed value 3 of domain OCM_CH_PROC"
+    "2": "Fixed value 2 of domain OCM_CH_PROC"
+    "1": "Fixed value 1 of domain OCM_CH_PROC"
+  severity: low
+  dimension: validity
+  message: Process that has lead to the change of an object (AFKO.CH_PROC) is not a fixed value of domain OCM_CH_PROC
+  why_it_matters: AFKO.CH_PROC uses domain OCM_CH_PROC, whose fixed values are 3, 2, 1. Any other value is unknown to the
+    SAP programs that read the process that has lead to the change of an object, so the order Header Data PP Orders record
+    is treated as if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate CH_PROC cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set CH_PROC to one of the fixed values of domain OCM_CH_PROC in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: CH_PROC ''{AFKO.CH_PROC}'' is not a fixed value of domain OCM_CH_PROC.'
+- id: IO187
+  field: AFKO.KAPVERSA
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: Version of Available Capacity (AFKO.KAPVERSA) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'AFKO.KAPVERSA is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the version of Available Capacity.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the version of Available Capacity miss or reject the record.
+  fix_map:
+    __other__: Correct KAPVERSA to digits only (up to 2) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: KAPVERSA ''{AFKO.KAPVERSA}'' is not numeric.'
+- id: IO188
+  field: AFKO.COLORDPROC
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Collective order with/without automatic goods movement: set"
+  severity: low
+  dimension: validity
+  message: Collective order with/without automatic goods movement (AFKO.COLORDPROC) is not a fixed value of domain CO_COLORDPRC
+  why_it_matters: AFKO.COLORDPROC uses domain CO_COLORDPRC, whose fixed values are X. Any other value is unknown to the SAP
+    programs that read the collective order with/without automatic goods movement, so the order Header Data PP Orders record
+    is treated as if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate COLORDPROC cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set COLORDPROC to one of the fixed values of domain CO_COLORDPRC in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: COLORDPROC ''{AFKO.COLORDPROC}'' is not a fixed value of domain CO_COLORDPRC.'
+- id: IO189
+  field: AFKO.KZERB
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Project summarization: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Project summarization (AFKO.KZERB) is not a fixed value of domain XFELD'
+  why_it_matters: 'AFKO.KZERB uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Project summarization, so the order Header Data PP Orders record is treated as if the indicator
+    were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate KZERB cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set KZERB to one of the fixed values of domain XFELD in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: KZERB ''{AFKO.KZERB}'' is not a fixed value of domain XFELD.'
+- id: IO190
+  field: AFKO.CONF_KEY
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,8}$
+  severity: low
+  dimension: validity
+  message: Identical object (AFKO.CONF_KEY) contains non-digit characters or exceeds 8 digits
+  why_it_matters: 'AFKO.CONF_KEY is a NUMC field of length 8: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the identical object.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the identical object miss or reject the record.
+  fix_map:
+    __other__: Correct CONF_KEY to digits only (up to 8) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: CONF_KEY ''{AFKO.CONF_KEY}'' is not numeric.'
+- id: IO191
+  field: AFKO.ST_ARBID
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,8}$
+  severity: low
+  dimension: validity
+  message: Object ID (AFKO.ST_ARBID) contains non-digit characters or exceeds 8 digits
+  why_it_matters: 'AFKO.ST_ARBID is a NUMC field of length 8: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the object ID.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the object ID miss or reject the record.
+  fix_map:
+    __other__: Correct ST_ARBID to digits only (up to 8) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: ST_ARBID ''{AFKO.ST_ARBID}'' is not numeric.'
+- id: IO192
+  field: AFKO.VSNMR_V
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Sales document version number (AFKO.VSNMR_V) contains lowercase characters
+  why_it_matters: AFKO.VSNMR_V (domain VSNMR) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the sales document version number miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the sales document version number miss the record.
+  fix_map:
+    __other__: Convert VSNMR_V to uppercase in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: VSNMR_V ''{AFKO.VSNMR_V}'' contains lowercase characters.'
+- id: IO193
+  field: AFKO.TERHW
+  grain: AFKO
+  check_class: domain_value_check
+  allowed_values:
+  - '2'
+  - '1'
+  valid_values_with_labels:
+    "2": "Fixed value 2 of domain TERHW"
+    "1": "Fixed value 1 of domain TERHW"
+  severity: low
+  dimension: validity
+  message: Scheduling note from order scheduling (AFKO.TERHW) is not a fixed value of domain TERHW
+  why_it_matters: AFKO.TERHW uses domain TERHW, whose fixed values are 2, 1. Any other value is unknown to the SAP programs
+    that read the scheduling note from order scheduling, so the order Header Data PP Orders record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate TERHW cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set TERHW to one of the fixed values of domain TERHW in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: TERHW ''{AFKO.TERHW}'' is not a fixed value of domain TERHW.'
+- id: IO194
+  field: AFKO.RMANR
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^(?!\d{1,9}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: Sales and Distribution Document Number (AFKO.RMANR) is not in SAP internal format
+  why_it_matters: 'AFKO.RMANR uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading zeros
+    to 10 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''0000004711'' or one in lowercase
+    does not match the same key entered in a transaction, so joins on the sales and Distribution Document Number fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Lookups and joins on the sales and Distribution Document Number miss the record.
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 10 characters and use uppercase, in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: RMANR ''{AFKO.RMANR}'' is not in internal format.'
+- id: IO195
+  field: AFKO.POSNR_RMA
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,6}$
+  severity: low
+  dimension: validity
+  message: Item number of the SD document (AFKO.POSNR_RMA) contains non-digit characters or exceeds 6 digits
+  why_it_matters: 'AFKO.POSNR_RMA is a NUMC field of length 6: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the item number of the SD document.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the item number of the SD document miss or reject the record.
+  fix_map:
+    __other__: Correct POSNR_RMA to digits only (up to 6) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: POSNR_RMA ''{AFKO.POSNR_RMA}'' is not numeric.'
+- id: IO196
+  field: AFKO.POSNV_RMA
+  grain: AFKO
+  check_class: regex_check
+  pattern: ^\d{1,6}$
+  severity: low
+  dimension: validity
+  message: Item number of the SD document (AFKO.POSNV_RMA) contains non-digit characters or exceeds 6 digits
+  why_it_matters: 'AFKO.POSNV_RMA is a NUMC field of length 6: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the item number of the SD document.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the item number of the SD document miss or reject the record.
+  fix_map:
+    __other__: Correct POSNV_RMA to digits only (up to 6) in CO02 / KO02 (order header).
+  record_fix_template: 'AFKO {AFKO.AUFNR}: POSNV_RMA ''{AFKO.POSNV_RMA}'' is not numeric.'

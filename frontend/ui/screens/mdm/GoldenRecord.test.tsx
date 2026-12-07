@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import AletheiaPanel from "@/ui/kit/AletheiaPanel";
@@ -32,12 +32,26 @@ describe("GoldenRecord", () => {
     expect(document.body.textContent ?? "").not.toContain(String.fromCharCode(0xb7));
   });
 
-  it("opens the Aletheia chat from the header", async () => {
+  it("leaves Ask Aletheia to the dock instead of the page header", async () => {
     renderWithQuery(screenWithChat());
     await screen.findByRole("heading", { level: 1 });
-    await waitFor(() => {
-      fireEvent.click(screen.getAllByRole("button", { name: "Ask Aletheia" })[0]);
-      expect(within(screen.getByRole("dialog")).getByText("Aletheia")).toBeTruthy();
-    });
+    expect(screen.queryByRole("button", { name: "Ask Aletheia" })).toBeNull();
+  });
+
+  it("disables the steward actions for a viewer and says why", async () => {
+    window.history.replaceState(null, "", "/mdm/golden/gr-0?fixture=1&role=viewer");
+    renderWithQuery(screenWithChat());
+    const save = await screen.findByRole("button", { name: "Save override" }, { timeout: 4000 });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    const promote = screen.queryByRole("button", { name: "Promote" });
+    if (promote) expect((promote as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getAllByText("Your role cannot approve.").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the steward actions open for a steward", async () => {
+    window.history.replaceState(null, "", "/mdm/golden/gr-0?fixture=1&role=steward");
+    renderWithQuery(screenWithChat());
+    await screen.findByRole("button", { name: "Save override" }, { timeout: 4000 });
+    expect(screen.queryByText("Your role cannot approve.")).toBeNull();
   });
 });

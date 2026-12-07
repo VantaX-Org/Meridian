@@ -1,18 +1,20 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t } from "@/lib/v2/i18n";
 import { useFixture } from "@/lib/api/v2/fixture";
 import {
-  checkTargetWorkbook, getReconciliationRecords, getValueCandidates, getValueMap, saveValueMap,
-  type LoadOptions, type ReconKind, type ReconRecord, type ReconTable, type WorkbookHeldRow, type WorkbookReport,
+  checkTargetWorkbook, exportTargetWorkbook, getReconciliationRecords, getValueCandidates, getValueMap, saveValueMap,
+  type ReconKind, type ReconRecord, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
-import { Button, Confirm, DataTable, EmptyState, Field, FieldChip, FileDrop, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { Button, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
+import { useCan } from "@/ui/screens/admin/common";
 import { Gate, humanize } from "./common";
 import { invalidateLoad } from "./hooks";
+import { LoadMode, useLoadMode } from "./LoadMode";
 
 /** Source values of one target field that have no target value yet, and the proposals that fill them. */
 export function ValueMapping({ id, modules }: { id: string; modules: string[] }) {
@@ -51,7 +53,7 @@ export function ValueMapping({ id, modules }: { id: string; modules: string[] })
                 rowKey={(v) => v.source_value}
                 columns={[
                   { key: "s", label: t("Source value"), sort: (v) => v.source_value, render: (v) => <code className="mx-code">{v.source_value}</code> },
-                  { key: "r", label: t("Records"), align: "end", sort: (v) => v.records, render: (v) => v.records.toLocaleString() },
+                  { key: "r", label: t("Records"), align: "end", sort: (v) => v.records, render: (v) => formatInt(v.records) },
                   { key: "t", label: t("Target value"), render: (v) => <Input aria-label={t("Target value for {v}", { v: v.source_value })} value={draft[v.source_value] ?? ""} onChange={(e) => setDraft({ ...draft, [v.source_value]: e.target.value })} /> },
                 ]}
               />
@@ -113,7 +115,7 @@ export function ReconRecords({ id, tables }: { id: string; tables: ReconTable[] 
             />
             <div className="mx-actions">
               <Button onClick={() => setOffset(Math.max(0, offset - PAGE))} disabled={offset === 0}>{t("Previous")}</Button>
-              <span className="mx-muted">{t("{from} to {to} of {total}", { from: offset + 1, to: Math.min(offset + PAGE, total), total: total.toLocaleString() })}</span>
+              <span className="mx-muted">{t("{from} to {to} of {total}", { from: offset + 1, to: Math.min(offset + PAGE, total), total: formatInt(total) })}</span>
               <Button onClick={() => setOffset(offset + PAGE)} disabled={offset + PAGE >= total}>{t("Next")}</Button>
             </div>
           </>
@@ -127,10 +129,9 @@ export function ReconRecords({ id, tables }: { id: string; tables: ReconTable[] 
 export function TargetWorkbook({ versionId }: { versionId: string | null }) {
   const toast = useToast();
   const [file, setFile] = useState<File | null>(null);
-  const [mode, setMode] = useState<"full" | "incremental">("full");
-  const [since, setSince] = useState("");
+  const load = useLoadMode();
   const [report, setReport] = useState<WorkbookReport | null>(null);
-  const opts: LoadOptions = { load_mode: mode, since: since || null };
+  const opts = load.opts;
   const check = useMutation({
     mutationFn: () => checkTargetWorkbook(versionId as string, file as File, opts),
     onSuccess: (r) => { setReport(r); toast(t("Workbook checked"), "good"); },
@@ -143,17 +144,17 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
       <Stepper label={t("Check a workbook")} current={step} steps={[{ id: "file", label: t("Choose the workbook") }, { id: "check", label: t("Check it") }, { id: "review", label: t("Review what is held") }]} />
       <FileDrop accept=".xlsx,.xlsm,.csv,.zip" label={t("The new system's workbook")} status={file ? file.name : t("Drop the workbook here or choose a file")} onFile={(f) => { setFile(f); setReport(null); }} />
       <div className="mx-links">
-        <Field label={t("Load mode")}><Select value={mode} onChange={(e) => setMode(e.target.value as "full" | "incremental")} options={[{ value: "full", label: t("Full load") }, { value: "incremental", label: t("Incremental load") }]} /></Field>
-        {mode === "incremental" ? <Field label={t("Changed since")}><Input type="date" value={since} onChange={(e) => setSince(e.target.value)} /></Field> : null}
-        <Button variant="primary" onClick={() => check.mutate()} disabled={!file || check.isPending}>{t("Check the workbook")}</Button>
+        <LoadMode load={load} />
+        <Button variant="primary" onClick={() => check.mutate()} disabled={!file || check.isPending || !!load.why}
+          title={!file ? t("Choose the workbook first.") : check.isPending ? t("The check is running.") : load.why || t("Read the workbook against this run. Nothing is stored.")}>{t("Check the workbook")}</Button>
       </div>
       <p className="mx-muted">{t("The check reads the workbook against this run. Nothing is stored and nothing is loaded.")}</p>
       {report ? (
         <>
           <dl className="mx-tiles">
-            <StatTile label={t("Rows")} value={report.summary.rows.toLocaleString()} note={`${t("Ready")}: ${report.summary.ready.toLocaleString()}`} />
-            <StatTile label={t("Held")} value={report.summary.held.toLocaleString()} note={`${t("Columns matched")}: ${report.summary.matched_columns} / ${report.summary.columns}`} />
-            <StatTile label={t("Mandatory columns unmapped")} value={String(report.summary.mandatory_unmapped)} note={`${t("Sheets filled")}: ${report.summary.filled_sheets} / ${report.summary.sheets}`} />
+            <StatTile label={t("Rows")} value={formatInt(report.summary.rows)} note={`${t("Ready")}: ${formatInt(report.summary.ready)}`} />
+            <StatTile label={t("Held")} value={formatInt(report.summary.held)} note={`${t("Columns matched")}: ${report.summary.matched_columns} / ${report.summary.columns}`} />
+            <StatTile label={t("Mandatory columns unmapped")} value={report.summary.mandatory_unmapped} note={`${t("Sheets filled")}: ${report.summary.filled_sheets} / ${report.summary.sheets}`} />
           </dl>
           <DataTable
             label={t("Workbook sheets")}
@@ -162,9 +163,9 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
             columns={[
               { key: "n", label: t("Sheet"), sort: (s) => s.name, render: (s) => (s.table ? <FieldChip code={s.table} description={s.name} /> : s.name) },
               { key: "c", label: t("Columns matched"), align: "end", render: (s) => `${s.matched} / ${s.columns}` },
-              { key: "r", label: t("Rows"), align: "end", sort: (s) => s.rows, render: (s) => s.rows.toLocaleString() },
-              { key: "y", label: t("Ready"), align: "end", sort: (s) => s.ready, render: (s) => s.ready.toLocaleString() },
-              { key: "h", label: t("Held"), align: "end", sort: (s) => s.held, render: (s) => s.held.toLocaleString() },
+              { key: "r", label: t("Rows"), align: "end", sort: (s) => s.rows, render: (s) => formatInt(s.rows) },
+              { key: "y", label: t("Ready"), align: "end", sort: (s) => s.ready, render: (s) => formatInt(s.ready) },
+              { key: "h", label: t("Held"), align: "end", sort: (s) => s.held, render: (s) => formatInt(s.held) },
             ]}
           />
           {report.held.length ? (
@@ -180,7 +181,18 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
               ]}
             />
           ) : <EmptyState heading={t("No rows are held")} body={t("Every row of the workbook can be filled.")} />}
-          {report.held_total > report.held.length ? <p className="mx-muted">{t("The first {n} held rows are shown of {total}.", { n: report.held.length, total: report.held_total.toLocaleString() })}</p> : null}
+          {report.held_total > report.held.length ? <p className="mx-muted">{t("The first {n} held rows are shown of {total}.", { n: report.held.length, total: formatInt(report.held_total) })}</p> : null}
+          <div className="mx-links">
+            <ExportMenu label={t("Export the filled workbook")} count={report.summary.ready}
+              summary={t("The run's data in the workbook's own columns. Held rows are named beside it with the reason.")}
+              formats={[
+                ...(report.format.same ? [{ id: "source", label: t("As uploaded"), hint: t("The workbook's own layout, ready for its load tool") }] : []),
+                { id: "xlsx", label: t("Excel workbook") },
+                { id: "csv", label: t("CSV files"), hint: t("One file per sheet, in a zip") },
+              ]}
+              disabled={!!load.why}
+              onExport={(f) => exportTargetWorkbook(versionId, file as File, f as WorkbookFormat, report.format.written_as, opts)} />
+          </div>
         </>
       ) : null}
     </>

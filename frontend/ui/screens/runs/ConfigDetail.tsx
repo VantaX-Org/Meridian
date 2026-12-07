@@ -23,9 +23,9 @@ export function MatchSummary({ id }: { id: string }) {
   return (
     <div className="mx-col">
       <dl className="mx-tiles">
-        <StatTile label={t("Data errors")} value={whole(d.data_errors)} />
-        <StatTile label={t("Configuration deviations")} value={whole(d.config_deviations)} />
-        <StatTile label={t("Unclear")} value={whole(d.ambiguous)} />
+        <StatTile label={t("Data errors")} value={whole(d.data_errors)} note={t("Failing records caused by the data")} />
+        <StatTile label={t("Configuration deviations")} value={whole(d.config_deviations)} note={t("Failing records caused by configuration")} />
+        <StatTile label={t("Unclear")} value={whole(d.ambiguous)} note={t("Failing records with no clear cause")} />
       </dl>
       <BarList label={t("Verdicts of the run")} items={[
         { id: "data", label: t("Data error"), value: d.data_errors, display: whole(d.data_errors) },
@@ -50,7 +50,7 @@ export function RootCauseSheet({ checkId, module, onClose }: { checkId: string |
       ) : (
         <div className="mx-col">
           <h2 className="mx-card-t"><FieldChip code={d.finding_id} description={module ? moduleText(module) : undefined} /></h2>
-          <StatTile label={t("Root cause")} value={(CAUSE[d.root_cause_type] ?? (() => d.root_cause_type))()} />
+          <StatTile label={t("Root cause")} value={(CAUSE[d.root_cause_type] ?? (() => d.root_cause_type))()} note={t("Where the failure starts")} />
           {row(t("In the data"), d.data_issue)}
           {row(t("In the configuration"), d.config_issue)}
           {row(t("In the process"), d.process_issue)}

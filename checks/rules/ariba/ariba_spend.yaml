@@ -182,3 +182,53 @@ rules:
     __other__: Remove the duplicate spend record and re-run the period's spend aggregation.
   record_fix_template: 'Spend record {ARIBA_SPEND.SPEND_ID} for {ARIBA_SPEND.PERIOD}: held more than
     once.'
+- id: ARSP013
+  field: ARIBA_SPEND.CATEGORY
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Spend record has no commodity category
+  why_it_matters: Spend analysis groups amounts by category. A record with no category falls into 'unclassified' and category spend is understated.
+  rule_authority: best_practice
+  sap_impact: Category spend and sourcing opportunity reports understate the category.
+  fix_map:
+    __blank__: Classify the spend record in Ariba spend enrichment.
+  record_fix_template: 'Spend record {ARIBA_SPEND.SPEND_ID}: spend record has no commodity category.'
+- id: ARSP014
+  field: ARIBA_SPEND.COMPANY_CODE
+  check_class: regex_check
+  pattern: ^\S{1,4}$
+  severity: low
+  dimension: validity
+  message: Spend company code is not a valid SAP company code
+  why_it_matters: COMPANY_CODE maps spend to the SAP company code, which is at most four characters with no spaces.
+  rule_authority: best_practice
+  sap_impact: Spend cannot be mapped to its SAP company code.
+  fix_map:
+    __other__: Correct the company code mapping in the spend feed.
+  record_fix_template: 'Spend record {ARIBA_SPEND.SPEND_ID}: spend company code is not a valid SAP company code.'
+- id: ARSP015
+  field: ARIBA_SPEND.COST_CENTER
+  check_class: regex_check
+  pattern: ^\S{1,10}$
+  severity: low
+  dimension: validity
+  message: Spend cost center is not a valid SAP cost center
+  why_it_matters: COST_CENTER maps spend to the SAP cost center, which is at most ten characters with no spaces.
+  rule_authority: best_practice
+  sap_impact: Spend cannot be allocated to its SAP cost center.
+  fix_map:
+    __other__: Correct the cost center mapping in the spend feed.
+  record_fix_template: 'Spend record {ARIBA_SPEND.SPEND_ID}: spend cost center is not a valid SAP cost center.'
+- id: ARSP016
+  field: ARIBA_SPEND.REGION
+  check_class: null_check
+  severity: low
+  dimension: completeness
+  message: Spend record has no region
+  why_it_matters: Regional spend reports group by REGION; a blank region drops the amount from every regional view.
+  rule_authority: best_practice
+  sap_impact: Regional spend totals are understated.
+  fix_map:
+    __blank__: Enrich the spend record with its region.
+  record_fix_template: 'Spend record {ARIBA_SPEND.SPEND_ID}: spend record has no region.'

@@ -5,12 +5,13 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { getApprovalSetting, getSurvivorship as getPicks, getSurvivorshipAccuracy, postSurvivorshipBulkApprove, postSurvivorshipDecision, putApprovalSetting, type SurvivorshipPick } from "@/lib/api/v2/aletheia-survivorship";
-import { putSurvivorshipRulesV2 } from "@/lib/api/v2/mdm-extra";
+import { putSurvivorship } from "@/lib/api/v2/designer";
+import { RoleNote, useCan } from "@/lib/permissions";
 import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useSurvivorship } from "@/lib/v2/mdm-queries";
 import { moveBy, needsSources, RULE_TYPES, toInput, typeLabel, validateRules, type DraftRule } from "@/lib/v2/survivorship";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, Toggle, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Badge, Skeleton, StatTile, TabPanel, Tabs, Toggle, useAletheiaScope } from "@/ui/kit";
 import { SurvivorshipSave } from "./SurvivorshipSave";
 import { DEFAULT_DOMAIN, DomainSelect, pct, useAct, useHref } from "./shared";
 
@@ -28,8 +29,11 @@ export function Survivorship() {
   useInterfaceLang();
   const href = useHref();
   const fx = useFixture();
-  const chat = useAletheia();
   const { act, busy } = useAct();
+  const can = useCan();
+  const mayWrite = can("mdm.write");
+  const may = can("approve");
+  const maySet = can("manage_settings");
   const [domain, setDomain] = useState(DEFAULT_DOMAIN);
   const [tab, setTab] = useState<Tab>("rules");
   const [edit, setEdit] = useState<{ d: string; list: DraftRule[] } | null>(null);
@@ -83,10 +87,7 @@ export function Survivorship() {
       <PageHeader crumbs={crumbs("mdm",t("Survivorship"))} stepper={<Flow label={t("Master data journey")} at={2} steps={MDM_STEPS()} />}
         title={t("Survivorship")}
         context={t("{n} rules", { n: list.length })}
-        actions={<>
-          <Button variant="ghost" href={href("/mdm/golden")}>{t("Golden records")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
-        </>}
+        actions={<Button variant="ghost" href={href("/mdm/golden")}>{t("Golden records")}</Button>}
       />
       <div className="mx-col">
         <DomainSelect value={domain} onChange={setDomain} />
@@ -104,8 +105,9 @@ export function Survivorship() {
               title={t("Rules that pick the winning value")}
               sub={t("Rules run top to bottom. The first rule with a value wins for its field.")}
               action={<span className="mx-links">
-                <Button variant="ghost" onClick={() => setDraft([...list, { key: `n${nextKey()}`, field: "", rule_type: "most_recent", trusted_sources: [], weight: "50", active: true }])}>{t("Add rule")}</Button>
-                <Button variant="primary" disabled={busy} onClick={() => { setTried(true); if (!bad) setCheck(true); }}>{t("Save rules")}</Button>
+                <RoleNote may={mayWrite} action="mdm.write" />
+                <Button variant="ghost" disabled={!mayWrite} onClick={() => setDraft([...list, { key: `n${nextKey()}`, field: "", rule_type: "most_recent", trusted_sources: [], weight: "50", active: true }])}>{t("Add rule")}</Button>
+                <Button variant="primary" disabled={busy || !mayWrite} onClick={() => { setTried(true); if (!bad) setCheck(true); }}>{t("Save rules")}</Button>
               </span>}
             >
               {list.length === 0 ? <EmptyState heading={t("No survivorship rules")} body={t("Without a rule the most recent value wins.")} /> : (
@@ -127,7 +129,7 @@ export function Survivorship() {
                         <Input value={r.weight} onChange={(e) => patch(r.key, { weight: e.target.value })} inputMode="numeric" />
                       </Field></div>
                       <span className="mx-rulerow-end"><Toggle label={t("Active")} checked={r.active} onChange={(v) => patch(r.key, { active: v })} />
-                      {r.ai_inferred ? <SeverityPill sev="info" label={t("Inferred by Aletheia")} /> : null}
+                      {r.ai_inferred ? <Badge tone="aletheia">{t("Inferred by Aletheia")}</Badge> : null}
                       <Button variant="ghost" disabled={i === 0} onClick={() => setDraft(moveBy(list, i, -1))}>{t("Move up")}</Button>
                       <Button variant="ghost" disabled={i === list.length - 1} onClick={() => setDraft(moveBy(list, i, 1))}>{t("Move down")}</Button>
                       <Button variant="ghost" onClick={() => setDraft(list.filter((x) => x.key !== r.key))}>{t("Remove")}</Button></span>
@@ -142,19 +144,21 @@ export function Survivorship() {
         {tab === "decisions" && (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Waiting for a steward")} value={String(picks.data?.counts.proposed ?? 0)} />
-              <StatTile label={t("Approved")} value={String(picks.data?.counts.approved ?? 0)} />
-              <StatTile label={t("Rejected")} value={String(picks.data?.counts.rejected ?? 0)} />
-              <StatTile label={t("Acceptance rate")} value={acc.data?.acceptance_rate == null ? t("n/a") : pct(acc.data.acceptance_rate)} />
+              <StatTile label={t("Waiting for a steward")} value={picks.data?.counts.proposed ?? 0} note={t("Picks to approve or reject")} />
+              <StatTile label={t("Approved")} value={picks.data?.counts.approved ?? 0} note={t("Picks a steward approved")} />
+              <StatTile label={t("Rejected")} value={picks.data?.counts.rejected ?? 0} note={t("Picks a steward rejected")} />
+              <StatTile label={t("Acceptance rate")} value={acc.data?.acceptance_rate == null ? t("n/a") : pct(acc.data.acceptance_rate)} note={t("Share of decided picks approved")} />
             </dl>
             <Card title={t("Approval setting")} sub={t("When on, a proved Aletheia pick waits for a steward before it is applied.")}>
-              <Toggle label={t("A steward approves every pick")} checked={appr.data?.required ?? true} onChange={(v) => act(() => putApprovalSetting({ required: v }), t("Setting saved"))} />
+              <RoleNote may={maySet} action="manage_settings" />
+              <Toggle label={t("A steward approves every pick")} disabled={!maySet} checked={appr.data?.required ?? true} onChange={(v) => act(() => putApprovalSetting({ required: v }), t("Setting saved"))} />
             </Card>
             <Card
               title={t("Picks by Aletheia")}
               sub={t("Aletheia sees only the shape of each value. A pick shows only when the server proved it.")}
-              action={<Button variant="secondary" disabled={busy || waiting.length === 0} onClick={() => act(() => postSurvivorshipBulkApprove(waiting.map((p) => ({ domain: p.domain, sap_object_key: p.sap_object_key, field: p.field }))), (r) => t("{n} picks approved", { n: r.approved }))}>{t("Approve all waiting")}</Button>}
+              action={<Button variant="secondary" disabled={busy || !may || waiting.length === 0} onClick={() => act(() => postSurvivorshipBulkApprove(waiting.map((p) => ({ domain: p.domain, sap_object_key: p.sap_object_key, field: p.field }))), (r) => t("{n} picks approved", { n: r.approved }))}>{t("Approve all waiting")}</Button>}
             >
+              <RoleNote may={may} action="approve" />
               {picks.isLoading ? <Skeleton lines={5} label={t("Loading Aletheia picks")} /> : picks.isError ? <ErrorState heading={t("Aletheia picks could not be loaded")} retryLabel={t("Try again")} onRetry={() => void picks.refetch()} /> : mine.length === 0 ? (
                 <EmptyState heading={t("No picks for this object")} body={t("Aletheia proposes winners when records merge.")} />
               ) : (
@@ -167,14 +171,14 @@ export function Survivorship() {
                     { key: "f", label: t("Field"), render: (p) => <FieldChip code={p.field} description={p.field_text ?? describeField(p.field) ?? undefined} /> },
                     { key: "s", label: t("Chosen source"), render: (p) => p.decided_source ?? p.recommended_source },
                     { key: "c", label: t("Confidence"), align: "end", render: (p) => (p.confidence == null ? t("n/a") : pct(p.confidence)) },
-                    { key: "v", label: t("Checks"), render: (p) => <SeverityPill sev={p.verified ? "low" : "high"} label={p.verified ? t("Proved") : t("Not proved")} /> },
+                    { key: "v", label: t("Checks"), render: (p) => <Badge tone={p.verified ? "go" : "watch"}>{p.verified ? t("Proved") : t("Not proved")}</Badge> },
                     { key: "st", label: t("State"), render: (p) => (p.state === "pending" ? t("Waiting") : p.state === "accepted" ? t("Accepted") : p.state === "overridden" ? t("Overridden") : t("Rejected")) },
                     {
                       key: "x", label: t("Decision"), render: (p) => p.state !== "pending" ? "" : (
                         <span className="mx-links">
-                          <Button variant="primary" disabled={busy} onClick={() => act(() => postSurvivorshipDecision({ domain: p.domain, sap_object_key: p.sap_object_key, field: p.field, decision: "accept" }), t("Pick accepted"))}>{t("Accept")}</Button>
-                          <Button variant="ghost" disabled={busy} onClick={() => { setSel(p); setSrc(p.candidates.find((c) => !c.picked)?.source_system ?? ""); setMode("override"); }}>{t("Override")}</Button>
-                          <Button variant="ghost" disabled={busy} onClick={() => { setSel(p); setMode("reject"); }}>{t("Reject")}</Button>
+                          <Button variant="primary" disabled={busy || !may} onClick={() => act(() => postSurvivorshipDecision({ domain: p.domain, sap_object_key: p.sap_object_key, field: p.field, decision: "accept" }), t("Pick accepted"))}>{t("Accept")}</Button>
+                          <Button variant="ghost" disabled={busy || !may} onClick={() => { setSel(p); setSrc(p.candidates.find((c) => !c.picked)?.source_system ?? ""); setMode("override"); }}>{t("Override")}</Button>
+                          <Button variant="ghost" disabled={busy || !may} onClick={() => { setSel(p); setMode("reject"); }}>{t("Reject")}</Button>
                         </span>
                       ),
                     },
@@ -224,7 +228,7 @@ export function Survivorship() {
         removed={(rules.data ?? []).filter((r) => !list.some((x) => x.field.trim() === r.field)).length}
         busy={busy}
         onClose={() => setCheck(false)}
-        onSave={async () => (await act(() => putSurvivorshipRulesV2(domain, toInput(list)), t("Rules saved"))) !== undefined}
+        onSave={async () => (await act(() => putSurvivorship(domain, toInput(list)), t("Rules saved"))) !== undefined}
       />
     </>
   );

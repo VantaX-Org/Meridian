@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import uuid
+from urllib.parse import quote
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -658,13 +659,14 @@ _CATALOGUE = (
      ["How to use", "Column guide", "Summary", "Required fields missing", "Instructions", "Records to clean"], 0, ["module"],
      "/api/v1/reports/{v}/cleaning/{module}.xlsx", False),
     ("record", "Record fix sheet", "PDF", "One record's fixes.", ["Failing rules by view", "Fixes"], 1, ["record"],
-     None, False),
+     "/api/v1/reports/record/{v}/{record}.pdf", False),
 )
 
 
 @router.get("/reports/catalogue")
 async def report_catalogue(version_id: Optional[uuid.UUID] = None, module: Optional[str] = None,
-                           compare: Optional[uuid.UUID] = None, db: AsyncSession = Depends(get_db),
+                           compare: Optional[uuid.UUID] = None, record: Optional[str] = None,
+                           db: AsyncSession = Depends(get_db),
                            tenant: Tenant = Depends(get_tenant)) -> list[dict]:
     """Every report with its sections and download URL for the chosen run. ``url`` is null while a
     required input (module, record) is missing or no run is chosen."""
@@ -680,8 +682,9 @@ async def report_catalogue(version_id: Optional[uuid.UUID] = None, module: Optio
     out = []
     for rid, name, fmt, about, sections, pages, requires, path, stored in _CATALOGUE:
         url = None
-        if path and (version_id or rid in _RUNLESS) and not ("module" in requires and not module):
-            url = path.format(v=version_id or "", module=module or "")
+        if path and (version_id or rid in _RUNLESS) and not ("module" in requires and not module) \
+                and not ("record" in requires and not record):
+            url = path.format(v=version_id or "", module=module or "", record=quote(record or "", safe=""))
             if compare and rid in ("board", "workbook", "compare"):
                 key = "v1" if rid == "compare" else "compare"
                 url += ("&" if "?" in url else "?") + f"{key}={compare}"

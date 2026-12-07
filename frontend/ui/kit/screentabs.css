@@ -1,0 +1,6 @@
+/* Sub-tab strip (ScreenTabs.tsx). */
+.mx-root .mx-stabs { display: flex; gap: var(--mx-s1); border-block-end: 1px solid var(--mx-line); margin-block-end: var(--mx-s4); }
+.mx-root .mx-stab { padding: var(--mx-s2) var(--mx-s3); color: var(--mx-ink-2); font-size: var(--mx-fs-body); text-decoration: none; border-block-end: 2px solid transparent; margin-block-end: -1px; }
+.mx-root .mx-stab[data-on] { color: var(--mx-ink); font-weight: 600; border-block-end-color: var(--mx-ink); }
+.mx-root .mx-stab[aria-disabled="true"] { color: var(--mx-ink-3); cursor: not-allowed; }
+.mx-root a.mx-stab:hover { color: var(--mx-ink); }

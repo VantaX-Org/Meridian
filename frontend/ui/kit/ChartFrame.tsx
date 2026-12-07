@@ -23,12 +23,12 @@ export interface ChartStatus {
  * the frame shows a shaped skeleton, one empty sentence with one action, or the failed request with Retry; on error
  * the last good plot stays on screen under a one-line notice.
  */
-export function ChartFrame<T>({ label, reading, columns, rows, rowKey, compact, height = 96, state, emptyText, emptyAction, errorText, onRetry, children }: {
+export function ChartFrame<T>({ label, reading, columns, rows, rowKey, compact, height, state, emptyText, emptyAction, errorText, onRetry, children }: {
   label: string; reading: string; columns: Column<T>[]; rows: T[]; rowKey: (row: T) => string; compact?: boolean; height?: number; children: ReactNode;
 } & ChartStatus) {
   const [table, setTable] = useState(false);
   if (state === "loading") {
-    return <div className="mx-chart-skel" role="status" aria-label={t("Loading")} style={{ blockSize: height }}><span className="mx-skel" /></div>;
+    return <div className="mx-chart-skel" role="status" aria-label={t("Loading")} style={height ? { blockSize: height } : undefined}><span className="mx-skel" /></div>;
   }
   if (state === "empty") return <EmptyState heading={emptyText ?? t("Nothing to show yet.")} action={emptyAction} />;
   if (state === "error" && rows.length === 0) return <ErrorState heading={errorText ?? t("This did not load.")} retryLabel={t("Retry")} onRetry={onRetry} />;

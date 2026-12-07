@@ -26,13 +26,15 @@ export type Role =
   | "sap_basis"
   | "programme_lead"
   | "data_steward"
+  | "data_enhancer"
+  | "data_capturer"
   | "data_owner"
   | "platform_admin";
 
 /** Every role key the API can return: rbac.py PERMISSIONS plus PERSONA_ROLES (VALID_ROLES). */
 export const ROLES: readonly Role[] = [
   "admin", "manager", "steward", "analyst", "approver", "auditor", "ai_reviewer", "viewer", "process_analyst", "sap_basis",
-  "programme_lead", "data_steward", "data_owner", "platform_admin",
+  "programme_lead", "data_steward", "data_enhancer", "data_capturer", "data_owner", "platform_admin",
 ];
 
 /** rbac.py PERSONA_ALIAS: persona key -> the legacy key whose special-cased behaviour it inherits. */

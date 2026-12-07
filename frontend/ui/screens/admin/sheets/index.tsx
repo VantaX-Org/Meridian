@@ -1,6 +1,8 @@
 "use client";
 
+import { markLessonDone } from "@/lib/preferences";
 import { useQuery } from "@tanstack/react-query";
+import { formatInt } from "@/lib/format";
 import { useLicence, useUpdateStatus } from "@/lib/v2/admin-queries";
 import { loadHelp, videoUrl } from "@/lib/v2/help";
 import { t } from "@/lib/v2/i18n";
@@ -17,8 +19,8 @@ function LicenceSheet() {
     <Stack>
       <dl className="mx-tiles">
         <StatTile label={t("Status")} value={l.status} note={l.company_name} />
-        <StatTile label={t("Tier")} value={l.tier ?? ""} />
-        <StatTile label={t("Seats")} value={`${l.seats_used ?? 0} / ${l.seats ?? "-"}`} />
+        <StatTile label={t("Tier")} value={l.tier ?? ""} note={t("Licence tier")} />
+        <StatTile label={t("Seats")} value={`${formatInt(l.seats_used ?? 0)} / ${formatInt(l.seats)}`} note={t("Used of licensed seats")} />
         <StatTile label={t("Expires")} value={day(l.expiry_date)} note={l.days_remaining !== undefined ? t("{n} days left", { n: l.days_remaining }) : undefined} />
       </dl>
       <Card title={t("Licensed modules")}>
@@ -37,7 +39,7 @@ function UpdateSheet() {
   return (
     <Stack>
       <dl className="mx-tiles">
-        <StatTile label={t("Installed")} value={u.current_version} />
+        <StatTile label={t("Installed")} value={u.current_version} note={t("Version running on this server")} />
         <StatTile label={t("Newest")} value={u.latest_version} note={u.update_available ? t("An update is available") : t("Up to date")} />
       </dl>
       {u.release_notes ? <Card title={t("Release notes")}><p className="mx-muted">{u.release_notes}</p></Card> : null}
@@ -55,7 +57,7 @@ function HelpSheet() {
     <Stack>
       {h.chapters.slice(0, 12).map((c) => (
         <Card key={c.id} title={c.title} sub={c.summary}>
-          {c.video ? <video controls preload="none" poster={videoUrl(c.video, "jpg")} src={videoUrl(c.video, "mp4")} /> : null}
+          {c.video ? <video controls preload="none" onEnded={() => c.video && markLessonDone(c.video)} poster={videoUrl(c.video, "jpg")} src={videoUrl(c.video, "mp4")} /> : null}
           {c.sections.slice(0, 3).map((s) => <p key={s.heading}><strong>{s.heading}</strong> {s.text}</p>)}
         </Card>
       ))}

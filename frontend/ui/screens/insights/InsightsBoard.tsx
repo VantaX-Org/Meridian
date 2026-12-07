@@ -9,10 +9,14 @@ import { getFindings } from "@/lib/api/v2/insights";
 import { getForesight, getReason, type Anomaly, type CausalRisk } from "@/lib/api/v2/aletheia-engine";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText, moduleText, moneyCompactText } from "@/lib/v2/labels";
-import { AletheiaMark, BandChart, BarList, Card, EmptyState, EvidenceNote, FieldChip, ScoreRuler, Skeleton, StatTile } from "@/ui/kit";
+import { AletheiaMark, BarList, Card, EmptyState, EvidenceNote, FieldChip, ScoreRuler, Skeleton, StatTile } from "@/ui/kit";
 import { compactCount, score, signed } from "../object/format";
+import { ForecastChart } from "./ForecastChart";
 import { day, sevLabel, sevOf, useQ } from "./shared";
 import "./insightsboard.css";
+
+/** A projected pass date already behind today is a missed target, not a forecast. */
+export const missed = (iso: string, now = Date.now()): boolean => new Date(iso).getTime() < now - 24 * 3600 * 1000;
 
 const n1 = (n: number | null | undefined) => (n == null ? t("n/a") : score(n));
 const byEffect = (a: CausalRisk, b: CausalRisk) => Math.abs(b.effect ?? 0) - Math.abs(a.effect ?? 0);
@@ -47,13 +51,13 @@ export function InsightsBoard() {
       <Card title={t("Where the score is going")} sub={t("Composite score per run, then the projection with its 95% band")} action={<AletheiaMark />}>
         {f && p?.available ? (
           <div className="ib-stack">
-            <BandChart label={t("Composite score per run, then the projection with its 95% band")} data={data} target={f.target} />
+            <ForecastChart label={t("Composite score per run, then the projection with its 95% band")} data={data} target={f.target} />
             <ScoreRuler ariaLabel={t("Score now on the ruler, gates at 70 and 85")} marks={[{ id: "now", label: t("Score now"), shown: p.latest ?? 0 }]} showName={false}
               labels={{ atRisk: t("At risk"), go: t("Go"), cap70: t("Gate 70, critical cap"), cap85: t("Gate 85, go"), measured: (n) => t("Measured {n}", { n }) }} />
             <dl className="mx-tiles">
               <StatTile label={t("Score now")} value={n1(p.latest)} note={p.slope_per_30d == null ? undefined : t("{n} points per 30 days", { n: signed(p.slope_per_30d) })} />
               {p.next && <StatTile label={t("Next run")} value={n1(p.next.point)} note={t("{a} to {b}", { a: n1(p.next.low), b: n1(p.next.high) })} />}
-              {gl?.projected && <StatTile label={t("Passes the target")} value={day(gl.projected)} note={t("{a} to {b}", { a: day(gl.earliest), b: day(gl.latest) })} />}
+              {gl?.projected && <StatTile label={missed(gl.projected) ? t("Missed target") : t("Passes the target")} value={day(gl.projected)} note={t("{a} to {b}", { a: day(gl.earliest), b: day(gl.latest) })} />}
             </dl>
             <EvidenceNote ev={p.evidence} testId="insights-board-evidence" />
           </div>

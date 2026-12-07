@@ -83,7 +83,10 @@ class ValuePlacementCheck(BaseCheck):
             d = _parse_dates(df[self.rule["field"]])
             populated = ~is_blank(df[self.rule["field"]])
             today = as_of_time(self.rule.get("_as_of")).normalize() + pd.Timedelta(days=1)  # snapshot date, else now
-            return Evaluation(populated & d.notna(), (d < pd.Timestamp("1970-01-01")) | (d > today),
+            bad = d < pd.Timestamp("1970-01-01")
+            if not self.rule.get("floor_only"):  # floor_only: a hand rule already judges the future side
+                bad |= d > today
+            return Evaluation(populated & d.notna(), bad,
                               invalid_values_field=self.rule["field"])
         if family == "change_before_create":
             created, changed = (_parse_dates(df[c]) for c in self.rule["fields"])

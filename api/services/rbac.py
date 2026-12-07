@@ -43,10 +43,13 @@ from api.deps import Tenant, get_db, get_tenant
 #   viewer       read-only
 
 _READ = {"view", "mdm.read", "view_ai_confidence"}
+# Actions that change nothing: a manager or auditor may use them on an object they read but are not assigned to
+# (api/services/object_access.py write_denied).
+READ_ACTIONS: frozenset[str] = frozenset(_READ | {"export", "export_process", "view_audit"})
 
 PERMISSIONS: dict[str, set[str]] = {
     "admin": _READ | {
-        "upload", "analyse", "approve", "apply", "export", "assign", "handoff_rule",
+        "upload", "analyse", "approve", "apply", "propose", "export", "assign", "handoff_rule",
         "manage_users", "manage_rules", "manage_field_mappings", "manage_llm",
         "manage_system", "manage_systems", "manage_settings", "view_audit",
         "ai_feedback", "review_ai_rules", "trigger_ai", "trigger_sync",
@@ -55,12 +58,12 @@ PERMISSIONS: dict[str, set[str]] = {
         "manage_workflows",
     },
     "manager": _READ | {
-        "upload", "analyse", "approve", "apply", "export", "assign", "handoff_rule",
+        "upload", "analyse", "approve", "apply", "propose", "export", "assign", "handoff_rule",
         "manage_systems", "view_audit",
         "ai_feedback", "trigger_ai", "trigger_sync", "mdm.write", "export_process",
     },
     "steward": _READ | {
-        "upload", "analyse", "approve", "apply", "export", "assign", "handoff_rule",
+        "upload", "analyse", "approve", "apply", "propose", "export", "assign", "handoff_rule",
         "manage_rules", "ai_feedback", "review_ai_rules", "trigger_ai",
         "trigger_sync", "mdm.write",
     },
@@ -102,6 +105,13 @@ PERSONA_ROLES: dict[str, set[str]] = {
     # Process discovery (process-discovery spec 6.1): read everything, run discovery, export as-is models,
     # and hand a blocking rule to a steward (handoff_rule) without general `assign` over the inbox.
     "process_analyst": _READ | {"run_process_discovery", "export_process", "handoff_rule"},
+    # Steward hierarchy (owner request 2026-12-01). Scope each grant to a module (for example employee_central)
+    # so the person sees and edits only those objects.
+    #   data_enhancer  proposes value fixes into a draft batch (propose) and imports the fix workbook; the
+    #                  steward approves and applies. No approve or apply.
+    #   data_capturer  raises change requests (mdm.write) and uploads; the request routes for approval.
+    "data_enhancer": _READ | {"propose", "export", "upload", "analyse", "ai_feedback"},
+    "data_capturer": _READ | {"upload", "mdm.write"},
 }
 
 # The admin sees every feature (owner requirement): platform_admin and the legacy admin hold the union of every
@@ -121,6 +131,7 @@ PERSONA_ALIAS: dict[str, str] = {
 PERSONA_HOME: dict[str, str] = {
     "programme_lead": "/", "data_steward": "/", "data_owner": "/", "analyst": "/", "sap_basis": "/",
     "platform_admin": "/", "auditor": "/", "viewer": "/", "process_analyst": "/",
+    "data_enhancer": "/", "data_capturer": "/",
 }
 
 
@@ -169,8 +180,8 @@ LEGACY_ROLES: frozenset[str] = frozenset(set(PERMISSIONS) - set(PERSONA_ROLES) -
 # users.role is derived, never set by hand: the strongest unscoped built-in grant, strongest first.
 # Grants are the only source of a user's role (recompute_users_role); custom keys never become users.role.
 ROLE_RANK: tuple[str, ...] = (
-    "platform_admin", "admin", "programme_lead", "manager", "data_steward", "steward", "sap_basis",
-    "data_owner", "approver", "process_analyst", "analyst", "ai_reviewer", "auditor", "viewer",
+    "platform_admin", "admin", "programme_lead", "manager", "data_steward", "steward", "data_enhancer", "sap_basis",
+    "data_owner", "approver", "process_analyst", "analyst", "data_capturer", "ai_reviewer", "auditor", "viewer",
 )
 
 
@@ -348,6 +359,8 @@ LEGACY_ACTION_MAP: dict[str, set[tuple[str, str]]] = {
     "approve": {("fixes", "approve"), ("mdm", "approve"), ("stewardship", "approve"),
                 ("analysis", "approve")},
     "apply": {("fixes", "run")},
+    # Stage a value fix in one's own draft batch for someone else to approve and apply (data_enhancer).
+    "propose": {("fixes", "edit")},
     "assign": {("stewardship", "edit")},
     # Create one stewardship task for a blocking rule (POST /stewardship/handoff); every `assign` holder has it too.
     "handoff_rule": {("stewardship", "create")},
@@ -398,7 +411,10 @@ def _required_pairs(action: str) -> set[tuple[str, str]]:
 
 def legacy_actions_for_pairs(pairs: set[tuple[str, str]]) -> set[str]:
     """Legacy action strings a set of (resource, action) pairs satisfies."""
-    return {a for a in LEGACY_ACTION_MAP if _required_pairs(a) <= pairs}
+    out = {a for a in LEGACY_ACTION_MAP if _required_pairs(a) <= pairs}
+    if "apply" in out:  # whoever may apply a fix may stage one (custom roles made before `propose` existed)
+        out.add("propose")
+    return out
 
 
 def resource_matrix(actions: set[str]) -> dict[str, dict[str, bool]]:
@@ -563,9 +579,74 @@ async def require_scope(request: Request, db: AsyncSession, tenant: Tenant, acti
         ok = has_permission(role, action)
     else:
         ok = await _grants_allow(await user_grants(db, tenant.id, uid, role), action, scope, tenant.id, db)
+    from api.services.object_access import write_denied
+
+    objects = getattr(request.state, "object_scope", None)
+    if (objects is not None and scope.module and scope.module not in objects) or write_denied(
+            request, action, scope.module):
+        ok = False  # an object not assigned to the caller, or only readable (api/services/object_access.py)
     if not ok:
         raise HTTPException(status_code=403, detail={"detail": "forbidden", "resource": None, "action": action,
                                                      "request_access": True})
+
+
+async def export_scopes(
+    request: Request,
+    tenant: Tenant = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+) -> list[Scope]:
+    """Dependency for cross-object exports: the scopes at which the caller holds `export`.
+
+    [Scope()] means tenant-wide (users.role or an unscoped grant), so the export is unchanged. A caller whose
+    export grants are all scoped gets those scopes, and the route filters its rows to them. A caller who holds
+    export nowhere keeps the 403. Dev header, view-as and auth-off resolve tenant-wide, as require_scope does."""
+    request.state.tenant_id = tenant.id
+    role = await _get_user_role(tenant, db, request)
+    uid = getattr(request.state, "local_user_id", None)
+    if dev_role_override(request) is not None or viewing_as(request) or not uid:
+        scopes = [Scope()] if has_permission(role, "export") else []
+    else:
+        scopes = [s for r, s in await user_grants(db, tenant.id, uid, role)
+                  if "export" in await actions_for(r, tenant.id, db)]
+    if not scopes:
+        raise HTTPException(status_code=403, detail={"detail": "forbidden", "resource": None, "action": "export",
+                                                     "request_access": True})
+    scopes = [Scope()] if Scope() in scopes else scopes
+    objects = getattr(request.state, "object_scope", None)
+    if objects is not None:
+        # A steward or analyst exports only their assigned objects (api/services/object_access.py).
+        scopes = [Scope(system_id=s.system_id, module=m) for s in scopes
+                  for m in sorted(objects) if s.module is None or s.module == m]
+        if not scopes:
+            raise HTTPException(status_code=403, detail={
+                "detail": "forbidden", "resource": None, "action": "export", "request_access": True})
+    request.state.export_scoped = True
+    return scopes
+
+
+def scopes_cover(scopes: list[Scope], system_id: object, module: object) -> bool:
+    """True when any scope covers this (system, module). Compares as text, so a uuid or a str system id both work."""
+    sys_s = str(system_id) if system_id else None
+    mod_s = str(module) if module else None
+    return any((s.system_id is None or str(s.system_id) == sys_s) and (s.module is None or s.module == mod_s)
+               for s in scopes)
+
+
+def scopes_where(scopes: list[Scope], system_col: str, module_col: str, params: dict) -> str | None:
+    """SQL predicate limiting rows to `scopes` (None when tenant-wide). Binds land in `params`; no scope -> FALSE."""
+    if Scope() in scopes:
+        return None
+    ors = []
+    for i, s in enumerate(scopes):
+        conds = []
+        if s.system_id is not None:
+            params[f"xs_sys_{i}"] = str(s.system_id)
+            conds.append(f"{system_col} = :xs_sys_{i}")
+        if s.module is not None:
+            params[f"xs_mod_{i}"] = s.module
+            conds.append(f"{module_col} = :xs_mod_{i}")
+        ors.append("(" + " AND ".join(conds) + ")")
+    return "(" + " OR ".join(ors) + ")" if ors else "FALSE"
 
 
 def require_permission(
@@ -604,6 +685,9 @@ def require_permission(
         req_scope = scope(request) if scope else None
         if scope is scope_from_path and not dev and uid:  # the only resolver that reads a request
             req_scope = await _resolve_scope(request, db, tenant.id, req_scope)
+        from api.services.object_access import require_writable
+
+        require_writable(request, action, req_scope.module if req_scope else None)
 
         if req_scope is None:
             if has_permission(role, action):
@@ -671,7 +755,7 @@ BUILTIN_NAMES: dict[str, str] = {
     "platform_admin": "Platform admin", "auditor": "Auditor", "viewer": "Viewer",
     "admin": "Admin (legacy)", "manager": "Manager (legacy)", "steward": "Steward (legacy)",
     "approver": "Approver (legacy)", "ai_reviewer": "AI reviewer (legacy)",
-    "process_analyst": "Process analyst",
+    "process_analyst": "Process analyst", "data_enhancer": "Data enhancer", "data_capturer": "Data capturer",
 }
 
 

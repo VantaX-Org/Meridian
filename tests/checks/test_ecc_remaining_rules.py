@@ -12,21 +12,21 @@ RULES_DIR = Path(__file__).parent.parent.parent / "checks" / "rules" / "ecc"
 
 # Expected rule counts per module
 EXPECTED_COUNTS = {
-    "accounts_payable": 195,
-    "accounts_receivable": 154,
-    "asset_accounting": 100,
-    "hcm": 139,
-    "controlling": 102,
-    "mm_purchasing": 273,  # PUR031 removed (no ECC field); XP2P001-002 moved in from cross_module
-    "sd_customer_master": 668,  # includes SDCM939-942 contact verification, SDCM943-949
-    "sd_sales_orders": 220,
-    "production_planning": 287,
-    "project_system": 171,
-    "plant_maintenance": 244,
-    "quality_management": 140,
-    "s4_readiness": 149,
-    "banking_tax": 91,
-    "interface_health": 52,
+    "accounts_payable": 771,
+    "accounts_receivable": 513,
+    "asset_accounting": 519,
+    "hcm": 834,
+    "controlling": 334,
+    "mm_purchasing": 1038,  # PUR031 removed (no ECC field); XP2P001-002 moved in from cross_module
+    "sd_customer_master": 1035,  # includes SDCM939-942 contact verification, SDCM943-949, SDCM1248-1263, SDCM1264-1294, SDCM1295-1301, SDCM1302-1310, SDCM1311-1316
+    "sd_sales_orders": 1236,
+    "production_planning": 870,  # PP420-1002 field-coverage pass
+    "project_system": 625,  # PS172-625 field-coverage pass
+    "plant_maintenance": 877,  # PM376-1008 field-coverage pass
+    "quality_management": 978,  # QM141-978 field-coverage pass
+    "s4_readiness": 229,
+    "banking_tax": 270,
+    "interface_health": 142,
     "s4hc_master_data": 41,
 }
 
@@ -114,7 +114,7 @@ def test_ap_checks_run_with_enrichment():
     results = run_checks("accounts_payable", df, "test-tenant")
 
     # Non-None results = rules whose fields exist in this synthetic extract.
-    assert len(results) == 8  # AP007 needs STCEG; XDUP002 needs LFB1 — both absent here; AP229 runs on LAND1+STCD1
+    assert len(results) == 9  # AP007 needs STCEG; XDUP002 needs LFB1 — both absent here; AP229 runs on LAND1+STCD1; AP701 runs on PERNR
     assert all(isinstance(r, CheckResult) for r in results)
 
     failing = [r for r in results if not r.passed and not r.error]

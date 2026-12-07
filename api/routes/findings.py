@@ -15,7 +15,6 @@ from api.services.version_status import finished_sql
 from api.deps import Tenant, get_db, get_tenant
 from api.models.config_score import ConfigAwareScore, RuleApplicability
 from api.services.branded_xlsx import (
-    ROW_CAP,
     ColumnSpec,
     SheetSpec,
     build_workbook,
@@ -452,6 +451,11 @@ async def score_history(
     return {"history": out, "modules": modules}
 
 
+def finding_field(f) -> Optional[str]:
+    """The field a finding checks: the one the run recorded, else the rule's own field."""
+    return (f.details or {}).get("field_checked") or (f.rule_context or {}).get("field")
+
+
 @router.get("/findings", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
 async def list_findings(
     version_id: Optional[str] = Query(None),
@@ -571,6 +575,8 @@ async def list_findings(
                 "module": f.module,
                 "check_id": f.check_id,
                 "check_class": check_class_of(f.module, f.check_id),
+                "field": finding_field(f),
+                "message": (f.rule_context or {}).get("message") or None,
                 "finding_type": f.finding_type,
                 "severity": f.severity,
                 "dimension": f.dimension,
@@ -638,10 +644,6 @@ _SUMMARY_COLUMNS = [
     ColumnSpec("affected_count", "Affected records", kind="int"),
 ]
 
-# Cap the source query at ROW_CAP + 1 so build_workbook's own truncation
-# detection (it flags truncated when a sheet hits ROW_CAP rows) fires and adds
-# the cover note; the +1 row itself is never rendered.
-_EXPORT_ROW_CAP = ROW_CAP + 1
 
 
 @router.get("/findings/export")
@@ -702,19 +704,16 @@ async def export_findings(
     order = [severity_order, Finding.pass_rate.asc()]
     if sort == "impact":
         order.insert(0, Finding.impact_score.desc().nulls_last())
-    stmt = base.order_by(*order).limit(_EXPORT_ROW_CAP)
+    stmt = base.order_by(*order)
     findings = (await db.execute(stmt)).scalars().all()
 
     from api.routes.work import _allowed_values
     from api.services import fix_sheet as fs
 
-    def _field(f) -> Optional[str]:
-        return (f.details or {}).get("field_checked") or (f.rule_context or {}).get("field")
-
     rows = [
         {
-            "field_description": fs.field_label(_field(f)),
-            "sap_field": fs.sap_field(_field(f)),
+            "field_description": fs.field_label(finding_field(f)),
+            "sap_field": fs.sap_field(finding_field(f)),
             "possible_values": fs.possible_values(_allowed_values(
                 (f.rule_context or {}).get("valid_values_with_labels"), f.module, f.check_id)),
             "id": str(f.id),

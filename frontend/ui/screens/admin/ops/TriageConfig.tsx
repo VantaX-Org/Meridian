@@ -9,6 +9,11 @@ import { useEscalationChain } from "@/lib/v2/roles-queries";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, ErrorState, Field, Input, Select, Sheet, Skeleton, Stepper, Toggle, useToast } from "@/ui/kit";
 import { Row, errText } from "./shared";
+import { useCan } from "../common";
+
+/** Any of these edits teams, rules, SLA policies and the escalation chain (api/routes/triage.py _EDIT_TRIAGE). */
+export const TRIAGE_EDIT = ["manage_triage", "manage_settings", "manage_rules"];
+const useMayTriage = () => TRIAGE_EDIT.some(useCan());
 
 /** Runs a write, toasts it, then refreshes every triage read and the escalation chain. */
 export function useCfgAct() {
@@ -40,6 +45,7 @@ export function TeamSheet({ team, people, onClose }: { team: Team | null; people
 
 function TeamForm({ team, people, onClose }: { team: Team; people: AssignableUser[]; onClose: () => void }) {
   const { run, busy } = useCfgAct();
+  const may = useMayTriage();
   const [name, setName] = useState(team.name);
   const [strategy, setStrategy] = useState(team.strategy);
   const [lead, setLead] = useState(team.lead_user_id ?? "");
@@ -52,20 +58,20 @@ function TeamForm({ team, people, onClose }: { team: Team; people: AssignableUse
     if (ok) onClose();
   };
   return (
-    <div style={{ display: "grid", gap: "var(--mx-s3)" }}>
+    <div className="ab-form">
       <Field label={t("Team name")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label={t("Sharing")}>
         <Select value={strategy} onChange={(e) => setStrategy(e.target.value as Team["strategy"])} options={[{ value: "round_robin", label: t("In turn") }, { value: "least_loaded", label: t("Least loaded") }]} />
       </Field>
       <Field label={t("Lead")}><Select value={lead} onChange={(e) => setLead(e.target.value)} options={personOptions(people, t("No lead"))} /></Field>
-      <fieldset style={{ border: 0, padding: 0, display: "grid", gap: "var(--mx-s2)" }}>
+      <fieldset className="ab-fieldset">
         <legend>{t("Members")}</legend>
         {people.map((p) => (
           <Toggle key={p.id} label={p.name} checked={members.has(p.id)}
             onChange={(v) => setMembers((m) => { const n = new Set(m); if (v) n.add(p.id); else n.delete(p.id); return n; })} />
         ))}
       </fieldset>
-      <Button variant="primary" disabled={busy || !name.trim()} onClick={() => void save()}>{t("Save team")}</Button>
+      <Button variant="primary" disabled={busy || !may || !name.trim()} onClick={() => void save()}>{t("Save team")}</Button>
     </div>
   );
 }
@@ -85,6 +91,7 @@ export function RuleSheet({ open, people, teams, onClose }: { open: boolean; peo
 
 function RuleForm({ people, teams, onClose }: { people: AssignableUser[]; teams: Team[]; onClose: () => void }) {
   const { run, busy } = useCfgAct();
+  const may = useMayTriage();
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [modules, setModules] = useState("");
@@ -99,7 +106,7 @@ function RuleForm({ people, teams, onClose }: { people: AssignableUser[]; teams:
     if (ok) onClose();
   };
   return (
-    <div style={{ display: "grid", gap: "var(--mx-s3)" }}>
+    <div className="ab-form">
       <Stepper steps={STEPS()} current={step} label={t("Steps to add a rule")} />
       {step === 0 && (
         <>
@@ -129,7 +136,7 @@ function RuleForm({ people, teams, onClose }: { people: AssignableUser[]; teams:
         {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}>{t("Back")}</Button>}
         {step < 2
           ? <Button variant="primary" disabled={step === 0 ? !name.trim() : !target} onClick={() => setStep(step + 1)}>{t("Next")}</Button>
-          : <Button variant="primary" disabled={busy} onClick={() => void create()}>{t("Add rule")}</Button>}
+          : <Button variant="primary" disabled={busy || !may} onClick={() => void create()}>{t("Add rule")}</Button>}
       </Row>
     </div>
   );
@@ -147,16 +154,17 @@ export function CalendarCard({ people }: { people: AssignableUser[] }) {
   const fx = useFixture();
   const { run, busy } = useCfgAct();
   const q = useQuery({ queryKey: ["v2", "triage-settings", fx], queryFn: getTriageSettings, retry: false });
+  const may = useCan()("manage_settings");
   const [pick, setPick] = useState<string | null>(null);
   const s = q.data;
   const cur = pick ?? s?.fallback_user_id ?? "";
   return (
     <Card title={t("Working calendar")} sub={t("Business-hours clocks only count these days and hours.")}
-      action={<Button variant="primary" disabled={busy || !s || cur === (s.fallback_user_id ?? "")} onClick={() => s && void run(() => putTriageSettings({ ...s, fallback_user_id: cur || null }), t("Calendar saved.")).then((ok) => ok && setPick(null))}>{t("Save")}</Button>}>
+      action={<Button variant="primary" disabled={busy || !may || !s || cur === (s.fallback_user_id ?? "")} onClick={() => s && void run(() => putTriageSettings({ ...s, fallback_user_id: cur || null }), t("Calendar saved.")).then((ok) => ok && setPick(null))}>{t("Save")}</Button>}>
       {q.isError ? <ErrorState heading={t("The calendar did not load.")} retryLabel={t("Retry")} onRetry={() => void q.refetch()} />
         : !s ? <Skeleton lines={3} label={t("Loading working calendar")} />
         : (
-          <div style={{ display: "grid", gap: "var(--mx-s3)" }}>
+          <div className="ab-form">
             <p>{t("{tz}, days {days}, {from} to {to}.", { tz: s.timezone, days: s.work_days.join(", "), from: s.work_start.slice(0, 5), to: s.work_end.slice(0, 5) })}</p>
             <p>{s.holidays.length ? t("Holidays: {list}", { list: s.holidays.join(", ") }) : t("No holidays are set.")}</p>
             <Field label={t("Fallback owner")} hint={t("Gets items no rule matches.")}><Select value={cur} onChange={(e) => setPick(e.target.value)} options={personOptions(people, t("Nobody"))} /></Field>
@@ -183,12 +191,13 @@ export function EscalationCard({ people }: { people: AssignableUser[] }) {
 
 function ChainForm({ saved, people }: { saved: EscalationStep[]; people: AssignableUser[] }) {
   const { run, busy } = useCfgAct();
+  const may = useMayTriage();
   const [steps, setSteps] = useState<EscalationStep[]>(saved);
   const [ask, setAsk] = useState(false);
   const set = (i: number, p: Partial<EscalationStep>) => setSteps((s) => s.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const save = () => run(() => putEscalationChain(steps.map((s, i) => ({ level: i + 1, after_minutes: s.after_minutes, target: s.target, user_id: s.target === "user" ? s.user_id : null }))), t("Escalation saved."));
   return (
-    <div style={{ display: "grid", gap: "var(--mx-s3)" }}>
+    <div className="ab-form">
       {steps.length === 0 && <p>{t("No escalation is set. Late items tell nobody.")}</p>}
       {steps.map((s, i) => (
         <Row key={i}>
@@ -204,7 +213,7 @@ function ChainForm({ saved, people }: { saved: EscalationStep[]; people: Assigna
       <Row>
         <Button variant="secondary" disabled={steps.length >= MAX_LEVELS} onClick={() => setSteps((s) => [...s, { level: s.length + 1, after_minutes: (s.at(-1)?.after_minutes ?? 0) + 60, target: "team_lead", user_id: null }])}>{t("Add level")}</Button>
         <Button variant="ghost" disabled={steps.length === 0} onClick={() => setSteps((s) => s.slice(0, -1))}>{t("Remove last level")}</Button>
-        <Button variant="primary" disabled={busy} onClick={() => (steps.length === 0 && saved.length > 0 ? setAsk(true) : void save())}>{t("Save escalation")}</Button>
+        <Button variant="primary" disabled={busy || !may} onClick={() => (steps.length === 0 && saved.length > 0 ? setAsk(true) : void save())}>{t("Save escalation")}</Button>
       </Row>
       <RemoveConfirm what={ask ? t("the whole escalation chain") : null} body={t("Late items will tell nobody until you add a level again.")} onConfirm={() => { setAsk(false); void save(); }} onCancel={() => setAsk(false)} />
     </div>

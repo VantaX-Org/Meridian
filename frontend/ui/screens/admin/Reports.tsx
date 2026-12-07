@@ -1,20 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { buildReport, createSchedule, deleteReportFile, deleteSchedule, downloadReportFile, runScheduleNow, startExport, updateSchedule, type ExportFormat, type ReportSchedule } from "@/lib/api/v2/reports";
 import type { ScheduleCadence } from "@/lib/api/reports";
 import { formatInt } from "@/lib/format";
+import { moduleText } from "@/lib/v2/labels";
 import { useCatalogue, useExportOptions, useReportHistory, useScheduleOptions, useSchedules } from "@/lib/v2/admin-queries";
+import { useTimeline } from "@/lib/v2/runs-queries";
 import { exportRequest } from "@/lib/v2/export-centre";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Code, DataTable, EmptyState, Field, Input, Select, Sheet, Toggle, useSheet, ExportMenu } from "@/ui/kit";
+import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, Sheet, Toggle, useSheet, ExportMenu } from "@/ui/kit";
 import { Row, Sec, useAct, when } from "./ops/shared";
 
 const kb = (n: number) => `${formatInt(Math.max(1, Math.round(n / 1024)))} KB`;
 
 /** Reports: build a report, find a built one, schedule one, or export a dataset. */
-export function Reports() {
-  const cat = useCatalogue({});
+export function Reports({ lead }: { lead?: ReactNode } = {}) {
+  const [runId, setRunId] = useState("");
+  const [record, setRecord] = useState("");
+  const [module, setModule] = useState("");
+  const runs = useTimeline(null, 20);
+  const runList = runs.data?.runs ?? [];
+  // Objects the chosen run checked; with no run chosen, every object any recent run checked (rule catalogue needs no run).
+  const mods = [...new Set((runId ? runList.filter((r) => r.id === runId) : runList).flatMap((r) => Object.keys(r.objects ?? {})))].sort();
+  const cat = useCatalogue({ version_id: runId || undefined, module: module || undefined, record: record.trim() || undefined });
+  const needs = (req: string[]) => (req.includes("run") && !runId ? t("Needs a run first")
+    : req.includes("module") && !module ? t("Needs an object") : req.includes("record") ? t("Needs a record") : t("Needs a run first"));
   const hist = useReportHistory();
   const sch = useSchedules();
   const opt = useScheduleOptions();
@@ -28,6 +39,13 @@ export function Reports() {
   const [dataset, setDataset] = useState("");
   const [edit, setEdit] = useState("");
   const [format, setFormat] = useState<ExportFormat>("xlsx");
+  const [drop, setDrop] = useState<{ kind: "file" | "schedule"; id: string; name: string } | null>(null);
+  const remove = () => {
+    if (!drop) return;
+    const d = drop;
+    setDrop(null);
+    void (d.kind === "file" ? run(() => deleteReportFile(d.id), t("File removed.")) : run(() => deleteSchedule(d.id), t("Schedule removed.")));
+  };
   const entries = cat.data ?? [];
   const files = hist.data?.items ?? [];
   const schedules = sch.data ?? [];
@@ -40,7 +58,21 @@ export function Reports() {
       context={t("{n} reports, {m} built files", { n: entries.length, m: hist.data?.total ?? files.length })}
       facts={[t("{n} reports can be built.", { n: entries.length }), t("{n} schedules are set.", { n: schedules.length })]}
       actions={<Button variant="secondary" onClick={() => sheet.open("report")}>{t("Report guide")}</Button>}>
+      {lead}
       <Card title={t("Build a report")}>
+        <Row>
+          <Field label={t("Run")}>
+            <Select value={runId} onChange={(e) => setRunId(e.target.value)}
+              options={[{ value: "", label: t("No run chosen") }, ...[...runList].reverse().map((r) => ({ value: r.id, label: r.label ?? when(r.run_at) }))]} />
+          </Field>
+          <Field label={t("Object")} hint={t("The object for the object report and rule catalogue")}>
+            <Select value={module} onChange={(e) => setModule(e.target.value)}
+              options={[{ value: "", label: t("No object chosen") }, ...mods.map((m) => ({ value: m, label: `${m} ${moduleText(m)}` }))]} />
+          </Field>
+          <Field label={t("Record")} hint={t("The record number for the record fix sheet")}>
+            <Input value={record} onChange={(e) => setRecord(e.target.value)} />
+          </Field>
+        </Row>
         <DataTable label={t("Reports")} rows={entries} rowKey={(r) => r.id} height={320}
           columns={[
             { key: "name", label: t("Report"), render: (r) => <Code code={r.id} description={r.name} /> },
@@ -49,10 +81,10 @@ export function Reports() {
             { key: "last", label: t("Last built"), render: (r) => (r.last_built_at ? when(r.last_built_at) : t("Never")) },
             { key: "act", label: t("Actions"), render: (r) => (r.url
               ? <Button variant="secondary" disabled={busy} onClick={() => run(() => buildReport(r), t("Report built."))}>{t("Build")}</Button>
-              : <span className="mx-muted">{t("Needs a run first")}</span>) },
+              : <span className="mx-muted">{needs(r.requires)}</span>) },
           ]} />
       </Card>
-      <Card title={t("Built files")}>
+      <div id="built-files"><Card title={t("Built files")}>
         {files.length === 0 ? <EmptyState heading={t("No report has been built yet.")} body={t("Build a report to see it here.")} /> : (
           <DataTable label={t("Built files")} rows={files} rowKey={(r) => r.id} height={320}
             columns={[
@@ -64,13 +96,13 @@ export function Reports() {
               { key: "act", label: t("Actions"), render: (r) => (
                 <Row>
                   <ExportMenu label={t("Download")} disabled={busy} formats={[{ id: "file", label: r.file_name }]} onExport={() => downloadReportFile(r.id, r.file_name)} />
-                  <Button variant="ghost" disabled={busy} onClick={() => run(() => deleteReportFile(r.id), t("File removed."))}>{t("Remove")}</Button>
+                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop({ kind: "file", id: r.id, name: r.file_name }) }]} />
                 </Row>
               ) },
             ]} />
         )}
-      </Card>
-      <Card title={t("Schedules")}>
+      </Card></div>
+      <div id="report-schedules"><Card title={t("Schedules")}>
         {schedules.length === 0 ? <EmptyState heading={t("No report schedules yet.")} body={t("Add a schedule to send a report on a regular day.")} /> : (
           <DataTable label={t("Report schedules")} rows={schedules} rowKey={(r) => r.id} height={280}
             columns={[
@@ -82,7 +114,7 @@ export function Reports() {
                 <Row>
                   <Button variant="secondary" disabled={busy} onClick={() => run(() => runScheduleNow(r.id), t("Queued to run now."))}>{t("Run now")}</Button>
                   {r.can_edit && <Button variant="ghost" onClick={() => setEdit(r.id)}>{t("Edit")}</Button>}
-                  <Button variant="ghost" disabled={busy} onClick={() => run(() => deleteSchedule(r.id), t("Schedule removed."))}>{t("Remove")}</Button>
+                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop({ kind: "schedule", id: r.id, name: r.name }) }]} />
                 </Row>
               ) },
             ]} />
@@ -95,7 +127,7 @@ export function Reports() {
           <Button variant="primary" disabled={busy || !name.trim() || !k}
             onClick={() => run(async () => { await createSchedule({ name: name.trim(), kind: k, params: { scope: "latest" }, cadence, time_of_day: time, recipient_user_ids: [], recipient_channel_ids: [], enabled: true }); setName(""); }, t("Schedule added."))}>{t("Add schedule")}</Button>
         </Row>
-      </Card>
+      </Card></div>
       <Card title={t("Export centre")} sub={t("Write one dataset to a file.")}>
         <Row>
           <Field label={t("Dataset")}><Select value={ds} onChange={(e) => setDataset(e.target.value)} options={sets.map((x) => ({ value: x.id, label: x.name }))} /></Field>
@@ -104,6 +136,9 @@ export function Reports() {
             onClick={() => run(() => startExport(exportRequest({ dataset: ds, format, columns: [], system: "", module: "", run: "latest", severity: [], split: "none" })), t("Export queued. The file appears under Built files when it is ready."))}>{t("Start export")}</Button>
         </Row>
       </Card>
+      <Confirm danger open={!!drop} title={drop?.kind === "file" ? t("Remove this file?") : t("Remove this schedule?")} confirmLabel={t("Remove")} cancelLabel={t("Cancel")} onCancel={() => setDrop(null)} onConfirm={remove}>
+        {t("{name} is removed for everyone. This cannot be undone.", { name: drop?.name ?? "" })}
+      </Confirm>
       <Sheet open={!!edit} onClose={() => setEdit("")} label={t("Edit schedule")} closeLabel={t("Close")}>
         {schedules.filter((x) => x.id === edit).map((x) => <EditSchedule key={x.id} s={x} onDone={() => setEdit("")} />)}
       </Sheet>
@@ -112,7 +147,7 @@ export function Reports() {
 }
 
 /** PUT replaces the schedule, so the whole input is sent back with the three fields the person may change. */
-function EditSchedule({ s, onDone }: { s: ReportSchedule; onDone: () => void }) {
+export function EditSchedule({ s, onDone }: { s: ReportSchedule; onDone: () => void }) {
   const { run, busy } = useAct("reports");
   const [name, setName] = useState(s.name);
   const [cadence, setCadence] = useState<ScheduleCadence>(s.cadence);

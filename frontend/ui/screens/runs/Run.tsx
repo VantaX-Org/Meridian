@@ -7,25 +7,25 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
 import { useUrlParam } from "@/lib/v2/hooks";
-import { formatDuration } from "@/lib/format";
-import { analyseRun, archiveRuns, cappedReads, getRuleTrend, pinBaseline, restoreRuns } from "@/lib/api/v2/runs";
-import { downloadReconciliation, getRunSteps, renameRun, rerunAgents, streamRunEvents, type RunEvent } from "@/lib/api/v2/run-ops";
+import { formatDate, formatDuration, formatInt } from "@/lib/format";
+import { analyseRun, archiveRuns, cappedReads, downloadRunReport, getRuleTrend, pinBaseline, restoreRuns } from "@/lib/api/v2/runs";
+import { downloadReconciliation, exportRunSteps, getRunSteps, renameRun, rerunAgents, streamRunEvents, type RunEvent } from "@/lib/api/v2/run-ops";
 import { purgeVersion } from "@/lib/api/v2/admin";
-import { getConfigMatches } from "@/lib/api/v2/config";
+import { downloadConfigMatches, getConfigMatches } from "@/lib/api/v2/config";
 import { MatchSummary, RootCauseSheet } from "./ConfigDetail";
 import { exportVersionProfile, getProfile } from "@/lib/api/v2/profile";
 import { SplitCapped } from "./SplitCapped";
 import { MinedDependencies } from "./MinedDependencies";
-import { baselineRefusalOf, getSemanticTypes, putSemanticType, type SemanticColumn, type SemanticType } from "@/lib/api/v2/step9";
+import { baselineRefusalOf, getSemanticTypes, getVersionChanges, putSemanticType, type SemanticColumn, type SemanticType, type TableChange, type VersionChanges } from "@/lib/api/v2/step9";
 import { getRunPrediction } from "@/lib/api/v2/step10";
 import { useObjectCycle, useRun, useRunsPage } from "@/lib/api/next/runs";
 import {
-  Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, Input, PageHeader, Select, Skeleton, StatTile, CycleStepper, Tabs, TrendArea,
+  ActionMenu, Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Field, Input, PageHeader, Select, Skeleton, StatTile, CycleStepper, Tabs, TrendArea,
   useAletheiaScope, useSheet, useToast, type Column, ExportMenu } from "@/ui/kit";
 import { answer } from "./answers";
 import { JobHairline } from "./JobHairline";
 import { Modules, StatusPill } from "./Runs";
-import { isLive, modulesOf, runPath, runScore, runTitle, scoreText, sourceLabel, statusLabel, when } from "./util";
+import { isLive, liveStep, modulesOf, runPath, runScore, runTitle, scoreText, sourceLabel, statusLabel, when } from "./util";
 import "./runs.css";
 import { useCrumbs } from "@/ui/screens/flow";
 
@@ -36,9 +36,9 @@ const SEM: SemanticType[] = ["iban", "eu_vat", "email", "url", "date", "phone", 
 const classText = (c: string) => (c === "data_error" ? t("Data error") : c === "config_deviation" ? t("Configuration deviation") : t("Unclear"));
 const secs = (s: number | null) => (s == null ? t("n/a") : formatDuration(s * 1000));
 
-function Cycle({ id, module }: { id: string; module: string }) {
+function Cycle({ id, module, status }: { id: string; module: string; status: string }) {
   const { cycle } = useObjectCycle(id, module);
-  return <CycleStepper label={t("Cycle steps")} step={cycle?.step ?? null} labels={{ pull: t("Pull"), clean: t("Clean"), upload: t("Upload"), score: t("Re-score"), compare: t("Compare") }} />;
+  return <CycleStepper label={t("Cycle steps")} step={liveStep(cycle?.step ?? null, isLive(status))} labels={{ pull: t("Pull"), clean: t("Clean"), upload: t("Upload"), score: t("Re-score"), compare: t("Compare") }} />;
 }
 
 function Steps({ id, status }: { id: string; status: string }) {
@@ -56,7 +56,51 @@ function Steps({ id, status }: { id: string; status: string }) {
     { key: "dur", label: t("Took"), align: "end", render: (s) => <span className="rn-num">{s.duration_ms == null ? t("n/a") : formatDuration(s.duration_ms)}</span> },
     { key: "err", label: t("Problem"), render: (s) => s.error_detail ?? "" },
   ];
-  return <Card title={t("Steps")} sub={t("{n, plural, one {# step} other {# steps}}", { n: steps.length })}><DataTable columns={cols} rows={steps} rowKey={(s) => String(s.step_number)} label={t("Steps")} height={280} /></Card>;
+  const save = <ExportMenu label={t("Download the steps")} formats={[{ id: "csv", label: t("CSV file") }, { id: "xlsx", label: t("Excel workbook") }]} onExport={(f) => exportRunSteps(id, f as "csv" | "xlsx")} />;
+  return <Card title={t("Steps")} sub={t("{n, plural, one {# step} other {# steps}}", { n: steps.length })} action={save}><DataTable columns={cols} rows={steps} rowKey={(s) => String(s.step_number)} label={t("Steps")} height={280} /></Card>;
+}
+
+/** The change log's since is SAP's YYYYMMDD; a dry run's is a timestamp. */
+const sinceText = (s: string) => (/^\d{8}$/.test(s) ? formatDate(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`, "date") : when(s));
+const pullModeText = (c: VersionChanges | undefined) => (!c ? t("n/a") : c.delta ? t("Changes only") : t("Full"));
+const num = (v: number | null) => <span className="rn-num">{v == null ? t("n/a") : formatInt(v)}</span>;
+
+function Changes({ q, modules }: { q: ReturnType<typeof useChanges>; modules: string[] }) {
+  const c = q.data;
+  const objects = modules.map(moduleText).join(", ");
+  const cols: Column<TableChange>[] = [
+    { key: "table", label: t("Table"), render: (r) => <FieldChip code={r.table} description={objects} />, sort: (r) => r.table },
+    { key: "mode", label: t("Read"), render: (r) => (r.mode === "change_date" ? t("Changed records") : t("In full")) },
+    { key: "read", label: t("Rows read"), align: "end", render: (r) => num(r.rows_read), sort: (r) => r.rows_read },
+    { key: "total", label: t("Rows in table"), align: "end", render: (r) => num(r.rows_total) },
+    { key: "ins", label: t("New"), align: "end", render: (r) => num(r.inserted) },
+    { key: "upd", label: t("Changed"), align: "end", render: (r) => num(r.updated) },
+    { key: "del", label: t("Removed"), align: "end", render: (r) => num(r.deleted) },
+    { key: "same", label: t("Unchanged"), align: "end", render: (r) => num(r.unchanged) },
+  ];
+  const sub = !c ? t("Tables this run read.") : c.delta ? (c.delta.since ? t("Changes only, since {when}.", { when: sinceText(c.delta.since) }) : t("Changes only.")) : t("Full pull: every record was read.");
+  return (
+    <Card title={t("What changed")} sub={sub}>
+      {q.isLoading ? <Skeleton lines={3} label={t("Loading what changed")} />
+        : q.isError ? <ErrorState heading={t("What changed could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />
+        : !c?.tables.length ? <EmptyState heading={t("No tables recorded")} body={t("This run kept no per-table record of what it read.")} />
+        : (
+          <>
+            <dl className="mx-tiles">
+              <StatTile label={t("Rows read")} value={formatInt(c.totals.rows_read)} note={t("Of {n} in the tables", { n: formatInt(c.totals.rows_total) })} />
+              <StatTile label={t("New")} value={c.totals.inserted == null ? t("n/a") : formatInt(c.totals.inserted)} />
+              <StatTile label={t("Changed")} value={c.totals.updated == null ? t("n/a") : formatInt(c.totals.updated)} />
+              <StatTile label={t("Removed")} value={c.totals.deleted == null ? t("n/a") : formatInt(c.totals.deleted)} />
+            </dl>
+            <DataTable columns={cols} rows={c.tables} rowKey={(r) => r.table} label={t("What changed")} height={240} />
+          </>
+        )}
+    </Card>
+  );
+}
+
+function useChanges(id: string) {
+  return useQuery({ queryKey: ["next", "run", id, "changes", useFixture()], queryFn: () => getVersionChanges(id) });
 }
 
 function Trend({ systemId }: { systemId: string }) {
@@ -93,8 +137,8 @@ function Predict({ systemId, modules }: { systemId: string; modules: string[] })
         <>
           <dl className="mx-tiles">
             <StatTile label={t("Expected time")} value={secs(p.total.seconds)} note={t("Between {low} and {high}", { low: secs(p.total.seconds_low), high: secs(p.total.seconds_high) })} />
-            <StatTile label={t("Records")} value={p.total.records == null ? t("n/a") : p.total.records.toLocaleString()} />
-            <StatTile label={t("Jobs ahead")} value={String(p.queue.waiting)} />
+            <StatTile label={t("Records")} value={p.total.records == null ? t("n/a") : formatInt(p.total.records)} note={t("Records the next run will read")} />
+            <StatTile label={t("Jobs ahead")} value={p.queue.waiting} note={t("Jobs queued before this one")} />
           </dl>
           <div className="mx-links">{p.objects.map((o) => <span key={o.module}><FieldChip code={o.module} description={moduleText(o.module)} /> <span className="rn-num">{secs(o.seconds)}</span></span>)}</div>
         </>
@@ -122,7 +166,7 @@ function ProfileTab({ id, systemId, modules }: { id: string; systemId: string; m
   const toast = useToast();
   const qc = useQueryClient();
   const [obj, setObj] = useState(modules[0] ?? "");
-  const profile = useQuery({ queryKey: ["next", "run", id, "profile", obj, fx], queryFn: () => getProfile(id, obj), enabled: !!obj });
+  const profile = useQuery({ queryKey: ["next", "run", id, "profile", obj, systemId, fx], queryFn: () => getProfile(id, obj, systemId || undefined), enabled: !!obj });
   const sem = useQuery({ queryKey: ["next", "run", id, "sem", fx], queryFn: () => getSemanticTypes(id) });
   const set = async (c: SemanticColumn, v: string) => {
     try { await putSemanticType(id, c.column, v as SemanticType | "none"); qc.invalidateQueries({ queryKey: ["next", "run", id, "sem"] }); toast(t("Column type saved"), "good"); }
@@ -132,8 +176,8 @@ function ProfileTab({ id, systemId, modules }: { id: string; systemId: string; m
   const tables = profile.data?.tables ?? [];
   const tcols: Column<(typeof tables)[number]>[] = [
     { key: "table", label: t("Table"), render: (x) => <FieldChip code={x.table} description={moduleText(obj)} /> },
-    { key: "rows", label: t("Rows profiled"), align: "end", render: (x) => <span className="rn-num">{x.rows.toLocaleString()}</span> },
-    { key: "all", label: t("Rows in table"), align: "end", render: (x) => <span className="rn-num">{x.table_rows.toLocaleString()}</span> },
+    { key: "rows", label: t("Rows profiled"), align: "end", render: (x) => <span className="rn-num">{formatInt(x.rows)}</span> },
+    { key: "all", label: t("Rows in table"), align: "end", render: (x) => <span className="rn-num">{formatInt(x.table_rows)}</span> },
     { key: "fields", label: t("Fields"), align: "end", render: (x) => <span className="rn-num">{x.fields.length}</span> },
   ];
   const opts = [{ value: "none", label: t("No type") }, ...SEM.map((s) => ({ value: s, label: s }))];
@@ -179,7 +223,8 @@ function ConfigTab({ id }: { id: string }) {
   return (
     <div className="mx-col">
       <Card title={t("What the run's failures trace to")}><MatchSummary id={id} /></Card>
-      <Card title={t("Configuration matches")} sub={t("{n, plural, one {# record} other {# records}}", { n: q.data?.total ?? items.length })}>
+      <Card title={t("Configuration matches")} sub={t("{n, plural, one {# record} other {# records}}", { n: q.data?.total ?? items.length })}
+        action={<ExportMenu label={t("Export configuration matches")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => downloadConfigMatches(id)} />}>
         <DataTable columns={cols} rows={items} rowKey={(m) => `${m.check_id}/${m.record_key}/${m.field}`} label={t("Configuration matches")} height={400} onSelect={(m) => setCause({ id: m.check_id, module: m.module })} />
       </Card>
       <RootCauseSheet checkId={cause?.id ?? null} module={cause?.module} onClose={() => setCause(null)} />
@@ -198,6 +243,7 @@ export function Run({ id }: { id: string }) {
   const toast = useToast();
   const qc = useQueryClient();
   const run = useRun(id);
+  const changes = useChanges(id);
   const [tab, setTab] = useUrlParam<Tab>("tab", "overview", TABS);
   const [dlg, setDlg] = useState<"rename" | "delete" | "archive" | "restore" | null>(null);
   const [text, setText] = useState("");
@@ -234,14 +280,14 @@ export function Run({ id }: { id: string }) {
   };
   const close = () => { setDlg(null); setText(""); };
 
-  if (run.isLoading) return <div className="mx-col"><JobHairline /><Skeleton lines={8} label={t("Loading the run")} /></div>;
-  if (run.isError || !h) return <ErrorState heading={t("The run could not be loaded")} retryLabel={t("Try again")} onRetry={() => run.refetch()} />;
+  if (run.isLoading) return <div className="mx-col"><JobHairline only={id} /><Skeleton lines={8} label={t("Loading the run")} /></div>;
+  if (run.isError || !h) return <div className="mx-col"><PageHeader crumbs={crumbs("runs", t("Run {run}", { run: id }))} title={t("Run {run}", { run: id })} /><ErrorState heading={t("The run could not be loaded")} retryLabel={t("Try again")} onRetry={() => run.refetch()} /></div>;
   const label = h.label || h.id;
 
   return (
     <div className="mx-col">
-      <JobHairline />
-      <PageHeader crumbs={crumbs("runs", runTitle(h))} title={runTitle(h)} context={`${sourceLabel(h)}, ${when(h.run_at)}`} stepper={focus ? <Cycle id={id} module={focus} /> : undefined}
+      <JobHairline only={id} />
+      <PageHeader crumbs={crumbs("runs", runTitle(h))} title={runTitle(h)} context={`${sourceLabel(h)}, ${when(h.run_at)}`} stepper={focus ? <Cycle id={id} module={focus} status={h.status} /> : undefined}
         actions={
           <span className="rn-row-actions">
             <Button variant="secondary" onClick={() => sheet.open("compare", { run: id })}>{t("Compare")}</Button>
@@ -251,10 +297,11 @@ export function Run({ id }: { id: string }) {
           </span>
         } />
       <dl className="mx-tiles">
-        <StatTile label={t("Score")} value={scoreText(runScore(h))} />
-        <StatTile label={t("Status")} value={<StatusPill s={h.status} />} />
-        <StatTile label={t("Baseline")} value={h.metadata?.baseline ? t("Yes") : t("No")} />
-        <StatTile label={t("Objects")} value={String(modules.length)} />
+        <StatTile label={t("Score")} value={scoreText(runScore(h))} note={t("Data quality score for this run")} />
+        <StatTile label={t("Status")} value={<StatusPill s={h.status} />} note={t("Where this run is now")} />
+        <StatTile label={t("Baseline")} value={h.metadata?.baseline ? t("Yes") : t("No")} note={t("Whether later runs compare to this one")} />
+        <StatTile label={t("Objects")} value={modules.length} note={t("Objects checked in this run")} />
+        <StatTile label={t("Pull")} value={pullModeText(changes.data)} note={changes.data?.delta?.since ? t("Since {when}", { when: sinceText(changes.data.delta.since) }) : t("How the data was read")} />
       </dl>
       <Modules list={modules} />
       <Tabs idBase="run-tab" label={t("Run sections")} value={tab} onChange={(v) => setTab(v as Tab)}
@@ -269,13 +316,15 @@ export function Run({ id }: { id: string }) {
                 <Button variant="secondary" onClick={() => act(() => pinBaseline(id, !h.metadata?.baseline), h.metadata?.baseline ? t("Baseline removed") : t("Set as baseline"))}>{h.metadata?.baseline ? t("Remove baseline") : t("Set as baseline")}</Button>
                 <Button variant="secondary" onClick={() => act(() => rerunAgents(id), t("Agents started"))}>{t("Run the agents")}</Button>
                 <Button variant="secondary" onClick={() => { setText(h.label ?? ""); setDlg("rename"); }}>{t("Rename")}</Button>
+                <ExportMenu label={t("Download the run report")} formats={[{ id: "pdf", label: t("PDF report") }]} onExport={() => downloadRunReport(id)} />
                 <ExportMenu label={t("Download reconciliation")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => downloadReconciliation(id, { top: 10 })} />
                 <Button variant="secondary" onClick={() => sheet.open("extract-target", { run: id })}>{t("Extract target files")}</Button>
                 <Button variant="secondary" onClick={() => setDlg("archive")}>{t("Archive older runs")}</Button>
                 <Button variant="secondary" onClick={() => setDlg("restore")}>{t("Restore archived runs")}</Button>
-                <Button variant="ghost" onClick={() => { setText(""); setDlg("delete"); }}>{t("Delete this run")}</Button>
+                <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete this run"), danger: true, onClick: () => { setText(""); setDlg("delete"); } }]} />
               </div>
             </Card>
+            <Changes q={changes} modules={modules} />
             <Steps id={id} status={h.status} />
             <div className="mx-split">
               {systemId ? <Trend systemId={systemId} /> : null}

@@ -1,14 +1,32 @@
 .mx-root .ab-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mx-s4); }
 .mx-root .ab-grid { display: grid; gap: var(--mx-s4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
-.mx-root .ab-systems { display: grid; gap: var(--mx-s3); margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
-.mx-root .ab-sys { display: grid; gap: var(--mx-s2); padding: var(--mx-s3); border: 1px solid var(--mx-border); border-radius: var(--mx-r-card); background: var(--mx-surface); }
-.mx-root .ab-sys-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mx-s2); }
-.mx-root .ab-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--mx-s2); margin: 0; }
-.mx-root .ab-facts dt { color: var(--mx-ink-3); }
-.mx-root .ab-facts dd { margin: 0; color: var(--mx-ink); }
 .mx-root .ab-actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--mx-s2); margin-block-start: var(--mx-s2); }
-.mx-root .ab-tiles { display: grid; align-items: stretch; gap: var(--mx-s3); grid-template-columns: 1fr 1fr; }
 .mx-root .ab-sub { margin: var(--mx-s3) 0 var(--mx-s2); color: var(--mx-ink-2); }
 .mx-root .ab-chips { display: flex; flex-wrap: wrap; gap: var(--mx-s2); margin: var(--mx-s2) 0 0; padding: 0; list-style: none; }
 .mx-root .ab-chips li { padding: 0 var(--mx-s2); border: 1px solid var(--mx-border); border-radius: var(--mx-r-card); color: var(--mx-ink-2); background: var(--mx-accent-soft); }
-.mx-root .ab-tiles > * { min-inline-size: 0; block-size: 100%; }
+.mx-root .ab-cell { display: grid; min-inline-size: 0; }
+.mx-root .ab-cell > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-root .ab-row-actions { display: inline-flex; align-items: center; gap: var(--mx-s1); white-space: nowrap; }
+.mx-root .ab-dir { display: grid; gap: var(--mx-s4); }
+.mx-root .ab-dir h3 { margin: 0 0 var(--mx-s2); color: var(--mx-ink-2); }
+/* Phone (390px): row actions wrap instead of pushing the page sideways. */
+@media (max-width: 40rem) {
+  .mx-root .ab-row-actions { flex-wrap: wrap; white-space: normal; }
+  .mx-root .ab-chips li { overflow-wrap: anywhere; }
+}
+/* Admin ops forms (ops/shared.tsx Row, ops/TriageConfig.tsx). */
+.mx-root .ab-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--mx-s3); }
+.mx-root .ab-form { display: grid; gap: var(--mx-s3); }
+.mx-root .ab-fieldset { display: grid; gap: var(--mx-s2); border: 0; padding: 0; margin: 0; }
+/* Audit tamper check banner, scoring weights table, help release timeline. */
+.mx-root .mx-verify { margin: 0; padding: var(--mx-s3) var(--mx-s4); border-radius: var(--mx-r-control); background: var(--mx-surface-2); }
+.mx-root .mx-verify[data-tone="go"] { background: var(--mx-go-soft); color: var(--mx-good-ink); }
+.mx-root .mx-verify[data-tone="stop"] { background: var(--mx-stop-soft); color: var(--mx-bad-ink); }
+.mx-root .ab-weights { inline-size: 100%; border-collapse: collapse; }
+.mx-root .ab-weights th { text-align: start; font-weight: var(--mx-w-label); color: var(--mx-ink-2); font-size: var(--mx-fs-small); padding: var(--mx-s2); }
+.mx-root .ab-weights td { padding: var(--mx-s2); border-block-start: 1px solid var(--mx-row-line); vertical-align: middle; }
+.mx-root .ab-weights td.ab-pct { inline-size: 9rem; }
+.mx-root .ab-weights .ab-pct-in { display: flex; align-items: center; gap: var(--mx-s1); }
+.mx-root .ab-weights tfoot td { font-weight: var(--mx-w-heading); }
+.mx-root .ab-weights tfoot[data-tone="stop"] td { color: var(--mx-bad-ink); background: var(--mx-stop-soft); }
+.mx-root .ab-release { display: grid; gap: var(--mx-s1); }

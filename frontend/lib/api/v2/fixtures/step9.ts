@@ -56,6 +56,7 @@ import { fixtureParam } from "../fixture";
 import { adminFixtureResponse } from "./admin";
 import { FEATURES } from "./object";
 import { rolesContracts } from "./roles";
+import { FIXTURE_RUNS, fixtureRunId } from "@/lib/api/next/runs-fixture";
 
 export const NONE_STEP9 = Symbol("no-step9-fixture");
 
@@ -77,7 +78,7 @@ const mmRules = (rulesJson as unknown as { rules: RuleRow[] }).rules;
 const runs = (runsJson as unknown as RunList).versions;
 const workItems = (workJson as unknown as WorkPage).items;
 
-const NOW = "2026-10-20T08:00:00Z";
+const NOW = "2026-08-04T08:00:00Z";
 const ME = "u-me";
 const MM = "material_master";
 const ECC = landscape.systems[0];
@@ -112,7 +113,7 @@ const CONTACT: ContactVerification = {
   rules: [
     {
       check_id: "SDCM939", module: "sd_customer_master", message: "Customer email address is not a valid address (RFC 5321/5322)", field: "ADR6.SMTP_ADDR",
-      affected: 3, total: 1240, pass_rate: 99.8, fixes: 0, checked_at: "2026-11-10T06:00:00Z",
+      affected: 3, total: 1240, pass_rate: 99.8, fixes: 0, checked_at: "2026-07-31T06:00:00Z",
       reasons: { bad_domain: { count: 2, text: "Domain is not a valid host name (letters, digits, hyphens, at least one dot)" }, no_at: { count: 1, text: "Address has no single @ between a local part and a domain" } },
       samples: [
         { record_key: "ADDRNUMBER=0000100001", value: "***", reason: "bad_domain", reason_text: "Domain is not a valid host name (letters, digits, hyphens, at least one dot)" },
@@ -121,7 +122,7 @@ const CONTACT: ContactVerification = {
     },
     {
       check_id: "SDCM942", module: "sd_customer_master", message: "Customer postal code does not match its country's format", field: "KNA1.PSTLZ",
-      affected: 4, total: 1180, pass_rate: 99.7, fixes: 2, checked_at: "2026-11-10T06:00:00Z",
+      affected: 4, total: 1180, pass_rate: 99.7, fixes: 2, checked_at: "2026-07-31T06:00:00Z",
       reasons: { postcode_layout: { count: 2, text: "Postal code is valid but not in its country's standard layout (spacing or case)" }, postcode_format: { count: 2, text: "Postal code does not match the format of its country" } },
       samples: [
         { record_key: "KUNNR=C-0001", value: "sw1a1aa", reason: "postcode_layout", reason_text: "Postal code is valid but not in its country's standard layout (spacing or case)" },
@@ -130,7 +131,7 @@ const CONTACT: ContactVerification = {
     },
     {
       check_id: "BP902", module: "business_partner", message: "Business partner phone number is not plausible for its country (E.164)", field: "ADR2.TEL_NUMBER",
-      affected: 0, total: 860, pass_rate: 100, fixes: 0, checked_at: "2026-11-10T06:00:00Z", reasons: {}, samples: [],
+      affected: 0, total: 860, pass_rate: 100, fixes: 0, checked_at: "2026-07-31T06:00:00Z", reasons: {}, samples: [],
     },
   ],
 };
@@ -199,26 +200,26 @@ function build(): State {
           sha256: "6f1d0c2a9be47e35c3a1b0f8d92e4c7718a65b3e0d4f2c9a8e7b6d5c4f3a2b1e",
           report_file_id: "rf-cert-1",
           issued_by: "R. Govender",
-          issued_at: "2026-10-02T09:30:00Z",
+          issued_at: "2026-07-17T09:30:00Z",
           measured_on: [
             { module: "material_master", run_id: runs[2].id, run_at: runs[2].run_at },
             { module: "business_partner", run_id: runs[2].id, run_at: runs[2].run_at },
             { module: "accounts_receivable", run_id: runs[2].id, run_at: runs[2].run_at },
           ],
-          signatures: [{ user_id: "u-rg", user: "R. Govender", statement: "Ready for mock load 1.", signed_at: "2026-10-02T11:05:00Z" }],
+          signatures: [{ user_id: "u-rg", user: "R. Govender", statement: "Ready for mock load 1.", signed_at: "2026-07-17T11:05:00Z" }],
         },
       ],
     },
     webhooks: [
-      { id: "wh-1", url: "hooks.slack.com", events: ["breach.new", "certificate.signed", "score.dropped"], active: true, description: "Data quality channel in Slack", created_by: "u-rg", created_at: "2026-09-12T08:00:00Z", updated_at: "2026-10-01T10:00:00Z" },
-      { id: "wh-2", url: "integration.example.com", events: ["*"], active: false, description: "Ticketing bridge, paused during the upgrade", created_by: ME, created_at: "2026-09-20T08:00:00Z", updated_at: null },
+      { id: "wh-1", url: "hooks.slack.com", events: ["breach.new", "certificate.signed", "score.dropped"], active: true, description: "Data quality channel in Slack", created_by: "u-rg", created_at: "2026-06-27T08:00:00Z", updated_at: "2026-07-16T10:00:00Z" },
+      { id: "wh-2", url: "integration.example.com", events: ["*"], active: false, description: "Ticketing bridge, paused during the upgrade", created_by: ME, created_at: "2026-07-05T08:00:00Z", updated_at: null },
     ],
     deliveries: {
       "wh-1": [
-        { id: "dlv-104", event: "score.dropped", event_id: "ev-104", status: "retrying", attempts: 2, response_code: 502, error: "HTTP 502", created_at: "2026-10-20T07:41:00Z", last_attempt_at: "2026-10-20T07:42:00Z", next_attempt_at: "2026-10-20T07:44:00Z", delivered_at: null },
-        { id: "dlv-103", event: "breach.new", event_id: "ev-103", status: "delivered", attempts: 1, response_code: 200, error: null, created_at: "2026-10-16T05:18:00Z", last_attempt_at: "2026-10-16T05:18:01Z", next_attempt_at: null, delivered_at: "2026-10-16T05:18:01Z" },
-        { id: "dlv-102", event: "certificate.signed", event_id: "ev-102", status: "failed", attempts: 5, response_code: 404, error: "HTTP 404", created_at: "2026-10-02T11:05:00Z", last_attempt_at: "2026-10-02T11:20:00Z", next_attempt_at: null, delivered_at: null },
-        { id: "dlv-101", event: "webhook.test", event_id: "ev-101", status: "delivered", attempts: 1, response_code: 200, error: null, created_at: "2026-09-12T08:01:00Z", last_attempt_at: "2026-09-12T08:01:01Z", next_attempt_at: null, delivered_at: "2026-09-12T08:01:01Z" },
+        { id: "dlv-104", event: "score.dropped", event_id: "ev-104", status: "retrying", attempts: 2, response_code: 502, error: "HTTP 502", created_at: "2026-08-04T07:41:00Z", last_attempt_at: "2026-08-04T07:42:00Z", next_attempt_at: "2026-08-04T07:44:00Z", delivered_at: null },
+        { id: "dlv-103", event: "breach.new", event_id: "ev-103", status: "delivered", attempts: 1, response_code: 200, error: null, created_at: "2026-07-31T05:18:00Z", last_attempt_at: "2026-07-31T05:18:01Z", next_attempt_at: null, delivered_at: "2026-07-31T05:18:01Z" },
+        { id: "dlv-102", event: "certificate.signed", event_id: "ev-102", status: "failed", attempts: 5, response_code: 404, error: "HTTP 404", created_at: "2026-07-17T11:05:00Z", last_attempt_at: "2026-07-17T11:20:00Z", next_attempt_at: null, delivered_at: null },
+        { id: "dlv-101", event: "webhook.test", event_id: "ev-101", status: "delivered", attempts: 1, response_code: 200, error: null, created_at: "2026-06-27T08:01:00Z", last_attempt_at: "2026-06-27T08:01:01Z", next_attempt_at: null, delivered_at: "2026-06-27T08:01:01Z" },
       ],
       "wh-2": [],
     },
@@ -467,7 +468,7 @@ function signFixture(waveId: string, certId: string, body: { statement?: string 
 
 /** The tenant cost model of the fixture, in the receipt's currency: the value per blocked record and month. */
 const PRICES: Record<string, number> = { "Migration cockpit: material load": 6, "Material ledger actual costing": 9, "Embedded EWM product master": 4 };
-const FIRST_BLOCKED: Record<string, string> = { "Migration cockpit: material load": "2026-08-14T05:11:00Z", "Material ledger actual costing": "2026-09-04T05:11:00Z", "Embedded EWM product master": "2026-08-14T05:11:00Z" };
+const FIRST_BLOCKED: Record<string, string> = { "Migration cockpit: material load": "2026-05-29T05:11:00Z", "Material ledger actual costing": "2026-06-19T05:11:00Z", "Embedded EWM product master": "2026-05-29T05:11:00Z" };
 
 function mmFeatures(): MoneyFeature[] {
   const failing = (id: string) => mmRules.find((r) => r.check_id === id)?.affected_count ?? 0;
@@ -604,7 +605,7 @@ const ALERTS: DriftAlert[] = [
     version_id: CURRENT_RUN,
     notified: 2,
     rescore_queued: true,
-    created_at: "2026-10-19T22:14:00Z",
+    created_at: "2026-08-03T22:14:00Z",
   },
   {
     id: "da-1",
@@ -618,7 +619,7 @@ const ALERTS: DriftAlert[] = [
     version_id: null,
     notified: 0,
     rescore_queued: false,
-    created_at: "2026-10-12T06:40:00Z",
+    created_at: "2026-07-27T06:40:00Z",
   },
 ];
 
@@ -692,8 +693,9 @@ export function baselineGateFixture(runId: string, pinned: boolean, body: { forc
 
 function changesFixture(versionId: string): VersionChanges {
   const idx = runs.findIndex((r) => r.id === versionId);
-  if (idx < 0) throw new Refused(404, "Version not found");
-  if (idx === 0) {
+  const next = versionId.startsWith("f0000000-"); // the runs screens' own fixture runs
+  if (idx < 0 && !next) throw new Refused(404, "Version not found");
+  if (idx === 0 || versionId === fixtureRunId(FIXTURE_RUNS - 1)) {
     const tables = [
       { table: "MARA", mode: "change_date", rows_read: 1840, rows_total: 61816, inserted: 112, updated: 1604, deleted: 9, unchanged: 60091, duration_s: 14.2 },
       { table: "MARC", mode: "full", rows_read: 148230, rows_total: 148230, inserted: 210, updated: 3120, deleted: 4, unchanged: 144896, duration_s: 96.4 },
@@ -702,7 +704,7 @@ function changesFixture(versionId: string): VersionChanges {
     const sum = (k: "inserted" | "updated" | "deleted" | "unchanged") => tables.reduce((s, t) => s + t[k], 0);
     return {
       version_id: versionId,
-      delta: { baseline_version_id: runs[1].id, since: "20261009" },
+      delta: { baseline_version_id: next ? fixtureRunId(FIXTURE_RUNS - 2) : runs[1].id, since: "20261009" },
       tables,
       totals: { rows_read: tables.reduce((s, t) => s + t.rows_read, 0), rows_total: tables.reduce((s, t) => s + t.rows_total, 0), inserted: sum("inserted"), updated: sum("updated"), deleted: sum("deleted"), unchanged: sum("unchanged"), changed: sum("inserted") + sum("updated") + sum("deleted") },
     };
@@ -758,7 +760,7 @@ export function step9Read(path: string, params: Params): unknown {
     const id = decodeURIComponent(cc[1]);
     if (!rolesContracts().some((x) => x.id === id)) throw new Refused(404, "Contract not found");
     const row = (n: string, ok: boolean, at: string, d: number) => ({ id: `cch-${n}`, contract_id: id, version_id: null, completeness_actual: 90 - d, accuracy_actual: 88 - d, consistency_actual: 86 - d, timeliness_actual: 92, uniqueness_actual: 95, validity_actual: 91 - d, overall_compliant: ok, violations: ok ? [] : [{ metric: "completeness", threshold: 90, actual: 90 - d }], recorded_at: at });
-    return { contract_id: id, compliance_history: [row("2", true, "2026-10-16T08:00:00Z", 0), row("1", false, "2026-10-09T08:00:00Z", 8)] };
+    return { contract_id: id, compliance_history: [row("2", true, "2026-07-31T08:00:00Z", 0), row("1", false, "2026-07-24T08:00:00Z", 8)] };
   }
   const ch = /^\/versions\/([^/]+)\/changes$/.exec(path);
   if (ch) return changesFixture(decodeURIComponent(ch[1]));

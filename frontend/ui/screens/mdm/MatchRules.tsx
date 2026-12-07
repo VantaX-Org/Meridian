@@ -7,18 +7,19 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { approveProposedRule, BANDS, createMatchRule, deleteMatchRule, listMatchRules, listProposedRules, MATCH_TYPES, rejectProposedRule, simulateMatchRules, updateMatchRule, type MatchRule, type MatchSimulation, type MatchType, type ProposedRule } from "@/lib/api/v2/match-rules";
 import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, Toggle, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, Toggle, useAletheiaScope } from "@/ui/kit";
 import { DEFAULT_DOMAIN, DomainSelect, pct, useAct, useHref } from "./shared";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const typeLabel = (m: MatchType) =>
   m === "exact" ? t("Exact") : m === "fuzzy" ? t("Fuzzy") : m === "phonetic" ? t("Phonetic") : m === "numeric_range" ? t("Numeric range") : t("Semantic");
 
 export function MatchRules() {
+  const can = useCan();
   const crumbs = useCrumbs();
   useInterfaceLang();
   const href = useHref();
   const fx = useFixture();
-  const chat = useAletheia();
   const { act, busy } = useAct();
   const [domain, setDomain] = useState(DEFAULT_DOMAIN);
   const [field, setField] = useState("");
@@ -51,10 +52,7 @@ export function MatchRules() {
       <PageHeader crumbs={crumbs("mdm",t("Match rules"))}
         title={t("Match rules")}
         context={t("{n} rules", { n: mine.length })}
-        actions={<>
-          <Button variant="ghost" href={href("/mdm/match")}>{t("Match review")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
-        </>}
+        actions={<Button variant="ghost" href={href("/mdm/match")}>{t("Match review")}</Button>}
       />
       <div className="mx-col">
         <DomainSelect value={domain} onChange={setDomain} />
@@ -74,8 +72,8 @@ export function MatchRules() {
                 { key: "t", label: t("Comparison"), render: (r) => typeLabel(r.match_type) },
                 { key: "w", label: t("Weight"), align: "end", sort: (r) => r.weight, render: (r) => r.weight },
                 { key: "th", label: t("Threshold"), align: "end", render: (r) => pct(r.threshold) },
-                { key: "a", label: t("Active"), render: (r) => <Toggle label={t("Active")} checked={r.active} onChange={(v) => act(() => updateMatchRule(r.id, { active: v }), t("Rule updated"))} /> },
-                { key: "x", label: t("Action"), render: (r) => <Button variant="ghost" disabled={busy} onClick={() => setDel(r)}>{t("Delete")}</Button> },
+                { key: "a", label: t("Active"), render: (r) => <Toggle disabled={!can("manage_rules")} label={t("Active")} checked={r.active} onChange={(v) => act(() => updateMatchRule(r.id, { active: v }), t("Rule updated"))} /> },
+                { key: "x", label: t("Action"), render: (r) => <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="ghost" disabled={busy || !can("manage_rules")} onClick={() => setDel(r)}>{t("Delete")}</Button> },
               ]}
             />
           )}
@@ -88,20 +86,20 @@ export function MatchRules() {
             </Field>
             <Field label={t("Weight")}><Input value={weight} onChange={(e) => setWeight(e.target.value)} inputMode="decimal" /></Field>
             <Field label={t("Threshold")} hint={t("A share from 0 to 1.")}><Input value={threshold} onChange={(e) => setThreshold(e.target.value)} inputMode="decimal" /></Field>
-            <Button variant="primary" disabled={busy || !valid} onClick={() => act(async () => { await createMatchRule({ domain, field: field.trim(), match_type: mtype, weight: w, threshold: th, active: true }); setField(""); }, t("Rule added"))}>{t("Add rule")}</Button>
+            <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="primary" disabled={busy || !valid || !can("manage_rules")} onClick={() => act(async () => { await createMatchRule({ domain, field: field.trim(), match_type: mtype, weight: w, threshold: th, active: true }); setField(""); }, t("Rule added"))}>{t("Add rule")}</Button>
           </div>
         </Card>
         <Card
           title={t("Simulate")}
           sub={t("Score the latest pending pairs with the active rules. Nothing is changed.")}
-          action={<Button variant="secondary" disabled={busy} onClick={() => act(async () => { const r = await simulateMatchRules(domain); setSim(r); return r; }, t("Simulation finished"))}>{t("Run simulation")}</Button>}
+          action={<Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="secondary" disabled={busy || !can("manage_rules")} onClick={() => act(async () => { const r = await simulateMatchRules(domain); setSim(r); return r; }, t("Simulation finished"))}>{t("Run simulation")}</Button>}
         >
           {sim ? (
             <dl className="mx-tiles">
-              <StatTile label={t("Pairs scored")} value={String(sim.total_pairs)} />
-              <StatTile label={t("Would auto-merge")} value={String(sim.auto_merge_count)} />
-              <StatTile label={t("Would auto-dismiss")} value={String(sim.auto_dismiss_count)} />
-              <StatTile label={t("Left for stewards")} value={String(sim.queue_count)} />
+              <StatTile label={t("Pairs scored")} value={sim.total_pairs} note={t("Pending pairs scored with the active rules")} />
+              <StatTile label={t("Would auto-merge")} value={sim.auto_merge_count} note={t("of {n} pairs", { n: String(sim.total_pairs) })} />
+              <StatTile label={t("Would auto-dismiss")} value={sim.auto_dismiss_count} note={t("of {n} pairs", { n: String(sim.total_pairs) })} />
+              <StatTile label={t("Left for stewards")} value={sim.queue_count} note={t("of {n} pairs", { n: String(sim.total_pairs) })} />
             </dl>
           ) : <p className="mx-muted">{t("Run the simulation to see how the rules would sort the pairs.")}</p>}
         </Card>
@@ -122,8 +120,8 @@ export function MatchRules() {
                 {
                   key: "x", label: t("Decision"), render: (p) => (
                     <span className="mx-links">
-                      <Button variant="primary" disabled={busy} onClick={() => act(() => approveProposedRule(p.id), t("Rule approved"))}>{t("Approve")}</Button>
-                      <Button variant="ghost" disabled={busy} onClick={() => setRej(p)}>{t("Reject")}</Button>
+                      <Button title={can("review_ai_rules") ? undefined : roleReason("review_ai_rules")} variant="primary" disabled={busy || !can("review_ai_rules")} onClick={() => act(() => approveProposedRule(p.id), t("Rule approved"))}>{t("Approve")}</Button>
+                      <Button title={can("review_ai_rules") ? undefined : roleReason("review_ai_rules")} variant="ghost" disabled={busy || !can("review_ai_rules")} onClick={() => setRej(p)}>{t("Reject")}</Button>
                     </span>
                   ),
                 },

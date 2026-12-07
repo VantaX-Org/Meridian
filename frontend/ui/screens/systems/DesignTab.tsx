@@ -46,7 +46,7 @@ export function DesignTab({ id }: { id: string }) {
               <StatTile label={t("Discovery")} value={d.discovery_status ?? t("Never")} note={when(d.discovered_at)} />
               <StatTile label={t("Release")} value={d.sap_release ?? "-"} note={d.sap_product ?? undefined} />
               <StatTile label={t("Configuration sync")} value={d.config_sync_status ?? t("Never")} note={when(d.config_synced_at)} />
-              <StatTile label={t("Configuration tables")} value={whole(d.configuration?.length ?? 0)} />
+              <StatTile label={t("Configuration tables")} value={whole(d.configuration?.length ?? 0)} note={t("Customizing tables read from the system")} />
             </dl>
           )}
         </Gate>
@@ -61,7 +61,7 @@ export function DesignTab({ id }: { id: string }) {
       <Gate q={summary} empty={null}>{(d) => <ConfigList id={id} rows={d.configuration ?? []} />}</Gate>
       <Card title={t("Configuration against the standard")}>
         <Gate q={dev} empty={{ heading: t("Nothing to compare yet") }}>
-          {(d) => d.tables.length === 0 ? <p className="mx-muted">{t("Nothing to compare yet.")}</p> : (
+          {(d) => d.tables.length === 0 ? <EmptyState heading={t("Nothing to compare yet.")} /> : (
             <DataTable columns={[
               { key: "reference", label: t("Reference table"), render: (r) => <FieldChip code={r.reference} /> },
               { key: "live_count", label: t("Live"), align: "end" as const, render: (r) => whole(r.live_count) },

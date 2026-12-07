@@ -35,8 +35,8 @@ export function Processes({ o, system, module }: { o: ObjectRun; system: string;
       <Lead tab="processes" title={t("Process steps by status")} sentence={t("{n} of {m} process steps are blocked.", { n: steps.filter((s) => s.status === "red").length, m: steps.length })}
         bars={(["green", "amber", "red"] as const).map((k) => ({ id: k, label: DQ_WORD[k], value: steps.filter((s) => s.status === k).length, tone: ({ green: "good", amber: "warn", red: "bad" } as const)[k] }))} />
       <dl className="mx-tiles">
-        <StatTile label={t("Steps")} value={String(steps.length)} />
-        <StatTile label={t("Blocked")} value={String(steps.filter((s) => s.blocked).length)} />
+        <StatTile label={t("Process steps")} value={steps.length} note={t("Steps that use this object")} />
+        <StatTile label={t("Blocked steps")} value={steps.filter((s) => s.blocked).length} note={t("Steps a data finding stops")} />
       </dl>
       <Card title={t("Process steps")} action={<Link className="mx-btn" data-variant="secondary" href={withFixture(o.hrefWith(objectPath(system, module, "processes/design")), fx)}>{t("Open the process designer")}</Link>}>
         {steps.length ? <DataTable id="object-processes" columns={cols} rows={steps} rowKey={(s) => s.id} label={t("Process steps")} height={440} /> : <EmptyState heading={q.data?.reason ? t("No process definition exists for this object yet.") : t("No process step touches this object.")} body={t("Add a process definition or a step that uses this object.")} />}

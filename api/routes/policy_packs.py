@@ -5,6 +5,9 @@ GET  /api/v1/policy-packs                       the catalogue with this tenant's
                                                 classes breached in the current state
 POST /api/v1/policy-packs/{id}/apply            materialise the pack's classes for the tenant (manage_rules, audited)
 POST /api/v1/policy-packs/{id}/unapply          remove them (manage_rules, audited)
+PUT  /api/v1/policy-packs/{id}/classes/{class}/gate   the class blocks change requests at submit when a rule of it
+                                                fails at or above min_severity (manage_rules, audited)
+DELETE /api/v1/policy-packs/{id}/classes/{class}/gate the class no longer blocks (manage_rules, audited)
 GET  /api/v1/policy-packs/{id}/evidence?run=    per class: the authority, its rules with pass rate and failing
                                                 records, the class pass rate and failing records; one run, else the
                                                 current state
@@ -15,7 +18,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -44,6 +47,16 @@ class RuleEvidenceOut(BaseModel):
     total_records: int = Field(description="Records checked.")
 
 
+class GateOut(BaseModel):
+    min_severity: str = Field(description="Lowest failing rule severity that blocks: critical, high, medium or low.")
+    set_by: Optional[str] = Field(None, description="Who set the gate.")
+    set_at: Optional[datetime] = Field(None, description="When the gate was set.")
+
+
+class GateIn(BaseModel):
+    min_severity: Literal["critical", "high", "medium", "low"] = "critical"
+
+
 class ClassOut(BaseModel):
     id: str = Field(description="Data class id.")
     label: str = Field(description="Data class name.")
@@ -54,6 +67,7 @@ class ClassOut(BaseModel):
     pass_rate: Optional[float] = Field(None, description="Mean pass rate of the measured rules.")
     failing_records: int = Field(description="Failing records across the class's rules.")
     breached: bool = Field(description="True when a critical rule of the class is over tolerance.")
+    gate: Optional[GateOut] = Field(None, description="Set when the class blocks change requests at submit.")
 
 
 class ClassEvidenceOut(ClassOut):
@@ -128,6 +142,7 @@ async def list_packs(db: AsyncSession = Depends(get_db), tenant: Tenant = Depend
     """Every pack with this tenant's coverage in the current state."""
     await _rls(db, tenant)
     state = await pp.applied_state(db, str(tenant.id))
+    gates = await pp.gates(db, str(tenant.id))
     pairs = await current_pairs(db, tenant.id)
     out = []
     for p in pp.catalogue():
@@ -138,7 +153,8 @@ async def list_packs(db: AsyncSession = Depends(get_db), tenant: Tenant = Depend
                     "applied": bool(s.get("applied")), "applied_at": s.get("applied_at"),
                     "applied_by": s.get("applied_by_label"), "unapplied_at": s.get("unapplied_at"),
                     "coverage": _coverage(classes),
-                    "classes": [{k: v for k, v in c.items() if k != "rules"} for c in classes]})
+                    "classes": [{**{k: v for k, v in c.items() if k != "rules"}, "gate": gates.get((p["id"], c["id"]))}
+                                for c in classes]})
     return {"packs": out, "applied": sum(1 for p in out if p["applied"])}
 
 
@@ -188,3 +204,40 @@ async def pack_evidence(pack_id: str, run: Optional[uuid.UUID] = Query(None, des
     return {"pack_id": p["id"], "name": p["name"], "authority": p["authority"], "applied": bool(state.get("applied")),
             "scope": "run" if run else "current", "run_id": str(run) if run else None,
             "classes": classes, "coverage": coverage}
+
+
+def _known_class(pack_id: str, class_id: str) -> dict:
+    p = _known(pack_id)
+    if not any(c["id"] == class_id for c in p["classes"]):
+        raise HTTPException(status_code=404, detail="Policy class not found")
+    return p
+
+
+@router.put("/{pack_id}/classes/{class_id}/gate", dependencies=[Depends(require_permission("manage_rules"))])
+async def set_gate(pack_id: str, class_id: str, body: GateIn, request: Request, db: AsyncSession = Depends(get_db),
+                   tenant: Tenant = Depends(get_tenant)) -> dict:
+    """The class blocks change requests at submit: a request touching one of its fields is refused while a rule of the
+    class (or a rule on one of its fields) fails at or above min_severity. Only an applied pack enforces it."""
+    _known_class(pack_id, class_id)
+    await _rls(db, tenant)
+    before = (await pp.gates(db, str(tenant.id))).get((pack_id, class_id))
+    await pp.set_gate(db, str(tenant.id), pack_id, class_id, body.min_severity, current_user_id(request),
+                      current_user_label())
+    await write_audit(db, tenant.id, request, "policy_gate_set", "policy_class", f"{pack_id}:{class_id}",
+                      {"min_severity": before["min_severity"]} if before else None,
+                      {"min_severity": body.min_severity})
+    await db.commit()
+    return {"pack_id": pack_id, "class_id": class_id, "min_severity": body.min_severity}
+
+
+@router.delete("/{pack_id}/classes/{class_id}/gate", dependencies=[Depends(require_permission("manage_rules"))])
+async def clear_gate(pack_id: str, class_id: str, request: Request, db: AsyncSession = Depends(get_db),
+                     tenant: Tenant = Depends(get_tenant)) -> dict:
+    _known_class(pack_id, class_id)
+    await _rls(db, tenant)
+    before = (await pp.gates(db, str(tenant.id))).get((pack_id, class_id))
+    if await pp.clear_gate(db, str(tenant.id), pack_id, class_id):
+        await write_audit(db, tenant.id, request, "policy_gate_cleared", "policy_class", f"{pack_id}:{class_id}",
+                          {"min_severity": before["min_severity"]} if before else None, None)
+    await db.commit()
+    return {"pack_id": pack_id, "class_id": class_id, "min_severity": None}

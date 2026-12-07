@@ -7,10 +7,11 @@ import { applyTemplate, getStewardAssignments, getTemplate, getTemplateGaps, put
 import { getAssignable, type AssignableUser } from "@/lib/api/v2/triage";
 import { t } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
-import { Button, Card, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, Sheet, StatTile, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, Sheet, StatTile, useAletheiaScope, useToast } from "@/ui/kit";
 import { errorSentence } from "@/lib/api/v2/client";
 import { personLabel } from "@/ui/screens/work/shared";
 import { Gate, refreshV2, useQ } from "./common";
+import { roleReason, useCan } from "@/lib/permissions";
 
 const slice = (k: string | null | undefined, v: string | null | undefined, text?: string | null) =>
   k && k !== "none" && v ? <FieldChip code={v} description={text ?? k.replace(/_/g, " ")} /> : <span className="mx-muted">{t("Whole object")}</span>;
@@ -35,6 +36,7 @@ export const STEWARD_ROLES: readonly string[] = ["data_steward", "steward"];
 
 /** Who owns one object and who stewards it, as a whole or per slice value. Saves the template; Apply writes it to the live assignments. */
 function Picker({ module, focus, tpl, people, onClose }: { module: string; focus: string | null; tpl: TemplateOut; people: AssignableUser[]; onClose: () => void }) {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const cur: TemplateObject = tpl.template.objects[module] ?? { owner_role: "data_owner", slice: "none", stewards: "data_steward" };
@@ -71,7 +73,7 @@ function Picker({ module, focus, tpl, people, onClose }: { module: string; focus
         </Field>
       ))}
       <div className="mx-links">
-        <Button variant="primary" disabled={save.isPending} onClick={() => save.mutate()}>{t("Save to the template")}</Button>
+        <Button title={can("manage_settings") ? undefined : roleReason("manage_settings")} variant="primary" disabled={save.isPending || !can("manage_settings")} onClick={() => save.mutate()}>{t("Save to the template")}</Button>
         <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
       </div>
     </div>
@@ -82,7 +84,6 @@ export function Assignments() {
   const crumbs = useCrumbs();
   const qc = useQueryClient();
   const toast = useToast();
-  const chat = useAletheia();
   const gaps = useQ(["gaps"], () => getTemplateGaps());
   const asg = useQ(["steward-assignments"], () => getStewardAssignments());
   const tpl = useQ(["assignment-template"], () => getTemplate());
@@ -107,10 +108,7 @@ export function Assignments() {
   const changes = plan ? plan.totals.add + plan.totals.change : 0;
   return (
     <>
-      <PageHeader crumbs={crumbs("people",t("Assignments"))} title={t("Assignments")} context={t("Who owns and stewards each object")} actions={<>
-        <Button variant="secondary" disabled={preview.isPending} onClick={() => preview.mutate()}>{t("Preview the template")}</Button>
-        <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
-      </>} />
+      <PageHeader crumbs={crumbs("people",t("Assignments"))} title={t("Assignments")} context={t("Who owns and stewards each object")} actions={<Button variant="secondary" disabled={preview.isPending} onClick={() => preview.mutate()}>{t("Preview the template")}</Button>} />
       <div className="mx-col">
         {plan ? (
           <Card title={t("Template preview")} sub={t("{n} changes would be made", { n: changes })}
@@ -119,9 +117,9 @@ export function Assignments() {
           </Card>
         ) : null}
         <dl className="mx-tiles">
-          <StatTile label={t("Objects checked")} value={gaps.data?.objects ?? 0} />
-          <StatTile label={t("Open gaps")} value={open} />
-          <StatTile label={t("Steward assignments")} value={asg.data?.assignments.length ?? 0} />
+          <StatTile label={t("Objects checked")} value={gaps.data?.objects ?? 0} note={t("Objects checked for an owner and steward")} />
+          <StatTile label={t("Open gaps")} value={open} note={t("Roles with nobody assigned")} />
+          <StatTile label={t("Steward assignments")} value={asg.data?.assignments.length ?? 0} note={t("People assigned to an object")} />
         </dl>
         <Card title={t("Gaps")} sub={t("Objects with no owner or no steward")}>
           <Gate q={gaps} label={t("Loading gaps")}>

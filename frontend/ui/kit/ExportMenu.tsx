@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { errorSentence } from "@/lib/api/v2/client";
 import { t } from "@/lib/v2/i18n";
+import { useCan } from "@/lib/permissions";
 import { Popover } from "./Popover";
 import { useToast } from "./Toast";
 
@@ -10,13 +11,17 @@ export interface ExportFormat { id: string; label: string; hint?: string }
 
 /**
  * The one export control. It lists only the formats the endpoint offers, runs `onExport(format)` (which must download and
- * return the saved file name), toasts the name, and on failure shows the reason with Retry. `count` makes the button read "Export N rows".
+ * return the saved file name), toasts the name, and on failure shows the reason with Retry. `count` makes the button read "Export N rows"
+ * and, without a `summary`, states the scope as that count. `size` is shown only when the endpoint states it; while the file is
+ * prepared a progress bar shows. `options` are extra choices the endpoint takes (which records, which load), shown under the format.
+ * `tip` is the trigger's tooltip.
  */
-export function ExportMenu({ formats, onExport, count, summary, personalData, disabled, label, triggerLabel }: {
+export function ExportMenu({ formats, onExport, count, summary, size, personalData, disabled, label, triggerLabel, options, tip }: {
   formats: ExportFormat[]; onExport: (format: string) => Promise<unknown>;
-  count?: number; summary?: string; personalData?: boolean; disabled?: boolean; label?: string; triggerLabel?: string;
+  count?: number; summary?: string; size?: string; personalData?: boolean; disabled?: boolean; label?: string; triggerLabel?: string; options?: ReactNode; tip?: string;
 }) {
   const toast = useToast();
+  const allowed = useCan()("export");
   const name = useId();
   const [fmt, setFmt] = useState(formats[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
@@ -33,7 +38,7 @@ export function ExportMenu({ formats, onExport, count, summary, personalData, di
     finally { setBusy(false); }
   };
   return (
-    <Popover label={title} align="end" panelClassName="mx-export" triggerClassName="mx-btn" triggerProps={{ "data-variant": "secondary" }}
+    <Popover label={title} align="end" panelClassName="mx-export" triggerClassName="mx-btn" triggerProps={{ "data-variant": "secondary", title: tip }}
       trigger={<>{triggerLabel ?? title}</>}>
       {(close) => (
         <div className="mx-export-body">
@@ -46,10 +51,14 @@ export function ExportMenu({ formats, onExport, count, summary, personalData, di
               </label>
             ))}
           </fieldset>
-          {summary ? <p className="mx-muted">{summary}</p> : null}
+          {options}
+          {summary || count !== undefined ? <p className="mx-muted">{summary ?? t("{n, plural, one {# row} other {# rows}} in the current view.", { n: count ?? 0 })}</p> : null}
+          {size ? <p className="mx-muted">{t("About {size}.", { size })}</p> : null}
+          {busy ? <progress className="mx-export-progress" aria-label={t("Preparing the file")} /> : null}
           {personalData ? <p className="mx-muted">{t("This file holds personal data. The export is recorded in the audit log.")}</p> : null}
+          {allowed ? null : <p className="mx-muted">{t("Your role does not allow exports.")}</p>}
           {error ? <p className="mx-field-e" role="alert">{error}</p> : null}
-          <button type="button" className="mx-btn" data-variant="primary" disabled={disabled || busy || !fmt} onClick={() => void go(close)}>
+          <button type="button" className="mx-btn" data-variant="primary" disabled={disabled || !allowed || busy || !fmt} onClick={() => void go(close)}>
             {error ? t("Retry") : count === undefined ? t("Export") : t("Export {n} rows", { n: count })}
           </button>
         </div>

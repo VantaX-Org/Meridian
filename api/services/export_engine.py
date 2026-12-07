@@ -385,7 +385,8 @@ class ExportEngine:
         )
 
     def export_xlsx_multi(
-        self, records_by_type: dict[str, list[dict]], tenant_name: str = "Export", changes: Optional[list[dict]] = None
+        self, records_by_type: dict[str, list[dict]], tenant_name: str = "Export", changes: Optional[list[dict]] = None,
+        change_columns: Optional[list[ColumnSpec]] = None,
     ) -> bytes:
         """Branded Excel workbook with one sheet per object type.
 
@@ -398,15 +399,19 @@ class ExportEngine:
             # build_workbook requires at least one sheet; use an empty one.
             sheets = [SheetSpec(title="empty", columns=[], rows=[])]
         if changes is not None:
+            from api.services.fix_sheet import context_specs
+
             # review sheet: one row per changed field, the value before cleaning beside the cleaned one
             sheets.insert(0, SheetSpec(
                 title="Changes",
                 columns=[
                     ColumnSpec("record_key", "Record key", muted=True, help="SAP key of the record."),
                     ColumnSpec("object_type", "Object", help="Object the record belongs to."),
+                    *context_specs(),
                     ColumnSpec("field", "Field", help="Field the cleaning changed."),
                     ColumnSpec("current_value", "Current value", kind="raw", help="Value in SAP before cleaning."),
                     ColumnSpec("suggested_value", "Suggested value", kind="raw", help="Cleaned value to load."),
+                    *(change_columns or []),  # the record's full extracted field set
                 ],
                 rows=changes,
                 note="Review sheet only; the object sheets after it hold the cleaned records.",

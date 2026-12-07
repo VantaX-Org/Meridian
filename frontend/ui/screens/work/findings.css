@@ -1,0 +1,21 @@
+/* Findings: one filter row inside the table bar. Every control shares --mx-h-control and the bottom baseline. */
+.mx-root .mx-findbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--mx-s2); }
+.mx-root .mx-findbar input, .mx-root .mx-findbar select, .mx-root .mx-findbar button { height: var(--mx-h-control); }
+.mx-root .mx-findbar input { max-width: 14rem; }
+.mx-root .mx-findbar select { max-width: 14rem; }
+.mx-root .mx-findviews { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-s2); margin-bottom: var(--mx-s2); }
+.mx-root .mx-rule-id { display: block; font-family: var(--mx-font-mono); }
+.mx-root .mx-rule-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+.mx-root .mx-hist { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--mx-s2); block-size: 9rem; align-items: end; margin: 0 0 var(--mx-s3); padding: 0; list-style: none; }
+.mx-root .mx-hist li { display: grid; grid-template-rows: 1fr auto auto; block-size: 100%; justify-items: center; align-items: end; gap: var(--mx-s1); }
+.mx-root .mx-hist-bar { inline-size: 100%; background: var(--mx-border-strong); border-radius: var(--mx-r-control) var(--mx-r-control) 0 0; }
+.mx-root .mx-hist li[data-sure] .mx-hist-bar { background: var(--mx-accent); }
+.mx-root .mx-hist-n { font-size: var(--mx-fs-small); color: var(--mx-ink); }
+.mx-root .mx-hist-l { font-size: var(--mx-fs-micro); color: var(--mx-ink-3); }
+.mx-root .mx-pkgs { list-style: none; margin: 0 0 var(--mx-s2); padding: 0; display: grid; gap: var(--mx-s2); }
+.mx-root .mx-pkgs li { display: grid; grid-template-columns: 1fr auto; gap: var(--mx-s1) var(--mx-s2); align-items: center; border-block-end: 1px solid var(--mx-line); padding-block-end: var(--mx-s2); }
+.mx-root .mx-pkg-n { font-weight: var(--mx-w-label); }
+.mx-root .mx-pkg-s { font-size: var(--mx-fs-micro); color: var(--mx-ink-2); justify-self: end; }
+.mx-root .mx-pkg-s[data-status="approved"], .mx-root .mx-pkg-s[data-status="exported"] { color: var(--mx-go); }
+.mx-root .mx-pkg-c { font-size: var(--mx-fs-small); color: var(--mx-ink-3); }
+.mx-root .mx-hist[data-cols="3"] { grid-template-columns: repeat(3, 1fr); }

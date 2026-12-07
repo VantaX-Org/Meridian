@@ -15,8 +15,10 @@ import { MODULE_LABELS, moduleDescription } from "@/lib/format";
 import type { ScopeKey, SystemVersion } from "@/lib/api/system-objects";
 import { t } from "@/lib/v2/i18n";
 import { whole } from "@/lib/v2/format";
-import { Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, Toggle, TrendArea, useToast, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, Toggle, TrendArea, useToast, type Column } from "@/ui/kit";
 import { errMsg, when } from "./shared";
+import { ConfigSnapshotCard } from "./ConfigSnapshot";
+import { PullMode, usePullMode } from "@/ui/screens/runs/PullMode";
 
 const label = (o: string): string => MODULE_LABELS[o] ?? moduleDescription(o) ?? "";
 const total = (v: SystemVersion): number => Object.values(v.records).reduce((a, n) => a + (n ?? 0), 0);
@@ -37,13 +39,12 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
   const trig = useQuery({ queryKey: ["v2", "sync-trigger", fx] as const, queryFn: getTriggerModules });
   const [picked, setPicked] = useState<string[]>([]);
   const [analyse, setAnalyse] = useState(true);
-  const [delta, setDelta] = useState(false);
   const [scope, setScope] = useState<ScopeDraft>(EMPTY_SCOPE);
   const [busy, setBusy] = useState<string | null>(null);
   const [cron, setCron] = useState(PRESETS[1]?.value ?? "0 2 * * *");
   const [domain, setDomain] = useState("");
-  const [mode, setMode] = useState<"full" | "delta">("full");
   const [drop, setDrop] = useState<{ id: string; domain: string } | null>(null);
+  const [cfgOf, setCfgOf] = useState<string | null>(null);
   const canRun = me.can("trigger_sync") || me.can("manage_systems");
   const canManage = me.can("manage_systems");
 
@@ -54,6 +55,11 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
   const windowed = chosen.some((o) => o.date_window.length > 0);
   const built = buildScope(scope, filters, windowed);
   const derr = dateError(scope.date_from, scope.date_to);
+  const pull = usePullMode(id, picked, built);
+  const enabledMods = useMemo(() => (mods.data ?? []).filter((m) => m.enabled).map((m) => m.module), [mods.data]);
+  const modPull = usePullMode(id, enabledMods);
+  const profPull = usePullMode(id, domain.trim() ? [domain.trim()] : []);
+  const noRun = t("You need the trigger sync or manage systems permission.");
 
   const act = async (key: string, fn: () => Promise<string>) => {
     setBusy(key);
@@ -120,10 +126,10 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
                 <p className="mx-muted" data-testid="scope-sentence">{scopeSentence(built)}</p>
               </div>
             ) : null}
+            <PullMode pull={pull} />
             <div className="mx-links">
               <Toggle label={t("Analyse after reading")} checked={analyse} onChange={setAnalyse} />
-              <Toggle label={t("Read only what changed")} checked={delta} onChange={setDelta} />
-              <Button variant="primary" disabled={!canRun || picked.length === 0 || Boolean(derr) || busy === "extract"} onClick={() => void act("extract", async () => { await extractObjects(id, picked, analyse, built, undefined, delta); return t("Extraction of {n} objects queued.", { n: picked.length }); })}>{t("Read {n} objects", { n: picked.length })}</Button>
+              <Button variant="primary" disabled={!canRun || picked.length === 0 || Boolean(derr) || busy === "extract"} title={!canRun ? noRun : picked.length === 0 ? t("Pick at least one object first.") : derr ? derr : busy === "extract" ? t("The pull is starting.") : pull.delta ? t("Read only what changed since the last pull.") : t("Read every record of the picked objects.")} onClick={() => void act("extract", async () => { await extractObjects(id, picked, analyse, built, undefined, pull.delta); return t("Extraction of {n} objects queued.", { n: picked.length }); })}>{t("Read {n} objects", { n: picked.length })}</Button>
             </div>
           </>
         )}
@@ -137,14 +143,18 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
               { key: "rows", label: t("Rows"), align: "end", render: (m) => whole(m.row_count) },
               { key: "sync", label: t("Last sync"), render: (m) => when(m.last_synced_at) },
               { key: "cfg", label: t("Configuration"), render: (m) => (m.config_synced ? t("Synced") : t("Not synced")) },
-            ] as Column<NonNullable<typeof mods.data>[number]>[]} rows={mods.data ?? []} rowKey={(m) => m.module} label={t("Modules")} height={240} />
+            ] as Column<NonNullable<typeof mods.data>[number]>[]} rows={mods.data ?? []} rowKey={(m) => m.module} label={t("Modules")} height={240} onSelect={(m) => setCfgOf(m.module)} />
+            <p className="mx-muted">{t("Choose a module to see the configuration it holds.")}</p>
+            <PullMode pull={modPull} compact />
             <div className="mx-links">
-              <Button variant="secondary" disabled={!canRun || busy === "sync"} onClick={() => void act("sync", async () => { await syncConfig(id, (mods.data ?? []).map((m) => m.module)); return t("Configuration sync queued."); })}>{t("Sync configuration")}</Button>
-              <Button variant="primary" disabled={!canRun || busy === "mods"} onClick={() => void act("mods", async () => { await extractModules(id, (mods.data ?? []).filter((m) => m.enabled).map((m) => m.module)); return t("Module extraction queued."); })}>{t("Extract enabled modules")}</Button>
+              <Button variant="secondary" disabled={!canRun || busy === "sync"} title={!canRun ? noRun : t("Read the configuration of every module again. No data rows are read.")} onClick={() => void act("sync", async () => { await syncConfig(id, (mods.data ?? []).map((m) => m.module)); return t("Configuration sync queued."); })}>{t("Sync configuration")}</Button>
+              <Button variant="primary" disabled={!canRun || busy === "mods" || enabledMods.length === 0} title={!canRun ? noRun : enabledMods.length === 0 ? t("No module is switched on.") : modPull.delta ? t("Read only what changed since the last pull of the enabled modules.") : t("Read every record of the enabled modules.")} onClick={() => void act("mods", async () => { await extractModules(id, enabledMods, undefined, modPull.delta); return t("Module extraction queued."); })}>{t("Extract enabled modules")}</Button>
             </div>
           </>
         )}
       </Card>
+
+      {cfgOf ? <ConfigSnapshotCard system={id} module={cfgOf} label={label(cfgOf)} /> : null}
 
       <Card title={t("Re-check objects")} sub={t("Scores the latest stored extraction again. Nothing is read from SAP.")}>
         {(trig.data ?? []).length === 0 ? <EmptyState heading={t("Nothing to re-check")} body={t("Run an extraction first, then re-check it.")} /> : (
@@ -164,12 +174,14 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
           <DataTable columns={[
             { key: "d", label: t("Domain"), render: (p) => <FieldChip code={p.domain} description={label(p.domain)} /> },
             { key: "c", label: t("Schedule"), render: (p) => describeCron(p.schedule_cron) },
-            { key: "m", label: t("Mode"), render: (p) => (p.extraction_mode === "delta" ? t("Changes only") : t("Full")) },
+            { key: "m", label: t("Pull"), render: (p) => canManage
+              ? <Select aria-label={t("Pull of {domain}", { domain: label(p.domain) || p.domain })} value={p.extraction_mode === "delta" ? "delta" : "full"} options={MODES.map((m) => ({ value: m.value, label: m.label }))} onChange={(e) => { const v = e.target.value as "full" | "delta"; void act(`m${p.id}`, async () => { await updateProfile(id, p.id, { extraction_mode: v }); return t("Pull changed."); }); }} />
+              : (p.extraction_mode === "delta" ? t("Changes only") : t("Full")) },
             { key: "n", label: t("Next run"), render: (p) => when(p.next_run_at) },
             { key: "a", label: t("Actions"), render: (p) => canManage ? (
               <span className="mx-links">
                 <Button variant="ghost" onClick={() => void act(`p${p.id}`, async () => { await updateProfile(id, p.id, { active: !p.active }); return p.active ? t("Schedule paused.") : t("Schedule resumed."); })}>{p.active ? t("Pause") : t("Resume")}</Button>
-                <Button variant="ghost" onClick={() => setDrop({ id: p.id, domain: p.domain })}>{t("Delete")}</Button>
+                <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, onClick: () => setDrop({ id: p.id, domain: p.domain }) }]} />
               </span>) : null },
           ] as Column<NonNullable<typeof profiles.data>[number]>[]} rows={profiles.data ?? []} rowKey={(p) => p.id} label={t("Schedules")} height={200} />
         )}
@@ -179,8 +191,8 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
             <Field label={t("Schedule")} error={cronError(cron)}>
               <Select value={cron} options={PRESETS.filter((p) => p.value !== "custom").map((p) => ({ value: p.value, label: p.label }))} onChange={(e) => setCron(e.target.value)} />
             </Field>
-            <div className="mx-links">{MODES.map((m) => <Chip key={m.value} selected={mode === m.value} onClick={() => setMode(m.value)}>{m.label}</Chip>)}</div>
-            <Button variant="primary" disabled={!domain.trim() || Boolean(cronError(cron)) || busy === "prof"} onClick={() => void act("prof", async () => { await createProfile(id, { system_id: id, domain: domain.trim(), tables: [], schedule_cron: cron, extraction_mode: mode }); setDomain(""); return t("Schedule added."); })}>{t("Add schedule")}</Button>
+            <PullMode pull={profPull} compact />
+            <Button variant="primary" disabled={!domain.trim() || Boolean(cronError(cron)) || busy === "prof"} title={!domain.trim() ? t("Type the domain to schedule first.") : cronError(cron) ?? t("Add the schedule with the pull chosen above.")} onClick={() => void act("prof", async () => { await createProfile(id, { system_id: id, domain: domain.trim(), tables: [], schedule_cron: cron, extraction_mode: profPull.delta ? "delta" : "full" }); setDomain(""); return t("Schedule added."); })}>{t("Add schedule")}</Button>
           </div>
         ) : null}
       </Card>

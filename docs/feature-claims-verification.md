@@ -5,7 +5,7 @@ Branch feat/claims, 2026-11-23. Results: PASS (already true, test exists), FIXED
 | Claim / feature | Source | Test | Result |
 |---|---|---|---|
 | 45 modules, 9,846 rules (7,037 hand-authored, 2,809 DDIC-derived) | README, CLAUDE.md | tests/checks/test_claim_hygiene.py | FIXED (CLAUDE.md said 29 modules, 9,737 rules) |
-| 25 check classes, 6 DQS dimensions | README | tests/checks/test_claim_hygiene.py | PASS |
+| 27 check classes, 6 DQS dimensions | README | tests/checks/test_claim_hygiene.py | PASS |
 | 53 config impact rules | README said 52 | tests/test_claims_load_file_roundtrip.py::test_readme_config_impact_rule_count_matches_seed | FIXED (seed has 53 unique check ids) |
 | 7 SAP system types (ECC, S/4 Cloud, SuccessFactors, Concur, Ariba, eWMS, BTP) | README | sap/ has connectors for each; eWMS runs on the ABAP/RFC path (sap/config_loader.py ABAP_TYPES, connectivity_manager) with no dedicated connector module | PASS (eWMS shares the ECC connector) |
 | Export centre: datasets, xlsx/csv/json | docs/roles-and-features.md | tests/test_export_centre.py | PASS |

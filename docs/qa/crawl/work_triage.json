@@ -5,14 +5,20 @@
  "rows": [
   {
    "kind": "button",
+   "label": "Close",
+   "effect": "navigates; opens dialog or menu; DOM changes (607)",
+   "ok": true
+  },
+  {
+   "kind": "button",
    "label": "Ask Aletheia",
-   "effect": "opens dialog or menu; DOM changes (12)",
+   "effect": "opens dialog or menu; DOM changes (618)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Show snoozed",
-   "effect": "DOM changes (14)",
+   "effect": "opens dialog or menu; DOM changes (14)",
    "ok": true
   },
   {
@@ -23,32 +29,32 @@
   },
   {
    "kind": "button",
-   "label": "Due today1",
-   "effect": "DOM changes (13)",
+   "label": "Due today0",
+   "effect": "opens dialog or menu; DOM changes (7); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
-   "label": "Later1",
-   "effect": "DOM changes (13)",
+   "label": "Later2",
+   "effect": "opens dialog or menu; DOM changes (12)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Severity",
-   "effect": "DOM changes (7)",
+   "effect": "opens dialog or menu; DOM changes (7)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Due",
-   "effect": "DOM changes (7)",
+   "effect": "opens dialog or menu; DOM changes (7)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Rank",
-   "effect": "DOM changes (14)",
+   "effect": "opens dialog or menu; DOM changes (14)",
    "ok": true
   },
   {

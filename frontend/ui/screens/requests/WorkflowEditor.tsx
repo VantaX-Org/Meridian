@@ -7,6 +7,7 @@ import { t } from "@/lib/v2/i18n";
 import { Button, Confirm, Field, Input, Select, Stepper, Textarea, Toggle, useToast } from "@/ui/kit";
 import { Async, useRead } from "../mdm/catalogue/shared";
 import { objectText } from "./RequestsScreen";
+import { roleReason, useCan } from "@/lib/permissions";
 
 type Raw = Record<string, unknown>;
 /** One step as typed. `raw` keeps every part of the stored step this form does not show (conditions, fallback, named users). */
@@ -30,6 +31,7 @@ function toStep(r: Row): Raw {
 const slaOk = (r: Row) => !r.sla.trim() || (Number.isFinite(Number(r.sla)) && Number(r.sla) > 0 && Number(r.sla) <= 8760);
 
 function Form({ facts, base, mode, onDone }: { facts: Facts; base?: WorkflowDefinition; mode: "create" | "version"; onDone: () => void }) {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const create = mode === "create";
@@ -97,7 +99,7 @@ function Form({ facts, base, mode, onDone }: { facts: Facts; base?: WorkflowDefi
       {save.isError ? <p role="alert" className="mx-muted">{t("The workflow could not be saved")}</p> : null}
       <div className="mx-head-actions">
         {step < last ? <Button variant="primary" disabled={!ready} onClick={() => setStep(step + 1)}>{t("Next")}</Button>
-          : <Button variant="primary" disabled={!ready || save.isPending} onClick={() => (on ? setAsk(true) : save.mutate())}>{create ? t("Create workflow") : t("Save new version")}</Button>}
+          : <Button title={can("manage_workflows") ? undefined : roleReason("manage_workflows")} variant="primary" disabled={!ready || save.isPending || !can("manage_workflows")} onClick={() => (on ? setAsk(true) : save.mutate())}>{create ? t("Create workflow") : t("Save new version")}</Button>}
         {step > 0 ? <Button variant="ghost" onClick={() => setStep(step - 1)}>{t("Back")}</Button> : null}
         <Button variant="ghost" onClick={onDone}>{t("Cancel")}</Button>
       </div>

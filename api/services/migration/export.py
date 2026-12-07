@@ -133,6 +133,24 @@ def target_dictionary(session, run) -> Dictionary:
     return get_dictionary(run.target_release or "s4hana")
 
 
+def approved_fixes(s, modules: list[str], system_id: Optional[str]) -> list[dict]:
+    """Every approved remediation proposal of these modules for the run's own source system, oldest approval first,
+    so a later one wins. The workbook fill (cleansed) and the S/4 load files of ``load_run_tables`` both apply them. An item's scope is the source system its issue was found in ('upload' for an uploaded
+    run), so a fix for customer 1000 in one system never lands in another system's workbook."""
+    from sqlalchemy import text
+
+    if not modules or not s.execute(text("SELECT to_regclass('remediation_items')")).scalar():
+        return []
+    rows = s.execute(text(
+        "SELECT i.field, i.record_key, i.proposed_value, i.current_value FROM remediation_items i "
+        "JOIN remediation_batches b ON b.id = i.batch_id AND b.tenant_id = i.tenant_id "
+        "WHERE b.status IN ('approved', 'awaiting_load', 'exported') AND i.field IS NOT NULL "
+        "AND i.record_key IS NOT NULL AND i.proposed_value IS NOT NULL AND i.module = ANY(:mods) "
+        "AND i.scope = :scope ORDER BY b.approved_at NULLS FIRST, i.id"),
+        {"mods": list(modules), "scope": str(system_id) if system_id else "upload"}).fetchall()
+    return [{"field": f, "record_key": k, "new_value": v, "expected": c or ""} for f, k, v, c in rows]
+
+
 def load_run_tables(session, run, held_back: Optional[dict[str, pd.DataFrame]] = None,
                     ) -> tuple[dict[str, pd.DataFrame], Dictionary]:
     """The load files of one analysed migration run, and the target dictionary they are shaped by.
@@ -158,6 +176,11 @@ def load_run_tables(session, run, held_back: Optional[dict[str, pd.DataFrame]] =
         text("SELECT system_type FROM sap_systems WHERE id = :s"), {"s": run.dest_system_id}).scalar()
     frames, _, _, _ = load_dataset(meta["dataset_path"], dictionary_for(session, run.source_system_id), run.modules,
                                    conversions=conversions_for(session, run.source_system_id))
+    # Approved remediation values go into the load file; without this the export carried the raw source value.
+    fixes = approved_fixes(session, list(run.modules), run.source_system_id)
+    if fixes:
+        from api.services.fix_simulation import apply_fixes
+        frames, _ = apply_fixes(frames, None, fixes)
     mtables = {m: module_source_tables(m, frames) for m in run.modules}
     maps = {m: load_mappings(session, m, target_type) for m in run.modules}
     vms = {m: load_value_maps(session, m, run.source_system_id, run.dest_system_id) for m in run.modules}

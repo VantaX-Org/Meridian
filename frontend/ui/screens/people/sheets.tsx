@@ -11,8 +11,10 @@ import { t } from "@/lib/v2/i18n";
 import { objectsLine, roleWord, slaMet, stewardSeries } from "@/lib/v2/people";
 import { BarList, Button, EmptyState, Field, FieldChip, Input, Select, StatTile, useSheet, useToast } from "@/ui/kit";
 import { Gate, day, refreshV2, useQ } from "./common";
+import { roleReason, useCan } from "@/lib/permissions";
 
 export function PersonSheet({ person: p }: { person: Person }) {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const metrics = useQ(["steward", p.id], () => getStewardMetrics(p.id));
@@ -23,13 +25,13 @@ export function PersonSheet({ person: p }: { person: Person }) {
     <div className="mx-col">
       <p className="mx-muted">{roleWord(p.role)}{p.email ? `, ${p.email}` : ""}</p>
       <dl className="mx-tiles">
-        <StatTile label={t("Open work")} value={p.open_work} />
-        <StatTile label={t("Approvals waiting")} value={p.approvals_waiting} />
-        <StatTile label={t("Overdue")} value={p.overdue} />
-        <StatTile label={t("SLA met")} value={sla === null ? t("n/a") : `${sla}%`} />
-        <StatTile label={t("Breaches this month")} value={p.breaches_this_month} />
+        <StatTile label={t("Open work")} value={p.open_work} note={t("Items assigned to this person")} />
+        <StatTile label={t("Approvals waiting")} value={p.approvals_waiting} note={t("Changes waiting for this person to approve")} />
+        <StatTile label={t("Overdue")} value={p.overdue} note={t("Their items past the due date")} />
+        <StatTile label={t("SLA met")} value={sla === null ? t("n/a") : `${sla}%`} note={t("Share of their items closed inside the SLA")} />
+        <StatTile label={t("Breaches this month")} value={p.breaches_this_month} note={t("Their items that missed the SLA")} />
       </dl>
-      {p.overdue > 0 && !p.is_me ? <Button variant="primary" disabled={remind.isPending} onClick={() => remind.mutate()}>{t("Remind {n}", { n: p.overdue })}</Button> : null}
+      {p.overdue > 0 && !p.is_me ? <Button title={can("assign") ? undefined : roleReason("assign")} variant="primary" disabled={remind.isPending || !can("assign")} onClick={() => remind.mutate()}>{t("Remind {n}", { n: p.overdue })}</Button> : null}
       <h3 className="mx-card-t">{t("Objects")}</h3>
       {p.objects_owned.length === 0 ? <p className="mx-muted">{t("None")}</p> : (
         <ul className="mx-list" aria-label={t("Objects")}>
@@ -56,6 +58,7 @@ export function PersonSheet({ person: p }: { person: Person }) {
 }
 
 export function InviteSheet() {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const sheet = useSheet();
@@ -78,12 +81,13 @@ export function InviteSheet() {
         <Select value={picked} onChange={(e) => setRole(e.target.value)} options={list.map((r) => ({ value: r.key, label: `${r.name}${r.description ? `, ${r.description}` : ""}` }))} />
       </Field>
       {send.isError ? <p role="alert" className="mx-muted">{t("The invitation could not be sent")}</p> : null}
-      <Button variant="primary" disabled={send.isPending || !email.trim()} onClick={() => { if (email.trim()) send.mutate(); }}>{t("Send invitation")}</Button>
+      <Button title={can("manage_users") ? undefined : roleReason("manage_users")} variant="primary" disabled={send.isPending || !email.trim() || !can("manage_users")} onClick={() => { if (email.trim()) send.mutate(); }}>{t("Send invitation")}</Button>
     </form>
   );
 }
 
 export function BalanceSheet() {
+  const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
   const [by, setBy] = useState<BalanceBy>("owner");
@@ -102,13 +106,13 @@ export function BalanceSheet() {
       <Field label={t("Balance by")}>
         <Select value={by} onChange={(e) => { setBy(e.target.value as BalanceBy); setPlan(null); }} options={[{ value: "owner", label: t("Owner") }, { value: "object", label: t("Object") }, { value: "slice", label: t("Slice") }]} />
       </Field>
-      <Button variant="secondary" disabled={make.isPending} onClick={() => make.mutate()}>{t("Plan the moves")}</Button>
+      <Button title={can("assign") ? undefined : roleReason("assign")} variant="secondary" disabled={make.isPending || !can("assign")} onClick={() => make.mutate()}>{t("Plan the moves")}</Button>
       {plan ? (plan.moves.length === 0 ? <EmptyState heading={t("Already balanced")} body={t("No move would make the load more even.")} /> : (
         <>
           <ul className="mx-list" aria-label={t("Planned moves")}>
             {plan.moves.map((m, i) => <li key={i}><FieldChip code={m.module} /> {t("{n} items from {a} to {b}", { n: m.count, a: name(m.from), b: name(m.to) })}</li>)}
           </ul>
-          <Button variant="primary" disabled={apply.isPending} onClick={() => apply.mutate()}>{t("Apply {n} moves", { n: plan.moved })}</Button>
+          <Button title={can("assign") ? undefined : roleReason("assign")} variant="primary" disabled={apply.isPending || !can("assign")} onClick={() => apply.mutate()}>{t("Apply {n} moves", { n: plan.moved })}</Button>
         </>
       )) : null}
       {undo ? <Button variant="ghost" disabled={back.isPending} onClick={() => back.mutate()}>{t("Undo the last move")}</Button> : null}

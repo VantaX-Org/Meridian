@@ -1,6 +1,5 @@
 "use client";
 
-import { useCrumbs } from "@/ui/screens/flow";
 import "./rules.css";
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -8,12 +7,14 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { formatModuleName } from "@/lib/format";
 import { exportRulesBulk, importRulesBulk } from "@/lib/api/v2/roles";
+import { exportRules } from "@/lib/api/v2/setup-d";
 import type { Rule } from "@/lib/api/rules";
 import { bytesToBase64 } from "@/lib/api/download";
-import { Button, Chip, DataTable, EmptyState, ErrorState, FieldChip, ImportDialog, PageHeader, Search, Select, SeverityPill, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, type Column, ExportMenu } from "@/ui/kit";
+import { Button, Chip, DataTable, EmptyState, ErrorState, FieldChip, ImportDialog, Search, Select, SeverityPill, Skeleton, StatTile, useAletheia, useAletheiaScope, useSheet, type Column, ActionMenu, TabPanel, Tabs } from "@/ui/kit";
+import { SetupHead } from "@/ui/screens/setup/SetupHead";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, ruleCheck, SEVERITIES, sevLabel } from "./format";
-import { useRuleLibrary } from "./queries";
+import { useRuleLibrary, useRulesSummary } from "./queries";
 import { CoverageView, DraftsView, FixDraftsView, LearnedView, PacksView } from "./RulesViews";
 
 const VIEWS = ["library", "drafts", "learned", "coverage", "packs", "fix-drafts"] as const;
@@ -22,7 +23,6 @@ const viewLabel = (v: View) => (v === "library" ? t("Library") : v === "drafts" 
 
 /** The rule library and everything around it: authoring, learned rules, coverage, packs, fix drafts. Journey J5 step one. */
 export function Rules() {
-  const crumbs = useCrumbs();
   useInterfaceLang();
   const fx = useFixture();
   const chat = useAletheia();
@@ -33,6 +33,7 @@ export function Rules() {
   const raw = params.get("view");
   const view: View = (VIEWS as readonly string[]).includes(raw ?? "") ? (raw as View) : "library";
   const lib = useRuleLibrary();
+  const sum = useRulesSummary().data?.summary;
   const rules = lib.data?.rules ?? [];
   const modules = [...new Set(rules.map((r) => r.module))].sort();
   const href = (p: string) => withFixture(p, fx);
@@ -73,21 +74,26 @@ export function Rules() {
   };
 
   const enabled = rules.filter((r) => r.enabled).length;
+  const own = (sum ?? []).filter((x) => x.source !== "yaml").reduce((n, x) => n + x.count, 0);
   const failing = rules.reduce((n, r) => n + (r.last_affected_count ?? 0), 0);
 
   return (
     <div className="mx-col">
-      <PageHeader crumbs={crumbs("rules")}
-        title={t("Rules")}
-        context={t("Every check Meridian runs, and the tools to write, tune and switch them on.")}
+      <SetupHead at="rules" crumb={t("Rule library")}
+        headline={lib.data ? t("{n} rules across {m} objects, {on} switched on, {own} written by your team or mined from your data.", { n: compactCount(rules.length), m: compactCount(modules.length), on: compactCount(enabled), own: compactCount(own) }) : t("Every check Meridian runs.")}
+        lead={t("Every check Meridian runs, and the tools to write, tune and switch them on.")}
         actions={
           <>
-            <Button variant="secondary" href={href("/rules/dry-run")}>{t("Write a rule")}</Button>
+            <Button variant="primary" href={href("/rules/dry-run")}>{t("Write a rule")}</Button>
             <Button variant="secondary" href={href("/rules/promotion")}>{t("Rule promotion")}</Button>
-            <Button variant="secondary" href={href("/admin/scoring")}>{t("Scoring weights and thresholds")}</Button>
-            <ExportMenu label={t("Export rules")} formats={[{ id: "yaml", label: t("YAML") }, { id: "xlsx", label: t("Excel workbook") }]} onExport={(f) => exportRulesBulk(f as "yaml" | "xlsx")} />
-            <Button variant="secondary" onClick={() => setImporting(true)}>{t("Import rules")}</Button>
-            <Button variant="primary" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
+            <ActionMenu label={t("More")} items={[
+              { id: "scoring", label: t("Scoring weights and thresholds"), onClick: () => router.push(href("/admin/scoring")) },
+              { id: "yaml", label: `${t("Export rules")}: ${t("YAML")}`, onClick: () => void exportRulesBulk("yaml") },
+              { id: "xlsx", label: `${t("Export rules")}: ${t("Excel workbook")}`, onClick: () => void exportRulesBulk("xlsx") },
+              { id: "csv", label: t("Rule list as CSV, with the filters shown"), onClick: () => void exportRules("csv", { module: module || undefined, severity: sev ?? undefined, search: q || undefined }) },
+              { id: "list-xlsx", label: t("Rule list as Excel, with the filters shown"), onClick: () => void exportRules("xlsx", { module: module || undefined, severity: sev ?? undefined, search: q || undefined }) },
+              { id: "import", label: t("Import rules"), onClick: () => setImporting(true) },
+            ]} />
           </>
         }
       />
@@ -105,10 +111,9 @@ export function Rules() {
           return t("Rules imported") + ": " + r.valid;
         }} />
 
-      <div className="mx-rules-row" role="group" aria-label={t("Rule views")}>
-        {VIEWS.map((v) => <Chip key={v} selected={v === view} onClick={() => go(v)}>{viewLabel(v)}</Chip>)}
-      </div>
+      <Tabs idBase="rules-view" label={t("Rule views")} value={view} onChange={(v) => go(v as View)} items={VIEWS.map((v) => ({ id: v, label: viewLabel(v) }))} />
 
+      <TabPanel idBase="rules-view" value={view} className="mx-col">
       {view === "drafts" ? <DraftsView /> : null}
       {view === "learned" ? <LearnedView modules={modules} /> : null}
       {view === "coverage" ? <CoverageView modules={modules} /> : null}
@@ -120,10 +125,10 @@ export function Rules() {
         : (
           <>
             <dl className="mx-tiles">
-              <StatTile label={t("Rules")} value={compactCount(rules.length)} />
-              <StatTile label={t("Switched on")} value={compactCount(enabled)} bar={rules.length ? enabled / rules.length : 0} />
-              <StatTile label={t("Objects covered")} value={compactCount(modules.length)} />
-              <StatTile label={t("Records failing")} value={compactCount(failing)} />
+              <StatTile label={t("Rules")} value={compactCount(rules.length)} note={t("In the rule library")} />
+              <StatTile label={t("Switched on")} value={compactCount(enabled)} bar={rules.length ? (enabled / rules.length) * 100 : 0} barTone="pass" note={t("of {n} rules", { n: compactCount(rules.length) })} />
+              <StatTile label={t("Objects covered")} value={compactCount(modules.length)} note={t("Objects with at least one rule")} />
+              <StatTile label={t("Records failing")} value={compactCount(failing)} note={t("Summed over rules, latest run")} />
             </dl>
             <div className="mx-rules-row">
               <Search value={q} onChange={setQ} label={t("Search rules")} clearLabel={t("Clear search")} placeholder={t("Search by rule, field or text")} />
@@ -138,6 +143,7 @@ export function Rules() {
           </>
         )
       ) : null}
+      </TabPanel>
     </div>
   );
 }

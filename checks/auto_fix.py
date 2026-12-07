@@ -42,7 +42,17 @@ OPS: dict[str, dict[str, tuple[type | tuple, bool]]] = {
     "snap": {"values": (list, True)},
     # the first safe reshaping (case, inner spaces, separators, zero padding) matching the pattern
     "conform": {"pattern": (str, True)},
+    # fill a blank with the value its peers sharing the determinant almost always hold
+    "impute_peer": {"determinant": (str, True), "min_confidence": (float, False), "min_support": (int, False)},
 }
+
+# impute_peer floors, the same as house-rule mining (checks/house_rules.py): a dependency proposes a value
+# only when it holds for at least 95% of the peers overall and inside the record's own group, and the
+# group has at least 200 peers. At 99% and above on both the proposal is rated high, otherwise medium.
+PEER_MIN_CONFIDENCE = 0.95
+PEER_MIN_SUPPORT = 200
+PEER_HIGH = 0.99
+_PEERS = "__peers__"  # key in the refs passed to _apply that carries the peer statistics
 
 # ponytail: per-rule cap on proposals computed in one run; raise with findings.record_fixes storage
 MAX_PROPOSALS = 10_000
@@ -136,6 +146,8 @@ def columns(rule: dict) -> list[str]:
             cols += list((s.get("match") or {}).values())
         if isinstance(s, dict) and s.get("op") == "postcode":
             cols.append(s.get("country_field"))
+        if isinstance(s, dict) and s.get("op") == "impute_peer":
+            cols.append(s.get("determinant"))
     return [c for c in dict.fromkeys(cols) if isinstance(c, str) and _COLUMN.match(c)]
 
 
@@ -199,6 +211,13 @@ def validate_auto_fix(rule: dict) -> list[str]:
                 errors.append(f"{where}: bad pattern: {e}")
         if step["op"] == "copy" and isinstance(step.get("from"), str) and not _COLUMN.match(step["from"]):
             errors.append(f"{where}: copy.from must be TABLE.FIELD")
+        if step["op"] == "impute_peer":
+            if isinstance(step.get("determinant"), str) and not _COLUMN.match(step["determinant"]):
+                errors.append(f"{where}: impute_peer.determinant must be TABLE.FIELD")
+            if isinstance(step.get("min_confidence"), float) and not 0.5 < step["min_confidence"] <= 1.0:
+                errors.append(f"{where}: impute_peer.min_confidence must be above 0.5 and at most 1")
+            if isinstance(step.get("min_support"), int) and step["min_support"] < 1:
+                errors.append(f"{where}: impute_peer.min_support must be positive")
         if step["op"] == "lookup" and isinstance(step.get("match"), dict):
             if not step["match"] or not all(isinstance(v, str) and _COLUMN.match(v) for v in step["match"].values()):
                 errors.append(f"{where}: lookup.match must map lookup fields to record TABLE.FIELD columns")
@@ -325,6 +344,11 @@ def _apply(step: dict, v: str, record: dict, refs: dict) -> Optional[str]:
         key = v.strip().casefold()
         hits = exact.get(key) or (zero.get(key.lstrip("0")) if key.isdigit() else None) or ()
         return next(iter(hits)) if len(hits) == 1 else None  # unknown or ambiguous: no proposal
+    if op == "impute_peer":
+        if v.strip():
+            return None  # only a blank is imputed; a filled value is a person's call
+        peer = (refs or {}).get(_PEERS, {}).get(step["determinant"], {}).get((_text(record.get(step["determinant"])) or "").strip())
+        return peer["value"] if peer else None  # no peers (single record), weak dependency or disagreement
     if op == "postcode":
         from api.services import contact_verify as cv
 
@@ -343,6 +367,58 @@ def _steps(spec: dict, field: str, record: dict, refs: dict) -> Optional[tuple[s
     if v == "" or v == current:
         return None
     return v, spec.get("confidence", LEGACY_CONFIDENCE)
+
+
+def peer_groups(df: pd.DataFrame, determinant: str, field: str, min_confidence: float = PEER_MIN_CONFIDENCE,
+                min_support: int = PEER_MIN_SUPPORT) -> dict[str, dict]:
+    """For each determinant value whose peers agree on ``field``: the value they hold and the evidence.
+
+    Peers are the records with both columns filled. A group qualifies when it has at least ``min_support``
+    peers and one value (a strict mode, no tie) covers at least ``min_confidence`` of them; the dependency
+    as a whole must also hold at ``min_confidence`` across every group large enough to count, otherwise no
+    group qualifies. Each entry carries value, count, peers, the overall confidence, a high/medium label and
+    the basis sentence shown to the steward."""
+    if determinant not in df.columns or field not in df.columns:
+        return {}
+    a = df[determinant].astype("string").str.strip()
+    b = df[field].astype("string").str.strip()
+    both = a.notna() & b.notna() & (a != "") & (b != "")
+    if not both.any():
+        return {}
+    counts = pd.DataFrame({"a": a[both], "b": b[both]}).value_counts()
+    groups: dict[str, dict] = {}
+    for key, sub in counts.groupby(level=0, sort=False):
+        n = int(sub.sum())
+        if n < min_support:
+            continue
+        top = sub.sort_values(ascending=False)
+        tie = len(top) > 1 and int(top.iloc[1]) == int(top.iloc[0])
+        groups[str(key)] = {"value": None if tie else str(top.index[0][1]), "count": int(top.iloc[0]), "peers": n}
+    total = sum(g["peers"] for g in groups.values())
+    overall = sum(g["count"] for g in groups.values()) / total if total else 0.0
+    if overall < min_confidence:
+        return {}  # the dependency is too weak to impute from
+    det, dep = determinant.split(".", 1)[-1], field.split(".", 1)[-1]
+    out = {}
+    for key, g in groups.items():
+        share = g["count"] / g["peers"]
+        if g["value"] is None or share < min_confidence:
+            continue  # this group's peers disagree
+        out[key] = {**g, "share": share, "overall": overall,
+                    "confidence": "high" if min(share, overall) >= PEER_HIGH else "medium",
+                    "basis": f"{det}={key} -> {dep} {g['value']} in {g['count']:,} of {g['peers']:,} peers"}
+    return out
+
+
+def _peer_refs(spec: dict, field: str, df: pd.DataFrame, refs: dict) -> dict:
+    """``refs`` plus the peer statistics of every impute_peer step, computed over the whole frame."""
+    steps = [s for s in spec["steps"] if isinstance(s, dict) and s.get("op") == "impute_peer"]
+    if not steps:
+        return refs
+    peers = {s["determinant"]: peer_groups(df, s["determinant"], field,
+                                           float(s.get("min_confidence", PEER_MIN_CONFIDENCE)),
+                                           int(s.get("min_support", PEER_MIN_SUPPORT))) for s in steps}
+    return {**refs, _PEERS: peers}
 
 
 def _guard_mask(expr: str, df: pd.DataFrame) -> pd.Series:
@@ -371,24 +447,40 @@ def propose(rule: dict, record: dict, refs: dict | None = None) -> Optional[tupl
 
 
 def proposals(rule: dict, df: pd.DataFrame, rows: pd.Series, refs: dict | None = None,
-              evaluate: Callable[[pd.DataFrame], Any] | None = None) -> dict[int, tuple[str, str]]:
+              evaluate: Callable[[pd.DataFrame], Any] | None = None,
+              basis: dict[int, str] | None = None) -> dict[int, tuple[str, str]]:
     """Self-verified proposals for ``df``'s ``rows`` (bool mask): ``{position: (value, confidence)}``.
 
     ``evaluate`` is the rule's check (``BaseCheck.evaluate``); the corrected frame is
     re-evaluated and any proposal whose row still fails is dropped. Without
-    ``evaluate`` proposals are unverified."""
+    ``evaluate`` proposals are unverified. When ``basis`` is a dict it is filled with
+    the evidence sentence for each proposal that has one (impute_peer), by position;
+    an imputed proposal takes its confidence from the peer evidence, not the spec."""
     spec, field = _spec(rule), rule.get("field")
     if spec is None or not field or field not in df.columns:
         return {}
+    refs = _peer_refs(spec, field, df, refs or {})
+    peer_steps = [s["determinant"] for s in spec["steps"] if isinstance(s, dict) and s.get("op") == "impute_peer"]
     pos = np.flatnonzero(np.asarray(rows, dtype=bool))[:MAX_PROPOSALS]
     sub = df.iloc[pos]
     guard = _guard_mask(spec["when"], sub).to_numpy() if spec.get("when") else np.ones(len(sub), bool)
     out = {}
-    for p, ok, rec in zip(pos, guard, sub.to_dict("records")):
-        hit = _steps(spec, field, rec, refs or {}) if ok else None
+    # only the columns _steps reads: a record of every scoped column cost seconds per rule
+    read = {field} | {c for st in spec["steps"] for c in
+                      [st.get("from"), st.get("country_field"), st.get("determinant"),
+                       *(st.get("match") or {}).values()]}
+    why: dict[int, str] = {}
+    for p, ok, rec in zip(pos, guard, sub[[c for c in sub.columns if c in read]].to_dict("records")):
+        hit = _steps(spec, field, rec, refs) if ok else None
+        if hit and peer_steps:
+            det = peer_steps[-1]
+            g = refs[_PEERS][det].get((_text(rec.get(det)) or "").strip())
+            hit, why[int(p)] = (hit[0], g["confidence"]), g["basis"]
         if hit:
             out[int(p)] = hit
     if not out or evaluate is None:
+        if basis is not None:
+            basis.update(why)
         return out
     fixed = df[field].astype(object).to_numpy(copy=True)
     for p, (v, _) in out.items():
@@ -401,4 +493,7 @@ def proposals(rule: dict, df: pd.DataFrame, rows: pd.Series, refs: dict | None =
     if ev is None:
         return {}
     still = np.asarray(ev.failing, dtype=bool)
-    return {p: v for p, v in out.items() if not still[p]}
+    kept = {p: v for p, v in out.items() if not still[p]}
+    if basis is not None:
+        basis.update({p: why[p] for p in kept if p in why})
+    return kept

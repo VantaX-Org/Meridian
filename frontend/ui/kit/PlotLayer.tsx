@@ -1,8 +1,28 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 
 export interface PlotRange { from: number; to: number }
+export interface PlotSize { w: number; h: number }
+
+/**
+ * Measures an element in CSS pixels with a ResizeObserver so charts draw at 1:1 (viewBox equals the box) and text and
+ * strokes keep their size at every width. Falls back to `fallback` until measured, or where ResizeObserver is missing.
+ */
+export function useBoxSize<T extends Element>(ref: RefObject<T | null>, fallback: PlotSize): PlotSize {
+  const [size, setSize] = useState<PlotSize>(fallback);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => {
+      const w = Math.round(e.contentRect.width), h = Math.round(e.contentRect.height);
+      if (w > 0) setSize((s) => (s.w === w && s.h === (h || s.h) ? s : { w, h: h || s.h }));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return size;
+}
 
 /**
  * The interaction layer every chart shares: a crosshair and readout that follow the pointer, one keyboard stop that
@@ -10,11 +30,19 @@ export interface PlotRange { from: number; to: number }
  * that reports a range. Charts hand it the number of points and a sentence per point; it never reads chart internals.
  * `inset` is the share of the width the plot leaves free at each end, so point positions line up with the drawing.
  */
-export function PlotLayer({ n, describe, label, onSelect, brush, onRange, inset = { start: 0, end: 0 }, children }: {
+export function PlotLayer({ n, describe, label, onSelect, brush, onRange, inset: insetIn = { start: 0, end: 0 }, size: fallback = { w: 320, h: 220 }, children }: {
   n: number; describe: (i: number) => string; label: string; onSelect?: (i: number) => void; brush?: boolean;
-  onRange?: (r: PlotRange | null) => void; inset?: { start: number; end: number }; children: ReactNode;
+  onRange?: (r: PlotRange | null) => void;
+  /** Share of the width left free at each end; a function gets the measured size (for insets in pixels). */
+  inset?: { start: number; end: number } | ((size: PlotSize) => { start: number; end: number });
+  /** Size used before the first measurement (and in tests). */
+  size?: PlotSize;
+  /** A node, or a function that draws at the measured size in CSS pixels. */
+  children: ReactNode | ((size: PlotSize) => ReactNode);
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const size = useBoxSize(box, fallback);
+  const inset = typeof insetIn === "function" ? insetIn(size) : insetIn;
   const anchor = useRef<number | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const [drag, setDrag] = useState<PlotRange | null>(null);
@@ -78,7 +106,7 @@ export function PlotLayer({ n, describe, label, onSelect, brush, onRange, inset 
       onMouseMove={move} onMouseDown={down} onMouseUp={up} onMouseLeave={() => { setDrag(null); setActive(null); }}
       onClick={brush ? undefined : () => { if (active !== null) onSelect?.(active); }}
       onKeyDown={key} onBlur={() => setActive(null)}>
-      {children}
+      {typeof children === "function" ? children(size) : children}
       {shown ? <span className="mx-brush" data-testid="brush" style={{ insetInlineStart: `${pct(shown.from)}%`, inlineSize: `${pct(shown.to) - pct(shown.from)}%` }} /> : null}
       {active !== null ? (
         <>

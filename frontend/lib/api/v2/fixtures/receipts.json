@@ -3,7 +3,7 @@
     "module": "material_master",
     "label": "Material master",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 61816,
     "rules_measured": 80,
     "coverage": 0.9740000000000001,
@@ -24,7 +24,7 @@
         "weight": 0.25,
         "score": 62,
         "points": 15.5,
-        "rules_measured": 21,
+        "rules_measured": 15,
         "records_checked": 60827,
         "coverage": 0.9840000000000001
       },
@@ -35,7 +35,7 @@
         "weight": 0.25,
         "score": 72,
         "points": 18,
-        "rules_measured": 5,
+        "rules_measured": 6,
         "records_checked": 60580,
         "coverage": 0.98
       },
@@ -68,7 +68,7 @@
         "weight": 0.1,
         "score": 90,
         "points": 9,
-        "rules_measured": 3,
+        "rules_measured": 4,
         "records_checked": 61569,
         "coverage": 0.996
       },
@@ -79,7 +79,7 @@
         "weight": 0.1,
         "score": 65,
         "points": 6.5,
-        "rules_measured": 24,
+        "rules_measured": 28,
         "records_checked": 59467,
         "coverage": 0.9620000000000001
       }
@@ -129,7 +129,7 @@
     "module": "business_partner",
     "label": "Business partner",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 48210,
     "rules_measured": 64,
     "coverage": 0.981,
@@ -172,7 +172,7 @@
         "weight": 0.2,
         "score": 77,
         "points": 15.4,
-        "rules_measured": 26,
+        "rules_measured": 22,
         "records_checked": 47101,
         "coverage": 0.977
       },
@@ -194,7 +194,7 @@
         "weight": 0.1,
         "score": 90,
         "points": 9,
-        "rules_measured": 6,
+        "rules_measured": 4,
         "records_checked": 48210,
         "coverage": 1
       },
@@ -205,7 +205,7 @@
         "weight": 0.1,
         "score": 73,
         "points": 7.3,
-        "rules_measured": 9,
+        "rules_measured": 15,
         "records_checked": 46715,
         "coverage": 0.9690000000000001
       }
@@ -263,7 +263,7 @@
     "module": "accounts_payable",
     "label": "Accounts payable",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 12884,
     "rules_measured": 58,
     "coverage": 0.963,
@@ -284,7 +284,7 @@
         "weight": 0.25,
         "score": 73,
         "points": 18.3,
-        "rules_measured": 10,
+        "rules_measured": 9,
         "records_checked": 12536,
         "coverage": 0.973
       },
@@ -295,7 +295,7 @@
         "weight": 0.25,
         "score": 79,
         "points": 19.8,
-        "rules_measured": 3,
+        "rules_measured": 4,
         "records_checked": 12485,
         "coverage": 0.9690000000000001
       },
@@ -306,7 +306,7 @@
         "weight": 0.2,
         "score": 74,
         "points": 14.8,
-        "rules_measured": 22,
+        "rules_measured": 9,
         "records_checked": 12356,
         "coverage": 0.9590000000000001
       },
@@ -317,7 +317,7 @@
         "weight": 0.1,
         "score": 84,
         "points": 8.4,
-        "rules_measured": 4,
+        "rules_measured": 3,
         "records_checked": 12652,
         "coverage": 0.982
       },
@@ -328,7 +328,7 @@
         "weight": 0.1,
         "score": 87,
         "points": 8.7,
-        "rules_measured": 6,
+        "rules_measured": 4,
         "records_checked": 12691,
         "coverage": 0.985
       },
@@ -339,7 +339,7 @@
         "weight": 0.1,
         "score": 70,
         "points": 7,
-        "rules_measured": 13,
+        "rules_measured": 29,
         "records_checked": 12253,
         "coverage": 0.951
       }
@@ -397,7 +397,7 @@
     "module": "accounts_receivable",
     "label": "Accounts receivable",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 31507,
     "rules_measured": 52,
     "coverage": 0.958,
@@ -418,7 +418,7 @@
         "weight": 0.25,
         "score": 69,
         "points": 17.3,
-        "rules_measured": 8,
+        "rules_measured": 7,
         "records_checked": 30499,
         "coverage": 0.968
       },
@@ -440,7 +440,7 @@
         "weight": 0.2,
         "score": 72,
         "points": 14.4,
-        "rules_measured": 25,
+        "rules_measured": 12,
         "records_checked": 30058,
         "coverage": 0.9540000000000001
       },
@@ -451,7 +451,7 @@
         "weight": 0.1,
         "score": 84,
         "points": 8.4,
-        "rules_measured": 3,
+        "rules_measured": 4,
         "records_checked": 30782,
         "coverage": 0.977
       },
@@ -462,7 +462,7 @@
         "weight": 0.1,
         "score": 84,
         "points": 8.4,
-        "rules_measured": 4,
+        "rules_measured": 3,
         "records_checked": 30877,
         "coverage": 0.98
       },
@@ -473,7 +473,7 @@
         "weight": 0.1,
         "score": 70,
         "points": 7,
-        "rules_measured": 9,
+        "rules_measured": 23,
         "records_checked": 29806,
         "coverage": 0.946
       }
@@ -531,7 +531,7 @@
     "module": "fi_gl",
     "label": "FI general ledger",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 4216,
     "rules_measured": 44,
     "coverage": 0.996,
@@ -552,7 +552,7 @@
         "weight": 0.25,
         "score": 92,
         "points": 23,
-        "rules_measured": 12,
+        "rules_measured": 8,
         "records_checked": 4216,
         "coverage": 1
       },
@@ -574,7 +574,7 @@
         "weight": 0.2,
         "score": 96,
         "points": 19.2,
-        "rules_measured": 15,
+        "rules_measured": 7,
         "records_checked": 4182,
         "coverage": 0.992
       },
@@ -585,7 +585,7 @@
         "weight": 0.1,
         "score": 95,
         "points": 9.5,
-        "rules_measured": 3,
+        "rules_measured": 5,
         "records_checked": 4216,
         "coverage": 1
       },
@@ -607,7 +607,7 @@
         "weight": 0.1,
         "score": 86,
         "points": 8.6,
-        "rules_measured": 8,
+        "rules_measured": 18,
         "records_checked": 4149,
         "coverage": 0.9840000000000001
       }
@@ -640,7 +640,7 @@
     "module": "asset_accounting",
     "label": "Asset accounting",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 9873,
     "rules_measured": 46,
     "coverage": 0.9420000000000001,
@@ -661,7 +661,7 @@
         "weight": 0.25,
         "score": 68,
         "points": 17,
-        "rules_measured": 11,
+        "rules_measured": 6,
         "records_checked": 9399,
         "coverage": 0.9520000000000001
       },
@@ -683,7 +683,7 @@
         "weight": 0.2,
         "score": 70,
         "points": 14,
-        "rules_measured": 17,
+        "rules_measured": 7,
         "records_checked": 9261,
         "coverage": 0.938
       },
@@ -716,7 +716,7 @@
         "weight": 0.1,
         "score": 67,
         "points": 6.7,
-        "rules_measured": 10,
+        "rules_measured": 25,
         "records_checked": 9182,
         "coverage": 0.93
       }
@@ -766,7 +766,7 @@
     "module": "controlling",
     "label": "Controlling",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 7402,
     "rules_measured": 48,
     "coverage": 0.97,
@@ -787,7 +787,7 @@
         "weight": 0.25,
         "score": 74,
         "points": 18.5,
-        "rules_measured": 16,
+        "rules_measured": 8,
         "records_checked": 7254,
         "coverage": 0.98
       },
@@ -809,7 +809,7 @@
         "weight": 0.2,
         "score": 77,
         "points": 15.4,
-        "rules_measured": 21,
+        "rules_measured": 12,
         "records_checked": 7150,
         "coverage": 0.966
       },
@@ -831,7 +831,7 @@
         "weight": 0.1,
         "score": 90,
         "points": 9,
-        "rules_measured": 3,
+        "rules_measured": 4,
         "records_checked": 7343,
         "coverage": 0.992
       },
@@ -842,7 +842,7 @@
         "weight": 0.1,
         "score": 74,
         "points": 7.4,
-        "rules_measured": 4,
+        "rules_measured": 20,
         "records_checked": 7091,
         "coverage": 0.958
       }
@@ -900,7 +900,7 @@
     "module": "mm_purchasing",
     "label": "MM purchasing",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 22640,
     "rules_measured": 62,
     "coverage": 0.9690000000000001,
@@ -921,7 +921,7 @@
         "weight": 0.25,
         "score": 72,
         "points": 18,
-        "rules_measured": 15,
+        "rules_measured": 8,
         "records_checked": 22165,
         "coverage": 0.9790000000000001
       },
@@ -943,7 +943,7 @@
         "weight": 0.2,
         "score": 71,
         "points": 14.2,
-        "rules_measured": 21,
+        "rules_measured": 7,
         "records_checked": 21848,
         "coverage": 0.965
       },
@@ -954,7 +954,7 @@
         "weight": 0.1,
         "score": 83,
         "points": 8.3,
-        "rules_measured": 5,
+        "rules_measured": 3,
         "records_checked": 22368,
         "coverage": 0.988
       },
@@ -965,7 +965,7 @@
         "weight": 0.1,
         "score": 85,
         "points": 8.5,
-        "rules_measured": 4,
+        "rules_measured": 3,
         "records_checked": 22436,
         "coverage": 0.991
       },
@@ -976,7 +976,7 @@
         "weight": 0.1,
         "score": 68,
         "points": 6.8,
-        "rules_measured": 14,
+        "rules_measured": 38,
         "records_checked": 21666,
         "coverage": 0.9570000000000001
       }
@@ -1026,7 +1026,7 @@
     "module": "sd_sales_orders",
     "label": "SD sales orders",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 118330,
     "rules_measured": 60,
     "coverage": 0.9840000000000001,
@@ -1047,7 +1047,7 @@
         "weight": 0.25,
         "score": 75,
         "points": 18.8,
-        "rules_measured": 9,
+        "rules_measured": 4,
         "records_checked": 117620,
         "coverage": 0.9940000000000001
       },
@@ -1058,7 +1058,7 @@
         "weight": 0.25,
         "score": 83,
         "points": 20.8,
-        "rules_measured": 5,
+        "rules_measured": 3,
         "records_checked": 117147,
         "coverage": 0.99
       },
@@ -1069,7 +1069,7 @@
         "weight": 0.2,
         "score": 78,
         "points": 15.6,
-        "rules_measured": 25,
+        "rules_measured": 8,
         "records_checked": 115963,
         "coverage": 0.98
       },
@@ -1080,7 +1080,7 @@
         "weight": 0.1,
         "score": 91,
         "points": 9.1,
-        "rules_measured": 4,
+        "rules_measured": 3,
         "records_checked": 118330,
         "coverage": 1
       },
@@ -1102,7 +1102,7 @@
         "weight": 0.1,
         "score": 77,
         "points": 7.7,
-        "rules_measured": 14,
+        "rules_measured": 39,
         "records_checked": 115017,
         "coverage": 0.972
       }
@@ -1160,7 +1160,7 @@
     "module": "plant_maintenance",
     "label": "Plant maintenance",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 15964,
     "rules_measured": 50,
     "coverage": 0.642,
@@ -1181,7 +1181,7 @@
         "weight": 0.25,
         "score": 72,
         "points": 18,
-        "rules_measured": 13,
+        "rules_measured": 5,
         "records_checked": 10409,
         "coverage": 0.652
       },
@@ -1192,7 +1192,7 @@
         "weight": 0.25,
         "score": 72,
         "points": 18,
-        "rules_measured": 4,
+        "rules_measured": 3,
         "records_checked": 10345,
         "coverage": 0.648
       },
@@ -1203,7 +1203,7 @@
         "weight": 0.2,
         "score": 74,
         "points": 14.8,
-        "rules_measured": 19,
+        "rules_measured": 10,
         "records_checked": 10185,
         "coverage": 0.638
       },
@@ -1225,7 +1225,7 @@
         "weight": 0.1,
         "score": 79,
         "points": 7.9,
-        "rules_measured": 7,
+        "rules_measured": 3,
         "records_checked": 10600,
         "coverage": 0.664
       },
@@ -1236,7 +1236,7 @@
         "weight": 0.1,
         "score": 70,
         "points": 7,
-        "rules_measured": 5,
+        "rules_measured": 27,
         "records_checked": 10057,
         "coverage": 0.63
       }
@@ -1286,7 +1286,7 @@
     "module": "production_planning",
     "label": "Production planning",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 20118,
     "rules_measured": 56,
     "coverage": 0.935,
@@ -1307,7 +1307,7 @@
         "weight": 0.25,
         "score": 73,
         "points": 18.3,
-        "rules_measured": 17,
+        "rules_measured": 6,
         "records_checked": 19012,
         "coverage": 0.945
       },
@@ -1318,7 +1318,7 @@
         "weight": 0.25,
         "score": 79,
         "points": 19.8,
-        "rules_measured": 4,
+        "rules_measured": 5,
         "records_checked": 18931,
         "coverage": 0.941
       },
@@ -1329,7 +1329,7 @@
         "weight": 0.2,
         "score": 75,
         "points": 15,
-        "rules_measured": 14,
+        "rules_measured": 10,
         "records_checked": 18730,
         "coverage": 0.9309999999999999
       },
@@ -1362,7 +1362,7 @@
         "weight": 0.1,
         "score": 72,
         "points": 7.2,
-        "rules_measured": 18,
+        "rules_measured": 32,
         "records_checked": 18569,
         "coverage": 0.9229999999999999
       }
@@ -1420,7 +1420,7 @@
     "module": "project_system",
     "label": "Project system",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 3584,
     "rules_measured": 42,
     "coverage": 0.99,
@@ -1441,7 +1441,7 @@
         "weight": 0.25,
         "score": 84,
         "points": 21,
-        "rules_measured": 7,
+        "rules_measured": 5,
         "records_checked": 3584,
         "coverage": 1
       },
@@ -1452,7 +1452,7 @@
         "weight": 0.25,
         "score": 88,
         "points": 22,
-        "rules_measured": 5,
+        "rules_measured": 4,
         "records_checked": 3570,
         "coverage": 0.996
       },
@@ -1463,7 +1463,7 @@
         "weight": 0.2,
         "score": 88,
         "points": 17.6,
-        "rules_measured": 13,
+        "rules_measured": 5,
         "records_checked": 3534,
         "coverage": 0.986
       },
@@ -1496,7 +1496,7 @@
         "weight": 0.1,
         "score": 84,
         "points": 8.4,
-        "rules_measured": 11,
+        "rules_measured": 22,
         "records_checked": 3505,
         "coverage": 0.978
       }
@@ -1538,7 +1538,7 @@
     "module": "quality_management",
     "label": "Quality management",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 8771,
     "rules_measured": 45,
     "coverage": 0.9670000000000001,
@@ -1559,7 +1559,7 @@
         "weight": 0.25,
         "score": 89,
         "points": 22.3,
-        "rules_measured": 7,
+        "rules_measured": 4,
         "records_checked": 8569,
         "coverage": 0.977
       },
@@ -1581,7 +1581,7 @@
         "weight": 0.2,
         "score": 89,
         "points": 17.8,
-        "rules_measured": 19,
+        "rules_measured": 6,
         "records_checked": 8446,
         "coverage": 0.963
       },
@@ -1592,7 +1592,7 @@
         "weight": 0.1,
         "score": 96,
         "points": 9.6,
-        "rules_measured": 5,
+        "rules_measured": 3,
         "records_checked": 8648,
         "coverage": 0.986
       },
@@ -1614,7 +1614,7 @@
         "weight": 0.1,
         "score": 84,
         "points": 8.4,
-        "rules_measured": 12,
+        "rules_measured": 30,
         "records_checked": 8376,
         "coverage": 0.955
       }
@@ -1647,7 +1647,7 @@
     "module": "hcm",
     "label": "HCM personnel administration",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 5932,
     "rules_measured": 47,
     "coverage": 0.9179999999999999,
@@ -1668,7 +1668,7 @@
         "weight": 0.25,
         "score": 75,
         "points": 18.8,
-        "rules_measured": 14,
+        "rules_measured": 4,
         "records_checked": 5505,
         "coverage": 0.9279999999999999
       },
@@ -1690,7 +1690,7 @@
         "weight": 0.2,
         "score": 79,
         "points": 15.8,
-        "rules_measured": 17,
+        "rules_measured": 11,
         "records_checked": 5422,
         "coverage": 0.914
       },
@@ -1712,7 +1712,7 @@
         "weight": 0.1,
         "score": 90,
         "points": 9,
-        "rules_measured": 4,
+        "rules_measured": 3,
         "records_checked": 5576,
         "coverage": 0.94
       },
@@ -1723,7 +1723,7 @@
         "weight": 0.1,
         "score": 76,
         "points": 7.6,
-        "rules_measured": 8,
+        "rules_measured": 25,
         "records_checked": 5374,
         "coverage": 0.9059999999999999
       }
@@ -1781,7 +1781,7 @@
     "module": "sd_customer_master",
     "label": "SD customer master",
     "run_id": "d3229ded-0708-4967-9dfb-1b7f4fada953",
-    "run_at": "2026-10-16T05:17:00Z",
+    "run_at": "2026-07-31T05:17:00Z",
     "records_checked": 29415,
     "rules_measured": 40,
     "coverage": 0.972,
@@ -1802,7 +1802,7 @@
         "weight": 0.25,
         "score": 77,
         "points": 19.3,
-        "rules_measured": 10,
+        "rules_measured": 4,
         "records_checked": 28886,
         "coverage": 0.982
       },
@@ -1813,7 +1813,7 @@
         "weight": 0.25,
         "score": 77,
         "points": 19.3,
-        "rules_measured": 1,
+        "rules_measured": 4,
         "records_checked": 28768,
         "coverage": 0.978
       },
@@ -1835,7 +1835,7 @@
         "weight": 0.1,
         "score": 83,
         "points": 8.3,
-        "rules_measured": 1,
+        "rules_measured": 4,
         "records_checked": 29150,
         "coverage": 0.991
       },
@@ -1846,7 +1846,7 @@
         "weight": 0.1,
         "score": 84,
         "points": 8.4,
-        "rules_measured": 2,
+        "rules_measured": 3,
         "records_checked": 29239,
         "coverage": 0.9940000000000001
       },
@@ -1857,7 +1857,7 @@
         "weight": 0.1,
         "score": 74,
         "points": 7.4,
-        "rules_measured": 12,
+        "rules_measured": 11,
         "records_checked": 28238,
         "coverage": 0.96
       }
@@ -1868,6 +1868,1090 @@
     "capped": false,
     "score": 78.2,
     "breaches": [],
+    "tolerance": {
+      "pct": 0.1,
+      "rows": 25
+    },
+    "formula": "DQS = 0.25 × C + 0.25 × A + 0.20 × Cs + 0.10 × T + 0.10 × U + 0.10 × V",
+    "severity_weights": {
+      "critical": 4,
+      "high": 3,
+      "medium": 2,
+      "low": 1
+    },
+    "cap_rule": "85 at one critical rule over tolerance, 70 at two or more",
+    "value_at_risk": null,
+    "currency": "ZAR",
+    "features_blocked": null,
+    "features_degraded": null,
+    "open_work": null
+  },
+  "employee_central": {
+    "module": "employee_central",
+    "label": "Employee central",
+    "run_id": "5f000000-0000-4000-8000-000000000001",
+    "run_at": "2026-07-29T05:10:00Z",
+    "records_checked": 4812,
+    "rules_measured": 72,
+    "coverage": 0.968,
+    "low_confidence": false,
+    "weights": {
+      "completeness": 0.25,
+      "accuracy": 0.25,
+      "consistency": 0.2,
+      "timeliness": 0.1,
+      "uniqueness": 0.1,
+      "validity": 0.1
+    },
+    "dimensions": [
+      {
+        "key": "completeness",
+        "dimension_id": "completeness",
+        "label": "Completeness",
+        "weight": 0.25,
+        "score": 81,
+        "points": 20.25,
+        "rules_measured": 15,
+        "records_checked": 4812,
+        "coverage": 0.968
+      },
+      {
+        "key": "accuracy",
+        "dimension_id": "accuracy",
+        "label": "Accuracy",
+        "weight": 0.25,
+        "score": 86,
+        "points": 21.5,
+        "rules_measured": 8,
+        "records_checked": 4812,
+        "coverage": 0.968
+      },
+      {
+        "key": "consistency",
+        "dimension_id": "consistency",
+        "label": "Consistency",
+        "weight": 0.2,
+        "score": 78,
+        "points": 15.6,
+        "rules_measured": 19,
+        "records_checked": 4812,
+        "coverage": 0.968
+      },
+      {
+        "key": "timeliness",
+        "dimension_id": "timeliness",
+        "label": "Timeliness",
+        "weight": 0.1,
+        "score": 92,
+        "points": 9.2,
+        "rules_measured": 3,
+        "records_checked": 4812,
+        "coverage": 0.968
+      },
+      {
+        "key": "uniqueness",
+        "dimension_id": "uniqueness",
+        "label": "Uniqueness",
+        "weight": 0.1,
+        "score": 97,
+        "points": 9.7,
+        "rules_measured": 4,
+        "records_checked": 4812,
+        "coverage": 0.968
+      },
+      {
+        "key": "validity",
+        "dimension_id": "validity",
+        "label": "Validity",
+        "weight": 0.1,
+        "score": 74,
+        "points": 7.4,
+        "rules_measured": 23,
+        "records_checked": 4812,
+        "coverage": 0.968
+      }
+    ],
+    "weighted": 83.7,
+    "measured": 83.7,
+    "cap_level": 70,
+    "capped": true,
+    "score": 70,
+    "breaches": [
+      {
+        "check_id": "EC002",
+        "name": "User ID must contain only valid characters (alphanumeric, ., _, @, -)",
+        "failing": 732,
+        "pct": 15.21,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      },
+      {
+        "check_id": "EC001",
+        "name": "User ID is mandatory — all EC records must have a unique user identifier",
+        "failing": 394,
+        "pct": 8.19,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      },
+      {
+        "check_id": "EC005",
+        "name": "Employment start date is mandatory for all active employees",
+        "failing": 323,
+        "pct": 6.71,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      }
+    ],
+    "tolerance": {
+      "pct": 0.1,
+      "rows": 25
+    },
+    "formula": "DQS = 0.25 × C + 0.25 × A + 0.20 × Cs + 0.10 × T + 0.10 × U + 0.10 × V",
+    "severity_weights": {
+      "critical": 4,
+      "high": 3,
+      "medium": 2,
+      "low": 1
+    },
+    "cap_rule": "85 at one critical rule over tolerance, 70 at two or more",
+    "value_at_risk": null,
+    "currency": "ZAR",
+    "features_blocked": null,
+    "features_degraded": null,
+    "open_work": null
+  },
+  "compensation": {
+    "module": "compensation",
+    "label": "Compensation",
+    "run_id": "5f000000-0000-4000-8000-000000000001",
+    "run_at": "2026-07-29T05:10:00Z",
+    "records_checked": 4517,
+    "rules_measured": 60,
+    "coverage": 0.985,
+    "low_confidence": false,
+    "weights": {
+      "completeness": 0.25,
+      "accuracy": 0.25,
+      "consistency": 0.2,
+      "timeliness": 0.1,
+      "uniqueness": 0.1,
+      "validity": 0.1
+    },
+    "dimensions": [
+      {
+        "key": "completeness",
+        "dimension_id": "completeness",
+        "label": "Completeness",
+        "weight": 0.25,
+        "score": 84,
+        "points": 21.0,
+        "rules_measured": 10,
+        "records_checked": 4517,
+        "coverage": 0.985
+      },
+      {
+        "key": "accuracy",
+        "dimension_id": "accuracy",
+        "label": "Accuracy",
+        "weight": 0.25,
+        "score": 88,
+        "points": 22.0,
+        "rules_measured": 7,
+        "records_checked": 4517,
+        "coverage": 0.985
+      },
+      {
+        "key": "consistency",
+        "dimension_id": "consistency",
+        "label": "Consistency",
+        "weight": 0.2,
+        "score": 80,
+        "points": 16.0,
+        "rules_measured": 24,
+        "records_checked": 4517,
+        "coverage": 0.985
+      },
+      {
+        "key": "timeliness",
+        "dimension_id": "timeliness",
+        "label": "Timeliness",
+        "weight": 0.1,
+        "score": 90,
+        "points": 9.0,
+        "rules_measured": 3,
+        "records_checked": 4517,
+        "coverage": 0.985
+      },
+      {
+        "key": "uniqueness",
+        "dimension_id": "uniqueness",
+        "label": "Uniqueness",
+        "weight": 0.1,
+        "score": 98,
+        "points": 9.8,
+        "rules_measured": 3,
+        "records_checked": 4517,
+        "coverage": 0.985
+      },
+      {
+        "key": "validity",
+        "dimension_id": "validity",
+        "label": "Validity",
+        "weight": 0.1,
+        "score": 79,
+        "points": 7.9,
+        "rules_measured": 13,
+        "records_checked": 4517,
+        "coverage": 0.985
+      }
+    ],
+    "weighted": 85.7,
+    "measured": 85.7,
+    "cap_level": 70,
+    "capped": true,
+    "score": 70,
+    "breaches": [
+      {
+        "check_id": "COMP001",
+        "name": "User ID is mandatory — orphaned compensation record cannot be processed by payroll",
+        "failing": 872,
+        "pct": 19.3,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      },
+      {
+        "check_id": "COMP003",
+        "name": "Currency code is mandatory — null currency prevents payroll integration from converting to local currency",
+        "failing": 428,
+        "pct": 9.48,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      }
+    ],
+    "tolerance": {
+      "pct": 0.1,
+      "rows": 25
+    },
+    "formula": "DQS = 0.25 × C + 0.25 × A + 0.20 × Cs + 0.10 × T + 0.10 × U + 0.10 × V",
+    "severity_weights": {
+      "critical": 4,
+      "high": 3,
+      "medium": 2,
+      "low": 1
+    },
+    "cap_rule": "85 at one critical rule over tolerance, 70 at two or more",
+    "value_at_risk": null,
+    "currency": "ZAR",
+    "features_blocked": null,
+    "features_degraded": null,
+    "open_work": null
+  },
+  "benefits": {
+    "module": "benefits",
+    "label": "Benefits",
+    "run_id": "5f000000-0000-4000-8000-000000000001",
+    "run_at": "2026-07-29T05:10:00Z",
+    "records_checked": 3926,
+    "rules_measured": 50,
+    "coverage": 0.962,
+    "low_confidence": false,
+    "weights": {
+      "completeness": 0.25,
+      "accuracy": 0.25,
+      "consistency": 0.2,
+      "timeliness": 0.1,
+      "uniqueness": 0.1,
+      "validity": 0.1
+    },
+    "dimensions": [
+      {
+        "key": "completeness",
+        "dimension_id": "completeness",
+        "label": "Completeness",
+        "weight": 0.25,
+        "score": 88,
+        "points": 22.0,
+        "rules_measured": 9,
+        "records_checked": 3926,
+        "coverage": 0.962
+      },
+      {
+        "key": "accuracy",
+        "dimension_id": "accuracy",
+        "label": "Accuracy",
+        "weight": 0.25,
+        "score": 90,
+        "points": 22.5,
+        "rules_measured": 4,
+        "records_checked": 3926,
+        "coverage": 0.962
+      },
+      {
+        "key": "consistency",
+        "dimension_id": "consistency",
+        "label": "Consistency",
+        "weight": 0.2,
+        "score": 86,
+        "points": 17.2,
+        "rules_measured": 16,
+        "records_checked": 3926,
+        "coverage": 0.962
+      },
+      {
+        "key": "timeliness",
+        "dimension_id": "timeliness",
+        "label": "Timeliness",
+        "weight": 0.1,
+        "score": 91,
+        "points": 9.1,
+        "rules_measured": 7,
+        "records_checked": 3926,
+        "coverage": 0.962
+      },
+      {
+        "key": "uniqueness",
+        "dimension_id": "uniqueness",
+        "label": "Uniqueness",
+        "weight": 0.1,
+        "score": 99,
+        "points": 9.9,
+        "rules_measured": 4,
+        "records_checked": 3926,
+        "coverage": 0.962
+      },
+      {
+        "key": "validity",
+        "dimension_id": "validity",
+        "label": "Validity",
+        "weight": 0.1,
+        "score": 84,
+        "points": 8.4,
+        "rules_measured": 10,
+        "records_checked": 3926,
+        "coverage": 0.962
+      }
+    ],
+    "weighted": 89.1,
+    "measured": 89.1,
+    "cap_level": 85,
+    "capped": true,
+    "score": 85,
+    "breaches": [
+      {
+        "check_id": "BEN001",
+        "name": "User ID is mandatory — orphaned enrolment cannot generate payroll deductions",
+        "failing": 82,
+        "pct": 2.09,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      }
+    ],
+    "tolerance": {
+      "pct": 0.1,
+      "rows": 25
+    },
+    "formula": "DQS = 0.25 × C + 0.25 × A + 0.20 × Cs + 0.10 × T + 0.10 × U + 0.10 × V",
+    "severity_weights": {
+      "critical": 4,
+      "high": 3,
+      "medium": 2,
+      "low": 1
+    },
+    "cap_rule": "85 at one critical rule over tolerance, 70 at two or more",
+    "value_at_risk": null,
+    "currency": "ZAR",
+    "features_blocked": null,
+    "features_degraded": null,
+    "open_work": null
+  },
+  "payroll_integration": {
+    "module": "payroll_integration",
+    "label": "Payroll integration",
+    "run_id": "5f000000-0000-4000-8000-000000000001",
+    "run_at": "2026-07-29T05:10:00Z",
+    "records_checked": 4790,
+    "rules_measured": 62,
+    "coverage": 0.989,
+    "low_confidence": false,
+    "weights": {
+      "completeness": 0.25,
+      "accuracy": 0.25,
+      "consistency": 0.2,
+      "timeliness": 0.1,
+      "uniqueness": 0.1,
+      "validity": 0.1
+    },
+    "dimensions": [
+      {
+        "key": "completeness",
+        "dimension_id": "completeness",
+        "label": "Completeness",
+        "weight": 0.25,
+        "score": 79,
+        "points": 19.75,
+        "rules_measured": 17,
+        "records_checked": 4790,
+        "coverage": 0.989
+      },
+      {
+        "key": "accuracy",
+        "dimension_id": "accuracy",
+        "label": "Accuracy",
+        "weight": 0.25,
+        "score": 85,
+        "points": 21.25,
+        "rules_measured": 4,
+        "records_checked": 4790,
+        "coverage": 0.989
+      },
+      {
+        "key": "consistency",
+        "dimension_id": "consistency",
+        "label": "Consistency",
+        "weight": 0.2,
+        "score": 81,
+        "points": 16.2,
+        "rules_measured": 7,
+        "records_checked": 4790,
+        "coverage": 0.989
+      },
+      {
+        "key": "timeliness",
+        "dimension_id": "timeliness",
+        "label": "Timeliness",
+        "weight": 0.1,
+        "score": 88,
+        "points": 8.8,
+        "rules_measured": 3,
+        "records_checked": 4790,
+        "coverage": 0.989
+      },
+      {
+        "key": "uniqueness",
+        "dimension_id": "uniqueness",
+        "label": "Uniqueness",
+        "weight": 0.1,
+        "score": 97,
+        "points": 9.7,
+        "rules_measured": 4,
+        "records_checked": 4790,
+        "coverage": 0.989
+      },
+      {
+        "key": "validity",
+        "dimension_id": "validity",
+        "label": "Validity",
+        "weight": 0.1,
+        "score": 72,
+        "points": 7.2,
+        "rules_measured": 27,
+        "records_checked": 4790,
+        "coverage": 0.989
+      }
+    ],
+    "weighted": 82.9,
+    "measured": 82.9,
+    "cap_level": 70,
+    "capped": true,
+    "score": 70,
+    "breaches": [
+      {
+        "check_id": "PAY001",
+        "name": "User ID is mandatory — orphaned payroll result cannot be posted to GL",
+        "failing": 892,
+        "pct": 18.62,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      },
+      {
+        "check_id": "PAY002",
+        "name": "Net pay is mandatory — null value means employee receives zero payment",
+        "failing": 358,
+        "pct": 7.47,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      }
+    ],
+    "tolerance": {
+      "pct": 0.1,
+      "rows": 25
+    },
+    "formula": "DQS = 0.25 × C + 0.25 × A + 0.20 × Cs + 0.10 × T + 0.10 × U + 0.10 × V",
+    "severity_weights": {
+      "critical": 4,
+      "high": 3,
+      "medium": 2,
+      "low": 1
+    },
+    "cap_rule": "85 at one critical rule over tolerance, 70 at two or more",
+    "value_at_risk": null,
+    "currency": "ZAR",
+    "features_blocked": null,
+    "features_degraded": null,
+    "open_work": null
+  },
+  "performance_goals": {
+    "module": "performance_goals",
+    "label": "Performance and goals",
+    "run_id": "5f000000-0000-4000-8000-000000000001",
+    "run_at": "2026-07-29T05:10:00Z",
+    "records_checked": 4408,
+    "rules_measured": 46,
+    "coverage": 0.986,
+    "low_confidence": false,
+    "weights": {
+      "completeness": 0.25,
+      "accuracy": 0.25,
+      "consistency": 0.2,
+      "timeliness": 0.1,
+      "uniqueness": 0.1,
+      "validity": 0.1
+    },
+    "dimensions": [
+      {
+        "key": "completeness",
+        "dimension_id": "completeness",
+        "label": "Completeness",
+        "weight": 0.25,
+        "score": 91,
+        "points": 22.75,
+        "rules_measured": 12,
+        "records_checked": 4408,
+        "coverage": 0.986
+      },
+      {
+        "key": "accuracy",
+        "dimension_id": "accuracy",
+        "label": "Accuracy",
+        "weight": 0.25,
+        "score": 93,
+        "points": 23.25,
+        "rules_measured": 3,
+        "records_checked": 4408,
+        "coverage": 0.986
+      },
+      {
+        "key": "consistency",
+        "dimension_id": "consistency",
+        "label": "Consistency",
+        "weight": 0.2,
+        "score": 89,
+        "points": 17.8,
+        "rules_measured": 17,
+        "records_checked": 4408,
+        "coverage": 0.986
+      },
+      {
+        "key": "timeliness",
+        "dimension_id": "timeliness",
+        "label": "Timeliness",
+        "weight": 0.1,
+        "score": 86,
+        "points": 8.6,
+        "rules_measured": 3,
+        "records_checked": 4408,
+        "coverage": 0.986
+      },
+      {
+        "key": "uniqueness",
+        "dimension_id": "uniqueness",
+        "label": "Uniqueness",
+        "weight": 0.1,
+        "score": 99,
+        "points": 9.9,
+        "rules_measured": 4,
+        "records_checked": 4408,
+        "coverage": 0.986
+      },
+      {
+        "key": "validity",
+        "dimension_id": "validity",
+        "label": "Validity",
+        "weight": 0.1,
+        "score": 92,
+        "points": 9.2,
+        "rules_measured": 7,
+        "records_checked": 4408,
+        "coverage": 0.986
+      }
+    ],
+    "weighted": 91.5,
+    "measured": 91.5,
+    "cap_level": null,
+    "capped": false,
+    "score": 91.5,
+    "breaches": [],
+    "tolerance": {
+      "pct": 0.1,
+      "rows": 25
+    },
+    "formula": "DQS = 0.25 × C + 0.25 × A + 0.20 × Cs + 0.10 × T + 0.10 × U + 0.10 × V",
+    "severity_weights": {
+      "critical": 4,
+      "high": 3,
+      "medium": 2,
+      "low": 1
+    },
+    "cap_rule": "85 at one critical rule over tolerance, 70 at two or more",
+    "value_at_risk": null,
+    "currency": "ZAR",
+    "features_blocked": null,
+    "features_degraded": null,
+    "open_work": null
+  },
+  "succession_planning": {
+    "module": "succession_planning",
+    "label": "Succession planning",
+    "run_id": "5f000000-0000-4000-8000-000000000001",
+    "run_at": "2026-07-29T05:10:00Z",
+    "records_checked": 612,
+    "rules_measured": 42,
+    "coverage": 0.968,
+    "low_confidence": false,
+    "weights": {
+      "completeness": 0.25,
+      "accuracy": 0.25,
+      "consistency": 0.2,
+      "timeliness": 0.1,
+      "uniqueness": 0.1,
+      "validity": 0.1
+    },
+    "dimensions": [
+      {
+        "key": "completeness",
+        "dimension_id": "completeness",
+        "label": "Completeness",
+        "weight": 0.25,
+        "score": 83,
+        "points": 20.75,
+        "rules_measured": 11,
+        "records_checked": 612,
+        "coverage": 0.968
+      },
+      {
+        "key": "accuracy",
+        "dimension_id": "accuracy",
+        "label": "Accuracy",
+        "weight": 0.25,
+        "score": 89,
+        "points": 22.25,
+        "rules_measured": 3,
+        "records_checked": 612,
+        "coverage": 0.968
+      },
+      {
+        "key": "consistency",
+        "dimension_id": "consistency",
+        "label": "Consistency",
+        "weight": 0.2,
+        "score": 85,
+        "points": 17.0,
+        "rules_measured": 8,
+        "records_checked": 612,
+        "coverage": 0.968
+      },
+      {
+        "key": "timeliness",
+        "dimension_id": "timeliness",
+        "label": "Timeliness",
+        "weight": 0.1,
+        "score": 80,
+        "points": 8.0,
+        "rules_measured": 4,
+        "records_checked": 612,
+        "coverage": 0.968
+      },
+      {
+        "key": "uniqueness",
+        "dimension_id": "uniqueness",
+        "label": "Uniqueness",
+        "weight": 0.1,
+        "score": 98,
+        "points": 9.8,
+        "rules_measured": 3,
+        "records_checked": 612,
+        "coverage": 0.968
+      },
+      {
+        "key": "validity",
+        "dimension_id": "validity",
+        "label": "Validity",
+        "weight": 0.1,
+        "score": 87,
+        "points": 8.7,
+        "rules_measured": 13,
+        "records_checked": 612,
+        "coverage": 0.968
+      }
+    ],
+    "weighted": 86.5,
+    "measured": 86.5,
+    "cap_level": 85,
+    "capped": true,
+    "score": 85,
+    "breaches": [
+      {
+        "check_id": "SUC001",
+        "name": "Nominee ID is mandatory — identifies the successor candidate in the plan",
+        "failing": 297,
+        "pct": 48.53,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      }
+    ],
+    "tolerance": {
+      "pct": 0.1,
+      "rows": 25
+    },
+    "formula": "DQS = 0.25 × C + 0.25 × A + 0.20 × Cs + 0.10 × T + 0.10 × U + 0.10 × V",
+    "severity_weights": {
+      "critical": 4,
+      "high": 3,
+      "medium": 2,
+      "low": 1
+    },
+    "cap_rule": "85 at one critical rule over tolerance, 70 at two or more",
+    "value_at_risk": null,
+    "currency": "ZAR",
+    "features_blocked": null,
+    "features_degraded": null,
+    "open_work": null
+  },
+  "recruiting_onboarding": {
+    "module": "recruiting_onboarding",
+    "label": "Recruiting and onboarding",
+    "run_id": "5f000000-0000-4000-8000-000000000001",
+    "run_at": "2026-07-29T05:10:00Z",
+    "records_checked": 1284,
+    "rules_measured": 48,
+    "coverage": 0.987,
+    "low_confidence": false,
+    "weights": {
+      "completeness": 0.25,
+      "accuracy": 0.25,
+      "consistency": 0.2,
+      "timeliness": 0.1,
+      "uniqueness": 0.1,
+      "validity": 0.1
+    },
+    "dimensions": [
+      {
+        "key": "completeness",
+        "dimension_id": "completeness",
+        "label": "Completeness",
+        "weight": 0.25,
+        "score": 77,
+        "points": 19.25,
+        "rules_measured": 15,
+        "records_checked": 1284,
+        "coverage": 0.987
+      },
+      {
+        "key": "accuracy",
+        "dimension_id": "accuracy",
+        "label": "Accuracy",
+        "weight": 0.25,
+        "score": 84,
+        "points": 21.0,
+        "rules_measured": 7,
+        "records_checked": 1284,
+        "coverage": 0.987
+      },
+      {
+        "key": "consistency",
+        "dimension_id": "consistency",
+        "label": "Consistency",
+        "weight": 0.2,
+        "score": 79,
+        "points": 15.8,
+        "rules_measured": 13,
+        "records_checked": 1284,
+        "coverage": 0.987
+      },
+      {
+        "key": "timeliness",
+        "dimension_id": "timeliness",
+        "label": "Timeliness",
+        "weight": 0.1,
+        "score": 82,
+        "points": 8.2,
+        "rules_measured": 4,
+        "records_checked": 1284,
+        "coverage": 0.987
+      },
+      {
+        "key": "uniqueness",
+        "dimension_id": "uniqueness",
+        "label": "Uniqueness",
+        "weight": 0.1,
+        "score": 96,
+        "points": 9.6,
+        "rules_measured": 3,
+        "records_checked": 1284,
+        "coverage": 0.987
+      },
+      {
+        "key": "validity",
+        "dimension_id": "validity",
+        "label": "Validity",
+        "weight": 0.1,
+        "score": 81,
+        "points": 8.1,
+        "rules_measured": 6,
+        "records_checked": 1284,
+        "coverage": 0.987
+      }
+    ],
+    "weighted": 81.9,
+    "measured": 81.9,
+    "cap_level": 70,
+    "capped": true,
+    "score": 70,
+    "breaches": [
+      {
+        "check_id": "REC011",
+        "name": "User ID is mandatory for onboarding — used to create Employee Central record on hire",
+        "failing": 681,
+        "pct": 53.04,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      },
+      {
+        "check_id": "REC003",
+        "name": "Job Requisition ID is mandatory — links application to approved headcount",
+        "failing": 278,
+        "pct": 21.65,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      }
+    ],
+    "tolerance": {
+      "pct": 0.1,
+      "rows": 25
+    },
+    "formula": "DQS = 0.25 × C + 0.25 × A + 0.20 × Cs + 0.10 × T + 0.10 × U + 0.10 × V",
+    "severity_weights": {
+      "critical": 4,
+      "high": 3,
+      "medium": 2,
+      "low": 1
+    },
+    "cap_rule": "85 at one critical rule over tolerance, 70 at two or more",
+    "value_at_risk": null,
+    "currency": "ZAR",
+    "features_blocked": null,
+    "features_degraded": null,
+    "open_work": null
+  },
+  "learning_management": {
+    "module": "learning_management",
+    "label": "Learning management",
+    "run_id": "5f000000-0000-4000-8000-000000000001",
+    "run_at": "2026-07-29T05:10:00Z",
+    "records_checked": 9841,
+    "rules_measured": 44,
+    "coverage": 0.957,
+    "low_confidence": false,
+    "weights": {
+      "completeness": 0.25,
+      "accuracy": 0.25,
+      "consistency": 0.2,
+      "timeliness": 0.1,
+      "uniqueness": 0.1,
+      "validity": 0.1
+    },
+    "dimensions": [
+      {
+        "key": "completeness",
+        "dimension_id": "completeness",
+        "label": "Completeness",
+        "weight": 0.25,
+        "score": 82,
+        "points": 20.5,
+        "rules_measured": 10,
+        "records_checked": 9841,
+        "coverage": 0.957
+      },
+      {
+        "key": "accuracy",
+        "dimension_id": "accuracy",
+        "label": "Accuracy",
+        "weight": 0.25,
+        "score": 87,
+        "points": 21.75,
+        "rules_measured": 4,
+        "records_checked": 9841,
+        "coverage": 0.957
+      },
+      {
+        "key": "consistency",
+        "dimension_id": "consistency",
+        "label": "Consistency",
+        "weight": 0.2,
+        "score": 80,
+        "points": 16.0,
+        "rules_measured": 10,
+        "records_checked": 9841,
+        "coverage": 0.957
+      },
+      {
+        "key": "timeliness",
+        "dimension_id": "timeliness",
+        "label": "Timeliness",
+        "weight": 0.1,
+        "score": 74,
+        "points": 7.4,
+        "rules_measured": 3,
+        "records_checked": 9841,
+        "coverage": 0.957
+      },
+      {
+        "key": "uniqueness",
+        "dimension_id": "uniqueness",
+        "label": "Uniqueness",
+        "weight": 0.1,
+        "score": 99,
+        "points": 9.9,
+        "rules_measured": 2,
+        "records_checked": 9841,
+        "coverage": 0.957
+      },
+      {
+        "key": "validity",
+        "dimension_id": "validity",
+        "label": "Validity",
+        "weight": 0.1,
+        "score": 83,
+        "points": 8.3,
+        "rules_measured": 15,
+        "records_checked": 9841,
+        "coverage": 0.957
+      }
+    ],
+    "weighted": 83.9,
+    "measured": 83.9,
+    "cap_level": null,
+    "capped": false,
+    "score": 83.9,
+    "breaches": [],
+    "tolerance": {
+      "pct": 0.1,
+      "rows": 25
+    },
+    "formula": "DQS = 0.25 × C + 0.25 × A + 0.20 × Cs + 0.10 × T + 0.10 × U + 0.10 × V",
+    "severity_weights": {
+      "critical": 4,
+      "high": 3,
+      "medium": 2,
+      "low": 1
+    },
+    "cap_rule": "85 at one critical rule over tolerance, 70 at two or more",
+    "value_at_risk": null,
+    "currency": "ZAR",
+    "features_blocked": null,
+    "features_degraded": null,
+    "open_work": null
+  },
+  "time_attendance": {
+    "module": "time_attendance",
+    "label": "Time and attendance",
+    "run_id": "5f000000-0000-4000-8000-000000000001",
+    "run_at": "2026-07-29T05:10:00Z",
+    "records_checked": 38762,
+    "rules_measured": 46,
+    "coverage": 0.977,
+    "low_confidence": false,
+    "weights": {
+      "completeness": 0.25,
+      "accuracy": 0.25,
+      "consistency": 0.2,
+      "timeliness": 0.1,
+      "uniqueness": 0.1,
+      "validity": 0.1
+    },
+    "dimensions": [
+      {
+        "key": "completeness",
+        "dimension_id": "completeness",
+        "label": "Completeness",
+        "weight": 0.25,
+        "score": 86,
+        "points": 21.5,
+        "rules_measured": 10,
+        "records_checked": 38762,
+        "coverage": 0.977
+      },
+      {
+        "key": "accuracy",
+        "dimension_id": "accuracy",
+        "label": "Accuracy",
+        "weight": 0.25,
+        "score": 88,
+        "points": 22.0,
+        "rules_measured": 3,
+        "records_checked": 38762,
+        "coverage": 0.977
+      },
+      {
+        "key": "consistency",
+        "dimension_id": "consistency",
+        "label": "Consistency",
+        "weight": 0.2,
+        "score": 84,
+        "points": 16.8,
+        "rules_measured": 12,
+        "records_checked": 38762,
+        "coverage": 0.977
+      },
+      {
+        "key": "timeliness",
+        "dimension_id": "timeliness",
+        "label": "Timeliness",
+        "weight": 0.1,
+        "score": 93,
+        "points": 9.3,
+        "rules_measured": 4,
+        "records_checked": 38762,
+        "coverage": 0.977
+      },
+      {
+        "key": "uniqueness",
+        "dimension_id": "uniqueness",
+        "label": "Uniqueness",
+        "weight": 0.1,
+        "score": 99,
+        "points": 9.9,
+        "rules_measured": 2,
+        "records_checked": 38762,
+        "coverage": 0.977
+      },
+      {
+        "key": "validity",
+        "dimension_id": "validity",
+        "label": "Validity",
+        "weight": 0.1,
+        "score": 80,
+        "points": 8.0,
+        "rules_measured": 15,
+        "records_checked": 38762,
+        "coverage": 0.977
+      }
+    ],
+    "weighted": 87.5,
+    "measured": 87.5,
+    "cap_level": 85,
+    "capped": true,
+    "score": 85,
+    "breaches": [
+      {
+        "check_id": "TIME001",
+        "name": "User ID is mandatory — orphaned timesheet cannot be linked to an employee",
+        "failing": 784,
+        "pct": 2.02,
+        "tolerance_rows": 25,
+        "tolerance_pct": 0.1
+      }
+    ],
     "tolerance": {
       "pct": 0.1,
       "rows": 25

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuroraPrefs } from "@/hooks/use-theme";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AuthGuard } from "@/ui/auth/Guard";
@@ -10,13 +11,14 @@ import { PermissionsProvider } from "@/lib/permissions";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { PATHS } from "@/lib/next/nav-defaults";
-import { Breadcrumbs, DemoBar, EnvBadge, Sheet, Standalone, useDocumentLang, type Crumb } from "@/ui/kit";
+import { DemoBar, PageMetaDefaults, EnvBadge, Sheet, Standalone, useDocumentLang } from "@/ui/kit";
 import { useRegisteredCommands } from "@/ui/kit/paletteContext";
-import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, SheetHost, ToastHost, useAletheia } from "@/ui/kit";
+import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, phoneTabs, SheetHost, ToastHost, useAletheia } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { Banners, FailedJobLine, HealthWord, usePaletteSearch, ViewAsSheet } from "@/ui/shell/parts";
-import { envOf, LocaleClock, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
+import { CHORD_MAP, envOf, useShellMeta, LocaleClock, MentionsBadge, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
 import { useV2Session } from "@/lib/v2/hooks";
+import { useTenantSettings } from "@/lib/v2/admin-queries";
 
 // Lazy slot: the one chat instance, scoped by whichever screen is open.
 const AletheiaPanel = lazy(() => import("@/ui/kit/AletheiaPanel"));
@@ -47,7 +49,9 @@ function Shell({ children }: { children: ReactNode }) {
   const session = useV2Session();
   const [keys, setKeys] = useState(false);
   const { current: system } = useCurrentSystem();
+  const tenantName = useTenantSettings().data?.name ?? null;
   const env = envOf(system);
+  const pageMeta = useShellMeta();
   const [hint, setHint] = useState("Ctrl K"); // i18n-ignore
   useEffect(() => { const id = window.setTimeout(() => setHint(searchHint()), 0); return () => window.clearTimeout(id); }, []);
   const menu = [
@@ -61,7 +65,7 @@ function Shell({ children }: { children: ReactNode }) {
   ];
   useEffect(() => {
     // "g" then a letter jumps to a place, as in the old interface. The chord lapses after 1.2 seconds.
-    const CHORDS: Record<string, string> = { h: PATHS.home, l: PATHS.load, r: PATHS.runs, m: "/monitor", u: "/rules", c: PATHS.work, o: "/o", k: "/insights", a: PATHS.more };
+    const CHORDS = CHORD_MAP;
     let armed = 0;
     const k = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((p) => !p); return; }
@@ -70,6 +74,7 @@ function Shell({ children }: { children: ReactNode }) {
       const key = e.key.toLowerCase();
       if (armed && Date.now() - armed < 1200 && CHORDS[key]) { armed = 0; e.preventDefault(); router.push(withFixture(CHORDS[key], fx)); return; }
       if (key === "?") { e.preventDefault(); setKeys(true); return; }
+      if (key === "/") { const dock = document.querySelector<HTMLInputElement>(".mx-dock-in"); if (dock) { e.preventDefault(); dock.focus(); } return; }
       armed = key === "g" ? Date.now() : 0;
     };
     document.addEventListener("keydown", k);
@@ -82,18 +87,21 @@ function Shell({ children }: { children: ReactNode }) {
     { id: "clean", label: t("Clean"), href: PATHS.work },
     { id: "load", label: t("Load"), href: PATHS.load },
     { id: "monitor", label: t("Monitor"), href: "/monitor" },
+    { id: "insights", label: t("Insights"), href: "/insights" },
+    { id: "setup", label: t("Setup"), href: PATHS.more },
   ].map((s) => ({ ...s, href: link(s.href), active: s.href === "/" ? path === "/" : path.startsWith(s.href) }));
   const moreItems = [
     { id: "runs", label: t("Runs"), href: PATHS.runs },
-    { id: "insights", label: t("Insights"), href: "/insights" },
     { id: "rules", label: t("Rules"), href: "/rules" },
     { id: "mdm", label: t("MDM"), href: "/mdm" },
     { id: "systems", label: t("Systems"), href: "/s" },
     { id: "people", label: t("People"), href: "/people" },
+    { id: "governance", label: t("Governance"), href: "/governance" },
     { id: "requests", label: t("Requests"), href: "/requests" },
-    { id: "approvals", label: t("Approvals"), href: "/approvals" },
+    { id: "workflows", label: t("Workflows"), href: "/requests/workflows" },
+    // Approvals only for those who may decide; the screen itself refuses the rest.
+    ...(session.can("approve") ? [{ id: "approvals", label: t("Approvals"), href: "/approvals" }] : []),
     { id: "reports", label: t("Reports"), href: "/reports" },
-    { id: "admin", label: t("Admin"), href: PATHS.more },
   ].map((m) => ({ ...m, href: link(m.href) }));
   const commands = [
     ...[...sections, ...moreItems].map((s) => ({ id: s.id, label: t("Go to {place}", { place: s.label }), group: t("Go to"), run: () => router.push(s.href) })),
@@ -101,8 +109,6 @@ function Shell({ children }: { children: ReactNode }) {
     { id: "act-status", label: t("Platform status"), group: t("Actions"), run: () => router.push("/status") },
   ];
   const chords: [string, string][] = [["g h", t("Home")], ["g o", t("Objects")], ["g c", t("Clean")], ["g l", t("Load")], ["g m", t("Monitor")], ["g r", t("Runs")], ["g u", t("Rules")], ["g k", t("Insights")], ["g a", t("Admin")], [hint, t("Jump to")], ["?", t("Keyboard shortcuts")]];
-  const here = [...sections, ...moreItems].map((s) => ({ s, p: new URL(s.href, "http://x").pathname })).filter(({ p }) => p !== "/" && (path === p || path.startsWith(p + "/"))).sort((a, b) => b.p.length - a.p.length)[0]?.s;
-  const crumbs: Crumb[] = path === "/" ? [{ label: t("Home") }] : [{ label: t("Home"), href: link("/") }, ...(here ? [{ label: here.label, href: system ? here.href : undefined }] : []), ...(system ? [{ label: system.name }] : [])];
   return (
     <>
     <AppShell
@@ -111,21 +117,20 @@ function Shell({ children }: { children: ReactNode }) {
       navLabel={t("Main sections")}
       skipLabel={t("Skip to content")}
       skipNavLabel={t("Skip links")}
-      context={<SystemSwitcher />}
+      sourceLabel={t("Source system")}
       environment={env ? <EnvBadge environment={system?.environment} title={env === "PROD" ? t("Production system") : env === "QA" ? t("Quality assurance system") : t("Development system")} /> : null}
       prod={env === "PROD"}
-      locale={<LocaleClock />}
-      menuExtra={<><div className="mx-phone-only"><SystemSwitcher /></div><div className="mx-narrow-only"><LocaleClock inMenu /></div></>}
-      crumbs={<Breadcrumbs items={crumbs} label={t("Breadcrumb")} collapsedLabel={t("Hidden levels")} />}
-      user={{ name: user?.name ?? user?.email ?? t("Demo user"), email: user?.email, meta: [session.label] }}
+      menuExtra={<><SystemSwitcher /><LocaleClock inMenu /></>}
+      user={{ name: user?.name ?? user?.email ?? t("Demo user"), email: user?.email, meta: [session.label, ...(tenantName ? [tenantName] : [])] }}
       userMenuLabel={t("Account menu")}
       menu={menu}
       more={{ label: t("More"), items: moreItems }}
+      tabBar={phoneTabs(sections, moreItems, t("Phone navigation"), t("More"))}
       search={{ label: t("Jump to"), hint, onOpen: () => setPalette(true) }}
       dock={chat.open ? null : (
         <AletheiaDock
           scope={chat.scope?.label ?? t("Asking about the whole landscape")}
-          placeholder={t("Ask Aletheia about this page")}
+          placeholder={t("Ask Aletheia")}
           inputLabel={t("Ask a question")}
           send={t("Send")}
           onOpen={() => chat.setOpen(true)}
@@ -133,7 +138,7 @@ function Shell({ children }: { children: ReactNode }) {
         />
       )}
       banner={<><Banners /><FailedJobLine /></>}
-      actions={<><HealthWord /><NotificationsBell /></>}
+      actions={<><HealthWord /><MentionsBadge /><NotificationsBell /></>}
       launcher={{ label: t("Ask Aletheia"), onOpen: () => chat.setOpen(true) }}
       aside={chat.open ? (
         <Suspense fallback={null}>
@@ -143,7 +148,7 @@ function Shell({ children }: { children: ReactNode }) {
         </Suspense>
       ) : null}
     >
-      {children}
+      <PageMetaDefaults.Provider value={pageMeta}>{children}</PageMetaDefaults.Provider>
     </AppShell>
     <CommandPalette
       open={palette}
@@ -170,11 +175,12 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-/** The shell root: tokens, and the interface language on the root and on <html> (WCAG 3.1.1). */
+/** The shell root: tokens, theme and density applied as soon as they change, and the interface language on the root and on <html> (WCAG 3.1.1). */
 function Root({ children }: { children: ReactNode }) {
   const { tag } = useInterfaceLang();
   useDocumentLang(tag);
-  return <div className="mx-root" lang={tag}>{children}</div>;
+  const { density } = useAuroraPrefs();
+  return <div className="mx-root" lang={tag} data-density={density}>{children}</div>;
 }
 
 /** Same sign-in and permissions chain as the current app; fixture mode skips sign-in. */

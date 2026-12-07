@@ -12,7 +12,7 @@ const HOUR = 3_600_000;
 const refuse = (detail: string): never => {
   throw Object.assign(new Error(detail), { status: 400, response: { status: 400, data: { detail } } });
 };
-const WEEKS = ["2026-09-11", "2026-09-18", "2026-09-25", "2026-10-02", "2026-10-09", "2026-10-16", "2026-10-23", "2026-10-30"];
+const WEEKS = ["2026-06-26", "2026-07-03", "2026-07-10", "2026-07-17", "2026-07-24", "2026-07-31", "2026-08-07", "2026-08-14"];
 
 // object, then per week: detected, recommended, approved, rejected, applied, verified, rolled back, auto approved
 const SERIES: [string, [number, number, number, number, number, number, number, number][]][] = [
@@ -62,7 +62,7 @@ const AUDIT_SEED: [string, string, string, string, number][] = [
 ];
 
 // Proposals still to decide: id, object, kind, what it does, run, record key, confidence, before, after, status at start
-const RUN = { version_id: "run-30", run_label: "Run 30", run_at: "2026-10-30T04:10:00Z" };
+const RUN = { version_id: "run-30", run_label: "Run 30", run_at: "2026-08-14T04:10:00Z" };
 const PROPOSALS: [string, string, string, string, string, number, Record<string, string>, Record<string, string>, string][] = [
   ["cq-2001", "material_master", "MEINS", "Base unit in upper case", "MATNR 000000000010006120", 0.97, { MEINS: "ea" }, { MEINS: "EA" }, "recommended"],
   ["cq-2002", "material_master", "MEINS", "Base unit in upper case", "MATNR 000000000010006121", 0.95, { MEINS: "pc" }, { MEINS: "PC" }, "recommended"],
@@ -85,6 +85,7 @@ let approvedBy = new Map<string, string>();
 
 export const resetCleaningFixture = (): void => {
   rolledBack = new Set();
+  modeRows = [];
   extraAudit = [];
   decided = new Map();
   appliedNow = new Map();
@@ -95,13 +96,13 @@ export const resetCleaningFixture = (): void => {
 // The pairs the cleaning engine found, each with the two records it compared.
 const DEDUP: [DedupCandidate, Record<string, string>, Record<string, string>][] = [
   [
-    { id: "dd-1", object_type: "business_partner", record_key_a: "0000100231", record_key_b: "0000100877", match_score: 94, match_method: "fuzzy", status: "pending", created_at: "2026-10-30T06:10:00Z",
+    { id: "dd-1", object_type: "business_partner", record_key_a: "0000100231", record_key_b: "0000100877", match_score: 94, match_method: "fuzzy", status: "pending", created_at: "2026-08-14T06:10:00Z",
       match_fields: { NAME_ORG1: { a: "Komatsu Mining Corp", b: "Komatsu Mining Corp.", method: "fuzzy", score: 97 }, STCD1: { a: "4410187263", b: "4410187263", method: "exact" } } },
     { PARTNER: "0000100231", NAME_ORG1: "Komatsu Mining Corp", STCD1: "4410187263", CITY1: "Milwaukee", TEL_NUMBER: "" },
     { PARTNER: "0000100877", NAME_ORG1: "Komatsu Mining Corp.", STCD1: "4410187263", CITY1: "Milwaukee", TEL_NUMBER: "+1 414 671 4400" },
   ],
   [
-    { id: "dd-2", object_type: "material_master", record_key_a: "000000000010004711", record_key_b: "000000000010006640", match_score: 88, match_method: "fuzzy", status: "pending", created_at: "2026-10-30T06:10:00Z",
+    { id: "dd-2", object_type: "material_master", record_key_a: "000000000010004711", record_key_b: "000000000010006640", match_score: 88, match_method: "fuzzy", status: "pending", created_at: "2026-08-14T06:10:00Z",
       match_fields: { MAKTX: { a: "Hydraulic pump seal kit", b: "Seal kit, hydraulic pump", method: "token_sort", score: 88 } } },
     { MATNR: "000000000010004711", MAKTX: "Hydraulic pump seal kit", MEINS: "EA", EAN11: "" },
     { MATNR: "000000000010006640", MAKTX: "Seal kit, hydraulic pump", MEINS: "EA", EAN11: "4006381333931" },
@@ -181,7 +182,9 @@ const SAFETY = {
   truncated: false,
 } satisfies SafetyReport;
 
+let modeRows: { module: string; rule_id: string | null; mode: string }[] = [];
 export function cleaningRead(path: string, params: Record<string, unknown> = {}): unknown {
+  if (path === "/cleansing/modes") return { default: "manual", modes: modeRows };
   if (path === "/cleaning/metrics") return { metrics: METRICS };
   if (path === "/cleaning/queue/safety") return SAFETY;
   if (path === "/cleaning/queue/groups") return groups();
@@ -219,6 +222,11 @@ export function cleaningRead(path: string, params: Record<string, unknown> = {})
 }
 
 export function cleaningWrite(method: string, path: string, body: Record<string, unknown> = {}): unknown {
+  if (method === "PUT" && path === "/cleansing/modes") {
+    const row = { module: String(body.module), rule_id: (body.rule_id as string | undefined) ?? null, mode: String(body.mode) };
+    modeRows = [...modeRows.filter((r) => !(r.module === row.module && r.rule_id === row.rule_id)), row];
+    return row;
+  }
   if (method !== "POST") return NONE_CLEANING;
   if (path === "/ai/feedback") return { id: "fb-1", status: "recorded" };
   if (path === "/dedup/preview") {
@@ -233,6 +241,14 @@ export function cleaningWrite(method: string, path: string, body: Record<string,
     if (!String(body.reason ?? "").trim()) return refuse("A reason is required");
     merged.add(hit[0].id);
     return { status: "merged", survivor_key: body.survivor_key };
+  }
+  if (path === "/dedup/dismiss") {
+    const hit = DEDUP.find(([c]) => c.id === body.candidate_id);
+    if (!hit) return refuse("Candidate not found");
+    if (merged.has(hit[0].id)) return refuse("Candidate already merged. Unmerge the records instead.");
+    if (!String(body.reason ?? "").trim()) return refuse("reason is required");
+    merged.add(hit[0].id);
+    return { id: hit[0].id, status: "dismissed", reason: body.reason };
   }
   if (path === "/cleaning/bulk-approve") {
     const min = Number(body.min_confidence ?? 0);

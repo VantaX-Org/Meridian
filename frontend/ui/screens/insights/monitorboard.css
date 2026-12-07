@@ -15,3 +15,15 @@
 .mx-root .mb-obs { color: var(--mx-ink); font-weight: var(--mx-w-heading); }
 .mx-root .mb-grid { display: grid; gap: var(--mx-s4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
 .mx-root .mb-obj { color: var(--mx-ink-2); }
+.mx-root .mb-cell { display: grid; gap: var(--mx-s1); inline-size: 100%; }
+/* Phone (390px): figures and long object names wrap inside the card. */
+@media (max-width: 40rem) {
+  .mx-root .mb-row, .mx-root .mb-line, .mx-root .mb-figs { min-inline-size: 0; overflow-wrap: anywhere; }
+  .mx-root .mb-actions { display: flex; }
+}
+/* Learned monitors: the usual-range min and max labels read at 11px; the card head stacks under 720px. */
+.mx-root .mb-cell .mb-note { font-size: var(--mx-fs-micro); }
+@media (max-width: 45rem) {
+  .mx-root .mb-board .mx-card-h { flex-direction: column; align-items: stretch; }
+  .mx-root .mb-board .mx-card-h .mb-actions { justify-content: flex-start; }
+}

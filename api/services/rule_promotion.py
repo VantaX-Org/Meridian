@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
@@ -54,6 +55,20 @@ def generated_rules(module: str) -> list[dict]:
     if path is None:
         raise KeyError(module)
     return (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("rules") or []
+
+
+def generated_count(path: Path) -> int:
+    """Rule count of a generated pack without a YAML parse (each rule is a top-level ``- id:`` item)."""
+    st = path.stat()
+    return _count_cached(str(path), st.st_mtime_ns, st.st_size)
+
+
+@lru_cache(maxsize=256)
+def _count_cached(path: str, mtime_ns: int, size: int) -> int:
+    return len(_RULE_ITEM.findall(Path(path).read_text(encoding="utf-8")))
+
+
+_RULE_ITEM = re.compile(r"(?m)^- id:")
 
 
 def valid_module(module: str) -> bool:

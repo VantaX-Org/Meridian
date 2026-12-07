@@ -1,6 +1,7 @@
 """Cleaning engine API routes — 13 endpoints for cleaning queue + dedup."""
 
 import io
+import json
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -29,6 +30,9 @@ router = APIRouter(prefix="/api/v1", tags=["cleaning"])
 
 class ApproveBody(BaseModel):
     notes: Optional[str] = None
+    # The approver's edit of the proposed value, field -> value. Only fields the proposal changes may be edited; the
+    # edited value is what is approved and later applied, and the audit keeps both.
+    override_data: Optional[dict[str, str]] = None
 
 
 class RejectBody(BaseModel):
@@ -57,6 +61,19 @@ class DedupPreviewBody(BaseModel):
     record_key_a: str
     record_key_b: str
     object_type: str
+
+
+class DedupDismissBody(BaseModel):
+    candidate_id: str
+    # Why the two records are different, kept on the candidate and on the do_not_match pair rule.
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+class DedupDismissOut(BaseModel):
+    id: str
+    status: str
+    dismissed_at: str
+    reason: str
 
 
 class DedupMergeBody(BaseModel):
@@ -535,27 +552,39 @@ async def approve_cleaning_item(
                                  {"id": item_id, "me": me})).first()
     if proposed:
         raise HTTPException(status_code=403, detail="You proposed this change, so another user must approve it")
+    proposal = row.get("record_data_after") or {}
+    if isinstance(proposal, str):
+        proposal = json.loads(proposal)
+    edited = {k: v for k, v in (body.override_data or {}).items() if proposal.get(k) != v}
+    unknown = sorted(k for k in edited if k not in proposal)
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Only proposed fields can be edited: {', '.join(unknown)}")
+    after = {**proposal, **edited}
     rec = undo.Recorder()
     await rec.cleaning_rows(db, tenant, [item_id])
     await db.execute(
         text("""
-            UPDATE cleaning_queue SET status = 'approved', approved_by = :approver
+            UPDATE cleaning_queue SET status = 'approved', approved_by = :approver,
+                   record_data_after = CASE WHEN :edited THEN CAST(:after AS jsonb) ELSE record_data_after END
             WHERE id = :id AND tenant_id = :tid AND status IN ('detected', 'recommended')
         """),
-        {"id": item_id, "tid": str(tenant.id), "approver": current_user_id()},
+        {"id": item_id, "tid": str(tenant.id), "approver": current_user_id(), "edited": bool(edited),
+         "after": json.dumps(after)},
     )
-
+    meta: dict[str, Any] = {"notes": body.notes} if body.notes else {}
+    if edited:
+        meta.update({"proposed": proposal, "edited": edited})
     await _create_audit(
         db, tenant.id, item_id, "approved", row["record_key"], row["object_type"],
         data_before=row.get("record_data_before"),
-        data_after=row.get("record_data_after"),
-        metadata={"notes": body.notes} if body.notes else None,
+        data_after=after if edited else row.get("record_data_after"),
+        metadata=meta or None,
     )
     action_id = await rec.save(db, tenant, request, "cleaning_approve", {"id": item_id})
     mark_work_changed(db, tenant.id)
     await db.commit()
 
-    return {"id": item_id, "status": "approved", "action_id": action_id}
+    return {"id": item_id, "status": "approved", "action_id": action_id, "edited": bool(edited)}
 
 
 # ── POST /api/v1/cleaning/reject/{id} ────────────────────────────────────────
@@ -930,7 +959,7 @@ async def export_cleaning_data(
 
     result = await db.execute(
         text(f"""
-            SELECT record_key, object_type, record_data_before, record_data_after
+            SELECT record_key, object_type, record_data_before, record_data_after, version_id
             FROM cleaning_queue WHERE {where}
             ORDER BY detected_at DESC
         """),
@@ -964,7 +993,8 @@ async def export_cleaning_data(
         for k, v in record.items():
             if k in before and before.get(k) != v:
                 changes.append({"record_key": row.get("record_key"), "object_type": row_object_type,
-                                "field": k, "current_value": before.get(k), "suggested_value": v})
+                                "field": k, "current_value": before.get(k), "suggested_value": v,
+                                "_version": row.get("version_id")})
         # every format carries the SAP record key: none of them is a load file (see export_engine.REVIEW_ONLY)
         record = {"RECORD_KEY": row.get("record_key"), **record}
         records_by_type.setdefault(row_object_type, []).append(record)
@@ -975,6 +1005,17 @@ async def export_cleaning_data(
             detail="Cleaning items matched but none carried a usable object_type or record payload.",
         )
 
+    from api.services import fix_sheet as fs
+
+    by_run: dict = {}
+    for c in changes:  # country and employee status of each changed record, from the run that found it
+        by_run.setdefault(c.get("_version"), []).append(c)
+    for vid, cs in by_run.items():
+        ctx = await fs.record_contexts(db, tenant.id, vid, [c["record_key"] for c in cs]) if vid else {}
+        for c in cs:
+            c.update(fs.context_fields(ctx.get(c["record_key"])))
+    change_columns = await fs.full_records(db, tenant.id, changes, "_version")  # every field of each changed record
+
     from api.services.export_engine import ExportEngine
     engine = ExportEngine()
 
@@ -983,7 +1024,8 @@ async def export_cleaning_data(
     if export_format == "xlsx":
         from api.services.branded_xlsx import xlsx_filename, xlsx_response
 
-        content_bytes = engine.export_xlsx_multi(records_by_type, tenant_name=tenant.name, changes=changes)
+        content_bytes = engine.export_xlsx_multi(records_by_type, tenant_name=tenant.name, changes=changes,
+                                                  change_columns=change_columns)
         filename_suffix = object_type if object_type else "all"
         return xlsx_response(content_bytes, xlsx_filename(f"cleaning-{status}", filename_suffix))
 
@@ -1251,6 +1293,56 @@ async def dedup_preview(
 
 
 # ── POST /api/v1/dedup/merge ─────────────────────────────────────────────────
+
+
+@router.post("/dedup/dismiss", response_model=DedupDismissOut, dependencies=[Depends(require_permission("approve", scope=scope_from_path))])
+async def dedup_dismiss(
+    body: DedupDismissBody,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+):
+    """Steward says the pair is not a duplicate. The pair becomes do_not_match so reruns never re-propose it."""
+    await _set_rls(db, tenant.id)
+    row = (await db.execute(
+        text("SELECT * FROM dedup_candidates WHERE id = :id AND tenant_id = :tid"),
+        {"id": body.candidate_id, "tid": str(tenant.id)},
+    )).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Candidate not found")
+    row = _row_to_dict(row)
+    if row.get("status") == "merged":
+        raise HTTPException(status_code=409, detail="Candidate already merged. Unmerge the records instead.")
+    reason = body.reason.strip()
+    if not reason:
+        raise HTTPException(status_code=422, detail="reason is required")
+
+    from api.services.mdm_merge import _event, _upsert_constraint
+    a, b, ot = row["record_key_a"], row["record_key_b"], row.get("object_type", "")
+    uid = current_user_id()
+    event_id = await _event(db, str(tenant.id), ot, "pair_reject", None, [a, b], uid, reason,
+                            {"status": row.get("status")}, {"status": "dismissed", "constraint": "do_not_match"})
+    await _upsert_constraint(db, str(tenant.id), ot, a, b, "do_not_match", reason, uid, event_id)
+
+    now = datetime.now(timezone.utc)
+    await db.execute(
+        text("UPDATE dedup_candidates SET status = 'dismissed', merged_at = :now, merged_by = :mb, "
+             "merge_reason = :reason WHERE id = :id AND tenant_id = :tid"),
+        {"id": body.candidate_id, "tid": str(tenant.id), "now": now, "mb": uid, "reason": reason},
+    )
+    # The matching worklist proposal closes too, so the pair leaves every list at once.
+    queue_key = f"{a}|{b}"
+    queue_row = (await db.execute(
+        text("UPDATE cleaning_queue SET status = 'rejected' WHERE tenant_id = :tid AND record_key = :rk "
+             "AND status = 'detected' RETURNING id"),
+        {"rk": queue_key, "tid": str(tenant.id)},
+    )).first()
+    if queue_row:
+        await _create_audit(db, tenant.id, str(queue_row[0]), "rejected", queue_key, ot,
+                            metadata={"dedup_dismissed": True, "reason": reason})
+
+    mark_work_changed(db, tenant.id)
+    await db.commit()
+    return {"id": body.candidate_id, "status": "dismissed", "dismissed_at": now.isoformat(), "reason": reason}
 
 
 @router.post("/dedup/merge", dependencies=[Depends(require_permission("approve", scope=scope_from_path))])

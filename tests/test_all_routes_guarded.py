@@ -70,7 +70,8 @@ def _routes(routes=None, prefix="", extra=()):
 
 
 def _guarded(names):
-    return any("require_permission" in n or "require_any_permission" in n for n in names)
+    # export_scopes 403s a caller who holds export nowhere and narrows rows to the scopes where they do.
+    return any("require_permission" in n or "require_any_permission" in n or n == "export_scopes" for n in names)
 
 
 def test_every_route_has_a_permission_dependency():

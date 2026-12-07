@@ -1,5 +1,7 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
+import { fixed } from "@/lib/v2/format";
 import { useState } from "react";
 import { useMultiCompare, useRuns, type MultiRun, type RuleChange } from "@/lib/api/next/runs";
 import { DIMENSIONS } from "@/lib/api/v2/types";
@@ -24,8 +26,8 @@ const CHANGE: Record<RuleChange, { tone?: "good" | "bad"; word: () => string }> 
 };
 const KINDS = Object.keys(CHANGE) as RuleChange[];
 const runName = (r: MultiRun) => runLabel(r.system_name, r.run_number);
-const fmt = (n: number | null | undefined) => (n == null ? t("Not scored") : n.toFixed(1));
-const num = (n: number | null | undefined) => (n == null ? t("Not run") : n.toLocaleString());
+const fmt = (n: number | null | undefined) => (n == null ? t("Not scored") : fixed(n, 1));
+const num = (n: number | null | undefined) => (n == null ? t("Not run") : formatInt(n));
 
 /**
  * One object across two to six runs, side by side: score, dimensions, records checked, a trend of the score and
@@ -57,7 +59,7 @@ export function CompareObject({ ids, objects }: { ids: readonly string[]; object
               <table aria-label={t("Score, dimensions and records checked of each run")}>
                 <thead><tr><th scope="col">{t("Measure")}</th>{d.runs.map((r) => <th scope="col" key={r.id}>{runName(r)}</th>)}</tr></thead>
                 <tbody>
-                  <tr><th scope="row">{t("Score")}</th>{d.runs.map((r) => <td key={r.id} data-align="end">{fmt(r.score)}{r.capped ? <span className="mx-muted"> {t("capped from {n}", { n: (r.raw_score ?? 0).toFixed(1) })}</span> : null}</td>)}</tr>
+                  <tr><th scope="row">{t("Score")}</th>{d.runs.map((r) => <td key={r.id} data-align="end">{fmt(r.score)}{r.capped ? <span className="mx-muted"> {t("capped from {n}", { n: fixed(r.raw_score ?? 0, 1) })}</span> : null}</td>)}</tr>
                   {DIMENSIONS.map((dim) => <tr key={dim.key}><th scope="row">{dim.label}</th>{d.runs.map((r) => <td key={r.id} data-align="end">{fmt(r.dimension_scores[dim.key])}</td>)}</tr>)}
                   <tr><th scope="row">{t("Records checked")}</th>{d.runs.map((r) => <td key={r.id} data-align="end">{num(r.records_checked)}</td>)}</tr>
                 </tbody>

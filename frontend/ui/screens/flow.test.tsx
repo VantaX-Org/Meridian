@@ -54,9 +54,9 @@ describe("Monitor rows", () => {
   it("show a status badge and the last breach time with its zone", async () => {
     window.history.replaceState(null, "", "/monitor?fixture=1");
     wrap(<MonitorBoard />);
-    const rows = await screen.findAllByTestId("monitor-break", undefined, { timeout: 5000 });
-    await waitFor(() => expect(rows[0].textContent).toMatch(/Last breach .*(GMT|UTC|[A-Z]{2,5})/));
-    expect(rows[0].querySelector(".mx-badge")).toBeTruthy();
+    const table = await screen.findByRole("group", { name: "Learned monitors" }, { timeout: 5000 });
+    await waitFor(() => expect(table.textContent).toMatch(/Last breach.*\d{4}.*(GMT|UTC|[A-Z]{2,5})/));
+    expect(table.querySelector(".mx-badge")).toBeTruthy();
   });
 });
 
@@ -71,7 +71,8 @@ describe("Rules import", () => {
   it("opens the shared import sheet instead of a bare file input", async () => {
     window.history.replaceState(null, "", "/rules?fixture=1");
     wrap(<Rules />);
-    fireEvent.click(await screen.findByRole("button", { name: "Import rules" }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole("button", { name: "More" }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Import rules" }));
     expect(await screen.findByText("Drop a YAML file or an Excel workbook of rules.")).toBeTruthy();
   });
 });

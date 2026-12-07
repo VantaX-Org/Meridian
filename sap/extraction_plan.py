@@ -64,6 +64,26 @@ DISCOVERY_MODULE = "process_discovery"
 DISCOVERY_DATA = {"VBAK": {"AUART", "ERDAT"}, "VBRK": {"FKART", "FKDAT"}, "LIKP": {"LFART", "ERDAT"},
                   "MKPF": {"BLART", "VGART", "BUDAT"}, "RBKP": {"BLART", "BUDAT"},
                   "EKKO": {"BSART", "BEDAT"}, "EBAN": {"BSART", "BADAT"}}
+# org key -> the customizing table that maps it up to its company code, and the columns read
+ORG_CONTEXT: dict[str, tuple[str, tuple[str, ...]]] = {
+    "WERKS": ("T001W", ("WERKS", "NAME1", "BWKEY", "LAND1", "VKORG")),
+    "BWKEY": ("T001K", ("BWKEY", "BUKRS")),
+    "VKORG": ("TVKO", ("VKORG", "BUKRS", "WAERS")),
+    "EKORG": ("T024E", ("EKORG", "BUKRS")),
+    "BUKRS": ("T001", ("BUKRS", "BUTXT", "LAND1", "WAERS", "KTOPL")),
+}
+# a licensed object's own master tables, read with every column: a field populated in the source
+# but read by no enabled rule (the DDIC-derived rules ship disabled) must still reach the cleaning
+# sheet and the load file, and a field the S/4 load format carries must be extractable
+# ...but only while rows x columns stays under WIDE_READ_CELLS (SAP's own row count): MARC read with
+# all 239 fields (18.5M rows) was killed at 64 GiB; with its planned fields it reads and stores
+WIDE_READ_CELLS = 1_000_000_000
+OBJECT_TABLES: dict[str, tuple[str, ...]] = {
+    "material_master": ("MARA", "MAKT", "MARM", "MEAN", "MARC", "MARD", "MBEW", "MVKE", "MLAN", "MLGN",
+                        "MLGT", "MDMA", "QMAT", "MCH1", "MCHA"),
+    "sd_customer_master": ("KNA1", "KNB1", "KNVV", "KNVP", "KNVI", "KNVK", "KNBK", "KNB5", "KNBW", "KNVA",
+                           "KNVD", "KNAS", "KNKA", "KNKK", "KNVH", "ADRC", "ADR2", "ADR3", "ADR6"),
+}
 DISCOVERY_CONFIG = {"TVAK": {"AUART"}, "T156": {"BWART"}, "TVLK": {"LFART"}, "TVFK": {"FKART"}}
 _DISCOVERY_TRIGGER = {"sd_sales_orders", "mm_purchasing", "accounts_payable", "accounts_receivable", "fi_gl"}
 
@@ -231,6 +251,7 @@ class TablePlan:
     modules: set[str] = field(default_factory=set)
     partial: bool = False              # windowed / parent-keyed / scoped: not every record of the table
     columns_dropped: bool = False      # every record read, but a wanted column is not in the system's dictionary
+    object_fields: set[str] = field(default_factory=set)  # OBJECT_TABLES: every column, read only within WIDE_READ_CELLS
     slices: list[str] = field(default_factory=list)   # one full WHERE per month slice (process events)
     also_via: list[str] = field(default_factory=list)  # further via parents, IN-lists concatenated
     in_field: Optional[str] = None     # via: child field of the IN-list (default: most selective join field)
@@ -240,6 +261,15 @@ class TablePlan:
 
     def columns(self) -> list[str]:
         return list(dict.fromkeys(self.keys + sorted(self.fields - set(self.keys))))
+
+
+def wide_columns(cols: list[str], object_fields: set[str], table, rows: Optional[int]) -> tuple[list[str], int]:
+    """The planned columns plus the object's other columns when rows x columns fits WIDE_READ_CELLS.
+    Returns (columns to read, columns left out). Unknown row count (filtered read): read them all."""
+    extra = sorted(f for f in object_fields if table is not None and f in table.fields and f not in cols)
+    if extra and rows and rows * (len(cols) + len(extra)) > WIDE_READ_CELLS:
+        return cols, len(extra)
+    return cols + extra, 0
 
 
 @lru_cache(maxsize=1)
@@ -526,9 +556,12 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     process = [m for m in modules if m in PROCESS_EVENT_MODULES]
     modules = [m for m in modules if m not in PROCESS_EVENT_MODULES]
     from checks.population import fields_for
+    from checks.record_context import STATE_FIELDS
     from checks.config_rules import fields_for as config_fields
     from checks.country_rules import fields_for as country_fields
     from checks.value_placement import fields_for as placement_fields
+    from checks.field_fitness import fields_for as fitness_fields
+    from checks import auto_fix
     from checks.runner import extract_target_columns, module_rules, rule_columns
 
     edges, _ = _graph()
@@ -536,6 +569,7 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     # built once: path_tables reads only which tables exist, and TableFrames replaces entries
     # in the dict it gets rather than changing a frame, so every rule can share these
     empties = {t: _empty(dictionary, t) for t in joinable}
+    own_cache: dict = {}  # tables off the join graph, shared the same way but kept apart from `empties`
     plans: dict[str, TablePlan] = {}
 
     def add(table: str, cols: set[str], module: str, purpose: str = "data") -> None:
@@ -570,7 +604,11 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
                 if dictionary.resolve(c) is None and c in _MOVED:
                     cols.append(_MOVED[c])
             # tables on the join path the engine will use for this rule
-            own = {t: _empty(dictionary, t) for t in set(tables_of(cols)) - joinable}
+            own = {}
+            for t in set(tables_of(cols)) - joinable:
+                if t not in own_cache:
+                    own_cache[t] = _empty(dictionary, t)
+                own[t] = own_cache[t]
             tf = TableFrames(empties | own, dictionary, module=module)
             path_tables = tf.path_tables(cols, grain=rule.get("grain")) or set(tables_of(cols))
             for t in path_tables:
@@ -578,6 +616,12 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
             # the master table a reference must exist in (read in full)
             for c in extract_target_columns(rule):
                 add(c.split(".", 1)[0], {c.split(".", 1)[1]}, module)
+            # auto_fix guard/copy/lookup columns and the reference table a lookup reads
+            # (LFM1.PLIFZ, T134.VMTPO): without them the proposed fix has nothing to read
+            for c in auto_fix.columns(rule) + auto_fix.reference_columns(rule):
+                t = c.split(".", 1)[0]
+                add(t, {c.split(".", 1)[1]}, module,
+                    purpose="config" if _is_config_table(dictionary, t) else "data")
             # configuration tables holding the allowed values
             if rule.get("check_class") in ("domain_value_check", "referential_check") and rule.get("field"):
                 f = dictionary.resolve(rule["field"])
@@ -629,6 +673,13 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
             for m in modules:
                 add(t, wb, m)
 
+    for m in modules:
+        for t in OBJECT_TABLES.get(m, ()):
+            if (tbl := dictionary.table(t)) is not None:
+                add(t, set(), m)
+                if t in plans:
+                    plans[t].object_fields |= set(tbl.fields)
+
     # keys, join fields, filters
     for t, p in plans.items():
         p.keys = list(dictionary.keys(t))
@@ -638,8 +689,10 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
             if e.parent == t:
                 p.fields |= {pf for _, pf in e.on}
         p.fields |= fields_for(t)  # active-population flags (checks/population.py)
+        p.fields |= {f for f, *_ in STATE_FIELDS.get(t, ())}  # blocks, material status, SF effective status
         if p.purpose == "data":
             p.fields |= placement_fields(t, dictionary) | country_fields(t, dictionary) | config_fields(t, dictionary)
+            p.fields |= fitness_fields(t, dictionary)
         p.fields = {f for f in p.fields if dictionary.field(t, f) is not None}
         w = _windows().get(t) or {}
         filters = [f"{f} = '{v or ' '}'" for e in edges if e.child == t for f, v in e.filter]
@@ -655,6 +708,26 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
         p.where = " AND ".join(filters) or None
         p.wide_where = " AND ".join(wide + scoped + deleted) if wide else None
         p.via = w.get("via") if w.get("via") in plans else None
+
+    # the org hierarchy behind every org key read: a plant, valuation area, sales org or
+    # purchasing org only names its company code through these small customizing tables,
+    # so without them no record can be sliced or reported by company code
+    # repeated until nothing changes: WERKS -> T001W -> T001K (BWKEY) -> T001 (BUKRS) is three
+    # hops, and T001W's VKORG -> TVKO -> T001 is three more; a fixed two passes stopped at
+    # T001K/TVKO and left T001 out of every plant-only module (batch, EWM, WM, business partner)
+    changed = True
+    while changed:
+        changed = False
+        for t, p in list(plans.items()):
+            for key, (ot, org_cols) in ORG_CONTEXT.items():
+                if (key in p.fields or key in p.keys) and ot != t and dictionary.table(ot) is not None:
+                    have = {c for c in org_cols if dictionary.field(ot, c) is not None}
+                    q = plans.setdefault(ot, TablePlan(table=ot, keys=list(dictionary.keys(ot)), purpose="config",
+                                                       modules=set(p.modules)))
+                    if not (have <= q.fields and p.modules <= q.modules):
+                        q.fields |= have
+                        q.modules |= p.modules
+                        changed = True
 
     # the check table of every field read: the DDIC conformance check value-checks each one
     # against the live configuration, which exists only once some extraction has read it

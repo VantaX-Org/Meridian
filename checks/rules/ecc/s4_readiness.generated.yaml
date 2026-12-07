@@ -6,23 +6,6 @@ module: s4_readiness
 target_state: S4HANA
 generated: true
 rules:
-- id: DXR4cb9308a
-  enabled: false
-  field: MCHA.LIFNR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Vendor's account number must exist in the check table LFA1.LIFNR
-  why_it_matters: LIFNR (Vendor's account number) is defined in the SAP Data Dictionary with check table LFA1.LIFNR on domain
-    LIFNR. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LIFNR resolve it through check table LFA1.LIFNR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHA.LIFNR '{invalid_value}' is not defined in the check table LFA1.LIFNR. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHA.LIFNR points at a check table LFA1.LIFNR entry that does not exist.
 - id: DXR239efb9e
   enabled: false
   field: MCHA.VLCHA
@@ -91,57 +74,6 @@ rules:
     __other__: MCHA.BWTAR '{invalid_value}' is not defined in the check table MBEW.BWTAR. Correct it there or add the missing
       entry.
   record_fix_template: MCHA.BWTAR points at a check table MBEW.BWTAR entry that does not exist.
-- id: DXR3d3d836f
-  enabled: false
-  field: MCHA.CHAME
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit of issue for batch (deactivated) must exist in the check table T006.MSEHI
-  why_it_matters: CHAME (Unit of issue for batch (deactivated)) is defined in the SAP Data Dictionary with check table T006.MSEHI
-    on domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CHAME resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHA.CHAME '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHA.CHAME points at a check table T006.MSEHI entry that does not exist.
-- id: DXR3fa8fbdc
-  enabled: false
-  field: MCHA.HERKL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country of origin of the material must exist in the check table T005.LAND1
-  why_it_matters: HERKL (Country of origin of the material) is defined in the SAP Data Dictionary with check table T005.LAND1
-    on domain LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read HERKL resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHA.HERKL '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHA.HERKL points at a check table T005.LAND1 entry that does not exist.
-- id: DXR7b6fb481
-  enabled: false
-  field: MCHA.HERKR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Region of origin of material (non-preferential origin) must exist in the check table T005S.BLAND
-  why_it_matters: HERKR (Region of origin of material (non-preferential origin)) is defined in the SAP Data Dictionary with
-    check table T005S.BLAND on domain REGIO. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read HERKR resolve it through check table T005S.BLAND; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MCHA.HERKR '{invalid_value}' is not defined in the check table T005S.BLAND. Correct it there or add the missing
-      entry.
-  record_fix_template: MCHA.HERKR points at a check table T005S.BLAND entry that does not exist.
 - id: DXRec1bfce2
   enabled: false
   field: MCHA.MTVER

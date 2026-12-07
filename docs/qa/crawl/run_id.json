@@ -26,7 +26,7 @@
   {
    "kind": "button",
    "label": "Agreement",
-   "effect": "navigates; DOM changes (18); requests: GET /run/f0000000-0000-4000-8000-000000000500/agreement",
+   "effect": "navigates; DOM changes (17); requests: GET /run/f0000000-0000-4000-8000-000000000500/agreement",
    "ok": true
   },
   {
@@ -44,13 +44,13 @@
   {
    "kind": "tab",
    "label": "Profile",
-   "effect": "navigates; DOM changes (25); requests: GET /run/f0000000-0000-4000-8000-000000000500",
+   "effect": "navigates; DOM changes (24); requests: GET /run/f0000000-0000-4000-8000-000000000500",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "Configuration",
-   "effect": "navigates; DOM changes (24); requests: GET /run/f0000000-0000-4000-8000-000000000500",
+   "effect": "navigates; DOM changes (23); requests: GET /run/f0000000-0000-4000-8000-000000000500",
    "ok": true
   },
   {
@@ -110,7 +110,7 @@
   {
    "kind": "button",
    "label": "Show as table",
-   "effect": "DOM changes (9)",
+   "effect": "DOM changes (8)",
    "ok": true
   }
  ]

@@ -13,13 +13,13 @@
   {
    "kind": "button",
    "label": "Test connection",
-   "effect": "DOM changes (103)",
+   "effect": "DOM changes (115)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Ask Aletheia",
-   "effect": "opens dialog or menu; DOM changes (52)",
+   "effect": "opens dialog or menu; DOM changes (58)",
    "ok": true
   },
   {
@@ -31,61 +31,61 @@
   {
    "kind": "tab",
    "label": "Connection",
-   "effect": "navigates; DOM changes (17); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
+   "effect": "navigates; DOM changes (16); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "Design",
-   "effect": "navigates; DOM changes (36); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
+   "effect": "navigates; DOM changes (35); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "Configuration",
-   "effect": "navigates; DOM changes (28); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
+   "effect": "navigates; DOM changes (27); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "Pilot",
-   "effect": "navigates; DOM changes (24); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
+   "effect": "navigates; DOM changes (23); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "Reference files",
-   "effect": "navigates; DOM changes (20); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
+   "effect": "navigates; DOM changes (19); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "Custom objects",
-   "effect": "navigates; DOM changes (27); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
+   "effect": "navigates; DOM changes (26); requests: GET /s/a1b2c3d4-0001-4000-8000-000000000001",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Test connection",
-   "effect": "DOM changes (101)",
+   "effect": "DOM changes (113)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Check health",
-   "effect": "DOM changes (101)",
+   "effect": "DOM changes (113)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Load configuration",
-   "effect": "DOM changes (101)",
+   "effect": "DOM changes (113)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Show as table",
-   "effect": "DOM changes (9)",
+   "effect": "DOM changes (8)",
    "ok": true
   },
   {
@@ -109,7 +109,7 @@
   {
    "kind": "button",
    "label": "Object",
-   "effect": "DOM changes (56)",
+   "effect": "DOM changes (78)",
    "ok": true
   },
   {
@@ -121,43 +121,43 @@
   {
    "kind": "button",
    "label": "Sync configuration",
-   "effect": "DOM changes (101)",
+   "effect": "DOM changes (113)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Extract enabled modules",
-   "effect": "DOM changes (101)",
+   "effect": "DOM changes (113)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Re-check all",
-   "effect": "DOM changes (105)",
+   "effect": "DOM changes (117)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Pause",
-   "effect": "DOM changes (101)",
+   "effect": "DOM changes (114)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Delete",
-   "effect": "DOM changes (104)",
+   "effect": "opens dialog or menu; DOM changes (57)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Pause",
-   "effect": "DOM changes (104)",
+   "effect": "DOM changes (117)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Delete",
-   "effect": "DOM changes (106)",
+   "effect": "opens dialog or menu; DOM changes (60)",
    "ok": true
   },
   {
@@ -169,7 +169,7 @@
   {
    "kind": "button",
    "label": "Changes only",
-   "effect": "DOM changes (53)",
+   "effect": "DOM changes (59)",
    "ok": true
   },
   {

@@ -10,7 +10,9 @@ LABEL org.opencontainers.image.title="meridian-garage" \
       org.opencontainers.image.version="${GARAGE_VERSION}" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 # curl + jq: first-start setup through the admin API and the health check
-RUN apk add --no-cache ca-certificates curl jq \
+# apk upgrade: take Alpine security fixes (busybox, openssl) newer than the pinned base
+RUN apk upgrade --no-cache \
+ && apk add --no-cache ca-certificates curl jq \
  && curl -fsSL -o /usr/local/bin/garage \
       "https://garagehq.deuxfleurs.fr/_releases/${GARAGE_VERSION}/x86_64-unknown-linux-musl/garage" \
  && echo "${GARAGE_SHA256}  /usr/local/bin/garage" | sha256sum -c - \

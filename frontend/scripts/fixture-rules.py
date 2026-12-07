@@ -11,6 +11,8 @@ and writes:
   rules.json      Material master's failing rules (GET /findings) with the YAML's names and classes
   landscape.json  each cell's capping rules and rules measured; the status strip's rules measured is their sum
   receipts.json   each object's rules measured per dimension and its capping rules
+  sf-landscape.json  the SuccessFactors system's analysed run: its nine objects' cells, sampled the same way from
+                  checks/rules/successfactors (GET /landscape adds them)
 
 so the rules library, the object pages, the landscape and the status strip count the same rules. Run it from the
 frontend folder after the rule library changes:  python3 scripts/fixture-rules.py
@@ -56,10 +58,60 @@ PINNED = {
 }
 TOLERANCE_ROWS = 25
 
+# The SuccessFactors system's one analysed run (sf-landscape.json, GET /landscape adds it): the nine SuccessFactors
+# objects, sampled from checks/rules/successfactors the same way. Per object: label, records checked, rules sampled,
+# critical rules over tolerance, and the six dimension scores (completeness, accuracy, consistency, timeliness,
+# uniqueness, validity).
+SF_RULES = os.path.join(HERE, "..", "..", "checks", "rules", "successfactors")
+SF_SYSTEM = "a1b2c3d4-0003-4000-8000-000000000003"
+SF_RUN = "5f000000-0000-4000-8000-000000000001"
+SF_RUN_AT = "2026-10-14T05:10:00Z"
+SF = {
+    "employee_central": ("Employee central", 4812, 72, 3, (81, 86, 78, 92, 97, 74)),
+    "compensation": ("Compensation", 4517, 60, 2, (84, 88, 80, 90, 98, 79)),
+    "benefits": ("Benefits", 3926, 50, 1, (88, 90, 86, 91, 99, 84)),
+    "payroll_integration": ("Payroll integration", 4790, 62, 2, (79, 85, 81, 88, 97, 72)),
+    "performance_goals": ("Performance and goals", 4408, 46, 0, (91, 93, 89, 86, 99, 92)),
+    "succession_planning": ("Succession planning", 612, 42, 1, (83, 89, 85, 80, 98, 87)),
+    "recruiting_onboarding": ("Recruiting and onboarding", 1284, 48, 2, (77, 84, 79, 82, 96, 81)),
+    "learning_management": ("Learning management", 9841, 44, 0, (82, 87, 80, 74, 99, 83)),
+    "time_attendance": ("Time and attendance", 38762, 46, 1, (86, 88, 84, 93, 99, 80)),
+}
+WEIGHTS = {"completeness": 0.25, "accuracy": 0.25, "consistency": 0.2, "timeliness": 0.1, "uniqueness": 0.1, "validity": 0.1}
+SIZE.update({m: v[2] for m, v in SF.items()})
+BREACHES.update({m: v[3] for m, v in SF.items()})
+
+
+def sf_cell_and_receipt(module: str) -> tuple[dict, dict]:
+    """A SuccessFactors object's landscape cell and receipt, before its rules are sampled into them."""
+    label, checked, _, breaches, scores = SF[module]
+    dims = dict(zip(DIMS, scores))
+    raw = round(sum(WEIGHTS[d] * dims[d] for d in DIMS), 1)
+    cap = 70 if breaches >= 2 else 85 if breaches == 1 else None
+    capped = cap is not None and raw > cap
+    score = cap if capped else raw
+    verdict = "go" if score >= 85 else "no-go" if score <= 70 else "at-risk"
+    coverage = round(0.95 + (h(module) % 45) / 1000, 3)
+    cell = {"system_id": SF_SYSTEM, "module": module, "run_id": SF_RUN, "score": score, "raw_score": raw, "capped": capped,
+            "cap_level": cap if capped else None, "breaches": [], "verdict": verdict, "coverage": coverage, "low_confidence": False,
+            "records_checked": checked, "rules_measured": 0, "open_work": None, "dimensions": dims}
+    receipt = {"module": module, "label": label, "run_id": SF_RUN, "run_at": SF_RUN_AT, "records_checked": checked, "rules_measured": 0,
+               "coverage": coverage, "low_confidence": False, "weights": WEIGHTS,
+               "dimensions": [{"key": d, "dimension_id": d, "label": d.capitalize(), "weight": WEIGHTS[d], "score": dims[d],
+                               "points": round(WEIGHTS[d] * dims[d], 2), "rules_measured": 0, "records_checked": checked,
+                               "coverage": coverage} for d in DIMS],
+               "weighted": raw, "measured": raw, "cap_level": cap if capped else None, "capped": capped, "score": score, "breaches": [],
+               "tolerance": {"pct": 0.1, "rows": TOLERANCE_ROWS}, "formula": "",
+               "severity_weights": {"critical": 4, "high": 3, "medium": 2, "low": 1},
+               "cap_rule": "85 at one critical rule over tolerance, 70 at two or more", "value_at_risk": None, "currency": "ZAR",
+               "features_blocked": None, "features_degraded": None, "open_work": None}
+    return cell, receipt
+
 
 def load(module: str) -> list[dict]:
     rows = []
-    for f in sorted(glob.glob(os.path.join(RULES, f"{module}.yaml"))) + sorted(glob.glob(os.path.join(RULES, f"{module}.generated.yaml"))):
+    root = SF_RULES if module in SF else RULES
+    for f in sorted(glob.glob(os.path.join(root, f"{module}.yaml"))) + sorted(glob.glob(os.path.join(root, f"{module}.generated.yaml"))):
         rows += yaml.safe_load(open(f, encoding="utf8"))["rules"]
     return rows
 
@@ -114,6 +166,10 @@ def main() -> None:
     receipts = json.load(open(os.path.join(FIX, "receipts.json"), encoding="utf8"))
     base = json.load(open(os.path.join(FIX, "rules.json"), encoding="utf8"))
     cells = {c["module"]: c for c in landscape["cells"]}
+    sf_cells = []
+    for module in SF:
+        cells[module], receipts[module] = sf_cell_and_receipt(module)
+        sf_cells.append(cells[module])
     library = []
     total = 0
     for module in SIZE:
@@ -127,7 +183,7 @@ def main() -> None:
             if module == "material_master":
                 failing = MM_FAILING.get(rid, (0, 0))[0]
             elif rid in caps:
-                failing = 60 + h(rid) % 900
+                failing = 60 + h(rid) % min(900, checked // 2)  # over tolerance, never more than half the records
             elif r["severity"] == "critical":
                 failing = h(rid) % 12  # within the tolerance of 25 rows
             elif h(rid) % 10 < 3:
@@ -161,7 +217,8 @@ def main() -> None:
                           "why": first_sentence(src.get("sap_impact") or src.get("why_it_matters"))})
                 b["affected_count"], b["value_at_risk"] = MM_FAILING[b["check_id"]]
                 b["pass_rate"] = round((1 - b["affected_count"] / b["total_count"]) * 100, 2)
-    landscape["status_strip"]["rules_measured"] = total
+    # landscape.json holds ECC production only; GET /landscape adds the SuccessFactors cells and their counts to the strip.
+    landscape["status_strip"]["rules_measured"] = sum(c["rules_measured"] for c in landscape["cells"])
     caps_all = cells["material_master"]["breaches"]
     landscape["sentence"]["release_if_fixed"] = caps_all
     landscape["sentence"]["released"] = sum(1 for c in landscape["cells"] if c["breaches"] and set(c["breaches"]) <= set(caps_all))
@@ -169,12 +226,16 @@ def main() -> None:
     with open(os.path.join(FIX, "library.json"), "w", encoding="utf8") as f:
         f.write('{"rules": [\n' + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in library) + "\n]}\n")
     json.dump(landscape, open(os.path.join(FIX, "landscape.json"), "w", encoding="utf8"), indent=2, ensure_ascii=False)
+    sf = {"system_id": SF_SYSTEM, "run_id": SF_RUN, "run_at": SF_RUN_AT, "objects": [{"module": m, "label": v[0]} for m, v in SF.items()], "cells": sf_cells}
+    json.dump(sf, open(os.path.join(FIX, "sf-landscape.json"), "w", encoding="utf8"), indent=2, ensure_ascii=False)
     json.dump(receipts, open(os.path.join(FIX, "receipts.json"), "w", encoding="utf8"), indent=2, ensure_ascii=False)
     json.dump(base, open(os.path.join(FIX, "rules.json"), "w", encoding="utf8"), indent=2, ensure_ascii=False)
     print(f"{total} rules over {len(SIZE)} objects")
 
 
 def landscape_label(landscape: dict, module: str) -> str:
+    if module in SF:
+        return SF[module][0]
     return next(o["label"] for o in landscape["objects"] if o["module"] == module)
 
 

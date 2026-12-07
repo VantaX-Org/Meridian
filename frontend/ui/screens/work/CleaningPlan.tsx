@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
@@ -7,11 +8,11 @@ import { getCleaningPlan, type CleaningItem } from "@/lib/api/v2/aletheia-engine
 import { draftFix, getFixCoverage, type FixDraft } from "@/lib/api/v2/fix-drafts";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, Sheet, Skeleton, StatTile } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { ObjChip } from "./ObjChip";
 import { sevLabel, useDo } from "./shared";
 
-const n0 = (n: number) => n.toLocaleString();
+const n0 = (n: number) => formatInt(n);
 /** A rule that already carries an automatic fix cannot be drafted again; the backend answers 409. */
 const hasFix = (i: CleaningItem) => i.suggestion?.source === "rule_auto_fix";
 const kindText = (k: string) => k === "auto" ? t("Fix ready") : k === "fill" ? t("Fill in") : k === "pick" ? t("Pick a value") : t("Review");
@@ -50,9 +51,9 @@ export function CleaningPlan() {
         <>
           <p className="mx-muted">{p.changes.available ? p.changes.narrative : t("There is no earlier run to compare with.")}</p>
           <dl className="mx-tiles">
-            <StatTile label={t("Failing rules")} value={n0(p.items.length)} />
-            <StatTile label={t("Fix batches")} value={n0(p.batches.length)} />
-            <StatTile label={t("Records failing")} value={n0(p.items.reduce((s, i) => s + i.affected, 0))} />
+            <StatTile label={t("Failing rules")} value={n0(p.items.length)} note={t("Rules with failing records")} />
+            <StatTile label={t("Fix batches")} value={n0(p.batches.length)} note={t("Batches in the plan")} />
+            <StatTile label={t("Records failing")} value={n0(p.items.reduce((s, i) => s + i.affected, 0))} note={t("Summed over failing rules")} />
           </dl>
           {p.items.length === 0 ? <EmptyState heading={t("Nothing fails in this run")} body={t("No cleaning is needed for this object.")} /> : (
             <DataTable label={t("Why each rule fails")} rows={p.items} rowKey={(i) => i.rule} height={320} columns={[
@@ -85,10 +86,10 @@ export function CleaningPlan() {
           <div className="mx-col">
             <p><ObjChip code={draft.module ?? mdl} /> <FieldChip code={draft.field} description={draft.field_text ?? undefined} /></p>
             <dl className="mx-tiles">
-              <StatTile label={t("Failing now")} value={n0(draft.shape.total_failing)} />
-              <StatTile label={t("Fixed by the draft")} value={n0(draft.verification?.fixed ?? 0)} />
-              <StatTile label={t("Still failing")} value={n0(draft.verification?.still_failing ?? 0)} />
-              <StatTile label={t("Passing values it would break")} value={n0(draft.verification?.broken ?? 0)} />
+              <StatTile label={t("Failing now")} value={n0(draft.shape.total_failing)} note={t("Before the draft")} />
+              <StatTile label={t("Fixed by the draft")} value={n0(draft.verification?.fixed ?? 0)} note={t("Failing values the draft fixes")} />
+              <StatTile label={t("Still failing")} value={n0(draft.verification?.still_failing ?? 0)} note={t("After the draft")} />
+              <StatTile label={t("Passing values it would break")} value={n0(draft.verification?.broken ?? 0)} note={t("Pass now, would fail after")} />
             </dl>
             <p>{t("Steps: {steps}", { steps: draft.steps.map((s) => String(s.op ?? "")).join(", ") })}</p>
             <p className="mx-muted">{t("The draft changes nothing. A steward approves it under Rules, Fix drafts.")}</p>

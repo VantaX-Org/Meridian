@@ -13,11 +13,11 @@ describe("formatDate time zones", () => {
   });
 
   it("defaults to the tenant zone, and the user's own zone wins over it", () => {
-    expect(formatDate(instant, "datetime")).toBe("2 Jan 2026, 22:00");
+    expect(formatDate(instant, "datetime")).toBe("2 Jan 2026, 22:00 UTC");
     setTenantTimezone("Asia/Tokyo");
-    expect(formatDate(instant, "datetime")).toBe("3 Jan 2026, 07:00");
+    expect(formatDate(instant, "datetime")).toBe("3 Jan 2026, 07:00 GMT+9");
     setFormatPrefs({ timezone: "Europe/London" });
-    expect(formatDate(instant, "datetime")).toBe("2 Jan 2026, 22:00");
+    expect(formatDate(instant, "datetime")).toBe("2 Jan 2026, 22:00 GMT");
   });
 
   it("falls back to UTC on an unknown zone and knows the browser's zone", () => {

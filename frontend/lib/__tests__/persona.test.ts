@@ -9,14 +9,14 @@ describe("personaForRole", () => {
       admin: "lead", manager: "lead", auditor: "lead", viewer: "lead",
       steward: "steward", approver: "steward", analyst: "lead", ai_reviewer: "lead",
       process_analyst: "process", sap_basis: "basis",
-      programme_lead: "lead", data_steward: "steward", data_owner: "steward", platform_admin: "lead",
+      programme_lead: "lead", data_steward: "steward", data_enhancer: "steward", data_capturer: "steward", data_owner: "steward", platform_admin: "lead",
     });
   });
 
   it("recognises every role key the API can return (rbac.py VALID_ROLES)", () => {
     const valid = [
       "admin", "manager", "steward", "analyst", "approver", "auditor", "ai_reviewer", "viewer",
-      "programme_lead", "data_steward", "data_owner", "sap_basis", "platform_admin", "process_analyst",
+      "programme_lead", "data_steward", "data_enhancer", "data_capturer", "data_owner", "sap_basis", "platform_admin", "process_analyst",
     ];
     expect(valid.filter((r) => !isRole(r))).toEqual([]);
     expect(isRole("superuser")).toBe(false);

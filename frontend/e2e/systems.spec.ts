@@ -27,10 +27,11 @@ test.beforeEach(async ({ page }) => {
 
 const noDot = async (page: Page) => expect(await page.locator("body").innerText()).not.toContain(MIDDLE_DOT);
 
-test("systems list shows rows and links to the wizard", async ({ page }) => {
+test("systems list shows a card per system and links to the wizard", async ({ page }) => {
   await page.goto("/s?fixture=1", NAV);
   await expect(page.getByRole("heading", { level: 1, name: "Systems" })).toBeVisible(NAV);
-  await expect(page.getByRole("row").nth(1)).toBeVisible(NAV);
+  await expect(page.getByRole("article", { name: "ECC production" })).toBeVisible(NAV);
+  await expect(page.getByRole("link", { name: "ECC production" })).toHaveAttribute("href", new RegExp(`/s/${SYS}`));
   await expect(page.getByRole("link", { name: "Connect a system" })).toBeVisible();
   await noDot(page);
 });

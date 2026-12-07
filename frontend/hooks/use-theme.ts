@@ -18,8 +18,10 @@ export function useAuroraPrefs() {
   const theme: Theme = prefs.theme ?? DEFAULT_THEME;
   const density: DensityTier = prefs.density ?? DEFAULT_DENSITY;
   useEffect(() => {
-    // Light unless dark was chosen; "system" from older builds reads as the light default.
-    document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+    // Dark or light when chosen; "system" (Follow the device) clears the attribute so the tokens follow prefers-color-scheme.
+    const root = document.documentElement;
+    if (theme === "system") delete root.dataset.theme;
+    else root.dataset.theme = theme === "dark" ? "dark" : "light";
     document.documentElement.dataset.density = density;
   }, [theme, density]);
   const setTheme = useCallback((t: Theme) => update({ theme: t }), [update]);

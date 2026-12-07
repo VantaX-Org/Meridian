@@ -51,7 +51,8 @@ EXAMPLES = (
 )
 
 INTENTS = ("help", "score", "weakest_objects", "top_rules", "critical", "readiness", "root_causes", "fixes",
-           "owners", "changes", "rule", "record", "value_at_risk", "forecast", "progress", "found", "retrieval", "refused")
+           "owners", "changes", "rule", "record", "value_at_risk", "forecast", "progress", "found", "sentinel", "retrieval",
+           "fact_graph", "refused")
 
 #: Retrieval answers from the matching figures only when they cover at least this share of the question's words.
 MIN_COVERAGE = 0.5
@@ -80,6 +81,9 @@ _READINESS = _rx(r"\b(block(er|ers|ing|ed)?|readiness|ready|waves?|go[- ]?live|m
 _ROOT = _rx(r"\b(root[- ]?causes?|causes?|caused|why|origins?|where does .* come from)\b")
 _CRITICAL = _rx(r"\bcritical\b")
 _FOUND = _rx(r"\b(aletheia|what (did|have) you (find|found)|what should (i|we) (do|act on)|recommend\w*)\b")
+#: Questions for the sentinel: is the latest run out of the ordinary? Checked before _FOUND so "Aletheia, anything
+#: unusual?" reaches the spiking novelty check, not the findings band.
+_SENTINEL = _rx(r"\b(unusual|anomal\w*|novel(ty)?|drift\w*|spik\w*|surpris\w*|out of the ordinary|abnormal|odd)\b")
 _RULE_WORD = _rx(r"\b(rules?|checks?)\b")
 _RANK = _rx(r"\b(worst|top|most|biggest|largest|main|failing|fail(s|ed)?|ranked|rank)\b")
 _OBJECT_WORD = _rx(r"\b(objects?|modules?|areas?|domains?)\b")
@@ -196,6 +200,8 @@ def match(question: str, module: Optional[str] = None) -> Match:
         return m("help")
     if find_rule_id(q):
         return m("rule")
+    if _SENTINEL.search(q):
+        return m("sentinel")
     if _FOUND.search(q):
         return m("found")
     if _FORECAST.search(q):
@@ -243,6 +249,7 @@ class Sources(Protocol):
     async def owners(self) -> dict: ...
     async def impact(self, vid: Optional[str]) -> Optional[dict]: ...
     async def forecast(self, module: Optional[str]) -> dict: ...
+    async def sentinel(self, module: Optional[str]) -> Optional[dict]: ...
     async def burndown(self, vid: Optional[str], module: Optional[str]) -> Optional[dict]: ...
     async def findings(self, module: Optional[str]) -> Optional[dict]: ...
     async def record_checks(self, vid: str, record_key: str) -> list[str]: ...
@@ -252,8 +259,20 @@ class DbSources:
     """The Insights services over the request's session, run as ``api/routes/insights.py`` runs them: the
     tenant set on the session (``_rls``), then ``db.run_sync``. A tenant with no finished run reads None."""
 
-    def __init__(self, db: Any, tenant: Any) -> None:
-        self.db, self.tenant = db, tenant
+    def __init__(self, db: Any, tenant: Any, allowed: Optional[frozenset[str]] = None) -> None:
+        #: the caller's readable objects (None: every object); filters what the engine's fact graph answers
+        self.db, self.tenant, self.allowed = db, tenant, allowed
+
+    async def fact_graph(self, question: str) -> Optional[dict]:
+        """The engine sidecar's fact-graph Proof for ``question``, filtered to the caller's objects; None when the
+        engine is off or did not answer."""
+        from fastapi.concurrency import run_in_threadpool
+
+        from api.services import aletheia_engine as engine
+        from api.services.aletheia_records import filter_proof
+
+        res = await run_in_threadpool(engine.chat, question)
+        return filter_proof(res["result"] or {}, self.allowed) if res.get("available") else None
 
     async def _agg(self, fn: Any, *args: Any, **kw: Any) -> Optional[dict]:
         from fastapi import HTTPException
@@ -334,6 +353,18 @@ class DbSources:
         from api.routes.analytics import get_predictive_analytics
 
         return await get_predictive_analytics(module, self.db, self.tenant)
+
+    async def sentinel(self, module: Optional[str]) -> Optional[dict]:
+        """The Aletheia sentinel over the object's run trend (all objects when none is named)."""
+        from fastapi.concurrency import run_in_threadpool
+
+        from api.services import aletheia_sentinel
+        from api.services import insights_aggregate as agg
+
+        trend = await self._agg(agg.trends, None, None, 12, module)
+        if trend is None:
+            return None
+        return await run_in_threadpool(aletheia_sentinel.sentinel, trend["runs"], module or "all objects")
 
     async def burndown(self, vid: Optional[str], module: Optional[str]) -> Optional[dict]:
         from api.services import work_analytics
@@ -919,6 +950,54 @@ async def _found(src: Sources, vid: Optional[str], m: Match) -> dict:
     return _answer("found", text, vid, links=[link], facts=facts)
 
 
+def _metric(name: Any) -> str:
+    from api.services.aletheia_engine import METRICS
+
+    return METRICS.get(str(name), str(name).replace("_", " ")).lower()
+
+
+async def _sentinel(src: Sources, vid: Optional[str], m: Match) -> dict:
+    """Is the latest run out of the ordinary? The spiking sentinel senses novelty and the learned ranges sense
+    drift; neither says why, so the answer points at the findings for the reason."""
+    res = _need(await src.sentinel(m.module))
+    runs = len(res.get("runs") or [])
+    latest = (res.get("latest") or {}).get("version_id")
+    run = str(latest) if latest else vid
+    name = module_name(m.module) if m.module else "All objects"
+    href = _href(f"/objects/{m.module}", run, tab="monitor") if m.module else _href("/runs", run)
+    link = {"label": "Open monitor" if m.module else "Open runs", "href": href}
+    novelty, verdict, basis = res.get("novelty") or {}, res.get("verdict"), res.get("basis") or []
+    src_name = "Aletheia sentinel"
+    facts = [fact(f"Runs read by the sentinel: {runs}", src_name, href, runs)]
+    for b in basis:
+        line = f"{_metric(b.get('metric'))}: observed {_num(b['observed'])}, expected {_num(b['expected'])}"
+        if b.get("z") is not None:
+            line += f", z {_num(b['z'])}"
+        if b.get("low") is not None and b.get("high") is not None:
+            line += f", learned range {_num(b['low'])} to {_num(b['high'])}"
+        facts.append(fact(line, src_name, href, float(b["observed"])))
+    top = basis[0] if basis else {}
+    what = (f"{_metric(top.get('metric'))} at {_num(top['observed'])} against an expected {_num(top['expected'])}"
+            if top.get("observed") is not None and top.get("expected") is not None else "")
+    if verdict == "novel":
+        text = (f"The latest run of {name} is novel: the spiking sentinel flagged {what}. The sentinel senses that "
+                f"something is new, it does not say why; the rule findings do.")
+    elif verdict == "drift":
+        text = (f"The latest run of {name} has drifted outside its learned normal range: {what}. Open the findings "
+                f"for the reason.")
+    elif verdict == "unusual":
+        text = f"The latest run of {name} is unusual on the deterministic check: {what}."
+    elif verdict == "too_few_runs":
+        text = f"The sentinel needs at least four runs of {name}; there are {runs} so far."
+        facts.append(fact("Runs the sentinel needs: 4", src_name, href, 4))
+    else:
+        text = (f"The latest run of {name} looks like the runs before it, across {runs} runs read; nothing is out "
+                f"of the ordinary.")
+    if verdict != "novel" and not novelty.get("available") and novelty.get("reason"):
+        text += f" The spiking novelty check is off ({novelty['reason'].replace('_', ' ')})."
+    return _answer("sentinel", text, run, links=[link], facts=facts)
+
+
 async def _record(src: Sources, vid: Optional[str], m: Match) -> dict:
     """One record's failing checks, narrowed from the rule ranking's aggregates by the check ids that fail it."""
     res = _need(await src.rules(vid, None, None, 500))
@@ -944,7 +1023,7 @@ _HANDLERS = {
     "score": _score, "weakest_objects": _weakest, "top_rules": _top_rules, "critical": _critical,
     "readiness": _readiness, "root_causes": _root_causes, "fixes": _fixes, "owners": _owners, "changes": _changes,
     "rule": _rule, "value_at_risk": _value_at_risk, "forecast": _forecast, "progress": _progress,
-    "found": _found, "record": _record,
+    "found": _found, "record": _record, "sentinel": _sentinel,
 }
 
 
@@ -991,7 +1070,8 @@ async def _retrieval(src: Sources, question: str, vid: Optional[str], m: Match, 
         pool += out.get("facts") or []
     picked, coverage = retrieve(question, pool)
     if coverage < MIN_COVERAGE:
-        return help_answer(run, intent="refused", lead="Your figures do not answer that.")
+        graph = await _fact_graph(src, question, run, m)
+        return graph or help_answer(run, intent="refused", lead="Your figures do not answer that.")
     text = " ".join(f["statement"].rstrip(".") + "." for f in picked)
     links, seen = [], set()
     for f in picked:
@@ -1000,6 +1080,40 @@ async def _retrieval(src: Sources, question: str, vid: Optional[str], m: Match, 
             links.append({"label": f"Open {f['source'].lower()}", "href": f["href"]})
     phrased = await _phrase(text, picked, tenant_id)
     return _answer("retrieval", phrased or text, run, links=links[:3], facts=picked, coverage=coverage, ai=bool(phrased))
+
+
+#: The engine's fact graph answers a question only at this confidence or above.
+MIN_FACT_CONFIDENCE = 0.5
+
+
+async def _fact_graph(src: Sources, question: str, run: Optional[str], m: Match) -> Optional[dict]:
+    """The answer from Meridian's own Aletheia engine sidecar (its fact graph over the extracts sent to it), when
+    the figures do not cover the question. Deterministic: the engine's answer and the facts it rests on, never
+    reworded by a language model (the records behind them stay on premise). None when the engine is off, the
+    answer was withheld for the caller's object access, or it rests on no fact."""
+    ask_graph = getattr(src, "fact_graph", None)
+    if ask_graph is None:
+        return None
+    try:
+        proof = await ask_graph(question)
+    except Exception:
+        logger.exception("assistant could not ask the fact graph")
+        return None
+    if not proof or proof.get("withheld") or not proof.get("answer") or not proof.get("facts_retrieved"):
+        return None
+    confidence = float(proof.get("confidence") or 0)
+    if confidence < MIN_FACT_CONFIDENCE:
+        return None
+    href = _href(f"/objects/{m.module}", run, tab="monitor") if m.module else "/admin/engine"
+    facts = [fact(f"{f.get('entity')} {f.get('attribute')}: {f.get('value')}",
+                  f"Aletheia fact graph, {f.get('source') or 'engine'} v{f.get('version') or 1}", href)
+             for f in proof["facts_retrieved"][:MAX_FACTS]]
+    # the engine's own answer is evidence too: it is derived from the facts above, by the engine, not by a model
+    facts.append(fact(str(proof["answer"]), f"Aletheia fact graph answer, confidence {confidence:.2f}", href))
+    links = [{"label": "Open object monitor", "href": href}] if m.module else []
+    links.append({"label": "Open the engine's fact graph", "href": "/admin/engine"})
+    return _answer("fact_graph", str(proof["answer"]), run, links=links, facts=facts,
+                   coverage=float(proof.get("epistemic_coverage") or confidence))
 
 
 # ── the model, only to reword facts it is given ──────────────────────────────

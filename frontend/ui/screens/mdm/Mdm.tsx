@@ -1,12 +1,16 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useCrumbs } from "@/ui/screens/flow";
 import { useQuery } from "@tanstack/react-query";
 import { getMdmHealth } from "@/lib/api/v2/mdm-health";
-import { useFixture } from "@/lib/api/v2/fixture";
+import { fixtureParam, useFixture } from "@/lib/api/v2/fixture";
+import { useCurrentUser } from "@/context/auth-context";
+import { useShareMode, useViewAs } from "@/lib/v2/view-as";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, StatTile, TrendArea, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, StatTile, TrendArea, useAletheiaScope } from "@/ui/kit";
 import { day, pct, useHref } from "./shared";
+import { formatDate } from "@/lib/format";
 
 const LINKS: { path: string; title: () => string; body: () => string; own: boolean }[] = [
   { path: "/mdm/golden", own: true, title: () => t("Golden records"), body: () => t("The surviving record for each real-world thing, with its sources, history and write-back.") },
@@ -24,16 +28,28 @@ const LINKS: { path: string; title: () => string; body: () => string; own: boole
   { path: "/requests", own: false, title: () => t("Requests"), body: () => t("Change requests for master data.") },
 ];
 
+/** Roles the API serves empty MDM data to (api/routes/mdm_metrics.py RESTRICTED_ROLES). */
+const MDM_RESTRICTED = new Set(["viewer", "process_analyst"]);
+
+/** The role the API answers for: a share link reads as viewer, then View as, then the fixture `?role=`, then the user. */
+function useEffectiveRole(): string | null {
+  const fx = useFixture();
+  const role = useCurrentUser()?.role ?? null;
+  const viewAs = useViewAs();
+  if (useShareMode() !== null) return "viewer";
+  return viewAs ?? (fx ? fixtureParam("role") : role);
+}
+
 export function Mdm() {
   const crumbs = useCrumbs();
+  const role = useEffectiveRole();
   useInterfaceLang();
   const fx = useFixture();
   const href = useHref();
-  const chat = useAletheia();
   const q = useQuery({ queryKey: ["v2", "mdm", "health", fx], queryFn: getMdmHealth, staleTime: 30_000, retry: false });
   const snap = q.data?.latest ?? null;
   const trend = (q.data?.trend ?? []).filter((s) => typeof s.mdm_health_score === "number");
-  const points = trend.map((s) => ({ axis: s.snapshot_date.slice(5, 10), title: s.snapshot_date.slice(0, 10), value: s.mdm_health_score }));
+  const points = trend.map((s) => ({ axis: s.snapshot_date.slice(5, 10), title: formatDate(s.snapshot_date, "date"), value: s.mdm_health_score }));
 
   useAletheiaScope({
     key: "mdm",
@@ -52,9 +68,9 @@ export function Mdm() {
     <PageHeader crumbs={crumbs("mdm")}
       title={t("Master data")}
       context={snap ? t("Snapshot of {date}", { date: day(snap.snapshot_date) }) : undefined}
-      actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>}
     />
   );
+  if (role && MDM_RESTRICTED.has(role)) return <>{header}<EmptyState heading={t("Master data is not part of your role")} body={t("Your role sees data quality and process views. Ask an administrator for a steward or analyst role to see master data health.")} /></>;
   if (q.isLoading) return <>{header}<Skeleton lines={6} label={t("Loading master data health")} /></>;
   if (q.isError) return <>{header}<ErrorState heading={t("Master data health could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /></>;
 
@@ -64,14 +80,14 @@ export function Mdm() {
       <div className="mx-col">
         {snap ? (
           <dl className="mx-tiles">
-            <StatTile label={t("Health score")} value={String(Math.round(snap.mdm_health_score))} bar={snap.mdm_health_score} />
-            <StatTile label={t("Golden records")} value={snap.golden_record_count.toLocaleString()} />
-            <StatTile label={t("Coverage")} value={pct(snap.golden_record_coverage_pct)} bar={snap.golden_record_coverage_pct * 100} />
-            <StatTile label={t("Average match confidence")} value={pct(snap.avg_match_confidence)} bar={snap.avg_match_confidence * 100} />
-            <StatTile label={t("Steward SLA met")} value={pct(snap.steward_sla_compliance_pct)} bar={snap.steward_sla_compliance_pct * 100} />
-            <StatTile label={t("Source consistency")} value={pct(snap.source_consistency_pct)} bar={snap.source_consistency_pct * 100} />
-            <StatTile label={t("Sync coverage")} value={pct(snap.sync_coverage_pct)} bar={snap.sync_coverage_pct * 100} />
-            <StatTile label={t("Steward backlog")} value={snap.backlog_count.toLocaleString()} />
+            <StatTile label={t("Health score")} value={Math.round(snap.mdm_health_score)} note={t("Master data health out of 100")} />
+            <StatTile label={t("Golden records")} value={formatInt(snap.golden_record_count)} note={t("Merged records kept as the master")} />
+            <StatTile label={t("Coverage")} value={pct(snap.golden_record_coverage_pct)} note={t("Source records linked to a golden record")} />
+            <StatTile label={t("Average match confidence")} value={pct(snap.avg_match_confidence)} note={t("Mean confidence over matched pairs")} />
+            <StatTile label={t("Steward SLA met")} value={pct(snap.steward_sla_compliance_pct)} note={t("Steward tasks closed within the agreed time")} />
+            <StatTile label={t("Source consistency")} value={pct(snap.source_consistency_pct)} note={t("Values that agree across source systems")} />
+            <StatTile label={t("Sync coverage")} value={pct(snap.sync_coverage_pct)} note={t("Golden records sent back to the source systems")} />
+            <StatTile label={t("Steward backlog")} value={formatInt(snap.backlog_count)} note={t("Tasks waiting for a steward")} />
           </dl>
         ) : (
           <EmptyState heading={t("No master data snapshot yet")} body={t("A snapshot appears after the first master data run.")} />

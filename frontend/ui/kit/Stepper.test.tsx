@@ -21,6 +21,12 @@ describe("Stepper", () => {
     expect(li[2].textContent).toContain("Two rows rejected");
     expect(li[3].textContent).toContain("Blocked");
   });
+  it("marks done, blocked and error with a shape, current and todo with the number", () => {
+    render(<Stepper label="Marks" steps={steps} current={1} />);
+    const items = [...screen.getAllByRole("list", { name: "Marks" })[0].querySelectorAll("li")];
+    expect(items.map((li) => !!li.querySelector(".mx-step-n svg"))).toEqual([true, false, true, true]);
+    expect(items[1].querySelector(".mx-step-n")?.textContent).toBe("2");
+  });
   it("folds to a Step n of m line", () => {
     const { container } = render(<Stepper label="Steps" steps={steps} current={1} />);
     expect(container.querySelector("details summary")?.textContent).toContain("Step 2 of 4: Clean");
@@ -36,5 +42,10 @@ describe("Stepper", () => {
     render(<CycleStepper label="Cycle" step="clean" states={{ upload: "error" }} labels={{ pull: "Pull", clean: "Clean", upload: "Upload", score: "Re-score", compare: "Compare" }} />);
     expect(screen.getAllByText(/Re-score/).length).toBeGreaterThan(0);
     expect(document.querySelector('li[data-state="error"]')).not.toBeNull();
+  });
+  it("CycleStepper with no known step marks no step current or done", () => {
+    render(<CycleStepper label="Unknown" step={null} labels={{ pull: "Pull", clean: "Clean", upload: "Upload", score: "Re-score", compare: "Compare" }} />);
+    const items = screen.getAllByRole("list", { name: "Unknown" })[0].querySelectorAll("li");
+    expect([...items].map((li) => li.dataset.state)).toEqual(["todo", "todo", "todo", "todo", "todo"]);
   });
 });

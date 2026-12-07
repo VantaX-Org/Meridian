@@ -1,30 +1,37 @@
 "use client";
 
 import { useCrumbs, Flow, RULE_STEPS } from "@/ui/screens/flow";
+import { labelText } from "@/lib/v2/labels";
 import "./rules.css";
 import { useState } from "react";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { applyPromotion, promoteAnyway, revertPromotion, type PromotionBucket, type PromotionRule } from "@/lib/api/v2/rule-promotion";
+import { applyPromotion, promoteAnyway, putPromotionThresholds, revertPromotion, type PromotionBucket, type PromotionRule, type PromotionThresholds, type PromotionThresholdsRead } from "@/lib/api/v2/rule-promotion";
 import { formatModuleName } from "@/lib/format";
 import { describeField } from "@/lib/v2/sap-fields";
-import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheia, useAletheiaScope, type Column } from "@/ui/kit";
+import type { StatusTone } from "@/lib/v2/status-vocab";
+import { Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheiaScope, type Column } from "@/ui/kit";
 import { compactCount, pct, sevLabel } from "./format";
-import { useAct, usePromotionModules, usePromotionPreview } from "./queries";
+import { useAct, usePromotionModules, usePromotionPreview, usePromotionThresholds } from "./queries";
+import { useCan } from "@/ui/screens/admin/common";
 
 const BUCKETS: PromotionBucket[] = ["promote", "review", "skip_unused", "needs_value_set"];
 const bucketLabel = (b: PromotionBucket) => (b === "promote" ? t("Ready to switch on") : b === "review" ? t("Needs a look") : b === "skip_unused" ? t("Field not used") : t("Needs a value set"));
+
+/** Each verdict in the status vocabulary: ready is go, a look or a missing value set is watch, an unused field is neutral. */
+export const BUCKET_TONE: Record<PromotionBucket, StatusTone> = { promote: "go", review: "watch", skip_unused: "neutral", needs_value_set: "watch" };
 
 /** Journey J5 step five: switch on the generated rules that earned it, with the evidence beside each. */
 export function Promotion() {
   const crumbs = useCrumbs();
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const mods = usePromotionModules();
   const list = mods.data?.modules ?? [];
   const [pick, setPick] = useState("");
-  const mod = pick || list[0]?.module || null;
+  // Default to a module this tenant already evaluated, else the biggest pack (not the alphabetical first).
+  const fallback = list.find((m) => m.evaluated_at) ?? list.reduce<(typeof list)[number] | undefined>((a, m) => (!a || m.generated > a.generated ? m : a), undefined);
+  const mod = pick || fallback?.module || null;
   const prev = usePromotionPreview(mod);
   const [reason, setReason] = useState("");
   const [bucket, setBucket] = useState<PromotionBucket | "all">("all");
@@ -46,13 +53,13 @@ export function Promotion() {
 
   const rows = (p?.rules ?? []).filter((r) => bucket === "all" || r.bucket === bucket);
   const cols: Column<PromotionRule>[] = [
-    { key: "id", label: t("Rule"), render: (r) => <code className="mx-code">{r.id}</code> },
+    { key: "id", label: t("Rule"), render: (r) => <FieldChip code={r.id} description={r.message} /> },
     { key: "field", label: t("Field"), render: (r) => <FieldChip code={r.field} description={r.field_text || describeField(r.field) || ""} /> },
     { key: "severity", label: t("Severity"), render: (r) => sevLabel(r.severity) },
-    { key: "bucket", label: t("Verdict"), render: (r) => bucketLabel(r.bucket) },
-    { key: "failing", label: t("Failing"), align: "end", render: (r) => `${compactCount(r.failing)} / ${compactCount(r.total)}` },
-    { key: "rate", label: t("Failure rate"), align: "end", render: (r) => pct(r.rate) },
-    { key: "reason", label: t("Why"), render: (r) => r.reason },
+    { key: "bucket", label: t("Verdict"), render: (r) => <Badge tone={BUCKET_TONE[r.bucket]}>{bucketLabel(r.bucket)}</Badge> },
+    { key: "failing", label: t("Failing"), align: "end", render: (r) => (r.total ? `${compactCount(r.failing)} / ${compactCount(r.total)}` : <Blank>{t("Not evaluated")}</Blank>) },
+    { key: "rate", label: t("Failure rate"), align: "end", render: (r) => (r.total ? pct(r.rate) : <Blank>{t("Not evaluated")}</Blank>) },
+    { key: "reason", label: t("Why"), render: (r) => labelText(r.reason) },
   ];
 
   const review = (p?.rules ?? []).filter((r) => r.bucket === "review" && !r.promoted).map((r) => r.id);
@@ -65,11 +72,11 @@ export function Promotion() {
         actions={<>
           <Button variant="secondary" href={withFixture("/rules?view=drafts", fx)}>{t("Back to drafts")}</Button>
           <Button variant="secondary" href={withFixture("/admin/scoring", fx)}>{t("Scoring weights and thresholds")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       {mods.isLoading ? <Skeleton lines={6} label={t("Loading the objects")} /> : mods.isError ? <ErrorState heading={t("Promotion could not be loaded")} retryLabel={t("Try again")} onRetry={() => void mods.refetch()} /> : !list.length ? <EmptyState heading={t("No object has generated rules")} body={t("Run rule generation for an object to see its rules here.")} /> : (
         <div className="mx-col">
+          <ThresholdsCard />
           <Card title={t("Objects with generated rules")}>
             <DataTable
               label={t("Objects with generated rules")}
@@ -88,8 +95,8 @@ export function Promotion() {
           {prev.isLoading ? <Skeleton lines={6} label={t("Loading the evidence")} /> : p ? (
             <Card title={t("Evidence for {module}", { module: p.module })} sub={p.narrative}>
               <dl className="mx-tiles">
-                {BUCKETS.map((b) => <StatTile key={b} label={bucketLabel(b)} value={compactCount(p.counts[b] ?? 0)} />)}
-                <StatTile label={t("Already on")} value={compactCount(p.promoted)} />
+                {BUCKETS.map((b) => <StatTile key={b} label={bucketLabel(b)} value={compactCount(p.counts[b] ?? 0)} note={t("Rules with this verdict")} />)}
+                <StatTile label={t("Already on")} value={compactCount(p.promoted)} note={t("Rules already switched on")} />
               </dl>
               <div className="mx-rules-row">
                 <Select aria-label={t("Show")} value={bucket} onChange={(e) => setBucket(e.target.value as PromotionBucket | "all")} options={[{ value: "all", label: t("All verdicts") }, ...BUCKETS.map((b) => ({ value: b, label: bucketLabel(b) }))]} />
@@ -108,5 +115,40 @@ export function Promotion() {
         </div>
       )}
     </>
+  );
+}
+
+type ThKey = keyof PromotionThresholds;
+const TH_KEYS: ThKey[] = ["min_populated_pct", "max_failure_rate", "min_records", "drift_delta"];
+const thLabel = (k: ThKey) => (k === "min_populated_pct" ? t("Least filled, in percent") : k === "max_failure_rate" ? t("Highest failure rate, 0 to 1") : k === "min_records" ? t("Fewest records checked") : t("Largest drift, 0 to 1"));
+const thValid = (k: ThKey, v: number) => Number.isFinite(v) && (k === "min_populated_pct" ? v >= 0 && v <= 100 : k === "min_records" ? v >= 1 : v >= 0 && v <= 1);
+
+/** The bars a generated rule must clear before it is ready to switch on, editable by rule managers. */
+export function ThresholdsCard() {
+  const q = usePromotionThresholds();
+  if (q.isLoading) return <Skeleton lines={3} label={t("Loading the thresholds")} />;
+  if (q.isError || !q.data) return <ErrorState heading={t("Thresholds could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
+  return <ThresholdsForm key={TH_KEYS.map((k) => q.data[k]).join("|")} th={q.data} />;
+}
+
+function ThresholdsForm({ th }: { th: PromotionThresholdsRead }) {
+  const allowed = useCan()("manage_rules");
+  const [vals, setVals] = useState<Record<ThKey, string>>(() => Object.fromEntries(TH_KEYS.map((k) => [k, String(th[k])])) as Record<ThKey, string>);
+  const save = useAct((v: PromotionThresholds) => putPromotionThresholds(v), () => t("Thresholds saved"));
+  const num = (k: ThKey) => Number(vals[k]);
+  const bad = TH_KEYS.filter((k) => vals[k].trim() === "" || !thValid(k, num(k)));
+  const dirty = TH_KEYS.some((k) => num(k) !== th[k]);
+  return (
+    <Card title={t("Promotion thresholds")} sub={t("A generated rule is ready to switch on only when it clears every bar.")}>
+      <div className="mx-rules-row" data-testid="promotion-thresholds">
+        {TH_KEYS.map((k) => (
+          <Field key={k} label={thLabel(k)} hint={t("Default {v}", { v: th.defaults[k] })} error={bad.includes(k) ? t("Out of range") : undefined}>
+            <Input type="number" inputMode="decimal" value={vals[k]} disabled={!allowed} onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))} />
+          </Field>
+        ))}
+        <Button variant="primary" disabled={!allowed || !dirty || bad.length > 0 || save.isPending}
+          onClick={() => save.mutate({ min_populated_pct: num("min_populated_pct"), max_failure_rate: num("max_failure_rate"), min_records: num("min_records"), drift_delta: num("drift_delta") })}>{t("Save thresholds")}</Button>
+      </div>
+    </Card>
   );
 }

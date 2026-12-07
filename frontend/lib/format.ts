@@ -278,6 +278,7 @@ const CHECK_CLASS_LABELS: Record<string, string> = {
   hierarchy_check: "Hierarchy loop",
   count_per_parent_check: "Count per parent",
   all_children_check: "Parent matches all children",
+  extension_delta: "Extension delta",
   char_set_check: "Allowed characters",
   contact_check: "Email, phone or postcode verification",
 };
@@ -356,19 +357,19 @@ export function browserTimezone(): string {
   }
 }
 
-/** The one date style: "2 Oct 2026" or "2 Oct 2026, 05:09", in the user's chosen zone, else the tenant's, else the
- * browser's (the zone the header clock shows). With an explicit IANA `tz` (schedule and sign-off times, read in the tenant's zone) the time is shown in
- * that zone and labelled with it: "2 Oct 2026, 07:09 GMT+2", unless `zoneLabel` is false (a table that names the zone
- * in its header, `zoneName`). An unparseable value is an em dash. */
+/** The one date style: "2 Oct 2026" or "2 Oct 2026, 05:09 SAST", in the user's chosen zone, else the tenant's, else the
+ * browser's (the zone the header clock shows), or in an explicit IANA `tz` (schedule and sign-off times, read in the
+ * tenant's zone). Every value with a time carries its zone, unless `zoneLabel` is false (a table that names the zone in
+ * its header, `zoneName`). An unparseable value is an em dash. */
 export function formatDate(iso: string | number | Date | null | undefined, kind: "date" | "datetime" | "seconds" | "day" | "time" = "date", tz?: string, zoneLabel = true): string {
   if (iso === null || iso === undefined || iso === "") return "—";
   const d = iso instanceof Date ? iso : new Date(typeof iso === "string" && /^\d{4}-\d{2}-\d{2}T[\d:.]+$/.test(iso) ? `${iso}Z` : iso);
   if (Number.isNaN(d.getTime())) return "—";
   const opts = kind === "date" ? DATE_OPTS : kind === "seconds" ? SECONDS_OPTS : kind === "day" ? DAY_OPTS : kind === "time" ? TIME_OPTS : DATETIME_OPTS;
-  if (!tz) return intl(opts, formatPrefs.timezone ?? tenantZone ?? browserTimezone()).format(d);
-  const text = intl(opts, tz).format(d);
+  const zoneId = tz ?? formatPrefs.timezone ?? tenantZone ?? browserTimezone();
+  const text = intl(opts, zoneId).format(d);
   if (kind === "date" || kind === "day" || !zoneLabel) return text;
-  const zone = intl({ timeZoneName: "short" }, tz).formatToParts(d).find((p) => p.type === "timeZoneName")?.value;
+  const zone = intl({ timeZoneName: "short" }, zoneId).formatToParts(d).find((p) => p.type === "timeZoneName")?.value;
   return zone ? `${text} ${zone}` : text;
 }
 
@@ -376,6 +377,10 @@ const LABEL_OVERRIDES: Record<string, string> = {
   not_yet_checked: "Not yet checked",
   pending_approval: "Pending approval",
   auth_failed: "Sign-in refused",
+  bp_is_customer: "Business partner is a customer",
+  bp_is_vendor: "Business partner is a vendor",
+  gl_in_company_code: "G/L account in a company code",
+  inventory_write_off: "Inventory write-off",
 };
 
 /** "pending_approval" -> "Pending approval": a status or other machine value as a sentence-case label. */

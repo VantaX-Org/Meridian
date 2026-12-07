@@ -169,3 +169,68 @@ No message, template or evidence field shows a name, address line, bank account,
 - **Validity of BUT100 and BUT0BK:** VALID_FROM and VALID_TO are DEC15 time stamps, which the cross-field date handling does not parse.
 - **KNVP.PERNR against HR:** the personnel master is in another module's pack and has no join.
 - **BUT000.XBLCK against KNA1.SPERR:** the CVI mapping of the central block depends on customising, so no rule was written.
+
+## Batch 3: extension deltas, config and near-duplicates (SDCM1264-SDCM1294)
+
+Batch 3 adds 31 rules to `checks/rules/ecc/sd_customer_master.yaml`. Field coverage was already 100% (every extracted field is named by at least one rule), so the batch adds depth, not breadth. Every rule has a positive and a negative test in `tests/test_customer_depth_rules_r4.py`.
+
+- **Company code extension deltas (SDCM1264-SDCM1273, KNB1):** a customer extended to several company codes should carry the same reconciliation account, payment terms, payment methods, planning group, sort key, interest indicator, tolerance group, head office, payment history indicator and account statement indicator in each. The rule groups the customer's company codes and flags only the company code that differs from the majority. Records flagged for deletion are skipped. Code fields compare filled values only, because a blank code is a completeness gap that other rules report. Checkbox fields compare blank as a value.
+- **Sales area extension deltas (SDCM1274-SDCM1288, KNVV):** within one sales organisation, a customer's distribution channels and divisions should share the currency, payment terms, Incoterms, Incoterms location (compared within the same Incoterm), pricing procedure, account assignment group, shipping conditions, sales district, credit control area, invoice dates calendar, customer group, statistics group, delivery priority, order combination and complete delivery indicators. Different sales organisations are not compared, because they can legitimately differ. Delivering plant, price group and price list were left out, because they often differ by division on purpose.
+- **Configuration (SDCM1289-SDCM1290):** the dunning procedure (KNB5.MAHNA) must exist in T047A, and the interest indicator (KNB1.VZSKZ) must exist in T056.
+- **Near-duplicates (SDCM1291-SDCM1294):** active customers with near-identical names in the same country and postal code, with the same tax number 1, or with the same telephone number. Also contact persons of the same customer with the same first name and a near-identical last name. Name, tax number and telephone values are never echoed into fix texts.
+
+Already covered elsewhere, so not repeated: the account group to Business Partner grouping mapping (CVIC_CUST_TO_BP1) is checked by the accounts receivable and business partner packs. The Incoterms pair rule (INCO1 with INCO2), deletion and block hygiene between KNA1, KNB1 and KNVV, and the referentials for ZAHLS, ZUAWA, FDGRV, XAUSZ, ZWELS and MANSP already existed.
+
+Fields asked for in the review that do not exist in the dictionary, so no rule was written for them: KNB1.MAHNA (the dunning procedure lives in KNB5.MAHNA), KNVV.INCO2_L and KNVV.INCOV (Incoterms 2010 location fields, not in the extracted ECC tables), and KNA1.CVP_XBLCK. Check tables that are not in the dictionary: TVKOS, TPAKD, TPAER, KNVH, TVLV, KNEX, TFKTAXNUMTYPE, TVKN, TVST, TVSWZ, TBRC, TVGRP, TVKBZ, TVKGR, T151T, TKUPA, T047B, T040A, TVSAK, TVZBT, T691F, TVIP, T687, TVV1 and TVV2.
+
+Gaps left for batch 4 were handled in batch 4 (below), except those listed there.
+
+## Batch 4: sales area company code, repeated partners and wrong-purpose text (SDCM1295-SDCM1301)
+
+Batch 4 adds 7 rules. Tests are in `tests/test_customer_depth_rules_r5.py`.
+
+- **Sales area without company code (SDCM1295):** an `exists_check` from KNVV (customer, sales organisation) to KNB1 joined to TVKO on BUKRS. It replaces the two-hop join batch 3 judged inexpressible. Sales areas and company code records flagged for deletion are skipped.
+- **Repeated partner (SDCM1296):** the same partner in the same function and sales area on two KNVP rows that differ only in the PARZA counter. Both rows are flagged.
+- **Wrong-purpose text (SDCM1297-SDCM1301):** names 1 to 4 and the search term (KNA1) containing DO NOT USE, OBSOLETE, DUPLICATE, BLOCKED and similar, on customers that are neither blocked (SPERR) nor flagged for deletion (LOEVM). Already handled records are skipped, because the flag is then real.
+
+Already covered, so not repeated: partner existence, blocked partners, payer, bill-to, ship-to and sold-to checks (SDCM051-054, SDCM200-205, SDCM228-233, SDCM741-745), and the PARZA counter format (SDCM1016). Mandatory partner functions per sales area are covered by those rules and by TVTA/TPAER-driven config that is not in the dictionary.
+
+Gaps left for batch 5 were handled in batch 5 (below), except those listed there.
+
+## Batch 5: customer hierarchy, number ranges and CVI contacts (SDCM1302-SDCM1310)
+
+Batch 5 adds 9 rules. Tests are in `tests/test_customer_depth_rules_r6.py`. KNVH was added to the ECC dictionary and to the sd_customer_master extraction. New join edges: KNA1 to KNVH (KUNNR), KNA1 to T077D (KTOKD) and T077D to NRIV (NRRANGENR = NUMKR, filtered to OBJECT DEBITOR).
+
+A hierarchy node is a customer in a sales area, so `hierarchy_check` gained `id_qualifiers` and `parent_qualifiers`. With them the walk keys a node on KUNNR, VKORG, VTWEG and SPART, and its parent on HKUNNR, HVKORG, HVTWEG and HSPART. Without them a customer in two sales areas would look like a loop.
+
+- **Hierarchy loop (SDCM1302):** a node that reaches itself by following its parents within one hierarchy type (HITYP). Only current assignments (DATBI open-ended) of customers not flagged for deletion are walked.
+- **Parent node missing (SDCM1303):** the parent customer and sales area do not exist in KNVV. A parent that is missing from KNA1 is also missing from KNVV, so this one rule covers both and the node is not flagged twice.
+- **Parent sales area flagged for deletion (SDCM1304):** the parent exists in KNVV but carries LOEVM. Disjoint from SDCM1303.
+- **Node sales area flagged for deletion (SDCM1305):** the node's own sales area carries LOEVM while the hierarchy assignment is still current. KNVH has no deletion flag of its own, so this is how a deleted node shows up.
+- **Node sales area missing (SDCM1306):** the node's customer and sales area do not exist in KNVV. Disjoint from SDCM1305.
+- **Overlapping validity (SDCM1307):** two assignments of the same node in the same hierarchy type whose DATAB to DATBI periods overlap.
+- **Validity ends before it starts (SDCM1308):** DATBI earlier than DATAB. These rows are out of scope for SDCM1307, so they are not flagged twice.
+- **Customer number outside its number range (SDCM1309):** KNA1.KUNNR lies outside NRIV FROMNUMBER to TONUMBER of the range assigned to the account group in T077D.NUMKR. Supplier ranges (OBJECT KREDITOR) are ignored. The comparison is on the internal, zero-padded number, which is how both fields are stored.
+- **Contact without CVI contact link (SDCM1310):** a KNVK contact person of a converted customer has no CVI_CUST_CT_LINK row under that customer's business partner. Customer Vendor Integration then cannot create the contact person relationship.
+
+Gaps left after batch 5:
+
+- **BUT050 against KNVK:** there is no direct key between them. The path is KNVK.PARNR to CVI_CUST_CT_LINK (PARTNER_GUID, PERSON_GUID), then BUT000 by GUID, then BUT050 PARTNER1 and PARTNER2. The engine has no multi-hop GUID join, so no joins.yaml edge was added. SDCM1310 checks the CVI link itself, and the business partner pack (BP237-BP239) checks link integrity.
+- **Contacts of customers not yet converted:** SDCM1310 also fires when the customer itself has no CVI_CUST_LINK row. The root cause is reported by the S/4 readiness pack.
+- **KNVH field coverage:** KNVH is not yet in `scripts/field_coverage.py`. KNVH.GRPNO, BOKRE, PRFRE and HZUOR are not checked by a rule (KNA1.HZUOR is, by SDCM1005). Handled in batch 6.
+- **Number ranges extracted with leading zeros stripped:** SDCM1309 compares stored values as text. An extractor that applies the ALPHA output conversion would break numeric ranges.
+
+Field sweep of KNA1, KNB1, KNVV, KNVP, KNVI, KNB5 and KNBK: every extracted field is already named by at least one rule, and the remaining candidates (ALTKN, KNRZA, KNRZB, FISKN, WERKS, KNRZE) already have rules (SDCM519, SDCM525, SDCM818, SDCM819, SDCM1005, SDCM1117). No new sweep rules were needed.
+
+## Batch 6: customer hierarchy field depth and hierarchy-to-sales-area deltas (SDCM1311-SDCM1316)
+
+Batch 6 adds 6 rules. Tests are in `tests/test_customer_depth_rules_r7.py`. KNVH is now in `scripts/field_coverage.py`, and a join edge from KNVV to KNVH (KUNNR, VKORG, VTWEG, SPART) lets a hierarchy node read its own sales area.
+
+- **Copy routine number (SDCM1311):** KNVH.GRPNO is NUMC3, so only up to three digits are valid.
+- **Assignment to hierarchy (SDCM1312):** KNVH.HZUOR is NUMC2, the same check SDCM1005 makes for KNA1.HZUOR.
+- **Rebate and pricing flags (SDCM1313, SDCM1314):** KNVH.BOKRE and KNVH.PRFRE are XFELD checkboxes, so only X or empty are valid.
+- **Pricing and rebate relevance delta (SDCM1315, SDCM1316):** a current hierarchy node whose PRFRE or BOKRE differs from the same flag on its sales area (KNVV). VDH1N copies the flags when the node is assigned and does not follow later changes in XD02. Only current assignments (DATBI open-ended) of active customers and active sales areas are in scope. Nodes with no sales area are SDCM1306's finding and are not flagged twice.
+
+Sweep of the other customer tables the extractor reads (KNVA, KNVD, KNKK, KNKA, UKMBP_CMS, UKMBP_CMS_SGM, KNAS, ADRC, ADR2, ADR3, ADR6, KNVK, TIBAN, CVI_CUST_LINK): every dictionary field is already named by at least one rule, so the field coverage report shows 100%. Company-code and sales-area extension deltas are covered by SDCM1252-SDCM1276, central-address deltas by SDCM413-SDCM424, and wrong-purpose text by SDCM1285-SDCM1289. No new rules were needed there.
+
+Tables asked for in the review that are not in the ECC dictionary or the extraction, so no rule was written for them: KNVS (customer shipping data), KNZA (alternative payers) and KNEX (export control). The BP/CVI tables BUT000, BUT020, BUT100, BUT0BK and BUT050 belong to the business partner pack.

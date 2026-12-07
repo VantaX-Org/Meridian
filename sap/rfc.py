@@ -702,9 +702,12 @@ def _out_of_memory(e: Exception) -> bool:
     On HANA a page too big for the statement memory comes back from RFC_READ_TABLE as
     OPTION_NOT_VALID with a SAIS DB_Error (SQL code 4 out of memory, 129 transaction
     rolled back, 1024 and others seen on ADRC, AUSP and EORD). A smaller page reads.
+    The same HANA out of memory can also surface as DBSQL_SQL_ERROR with SQL code 4
+    (seen on MARC with 239 fields, reported against TDDAT).
     """
     m = str(e)
-    return "TSV_TNEW_PAGE_ALLOC_FAILED" in m or "DB_Error" in m
+    return ("TSV_TNEW_PAGE_ALLOC_FAILED" in m or "DB_Error" in m
+            or ("DBSQL_SQL_ERROR" in m and re.search(r"SQL code: 4\b", m) is not None))
 
 
 # ── RFC_READ_TABLE helpers ─────────────────────────────────────────────────────

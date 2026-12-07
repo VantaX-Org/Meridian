@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
-import { AletheiaProvider, SheetHost } from "@/ui/kit";
+import { AletheiaProvider, SheetHost, ToastHost } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { Work } from "./Work";
 import { Triage } from "./Triage";
@@ -59,6 +59,30 @@ describe("work analytics cleaning engine pace", () => {
     expect(pace.textContent).toContain("7,425");
     expect(pace.textContent).toContain("38%");
     expect(screen.getByRole("list", { name: "Cleaning outcome rates" })).toBeTruthy();
-    expect(pace.textContent).toContain("material_master");
+    expect(pace.textContent).toContain("Material master");
+  });
+});
+
+describe("Approvals batch sheet", () => {
+  it("downloads the sheet of the picked batch", async () => {
+    window.history.replaceState(null, "", "/approvals?fixture=1");
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    renderWithQuery(<AletheiaProvider><ToastHost><SheetHost sheets={SHEETS} closeLabel="Close"><Approvals /></SheetHost></ToastHost></AletheiaProvider>);
+    const list = await screen.findByRole("group", { name: "Batches" }, { timeout: 5000 });
+    fireEvent.click((await within(list).findAllByRole("row"))[1]);
+    fireEvent.click(await screen.findByRole("button", { name: "Download the batch sheet" }));
+    expect(await screen.findByText(/^Saved .*-sheet\.csv\.$/)).toBeTruthy();
+  });
+});
+
+describe("Data request status", () => {
+  it("shows the status tiles of the picked request", async () => {
+    window.history.replaceState(null, "", "/work/requests?fixture=1");
+    renderWithQuery(<AletheiaProvider><SheetHost sheets={SHEETS} closeLabel="Close"><DataRequests /></SheetHost></AletheiaProvider>);
+    fireEvent.click(await screen.findByText("Sam Owner", {}, { timeout: 5000 }));
+    const tiles = await screen.findByLabelText("Request status", {}, { timeout: 5000 });
+    expect(within(tiles).getByText("0 of 2 approved")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send answers" }).getAttribute("title")).toBeTruthy();
   });
 });

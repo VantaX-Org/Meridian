@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { createModel, deleteModel, saveModel, type ModelWithDocument } from "@/lib/api/v2/designer";
+import { adoptVariant, createModel, deleteModel, saveModel, type ModelWithDocument, type ProcessVariant } from "@/lib/api/v2/designer";
 import { errorSentence } from "@/lib/api/v2/client";
 import { saveFailure } from "@/lib/api/process-designer";
 import { deleteActivity, sameDoc } from "@/lib/v2/designer-doc";
-import { useModel, useModels, useReferenceModel } from "@/lib/v2/sys-queries";
+import { useModel, useModels, useModelVersions, useReferenceModel, useVariants } from "@/lib/v2/sys-queries";
 import { t } from "@/lib/v2/i18n";
 import type { L5, ModelSummary, ProcessModelDocument } from "@/types/process-model";
-import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, type Column } from "@/ui/kit";
+import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Select, Skeleton, StatTile, Timeline, useToast, type Column } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { useTabChat } from "./TabFrame";
+import { formatDate } from "@/lib/format";
+import { labelText } from "@/lib/v2/labels";
 
 interface ActRow { act: L5; l4: string; l4name: string }
 
@@ -22,7 +24,7 @@ export function moduleActivities(doc: ProcessModelDocument, module: string): Act
 }
 
 /** One model open for editing: remove activities, then save as a new version against the version it was opened at. */
-function Editor({ data, module, onChanged }: { data: ModelWithDocument; module: string; onChanged: () => void }) {
+export function Editor({ data, module, onChanged }: { data: ModelWithDocument; module: string; onChanged: () => void }) {
   const [doc, setDoc] = useState<ProcessModelDocument>(data.document);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -68,6 +70,57 @@ function Editor({ data, module, onChanged }: { data: ModelWithDocument; module: 
       {msg ? <p role="status">{msg}</p> : null}
       {problems.length ? <ul aria-label={t("Problems")}>{problems.map((p) => <li key={p}>{p}</li>)}</ul> : null}
     </Card>
+  );
+}
+
+/** Share of all documents one variant carries, as a whole percent. Zero when nothing was seen. */
+export const variantShare = (v: { doc_count: number }, all: { doc_count: number }[]): number => {
+  const n = all.reduce((a, x) => a + x.doc_count, 0);
+  return n ? Math.round((100 * v.doc_count) / n) : 0;
+};
+
+/** Versions of the open model, and the variants seen in the data with a way to adopt one as a new version. */
+export function Variants({ model, runId, onChanged }: { model: ModelWithDocument; runId: string | null; onChanged: () => void }) {
+  const toast = useToast();
+  const versions = useModelVersions(model.model.id);
+  const variants = useVariants(runId);
+  const [adopting, setAdopting] = useState<ProcessVariant | null>(null);
+  const rows = variants.data ?? [];
+  const adopt = async (v: ProcessVariant) => {
+    setAdopting(null);
+    try {
+      const r = await adoptVariant(model.model.id, { variant_id: v.id ?? "", l4_id: v.l4_id ?? "" });
+      toast(t("Saved as version {version_no}", { version_no: r.version_no }), "good");
+      onChanged();
+    } catch (e) {
+      toast(errorSentence(e, t("The variant could not be adopted.")), "bad");
+    }
+  };
+  const cols: Column<ProcessVariant>[] = [
+    { key: "p", label: t("Process"), render: (v) => v.l4_id ? <FieldChip code={v.l4_id} description={v.process_id} /> : v.process_id },
+    { key: "f", label: t("Field"), render: (v) => <FieldChip code={`${v.sap_table}-${v.sap_field}`} description={labelText(v.sap_field)} /> },
+    { key: "v", label: t("Value"), render: (v) => <code className="mx-code">{v.value}</code> },
+    { key: "d", label: t("Documents"), align: "end", sort: (v) => v.doc_count, render: (v) => <span className="mx-num">{v.doc_count}</span> },
+    { key: "s", label: t("Share of cases"), align: "end", sort: (v) => v.doc_count, render: (v) => <span className="mx-num">{variantShare(v, rows)}%</span> },
+    { key: "c", label: t("Status"), render: (v) => v.classification.replace(/_/g, " ") },
+    { key: "a", label: "", render: (v) => <Button disabled={!v.id || !v.l4_id} onClick={() => setAdopting(v)} aria-label={t("Adopt variant {value}", { value: v.value })}>{t("Adopt")}</Button> },
+  ];
+  return (
+    <>
+      <Card title={t("Versions of {name}", { name: model.model.name })} sub={t("{n} versions saved", { n: versions.data?.length ?? 0 })}>
+        {versions.data?.length ? <Timeline label={t("Versions")} events={versions.data.map((v) => ({ id: String(v.version_no), at: v.created_at ? formatDate(v.created_at, "date") : "", title: t("Version {version_no}", { version_no: v.version_no }), note: v.note ?? undefined }))} /> : <EmptyState heading={t("No version is saved yet.")} body={t("Save the model to create its first version.")} />}
+      </Card>
+      <Card title={t("Variants seen in the data")} sub={rows.length ? t("{n} variants, the largest carries {p}% of cases.", { n: rows.length, p: Math.max(...rows.map((v) => variantShare(v, rows))) }) : t("How this process really runs, by the values documents carry.")}>
+        {!runId ? <EmptyState heading={t("No run to read variants from.")} body={t("Pull this object once, then variants appear here.")} />
+          : variants.isLoading ? <Skeleton lines={3} label={t("Loading variants")} />
+          : variants.isError ? <ErrorState heading={t("Variants could not be loaded.")} retryLabel={t("Try again")} onRetry={() => void variants.refetch()} />
+          : rows.length ? <DataTable columns={cols} rows={rows} rowKey={(v) => v.id ?? `${v.process_id}:${v.value}`} label={t("Variants seen in the data")} />
+          : <EmptyState heading={t("No variant was found in this run.")} body={t("Variants appear once the run has read documents for this process.")} />}
+      </Card>
+      <Confirm open={adopting !== null} title={t("Adopt variant {value}?", { value: adopting?.value ?? "" })} confirmLabel={t("Adopt as new version")} cancelLabel={t("Cancel")} onConfirm={() => adopting && void adopt(adopting)} onCancel={() => setAdopting(null)}>
+        {t("This saves a new version of {name} with the variant added. Earlier versions stay.", { name: model.model.name })}
+      </Confirm>
+    </>
   );
 }
 
@@ -121,7 +174,7 @@ export function ProcessDesign({ o, system, module }: { o: ObjectRun; system: str
     { key: "n", label: t("Model"), render: (m) => <FieldChip code={m.id} description={m.name} /> },
     { key: "s", label: t("Status"), render: (m) => m.status === "published" ? t("Published") : t("Draft") },
     { key: "v", label: t("Version"), align: "end", render: (m) => <span className="mx-num">{m.current_version}</span> },
-    { key: "u", label: t("Updated"), render: (m) => (m.updated_at ?? "").slice(0, 10) },
+    { key: "u", label: t("Updated"), render: (m) => m.updated_at ? formatDate(m.updated_at, "date") : "" },
     { key: "a", label: "", render: (m) => (
       <span className="mx-head-actions">
         <Button onClick={() => setOpen(m.id)} aria-label={t("Open {name}", { name: m.name })}>{t("Open")}</Button>
@@ -131,9 +184,10 @@ export function ProcessDesign({ o, system, module }: { o: ObjectRun; system: str
   ];
   return (
     <div className="mx-col">
+      <p>{t("{n} process models and {m} reference processes cover this object.", { n: models.data?.length ?? 0, m: l1.length })}</p>
       <dl className="mx-tiles">
-        <StatTile label={t("Models")} value={String(models.data?.length ?? 0)} />
-        <StatTile label={t("Reference processes for this object")} value={String(l1.length)} />
+        <StatTile label={t("Models")} value={models.data?.length ?? 0} note={t("Process models drawn for this object")} />
+        <StatTile label={t("Reference processes for this object")} value={l1.length} note={t("Level 1 processes from the reference library")} />
       </dl>
       <Card title={t("Reference processes")}>
         {l1.length ? <ul className="mx-col">{l1.map((x) => <li key={x.id}><FieldChip code={x.id} description={x.name} />{" "}<span className="mx-muted">{x.description}</span></li>)}</ul> : <EmptyState heading={t("No reference process lists this object.")} body={t("Add the object to a process in the process design to see it here.")} />}
@@ -147,7 +201,7 @@ export function ProcessDesign({ o, system, module }: { o: ObjectRun; system: str
         </div>
         {msg ? <p role="status">{msg}</p> : null}
       </Card>
-      {open ? (model.isLoading ? <Skeleton lines={4} label={t("Loading the model")} /> : model.data ? <Editor key={`${model.data.model.id}:${model.data.version_no}`} data={model.data} module={module} onChanged={refresh} /> : <ErrorState heading={t("The model could not be loaded.")} />) : null}
+      {open ? (model.isLoading ? <Skeleton lines={4} label={t("Loading the model")} /> : model.data ? <><Editor key={`${model.data.model.id}:${model.data.version_no}`} data={model.data} module={module} onChanged={refresh} /><Variants model={model.data} runId={o.runId ?? null} onChanged={refresh} /></> : <ErrorState heading={t("The model could not be loaded.")} />) : null}
       <Confirm open={removing !== null} danger title={t("Delete {name}?", { name: removing?.name ?? "" })} confirmLabel={t("Delete model")} cancelLabel={t("Cancel")} onConfirm={() => removing && void remove(removing)} onCancel={() => setRemoving(null)}>
         {t("Every version of this model is removed. Runs and readiness already computed stay.")}
       </Confirm>

@@ -68,6 +68,8 @@ export function AletheiaProvider({ children, initialOpen = false }: { children: 
   const ask = useCallback((prompt: string) => {
     const s = scopeRef.current;
     if (!s) return;
+    // A question asked from a screen card must show its answer, so asking opens the chat.
+    setOpen(true);
     const n = seq.current++;
     const patch = (id: string, p: (m: ChatMessage) => Partial<ChatMessage>) => setThreads((cur) => ({
       ...cur,

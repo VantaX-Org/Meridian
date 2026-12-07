@@ -1484,3 +1484,243 @@ rules:
       is not approved.
   record_fix_template: 'Requisition {JOBREQUISITION.JOB_REQ_ID}: pre-approved with {JOBREQUISITION.OPENINGS_FILLED} openings
     filled.'
+- id: REC088
+  field: JOBREQUISITION.IS_CURRENT
+  check_class: domain_value_check
+  allowed_values:
+  - 'true'
+  - 'false'
+  valid_values_with_labels:
+    'true': Record in force today
+    'false': History or future-dated record
+  severity: low
+  dimension: validity
+  message: Current-record flag is not true or false
+  why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+    score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+    with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+  rule_authority: best_practice
+  sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+    a historical one.
+  fix_map:
+    __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+  record_fix_template: 'Requisition {JOBREQUISITION.JOB_REQ_ID}: current-record flag ''{actual_value}''. Re-extract or restore
+    true/false.'
+  auto_fix:
+    steps:
+    - op: strip
+    - op: lower
+    confidence: high
+- id: REC089
+  field: JOBREQUISITION.JOB_CODE
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Requisition has no job code
+  why_it_matters: The job code links the requisition to the job classification. It drives the job profile, pay range and the
+    job information written to Employee Central at hire.
+  rule_authority: best_practice
+  sap_impact: The new hire's job classification is not mapped to Employee Central; job profile and pay range defaults are
+    missing.
+  fix_map:
+    __blank__: Set the job code on the requisition from the job classification.
+  record_fix_template: 'Requisition {JOBREQUISITION.JOB_REQ_ID}: no job code. Set it from the job classification.'
+- id: REC090
+  field: JOBREQUISITION.COUNTRY
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Requisition has no country
+  why_it_matters: The requisition country decides which country-specific fields, data privacy statement and posting rules
+    apply, and the country of the hire in Employee Central.
+  rule_authority: best_practice
+  sap_impact: Country-specific applicant fields and the data privacy consent are not applied; the hire lands without a country.
+  fix_map:
+    __blank__: Set the country on the requisition.
+  record_fix_template: 'Requisition {JOBREQUISITION.JOB_REQ_ID}: no country. Set it.'
+- id: REC091
+  field: JOBREQUISITION.LOCATION
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Requisition has no location
+  why_it_matters: Job postings show the location to candidates, and the location is written to the new hire's job information
+    in Employee Central.
+  rule_authority: best_practice
+  sap_impact: Postings show no location; the hire lands without a location in Employee Central.
+  fix_map:
+    __blank__: Set the location on the requisition.
+  record_fix_template: 'Requisition {JOBREQUISITION.JOB_REQ_ID}: no location. Set it.'
+- id: REC092
+  field: JOBREQUISITION.LAST_MODIFIED
+  check_class: cross_field_check
+  fail_when: '`JOBREQUISITION.LAST_MODIFIED`.notna() & ((`JOBREQUISITION.LAST_MODIFIED` - @today).dt.days > 1)'
+  severity: low
+  dimension: validity
+  message: Requisition last-modified timestamp is in the future
+  why_it_matters: The last-modified timestamp is set by the system when the requisition is saved. A value more than a day
+    ahead of today cannot come from the system and points to a bad import or conversion.
+  rule_authority: best_practice
+  sap_impact: Delta extraction and audit reporting that rely on the timestamp skip or misorder the requisition.
+  fix_map:
+    __other__: Re-extract the requisition; correct the timestamp if it was loaded from a file.
+  record_fix_template: 'Requisition {JOBREQUISITION.JOB_REQ_ID}: last modified {JOBREQUISITION.LAST_MODIFIED}, in the future.'
+- id: REC093
+  field: JOBAPPLICATION.IS_CURRENT
+  check_class: domain_value_check
+  allowed_values:
+  - 'true'
+  - 'false'
+  valid_values_with_labels:
+    'true': Record in force today
+    'false': History or future-dated record
+  severity: low
+  dimension: validity
+  message: Current-record flag is not true or false
+  why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+    score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+    with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+  rule_authority: best_practice
+  sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+    a historical one.
+  fix_map:
+    __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+  record_fix_template: 'Application {JOBAPPLICATION.APPLICATION_ID}: current-record flag ''{actual_value}''. Re-extract or
+    restore true/false.'
+  auto_fix:
+    steps:
+    - op: strip
+    - op: lower
+    confidence: high
+- id: REC094
+  field: JOBOFFER.IS_CURRENT
+  check_class: domain_value_check
+  allowed_values:
+  - 'true'
+  - 'false'
+  valid_values_with_labels:
+    'true': Record in force today
+    'false': History or future-dated record
+  severity: low
+  dimension: validity
+  message: Current-record flag is not true or false
+  why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+    score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+    with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+  rule_authority: best_practice
+  sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+    a historical one.
+  fix_map:
+    __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+  record_fix_template: 'Offer {JOBOFFER.OFFER_ID}: current-record flag ''{actual_value}''. Re-extract or restore true/false.'
+  auto_fix:
+    steps:
+    - op: strip
+    - op: lower
+    confidence: high
+- id: REC095
+  field: JOBOFFER.OFFER_ID
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Offer has no offer ID
+  why_it_matters: The offer ID is the key of the offer approval. Without it the offer cannot be linked to its approval, its
+    application or the hire.
+  rule_authority: sap_hard_constraint
+  sap_impact: The offer cannot be loaded or traced to the hire.
+  fix_map:
+    __blank__: Re-extract the offer with its ID.
+  record_fix_template: 'Offer for candidate {JOBOFFER.CANDIDATE_ID} on requisition {JOBOFFER.JOB_REQ_ID}: no offer ID.'
+- id: REC096
+  field: JOBOFFER.LAST_MODIFIED
+  check_class: cross_field_check
+  fail_when: '`JOBOFFER.LAST_MODIFIED`.notna() & ((`JOBOFFER.LAST_MODIFIED` - @today).dt.days > 1)'
+  severity: low
+  dimension: validity
+  message: Offer last-modified timestamp is in the future
+  why_it_matters: The last-modified timestamp is set by the system when the offer is saved. A value more than a day ahead
+    of today cannot come from the system and points to a bad import or conversion.
+  rule_authority: best_practice
+  sap_impact: Delta extraction and audit reporting that rely on the timestamp skip or misorder the offer.
+  fix_map:
+    __other__: Re-extract the offer; correct the timestamp if it was loaded from a file.
+  record_fix_template: 'Offer {JOBOFFER.OFFER_ID}: last modified {JOBOFFER.LAST_MODIFIED}, in the future.'
+- id: REC097
+  field: ONBOARDINGCANDIDATEINFO.IS_CURRENT
+  check_class: domain_value_check
+  allowed_values:
+  - 'true'
+  - 'false'
+  valid_values_with_labels:
+    'true': Record in force today
+    'false': History or future-dated record
+  severity: low
+  dimension: validity
+  message: Current-record flag is not true or false
+  why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+    score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+    with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+  rule_authority: best_practice
+  sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+    a historical one.
+  fix_map:
+    __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+  record_fix_template: 'Onboarding {ONBOARDINGCANDIDATEINFO.PROCESS_ID} for {ONBOARDINGCANDIDATEINFO.USERID}: current-record
+    flag ''{actual_value}''. Re-extract or restore true/false.'
+  auto_fix:
+    steps:
+    - op: strip
+    - op: lower
+    confidence: high
+- id: REC098
+  field: ONBOARDINGCANDIDATEINFO.HIRE_STATUS
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Onboarding process has no hire status
+  why_it_matters: The onboarding hire status shows whether the onboardee has been hired into Employee Central. Without it,
+    completed and stuck onboardings cannot be told apart.
+  rule_authority: best_practice
+  sap_impact: New hires stuck before the Employee Central hire are not followed up; day-one access and pay are at risk.
+  fix_map:
+    __blank__: Re-extract the onboarding record; check the process in Onboarding if the status is still missing.
+  record_fix_template: 'Onboarding {ONBOARDINGCANDIDATEINFO.PROCESS_ID} for {ONBOARDINGCANDIDATEINFO.USERID}: no hire status.'
+- id: REC099
+  field: ONBOARDINGCANDIDATEINFO.INTERNAL_HIRE
+  check_class: domain_value_check
+  allowed_values:
+  - 'true'
+  - 'false'
+  valid_values_with_labels:
+    'true': Internal hire
+    'false': Not internal hire
+  severity: low
+  dimension: validity
+  message: Internal hire flag is not true or false
+  why_it_matters: The internal-hire flag decides whether onboarding converts an existing employee (rehire or internal move)
+    or creates a new person. Any value other than true or false leaves that choice undecided.
+  rule_authority: best_practice
+  sap_impact: Onboarding creates a duplicate person for an internal hire, or skips creating a new one.
+  fix_map:
+    __other__: Set the internal hire flag to true or false.
+  record_fix_template: 'Onboarding {ONBOARDINGCANDIDATEINFO.PROCESS_ID} for {ONBOARDINGCANDIDATEINFO.USERID}: internal-hire
+    flag ''{actual_value}'' is not true/false. Correct it.'
+  auto_fix:
+    steps:
+    - op: strip
+    - op: lower
+    confidence: high
+- id: REC100
+  field: JOBREQUISITION.CURRENCY
+  check_class: cross_field_check
+  fail_when: '`JOBREQUISITION.CURRENCY`.astype(''string'').str.fullmatch(''[A-Z]{3}'', na=False) & (((`JOBREQUISITION.COUNTRY` == ''ZAF'') & (`JOBREQUISITION.CURRENCY` != ''ZAR'')) | ((`JOBREQUISITION.COUNTRY` == ''BWA'') & (`JOBREQUISITION.CURRENCY` != ''BWP'')) | ((`JOBREQUISITION.COUNTRY` == ''MOZ'') & (`JOBREQUISITION.CURRENCY` != ''MZN'')) | ((`JOBREQUISITION.COUNTRY` == ''NAM'') & (`JOBREQUISITION.CURRENCY` != ''NAD'')))'
+  severity: medium
+  dimension: consistency
+  message: Requisition currency is not the local currency of the requisition country
+  why_it_matters: Requisitions in South Africa, Botswana, Mozambique and Namibia budget and offer pay in ZAR, BWP, MZN and
+    NAD. Another currency on the requisition flows into the salary range, the offer letter and the hire.
+  rule_authority: best_practice
+  sap_impact: Offers are made in the wrong currency; the new hire's compensation starts in a currency payroll does not pay.
+  fix_map:
+    __other__: Set the requisition currency to the local currency of its country, or correct the requisition country.
+  record_fix_template: 'Requisition {JOBREQUISITION.JOB_REQ_ID}: country {JOBREQUISITION.COUNTRY} with currency {JOBREQUISITION.CURRENCY}.'

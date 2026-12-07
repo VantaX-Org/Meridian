@@ -115,7 +115,8 @@ def test_full_history_keys_position_on_code_and_effective_date(monkeypatch):
 def test_default_mode_is_unchanged(monkeypatch):
     conn, frames, cov = _run(monkeypatch, None)
     assert len(frames["POSITION"]) == 1
-    assert "history" not in cov["POSITION"] and "PICKLIST_OPTION" not in cov and "FODEPARTMENT" not in cov
+    assert "history" not in cov["POSITION"] and "PICKLIST_OPTION" not in cov
+    assert "FODEPARTMENT" in cov  # org context: POSITION.DEPARTMENT brings its FO object in every mode
     assert all(c[2] is None for c in conn.calls)
 
 

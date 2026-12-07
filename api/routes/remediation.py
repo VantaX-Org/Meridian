@@ -8,6 +8,7 @@ the load: POST /batches/{id}/loaded; or live write-back committed it by BAPI).
 Meridian never posts to SAP; see api/services/remediation.py.
 """
 
+import asyncio
 import hashlib
 import json
 import uuid
@@ -21,9 +22,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.routes.record_issues import _row, _rls, _where
-from api.services import attention, handoff_notices, remediation, undo, webhooks, workflow, worklist
+from api.services import attention, handoff_notices, policy_packs, remediation, undo, webhooks, workflow, worklist
 from api.services.rbac import (current_user_id, current_user_label, require_any_permission, require_permission,
-                               scope_from_path)
+                               scope_from_path, write_audit)
 
 router = APIRouter(prefix="/api/v1/remediation", tags=["remediation"])
 
@@ -482,6 +483,9 @@ async def approve_batch(
     if blank and len(blank) == len(items):
         raise HTTPException(status_code=409, detail="No change of this batch has a new value; there is nothing to "
                                                     "approve. Enter the values or send the batch back.")
+    # A policy class set to block (policy_submit_gates) refuses the batch as it refuses a change request at submit: while
+    # a rule of the class fails on a new value of one of its fields. The batch stays a draft; the refusal is audited.
+    await policy_gate(db, tenant, request, b, [i for i in items if remediation.has_value(i.get("proposed_value"))])
     # The approval runs through the tenant's workflow for fix batches (api/services/workflow.py); its default, one
     # four-eyes step for anyone holding approve except the creator, is the rule above. The batch is approved once the
     # workflow is: a definition with more steps leaves it a draft until its last step is approved.
@@ -522,6 +526,28 @@ async def approve_batch(
     attention.invalidate(tenant.id)
     return {"id": str(batch_id), "status": "approved", "approved_by": current_user_label(), "action_id": action_id,
             "workflow": _workflow_summary(res["instance"])}
+
+
+async def policy_gate(db: AsyncSession, tenant: Tenant, request: Request, b: dict, items: list[dict]) -> None:
+    """Refuse (422, the change request's shape) a batch whose new values fail a rule of a gated policy class."""
+    from api.services import change_requests as crs
+
+    tid = str(tenant.id)
+    fields = sorted({str(i["field"]).upper() for i in items if i.get("field")})
+    if not fields or not (await db.execute(text("SELECT 1 FROM policy_submit_gates WHERE tenant_id = CAST(:t AS uuid) "
+                                                "LIMIT 1"), {"t": tid})).first():
+        return
+    overrides, authored = await db.run_sync(lambda s: crs.governance(s))
+    failures = await asyncio.to_thread(remediation.rule_failures, tid, items, overrides, authored)
+    blocks = await policy_packs.submit_blocks(db, tid, fields, failures)
+    if not blocks:
+        return
+    names = ", ".join(f"{x['label']} ({x['authority']})" for x in blocks)
+    await write_audit(db, tenant.id, request, "policy_blocked", "remediation_batch", str(b["id"]), None,
+                      {"name": b["name"], "policy_blocks": blocks})
+    await db.commit()
+    raise HTTPException(status_code=422, detail={"detail": f"Blocked by policy: {names}. Fix the failing rules, then "
+                                                           "approve again.", "policy_blocks": blocks})
 
 
 def _workflow_summary(inst: dict) -> dict:
@@ -722,16 +748,34 @@ async def export_batch(
                 columns = [ColumnSpec(col, col, kind="raw") for col in df.columns]
                 sheet_specs.append(SheetSpec(title=table[:31], columns=columns, rows=df.to_dict("records")))
             # human review sheet first: what SAP holds now beside what the load writes, per changed field
+            from api.services import fix_sheet as fs
+
             changes = [ColumnSpec("record_key", "Record key", kind="mono", muted=True, help="The SAP record the change writes to."),
                        ColumnSpec("module", "Object", help="The data object."),
+                       *fs.context_specs(),
                        ColumnSpec("check_id", "Rule", kind="mono", help="The rule the current value fails."),
                        ColumnSpec("field", "Field", kind="mono", help="The SAP field the change writes."),
                        ColumnSpec("current_value", "Current value", kind="raw", help="The value SAP held when the batch was built."),
                        ColumnSpec("proposed_value", "Suggested value", kind="raw", help="The approved value the load writes."),
                        ColumnSpec("proposal_source", "Suggestion source", help="Where the suggested value came from."),
                        ColumnSpec("confidence", "Confidence", help="How sure the proposal is.")]
+            review = [dict(i) for i in items if not i["no_value"]]
+            issue_rows = (await db.execute(text(
+                "SELECT id, last_seen_version, grain FROM record_issues WHERE tenant_id = :t AND id = ANY(:ids)"),
+                {"t": str(tenant.id), "ids": [str(i["issue_id"]) for i in review if i.get("issue_id")]})).all()
+            runs = {str(r[0]): str(r[1]) for r in issue_rows if r[1]}
+            grains = {str(r[0]): r[2] for r in issue_rows if r[2]}
+            by_run: dict = {}
+            for i in review:  # country and employee status of each record, from the run that last flagged it
+                by_run.setdefault(runs.get(str(i.get("issue_id"))), []).append(i)
+            for vid, its in by_run.items():
+                ctx = await fs.record_contexts(db, tenant.id, vid, [i["record_key"] for i in its]) if vid else {}
+                for i in its:
+                    i.update(fs.context_fields(ctx.get(i["record_key"])))
+                    i["_version"], i["grain"] = vid, grains.get(str(i.get("issue_id")))
+            changes += await fs.full_records(db, tenant.id, review, "_version")  # every field of each changed record
             sheet_specs.insert(0, SheetSpec(title="Changes", columns=changes,
-                                            rows=[i for i in items if not i["no_value"]],
+                                            rows=review,
                                             note="Review sheet only; the table sheets after it are the load file."))
             data = build_workbook(
                 tenant_name=tenant.name,

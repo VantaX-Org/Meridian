@@ -25,25 +25,25 @@
   {
    "kind": "tab",
    "label": "Sources2",
-   "effect": "DOM changes (6); requests: GET /mdm/match/gr-0",
+   "effect": "DOM changes (8); requests: GET /mdm/match/gr-0",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "History",
-   "effect": "DOM changes (6)",
+   "effect": "DOM changes (8)",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "Write-back",
-   "effect": "DOM changes (10)",
+   "effect": "DOM changes (12)",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "Merge events2",
-   "effect": "DOM changes (6)",
+   "effect": "DOM changes (8)",
    "ok": true
   },
   {

@@ -10,7 +10,7 @@ import type { BatchRow } from "@/lib/v2/batches";
 import { whole } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import { Button, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, Skeleton, StatTile, Stepper, Textarea, useToast } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { displayKey } from "@/lib/v2/work";
 
 const FORMATS: ExportFormat[] = ["cockpit_xlsx", "cockpit_csv", "mass_change_csv", "ltmc_xlsx", "mass_maintenance_zip"];
@@ -58,8 +58,8 @@ export function ExportPanel({ b }: { b: BatchRow }) {
       {exportBlock && b.status !== "exported" ? <p className="mx-muted">{exportBlock}</p> : null}
       {sent ? (
         <dl className="mx-tiles">
-          <StatTile label={t("File")} value={sent.filename} />
-          <StatTile label={t("Records")} value={sent.records === null ? "" : whole(sent.records)} />
+          <StatTile label={t("File")} value={sent.filename} note={t("File written for this batch")} />
+          <StatTile label={t("Records")} value={sent.records === null ? "" : whole(sent.records)} note={t("Records in the exported file")} />
           <StatTile label={t("Checksum")} value={sent.sha256 ? sent.sha256.slice(0, 12) : t("Not given")} note={sent.sha256 ?? undefined} />
         </dl>
       ) : null}

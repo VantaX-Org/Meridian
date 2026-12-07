@@ -67,49 +67,49 @@
   {
    "kind": "button",
    "label": "Nomsa Dlamini",
-   "effect": "opens dialog or menu; DOM changes (35)",
+   "effect": "opens dialog or menu; DOM changes (36)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Pieter van der Merwe",
-   "effect": "opens dialog or menu; DOM changes (38)",
+   "effect": "opens dialog or menu; DOM changes (39)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Aisha Khan",
-   "effect": "opens dialog or menu; DOM changes (38)",
+   "effect": "opens dialog or menu; DOM changes (39)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Thabo Molefe",
-   "effect": "opens dialog or menu; DOM changes (38)",
+   "effect": "opens dialog or menu; DOM changes (39)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Lerato Naidoo",
-   "effect": "opens dialog or menu; DOM changes (38)",
+   "effect": "opens dialog or menu; DOM changes (39)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Marco Rossi",
-   "effect": "opens dialog or menu; DOM changes (37)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Ines Fernandes",
    "effect": "opens dialog or menu; DOM changes (38)",
    "ok": true
   },
   {
    "kind": "button",
+   "label": "Ines Fernandes",
+   "effect": "opens dialog or menu; DOM changes (39)",
+   "ok": true
+  },
+  {
+   "kind": "button",
    "label": "Jonas Weber",
-   "effect": "opens dialog or menu; DOM changes (37)",
+   "effect": "opens dialog or menu; DOM changes (38)",
    "ok": true
   }
  ]

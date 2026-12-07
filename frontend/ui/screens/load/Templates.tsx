@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
@@ -8,10 +9,11 @@ import {
   checkTemplate, downloadBlankTemplate, downloadTemplateFile, exportTemplate, getTemplateFields, saveTemplateMapping, uploadTemplate,
   type TargetTemplate, type WorkbookReport,
 } from "@/lib/api/v2/migration";
-import { Button, Card, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, StatTile, useAletheiaScope, useToast, ExportMenu, ImportDialog } from "@/ui/kit";
-import { AskButton, Gate, humanize, when, useBack } from "./common";
+import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, PageHeader, Select, StatTile, useAletheiaScope, useToast, ExportMenu, ImportDialog } from "@/ui/kit";
+import { Gate, humanize, when, useBack } from "./common";
 import { invalidateLoad, useLoadPlan, useTemplateList } from "./hooks";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
+import { LoadMode, useLoadMode } from "./LoadMode";
 
 type Unmapped = { sheet: string; header: string; id: string; label: string; mandatory: boolean };
 
@@ -34,8 +36,9 @@ export function Templates() {
   const [report, setReport] = useState<WorkbookReport | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const bad = () => toast(t("The action failed"), "bad");
+  const load = useLoadMode(cur?.last_fill_at);
   const fields = useQuery({ queryKey: ["ui", "load", fx, "tplfields", mod], queryFn: () => getTemplateFields(mod) });
-  const check = useMutation({ mutationFn: (x: TargetTemplate) => checkTemplate(mod, x.id), onSuccess: (r) => { setReport(r); toast(t("Template checked"), "good"); }, onError: bad });
+  const check = useMutation({ mutationFn: (x: TargetTemplate) => checkTemplate(mod, x.id, load.opts), onSuccess: (r) => { setReport(r); toast(t("Template checked"), "good"); }, onError: bad });
   const save = useMutation({ mutationFn: (x: TargetTemplate) => saveTemplateMapping(mod, x.id, { ...x.column_map, ...draft }), onSuccess: () => { setDraft({}); toast(t("Mapping saved"), "good"); invalidateLoad(qc); }, onError: bad });
 
   const unmapped: Unmapped[] = (cur?.coverage?.sheets ?? []).flatMap((s) => s.unmapped.map((u) => ({ sheet: s.name, ...u })));
@@ -59,7 +62,6 @@ export function Templates() {
             accept=".xlsx,.xlsm,.csv" fileLabel={t("Choose a template file")} hint={t("Drop the target workbook.")} target={t("PROD")}
             apply={async (f) => { await uploadTemplate(mod, f, f.name.replace(/\.[^.]+$/, "")); invalidateLoad(qc); return t("Template kept"); }} />
           <ExportMenu label={t("Download a blank template")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => downloadBlankTemplate(mod)} />
-          <AskButton />
         </>}
       />
       <div className="mx-col">
@@ -79,7 +81,7 @@ export function Templates() {
                 { key: "n", label: t("Template"), sort: (r) => r.name, render: (r) => r.name },
                 { key: "v", label: t("Version"), align: "end", sort: (r) => r.version, render: (r) => r.version },
                 { key: "f", label: t("File"), render: (r) => r.filename },
-                { key: "c", label: t("Columns matched"), align: "end", sort: (r) => r.coverage?.matched ?? -1, render: (r) => (r.coverage ? `${r.coverage.matched} / ${r.coverage.columns}` : "") },
+                { key: "c", label: t("Columns matched"), align: "end", sort: (r) => r.coverage?.matched ?? -1, render: (r) => (r.coverage ? `${formatInt(r.coverage.matched)} / ${formatInt(r.coverage.columns)}` : "") },
                 { key: "l", label: t("Last filled"), sort: (r) => r.last_fill_at ?? "", render: (r) => when(r.last_fill_at) },
               ]}
             />
@@ -89,11 +91,19 @@ export function Templates() {
       {cur ? (
         <Card title={cur.name} sub={cur.filename}>
           <div className="mx-links">
-            <Button variant="secondary" onClick={() => check.mutate(cur)} disabled={check.isPending}>{t("Check this template")}</Button>
-            <ExportMenu label={t("Download")} formats={[{ id: "kept", label: t("The kept file"), hint: t("As it was uploaded") }, { id: "filled", label: t("Filled template"), hint: t("With the current fields") }]}
-              onExport={(f) => (f === "kept" ? downloadTemplateFile(mod, cur) : exportTemplate(mod, cur, "xlsx"))} />
+            <LoadMode load={load} />
+            <Button variant="secondary" onClick={() => check.mutate(cur)} disabled={check.isPending || !!load.why}
+              title={check.isPending ? t("The check is running.") : load.why || t("Fill the template from the latest run and show what is held. Nothing is stored.")}>{t("Check this template")}</Button>
+            <ExportMenu label={t("Download")}
+              summary={load.why || (load.mode === "incremental" ? t("The filled files hold only the rows changed since {date}.", { date: load.since }) : t("The filled files hold every record and its full history."))}
+              formats={[{ id: "kept", label: t("The kept file"), hint: t("As it was uploaded") }, { id: "filled", label: t("Filled template"), hint: t("With the current fields") }, { id: "csv", label: t("Filled as CSV files"), hint: t("One file per sheet, in a zip") }]}
+              onExport={(f) => {
+                if (f === "kept") return downloadTemplateFile(mod, cur);
+                if (load.why) return Promise.reject(new Error(load.why));
+                return exportTemplate(mod, cur, f === "csv" ? "csv" : "xlsx", load.opts);
+              }} />
           </div>
-          {fields.isError ? <p role="alert" className="mx-muted">{t("The target fields could not be loaded")} <Button variant="ghost" onClick={() => void fields.refetch()}>{t("Retry")}</Button></p> : null}
+          {fields.isError ? <ErrorState heading={t("The target fields could not be loaded")} retryLabel={t("Retry")} onRetry={() => void fields.refetch()} /> : null}
           {unmapped.length ? (
             <DataTable<Unmapped>
               label={t("Columns without a target field")}
@@ -115,9 +125,9 @@ export function Templates() {
       {report ? (
         <Card title={t("Check result")}>
           <dl className="mx-tiles">
-            <StatTile label={t("Rows")} value={report.summary.rows.toLocaleString()} note={`${t("Ready")}: ${report.summary.ready.toLocaleString()}`} />
-            <StatTile label={t("Held")} value={report.summary.held.toLocaleString()} note={`${t("Columns matched")}: ${report.summary.matched_columns} / ${report.summary.columns}`} />
-            <StatTile label={t("Mandatory columns unmapped")} value={String(report.summary.mandatory_unmapped)} />
+            <StatTile label={t("Rows")} value={formatInt(report.summary.rows)} note={`${t("Ready")}: ${formatInt(report.summary.ready)}`} />
+            <StatTile label={t("Held")} value={formatInt(report.summary.held)} note={`${t("Columns matched")}: ${report.summary.matched_columns} / ${report.summary.columns}`} />
+            <StatTile label={t("Mandatory columns unmapped")} value={report.summary.mandatory_unmapped} note={t("Required columns with no source field")} />
           </dl>
           <DataTable
             label={t("Held rows")}

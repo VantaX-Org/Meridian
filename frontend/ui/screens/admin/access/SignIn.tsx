@@ -80,7 +80,7 @@ export function SignIn() {
           <>
             <Facts items={[
               [t("Address"), <Code key="u" wrap code={tk.base_url} description={t("SCIM base address")} />],
-              [t("Token"), tk.configured ? tk.token_prefix : t("None")],
+              [t("Token"), tk.configured ? tk.token_prefix : t("Not configured")],
               [t("Created"), day(tk.created_at)],
               [t("Last used"), day(tk.last_used_at)],
             ]} />

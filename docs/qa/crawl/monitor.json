@@ -68,7 +68,7 @@
   {
    "kind": "button",
    "label": "Ask Aletheia",
-   "effect": "opens dialog or menu; DOM changes (25)",
+   "effect": "opens dialog or menu; DOM changes (37)",
    "ok": true
   },
   {
@@ -80,25 +80,25 @@
   {
    "kind": "tab",
    "label": "Objects",
-   "effect": "DOM changes (57)",
+   "effect": "DOM changes (69)",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "After a clean",
-   "effect": "DOM changes (82)",
+   "effect": "DOM changes (93)",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "Learned",
-   "effect": "DOM changes (55)",
+   "effect": "DOM changes (67)",
    "ok": true
   },
   {
    "kind": "tab",
    "label": "Field shifts",
-   "effect": "DOM changes (57)",
+   "effect": "DOM changes (69)",
    "ok": true
   },
   {
@@ -110,67 +110,145 @@
   {
    "kind": "button",
    "label": "Material master",
-   "effect": "DOM changes (27)",
+   "effect": "DOM changes (39); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
    "label": "SD customer master",
-   "effect": "DOM changes (45); requests: GET /work",
+   "effect": "DOM changes (39); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Monitors breaking",
+   "effect": "already the selected tab, chip or page link (a click re-selects it, nothing to show)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Critical",
+   "effect": "DOM changes (45)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "High",
+   "effect": "DOM changes (58); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Medium",
+   "effect": "DOM changes (42); requests: GET /work",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Low",
+   "effect": "DOM changes (40)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Acknowledge all low",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (44)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Columns",
+   "effect": "opens dialog or menu; DOM changes (2)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Comfortable rows",
+   "effect": "DOM changes (16)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Severity",
+   "effect": "DOM changes (24)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Status",
+   "effect": "DOM changes (27)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Break",
+   "effect": "DOM changes (33)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Field",
+   "effect": "DOM changes (31)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "This run",
+   "effect": "DOM changes (35)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Last breach",
+   "effect": "DOM changes (14)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Acknowledge",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (56); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Acknowledge",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (59); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Acknowledge",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (59); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Acknowledge",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (59); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Acknowledge",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (83); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Acknowledge",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (83); requests: GET /work",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Acknowledge",
-   "effect": "DOM changes (1)",
-   "ok": true
-  },
-  {
-   "kind": "button",
-   "label": "Show as table",
-   "effect": "DOM changes (10)",
+   "effect": "DOM changes (84); requests: GET /work",
    "ok": true
   },
   {
@@ -182,7 +260,13 @@
   {
    "kind": "button",
    "label": "Show as table",
-   "effect": "DOM changes (9)",
+   "effect": "DOM changes (8)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "Show as table",
+   "effect": "DOM changes (8)",
    "ok": true
   }
  ]

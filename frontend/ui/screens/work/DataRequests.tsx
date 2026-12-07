@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { displayKey } from "@/lib/v2/work";
 import { useQuery } from "@tanstack/react-query";
-import { useFixture } from "@/lib/api/v2/fixture";
-import { createDataRequest, getDataRequest, getRequestFindings, listDataRequests, submitDataRequest, type RequestItem, type RequestSummary } from "@/lib/api/v2/data-requests";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
+import { createDataRequest, getDataRequest, getDataRequestStatus, getRequestFindings, listDataRequests, submitDataRequest, type RequestItem, type RequestSummary } from "@/lib/api/v2/data-requests";
 import { getAssignable } from "@/lib/api/v2/triage";
 import { useWorkSummary } from "@/lib/v2/work-queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, Tabs, Toggle, useAletheia, useAletheiaScope, useStacked } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, Toggle, useAletheiaScope, useStacked } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { day, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -21,6 +21,7 @@ function Answer({ id }: { id: string }) {
   const [vals, setVals] = useState<Record<string, string>>({});
   const [errs, setErrs] = useState<Record<string, string>>({});
   const q = useQuery({ queryKey: ["v2", "data-request", fx, id], queryFn: () => getDataRequest(id), retry: false });
+  const st = useQuery({ queryKey: ["v2", "data-request-status", fx, id], queryFn: () => getDataRequestStatus(id), retry: false });
   if (q.isLoading) return <Skeleton lines={5} label={t("Loading the request")} />;
   if (q.isError || !q.data) return <ErrorState heading={t("The request could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
   const items = q.data.items;
@@ -31,10 +32,20 @@ function Answer({ id }: { id: string }) {
     const bad = Object.fromEntries(r.errors.map((e) => [e.item_id, e.error]));
     setErrs(bad);
     setVals(Object.fromEntries(Object.entries(vals).filter(([k]) => k in bad)));
+    void st.refetch();
   };
+  const p = st.data;
+  const crs = p ? p.items.filter((i) => i.change_request_id).length : 0;
   return (
     <>
       <p className="mx-muted">{q.data.note}</p>
+      {p ? (
+        <dl className="mx-tiles" aria-label={t("Request status")}>
+          <StatTile label={t("Status")} value={STATE(p.status)} note={t("{n} of {total} approved", { n: p.approved, total: p.total })} bar={p.total ? (p.approved / p.total) * 100 : undefined} />
+          <StatTile label={t("Open")} value={p.open} note={t("Rejected: {n}", { n: p.rejected })} />
+          <StatTile label={t("Submitted")} value={p.submitted} note={t("{n} change requests opened", { n: crs })} />
+        </dl>
+      ) : st.isError ? <p className="mx-muted">{t("The request status could not be loaded.")}</p> : null}
       <DataTable label={t("Request items")} rows={items} rowKey={(i: RequestItem) => i.id} height={320}
         columns={[
           { key: "r", label: t("Record"), render: (i) => displayKey(i.record_key), sort: (i) => i.record_key },
@@ -53,7 +64,7 @@ function Answer({ id }: { id: string }) {
               : i.new_value ?? ""),
           },
         ]} />
-      <Button variant="primary" disabled={!Object.values(vals).some((v) => v.trim())} onClick={() => void send()}>{t("Send answers")}</Button>
+      <Button variant="primary" title={t("Send the values you typed for approval")} disabled={!Object.values(vals).some((v) => v.trim())} onClick={() => void send()}>{t("Send answers")}</Button>
     </>
   );
 }
@@ -94,7 +105,6 @@ function Create({ onDone }: { onDone: () => void }) {
 export function DataRequests() {
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const stacked = useStacked();
   const [tab, setTab] = useState("mine");
   const [pick, setPick] = useState<string | null>(null);
@@ -110,8 +120,7 @@ export function DataRequests() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("work", t("Data requests"))} title={t("Data requests")} context={t("Ask for values only a person knows")}
-        actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>} />
+      <PageHeader crumbs={crumbs("work", t("Data requests"))} title={t("Data requests")} context={t("Ask for values only a person knows")} />
       <Tabs idBase="mx-req" label={t("Request views")} value={tab} onChange={(v) => { setTab(v); setPick(null); }}
         items={[{ id: "mine", label: t("Asked of me") }, { id: "all", label: t("All requests") }, { id: "new", label: t("New request") }]} />
       <div id={`mx-req-panel-${tab}`} role="tabpanel" aria-labelledby={`mx-req-tab-${tab}`}>
@@ -119,7 +128,7 @@ export function DataRequests() {
           <div className="mx-split">
             <div className="mx-col">
               <Card title={t("Requests")} sub={t("{n} in total", { n: rows.length })}>
-                {q.isLoading ? <Skeleton lines={5} label={t("Loading requests")} /> : q.isError ? <ErrorState heading={t("Requests could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /> : !rows.length ? <EmptyState heading={t("No requests here")} body={t("Choose another filter, or send a data request from the work queue.")} /> : (
+                {q.isLoading ? <Skeleton lines={5} label={t("Loading requests")} /> : q.isError ? <ErrorState heading={t("Requests could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /> : !rows.length ? <EmptyState heading={t("No requests here")} body={t("Choose another filter, or send a data request from the work queue.")} action={<Button href={withFixture("/work", fx)}>{t("Open the work queue")}</Button>} /> : (
                   <DataTable label={t("Requests")} rows={rows} rowKey={(r: RequestSummary) => r.id} selected={pick} onSelect={(r) => setPick(r.id)}
                     columns={[
                       { key: "o", label: t("Object"), render: (r) => <ObjChip code={r.module} />, sort: (r) => r.module },

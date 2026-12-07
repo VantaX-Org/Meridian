@@ -56,6 +56,15 @@ def abap_objects(system_type: str) -> dict[str, set[str]]:
     for t, fields in required_objects().items():
         if t in out:
             out[t].update(fields)
+    # Population gates (checks/population.py) look codes up in customising tables: the material status
+    # in T141, the MRP procedure in T438A, the equipment reference category in T370T. Read the columns
+    # they test, or the gate can never be verified and stays "unverified".
+    from checks.population import policy
+    for xs in policy().values():
+        for x in xs:
+            spec = x.get("in_table")
+            if spec and spec["table"].startswith("T"):  # JEST is a data table, extracted with the data
+                out.setdefault(spec["table"], set()).update([spec["column"], *(spec.get("where") or {})])
     # The rules' own check/reference tables. A referential rule's allowed values come from its
     # field's DDIC check table (e.g. T134.MTART for MARA.MTART, resolved as field.check_ref by
     # checks.runner._with_reference). The registry and plan cover the tables the connectors were

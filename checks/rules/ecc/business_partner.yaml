@@ -2734,6 +2734,16 @@ rules:
   - BUP001
   - BUP002
   - BUP003
+  valid_values_with_labels:
+    "000000": "Fixed value 000000 of domain RLTYP"
+    "FLCU00": "Fixed value FLCU00 of domain RLTYP"
+    "FLCU01": "Fixed value FLCU01 of domain RLTYP"
+    "FLCU02": "Fixed value FLCU02 of domain RLTYP"
+    "FLVN00": "Fixed value FLVN00 of domain RLTYP"
+    "FLVN01": "Fixed value FLVN01 of domain RLTYP"
+    "BUP001": "Fixed value BUP001 of domain RLTYP"
+    "BUP002": "Fixed value BUP002 of domain RLTYP"
+    "BUP003": "Fixed value BUP003 of domain RLTYP"
   severity: high
   dimension: validity
   message: Business partner role is not a role the system defines
@@ -4485,3 +4495,1779 @@ rules:
       customer is a company.
   record_fix_template: 'Business partner GUID {CVI_CUST_LINK.PARTNER_GUID}: consumer customer {CVI_CUST_LINK.CUSTOMER} linked
     to an organisation.'
+- id: BP402
+  field: BUT000.BU_LOGSYS
+  check_class: regex_check
+  pattern: ^(?!.*[a-z]).+$
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Logical system of the business partner contains lowercase characters
+  why_it_matters: BUT000.BU_LOGSYS uses domain LOGSYS, which accepts uppercase only. Logical system names in TBDLS are uppercase,
+    so a lowercase value cannot match any defined logical system and ALE distribution cannot route the partner.
+  rule_authority: sap_hard_constraint
+  sap_impact: ALE / MDG replication cannot identify the sending system of the partner.
+  fix_map:
+    __other__: Correct the logical system to the uppercase name defined in BD54 (TBDLS).
+  record_fix_template: 'Business partner {BUT000.PARTNER}: logical system BUT000.BU_LOGSYS contains lowercase characters.'
+- id: BP403
+  field: BUT000.CONTACT
+  check_class: domain_value_check
+  allowed_values:
+  - '1'
+  - '2'
+  - '3'
+  valid_values_with_labels:
+    "1": "Fixed value 1 of domain CONTACT"
+    "2": "Fixed value 2 of domain CONTACT"
+    "3": "Fixed value 3 of domain CONTACT"
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Contact permission of the business partner is not 1, 2 or 3
+  why_it_matters: BUT000.CONTACT (domain BU_CONTACT) has fixed values 1 Allowed, 2 Disallowed and 3 Check Permission. Any other
+    value cannot be interpreted when marketing selects partners for contact.
+  rule_authority: sap_hard_constraint
+  sap_impact: Marketing and campaign selections cannot tell whether the partner may be contacted.
+  fix_map:
+    __other__: Set the contact permission to 1, 2 or 3 in BP > Status.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: contact permission BUT000.CONTACT is not a valid fixed value.'
+- id: BP404
+  field: BUT000.PRINT_MODE
+  check_class: domain_value_check
+  allowed_values:
+  - '1'
+  - '2'
+  valid_values_with_labels:
+    "1": "Fixed value 1 of domain PRINT_MODE"
+    "2": "Fixed value 2 of domain PRINT_MODE"
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Print format of the business partner is not 1 (Braille) or 2 (Large Print)
+  why_it_matters: BUT000.PRINT_MODE has fixed values 1 Braille and 2 Large Print. Another value cannot be used by output control
+    to produce accessible correspondence.
+  rule_authority: sap_hard_constraint
+  sap_impact: Correspondence for a partner who needs accessible output is printed in the default format.
+  fix_map:
+    __other__: Set the print format to 1, 2 or blank in BP.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: print format BUT000.PRINT_MODE is not a valid fixed value.'
+- id: BP405
+  field: BUT000.BP_EEW_DUMMY
+  check_class: cross_field_check
+  fail_when: '`BUT000.BP_EEW_DUMMY`.notna()'
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Extension dummy field (BUT000.BP_EEW_DUMMY) is populated but is not used in this release
+  why_it_matters: BUT000.BP_EEW_DUMMY is the placeholder of the BUT000 extension include ("Dummy function"). SAP ships it empty;
+    a value shows that data was loaded into the wrong column of an extension structure.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear BUT000.BP_EEW_DUMMY with a correction report; keep any content that is needed in the field SAP supports for
+      it.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.BP_EEW_DUMMY is populated but not supported.'
+- id: BP406
+  field: BUT000.CNTAX
+  check_class: cross_field_check
+  fail_when: '`BUT000.CNTAX`.notna()'
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Number of employees (obsolete) (BUT000.CNTAX) is populated but is not used in this release
+  why_it_matters: BUT000.CNTAX is flagged obsolete in the data dictionary. The number of employees belongs in the industry and
+    key figure data, not in this field.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear BUT000.CNTAX with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.CNTAX is populated but not supported.'
+- id: BP407
+  field: BUT000.XUBNAME
+  check_class: cross_field_check
+  fail_when: '`BUT000.XUBNAME`.notna()'
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: User name (obsolete) (BUT000.XUBNAME) is populated but is not used in this release
+  why_it_matters: BUT000.XUBNAME is flagged obsolete. The link between a person and an SAP user is held in the employee and user
+    assignment, not in this field.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear BUT000.XUBNAME with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.XUBNAME is populated but not supported.'
+- id: BP408
+  field: BUT000.CHILDREN
+  check_class: cross_field_check
+  fail_when: '`BUT000.CHILDREN`.notna() & (`BUT000.CHILDREN`.astype(''string'').str.strip().str.lstrip(''0'') != '''')'
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Number of children (obsolete) (BUT000.CHILDREN) is populated but is not used in this release
+  why_it_matters: BUT000.CHILDREN is flagged obsolete in the data dictionary. A non-zero value is legacy data that no standard
+    program reads.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear BUT000.CHILDREN with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.CHILDREN is populated but not supported.'
+- id: BP409
+  field: BUT000.MEM_HOUSE
+  check_class: cross_field_check
+  fail_when: '`BUT000.MEM_HOUSE`.notna() & (`BUT000.MEM_HOUSE` != 0)'
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Members of household (obsolete) (BUT000.MEM_HOUSE) is populated but is not used in this release
+  why_it_matters: BUT000.MEM_HOUSE is flagged obsolete in the data dictionary. A non-zero value is legacy data that no standard
+    program reads.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear BUT000.MEM_HOUSE with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.MEM_HOUSE is populated but not supported.'
+- id: BP410
+  field: BUT000.NAME_LAST2
+  check_class: cross_field_check
+  fail_when: '`BUT000.NAME_LAST2`.notna() & (`BUT000.TYPE` != ''1'')'
+  grain: BUT000
+  severity: medium
+  dimension: consistency
+  message: Birth name (BUT000.NAME_LAST2) is filled on a business partner that is not a person
+  why_it_matters: BUT000.NAME_LAST2 is a field of the person view (category 1). On an organisation or group it is never shown in
+    BP, so the value is a leftover from a category change or a load error, and it is lost or rejected on conversion.
+  rule_authority: sap_hard_constraint
+  sap_impact: The BP dialog hides the value; CVI and S/4HANA conversion drop it or report an inconsistency.
+  fix_map:
+    __other__: Clear BUT000.NAME_LAST2 or change the partner to category 1 if it is a person.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.NAME_LAST2 is filled but the partner category is not person.'
+- id: BP411
+  field: BUT000.TITLE_ROYL
+  check_class: cross_field_check
+  fail_when: '`BUT000.TITLE_ROYL`.notna() & (`BUT000.TYPE` != ''1'')'
+  grain: BUT000
+  severity: medium
+  dimension: consistency
+  message: Name supplement (noble title) (BUT000.TITLE_ROYL) is filled on a business partner that is not a person
+  why_it_matters: BUT000.TITLE_ROYL is a field of the person view (category 1). On an organisation or group it is never shown in
+    BP, so the value is a leftover from a category change or a load error, and it is lost or rejected on conversion.
+  rule_authority: sap_hard_constraint
+  sap_impact: The BP dialog hides the value; CVI and S/4HANA conversion drop it or report an inconsistency.
+  fix_map:
+    __other__: Clear BUT000.TITLE_ROYL or change the partner to category 1 if it is a person.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.TITLE_ROYL is filled but the partner category is not person.'
+- id: BP412
+  field: BUT000.NICKNAME
+  check_class: cross_field_check
+  fail_when: '`BUT000.NICKNAME`.notna() & (`BUT000.TYPE` != ''1'')'
+  grain: BUT000
+  severity: medium
+  dimension: consistency
+  message: Nickname (BUT000.NICKNAME) is filled on a business partner that is not a person
+  why_it_matters: BUT000.NICKNAME is a field of the person view (category 1). On an organisation or group it is never shown in
+    BP, so the value is a leftover from a category change or a load error, and it is lost or rejected on conversion.
+  rule_authority: sap_hard_constraint
+  sap_impact: The BP dialog hides the value; CVI and S/4HANA conversion drop it or report an inconsistency.
+  fix_map:
+    __other__: Clear BUT000.NICKNAME or change the partner to category 1 if it is a person.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.NICKNAME is filled but the partner category is not person.'
+- id: BP413
+  field: BUT000.EMPLO
+  check_class: cross_field_check
+  fail_when: '`BUT000.EMPLO`.notna() & (`BUT000.TYPE` != ''1'')'
+  grain: BUT000
+  severity: medium
+  dimension: consistency
+  message: Employer (BUT000.EMPLO) is filled on a business partner that is not a person
+  why_it_matters: BUT000.EMPLO is a field of the person view (category 1). On an organisation or group it is never shown in BP,
+    so the value is a leftover from a category change or a load error, and it is lost or rejected on conversion.
+  rule_authority: sap_hard_constraint
+  sap_impact: The BP dialog hides the value; CVI and S/4HANA conversion drop it or report an inconsistency.
+  fix_map:
+    __other__: Clear BUT000.EMPLO or change the partner to category 1 if it is a person.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.EMPLO is filled but the partner category is not person.'
+- id: BP414
+  field: BUT000.PERSNUMBER
+  check_class: cross_field_check
+  fail_when: '`BUT000.PERSNUMBER`.notna() & (`BUT000.TYPE` != ''1'')'
+  grain: BUT000
+  severity: medium
+  dimension: consistency
+  message: Person number (BUT000.PERSNUMBER) is filled on a business partner that is not a person
+  why_it_matters: BUT000.PERSNUMBER is a field of the person view (category 1). On an organisation or group it is never shown in
+    BP, so the value is a leftover from a category change or a load error, and it is lost or rejected on conversion.
+  rule_authority: sap_hard_constraint
+  sap_impact: The BP dialog hides the value; CVI and S/4HANA conversion drop it or report an inconsistency.
+  fix_map:
+    __other__: Clear BUT000.PERSNUMBER or change the partner to category 1 if it is a person.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.PERSNUMBER is filled but the partner category is not person.'
+- id: BP415
+  field: BUT000.PERNO
+  check_class: cross_field_check
+  fail_when: '`BUT000.PERNO`.notna() & (`BUT000.TYPE` != ''1'')'
+  grain: BUT000
+  severity: medium
+  dimension: consistency
+  message: Personnel number (BUT000.PERNO) is filled on a business partner that is not a person
+  why_it_matters: BUT000.PERNO is a field of the person view (category 1). On an organisation or group it is never shown in BP,
+    so the value is a leftover from a category change or a load error, and it is lost or rejected on conversion.
+  rule_authority: sap_hard_constraint
+  sap_impact: The BP dialog hides the value; CVI and S/4HANA conversion drop it or report an inconsistency.
+  fix_map:
+    __other__: Clear BUT000.PERNO or change the partner to category 1 if it is a person.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.PERNO is filled but the partner category is not person.'
+- id: BP416
+  field: BUT000.TITLE_ROYL
+  check_class: referential_check
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Noble title of the business partner is not defined in TSAD5
+  why_it_matters: BUT000.TITLE_ROYL is checked against TSAD5 (name supplements). An undefined key prints nothing in the address
+    and is rejected when the partner is next changed.
+  rule_authority: sap_hard_constraint
+  sap_impact: Name formatting omits the title; BP refuses to save the partner until it is corrected.
+  fix_map:
+    __other__: Title '{invalid_value}' is not defined in TSAD5. Correct it in BP > Person.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: noble title BUT000.TITLE_ROYL is not defined in TSAD5.'
+- id: BP417
+  field: BUT000.CNDSC
+  check_class: referential_check
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Country of origin of the non-resident company is not defined in T005
+  why_it_matters: BUT000.CNDSC (country of origin for non-resident companies) is checked against T005. An undefined country cannot
+    be used in tax reporting for non-residents.
+  rule_authority: sap_hard_constraint
+  sap_impact: Withholding and non-resident tax reporting cannot classify the partner.
+  fix_map:
+    __other__: Country '{invalid_value}' is not defined in T005. Correct it in BP.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: country of origin BUT000.CNDSC is not defined in T005.'
+- id: BP418
+  field: BUT000.CNDSC
+  check_class: regex_check
+  pattern: ^(?!.*[a-z]).+$
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Country of origin of the non-resident company contains lowercase characters
+  why_it_matters: BUT000.CNDSC uses an uppercase-only domain. Country keys in T005 are uppercase, so a lowercase value matches
+    no country.
+  rule_authority: sap_hard_constraint
+  sap_impact: The country cannot be resolved for non-resident tax reporting.
+  fix_map:
+    __other__: Correct the country key to its uppercase form.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: country of origin BUT000.CNDSC contains lowercase characters.'
+- id: BP419
+  field: BUT000.PERNO
+  check_class: uniqueness_check
+  fields:
+  - BUT000.PERNO
+  grain: BUT000
+  severity: high
+  dimension: uniqueness
+  message: Several business partners carry the same personnel number
+  why_it_matters: BUT000.PERNO links a person business partner to one HR employee. Two partners with one personnel number break
+    the employee-to-partner link that travel, expenses and the S/4HANA workforce integration rely on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Employee synchronisation (/SHCM/RH_SYNC_BUPA_FROM_EMPL) fails or updates the wrong partner.
+  fix_map:
+    __other__: Keep the personnel number on one business partner and clear it on the duplicates; merge them if they are the same
+      person.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: personnel number BUT000.PERNO is shared with another business partner.'
+- id: BP420
+  field: BUT000.PARTGRPTYP
+  check_class: cross_field_check
+  fail_when: '`BUT000.PARTGRPTYP`.notna() & (`BUT000.TYPE` != ''3'')'
+  grain: BUT000
+  severity: medium
+  dimension: consistency
+  message: Group type (BUT000.PARTGRPTYP) is filled on a business partner that is not a group
+  why_it_matters: BUT000.PARTGRPTYP classifies a group partner (category 3), such as a shared living arrangement or married couple.
+    On a person or organisation the value has no meaning and is not shown in BP.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is hidden in BP and is dropped or reported as inconsistent on conversion.
+  fix_map:
+    __other__: Clear the group type, or change the partner to category 3 if it is a group.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: group type BUT000.PARTGRPTYP is filled but the partner is not a group.'
+- id: BP421
+  field: BUT000.IS_ORG_CENTRE
+  check_class: cross_field_check
+  fail_when: '`BUT000.IS_ORG_CENTRE`.notna() & (`BUT000.TYPE` != ''2'')'
+  grain: BUT000
+  severity: medium
+  dimension: consistency
+  message: Organisation centre indicator (BUT000.IS_ORG_CENTRE) is set on a business partner that is not an organisation
+  why_it_matters: BUT000.IS_ORG_CENTRE marks an organisation partner (category 2) as an organisational unit or centre. On a person
+    or group it is meaningless.
+  rule_authority: sap_hard_constraint
+  sap_impact: Organisation management integration reads a flag that does not apply to the partner.
+  fix_map:
+    __other__: Clear the indicator, or change the partner to category 2 if it is an organisation.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: organisation centre indicator BUT000.IS_ORG_CENTRE is set on a non-organisation.'
+- id: BP422
+  field: BUT000.IS_ORG_CENTRE
+  check_class: domain_value_check
+  allowed_values:
+  - '1'
+  - '2'
+  valid_values_with_labels:
+    "1": "Fixed value 1 of domain IS_ORG_CENTRE"
+    "2": "Fixed value 2 of domain IS_ORG_CENTRE"
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Organisation centre indicator holds a value other than 1, 2 or blank
+  why_it_matters: BUT000.IS_ORG_CENTRE has fixed values blank, 1 and 2. Any other value cannot be interpreted.
+  rule_authority: sap_hard_constraint
+  sap_impact: Organisation integration cannot classify the partner.
+  fix_map:
+    __other__: Set BUT000.IS_ORG_CENTRE to blank, 1 or 2.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.IS_ORG_CENTRE is not a valid fixed value.'
+- id: BP423
+  field: BUT000.CHTIM
+  check_class: cross_field_check
+  fail_when: '`BUT000.CHDAT`.notna() & (`BUT000.CHDAT` == `BUT000.CRDAT`) & `BUT000.CHTIM`.notna() & `BUT000.CRTIM`.notna() & (`BUT000.CHTIM`
+    < `BUT000.CRTIM`)'
+  grain: BUT000
+  severity: low
+  dimension: consistency
+  message: Business partner was changed earlier on the creation day than it was created
+  why_it_matters: BUT000.CRDAT/CRTIM record the creation and BUT000.CHDAT/CHTIM the last change. When both dates are the same day
+    the change time cannot be before the creation time. Such a record was loaded with invented audit values.
+  rule_authority: best_practice
+  sap_impact: Change history and audit reports show an impossible sequence; data lineage cannot be trusted.
+  fix_map:
+    __other__: Correct the audit fields from the change documents (BP > Extras > Change history) or the load log.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: change time BUT000.CHTIM is before creation time BUT000.CRTIM on the
+    same day.'
+- id: BP424
+  field: CVI_CUST_LINK.CRTIM
+  check_class: cross_field_check
+  fail_when: '`CVI_CUST_LINK.CRTIM`.notna() & (`CVI_CUST_LINK.CRTIM` != ''000000'') & `CVI_CUST_LINK.CRDAT`.isna()'
+  grain: CVI_CUST_LINK
+  severity: low
+  dimension: consistency
+  message: Creation time CVI_CUST_LINK.CRTIM is set but the creation date is blank
+  why_it_matters: SAP writes CVI_CUST_LINK.CRDAT and CVI_CUST_LINK.CRTIM together when the CVI link is created. A creation time
+    without a creation date shows that the audit fields were loaded partially or shifted between columns.
+  rule_authority: best_practice
+  sap_impact: The link has no usable creation timestamp for CVI synchronisation audits.
+  fix_map:
+    __other__: Fill CVI_CUST_LINK.CRDAT from the load log or clear CVI_CUST_LINK.CRTIM.
+  record_fix_template: 'Business partner GUID {CVI_CUST_LINK.PARTNER_GUID}: creation time CVI_CUST_LINK.CRTIM is set without a
+    creation date.'
+- id: BP425
+  field: CVI_VEND_LINK.CRTIM
+  check_class: cross_field_check
+  fail_when: '`CVI_VEND_LINK.CRTIM`.notna() & (`CVI_VEND_LINK.CRTIM` != ''000000'') & `CVI_VEND_LINK.CRDAT`.isna()'
+  grain: CVI_VEND_LINK
+  severity: low
+  dimension: consistency
+  message: Creation time CVI_VEND_LINK.CRTIM is set but the creation date is blank
+  why_it_matters: SAP writes CVI_VEND_LINK.CRDAT and CVI_VEND_LINK.CRTIM together when the CVI link is created. A creation time
+    without a creation date shows that the audit fields were loaded partially or shifted between columns.
+  rule_authority: best_practice
+  sap_impact: The link has no usable creation timestamp for CVI synchronisation audits.
+  fix_map:
+    __other__: Fill CVI_VEND_LINK.CRDAT from the load log or clear CVI_VEND_LINK.CRTIM.
+  record_fix_template: 'Business partner GUID {CVI_VEND_LINK.PARTNER_GUID}: creation time CVI_VEND_LINK.CRTIM is set without a
+    creation date.'
+- id: BP426
+  field: BUT000.ADDRCOMM
+  check_class: exists_check
+  target_table: ADRC
+  target_fields:
+  - ADDRNUMBER
+  grain: BUT000
+  severity: medium
+  dimension: consistency
+  message: Communication address number of the business partner does not exist in ADRC
+  why_it_matters: BUT000.ADDRCOMM points to the address that holds the partner's communication data. A number with no ADRC record
+    leaves the partner without reachable telephone or e-mail data.
+  rule_authority: sap_hard_constraint
+  sap_impact: Output and correspondence cannot find the communication data; BAS consistency checks report the partner.
+  fix_map:
+    __other__: Re-create the address in BP or clear the dangling address number with the BAS consistency report.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: communication address BUT000.ADDRCOMM does not exist in ADRC.'
+- id: BP427
+  field: BUT000.DB_KEY
+  check_class: uniqueness_check
+  fields:
+  - BUT000.DB_KEY
+  grain: BUT000
+  severity: high
+  dimension: uniqueness
+  message: Several business partners share the same database key (BUT000.DB_KEY)
+  why_it_matters: BUT000.DB_KEY is a technical RAW16 key that identifies one partner row. A duplicate shows that rows were copied
+    between systems or clients with their technical keys.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that read the partner by its technical key return the wrong partner.
+  fix_map:
+    __other__: Regenerate the technical key for the copied partners with SAP support guidance; do not edit it by hand.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: database key BUT000.DB_KEY is not unique.'
+- id: BP428
+  field: BUT000.TD_SWITCH
+  check_class: regex_check
+  pattern: ^[^a-z]$
+  grain: BUT000
+  severity: low
+  dimension: validity
+  message: Conversion indicator for planned change documents contains a lowercase character
+  why_it_matters: BUT000.TD_SWITCH uses an uppercase-only one-character domain. A lowercase value was written outside SAP and is
+    not recognised by the conversion programs that set it.
+  rule_authority: sap_hard_constraint
+  sap_impact: The conversion status of planned change documents is read wrongly.
+  fix_map:
+    __other__: Correct the indicator with the conversion report that maintains it; do not edit it by hand.
+  record_fix_template: 'Business partner {BUT000.PARTNER}: BUT000.TD_SWITCH contains a lowercase character.'
+- id: BP429
+  field: BUT020.GUID
+  check_class: regex_check
+  pattern: ^[0-9A-Fa-f]{32}$
+  grain: BUT020
+  severity: low
+  dimension: validity
+  message: Address GUID (BUT020.GUID) is not a 32-character hexadecimal UUID
+  why_it_matters: BUT020.GUID is a CHAR32 UUID. Any other format shows that the address assignment was created outside the BP function
+    modules.
+  rule_authority: sap_hard_constraint
+  sap_impact: Replication and address-usage lookups by GUID cannot find the assignment.
+  fix_map:
+    __other__: Re-create the address assignment through BP or a BAPI so that a valid GUID is generated.
+  record_fix_template: 'Business partner {BUT020.PARTNER}, address {BUT020.ADDRNUMBER}: address GUID BUT020.GUID is not a valid
+    UUID.'
+- id: BP430
+  field: BUT020.DATE_FROM
+  check_class: cross_field_check
+  fail_when: '`BUT020.DATE_FROM`.notna() & (`BUT020.DATE_FROM`.dt.year > 1)'
+  grain: BUT020
+  severity: low
+  dimension: validity
+  message: Obsolete start date BUT020.DATE_FROM is filled on the address assignment
+  why_it_matters: BUT020.DATE_FROM is marked "Date Obsolete" in the dictionary. Address validity is held in the address usages
+    (BUT021_FS), so a value here is not used and contradicts the real validity.
+  rule_authority: sap_hard_constraint
+  sap_impact: Users read a validity date that BP does not apply.
+  fix_map:
+    __other__: Maintain the validity in the address usage (BP > Addresses > Address usages) and clear BUT020.DATE_FROM.
+  record_fix_template: 'Business partner {BUT020.PARTNER}, address {BUT020.ADDRNUMBER}: obsolete date BUT020.DATE_FROM is filled.'
+- id: BP431
+  field: BUT0BK.BKREF
+  check_class: cross_field_check
+  fail_when: '`BUT0BK.BKREF`.notna() & `BUT0BK.BANKN`.isna() & `BUT0BK.IBAN`.isna()'
+  grain: BUT0BK
+  severity: medium
+  dimension: completeness
+  message: Bank details carry reference details but no account number or IBAN
+  why_it_matters: BUT0BK.BKREF holds additional reference details for an account. Without BUT0BK.BANKN or BUT0BK.IBAN there is
+    no account to refer to, so the bank details cannot be used for payment.
+  rule_authority: sap_hard_constraint
+  sap_impact: The payment program cannot pay to these bank details.
+  fix_map:
+    __other__: Add the account number or IBAN to the bank details in BP > Payment transactions, or delete the bank details.
+  record_fix_template: 'Business partner {BUT0BK.PARTNER}, bank details {BUT0BK.BKVID}: reference details BUT0BK.BKREF are filled
+    but no account number or IBAN.'
+- id: BP432
+  field: BUT0BK.BKEXT
+  check_class: uniqueness_check
+  fields:
+  - BUT0BK.PARTNER
+  - BUT0BK.BKEXT
+  grain: BUT0BK
+  severity: medium
+  dimension: uniqueness
+  message: Two bank details of one business partner carry the same external ID
+  why_it_matters: BUT0BK.BKEXT identifies the bank details in an external system. Two bank details of one partner with one external
+    ID cannot be told apart when the external system sends a change.
+  rule_authority: best_practice
+  sap_impact: Inbound replication updates the wrong bank details or fails.
+  fix_map:
+    __other__: Give each bank details its own external ID, or delete the duplicate bank details.
+  record_fix_template: 'Business partner {BUT0BK.PARTNER}, bank details {BUT0BK.BKVID}: external ID BUT0BK.BKEXT is used twice
+    for the partner.'
+- id: BP433
+  field: BUT0BK.BP_EEW_BUT0BK
+  check_class: cross_field_check
+  fail_when: '`BUT0BK.BP_EEW_BUT0BK`.notna()'
+  grain: BUT0BK
+  severity: low
+  dimension: validity
+  message: Extension dummy field (BUT0BK.BP_EEW_BUT0BK) is populated but is not used in this release
+  why_it_matters: BUT0BK.BP_EEW_BUT0BK is the placeholder of the bank details extension include. SAP ships it empty; a value shows
+    that data was loaded into the wrong column.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear BUT0BK.BP_EEW_BUT0BK with a correction report; keep any content that is needed in the field SAP supports for
+      it.
+  record_fix_template: 'Business partner {BUT0BK.PARTNER}, bank details {BUT0BK.BKVID}: BUT0BK.BP_EEW_BUT0BK is populated but not
+    supported.'
+- id: BP434
+  field: BUT0ID.INSTITUTE
+  check_class: cross_field_check
+  fail_when: '`BUT0ID.INSTITUTE`.notna() & `BUT0ID.IDNUMBER`.isna()'
+  grain: BUT0ID
+  severity: medium
+  dimension: completeness
+  message: Identification names an issuing institute but has no identification number
+  why_it_matters: BUT0ID.INSTITUTE names the authority that issued an identification. Without BUT0ID.IDNUMBER the entry identifies
+    nothing.
+  rule_authority: sap_hard_constraint
+  sap_impact: Screening and tax checks read an identification without a number.
+  fix_map:
+    __other__: Add the identification number in BP > Identification, or delete the entry.
+  record_fix_template: 'Business partner {BUT0ID.PARTNER}, identification type {BUT0ID.TYPE}: issuing institute BUT0ID.INSTITUTE
+    is filled but BUT0ID.IDNUMBER is blank.'
+- id: BP435
+  field: BUT0ID.BP_EEW_BUT0ID
+  check_class: cross_field_check
+  fail_when: '`BUT0ID.BP_EEW_BUT0ID`.notna()'
+  grain: BUT0ID
+  severity: low
+  dimension: validity
+  message: Extension dummy field (BUT0ID.BP_EEW_BUT0ID) is populated but is not used in this release
+  why_it_matters: BUT0ID.BP_EEW_BUT0ID is the placeholder of the identification extension include. SAP ships it empty; a value
+    shows that data was loaded into the wrong column.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear BUT0ID.BP_EEW_BUT0ID with a correction report; keep any content that is needed in the field SAP supports for
+      it.
+  record_fix_template: 'Business partner {BUT0ID.PARTNER}, identification type {BUT0ID.TYPE}: BUT0ID.BP_EEW_BUT0ID is populated
+    but not supported.'
+- id: BP436
+  field: BUT100.DFVAL
+  check_class: uniqueness_check
+  fields:
+  - BUT100.PARTNER
+  - BUT100.RLTYP
+  - BUT100.DFVAL
+  grain: BUT100
+  severity: medium
+  dimension: uniqueness
+  message: Business partner has the same role twice for the same differentiation value
+  why_it_matters: BUT100 is keyed by partner, role (BUT100.RLTYP) and differentiation value (BUT100.DFVAL). A repeated combination
+    means the extract holds duplicate role rows, which SAP's key does not allow.
+  rule_authority: sap_hard_constraint
+  sap_impact: Role determination returns duplicate rows; CVI may process the role twice.
+  fix_map:
+    __other__: Remove the duplicate role assignment in BP and check the extract for overlapping reads.
+  record_fix_template: 'Business partner {BUT100.PARTNER}: role {BUT100.RLTYP} is assigned twice for differentiation value BUT100.DFVAL.'
+- id: BP437
+  field: BUT050.RELNR
+  check_class: null_check
+  grain: BUT050
+  severity: high
+  dimension: completeness
+  message: Relationship number (BUT050.RELNR) is blank
+  why_it_matters: BUT050.RELNR is the key that identifies a business partner relationship. Without it the relationship cannot be
+    read, changed or replicated.
+  rule_authority: sap_hard_constraint
+  sap_impact: BP cannot open the relationship; relationship replication fails.
+  fix_map:
+    __other__: Re-create the relationship in BP > Relationships so that a number is assigned.
+  record_fix_template: 'Relationship {BUT050.PARTNER1} to {BUT050.PARTNER2} ({BUT050.RELTYP}): relationship number BUT050.RELNR
+    is blank.'
+- id: BP438
+  field: BUT050.XRF
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Role definition indicator: set"
+  grain: BUT050
+  severity: low
+  dimension: validity
+  message: Role definition indicator (BUT050.XRF) holds a value other than X or blank
+  why_it_matters: BUT050.XRF is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set BUT050.XRF to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Relationship {BUT050.PARTNER1} to {BUT050.PARTNER2} ({BUT050.RELTYP}): BUT050.XRF holds a value other than
+    X or blank.'
+- id: BP439
+  field: BUT050.XRF
+  check_class: cross_field_check
+  fail_when: (`BUT050.XRF` == 'X') & `BUT050.RLTYP`.isna()
+  grain: BUT050
+  severity: medium
+  dimension: consistency
+  message: Relationship is defined by a role but carries no role
+  why_it_matters: BUT050.XRF set to X means the relationship is a role definition instead of a business partner relationship; the
+    role is then held in BUT050.RLTYP. With no role the record defines nothing.
+  rule_authority: sap_hard_constraint
+  sap_impact: Role-based relationship processing cannot determine the role.
+  fix_map:
+    __other__: Enter the role in the relationship or clear the role definition indicator.
+  record_fix_template: 'Relationship {BUT050.PARTNER1} to {BUT050.PARTNER2} ({BUT050.RELTYP}): BUT050.XRF is set but role BUT050.RLTYP
+    is blank.'
+- id: BP440
+  field: BUT050.DFTVAL
+  check_class: cross_field_check
+  fail_when: '`BUT050.DFTVAL`.notna() & `BUT050.RLTYP`.isna()'
+  grain: BUT050
+  severity: low
+  dimension: consistency
+  message: Relationship carries a differentiation value but no role
+  why_it_matters: BUT050.DFTVAL differentiates a role (for example by sales area). Without BUT050.RLTYP there is no role for the
+    value to differentiate.
+  rule_authority: sap_hard_constraint
+  sap_impact: The differentiation is ignored; role-dependent relationship data cannot be found.
+  fix_map:
+    __other__: Enter the role or clear the differentiation value in the relationship.
+  record_fix_template: 'Relationship {BUT050.PARTNER1} to {BUT050.PARTNER2} ({BUT050.RELTYP}): differentiation BUT050.DFTVAL is
+    filled but role BUT050.RLTYP is blank.'
+- id: BP441
+  field: BUT050.RLTYP
+  check_class: referential_check
+  reference_table: TB003
+  reference_field: ROLE
+  grain: BUT050
+  severity: low
+  dimension: validity
+  message: Role of the relationship is not defined in TB003
+  why_it_matters: BUT050.RLTYP uses domain BU_ROLE, whose values are the business partner roles in TB003. An undefined role cannot
+    be processed.
+  rule_authority: sap_hard_constraint
+  sap_impact: BP rejects the relationship on the next change.
+  fix_map:
+    __other__: Role '{invalid_value}' is not defined in TB003. Correct the relationship in BP.
+  record_fix_template: 'Relationship {BUT050.PARTNER1} to {BUT050.PARTNER2} ({BUT050.RELTYP}): role BUT050.RLTYP is not defined
+    in TB003.'
+- id: BP442
+  field: BUT050.CHUSR
+  check_class: cross_field_check
+  fail_when: '`BUT050.CHDAT`.notna() & `BUT050.CHUSR`.isna()'
+  grain: BUT050
+  severity: low
+  dimension: completeness
+  message: Relationship has a change date but no user who changed it
+  why_it_matters: BUT050.CHDAT and BUT050.CHUSR are written together when a relationship is changed. A change date with no user
+    means the audit fields were loaded incompletely.
+  rule_authority: best_practice
+  sap_impact: Audit and data protection reports cannot say who changed the relationship.
+  fix_map:
+    __other__: Complete the change user from the change documents or the load log.
+  record_fix_template: 'Relationship {BUT050.PARTNER1} to {BUT050.PARTNER2} ({BUT050.RELTYP}): change date BUT050.CHDAT is set
+    but BUT050.CHUSR is blank.'
+- id: BP443
+  field: BUT050.CHTIM
+  check_class: cross_field_check
+  fail_when: '`BUT050.CHDAT`.notna() & (`BUT050.CHDAT` == `BUT050.CRDAT`) & `BUT050.CHTIM`.notna() & `BUT050.CRTIM`.notna() & (`BUT050.CHTIM`
+    < `BUT050.CRTIM`)'
+  grain: BUT050
+  severity: low
+  dimension: consistency
+  message: Relationship was changed earlier on the creation day than it was created
+  why_it_matters: When BUT050.CHDAT equals BUT050.CRDAT, the change time BUT050.CHTIM cannot be before the creation time BUT050.CRTIM.
+  rule_authority: best_practice
+  sap_impact: Change history shows an impossible sequence.
+  fix_map:
+    __other__: Correct the audit fields from the change documents or the load log.
+  record_fix_template: 'Relationship {BUT050.PARTNER1} to {BUT050.PARTNER2} ({BUT050.RELTYP}): change time BUT050.CHTIM is before
+    creation time BUT050.CRTIM on the same day.'
+- id: BP444
+  field: BUT050.XDFREL2
+  check_class: cross_field_check
+  fail_when: (`BUT050.XDFREL2` == 'X') & `BUT050.DATE_TO`.notna() & (`BUT050.DATE_TO` < @today)
+  grain: BUT050
+  severity: medium
+  dimension: timeliness
+  message: Standard relationship has already expired
+  why_it_matters: BUT050.XDFREL2 marks the relationship used by default (for example the main contact person). If its validity
+    end BUT050.DATE_TO is in the past, processes still pick an expired relationship as the default.
+  rule_authority: best_practice
+  sap_impact: Correspondence and sales documents propose a contact person who no longer applies.
+  fix_map:
+    __other__: Mark a current relationship as standard, or extend the validity of this one, in BP > Relationships.
+  record_fix_template: 'Relationship {BUT050.PARTNER1} to {BUT050.PARTNER2} ({BUT050.RELTYP}): standard relationship BUT050.XDFREL2
+    expired on BUT050.DATE_TO.'
+- id: BP445
+  field: BUT050.XDFREL2
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Standard relationship indicator: set"
+  grain: BUT050
+  severity: low
+  dimension: validity
+  message: Standard relationship indicator (BUT050.XDFREL2) holds a value other than X or blank
+  why_it_matters: BUT050.XDFREL2 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set BUT050.XDFREL2 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Relationship {BUT050.PARTNER1} to {BUT050.PARTNER2} ({BUT050.RELTYP}): BUT050.XDFREL2 holds a value other
+    than X or blank.'
+- id: BP446
+  field: BUT050.DB_KEY
+  check_class: uniqueness_check
+  fields:
+  - BUT050.DB_KEY
+  grain: BUT050
+  severity: high
+  dimension: uniqueness
+  message: Several relationships share the same database key (BUT050.DB_KEY)
+  why_it_matters: BUT050.DB_KEY is a technical RAW16 key for one relationship row. A duplicate shows rows copied with their keys.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that read relationships by technical key return the wrong row.
+  fix_map:
+    __other__: Regenerate the technical keys of the copied relationships with SAP support guidance.
+  record_fix_template: 'Relationship {BUT050.PARTNER1} to {BUT050.PARTNER2} ({BUT050.RELTYP}): database key BUT050.DB_KEY is not
+    unique.'
+- id: BP447
+  field: BUT050.DB_KEY_TD
+  check_class: uniqueness_check
+  fields:
+  - BUT050.DB_KEY_TD
+  grain: BUT050
+  severity: medium
+  dimension: uniqueness
+  message: Two time slices of one relationship share the same time-dependent key
+  why_it_matters: BUT050.DB_KEY_TD identifies one time slice of a relationship and must differ between slices. A repeated key across
+    rows shows copied or duplicated time slices.
+  rule_authority: sap_hard_constraint
+  sap_impact: Time-dependent relationship reads return the wrong slice.
+  fix_map:
+    __other__: Remove the duplicated time slice and regenerate its key with SAP support guidance.
+  record_fix_template: 'Relationship {BUT050.PARTNER1} to {BUT050.PARTNER2} ({BUT050.RELTYP}): time-dependent key BUT050.DB_KEY_TD
+    is not unique.'
+- id: BP448
+  field: ADRC.NATION
+  check_class: uniqueness_check
+  fields:
+  - ADRC.ADDRNUMBER
+  - ADRC.DATE_FROM
+  - ADRC.NATION
+  grain: ADRC
+  severity: medium
+  dimension: uniqueness
+  message: Address has the same version twice for one validity start
+  why_it_matters: ADRC is keyed by address number, validity start (ADRC.DATE_FROM) and version (ADRC.NATION, the international
+    address version). A repeated combination means duplicate address rows, which SAP's key does not allow.
+  rule_authority: sap_hard_constraint
+  sap_impact: Address reads return two rows for one version; output picks one at random.
+  fix_map:
+    __other__: Delete the duplicate address version and check the extract for overlapping reads.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: version ADRC.NATION occurs twice for the same validity start.'
+- id: BP449
+  field: ADRC.NATION
+  check_class: referential_check
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Address version is not defined in TSADV
+  why_it_matters: ADRC.NATION is checked against TSADV (international address versions). An undefined version is not used by output.
+  rule_authority: sap_hard_constraint
+  sap_impact: The international version (for example Kanji) is never printed.
+  fix_map:
+    __other__: Version '{invalid_value}' is not defined in TSADV. Activate it in customising or delete the version.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: version ADRC.NATION is not defined in TSADV.'
+- id: BP450
+  field: ADRC.TITLE
+  check_class: referential_check
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Form of address of the address is not defined in TSAD3
+  why_it_matters: ADRC.TITLE is checked against TSAD3. An undefined key prints no form of address and is rejected on the next change.
+  rule_authority: sap_hard_constraint
+  sap_impact: Letters lose the salutation; BP rejects the address on the next change.
+  fix_map:
+    __other__: Form of address '{invalid_value}' is not defined in TSAD3. Correct it in BP.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: form of address ADRC.TITLE is not defined in TSAD3.'
+- id: BP451
+  field: ADRC.NAME_TEXT
+  check_class: cross_field_check
+  fail_when: '`ADRC.NAME_TEXT`.notna() & `ADRC.NAME1`.isna()'
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: Converted name is filled but the address has no name
+  why_it_matters: ADRC.NAME_TEXT is derived from the form of address and ADRC.NAME1. With NAME1 blank the converted text has no
+    source and is stale.
+  rule_authority: best_practice
+  sap_impact: Search and output show a name that no longer exists on the address.
+  fix_map:
+    __other__: Re-save the address in BP so that the converted name is rebuilt, or enter the name.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: converted name ADRC.NAME_TEXT is filled but ADRC.NAME1 is blank.'
+- id: BP452
+  field: ADRC.NAME_CO
+  check_class: cross_field_check
+  fail_when: '`ADRC.NAME_CO`.notna() & (`ADRC.NAME_CO`.str.strip().str.upper() == `ADRC.NAME1`.str.strip().str.upper())'
+  grain: ADRC
+  severity: low
+  dimension: accuracy
+  message: c/o name repeats the address name
+  why_it_matters: ADRC.NAME_CO names the person in whose care mail is sent. A value identical to ADRC.NAME1 prints the name twice
+    and usually comes from a mapping error.
+  rule_authority: best_practice
+  sap_impact: Address labels print the same name twice; postal validation may reject them.
+  fix_map:
+    __other__: Clear the c/o name or replace it with the real care-of party.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: c/o name ADRC.NAME_CO equals ADRC.NAME1.'
+- id: BP453
+  field: ADRC.HOME_CITY
+  check_class: cross_field_check
+  fail_when: '`ADRC.HOME_CITY`.notna() & (`ADRC.HOME_CITY`.str.strip().str.upper() == `ADRC.CITY1`.str.strip().str.upper())'
+  grain: ADRC
+  severity: low
+  dimension: accuracy
+  message: Other city repeats the city of the address
+  why_it_matters: ADRC.HOME_CITY is the city of residence when it differs from the postal city ADRC.CITY1. The same value in both
+    adds nothing and usually comes from a mapping error.
+  rule_authority: best_practice
+  sap_impact: Address formatting may print the city twice.
+  fix_map:
+    __other__: Clear ADRC.HOME_CITY when it equals the postal city.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.HOME_CITY equals ADRC.CITY1.'
+- id: BP454
+  field: ADRC.CITYH_CODE
+  check_class: cross_field_check
+  fail_when: '`ADRC.CITYH_CODE`.notna() & `ADRC.HOME_CITY`.isna()'
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: City code for the other city is filled but the other city is blank
+  why_it_matters: ADRC.CITYH_CODE is the city file key of ADRC.HOME_CITY. Without the city text the key is a leftover.
+  rule_authority: best_practice
+  sap_impact: City file checks validate a city the address no longer shows.
+  fix_map:
+    __other__: Re-select the other city from the city file in BP, or clear the code.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.CITYH_CODE is filled but ADRC.HOME_CITY is blank.'
+- id: BP455
+  field: ADRC.CITYH_CODE
+  check_class: regex_check
+  pattern: ^(?!.*[a-z]).+$
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: City code for the other city contains lowercase characters
+  why_it_matters: ADRC.CITYH_CODE uses an uppercase-only domain; city file keys are uppercase, so a lowercase key matches nothing.
+  rule_authority: sap_hard_constraint
+  sap_impact: The city file check fails.
+  fix_map:
+    __other__: Correct the city code to its uppercase key.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.CITYH_CODE contains lowercase characters.'
+- id: BP456
+  field: ADRC.CHCKSTATUS
+  check_class: domain_value_check
+  allowed_values:
+  - C
+  valid_values_with_labels:
+    "C": "Fixed value C of domain CHCKSTATUS"
+  grain: ADRC
+  severity: medium
+  dimension: accuracy
+  message: Address differs from the city file (ADRC.CHCKSTATUS)
+  why_it_matters: 'ADRC.CHCKSTATUS records the result of the city file check: blank not checked, C checked and consistent, D differs
+    from the city index. D and any other value mean the address failed postal validation.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Postal validation, tax jurisdiction and routing may use a wrong city or street.
+  fix_map:
+    __other__: Correct the address against the city file in BP and re-run the check.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: city file check status ADRC.CHCKSTATUS is not C.'
+- id: BP457
+  field: ADRC.REGIOGROUP
+  check_class: regex_check
+  pattern: ^(?!.*[a-z]).+$
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Regional structure grouping contains lowercase characters
+  why_it_matters: ADRC.REGIOGROUP uses an uppercase-only domain; regional structure groups are uppercase keys.
+  rule_authority: sap_hard_constraint
+  sap_impact: The regional structure check cannot find the group.
+  fix_map:
+    __other__: Correct the grouping to its uppercase key.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.REGIOGROUP contains lowercase characters.'
+- id: BP458
+  field: ADRC.POST_CODE3
+  check_class: regex_check
+  pattern: ^[A-Z0-9][A-Z0-9 -]{0,9}$
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Company postal code contains characters a postal code cannot hold
+  why_it_matters: ADRC.POST_CODE3 is the postal code for large customers (CHAR10, uppercase domain). Postal codes are letters,
+    digits, spaces and hyphens only.
+  rule_authority: sap_hard_constraint
+  sap_impact: Country-specific postal code checks reject the address; mail is misrouted.
+  fix_map:
+    __other__: Correct the company postal code in BP.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: company postal code ADRC.POST_CODE3 has an invalid format.'
+- id: BP459
+  field: ADRC.PCODE1_EXT
+  check_class: cross_field_check
+  fail_when: '`ADRC.PCODE1_EXT`.notna()'
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Postal code extension (ADRC.PCODE1_EXT) is populated but is not used in this release
+  why_it_matters: ADRC.PCODE1_EXT is marked "(Not Supported)" in the data dictionary. Business Address Services does not maintain
+    or read it, so a value was loaded from outside and is ignored.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear ADRC.PCODE1_EXT with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.PCODE1_EXT is populated but not supported.'
+- id: BP460
+  field: ADRC.PCODE2_EXT
+  check_class: cross_field_check
+  fail_when: '`ADRC.PCODE2_EXT`.notna()'
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: PO box postal code extension (ADRC.PCODE2_EXT) is populated but is not used in this release
+  why_it_matters: ADRC.PCODE2_EXT is marked "(Not Supported)" in the data dictionary. Business Address Services does not maintain
+    or read it, so a value was loaded from outside and is ignored.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear ADRC.PCODE2_EXT with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.PCODE2_EXT is populated but not supported.'
+- id: BP461
+  field: ADRC.PCODE3_EXT
+  check_class: cross_field_check
+  fail_when: '`ADRC.PCODE3_EXT`.notna()'
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Major customer postal code extension (ADRC.PCODE3_EXT) is populated but is not used in this release
+  why_it_matters: ADRC.PCODE3_EXT is marked "(Not Supported)" in the data dictionary. Business Address Services does not maintain
+    or read it, so a value was loaded from outside and is ignored.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear ADRC.PCODE3_EXT with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.PCODE3_EXT is populated but not supported.'
+- id: BP462
+  field: ADRC.POSTALAREA
+  check_class: cross_field_check
+  fail_when: '`ADRC.POSTALAREA`.notna()'
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Post delivery district (ADRC.POSTALAREA) is populated but is not used in this release
+  why_it_matters: ADRC.POSTALAREA is marked "(Not Supported)" in the data dictionary. Business Address Services does not maintain
+    or read it, so a value was loaded from outside and is ignored.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear ADRC.POSTALAREA with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.POSTALAREA is populated but not supported.'
+- id: BP463
+  field: ADRC.STREETABBR
+  check_class: cross_field_check
+  fail_when: '`ADRC.STREETABBR`.notna()'
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Street abbreviation (ADRC.STREETABBR) is populated but is not used in this release
+  why_it_matters: ADRC.STREETABBR is marked "(Not Supported)" in the data dictionary. Business Address Services does not maintain
+    or read it, so a value was loaded from outside and is ignored.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear ADRC.STREETABBR with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.STREETABBR is populated but not supported.'
+- id: BP464
+  field: ADRC.HOUSE_NUM3
+  check_class: cross_field_check
+  fail_when: '`ADRC.HOUSE_NUM3`.notna()'
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: House number range (ADRC.HOUSE_NUM3) is populated but is not used in this release
+  why_it_matters: ADRC.HOUSE_NUM3 is marked "(Not Supported)" in the data dictionary. Business Address Services does not maintain
+    or read it, so a value was loaded from outside and is ignored.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear ADRC.HOUSE_NUM3 with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.HOUSE_NUM3 is populated but not supported.'
+- id: BP465
+  field: ADRC.SORT_PHN
+  check_class: cross_field_check
+  fail_when: '`ADRC.SORT_PHN`.notna()'
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Phonetic search sort field (ADRC.SORT_PHN) is populated but is not used in this release
+  why_it_matters: ADRC.SORT_PHN is marked "(Not Supported)" in the data dictionary. Business Address Services does not maintain
+    or read it, so a value was loaded from outside and is ignored.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear ADRC.SORT_PHN with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.SORT_PHN is populated but not supported.'
+- id: BP466
+  field: ADRC.ADDRORIGIN
+  check_class: cross_field_check
+  fail_when: '`ADRC.ADDRORIGIN`.notna()'
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Address data source (ADRC.ADDRORIGIN) is populated but is not used in this release
+  why_it_matters: ADRC.ADDRORIGIN is marked "(Not Supported)" in the data dictionary. Business Address Services does not maintain
+    or read it, so a value was loaded from outside and is ignored.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear ADRC.ADDRORIGIN with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.ADDRORIGIN is populated but not supported.'
+- id: BP467
+  field: ADRC.ADDRESS_ID
+  check_class: cross_field_check
+  fail_when: '`ADRC.ADDRESS_ID`.notna()'
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Address identifier (ADRC.ADDRESS_ID) is populated but is not used in this release
+  why_it_matters: ADRC.ADDRESS_ID is marked "(Not Supported)" in the data dictionary. Business Address Services does not maintain
+    or read it, so a value was loaded from outside and is ignored.
+  rule_authority: sap_hard_constraint
+  sap_impact: The value is not read by standard processing and is not converted; it misleads anyone who reads the record.
+  fix_map:
+    __other__: Clear ADRC.ADDRESS_ID with a correction report; keep any content that is needed in the field SAP supports for it.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.ADDRESS_ID is populated but not supported.'
+- id: BP468
+  field: ADRC.CITY_CODE2
+  check_class: cross_field_check
+  fail_when: '`ADRC.CITY_CODE2`.notna() & `ADRC.PO_BOX`.isna()'
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: City PO box code is filled but the address has no PO box
+  why_it_matters: ADRC.CITY_CODE2 is the city file key for the PO box city. Without ADRC.PO_BOX there is no PO box address for
+    it to describe.
+  rule_authority: best_practice
+  sap_impact: City file checks validate a PO box city the address does not use.
+  fix_map:
+    __other__: Enter the PO box or clear the PO box city code in BP.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.CITY_CODE2 is filled but ADRC.PO_BOX is blank.'
+- id: BP469
+  field: ADRC.PO_BOX_LOBBY
+  check_class: cross_field_check
+  fail_when: '`ADRC.PO_BOX_LOBBY`.notna() & `ADRC.PO_BOX`.isna()'
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: PO box lobby is filled but the address has no PO box
+  why_it_matters: ADRC.PO_BOX_LOBBY names the post office lobby of a PO box. Without ADRC.PO_BOX it has nothing to qualify.
+  rule_authority: best_practice
+  sap_impact: Address output prints a lobby without a PO box.
+  fix_map:
+    __other__: Enter the PO box or clear the lobby in BP.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.PO_BOX_LOBBY is filled but ADRC.PO_BOX is blank.'
+- id: BP470
+  field: ADRC.TRANSPZONE
+  check_class: cross_field_check
+  fail_when: '`ADRC.TRANSPZONE`.notna() & `ADRC.COUNTRY`.isna()'
+  grain: ADRC
+  severity: medium
+  dimension: consistency
+  message: Transportation zone is filled but the address has no country
+  why_it_matters: Transportation zones (TZONE) are defined per country, so ADRC.TRANSPZONE can only be valid with ADRC.COUNTRY.
+  rule_authority: sap_hard_constraint
+  sap_impact: Route determination cannot resolve the zone; BP rejects the address on the next change.
+  fix_map:
+    __other__: Enter the country or clear the transportation zone in BP.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.TRANSPZONE is filled but ADRC.COUNTRY is blank.'
+- id: BP471
+  field: ADRC.TRANSPZONE
+  check_class: regex_check
+  pattern: ^(?!.*[a-z]).+$
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Transportation zone contains lowercase characters
+  why_it_matters: ADRC.TRANSPZONE uses an uppercase-only domain; transportation zone keys are uppercase.
+  rule_authority: sap_hard_constraint
+  sap_impact: Route determination cannot find the zone.
+  fix_map:
+    __other__: Correct the zone to its uppercase key.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.TRANSPZONE contains lowercase characters.'
+- id: BP472
+  field: ADRC.HOUSE_NUM2
+  check_class: cross_field_check
+  fail_when: '`ADRC.HOUSE_NUM2`.notna() & `ADRC.HOUSE_NUM1`.isna()'
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: House number supplement is filled but ADRC.HOUSE_NUM1 is blank
+  why_it_matters: ADRC.HOUSE_NUM2 qualifies the street address. Without ADRC.HOUSE_NUM1 the address line is incomplete and postal
+    validation cannot place it.
+  rule_authority: best_practice
+  sap_impact: Address output prints a partial street line; delivery may fail.
+  fix_map:
+    __other__: Enter ADRC.HOUSE_NUM1 or move the value to the correct address field in BP.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.HOUSE_NUM2 is filled but ADRC.HOUSE_NUM1 is blank.'
+- id: BP473
+  field: ADRC.LOCATION
+  check_class: cross_field_check
+  fail_when: '`ADRC.LOCATION`.notna() & `ADRC.STREET`.isna()'
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: Street 5 is filled but ADRC.STREET is blank
+  why_it_matters: ADRC.LOCATION qualifies the street address. Without ADRC.STREET the address line is incomplete and postal validation
+    cannot place it.
+  rule_authority: best_practice
+  sap_impact: Address output prints a partial street line; delivery may fail.
+  fix_map:
+    __other__: Enter ADRC.STREET or move the value to the correct address field in BP.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.LOCATION is filled but ADRC.STREET is blank.'
+- id: BP474
+  field: ADRC.BUILDING
+  check_class: cross_field_check
+  fail_when: '`ADRC.BUILDING`.notna() & `ADRC.STREET`.isna()'
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: Building is filled but ADRC.STREET is blank
+  why_it_matters: ADRC.BUILDING qualifies the street address. Without ADRC.STREET the address line is incomplete and postal validation
+    cannot place it.
+  rule_authority: best_practice
+  sap_impact: Address output prints a partial street line; delivery may fail.
+  fix_map:
+    __other__: Enter ADRC.STREET or move the value to the correct address field in BP.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.BUILDING is filled but ADRC.STREET is blank.'
+- id: BP475
+  field: ADRC.LOCATION
+  check_class: cross_field_check
+  fail_when: '`ADRC.LOCATION`.notna() & (`ADRC.LOCATION`.str.strip().str.upper() == `ADRC.STREET`.str.strip().str.upper())'
+  grain: ADRC
+  severity: low
+  dimension: accuracy
+  message: Street 5 repeats the street
+  why_it_matters: ADRC.LOCATION is an extra address line. The same text as ADRC.STREET prints the street twice.
+  rule_authority: best_practice
+  sap_impact: Address labels print the street twice.
+  fix_map:
+    __other__: Clear the duplicate address line in BP.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.LOCATION equals ADRC.STREET.'
+- id: BP476
+  field: ADRC.FLAGGROUPS
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "More address groups flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: More address groups flag (ADRC.FLAGGROUPS) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGGROUPS is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGGROUPS to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGGROUPS holds a value other than X or blank.'
+- id: BP477
+  field: ADRC.PERS_ADDR
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Personal address flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Personal address flag (ADRC.PERS_ADDR) holds a value other than X or blank
+  why_it_matters: ADRC.PERS_ADDR is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.PERS_ADDR to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.PERS_ADDR holds a value other than X or blank.'
+- id: BP478
+  field: ADRC.XPCPT
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Business purpose completed flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Business purpose completed flag (ADRC.XPCPT) holds a value other than X or blank
+  why_it_matters: ADRC.XPCPT is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.XPCPT to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.XPCPT holds a value other than X or blank.'
+- id: BP479
+  field: ADRC.FLAGCOMM4
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Teletex maintained flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Teletex maintained flag (ADRC.FLAGCOMM4) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGCOMM4 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGCOMM4 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGCOMM4 holds a value other than X or blank.'
+- id: BP480
+  field: ADRC.FLAGCOMM5
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Telex maintained flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Telex maintained flag (ADRC.FLAGCOMM5) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGCOMM5 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGCOMM5 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGCOMM5 holds a value other than X or blank.'
+- id: BP481
+  field: ADRC.FLAGCOMM7
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Remote mail maintained flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Remote mail maintained flag (ADRC.FLAGCOMM7) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGCOMM7 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGCOMM7 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGCOMM7 holds a value other than X or blank.'
+- id: BP482
+  field: ADRC.FLAGCOMM8
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "X.400 maintained flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: X.400 maintained flag (ADRC.FLAGCOMM8) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGCOMM8 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGCOMM8 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGCOMM8 holds a value other than X or blank.'
+- id: BP483
+  field: ADRC.FLAGCOMM9
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "RFC destination maintained flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: RFC destination maintained flag (ADRC.FLAGCOMM9) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGCOMM9 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGCOMM9 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGCOMM9 holds a value other than X or blank.'
+- id: BP484
+  field: ADRC.FLAGCOMM10
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Printer maintained flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Printer maintained flag (ADRC.FLAGCOMM10) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGCOMM10 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGCOMM10 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGCOMM10 holds a value other than X or blank.'
+- id: BP485
+  field: ADRC.FLAGCOMM11
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Secure fax maintained flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Secure fax maintained flag (ADRC.FLAGCOMM11) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGCOMM11 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGCOMM11 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGCOMM11 holds a value other than X or blank.'
+- id: BP486
+  field: ADRC.FLAGCOMM12
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "URI/FTP maintained flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: URI/FTP maintained flag (ADRC.FLAGCOMM12) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGCOMM12 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGCOMM12 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGCOMM12 holds a value other than X or blank.'
+- id: BP487
+  field: ADRC.FLAGCOMM13
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Pager maintained flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Pager maintained flag (ADRC.FLAGCOMM13) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGCOMM13 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGCOMM13 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGCOMM13 holds a value other than X or blank.'
+- id: BP488
+  field: ADRC.FLAGCOMM2
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Telephone maintained flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Telephone maintained flag (ADRC.FLAGCOMM2) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGCOMM2 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGCOMM2 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGCOMM2 holds a value other than X or blank.'
+- id: BP489
+  field: ADRC.FLAGCOMM3
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Fax maintained flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Fax maintained flag (ADRC.FLAGCOMM3) holds a value other than X or blank
+  why_it_matters: ADRC.FLAGCOMM3 is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.FLAGCOMM3 to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FLAGCOMM3 holds a value other than X or blank.'
+- id: BP490
+  field: ADRC.UUID_BELATED
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "UUID generated later flag: set"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: UUID generated later flag (ADRC.UUID_BELATED) holds a value other than X or blank
+  why_it_matters: ADRC.UUID_BELATED is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADRC.UUID_BELATED to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.UUID_BELATED holds a value other than X or blank.'
+- id: BP491
+  field: ADRC.FLAGCOMM2
+  check_class: cross_field_check
+  fail_when: '`ADRC.TEL_NUMBER`.notna() & `ADRC.FLAGCOMM2`.isna()'
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: Address has a telephone number but the telephone flag is not set
+  why_it_matters: ADRC.FLAGCOMM2 tells Business Address Services that telephone numbers exist in ADR2. With ADRC.TEL_NUMBER filled
+    and the flag blank, programs that test the flag skip the telephone data.
+  rule_authority: sap_hard_constraint
+  sap_impact: Telephone numbers are not shown or transferred by programs that read the flag first.
+  fix_map:
+    __other__: Re-save the address in BP or run the BAS consistency report to rebuild the flags.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.TEL_NUMBER is filled but ADRC.FLAGCOMM2 is blank.'
+- id: BP492
+  field: ADRC.FLAGCOMM3
+  check_class: cross_field_check
+  fail_when: '`ADRC.FAX_NUMBER`.notna() & `ADRC.FLAGCOMM3`.isna()'
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: Address has a fax number but the fax flag is not set
+  why_it_matters: ADRC.FLAGCOMM3 tells Business Address Services that fax numbers exist in ADR3. With ADRC.FAX_NUMBER filled and
+    the flag blank, programs that test the flag skip the fax data.
+  rule_authority: sap_hard_constraint
+  sap_impact: Fax output is not determined for the partner.
+  fix_map:
+    __other__: Re-save the address in BP or run the BAS consistency report to rebuild the flags.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.FAX_NUMBER is filled but ADRC.FLAGCOMM3 is blank.'
+- id: BP493
+  field: ADRC.LANGU_CREA
+  check_class: referential_check
+  reference_table: T002
+  reference_field: SPRAS
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Original language of the address is not defined in T002
+  why_it_matters: ADRC.LANGU_CREA (domain SPRAS) records the language the address was created in. Its values are the language keys
+    of T002; an undefined key cannot be used.
+  rule_authority: sap_hard_constraint
+  sap_impact: Language-dependent address texts cannot be determined.
+  fix_map:
+    __other__: Language '{invalid_value}' is not defined in T002. Correct the address with a correction report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: original language ADRC.LANGU_CREA is not defined in T002.'
+- id: BP494
+  field: ADRC.ADRC_UUID
+  check_class: uniqueness_check
+  fields:
+  - ADRC.ADRC_UUID
+  grain: ADRC
+  severity: high
+  dimension: uniqueness
+  message: Several address rows share the same address UUID
+  why_it_matters: ADRC.ADRC_UUID identifies one address version. A duplicate across different addresses shows rows copied with
+    their UUID, which breaks replication by UUID.
+  rule_authority: sap_hard_constraint
+  sap_impact: Address replication and Fiori apps that read by UUID return the wrong address.
+  fix_map:
+    __other__: Regenerate the UUID of the copied addresses with the BAS UUID report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: address UUID ADRC.ADRC_UUID is not unique.'
+- id: BP495
+  field: ADRC.UUID_BELATED
+  check_class: cross_field_check
+  fail_when: (`ADRC.UUID_BELATED` == 'X') & `ADRC.ADRC_UUID`.isna()
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: Address says its UUID was generated later but has no UUID
+  why_it_matters: ADRC.UUID_BELATED is set when the UUID generation report fills ADRC.ADRC_UUID for an old address. Set with no
+    UUID means the report did not finish.
+  rule_authority: sap_hard_constraint
+  sap_impact: Address replication by UUID cannot find the address.
+  fix_map:
+    __other__: Re-run the BAS UUID generation report for the address.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.UUID_BELATED is set but ADRC.ADRC_UUID is blank.'
+- id: BP496
+  field: ADRC.ID_CATEGORY
+  check_class: domain_value_check
+  allowed_values:
+  - I
+  valid_values_with_labels:
+    "I": "Fixed value I of domain ID_CATEGORY"
+  grain: ADRC
+  severity: low
+  dimension: validity
+  message: Address ID category holds a value other than I or blank
+  why_it_matters: ADRC.ID_CATEGORY has fixed values blank and I. Any other value cannot be interpreted.
+  rule_authority: sap_hard_constraint
+  sap_impact: Address ID handling cannot classify the address.
+  fix_map:
+    __other__: Set ADRC.ID_CATEGORY to I or blank.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.ID_CATEGORY is not a valid fixed value.'
+- id: BP497
+  field: ADRC.MC_COUNTY
+  check_class: cross_field_check
+  fail_when: (`ADRC.MC_COUNTY`.isna() != `ADRC.COUNTY`.isna()) | (`ADRC.MC_COUNTY`.notna() & `ADRC.COUNTY`.notna() & (`ADRC.MC_COUNTY`.str.strip()
+    != `ADRC.COUNTY`.str.strip().str.upper().str.slice(0, 25)))
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: Search copy of the county does not match ADRC.COUNTY
+  why_it_matters: ADRC.MC_COUNTY is the uppercase search copy of ADRC.COUNTY, rebuilt on every save. If one is filled and the other
+    is blank, or the copy is not the uppercase form, the address was changed outside BAS and search by county fails.
+  rule_authority: sap_hard_constraint
+  sap_impact: Address search by county misses or finds the wrong partner.
+  fix_map:
+    __other__: Re-save the address in BP or run the BAS search-field rebuild report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.MC_COUNTY does not match ADRC.COUNTY.'
+- id: BP498
+  field: ADRC.MC_TOWNSHIP
+  check_class: cross_field_check
+  fail_when: (`ADRC.MC_TOWNSHIP`.isna() != `ADRC.TOWNSHIP`.isna()) | (`ADRC.MC_TOWNSHIP`.notna() & `ADRC.TOWNSHIP`.notna() & (`ADRC.MC_TOWNSHIP`.str.strip()
+    != `ADRC.TOWNSHIP`.str.strip().str.upper().str.slice(0, 25)))
+  grain: ADRC
+  severity: low
+  dimension: consistency
+  message: Search copy of the township does not match ADRC.TOWNSHIP
+  why_it_matters: ADRC.MC_TOWNSHIP is the uppercase search copy of ADRC.TOWNSHIP, rebuilt on every save. If one is filled and the
+    other is blank, or the copy is not the uppercase form, the address was changed outside BAS and search by township fails.
+  rule_authority: sap_hard_constraint
+  sap_impact: Address search by township misses or finds the wrong partner.
+  fix_map:
+    __other__: Re-save the address in BP or run the BAS search-field rebuild report.
+  record_fix_template: 'Address {ADRC.ADDRNUMBER}: ADRC.MC_TOWNSHIP does not match ADRC.TOWNSHIP.'
+- id: BP499
+  field: ADR2.ADDRNUMBER
+  check_class: exists_check
+  target_table: ADRC
+  target_fields:
+  - ADDRNUMBER
+  grain: ADR2
+  severity: medium
+  dimension: consistency
+  message: Business partner telephone number belongs to an address that does not exist in ADRC
+  why_it_matters: ADR2.ADDRNUMBER links the telephone number to its address. With no ADRC record the telephone number is orphaned
+    and never shown.
+  rule_authority: sap_hard_constraint
+  sap_impact: The telephone number is unreachable; BAS consistency checks report it.
+  fix_map:
+    __other__: Delete the orphaned telephone number with the BAS consistency report, or restore the address.
+  record_fix_template: 'Address {ADR2.ADDRNUMBER}, telephone sequence {ADR2.CONSNUMBER}: address ADR2.ADDRNUMBER does not exist
+    in ADRC.'
+- id: BP500
+  field: ADR2.DATE_FROM
+  check_class: cross_field_check
+  fail_when: '`ADR2.DATE_FROM`.notna() & (`ADR2.DATE_FROM`.dt.year > 1)'
+  grain: ADR2
+  severity: low
+  dimension: validity
+  message: Validity start of the telephone number is not 00010101
+  why_it_matters: The data dictionary states that ADR2.DATE_FROM allows only 00010101 in the current release. Another date was
+    loaded from outside and is not supported.
+  rule_authority: sap_hard_constraint
+  sap_impact: Reads keyed on 00010101 do not find the telephone number.
+  fix_map:
+    __other__: Reload the telephone number with validity start 00010101.
+  record_fix_template: 'Address {ADR2.ADDRNUMBER}, telephone sequence {ADR2.CONSNUMBER}: ADR2.DATE_FROM is not 00010101.'
+- id: BP501
+  field: ADR2.CONSNUMBER
+  check_class: uniqueness_check
+  fields:
+  - ADR2.ADDRNUMBER
+  - ADR2.PERSNUMBER
+  - ADR2.CONSNUMBER
+  grain: ADR2
+  severity: medium
+  dimension: uniqueness
+  message: Sequence number of the telephone number is used twice in one address
+  why_it_matters: ADR2 is keyed by address number, person number and sequence number (ADR2.CONSNUMBER). A repeated combination
+    means duplicate rows that SAP's key does not allow.
+  rule_authority: sap_hard_constraint
+  sap_impact: Only one of the duplicate telephone number rows can be read or changed.
+  fix_map:
+    __other__: Delete the duplicate telephone number row and check the extract for overlapping reads.
+  record_fix_template: 'Address {ADR2.ADDRNUMBER}, telephone sequence {ADR2.CONSNUMBER}: sequence ADR2.CONSNUMBER is used twice.'
+- id: BP502
+  field: ADR6.ADDRNUMBER
+  check_class: exists_check
+  target_table: ADRC
+  target_fields:
+  - ADDRNUMBER
+  grain: ADR6
+  severity: medium
+  dimension: consistency
+  message: Business partner e-mail address belongs to an address that does not exist in ADRC
+  why_it_matters: ADR6.ADDRNUMBER links the e-mail address to its address. With no ADRC record the e-mail address is orphaned and
+    never shown.
+  rule_authority: sap_hard_constraint
+  sap_impact: The e-mail address is unreachable; BAS consistency checks report it.
+  fix_map:
+    __other__: Delete the orphaned e-mail address with the BAS consistency report, or restore the address.
+  record_fix_template: 'Address {ADR6.ADDRNUMBER}, e-mail sequence {ADR6.CONSNUMBER}: address ADR6.ADDRNUMBER does not exist in
+    ADRC.'
+- id: BP503
+  field: ADR6.DATE_FROM
+  check_class: cross_field_check
+  fail_when: '`ADR6.DATE_FROM`.notna() & (`ADR6.DATE_FROM`.dt.year > 1)'
+  grain: ADR6
+  severity: low
+  dimension: validity
+  message: Validity start of the e-mail address is not 00010101
+  why_it_matters: The data dictionary states that ADR6.DATE_FROM allows only 00010101 in the current release. Another date was
+    loaded from outside and is not supported.
+  rule_authority: sap_hard_constraint
+  sap_impact: Reads keyed on 00010101 do not find the e-mail address.
+  fix_map:
+    __other__: Reload the e-mail address with validity start 00010101.
+  record_fix_template: 'Address {ADR6.ADDRNUMBER}, e-mail sequence {ADR6.CONSNUMBER}: ADR6.DATE_FROM is not 00010101.'
+- id: BP504
+  field: ADR6.CONSNUMBER
+  check_class: uniqueness_check
+  fields:
+  - ADR6.ADDRNUMBER
+  - ADR6.PERSNUMBER
+  - ADR6.CONSNUMBER
+  grain: ADR6
+  severity: medium
+  dimension: uniqueness
+  message: Sequence number of the e-mail address is used twice in one address
+  why_it_matters: ADR6 is keyed by address number, person number and sequence number (ADR6.CONSNUMBER). A repeated combination
+    means duplicate rows that SAP's key does not allow.
+  rule_authority: sap_hard_constraint
+  sap_impact: Only one of the duplicate e-mail address rows can be read or changed.
+  fix_map:
+    __other__: Delete the duplicate e-mail address row and check the extract for overlapping reads.
+  record_fix_template: 'Address {ADR6.ADDRNUMBER}, e-mail sequence {ADR6.CONSNUMBER}: sequence ADR6.CONSNUMBER is used twice.'
+- id: BP505
+  field: ADR2.TELNR_CALL
+  check_class: cross_field_check
+  fail_when: '`ADR2.TEL_NUMBER`.notna() & `ADR2.TELNR_CALL`.isna()'
+  grain: ADR2
+  severity: low
+  dimension: completeness
+  message: Telephone number has no caller-determination form
+  why_it_matters: ADR2.TELNR_CALL is derived from the number on save and is used to identify incoming callers. Blank with ADR2.TEL_NUMBER
+    filled means the number was loaded without the BAS logic.
+  rule_authority: sap_hard_constraint
+  sap_impact: Computer telephony integration cannot identify the partner from an incoming call.
+  fix_map:
+    __other__: Re-save the telephone number in BP or run the BAS telephone number conversion report.
+  record_fix_template: 'Address {ADR2.ADDRNUMBER}, telephone sequence {ADR2.CONSNUMBER}: ADR2.TELNR_CALL is blank although a telephone
+    number is filled.'
+- id: BP506
+  field: ADR2.R3_USER
+  check_class: domain_value_check
+  allowed_values:
+  - '1'
+  - '2'
+  - '3'
+  valid_values_with_labels:
+    "1": "Fixed value 1 of domain R3_USER"
+    "2": "Fixed value 2 of domain R3_USER"
+    "3": "Fixed value 3 of domain R3_USER"
+  grain: ADR2
+  severity: low
+  dimension: validity
+  message: Telephone type (ADR2.R3_USER) is not 1, 2 or 3
+  why_it_matters: ADR2.R3_USER has fixed values blank (landline), 1 standard landline, 2 mobile, 3 standard mobile; X is obsolete.
+    Other values cannot be interpreted.
+  rule_authority: sap_hard_constraint
+  sap_impact: SMS and mobile determination cannot tell whether the number is a mobile.
+  fix_map:
+    __other__: Set the telephone type in BP > Communication.
+  record_fix_template: 'Address {ADR2.ADDRNUMBER}, telephone sequence {ADR2.CONSNUMBER}: telephone type ADR2.R3_USER is not a valid
+    value.'
+- id: BP507
+  field: ADR2.R3_USER
+  check_class: count_per_parent_check
+  parent_keys:
+  - ADR2.ADDRNUMBER
+  - ADR2.PERSNUMBER
+  count_when:
+    ADR2.R3_USER:
+    - '3'
+  max: 1
+  grain: ADR2
+  severity: low
+  dimension: consistency
+  message: Address has more than one standard mobile number
+  why_it_matters: ADR2.R3_USER = 3 marks the standard mobile number of an address or person. Only one number can be the standard.
+  rule_authority: sap_hard_constraint
+  sap_impact: SMS output picks one standard mobile at random.
+  fix_map:
+    __other__: Keep one standard mobile number in BP > Communication.
+  record_fix_template: 'Address {ADR2.ADDRNUMBER}, telephone sequence {ADR2.CONSNUMBER}: more than one standard mobile number for
+    the address.'
+- id: BP508
+  field: ADR6.R3_USER
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "SAP connection flag: set"
+  grain: ADR6
+  severity: low
+  dimension: validity
+  message: SAP connection flag (ADR6.R3_USER) holds a value other than X or blank
+  why_it_matters: ADR6.R3_USER is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADR6.R3_USER to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADR6.ADDRNUMBER}, e-mail sequence {ADR6.CONSNUMBER}: ADR6.R3_USER holds a value other than X or
+    blank.'
+- id: BP509
+  field: ADR6.ENCODE
+  check_class: domain_value_check
+  allowed_values:
+  - '0'
+  - '1'
+  - '2'
+  valid_values_with_labels:
+    "0": "Fixed value 0 of domain ENCODE"
+    "1": "Fixed value 1 of domain ENCODE"
+    "2": "Fixed value 2 of domain ENCODE"
+  grain: ADR6
+  severity: low
+  dimension: validity
+  message: E-mail coding (ADR6.ENCODE) is not 0, 1 or 2
+  why_it_matters: ADR6.ENCODE has fixed values 0, 1 and 2 for the desired data coding. Other values cannot be interpreted by SAPconnect.
+  rule_authority: sap_hard_constraint
+  sap_impact: SAPconnect sends e-mail in the default coding.
+  fix_map:
+    __other__: Set the coding in BP > Communication > E-mail.
+  record_fix_template: 'Address {ADR6.ADDRNUMBER}, e-mail sequence {ADR6.CONSNUMBER}: ADR6.ENCODE is not a valid fixed value.'
+- id: BP510
+  field: ADR6.TNEF
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "TNEF receive flag: set"
+  grain: ADR6
+  severity: low
+  dimension: validity
+  message: TNEF receive flag (ADR6.TNEF) holds a value other than X or blank
+  why_it_matters: ADR6.TNEF is a checkbox; its domain allows only X or blank. Any other value was written outside the standard
+    dialog or interface and is read inconsistently by programs that test for X.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that test the flag for X treat the value as not set; the record shows a value the BP dialog cannot display.
+  fix_map:
+    __other__: Set ADR6.TNEF to X or blank, using the standard maintenance transaction or a correction report.
+  record_fix_template: 'Address {ADR6.ADDRNUMBER}, e-mail sequence {ADR6.CONSNUMBER}: ADR6.TNEF holds a value other than X or blank.'

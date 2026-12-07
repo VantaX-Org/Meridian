@@ -6,23 +6,6 @@ module: quality_management
 target_state: ECC_AND_S4HANA
 generated: true
 rules:
-- id: DXR38eeadab
-  enabled: false
-  field: PLMK.QMTB_WERKS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant for Inspection Method must exist in the check table T001W.WERKS
-  why_it_matters: QMTB_WERKS (Plant for Inspection Method) is defined in the SAP Data Dictionary with check table T001W.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read QMTB_WERKS resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.QMTB_WERKS '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: PLMK.QMTB_WERKS points at a check table T001W.WERKS entry that does not exist.
 - id: DXR436812b1
   enabled: false
   field: PLMK.PMETHODE
@@ -57,23 +40,6 @@ rules:
     __other__: PLMK.MASSEINHSW '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the
       missing entry.
   record_fix_template: PLMK.MASSEINHSW points at a check table T006.MSEHI entry that does not exist.
-- id: DXR2fe82476
-  enabled: false
-  field: PLMK.PROBEMGEH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sample Unit of Measure must exist in the check table T006.MSEHI
-  why_it_matters: PROBEMGEH (Sample Unit of Measure) is defined in the SAP Data Dictionary with check table T006.MSEHI on
-    domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PROBEMGEH resolve it through check table T006.MSEHI; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.PROBEMGEH '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the
-      missing entry.
-  record_fix_template: PLMK.PROBEMGEH points at a check table T006.MSEHI entry that does not exist.
 - id: DXR14aced3c
   enabled: false
   field: PLMK.KATALGART1
@@ -91,193 +57,6 @@ rules:
     __other__: PLMK.KATALGART1 '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add
       the missing entry.
   record_fix_template: PLMK.KATALGART1 points at a check table TQ15.KATALOGART entry that does not exist.
-- id: DXRab255720
-  enabled: false
-  field: PLMK.AUSWMGWRK1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant of the Assigned Selected Set must exist in the check table T001W.WERKS
-  why_it_matters: AUSWMGWRK1 (Plant of the Assigned Selected Set) is defined in the SAP Data Dictionary with check table T001W.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWMGWRK1 resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.AUSWMGWRK1 '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: PLMK.AUSWMGWRK1 points at a check table T001W.WERKS entry that does not exist.
-- id: DXRada8480e
-  enabled: false
-  field: PLMK.KATALGART2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type of Assigned Code Group or Selected Set must exist in the check table TQ15.KATALOGART
-  why_it_matters: KATALGART2 (Catalog Type of Assigned Code Group or Selected Set) is defined in the SAP Data Dictionary with
-    check table TQ15.KATALOGART on domain QKATART. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATALGART2 resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.KATALGART2 '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add
-      the missing entry.
-  record_fix_template: PLMK.KATALGART2 points at a check table TQ15.KATALOGART entry that does not exist.
-- id: DXRe5105a37
-  enabled: false
-  field: PLMK.AUSWMGWRK2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant of the Assigned Selected Set must exist in the check table T001W.WERKS
-  why_it_matters: AUSWMGWRK2 (Plant of the Assigned Selected Set) is defined in the SAP Data Dictionary with check table T001W.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWMGWRK2 resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.AUSWMGWRK2 '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: PLMK.AUSWMGWRK2 points at a check table T001W.WERKS entry that does not exist.
-- id: DXRdd990222
-  enabled: false
-  field: PLMK.KATALGART3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type of Assigned Code Group or Selected Set must exist in the check table TQ15.KATALOGART
-  why_it_matters: KATALGART3 (Catalog Type of Assigned Code Group or Selected Set) is defined in the SAP Data Dictionary with
-    check table TQ15.KATALOGART on domain QKATART. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATALGART3 resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.KATALGART3 '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add
-      the missing entry.
-  record_fix_template: PLMK.KATALGART3 points at a check table TQ15.KATALOGART entry that does not exist.
-- id: DXRcc76901c
-  enabled: false
-  field: PLMK.AUSWMGWRK3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant of the Assigned Selected Set must exist in the check table T001W.WERKS
-  why_it_matters: AUSWMGWRK3 (Plant of the Assigned Selected Set) is defined in the SAP Data Dictionary with check table T001W.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWMGWRK3 resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.AUSWMGWRK3 '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: PLMK.AUSWMGWRK3 points at a check table T001W.WERKS entry that does not exist.
-- id: DXR3ab54880
-  enabled: false
-  field: PLMK.KATALGART4
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type of Assigned Code Group or Selected Set must exist in the check table TQ15.KATALOGART
-  why_it_matters: KATALGART4 (Catalog Type of Assigned Code Group or Selected Set) is defined in the SAP Data Dictionary with
-    check table TQ15.KATALOGART on domain QKATART. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATALGART4 resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.KATALGART4 '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add
-      the missing entry.
-  record_fix_template: PLMK.KATALGART4 points at a check table TQ15.KATALOGART entry that does not exist.
-- id: DXR8775e708
-  enabled: false
-  field: PLMK.AUSWMGWRK4
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant of the Assigned Selected Set must exist in the check table T001W.WERKS
-  why_it_matters: AUSWMGWRK4 (Plant of the Assigned Selected Set) is defined in the SAP Data Dictionary with check table T001W.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWMGWRK4 resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.AUSWMGWRK4 '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: PLMK.AUSWMGWRK4 points at a check table T001W.WERKS entry that does not exist.
-- id: DXR2717e038
-  enabled: false
-  field: PLMK.KATALGART5
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type of Assigned Code Group or Selected Set must exist in the check table TQ15.KATALOGART
-  why_it_matters: KATALGART5 (Catalog Type of Assigned Code Group or Selected Set) is defined in the SAP Data Dictionary with
-    check table TQ15.KATALOGART on domain QKATART. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATALGART5 resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.KATALGART5 '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add
-      the missing entry.
-  record_fix_template: PLMK.KATALGART5 points at a check table TQ15.KATALOGART entry that does not exist.
-- id: DXR0094fe0b
-  enabled: false
-  field: PLMK.AUSWMGWRK5
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant of the Assigned Selected Set must exist in the check table T001W.WERKS
-  why_it_matters: AUSWMGWRK5 (Plant of the Assigned Selected Set) is defined in the SAP Data Dictionary with check table T001W.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWMGWRK5 resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.AUSWMGWRK5 '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: PLMK.AUSWMGWRK5 points at a check table T001W.WERKS entry that does not exist.
-- id: DXR36103d55
-  enabled: false
-  field: PLMK.QERGDATH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Planned Results Data Origin must exist in the check table TQ73.QERGDATH
-  why_it_matters: QERGDATH (Planned Results Data Origin) is defined in the SAP Data Dictionary with check table TQ73.QERGDATH
-    on domain QERGDATH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read QERGDATH resolve it through check table TQ73.QERGDATH; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.QERGDATH '{invalid_value}' is not defined in the check table TQ73.QERGDATH. Correct it there or add the
-      missing entry.
-  record_fix_template: PLMK.QERGDATH points at a check table TQ73.QERGDATH entry that does not exist.
-- id: DXR0f1b92b8
-  enabled: false
-  field: PLMK.EEANTVERF
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Fraction Calculation must exist in the check table TQ72.ANTVERF
-  why_it_matters: EEANTVERF (Fraction Calculation) is defined in the SAP Data Dictionary with check table TQ72.ANTVERF on
-    domain QEANTVERF. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EEANTVERF resolve it through check table TQ72.ANTVERF; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.EEANTVERF '{invalid_value}' is not defined in the check table TQ72.ANTVERF. Correct it there or add the
-      missing entry.
-  record_fix_template: PLMK.EEANTVERF points at a check table TQ72.ANTVERF entry that does not exist.
 - id: DXR5eaf9d5c
   enabled: false
   field: PLMK.QDYNREGEL
@@ -312,74 +91,6 @@ rules:
     __other__: PLMK.SPCKRIT '{invalid_value}' is not defined in the check table QPSP.SPCKRIT. Correct it there or add the
       missing entry.
   record_fix_template: PLMK.SPCKRIT points at a check table QPSP.SPCKRIT entry that does not exist.
-- id: DXR8260c57c
-  enabled: false
-  field: PLMK.INPPROC
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Parameters for Input Processing in QM Results Recording must exist in the check table TQ71.INPPROC
-  why_it_matters: INPPROC (Parameters for Input Processing in QM Results Recording) is defined in the SAP Data Dictionary
-    with check table TQ71.INPPROC on domain CHAR3. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read INPPROC resolve it through check table TQ71.INPPROC; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.INPPROC '{invalid_value}' is not defined in the check table TQ71.INPPROC. Correct it there or add the
-      missing entry.
-  record_fix_template: PLMK.INPPROC points at a check table TQ71.INPPROC entry that does not exist.
-- id: DXR2d3ec8e2
-  enabled: false
-  field: PLMK.RES_PLAN
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Response Plan must exist in the check table TQPC_RESPLAN.RES_PLAN
-  why_it_matters: RES_PLAN (Response Plan) is defined in the SAP Data Dictionary with check table TQPC_RESPLAN.RES_PLAN on
-    domain QP_RESPLAN. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read RES_PLAN resolve it through check table TQPC_RESPLAN.RES_PLAN; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.RES_PLAN '{invalid_value}' is not defined in the check table TQPC_RESPLAN.RES_PLAN. Correct it there or
-      add the missing entry.
-  record_fix_template: PLMK.RES_PLAN points at a check table TQPC_RESPLAN.RES_PLAN entry that does not exist.
-- id: DXR5ec5a52b
-  enabled: false
-  field: PLMK.CTRMETH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Control Method must exist in the check table TQPC_CTRMETH.CTRMETH
-  why_it_matters: CTRMETH (Control Method) is defined in the SAP Data Dictionary with check table TQPC_CTRMETH.CTRMETH on
-    domain QP_CTRMETH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CTRMETH resolve it through check table TQPC_CTRMETH.CTRMETH; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.CTRMETH '{invalid_value}' is not defined in the check table TQPC_CTRMETH.CTRMETH. Correct it there or
-      add the missing entry.
-  record_fix_template: PLMK.CTRMETH points at a check table TQPC_CTRMETH.CTRMETH entry that does not exist.
-- id: DXR865400ed
-  enabled: false
-  field: PLMK.CHAORIG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Inspection Characteristic Origin must exist in the check table TQPC_CHAORIG.CHAORIG
-  why_it_matters: CHAORIG (Inspection Characteristic Origin) is defined in the SAP Data Dictionary with check table TQPC_CHAORIG.CHAORIG
-    on domain QP_CHAORIG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CHAORIG resolve it through check table TQPC_CHAORIG.CHAORIG; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: PLMK.CHAORIG '{invalid_value}' is not defined in the check table TQPC_CHAORIG.CHAORIG. Correct it there or
-      add the missing entry.
-  record_fix_template: PLMK.CHAORIG points at a check table TQPC_CHAORIG.CHAORIG entry that does not exist.
 - id: DXR200755d4
   enabled: false
   field: QALS.WERK
@@ -413,136 +124,6 @@ rules:
     __other__: QALS.OBJNR '{invalid_value}' is not defined in the check table ONR00.OBJNR. Correct it there or add the missing
       entry.
   record_fix_template: QALS.OBJNR points at a check table ONR00.OBJNR entry that does not exist.
-- id: DXR26c10bc2
-  enabled: false
-  field: QALS.OBTYP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Object Category must exist in the check table TJ03.OBTYP
-  why_it_matters: OBTYP (Object Category) is defined in the SAP Data Dictionary with check table TJ03.OBTYP on domain J_OBTYP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read OBTYP resolve it through check table TJ03.OBTYP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.OBTYP '{invalid_value}' is not defined in the check table TJ03.OBTYP. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.OBTYP points at a check table TJ03.OBTYP entry that does not exist.
-- id: DXR9e2eceef
-  enabled: false
-  field: QALS.STSMA
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Status Profile must exist in the check table TJ20.STSMA
-  why_it_matters: STSMA (Status Profile) is defined in the SAP Data Dictionary with check table TJ20.STSMA on domain J_STSMA.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STSMA resolve it through check table TJ20.STSMA; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.STSMA '{invalid_value}' is not defined in the check table TJ20.STSMA. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.STSMA points at a check table TJ20.STSMA entry that does not exist.
-- id: DXR45ef9f4c
-  enabled: false
-  field: QALS.QMATAUTH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Material authorization group for activities in QM must exist in the check table TQ01B.QMATAUTH
-  why_it_matters: QMATAUTH (Material authorization group for activities in QM) is defined in the SAP Data Dictionary with
-    check table TQ01B.QMATAUTH on domain QMATAUTH. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read QMATAUTH resolve it through check table TQ01B.QMATAUTH; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.QMATAUTH '{invalid_value}' is not defined in the check table TQ01B.QMATAUTH. Correct it there or add the
-      missing entry.
-  record_fix_template: QALS.QMATAUTH points at a check table TQ01B.QMATAUTH entry that does not exist.
-- id: DXVd5247a56
-  enabled: false
-  field: QALS.STAT09
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Source Inspection must be a value of domain BSTYP (e.g. A, B, F, I, K, L, Q, W)
-  why_it_matters: Domain BSTYP fixes the permitted values of STAT09 (Source Inspection) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STAT09 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - F
-  - I
-  - K
-  - L
-  - Q
-  - W
-  fix_map:
-    __other__: 'QALS.STAT09 ''{invalid_value}'' is not in domain BSTYP. Set it to one of: A, B, F, I, K, L, Q, W.'
-  record_fix_template: 'QALS.STAT09 is {actual_value}; expected one of: A, B, F, I, K, L, Q, W.'
-- id: DXV865370ee
-  enabled: false
-  field: QALS.STAT18
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Control of Inspection Lot Creation (Lot Summary) must be a value of domain Q1WELOS (e.g. 1, 2, 3, X, Y)
-  why_it_matters: Domain Q1WELOS fixes the permitted values of STAT18 (Control of Inspection Lot Creation (Lot Summary)) in
-    the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by
-    the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STAT18 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - X
-  - Y
-  fix_map:
-    __other__: 'QALS.STAT18 ''{invalid_value}'' is not in domain Q1WELOS. Set it to one of: 1, 2, 3, X, Y.'
-  record_fix_template: 'QALS.STAT18 is {actual_value}; expected one of: 1, 2, 3, X, Y.'
-- id: DXV436ed11f
-  enabled: false
-  field: QALS.STAT23
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Inspection Lot Approval must be a value of domain QKZGENLOS (e.g. 1, 2)
-  why_it_matters: Domain QKZGENLOS fixes the permitted values of STAT23 (Inspection Lot Approval) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STAT23 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'QALS.STAT23 ''{invalid_value}'' is not in domain QKZGENLOS. Set it to one of: 1, 2.'
-  record_fix_template: 'QALS.STAT23 is {actual_value}; expected one of: 1, 2.'
-- id: DXRe076c3be
-  enabled: false
-  field: QALS.DYNHEAD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Level at Which Dynamic Modification Parameters Are Defined must exist in the check table TQ39A.DYNLEVEL
-  why_it_matters: DYNHEAD (Level at Which Dynamic Modification Parameters Are Defined) is defined in the SAP Data Dictionary
-    with check table TQ39A.DYNLEVEL on domain QDYNHEAD. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read DYNHEAD resolve it through check table TQ39A.DYNLEVEL; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.DYNHEAD '{invalid_value}' is not defined in the check table TQ39A.DYNLEVEL. Correct it there or add the
-      missing entry.
-  record_fix_template: QALS.DYNHEAD points at a check table TQ39A.DYNLEVEL entry that does not exist.
 - id: DXR8caa2f6e
   enabled: false
   field: QALS.STPRVER
@@ -560,59 +141,6 @@ rules:
     __other__: QALS.STPRVER '{invalid_value}' is not defined in the check table QDSV.STICHPRVER. Correct it there or add the
       missing entry.
   record_fix_template: QALS.STPRVER points at a check table QDSV.STICHPRVER entry that does not exist.
-- id: DXR1fc59c2a
-  enabled: false
-  field: QALS.EXTNUM
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: External Numbering of Units to be Inspected must exist in the check table TQ12.EXTNUM
-  why_it_matters: EXTNUM (External Numbering of Units to be Inspected) is defined in the SAP Data Dictionary with check table
-    TQ12.EXTNUM on domain QEXTNUM. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EXTNUM resolve it through check table TQ12.EXTNUM; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.EXTNUM '{invalid_value}' is not defined in the check table TQ12.EXTNUM. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.EXTNUM points at a check table TQ12.EXTNUM entry that does not exist.
-- id: DXR2d22d0eb
-  enabled: false
-  field: QALS.STAFO
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Update group for statistics update must exist in the check table TMCB.STAFO
-  why_it_matters: STAFO (Update group for statistics update) is defined in the SAP Data Dictionary with check table TMCB.STAFO
-    on domain STAFO. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STAFO resolve it through check table TMCB.STAFO; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.STAFO '{invalid_value}' is not defined in the check table TMCB.STAFO. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.STAFO points at a check table TMCB.STAFO entry that does not exist.
-- id: DXV3670a5fa
-  enabled: false
-  field: QALS.STAT30
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Origin of Inspection Lot Unit of Measure for LIS Interface must be a value of domain QUNITORIGIN (e.g. 1, 2, 9)
-  why_it_matters: Domain QUNITORIGIN fixes the permitted values of STAT30 (Origin of Inspection Lot Unit of Measure for LIS
-    Interface) in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STAT30 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '9'
-  fix_map:
-    __other__: 'QALS.STAT30 ''{invalid_value}'' is not in domain QUNITORIGIN. Set it to one of: 1, 2, 9.'
-  record_fix_template: 'QALS.STAT30 is {actual_value}; expected one of: 1, 2, 9.'
 - id: DXR1e3e67a6
   enabled: false
   field: QALS.PLNTY
@@ -630,81 +158,6 @@ rules:
     __other__: QALS.PLNTY '{invalid_value}' is not defined in the check table TCA01.PLNTY. Correct it there or add the missing
       entry.
   record_fix_template: QALS.PLNTY points at a check table TCA01.PLNTY entry that does not exist.
-- id: DXR790feba4
-  enabled: false
-  field: QALS.PPLVERW
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Task list usage must exist in the check table T411.VERWE
-  why_it_matters: PPLVERW (Task list usage) is defined in the SAP Data Dictionary with check table T411.VERWE on domain PLN_VERWE.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PPLVERW resolve it through check table T411.VERWE; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.PPLVERW '{invalid_value}' is not defined in the check table T411.VERWE. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.PPLVERW points at a check table T411.VERWE entry that does not exist.
-- id: DXR86babe2e
-  enabled: false
-  field: QALS.SLWBEZ
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Identification for the Inspection Point Field Combination must exist in the check table TQ79.SLWBEZ
-  why_it_matters: SLWBEZ (Identification for the Inspection Point Field Combination) is defined in the SAP Data Dictionary
-    with check table TQ79.SLWBEZ on domain QSLWBEZ. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SLWBEZ resolve it through check table TQ79.SLWBEZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.SLWBEZ '{invalid_value}' is not defined in the check table TQ79.SLWBEZ. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.SLWBEZ points at a check table TQ79.SLWBEZ entry that does not exist.
-- id: DXV87931c60
-  enabled: false
-  field: QALS.STAT13
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Inspection Point Type must be a value of domain QPPKTTYP (e.g. 1, 2, 3)
-  why_it_matters: Domain QPPKTTYP fixes the permitted values of STAT13 (Inspection Point Type) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STAT13 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'QALS.STAT13 ''{invalid_value}'' is not in domain QPPKTTYP. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'QALS.STAT13 is {actual_value}; expected one of: 1, 2, 3.'
-- id: DXV192e2ff0
-  enabled: false
-  field: QALS.PPKZTLZU
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Partial Lot Assignment in an Inspection During Production must be a value of domain QPPKZTLZU (e.g. 0, 1, 2, 3,
-    4)
-  why_it_matters: Domain QPPKZTLZU fixes the permitted values of PPKZTLZU (Partial Lot Assignment in an Inspection During
-    Production) in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PPKZTLZU will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  fix_map:
-    __other__: 'QALS.PPKZTLZU ''{invalid_value}'' is not in domain QPPKZTLZU. Set it to one of: 0, 1, 2, 3, 4.'
-  record_fix_template: 'QALS.PPKZTLZU is {actual_value}; expected one of: 0, 1, 2, 3, 4.'
 - id: DXRd90bbaa8
   enabled: false
   field: QALS.PRBNAVERF
@@ -739,22 +192,6 @@ rules:
     __other__: QALS.SELMATNR '{invalid_value}' is not defined in the check table MARA.MATNR. Correct it there or add the missing
       entry.
   record_fix_template: QALS.SELMATNR points at a check table MARA.MATNR entry that does not exist.
-- id: DXRc0a9ab71
-  enabled: false
-  field: QALS.SELWERK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant must exist in the check table T001W.WERKS
-  why_it_matters: SELWERK (Plant) is defined in the SAP Data Dictionary with check table T001W.WERKS on domain WERKS. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SELWERK resolve it through check table T001W.WERKS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.SELWERK '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.SELWERK points at a check table T001W.WERKS entry that does not exist.
 - id: DXR061e04a4
   enabled: false
   field: QALS.SELLIFNR
@@ -806,23 +243,6 @@ rules:
     __other__: QALS.SELKUNNR '{invalid_value}' is not defined in the check table KNA1.KUNNR. Correct it there or add the missing
       entry.
   record_fix_template: QALS.SELKUNNR points at a check table KNA1.KUNNR entry that does not exist.
-- id: DXR8bf0b543
-  enabled: false
-  field: QALS.SELPPLVERW
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Task list usage must exist in the check table T411.VERWE
-  why_it_matters: SELPPLVERW (Task list usage) is defined in the SAP Data Dictionary with check table T411.VERWE on domain
-    PLN_VERWE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SELPPLVERW resolve it through check table T411.VERWE; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.SELPPLVERW '{invalid_value}' is not defined in the check table T411.VERWE. Correct it there or add the
-      missing entry.
-  record_fix_template: QALS.SELPPLVERW points at a check table T411.VERWE entry that does not exist.
 - id: DXR59997ddd
   enabled: false
   field: QALS.VERID
@@ -925,23 +345,6 @@ rules:
     __other__: QALS.LAGORTCHRG '{invalid_value}' is not defined in the check table MCHB.LGORT. Correct it there or add the
       missing entry.
   record_fix_template: QALS.LAGORTCHRG points at a check table MCHB.LGORT entry that does not exist.
-- id: DXReda0c620
-  enabled: false
-  field: QALS.SOBKZ
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Special Stock Indicator must exist in the check table T148.SOBKZ
-  why_it_matters: SOBKZ (Special Stock Indicator) is defined in the SAP Data Dictionary with check table T148.SOBKZ on domain
-    SOBKZ. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SOBKZ resolve it through check table T148.SOBKZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.SOBKZ '{invalid_value}' is not defined in the check table T148.SOBKZ. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.SOBKZ points at a check table T148.SOBKZ entry that does not exist.
 - id: DXRc756ccbd
   enabled: false
   field: QALS.PS_PSP_PNR
@@ -976,23 +379,6 @@ rules:
     __other__: QALS.KDAUF '{invalid_value}' is not defined in the check table VBUK.VBELN. Correct it there or add the missing
       entry.
   record_fix_template: QALS.KDAUF points at a check table VBUK.VBELN entry that does not exist.
-- id: DXR4fc0a70b
-  enabled: false
-  field: QALS.EKORG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Purchasing organization must exist in the check table T024E.EKORG
-  why_it_matters: EKORG (Purchasing organization) is defined in the SAP Data Dictionary with check table T024E.EKORG on domain
-    EKORG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EKORG resolve it through check table T024E.EKORG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.EKORG '{invalid_value}' is not defined in the check table T024E.EKORG. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.EKORG points at a check table T024E.EKORG entry that does not exist.
 - id: DXR1adc1fa7
   enabled: false
   field: QALS.EBELP
@@ -1027,108 +413,6 @@ rules:
     __other__: QALS.ETENR '{invalid_value}' is not defined in the check table EKET.ETENR. Correct it there or add the missing
       entry.
   record_fix_template: QALS.ETENR points at a check table EKET.ETENR entry that does not exist.
-- id: DXRa72e240a
-  enabled: false
-  field: QALS.BLART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Document type must exist in the check table T003.BLART
-  why_it_matters: BLART (Document type) is defined in the SAP Data Dictionary with check table T003.BLART on domain BLART.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BLART resolve it through check table T003.BLART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.BLART '{invalid_value}' is not defined in the check table T003.BLART. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.BLART points at a check table T003.BLART entry that does not exist.
-- id: DXRbe42dafd
-  enabled: false
-  field: QALS.BWART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Movement type (inventory management) must exist in the check table T156.BWART
-  why_it_matters: BWART (Movement type (inventory management)) is defined in the SAP Data Dictionary with check table T156.BWART
-    on domain BWART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BWART resolve it through check table T156.BWART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.BWART '{invalid_value}' is not defined in the check table T156.BWART. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.BWART points at a check table T156.BWART entry that does not exist.
-- id: DXR5fbfc901
-  enabled: false
-  field: QALS.WERKVORG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant Where Stock for Inspection Lot Is Held must exist in the check table T001W.WERKS
-  why_it_matters: WERKVORG (Plant Where Stock for Inspection Lot Is Held) is defined in the SAP Data Dictionary with check
-    table T001W.WERKS on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WERKVORG resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.WERKVORG '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: QALS.WERKVORG points at a check table T001W.WERKS entry that does not exist.
-- id: DXR3ac3c717
-  enabled: false
-  field: QALS.LAGORTVORG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Storage Location for Inspection Lot Stock must exist in the check table T001L.LGORT
-  why_it_matters: LAGORTVORG (Storage Location for Inspection Lot Stock) is defined in the SAP Data Dictionary with check
-    table T001L.LGORT on domain LGORT. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LAGORTVORG resolve it through check table T001L.LGORT; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.LAGORTVORG '{invalid_value}' is not defined in the check table T001L.LGORT. Correct it there or add the
-      missing entry.
-  record_fix_template: QALS.LAGORTVORG points at a check table T001L.LGORT entry that does not exist.
-- id: DXRdf7fd1d3
-  enabled: false
-  field: QALS.LGNUM
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Warehouse Number / Warehouse Complex must exist in the check table T300.LGNUM
-  why_it_matters: LGNUM (Warehouse Number / Warehouse Complex) is defined in the SAP Data Dictionary with check table T300.LGNUM
-    on domain LGNUM. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LGNUM resolve it through check table T300.LGNUM; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.LGNUM '{invalid_value}' is not defined in the check table T300.LGNUM. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.LGNUM points at a check table T300.LGNUM entry that does not exist.
-- id: DXR696afb5a
-  enabled: false
-  field: QALS.LGTYP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Storage Type must exist in the check table T301.LGTYP
-  why_it_matters: LGTYP (Storage Type) is defined in the SAP Data Dictionary with check table T301.LGTYP on domain LGTYP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LGTYP resolve it through check table T301.LGTYP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.LGTYP '{invalid_value}' is not defined in the check table T301.LGTYP. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.LGTYP points at a check table T301.LGTYP entry that does not exist.
 - id: DXR843d5dcd
   enabled: false
   field: QALS.LGPLA
@@ -1197,56 +481,6 @@ rules:
     __other__: QALS.LS_POSNR '{invalid_value}' is not defined in the check table VBUP.POSNR. Correct it there or add the missing
       entry.
   record_fix_template: QALS.LS_POSNR points at a check table VBUP.POSNR entry that does not exist.
-- id: DXR9114fcd3
-  enabled: false
-  field: QALS.LS_ABRVW
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Delivery Category must exist in the check table TVLV.ABRVW
-  why_it_matters: LS_ABRVW (Delivery Category) is defined in the SAP Data Dictionary with check table TVLV.ABRVW on domain
-    ABRVW. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LS_ABRVW resolve it through check table TVLV.ABRVW; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.LS_ABRVW '{invalid_value}' is not defined in the check table TVLV.ABRVW. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.LS_ABRVW points at a check table TVLV.ABRVW entry that does not exist.
-- id: DXRff95e7a0
-  enabled: false
-  field: QALS.LS_ROUTE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Route must exist in the check table TVRO.ROUTE
-  why_it_matters: LS_ROUTE (Route) is defined in the SAP Data Dictionary with check table TVRO.ROUTE on domain ROUTE. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LS_ROUTE resolve it through check table TVRO.ROUTE; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.LS_ROUTE '{invalid_value}' is not defined in the check table TVRO.ROUTE. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.LS_ROUTE points at a check table TVRO.ROUTE entry that does not exist.
-- id: DXRb411a73e
-  enabled: false
-  field: QALS.LS_LLAND
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Destination Country must exist in the check table T005.LAND1
-  why_it_matters: LS_LLAND (Destination Country) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain
-    LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LS_LLAND resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.LS_LLAND '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.LS_LLAND points at a check table T005.LAND1 entry that does not exist.
 - id: DXR2d4dce5e
   enabled: false
   field: QALS.LS_KUNAG
@@ -1264,110 +498,6 @@ rules:
     __other__: QALS.LS_KUNAG '{invalid_value}' is not defined in the check table KNA1.KUNNR. Correct it there or add the missing
       entry.
   record_fix_template: QALS.LS_KUNAG points at a check table KNA1.KUNNR entry that does not exist.
-- id: DXRac397d82
-  enabled: false
-  field: QALS.LS_VKORG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sales Organization must exist in the check table TVKO.VKORG
-  why_it_matters: LS_VKORG (Sales Organization) is defined in the SAP Data Dictionary with check table TVKO.VKORG on domain
-    VKORG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LS_VKORG resolve it through check table TVKO.VKORG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.LS_VKORG '{invalid_value}' is not defined in the check table TVKO.VKORG. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.LS_VKORG points at a check table TVKO.VKORG entry that does not exist.
-- id: DXRd6b922bc
-  enabled: false
-  field: QALS.SPRACHE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: SPRACHE (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SPRACHE resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.SPRACHE '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.SPRACHE points at a check table T002.SPRAS entry that does not exist.
-- id: DXRcfaf52f1
-  enabled: false
-  field: QALS.MENGENEINH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Base Unit of Measure for The Inspection Lot Quantity must exist in the check table T006.MSEHI
-  why_it_matters: MENGENEINH (Base Unit of Measure for The Inspection Lot Quantity) is defined in the SAP Data Dictionary
-    with check table T006.MSEHI on domain MEINS. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MENGENEINH resolve it through check table T006.MSEHI; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.MENGENEINH '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the
-      missing entry.
-  record_fix_template: QALS.MENGENEINH points at a check table T006.MSEHI entry that does not exist.
-- id: DXR4b47bf55
-  enabled: false
-  field: QALS.GEBEH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Lot Container must exist in the check table T006.MSEHI
-  why_it_matters: GEBEH (Lot Container) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain MEINS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GEBEH resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.GEBEH '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.GEBEH points at a check table T006.MSEHI entry that does not exist.
-- id: DXV6e538a6c
-  enabled: false
-  field: QALS.LVS_STIKZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: what has happened to insp.sample (QM) in WM must be a value of domain LVS_STIKZ (e.g. 1, 2, 3)'
-  why_it_matters: 'Domain LVS_STIKZ fixes the permitted values of LVS_STIKZ (Indicator: what has happened to insp.sample (QM)
-    in WM) in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: LVS_STIKZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'QALS.LVS_STIKZ ''{invalid_value}'' is not in domain LVS_STIKZ. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'QALS.LVS_STIKZ is {actual_value}; expected one of: 1, 2, 3.'
-- id: DXR87ab78f4
-  enabled: false
-  field: QALS.EINHPROBE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Base Unit of Measure for the Sample Unit must exist in the check table T006.MSEHI
-  why_it_matters: EINHPROBE (Base Unit of Measure for the Sample Unit) is defined in the SAP Data Dictionary with check table
-    T006.MSEHI on domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EINHPROBE resolve it through check table T006.MSEHI; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.EINHPROBE '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the
-      missing entry.
-  record_fix_template: QALS.EINHPROBE points at a check table T006.MSEHI entry that does not exist.
 - id: DXRa4277c98
   enabled: false
   field: QALS.DYNREGEL
@@ -1385,24 +515,6 @@ rules:
     __other__: QALS.DYNREGEL '{invalid_value}' is not defined in the check table QDDR.DYNREGEL. Correct it there or add the
       missing entry.
   record_fix_template: QALS.DYNREGEL points at a check table QDDR.DYNREGEL entry that does not exist.
-- id: DXVa55a3a5e
-  enabled: false
-  field: QALS.STAT44
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Time of Dynamic Modification in Inspection Lot must be a value of domain QDYNTIME (e.g. 1, X)
-  why_it_matters: Domain QDYNTIME fixes the permitted values of STAT44 (Time of Dynamic Modification in Inspection Lot) in
-    the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by
-    the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STAT44 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - X
-  fix_map:
-    __other__: 'QALS.STAT44 ''{invalid_value}'' is not in domain QDYNTIME. Set it to one of: 1, X.'
-  record_fix_template: 'QALS.STAT44 is {actual_value}; expected one of: 1, X.'
 - id: DXRd5a16eb8
   enabled: false
   field: QALS.PRSTUFE
@@ -1471,44 +583,6 @@ rules:
     __other__: QALS.CHARGNEU '{invalid_value}' is not defined in the check table MCH1.CHARG. Correct it there or add the missing
       entry.
   record_fix_template: QALS.CHARGNEU points at a check table MCH1.CHARG entry that does not exist.
-- id: DXR76aa3ca6
-  enabled: false
-  field: QALS.QKZVERF
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Procedure for Calculating Quality Score must exist in the check table TQ06.QKZVERF
-  why_it_matters: QKZVERF (Procedure for Calculating Quality Score) is defined in the SAP Data Dictionary with check table
-    TQ06.QKZVERF on domain QKZVERF. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read QKZVERF resolve it through check table TQ06.QKZVERF; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.QKZVERF '{invalid_value}' is not defined in the check table TQ06.QKZVERF. Correct it there or add the
-      missing entry.
-  record_fix_template: QALS.QKZVERF points at a check table TQ06.QKZVERF entry that does not exist.
-- id: DXVc916a5b2
-  enabled: false
-  field: QALS.STAT03
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Usage Decision Mmode (UD Origin) must be a value of domain QMODUS_UD (e.g. A, B, C, D, E)
-  why_it_matters: Domain QMODUS_UD fixes the permitted values of STAT03 (Usage Decision Mmode (UD Origin)) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STAT03 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  - E
-  fix_map:
-    __other__: 'QALS.STAT03 ''{invalid_value}'' is not in domain QMODUS_UD. Set it to one of: A, B, C, D, E.'
-  record_fix_template: 'QALS.STAT03 is {actual_value}; expected one of: A, B, C, D, E.'
 - id: DXRa96837f6
   enabled: false
   field: QALS.AUFNR_CO
@@ -1526,88 +600,6 @@ rules:
     __other__: QALS.AUFNR_CO '{invalid_value}' is not defined in the check table AUFK.AUFNR. Correct it there or add the missing
       entry.
   record_fix_template: QALS.AUFNR_CO points at a check table AUFK.AUFNR entry that does not exist.
-- id: DXV9600e8a7
-  enabled: false
-  field: QALS.KZVBR
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Consumption posting must be a value of domain KZVBR (e.g. A, E, P, V)
-  why_it_matters: Domain KZVBR fixes the permitted values of KZVBR (Consumption posting) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KZVBR will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - E
-  - P
-  - V
-  fix_map:
-    __other__: 'QALS.KZVBR ''{invalid_value}'' is not in domain KZVBR. Set it to one of: A, E, P, V.'
-  record_fix_template: 'QALS.KZVBR is {actual_value}; expected one of: A, E, P, V.'
-- id: DXR50aedee5
-  enabled: false
-  field: QALS.KNTTP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Account assignment category must exist in the check table T163K.KNTTP
-  why_it_matters: KNTTP (Account assignment category) is defined in the SAP Data Dictionary with check table T163K.KNTTP on
-    domain KNTTP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KNTTP resolve it through check table T163K.KNTTP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.KNTTP '{invalid_value}' is not defined in the check table T163K.KNTTP. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.KNTTP points at a check table T163K.KNTTP entry that does not exist.
-- id: DXR9d7bac8a
-  enabled: false
-  field: QALS.PSTYP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Item category in purchasing document must exist in the check table T163.PSTYP
-  why_it_matters: PSTYP (Item category in purchasing document) is defined in the SAP Data Dictionary with check table T163.PSTYP
-    on domain PSTYP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PSTYP resolve it through check table T163.PSTYP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.PSTYP '{invalid_value}' is not defined in the check table T163.PSTYP. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.PSTYP points at a check table T163.PSTYP entry that does not exist.
-- id: DXV4ca485e8
-  enabled: false
-  field: QALS.STAT05
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Account Assignment Key: Inspection Lot must be a value of domain QKZQALSKNT (e.g. A, B, C, D, E, F, G, H, I, J,
-    K)'
-  why_it_matters: 'Domain QKZQALSKNT fixes the permitted values of STAT05 (Account Assignment Key: Inspection Lot) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the
-    programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: STAT05 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  - E
-  - F
-  - G
-  - H
-  - I
-  - J
-  - K
-  fix_map:
-    __other__: 'QALS.STAT05 ''{invalid_value}'' is not in domain QKZQALSKNT. Set it to one of: A, B, C, D, E, F, G, H, I,
-      J, K.'
-  record_fix_template: 'QALS.STAT05 is {actual_value}; expected one of: A, B, C, D, E, F, G, H, I, J, K.'
 - id: DXR66a98af8
   enabled: false
   field: QALS.KOSTL
@@ -1744,23 +736,6 @@ rules:
     __other__: QALS.PRCTR '{invalid_value}' is not defined in the check table CEPC.PRCTR. Correct it there or add the missing
       entry.
   record_fix_template: QALS.PRCTR points at a check table CEPC.PRCTR entry that does not exist.
-- id: DXRe086fc8a
-  enabled: false
-  field: QALS.GSBER
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Business Area must exist in the check table TGSB.GSBER
-  why_it_matters: GSBER (Business Area) is defined in the SAP Data Dictionary with check table TGSB.GSBER on domain GSBER.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GSBER resolve it through check table TGSB.GSBER; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.GSBER '{invalid_value}' is not defined in the check table TGSB.GSBER. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.GSBER points at a check table TGSB.GSBER entry that does not exist.
 - id: DXRa9dde675
   enabled: false
   field: QALS.KONTO
@@ -1778,57 +753,6 @@ rules:
     __other__: QALS.KONTO '{invalid_value}' is not defined in the check table SKA1.SAKNR. Correct it there or add the missing
       entry.
   record_fix_template: QALS.KONTO points at a check table SKA1.SAKNR entry that does not exist.
-- id: DXR4783c966
-  enabled: false
-  field: QALS.KOKRS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Controlling Area must exist in the check table TKA01.KOKRS
-  why_it_matters: KOKRS (Controlling Area) is defined in the SAP Data Dictionary with check table TKA01.KOKRS on domain CACCD.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KOKRS resolve it through check table TKA01.KOKRS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.KOKRS '{invalid_value}' is not defined in the check table TKA01.KOKRS. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.KOKRS points at a check table TKA01.KOKRS entry that does not exist.
-- id: DXR961f9921
-  enabled: false
-  field: QALS.BUKRS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Company Code must exist in the check table T001.BUKRS
-  why_it_matters: BUKRS (Company Code) is defined in the SAP Data Dictionary with check table T001.BUKRS on domain BUKRS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BUKRS resolve it through check table T001.BUKRS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.BUKRS '{invalid_value}' is not defined in the check table T001.BUKRS. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.BUKRS points at a check table T001.BUKRS entry that does not exist.
-- id: DXR430d9194
-  enabled: false
-  field: QALS.SERNP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Serial Number Profile must exist in the check table T377P.SERAIL
-  why_it_matters: SERNP (Serial Number Profile) is defined in the SAP Data Dictionary with check table T377P.SERAIL on domain
-    SERAIL. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SERNP resolve it through check table T377P.SERAIL; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.SERNP '{invalid_value}' is not defined in the check table T377P.SERAIL. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.SERNP points at a check table T377P.SERAIL entry that does not exist.
 - id: DXR5160302f
   enabled: false
   field: QALS.LOS_REF
@@ -1846,25 +770,6 @@ rules:
     __other__: QALS.LOS_REF '{invalid_value}' is not defined in the check table QALS.PRUEFLOS. Correct it there or add the
       missing entry.
   record_fix_template: QALS.LOS_REF points at a check table QALS.PRUEFLOS entry that does not exist.
-- id: DXVc25d590e
-  enabled: false
-  field: QALS.STAT32
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Inspection lot for stability study must be a value of domain QSTABI (e.g. 1, 2, 3)
-  why_it_matters: Domain QSTABI fixes the permitted values of STAT32 (Inspection lot for stability study) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STAT32 will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'QALS.STAT32 ''{invalid_value}'' is not in domain QSTABI. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'QALS.STAT32 is {actual_value}; expected one of: 1, 2, 3.'
 - id: DXRd8010556
   enabled: false
   field: QALS.WARPL
@@ -1882,131 +787,6 @@ rules:
     __other__: QALS.WARPL '{invalid_value}' is not defined in the check table MPLA.WARPL. Correct it there or add the missing
       entry.
   record_fix_template: QALS.WARPL points at a check table MPLA.WARPL entry that does not exist.
-- id: DXR622d6f5a
-  enabled: false
-  field: QALS.STRAT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Maintenance strategy must exist in the check table T351.STRAT
-  why_it_matters: STRAT (Maintenance strategy) is defined in the SAP Data Dictionary with check table T351.STRAT on domain
-    WSTRA. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STRAT resolve it through check table T351.STRAT; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QALS.STRAT '{invalid_value}' is not defined in the check table T351.STRAT. Correct it there or add the missing
-      entry.
-  record_fix_template: QALS.STRAT points at a check table T351.STRAT entry that does not exist.
-- id: DXVb8266a13
-  enabled: false
-  field: QALS.SIGN_TYPE_RR
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Signature Type: Inspection Lot Results Recording must be a value of domain SIGN_TYPE (e.g. A, B, C)'
-  why_it_matters: 'Domain SIGN_TYPE fixes the permitted values of SIGN_TYPE_RR (Signature Type: Inspection Lot Results Recording)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: SIGN_TYPE_RR will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'QALS.SIGN_TYPE_RR ''{invalid_value}'' is not in domain SIGN_TYPE. Set it to one of: A, B, C.'
-  record_fix_template: 'QALS.SIGN_TYPE_RR is {actual_value}; expected one of: A, B, C.'
-- id: DXV371cbff8
-  enabled: false
-  field: QALS.SIGN_TYPE_UD
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Signature Type: Inspection Lot Usage Decision must be a value of domain SIGN_TYPE_SINGLE (e.g. A, B)'
-  why_it_matters: 'Domain SIGN_TYPE_SINGLE fixes the permitted values of SIGN_TYPE_UD (Signature Type: Inspection Lot Usage
-    Decision) in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: SIGN_TYPE_UD will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  fix_map:
-    __other__: 'QALS.SIGN_TYPE_UD ''{invalid_value}'' is not in domain SIGN_TYPE_SINGLE. Set it to one of: A, B.'
-  record_fix_template: 'QALS.SIGN_TYPE_UD is {actual_value}; expected one of: A, B.'
-- id: DXV187df7de
-  enabled: false
-  field: QALS.SIGN_TYPE_SM
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Signature Type: Physical-Sample Drawing must be a value of domain SIGN_TYPE_SINGLE (e.g. A, B)'
-  why_it_matters: 'Domain SIGN_TYPE_SINGLE fixes the permitted values of SIGN_TYPE_SM (Signature Type: Physical-Sample Drawing)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: SIGN_TYPE_SM will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  fix_map:
-    __other__: 'QALS.SIGN_TYPE_SM ''{invalid_value}'' is not in domain SIGN_TYPE_SINGLE. Set it to one of: A, B.'
-  record_fix_template: 'QALS.SIGN_TYPE_SM is {actual_value}; expected one of: A, B.'
-- id: DXR2489aaec
-  enabled: false
-  field: QAMV.SATZSTATUS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Specification Record Status must exist in the check table TQ76.STATUS
-  why_it_matters: SATZSTATUS (Specification Record Status) is defined in the SAP Data Dictionary with check table TQ76.STATUS
-    on domain QSTATUS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SATZSTATUS resolve it through check table TQ76.STATUS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.SATZSTATUS '{invalid_value}' is not defined in the check table TQ76.STATUS. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.SATZSTATUS points at a check table TQ76.STATUS entry that does not exist.
-- id: DXVccfa2992
-  enabled: false
-  field: QAMV.TSTICHPRKZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Partial Samples Possible must be a value of domain QKZUMFS (e.g. 1, X)
-  why_it_matters: Domain QKZUMFS fixes the permitted values of TSTICHPRKZ (Partial Samples Possible) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TSTICHPRKZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - X
-  fix_map:
-    __other__: 'QAMV.TSTICHPRKZ ''{invalid_value}'' is not in domain QKZUMFS. Set it to one of: 1, X.'
-  record_fix_template: 'QAMV.TSTICHPRKZ is {actual_value}; expected one of: 1, X.'
-- id: DXV09ac33da
-  enabled: false
-  field: QAMV.AKTPPKT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Use of Unplanned Characteristics (Inspection Pt. Processing) must be a value of domain QAKTPPKT (e.g. 1, 2)
-  why_it_matters: Domain QAKTPPKT fixes the permitted values of AKTPPKT (Use of Unplanned Characteristics (Inspection Pt.
-    Processing)) in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read
-    inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: AKTPPKT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'QAMV.AKTPPKT ''{invalid_value}'' is not in domain QAKTPPKT. Set it to one of: 1, 2.'
-  record_fix_template: 'QAMV.AKTPPKT is {actual_value}; expected one of: 1, 2.'
 - id: DXRaba7fba7
   enabled: false
   field: QAMV.PPKTUNGEMK
@@ -2024,23 +804,6 @@ rules:
     __other__: QAMV.PPKTUNGEMK '{invalid_value}' is not defined in the check table QASV.PROBENR. Correct it there or add the
       missing entry.
   record_fix_template: QAMV.PPKTUNGEMK points at a check table QASV.PROBENR entry that does not exist.
-- id: DXR175fdc24
-  enabled: false
-  field: QAMV.QMTB_WERKS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant must exist in the check table T001W.WERKS
-  why_it_matters: QMTB_WERKS (Plant) is defined in the SAP Data Dictionary with check table T001W.WERKS on domain WERKS. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read QMTB_WERKS resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.QMTB_WERKS '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.QMTB_WERKS points at a check table T001W.WERKS entry that does not exist.
 - id: DXR6bb6e2fe
   enabled: false
   field: QAMV.PMETHODE
@@ -2058,32 +821,6 @@ rules:
     __other__: QAMV.PMETHODE '{invalid_value}' is not defined in the check table QMTB.PMTNR. Correct it there or add the missing
       entry.
   record_fix_template: QAMV.PMETHODE points at a check table QMTB.PMTNR entry that does not exist.
-- id: DXVf0928fe5
-  enabled: false
-  field: QAMV.QPMK_REF
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Type of Master Insp. Characteristic Ref. Results Recording must be a value of domain QKZ_REF_EE (e.g. 1, 2, 3,
-    4, 5, 6, 7, 8, 9)
-  why_it_matters: Domain QKZ_REF_EE fixes the permitted values of QPMK_REF (Type of Master Insp. Characteristic Ref. Results
-    Recording) in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: QPMK_REF will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - '9'
-  fix_map:
-    __other__: 'QAMV.QPMK_REF ''{invalid_value}'' is not in domain QKZ_REF_EE. Set it to one of: 1, 2, 3, 4, 5, 6, 7, 8, 9.'
-  record_fix_template: 'QAMV.QPMK_REF is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7, 8, 9.'
 - id: DXR98c46090
   enabled: false
   field: QAMV.VERWMERKM
@@ -2101,261 +838,6 @@ rules:
     __other__: QAMV.VERWMERKM '{invalid_value}' is not defined in the check table QPMK.MKMNR. Correct it there or add the
       missing entry.
   record_fix_template: QAMV.VERWMERKM points at a check table QPMK.MKMNR entry that does not exist.
-- id: DXR59f5c210
-  enabled: false
-  field: QAMV.MERKGEW
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Weighting of the Characteristic must exist in the check table TQ17A.MERKKLASSE
-  why_it_matters: MERKGEW (Weighting of the Characteristic) is defined in the SAP Data Dictionary with check table TQ17A.MERKKLASSE
-    on domain QMERKKLAS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MERKGEW resolve it through check table TQ17A.MERKKLASSE; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.MERKGEW '{invalid_value}' is not defined in the check table TQ17A.MERKKLASSE. Correct it there or add
-      the missing entry.
-  record_fix_template: QAMV.MERKGEW points at a check table TQ17A.MERKKLASSE entry that does not exist.
-- id: DXRbf917cf3
-  enabled: false
-  field: QAMV.LTEXTSPR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: LTEXTSPR (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LTEXTSPR resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.LTEXTSPR '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: QAMV.LTEXTSPR points at a check table T002.SPRAS entry that does not exist.
-- id: DXR823c40e3
-  enabled: false
-  field: QAMV.LTXTENTSPR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: LTXTENTSPR (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LTXTENTSPR resolve it through check table T002.SPRAS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.LTXTENTSPR '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.LTXTENTSPR points at a check table T002.SPRAS entry that does not exist.
-- id: DXR891ea5a5
-  enabled: false
-  field: QAMV.PRUEFQUALI
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Inspector Qualification must exist in the check table TQ11.PRFQL
-  why_it_matters: PRUEFQUALI (Inspector Qualification) is defined in the SAP Data Dictionary with check table TQ11.PRFQL on
-    domain QPRQUALIF. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PRUEFQUALI resolve it through check table TQ11.PRFQL; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.PRUEFQUALI '{invalid_value}' is not defined in the check table TQ11.PRFQL. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.PRUEFQUALI points at a check table TQ11.PRFQL entry that does not exist.
-- id: DXReeb6a581
-  enabled: false
-  field: QAMV.KATALGART1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type of Assigned Code Group or Selected Set must exist in the check table TQ15.KATALOGART
-  why_it_matters: KATALGART1 (Catalog Type of Assigned Code Group or Selected Set) is defined in the SAP Data Dictionary with
-    check table TQ15.KATALOGART on domain QKATART. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATALGART1 resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.KATALGART1 '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add
-      the missing entry.
-  record_fix_template: QAMV.KATALGART1 points at a check table TQ15.KATALOGART entry that does not exist.
-- id: DXR6d01d47b
-  enabled: false
-  field: QAMV.AUSWMGWRK1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant of the Assigned Selected Set must exist in the check table T001W.WERKS
-  why_it_matters: AUSWMGWRK1 (Plant of the Assigned Selected Set) is defined in the SAP Data Dictionary with check table T001W.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWMGWRK1 resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.AUSWMGWRK1 '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.AUSWMGWRK1 points at a check table T001W.WERKS entry that does not exist.
-- id: DXRbbfa0d72
-  enabled: false
-  field: QAMV.KATALGART2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type of Assigned Code Group or Selected Set must exist in the check table TQ15.KATALOGART
-  why_it_matters: KATALGART2 (Catalog Type of Assigned Code Group or Selected Set) is defined in the SAP Data Dictionary with
-    check table TQ15.KATALOGART on domain QKATART. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATALGART2 resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.KATALGART2 '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add
-      the missing entry.
-  record_fix_template: QAMV.KATALGART2 points at a check table TQ15.KATALOGART entry that does not exist.
-- id: DXRa03360a0
-  enabled: false
-  field: QAMV.AUSWMGWRK2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant of the Assigned Selected Set must exist in the check table T001W.WERKS
-  why_it_matters: AUSWMGWRK2 (Plant of the Assigned Selected Set) is defined in the SAP Data Dictionary with check table T001W.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWMGWRK2 resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.AUSWMGWRK2 '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.AUSWMGWRK2 points at a check table T001W.WERKS entry that does not exist.
-- id: DXR63750795
-  enabled: false
-  field: QAMV.KATALGART3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type of Assigned Code Group or Selected Set must exist in the check table TQ15.KATALOGART
-  why_it_matters: KATALGART3 (Catalog Type of Assigned Code Group or Selected Set) is defined in the SAP Data Dictionary with
-    check table TQ15.KATALOGART on domain QKATART. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATALGART3 resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.KATALGART3 '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add
-      the missing entry.
-  record_fix_template: QAMV.KATALGART3 points at a check table TQ15.KATALOGART entry that does not exist.
-- id: DXR5434aeeb
-  enabled: false
-  field: QAMV.AUSWMGWRK3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant of the Assigned Selected Set must exist in the check table T001W.WERKS
-  why_it_matters: AUSWMGWRK3 (Plant of the Assigned Selected Set) is defined in the SAP Data Dictionary with check table T001W.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWMGWRK3 resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.AUSWMGWRK3 '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.AUSWMGWRK3 points at a check table T001W.WERKS entry that does not exist.
-- id: DXR729db961
-  enabled: false
-  field: QAMV.KATALGART4
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type of Assigned Code Group or Selected Set must exist in the check table TQ15.KATALOGART
-  why_it_matters: KATALGART4 (Catalog Type of Assigned Code Group or Selected Set) is defined in the SAP Data Dictionary with
-    check table TQ15.KATALOGART on domain QKATART. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATALGART4 resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.KATALGART4 '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add
-      the missing entry.
-  record_fix_template: QAMV.KATALGART4 points at a check table TQ15.KATALOGART entry that does not exist.
-- id: DXRbeeeee8b
-  enabled: false
-  field: QAMV.AUSWMGWRK4
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant of the Assigned Selected Set must exist in the check table T001W.WERKS
-  why_it_matters: AUSWMGWRK4 (Plant of the Assigned Selected Set) is defined in the SAP Data Dictionary with check table T001W.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWMGWRK4 resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.AUSWMGWRK4 '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.AUSWMGWRK4 points at a check table T001W.WERKS entry that does not exist.
-- id: DXR8eeaa0bc
-  enabled: false
-  field: QAMV.KATALGART5
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type of Assigned Code Group or Selected Set must exist in the check table TQ15.KATALOGART
-  why_it_matters: KATALGART5 (Catalog Type of Assigned Code Group or Selected Set) is defined in the SAP Data Dictionary with
-    check table TQ15.KATALOGART on domain QKATART. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATALGART5 resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.KATALGART5 '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add
-      the missing entry.
-  record_fix_template: QAMV.KATALGART5 points at a check table TQ15.KATALOGART entry that does not exist.
-- id: DXR09b0e327
-  enabled: false
-  field: QAMV.AUSWMGWRK5
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant of the Assigned Selected Set must exist in the check table T001W.WERKS
-  why_it_matters: AUSWMGWRK5 (Plant of the Assigned Selected Set) is defined in the SAP Data Dictionary with check table T001W.WERKS
-    on domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWMGWRK5 resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.AUSWMGWRK5 '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.AUSWMGWRK5 points at a check table T001W.WERKS entry that does not exist.
-- id: DXR655c84d7
-  enabled: false
-  field: QAMV.MASSEINHSW
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit of Measurement, in Which Quantitative Data Is Stored must exist in the check table T006.MSEHI
-  why_it_matters: MASSEINHSW (Unit of Measurement, in Which Quantitative Data Is Stored) is defined in the SAP Data Dictionary
-    with check table T006.MSEHI on domain MEINS. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MASSEINHSW resolve it through check table T006.MSEHI; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.MASSEINHSW '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.MASSEINHSW points at a check table T006.MSEHI entry that does not exist.
 - id: DXR5d5a67a4
   enabled: false
   field: QAMV.PRZIEHVERF
@@ -2373,23 +855,6 @@ rules:
     __other__: QAMV.PRZIEHVERF '{invalid_value}' is not defined in the check table QPRVP.PRZIEHVERF. Correct it there or add
       the missing entry.
   record_fix_template: QAMV.PRZIEHVERF points at a check table QPRVP.PRZIEHVERF entry that does not exist.
-- id: DXR4a70ae2d
-  enabled: false
-  field: QAMV.LOSGEBEH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Lot Container must exist in the check table T006.MSEHI
-  why_it_matters: LOSGEBEH (Lot Container) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain MEINS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LOSGEBEH resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.LOSGEBEH '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: QAMV.LOSGEBEH points at a check table T006.MSEHI entry that does not exist.
 - id: DXR7b7648ab
   enabled: false
   field: QAMV.STICHPRVER
@@ -2407,23 +872,6 @@ rules:
     __other__: QAMV.STICHPRVER '{invalid_value}' is not defined in the check table QDSV.STICHPRVER. Correct it there or add
       the missing entry.
   record_fix_template: QAMV.STICHPRVER points at a check table QDSV.STICHPRVER entry that does not exist.
-- id: DXRc222aad7
-  enabled: false
-  field: QAMV.ANTVERF
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Fraction Calculation must exist in the check table TQ72.ANTVERF
-  why_it_matters: ANTVERF (Fraction Calculation) is defined in the SAP Data Dictionary with check table TQ72.ANTVERF on domain
-    QEANTVERF. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ANTVERF resolve it through check table TQ72.ANTVERF; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.ANTVERF '{invalid_value}' is not defined in the check table TQ72.ANTVERF. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.ANTVERF points at a check table TQ72.ANTVERF entry that does not exist.
 - id: DXRc807017b
   enabled: false
   field: QAMV.BEWREGEL
@@ -2441,40 +889,6 @@ rules:
     __other__: QAMV.BEWREGEL '{invalid_value}' is not defined in the check table QDFM.FBKEY. Correct it there or add the missing
       entry.
   record_fix_template: QAMV.BEWREGEL points at a check table QDFM.FBKEY entry that does not exist.
-- id: DXR95a6fe20
-  enabled: false
-  field: QAMV.PROBEMGEH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sample Unit of Measure must exist in the check table T006.MSEHI
-  why_it_matters: PROBEMGEH (Sample Unit of Measure) is defined in the SAP Data Dictionary with check table T006.MSEHI on
-    domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PROBEMGEH resolve it through check table T006.MSEHI; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.PROBEMGEH '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.PROBEMGEH points at a check table T006.MSEHI entry that does not exist.
-- id: DXR9a62716e
-  enabled: false
-  field: QAMV.MENGENEINH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Base Unit of Measure for the Sample Unit must exist in the check table T006.MSEHI
-  why_it_matters: MENGENEINH (Base Unit of Measure for the Sample Unit) is defined in the SAP Data Dictionary with check table
-    T006.MSEHI on domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MENGENEINH resolve it through check table T006.MSEHI; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.MENGENEINH '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.MENGENEINH points at a check table T006.MSEHI entry that does not exist.
 - id: DXRa513313d
   enabled: false
   field: QAMV.QDYNREGEL
@@ -2492,43 +906,6 @@ rules:
     __other__: QAMV.QDYNREGEL '{invalid_value}' is not defined in the check table QDDR.DYNREGEL. Correct it there or add the
       missing entry.
   record_fix_template: QAMV.QDYNREGEL points at a check table QDDR.DYNREGEL entry that does not exist.
-- id: DXV3e2ab085
-  enabled: false
-  field: QAMV.KZDYNAUT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Time of Dynamic Modification in Inspection Lot must be a value of domain QDYNTIME (e.g. 1, X)
-  why_it_matters: Domain QDYNTIME fixes the permitted values of KZDYNAUT (Time of Dynamic Modification in Inspection Lot)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KZDYNAUT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - X
-  fix_map:
-    __other__: 'QAMV.KZDYNAUT ''{invalid_value}'' is not in domain QDYNTIME. Set it to one of: 1, X.'
-  record_fix_template: 'QAMV.KZDYNAUT is {actual_value}; expected one of: 1, X.'
-- id: DXVe1db9459
-  enabled: false
-  field: QAMV.KZRAST
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Sampling Procedure for Inspection Points must be a value of domain QKZRAST (e.g. 1, 2, X)'
-  why_it_matters: 'Domain QKZRAST fixes the permitted values of KZRAST (Indicator: Sampling Procedure for Inspection Points)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: KZRAST will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - X
-  fix_map:
-    __other__: 'QAMV.KZRAST ''{invalid_value}'' is not in domain QKZRAST. Set it to one of: 1, 2, X.'
-  record_fix_template: 'QAMV.KZRAST is {actual_value}; expected one of: 1, 2, X.'
 - id: DXR8d50b9f9
   enabled: false
   field: QAMV.SPCKRIT
@@ -2546,56 +923,6 @@ rules:
     __other__: QAMV.SPCKRIT '{invalid_value}' is not defined in the check table QPSP.SPCKRIT. Correct it there or add the
       missing entry.
   record_fix_template: QAMV.SPCKRIT points at a check table QPSP.SPCKRIT entry that does not exist.
-- id: DXR5d6f241b
-  enabled: false
-  field: QAMV.QERGDATH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Planned Results Data Origin must exist in the check table TQ73.QERGDATH
-  why_it_matters: QERGDATH (Planned Results Data Origin) is defined in the SAP Data Dictionary with check table TQ73.QERGDATH
-    on domain QERGDATH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read QERGDATH resolve it through check table TQ73.QERGDATH; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAMV.QERGDATH '{invalid_value}' is not defined in the check table TQ73.QERGDATH. Correct it there or add the
-      missing entry.
-  record_fix_template: QAMV.QERGDATH points at a check table TQ73.QERGDATH entry that does not exist.
-- id: DXR309964ff
-  enabled: false
-  field: QAVE.VKATART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog must exist in the check table TQ15.KATALOGART
-  why_it_matters: VKATART (Catalog) is defined in the SAP Data Dictionary with check table TQ15.KATALOGART on domain QKATART.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VKATART resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAVE.VKATART '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add the
-      missing entry.
-  record_fix_template: QAVE.VKATART points at a check table TQ15.KATALOGART entry that does not exist.
-- id: DXR79253a24
-  enabled: false
-  field: QAVE.VWERKS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant must exist in the check table T001W.WERKS
-  why_it_matters: VWERKS (Plant) is defined in the SAP Data Dictionary with check table T001W.WERKS on domain WERKS. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VWERKS resolve it through check table T001W.WERKS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAVE.VWERKS '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the missing
-      entry.
-  record_fix_template: QAVE.VWERKS points at a check table T001W.WERKS entry that does not exist.
 - id: DXR5f37e46d
   enabled: false
   field: QAVE.VAUSWAHLMG
@@ -2647,76 +974,6 @@ rules:
     __other__: QAVE.VCODE '{invalid_value}' is not defined in the check table QPCD.CODE. Correct it there or add the missing
       entry.
   record_fix_template: QAVE.VCODE points at a check table QPCD.CODE entry that does not exist.
-- id: DXVf188721a
-  enabled: false
-  field: QAVE.VBEWERTUNG
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Code Valuation must be a value of domain QBEWERTUNG (e.g. A, R)
-  why_it_matters: Domain QBEWERTUNG fixes the permitted values of VBEWERTUNG (Code Valuation) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VBEWERTUNG will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - R
-  fix_map:
-    __other__: 'QAVE.VBEWERTUNG ''{invalid_value}'' is not in domain QBEWERTUNG. Set it to one of: A, R.'
-  record_fix_template: 'QAVE.VBEWERTUNG is {actual_value}; expected one of: A, R.'
-- id: DXVa7a63617
-  enabled: false
-  field: QAVE.DBEWERTUNG
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Dynamic Modif. Valuation According to Worst Case Principle must be a value of domain QBEWERTUNG (e.g. A, R)
-  why_it_matters: Domain QBEWERTUNG fixes the permitted values of DBEWERTUNG (Dynamic Modif. Valuation According to Worst
-    Case Principle) in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read
-    inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: DBEWERTUNG will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - R
-  fix_map:
-    __other__: 'QAVE.DBEWERTUNG ''{invalid_value}'' is not in domain QBEWERTUNG. Set it to one of: A, R.'
-  record_fix_template: 'QAVE.DBEWERTUNG is {actual_value}; expected one of: A, R.'
-- id: DXRc4a93a2e
-  enabled: false
-  field: QAVE.VFOLGEAKTI
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Follow-Up Action must exist in the check table TQ07.FOLGEAKTI
-  why_it_matters: VFOLGEAKTI (Follow-Up Action) is defined in the SAP Data Dictionary with check table TQ07.FOLGEAKTI on domain
-    QFOLGEAKTI. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VFOLGEAKTI resolve it through check table TQ07.FOLGEAKTI; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAVE.VFOLGEAKTI '{invalid_value}' is not defined in the check table TQ07.FOLGEAKTI. Correct it there or add
-      the missing entry.
-  record_fix_template: QAVE.VFOLGEAKTI points at a check table TQ07.FOLGEAKTI entry that does not exist.
-- id: DXR5b8f320b
-  enabled: false
-  field: QAVE.STAFO
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Update group for statistics update must exist in the check table TMCB.STAFO
-  why_it_matters: STAFO (Update group for statistics update) is defined in the SAP Data Dictionary with check table TMCB.STAFO
-    on domain STAFO. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STAFO resolve it through check table TMCB.STAFO; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QAVE.STAFO '{invalid_value}' is not defined in the check table TMCB.STAFO. Correct it there or add the missing
-      entry.
-  record_fix_template: QAVE.STAFO points at a check table TMCB.STAFO entry that does not exist.
 - id: DXRc0cd99b3
   enabled: false
   field: QAVE.TEILLOS
@@ -2767,57 +1024,6 @@ rules:
     __other__: QINF.ME '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
       entry.
   record_fix_template: QINF.ME points at a check table T006.MSEHI entry that does not exist.
-- id: DXR133520e9
-  enabled: false
-  field: QINF.SPRACHE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: SPRACHE (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SPRACHE resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QINF.SPRACHE '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: QINF.SPRACHE points at a check table T002.SPRAS entry that does not exist.
-- id: DXRb3dbae72
-  enabled: false
-  field: QINF.SPRAS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: SPRAS (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SPRAS resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QINF.SPRAS '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: QINF.SPRAS points at a check table T002.SPRAS entry that does not exist.
-- id: DXR5da79a79
-  enabled: false
-  field: QINF.STSMA
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Status Profile Assigned to Quality Info Record must exist in the check table TJ20.STSMA
-  why_it_matters: STSMA (Status Profile Assigned to Quality Info Record) is defined in the SAP Data Dictionary with check
-    table TJ20.STSMA on domain J_STSMA. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STSMA resolve it through check table TJ20.STSMA; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QINF.STSMA '{invalid_value}' is not defined in the check table TJ20.STSMA. Correct it there or add the missing
-      entry.
-  record_fix_template: QINF.STSMA points at a check table TJ20.STSMA entry that does not exist.
 - id: DXR1e9b5f97
   enabled: false
   field: QINF.OBJNR
@@ -2835,74 +1041,6 @@ rules:
     __other__: QINF.OBJNR '{invalid_value}' is not defined in the check table ONR00.OBJNR. Correct it there or add the missing
       entry.
   record_fix_template: QINF.OBJNR points at a check table ONR00.OBJNR entry that does not exist.
-- id: DXV76584603
-  enabled: false
-  field: QINF.CERTCONTROL
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Control of Certificate Receipt must be a value of domain QCERTCONTROL (e.g. 1, 2)
-  why_it_matters: Domain QCERTCONTROL fixes the permitted values of CERTCONTROL (Control of Certificate Receipt) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: CERTCONTROL will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'QINF.CERTCONTROL ''{invalid_value}'' is not in domain QCERTCONTROL. Set it to one of: 1, 2.'
-  record_fix_template: 'QINF.CERTCONTROL is {actual_value}; expected one of: 1, 2.'
-- id: DXRa9ecf48d
-  enabled: false
-  field: QMEL.ARTPR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Priority Type must exist in the check table T356A.ARTPR
-  why_it_matters: ARTPR (Priority Type) is defined in the SAP Data Dictionary with check table T356A.ARTPR on domain ARTPR.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ARTPR resolve it through check table T356A.ARTPR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.ARTPR '{invalid_value}' is not defined in the check table T356A.ARTPR. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.ARTPR points at a check table T356A.ARTPR entry that does not exist.
-- id: DXRb6251c09
-  enabled: false
-  field: QMEL.PRIOK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Priority must exist in the check table T356.PRIOK
-  why_it_matters: PRIOK (Priority) is defined in the SAP Data Dictionary with check table T356.PRIOK on domain PRIOK. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PRIOK resolve it through check table T356.PRIOK; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.PRIOK '{invalid_value}' is not defined in the check table T356.PRIOK. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.PRIOK points at a check table T356.PRIOK entry that does not exist.
-- id: DXR79677733
-  enabled: false
-  field: QMEL.WAERS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Currency Key must exist in the check table TCURC.WAERS
-  why_it_matters: WAERS (Currency Key) is defined in the SAP Data Dictionary with check table TCURC.WAERS on domain WAERS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WAERS resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.WAERS '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.WAERS points at a check table TCURC.WAERS entry that does not exist.
 - id: DXRfd85b765
   enabled: false
   field: QMEL.VERID
@@ -2971,40 +1109,6 @@ rules:
     __other__: QMEL.SA_AUFNR '{invalid_value}' is not defined in the check table SAFK.AUFNR. Correct it there or add the missing
       entry.
   record_fix_template: QMEL.SA_AUFNR points at a check table SAFK.AUFNR entry that does not exist.
-- id: DXR6438999b
-  enabled: false
-  field: QMEL.MATKL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Material Group must exist in the check table T023.MATKL
-  why_it_matters: MATKL (Material Group) is defined in the SAP Data Dictionary with check table T023.MATKL on domain MATKL.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MATKL resolve it through check table T023.MATKL; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.MATKL '{invalid_value}' is not defined in the check table T023.MATKL. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.MATKL points at a check table T023.MATKL entry that does not exist.
-- id: DXR1b4a742d
-  enabled: false
-  field: QMEL.PRDHA
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Product Hierarchy must exist in the check table T179.PRODH
-  why_it_matters: PRDHA (Product Hierarchy) is defined in the SAP Data Dictionary with check table T179.PRODH on domain PRODH.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PRDHA resolve it through check table T179.PRODH; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.PRDHA '{invalid_value}' is not defined in the check table T179.PRODH. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.PRDHA points at a check table T179.PRODH entry that does not exist.
 - id: DXR41097edc
   enabled: false
   field: QMEL.KUNUM
@@ -3039,54 +1143,6 @@ rules:
     __other__: QMEL.OBJNR '{invalid_value}' is not defined in the check table ONR00.OBJNR. Correct it there or add the missing
       entry.
   record_fix_template: QMEL.OBJNR points at a check table ONR00.OBJNR entry that does not exist.
-- id: DXR8dc0fb6a
-  enabled: false
-  field: QMEL.RBNR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Report layout must exist in the check table T352B.RBNR
-  why_it_matters: RBNR (Report layout) is defined in the SAP Data Dictionary with check table T352B.RBNR on domain RBNR. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read RBNR resolve it through check table T352B.RBNR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.RBNR '{invalid_value}' is not defined in the check table T352B.RBNR. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.RBNR points at a check table T352B.RBNR entry that does not exist.
-- id: DXV15943c5d
-  enabled: false
-  field: QMEL.HERKZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Origin Indicator for Notification must be a value of domain HERKZ (e.g. 01, 02, 03, 04, 05, 06, C1, C2, G1, Q1,
-    Q2, Q3 ...)
-  why_it_matters: Domain HERKZ fixes the permitted values of HERKZ (Origin Indicator for Notification) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: HERKZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '01'
-  - '02'
-  - '03'
-  - '04'
-  - '05'
-  - '06'
-  - C1
-  - C2
-  - G1
-  - Q1
-  - Q2
-  - Q3
-  - R3
-  fix_map:
-    __other__: 'QMEL.HERKZ ''{invalid_value}'' is not in domain HERKZ. Set it to one of: 01, 02, 03, 04, 05, 06, C1, C2, G1,
-      Q1, Q2, Q3 ....'
-  record_fix_template: 'QMEL.HERKZ is {actual_value}; expected one of: 01, 02, 03, 04, 05, 06, C1, C2, G1, Q1, Q2, Q3 ....'
 - id: DXR33bb3fac
   enabled: false
   field: QMEL.LIFNUM
@@ -3121,56 +1177,6 @@ rules:
     __other__: QMEL.VBELN '{invalid_value}' is not defined in the check table VBUK.VBELN. Correct it there or add the missing
       entry.
   record_fix_template: QMEL.VBELN points at a check table VBUK.VBELN entry that does not exist.
-- id: DXR6257499c
-  enabled: false
-  field: QMEL.SPART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Division must exist in the check table TSPA.SPART
-  why_it_matters: SPART (Division) is defined in the SAP Data Dictionary with check table TSPA.SPART on domain SPART. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SPART resolve it through check table TSPA.SPART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.SPART '{invalid_value}' is not defined in the check table TSPA.SPART. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.SPART points at a check table TSPA.SPART entry that does not exist.
-- id: DXR89043f05
-  enabled: false
-  field: QMEL.VKORG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sales Organization must exist in the check table TVKO.VKORG
-  why_it_matters: VKORG (Sales Organization) is defined in the SAP Data Dictionary with check table TVKO.VKORG on domain VKORG.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VKORG resolve it through check table TVKO.VKORG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.VKORG '{invalid_value}' is not defined in the check table TVKO.VKORG. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.VKORG points at a check table TVKO.VKORG entry that does not exist.
-- id: DXRb41e5256
-  enabled: false
-  field: QMEL.VTWEG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Distribution Channel must exist in the check table TVTW.VTWEG
-  why_it_matters: VTWEG (Distribution Channel) is defined in the SAP Data Dictionary with check table TVTW.VTWEG on domain
-    VTWEG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VTWEG resolve it through check table TVTW.VTWEG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.VTWEG '{invalid_value}' is not defined in the check table TVTW.VTWEG. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.VTWEG points at a check table TVTW.VTWEG entry that does not exist.
 - id: DXRde976fea
   enabled: false
   field: QMEL.MAWERK
@@ -3222,40 +1228,6 @@ rules:
     __other__: QMEL.QMGRP '{invalid_value}' is not defined in the check table QPGR.CODEGRUPPE. Correct it there or add the
       missing entry.
   record_fix_template: QMEL.QMGRP points at a check table QPGR.CODEGRUPPE entry that does not exist.
-- id: DXR12d7ab9c
-  enabled: false
-  field: QMEL.AUSWIRK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Key for a Scenario must exist in the check table TQ81.AUSWIRK
-  why_it_matters: AUSWIRK (Key for a Scenario) is defined in the SAP Data Dictionary with check table TQ81.AUSWIRK on domain
-    QSCENARIO. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AUSWIRK resolve it through check table TQ81.AUSWIRK; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.AUSWIRK '{invalid_value}' is not defined in the check table TQ81.AUSWIRK. Correct it there or add the
-      missing entry.
-  record_fix_template: QMEL.AUSWIRK points at a check table TQ81.AUSWIRK entry that does not exist.
-- id: DXRd270e42a
-  enabled: false
-  field: QMEL.TEILEV
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Usage of Parts must exist in the check table TQ81V.TEILEV
-  why_it_matters: TEILEV (Usage of Parts) is defined in the SAP Data Dictionary with check table TQ81V.TEILEV on domain QTEILEV.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TEILEV resolve it through check table TQ81V.TEILEV; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.TEILEV '{invalid_value}' is not defined in the check table TQ81V.TEILEV. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.TEILEV points at a check table TQ81V.TEILEV entry that does not exist.
 - id: DXRbd369028
   enabled: false
   field: QMEL.PRUEFLOS
@@ -3290,23 +1262,6 @@ rules:
     __other__: QMEL.CHARG '{invalid_value}' is not defined in the check table MCH1.CHARG. Correct it there or add the missing
       entry.
   record_fix_template: QMEL.CHARG points at a check table MCH1.CHARG entry that does not exist.
-- id: DXR248e1aae
-  enabled: false
-  field: QMEL.LGORTCHARG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Storage Location of Batch must exist in the check table T001L.LGORT
-  why_it_matters: LGORTCHARG (Storage Location of Batch) is defined in the SAP Data Dictionary with check table T001L.LGORT
-    on domain LGORT. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LGORTCHARG resolve it through check table T001L.LGORT; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.LGORTCHARG '{invalid_value}' is not defined in the check table T001L.LGORT. Correct it there or add the
-      missing entry.
-  record_fix_template: QMEL.LGORTCHARG points at a check table T001L.LGORT entry that does not exist.
 - id: DXRbf451da4
   enabled: false
   field: QMEL.HERSTELLER
@@ -3341,57 +1296,6 @@ rules:
     __other__: QMEL.EMATNR '{invalid_value}' is not defined in the check table MARA.MATNR. Correct it there or add the missing
       entry.
   record_fix_template: QMEL.EMATNR points at a check table MARA.MATNR entry that does not exist.
-- id: DXRf59ffdf7
-  enabled: false
-  field: QMEL.EKORG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Purchasing organization must exist in the check table T024E.EKORG
-  why_it_matters: EKORG (Purchasing organization) is defined in the SAP Data Dictionary with check table T024E.EKORG on domain
-    EKORG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EKORG resolve it through check table T024E.EKORG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.EKORG '{invalid_value}' is not defined in the check table T024E.EKORG. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.EKORG points at a check table T024E.EKORG entry that does not exist.
-- id: DXR682d60cc
-  enabled: false
-  field: QMEL.BKGRP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Purchasing Group must exist in the check table T024.EKGRP
-  why_it_matters: BKGRP (Purchasing Group) is defined in the SAP Data Dictionary with check table T024.EKGRP on domain EKGRP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BKGRP resolve it through check table T024.EKGRP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.BKGRP '{invalid_value}' is not defined in the check table T024.EKGRP. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.BKGRP points at a check table T024.EKGRP entry that does not exist.
-- id: DXR47167e4a
-  enabled: false
-  field: QMEL.LGORTVORG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Storage Location for Inspection Lot Stock must exist in the check table T001L.LGORT
-  why_it_matters: LGORTVORG (Storage Location for Inspection Lot Stock) is defined in the SAP Data Dictionary with check table
-    T001L.LGORT on domain LGORT. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LGORTVORG resolve it through check table T001L.LGORT; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.LGORTVORG '{invalid_value}' is not defined in the check table T001L.LGORT. Correct it there or add the
-      missing entry.
-  record_fix_template: QMEL.LGORTVORG points at a check table T001L.LGORT entry that does not exist.
 - id: DXR9c28bbd7
   enabled: false
   field: QMEL.FERTAUFNR
@@ -3511,26 +1415,6 @@ rules:
     __other__: QMEL.LS_POSNR '{invalid_value}' is not defined in the check table VBUP.POSNR. Correct it there or add the missing
       entry.
   record_fix_template: QMEL.LS_POSNR points at a check table VBUP.POSNR entry that does not exist.
-- id: DXV9c1f282e
-  enabled: false
-  field: QMEL.CROBJTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Object types of the CIM resource must be a value of domain CR_OBJTY (e.g. A, AA, FH, H)
-  why_it_matters: Domain CR_OBJTY fixes the permitted values of CROBJTY (Object types of the CIM resource) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: CROBJTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - AA
-  - FH
-  - H
-  fix_map:
-    __other__: 'QMEL.CROBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
-  record_fix_template: 'QMEL.CROBJTY is {actual_value}; expected one of: A, AA, FH, H.'
 - id: DXR2ce994cf
   enabled: false
   field: QMEL.ARBPL
@@ -3548,57 +1432,6 @@ rules:
     __other__: QMEL.ARBPL '{invalid_value}' is not defined in the check table CRID.OBJID. Correct it there or add the missing
       entry.
   record_fix_template: QMEL.ARBPL points at a check table CRID.OBJID entry that does not exist.
-- id: DXR0425803f
-  enabled: false
-  field: QMEL.ARBPLWERK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant for Work Center must exist in the check table T001W.WERKS
-  why_it_matters: ARBPLWERK (Plant for Work Center) is defined in the SAP Data Dictionary with check table T001W.WERKS on
-    domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ARBPLWERK resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.ARBPLWERK '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: QMEL.ARBPLWERK points at a check table T001W.WERKS entry that does not exist.
-- id: DXR53f34c2b
-  enabled: false
-  field: QMEL.FEART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Report Type for Defects Recording must exist in the check table TQ86.FEART
-  why_it_matters: FEART (Report Type for Defects Recording) is defined in the SAP Data Dictionary with check table TQ86.FEART
-    on domain QFEART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FEART resolve it through check table TQ86.FEART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.FEART '{invalid_value}' is not defined in the check table TQ86.FEART. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.FEART points at a check table TQ86.FEART entry that does not exist.
-- id: DXR825598e0
-  enabled: false
-  field: QMEL.MGEIN
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit of Measure must exist in the check table T006.MSEHI
-  why_it_matters: MGEIN (Unit of Measure) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain MEINS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MGEIN resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.MGEIN '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.MGEIN points at a check table T006.MSEHI entry that does not exist.
 - id: DXR4b767bb2
   enabled: false
   field: QMEL.COAUFNR
@@ -3633,95 +1466,6 @@ rules:
     __other__: QMEL.QWRNUM '{invalid_value}' is not defined in the check table QMEL.QMNUM. Correct it there or add the missing
       entry.
   record_fix_template: QMEL.QWRNUM points at a check table QMEL.QMNUM entry that does not exist.
-- id: DXRbd088081
-  enabled: false
-  field: QMEL.VKBUR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sales office must exist in the check table TVKBZ.VKBUR
-  why_it_matters: VKBUR (Sales office) is defined in the SAP Data Dictionary with check table TVKBZ.VKBUR on domain VKBUR.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VKBUR resolve it through check table TVKBZ.VKBUR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.VKBUR '{invalid_value}' is not defined in the check table TVKBZ.VKBUR. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.VKBUR points at a check table TVKBZ.VKBUR entry that does not exist.
-- id: DXRabf5c782
-  enabled: false
-  field: QMEL.VKGRP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sales group must exist in the check table TVBVK.VKGRP
-  why_it_matters: VKGRP (Sales group) is defined in the SAP Data Dictionary with check table TVBVK.VKGRP on domain VKGRP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VKGRP resolve it through check table TVBVK.VKGRP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.VKGRP '{invalid_value}' is not defined in the check table TVBVK.VKGRP. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.VKGRP points at a check table TVBVK.VKGRP entry that does not exist.
-- id: DXR61cae991
-  enabled: false
-  field: QMEL.TSEGTP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Template must exist in the check table TTSEGTPLH.TEPL
-  why_it_matters: TSEGTP (Template) is defined in the SAP Data Dictionary with check table TTSEGTPLH.TEPL on domain TSEGTEMPLA.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TSEGTP resolve it through check table TTSEGTPLH.TEPL; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.TSEGTP '{invalid_value}' is not defined in the check table TTSEGTPLH.TEPL. Correct it there or add the
-      missing entry.
-  record_fix_template: QMEL.TSEGTP points at a check table TTSEGTPLH.TEPL entry that does not exist.
-- id: DXR89ac7dc0
-  enabled: false
-  field: QMEL.TZONSO
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Time zone for notification must exist in the check table TTZZ.TZONE
-  why_it_matters: TZONSO (Time zone for notification) is defined in the SAP Data Dictionary with check table TTZZ.TZONE on
-    domain TZNZONE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TZONSO resolve it through check table TTZZ.TZONE; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMEL.TZONSO '{invalid_value}' is not defined in the check table TTZZ.TZONE. Correct it there or add the missing
-      entry.
-  record_fix_template: QMEL.TZONSO points at a check table TTZZ.TZONE entry that does not exist.
-- id: DXV7975d194
-  enabled: false
-  field: QMEL.TZONID
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Origin of Time Zone in Notification must be a value of domain TZONSMID (e.g. 1, 2, 3, 4, 5)
-  why_it_matters: Domain TZONSMID fixes the permitted values of TZONID (Origin of Time Zone in Notification) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TZONID will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  fix_map:
-    __other__: 'QMEL.TZONID ''{invalid_value}'' is not in domain TZONSMID. Set it to one of: 1, 2, 3, 4, 5.'
-  record_fix_template: 'QMEL.TZONID is {actual_value}; expected one of: 1, 2, 3, 4, 5.'
 - id: DXR5ceb057b
   enabled: false
   field: QMEL./SAPSMOSS/INSTN
@@ -3875,45 +1619,6 @@ rules:
     __other__: QMEL./SAPSMOSS/STATUS '{invalid_value}' is not defined in the check table /SAPSMOSS/STAT.STATUS. Correct it
       there or add the missing entry.
   record_fix_template: QMEL./SAPSMOSS/STATUS points at a check table /SAPSMOSS/STAT.STATUS entry that does not exist.
-- id: DXVf0f85cec
-  enabled: false
-  field: QMEL.CHANCE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Chance of Completing a Claim must be a value of domain PS_CHANCE (e.g. 01, 02, 03, 04, 05)
-  why_it_matters: Domain PS_CHANCE fixes the permitted values of CHANCE (Chance of Completing a Claim) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: CHANCE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '01'
-  - '02'
-  - '03'
-  - '04'
-  - '05'
-  fix_map:
-    __other__: 'QMEL.CHANCE ''{invalid_value}'' is not in domain PS_CHANCE. Set it to one of: 01, 02, 03, 04, 05.'
-  record_fix_template: 'QMEL.CHANCE is {actual_value}; expected one of: 01, 02, 03, 04, 05.'
-- id: DXV158e5d6f
-  enabled: false
-  field: QMEL.OPPONENT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Partner Type must be a value of domain OPPONENT (e.g. 01, 02, 03)
-  why_it_matters: Domain OPPONENT fixes the permitted values of OPPONENT (Partner Type) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: OPPONENT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '01'
-  - '02'
-  - '03'
-  fix_map:
-    __other__: 'QMEL.OPPONENT ''{invalid_value}'' is not in domain OPPONENT. Set it to one of: 01, 02, 03.'
-  record_fix_template: 'QMEL.OPPONENT is {actual_value}; expected one of: 01, 02, 03.'
 - id: DXRbd91011c
   enabled: false
   field: QMEL.OBJNR_REAL
@@ -3948,61 +1653,6 @@ rules:
     __other__: QMEL.OBJNR_STAT '{invalid_value}' is not defined in the check table ONR00.OBJNR. Correct it there or add the
       missing entry.
   record_fix_template: QMEL.OBJNR_STAT points at a check table ONR00.OBJNR entry that does not exist.
-- id: DXV8be124f4
-  enabled: false
-  field: QMEL.SHN_OBJTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Object types of the CIM resource must be a value of domain CR_OBJTY (e.g. A, AA, FH, H)
-  why_it_matters: Domain CR_OBJTY fixes the permitted values of SHN_OBJTY (Object types of the CIM resource) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SHN_OBJTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - AA
-  - FH
-  - H
-  fix_map:
-    __other__: 'QMEL.SHN_OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
-  record_fix_template: 'QMEL.SHN_OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
-- id: DXVe4b7f8b7
-  enabled: false
-  field: QMEL.SHN_ORIGIN
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Origin or Use of Shift Note or Report must be a value of domain COCF_SRN_ORIGIN (e.g. 01, 02)
-  why_it_matters: Domain COCF_SRN_ORIGIN fixes the permitted values of SHN_ORIGIN (Origin or Use of Shift Note or Report)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SHN_ORIGIN will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '01'
-  - '02'
-  fix_map:
-    __other__: 'QMEL.SHN_ORIGIN ''{invalid_value}'' is not in domain COCF_SRN_ORIGIN. Set it to one of: 01, 02.'
-  record_fix_template: 'QMEL.SHN_ORIGIN is {actual_value}; expected one of: 01, 02.'
-- id: DXRa4da739f
-  enabled: false
-  field: QMFE.FEKAT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type - Problems must exist in the check table TQ15.KATALOGART
-  why_it_matters: FEKAT (Catalog Type - Problems) is defined in the SAP Data Dictionary with check table TQ15.KATALOGART on
-    domain QKATART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FEKAT resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMFE.FEKAT '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add the
-      missing entry.
-  record_fix_template: QMFE.FEKAT points at a check table TQ15.KATALOGART entry that does not exist.
 - id: DXRf066db17
   enabled: false
   field: QMFE.FEGRP
@@ -4020,23 +1670,6 @@ rules:
     __other__: QMFE.FEGRP '{invalid_value}' is not defined in the check table QPGR.CODEGRUPPE. Correct it there or add the
       missing entry.
   record_fix_template: QMFE.FEGRP points at a check table QPGR.CODEGRUPPE entry that does not exist.
-- id: DXR2581cb35
-  enabled: false
-  field: QMFE.OTKAT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type - Object Parts must exist in the check table TQ15.KATALOGART
-  why_it_matters: OTKAT (Catalog Type - Object Parts) is defined in the SAP Data Dictionary with check table TQ15.KATALOGART
-    on domain QKATART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read OTKAT resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMFE.OTKAT '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add the
-      missing entry.
-  record_fix_template: QMFE.OTKAT points at a check table TQ15.KATALOGART entry that does not exist.
 - id: DXR0a9626ca
   enabled: false
   field: QMFE.OTGRP
@@ -4070,23 +1703,6 @@ rules:
     __other__: QMFE.BAUTL '{invalid_value}' is not defined in the check table MARA.MATNR. Correct it there or add the missing
       entry.
   record_fix_template: QMFE.BAUTL points at a check table MARA.MATNR entry that does not exist.
-- id: DXR311f00fa
-  enabled: false
-  field: QMFE.FEQKLAS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Defect class must exist in the check table TQ17.FEHLKLASSE
-  why_it_matters: FEQKLAS (Defect class) is defined in the SAP Data Dictionary with check table TQ17.FEHLKLASSE on domain
-    QFEHLKLAS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FEQKLAS resolve it through check table TQ17.FEHLKLASSE; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMFE.FEQKLAS '{invalid_value}' is not defined in the check table TQ17.FEHLKLASSE. Correct it there or add the
-      missing entry.
-  record_fix_template: QMFE.FEQKLAS points at a check table TQ17.FEHLKLASSE entry that does not exist.
 - id: DXR1f539e6f
   enabled: false
   field: QMFE.FCOAUFNR
@@ -4104,57 +1720,6 @@ rules:
     __other__: QMFE.FCOAUFNR '{invalid_value}' is not defined in the check table AUFK.AUFNR. Correct it there or add the missing
       entry.
   record_fix_template: QMFE.FCOAUFNR points at a check table AUFK.AUFNR entry that does not exist.
-- id: DXR4b241ec0
-  enabled: false
-  field: QMFE.FMGEIN
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit of Measure for Item must exist in the check table T006.MSEHI
-  why_it_matters: FMGEIN (Unit of Measure for Item) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain
-    MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FMGEIN resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMFE.FMGEIN '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: QMFE.FMGEIN points at a check table T006.MSEHI entry that does not exist.
-- id: DXRdc4ca1b2
-  enabled: false
-  field: QMFE.UNITFLBEW
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit for Defect Valuation must exist in the check table T006.MSEHI
-  why_it_matters: UNITFLBEW (Unit for Defect Valuation) is defined in the SAP Data Dictionary with check table T006.MSEHI
-    on domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read UNITFLBEW resolve it through check table T006.MSEHI; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMFE.UNITFLBEW '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the
-      missing entry.
-  record_fix_template: QMFE.UNITFLBEW points at a check table T006.MSEHI entry that does not exist.
-- id: DXR6e0c8a66
-  enabled: false
-  field: QMFE.FEART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Report Type for Defects Recording must exist in the check table TQ86.FEART
-  why_it_matters: FEART (Report Type for Defects Recording) is defined in the SAP Data Dictionary with check table TQ86.FEART
-    on domain QFEART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FEART resolve it through check table TQ86.FEART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMFE.FEART '{invalid_value}' is not defined in the check table TQ86.FEART. Correct it there or add the missing
-      entry.
-  record_fix_template: QMFE.FEART points at a check table TQ86.FEART entry that does not exist.
 - id: DXRc4c224e4
   enabled: false
   field: QMFE.PROBENR
@@ -4189,26 +1754,6 @@ rules:
     __other__: QMFE.PHYNR '{invalid_value}' is not defined in the check table QPRS.PHYNR. Correct it there or add the missing
       entry.
   record_fix_template: QMFE.PHYNR points at a check table QPRS.PHYNR entry that does not exist.
-- id: DXV7dd44485
-  enabled: false
-  field: QMFE.CROBJTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Object types of the CIM resource must be a value of domain CR_OBJTY (e.g. A, AA, FH, H)
-  why_it_matters: Domain CR_OBJTY fixes the permitted values of CROBJTY (Object types of the CIM resource) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: CROBJTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - AA
-  - FH
-  - H
-  fix_map:
-    __other__: 'QMFE.CROBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
-  record_fix_template: 'QMFE.CROBJTY is {actual_value}; expected one of: A, AA, FH, H.'
 - id: DXR1f0a3744
   enabled: false
   field: QMFE.ARBPL
@@ -4226,23 +1771,6 @@ rules:
     __other__: QMFE.ARBPL '{invalid_value}' is not defined in the check table CRID.OBJID. Correct it there or add the missing
       entry.
   record_fix_template: QMFE.ARBPL points at a check table CRID.OBJID entry that does not exist.
-- id: DXRc3f8f46b
-  enabled: false
-  field: QMFE.ARBPLWERK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant for Work Center must exist in the check table T001W.WERKS
-  why_it_matters: ARBPLWERK (Plant for Work Center) is defined in the SAP Data Dictionary with check table T001W.WERKS on
-    domain WERKS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ARBPLWERK resolve it through check table T001W.WERKS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMFE.ARBPLWERK '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the
-      missing entry.
-  record_fix_template: QMFE.ARBPLWERK points at a check table T001W.WERKS entry that does not exist.
 - id: DXR1e874c65
   enabled: false
   field: QMFE.MATNR
@@ -4260,39 +1788,6 @@ rules:
     __other__: QMFE.MATNR '{invalid_value}' is not defined in the check table MARA.MATNR. Correct it there or add the missing
       entry.
   record_fix_template: QMFE.MATNR points at a check table MARA.MATNR entry that does not exist.
-- id: DXR49825fd4
-  enabled: false
-  field: QMFE.WERKS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant must exist in the check table T001W.WERKS
-  why_it_matters: WERKS (Plant) is defined in the SAP Data Dictionary with check table T001W.WERKS on domain WERKS. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WERKS resolve it through check table T001W.WERKS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMFE.WERKS '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the missing
-      entry.
-  record_fix_template: QMFE.WERKS points at a check table T001W.WERKS entry that does not exist.
-- id: DXR5bf18463
-  enabled: false
-  field: QMFE.EKORG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Purchasing organization must exist in the check table T024E.EKORG
-  why_it_matters: EKORG (Purchasing organization) is defined in the SAP Data Dictionary with check table T024E.EKORG on domain
-    EKORG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EKORG resolve it through check table T024E.EKORG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMFE.EKORG '{invalid_value}' is not defined in the check table T024E.EKORG. Correct it there or add the missing
-      entry.
-  record_fix_template: QMFE.EKORG points at a check table T024E.EKORG entry that does not exist.
 - id: DXR703b5497
   enabled: false
   field: QMFE.INFNR
@@ -4361,23 +1856,6 @@ rules:
     __other__: QMFE.PRZNR '{invalid_value}' is not defined in the check table CBPR.PRZNR. Correct it there or add the missing
       entry.
   record_fix_template: QMFE.PRZNR points at a check table CBPR.PRZNR entry that does not exist.
-- id: DXR94ddda33
-  enabled: false
-  field: QMSM.MNKAT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type - Tasks must exist in the check table TQ15.KATALOGART
-  why_it_matters: MNKAT (Catalog Type - Tasks) is defined in the SAP Data Dictionary with check table TQ15.KATALOGART on domain
-    QKATART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MNKAT resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMSM.MNKAT '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add the
-      missing entry.
-  record_fix_template: QMSM.MNKAT points at a check table TQ15.KATALOGART entry that does not exist.
 - id: DXRa3c4cf45
   enabled: false
   field: QMSM.MNGRP
@@ -4395,23 +1873,6 @@ rules:
     __other__: QMSM.MNGRP '{invalid_value}' is not defined in the check table QPGR.CODEGRUPPE. Correct it there or add the
       missing entry.
   record_fix_template: QMSM.MNGRP points at a check table QPGR.CODEGRUPPE entry that does not exist.
-- id: DXRbd03ca39
-  enabled: false
-  field: QMSM.FOLGEACT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Follow-Up Action for Task must exist in the check table TQ07.FOLGEAKTI
-  why_it_matters: FOLGEACT (Follow-Up Action for Task) is defined in the SAP Data Dictionary with check table TQ07.FOLGEAKTI
-    on domain QFOLGEAKTI. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FOLGEACT resolve it through check table TQ07.FOLGEAKTI; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMSM.FOLGEACT '{invalid_value}' is not defined in the check table TQ07.FOLGEAKTI. Correct it there or add the
-      missing entry.
-  record_fix_template: QMSM.FOLGEACT points at a check table TQ07.FOLGEAKTI entry that does not exist.
 - id: DXRbb7a5a9a
   enabled: false
   field: QMSM.OBJNR
@@ -4446,112 +1907,6 @@ rules:
     __other__: QMSM.FENUM '{invalid_value}' is not defined in the check table QMFE.FENUM. Correct it there or add the missing
       entry.
   record_fix_template: QMSM.FENUM points at a check table QMFE.FENUM entry that does not exist.
-- id: DXR64e050a1
-  enabled: false
-  field: QMSM.PARVW
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Function of Person Responsible for Task must exist in the check table TPAR.PARVW
-  why_it_matters: PARVW (Function of Person Responsible for Task) is defined in the SAP Data Dictionary with check table TPAR.PARVW
-    on domain PARVW. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PARVW resolve it through check table TPAR.PARVW; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMSM.PARVW '{invalid_value}' is not defined in the check table TPAR.PARVW. Correct it there or add the missing
-      entry.
-  record_fix_template: QMSM.PARVW points at a check table TPAR.PARVW entry that does not exist.
-- id: DXR3b56e6bb
-  enabled: false
-  field: QMSM.MMGEIN
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit of Measure for Item must exist in the check table T006.MSEHI
-  why_it_matters: MMGEIN (Unit of Measure for Item) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain
-    MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MMGEIN resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMSM.MMGEIN '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: QMSM.MMGEIN points at a check table T006.MSEHI entry that does not exist.
-- id: DXRb4371e57
-  enabled: false
-  field: QMSM.TSEGTP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Template must exist in the check table TTSEGTPLH.TEPL
-  why_it_matters: TSEGTP (Template) is defined in the SAP Data Dictionary with check table TTSEGTPLH.TEPL on domain TSEGTEMPLA.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TSEGTP resolve it through check table TTSEGTPLH.TEPL; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMSM.TSEGTP '{invalid_value}' is not defined in the check table TTSEGTPLH.TEPL. Correct it there or add the
-      missing entry.
-  record_fix_template: QMSM.TSEGTP points at a check table TTSEGTPLH.TEPL entry that does not exist.
-- id: DXRcd8af472
-  enabled: false
-  field: QMSM.TZONSO
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Time zone for notification must exist in the check table TTZZ.TZONE
-  why_it_matters: TZONSO (Time zone for notification) is defined in the SAP Data Dictionary with check table TTZZ.TZONE on
-    domain TZNZONE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TZONSO resolve it through check table TTZZ.TZONE; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMSM.TZONSO '{invalid_value}' is not defined in the check table TTZZ.TZONE. Correct it there or add the missing
-      entry.
-  record_fix_template: QMSM.TZONSO points at a check table TTZZ.TZONE entry that does not exist.
-- id: DXRbd6e4694
-  enabled: false
-  field: QMSM.TZONSM
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Time Zone for Task must exist in the check table TTZZ.TZONE
-  why_it_matters: TZONSM (Time Zone for Task) is defined in the SAP Data Dictionary with check table TTZZ.TZONE on domain
-    TZNZONE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TZONSM resolve it through check table TTZZ.TZONE; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMSM.TZONSM '{invalid_value}' is not defined in the check table TTZZ.TZONE. Correct it there or add the missing
-      entry.
-  record_fix_template: QMSM.TZONSM points at a check table TTZZ.TZONE entry that does not exist.
-- id: DXV91218496
-  enabled: false
-  field: QMSM.TZONID
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Origin of Time Zone in Notification must be a value of domain TZONSMID (e.g. 1, 2, 3, 4, 5)
-  why_it_matters: Domain TZONSMID fixes the permitted values of TZONID (Origin of Time Zone in Notification) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TZONID will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  fix_map:
-    __other__: 'QMSM.TZONID ''{invalid_value}'' is not in domain TZONSMID. Set it to one of: 1, 2, 3, 4, 5.'
-  record_fix_template: 'QMSM.TZONID is {actual_value}; expected one of: 1, 2, 3, 4, 5.'
 - id: DXR7ce9aa11
   enabled: false
   field: QMSM.ABC_TEMPL
@@ -4569,78 +1924,6 @@ rules:
     __other__: QMSM.ABC_TEMPL '{invalid_value}' is not defined in the check table COTPL.TEMPLATE. Correct it there or add
       the missing entry.
   record_fix_template: QMSM.ABC_TEMPL points at a check table COTPL.TEMPLATE entry that does not exist.
-- id: DXVcc58bd62
-  enabled: false
-  field: QMTB.LOEKZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Status of Master Record must be a value of domain QLOESCHKZ (e.g. 1, 2, 3, 4, 5)
-  why_it_matters: Domain QLOESCHKZ fixes the permitted values of LOEKZ (Status of Master Record) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: LOEKZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  fix_map:
-    __other__: 'QMTB.LOEKZ ''{invalid_value}'' is not in domain QLOESCHKZ. Set it to one of: 1, 2, 3, 4, 5.'
-  record_fix_template: 'QMTB.LOEKZ is {actual_value}; expected one of: 1, 2, 3, 4, 5.'
-- id: DXR3c36ecb8
-  enabled: false
-  field: QMTB.PRFQL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Inspector Qualification must exist in the check table TQ11.PRFQL
-  why_it_matters: PRFQL (Inspector Qualification) is defined in the SAP Data Dictionary with check table TQ11.PRFQL on domain
-    QPRQUALIF. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PRFQL resolve it through check table TQ11.PRFQL; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMTB.PRFQL '{invalid_value}' is not defined in the check table TQ11.PRFQL. Correct it there or add the missing
-      entry.
-  record_fix_template: QMTB.PRFQL points at a check table TQ11.PRFQL entry that does not exist.
-- id: DXR064e7263
-  enabled: false
-  field: QMTB.QAUTH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Authorization Group QM Basic Data must exist in the check table TQ01D.QMASTAUTH
-  why_it_matters: QAUTH (Authorization Group QM Basic Data) is defined in the SAP Data Dictionary with check table TQ01D.QMASTAUTH
-    on domain QMASTAUTH. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read QAUTH resolve it through check table TQ01D.QMASTAUTH; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMTB.QAUTH '{invalid_value}' is not defined in the check table TQ01D.QMASTAUTH. Correct it there or add the
-      missing entry.
-  record_fix_template: QMTB.QAUTH points at a check table TQ01D.QMASTAUTH entry that does not exist.
-- id: DXRe9220dd4
-  enabled: false
-  field: QMUR.URKAT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type - Causes must exist in the check table TQ15.KATALOGART
-  why_it_matters: URKAT (Catalog Type - Causes) is defined in the SAP Data Dictionary with check table TQ15.KATALOGART on
-    domain QKATART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read URKAT resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMUR.URKAT '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add the
-      missing entry.
-  record_fix_template: QMUR.URKAT points at a check table TQ15.KATALOGART entry that does not exist.
 - id: DXR818d8431
   enabled: false
   field: QMUR.URGRP
@@ -4658,23 +1941,6 @@ rules:
     __other__: QMUR.URGRP '{invalid_value}' is not defined in the check table QPGR.CODEGRUPPE. Correct it there or add the
       missing entry.
   record_fix_template: QMUR.URGRP points at a check table QPGR.CODEGRUPPE entry that does not exist.
-- id: DXR2f6c1ce3
-  enabled: false
-  field: QMUR.VUKAT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Catalog Type - Party Responsible must exist in the check table TQ15.KATALOGART
-  why_it_matters: VUKAT (Catalog Type - Party Responsible) is defined in the SAP Data Dictionary with check table TQ15.KATALOGART
-    on domain QKATART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VUKAT resolve it through check table TQ15.KATALOGART; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMUR.VUKAT '{invalid_value}' is not defined in the check table TQ15.KATALOGART. Correct it there or add the
-      missing entry.
-  record_fix_template: QMUR.VUKAT points at a check table TQ15.KATALOGART entry that does not exist.
 - id: DXR8f7b76ce
   enabled: false
   field: QMUR.VUGRP
@@ -4692,214 +1958,6 @@ rules:
     __other__: QMUR.VUGRP '{invalid_value}' is not defined in the check table QPGR.CODEGRUPPE. Correct it there or add the
       missing entry.
   record_fix_template: QMUR.VUGRP points at a check table QPGR.CODEGRUPPE entry that does not exist.
-- id: DXR8075f19e
-  enabled: false
-  field: QMUR.PARVW
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Function for Party Responsible must exist in the check table TPAR.PARVW
-  why_it_matters: PARVW (Function for Party Responsible) is defined in the SAP Data Dictionary with check table TPAR.PARVW
-    on domain PARVW. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PARVW resolve it through check table TPAR.PARVW; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMUR.PARVW '{invalid_value}' is not defined in the check table TPAR.PARVW. Correct it there or add the missing
-      entry.
-  record_fix_template: QMUR.PARVW points at a check table TPAR.PARVW entry that does not exist.
-- id: DXR53e6e1d5
-  enabled: false
-  field: QMUR.URMGEIN
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit of Measure for Item must exist in the check table T006.MSEHI
-  why_it_matters: URMGEIN (Unit of Measure for Item) is defined in the SAP Data Dictionary with check table T006.MSEHI on
-    domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read URMGEIN resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QMUR.URMGEIN '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: QMUR.URMGEIN points at a check table T006.MSEHI entry that does not exist.
-- id: DXVbcd7b263
-  enabled: false
-  field: QPAC.BEWERTUNG
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Code Valuation must be a value of domain QBEWERTUNG (e.g. A, R)
-  why_it_matters: Domain QBEWERTUNG fixes the permitted values of BEWERTUNG (Code Valuation) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BEWERTUNG will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - R
-  fix_map:
-    __other__: 'QPAC.BEWERTUNG ''{invalid_value}'' is not in domain QBEWERTUNG. Set it to one of: A, R.'
-  record_fix_template: 'QPAC.BEWERTUNG is {actual_value}; expected one of: A, R.'
-- id: DXR361e8c5d
-  enabled: false
-  field: QPAC.FEHLKLASSE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Defect class must exist in the check table TQ17.FEHLKLASSE
-  why_it_matters: FEHLKLASSE (Defect class) is defined in the SAP Data Dictionary with check table TQ17.FEHLKLASSE on domain
-    QFEHLKLAS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FEHLKLASSE resolve it through check table TQ17.FEHLKLASSE; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QPAC.FEHLKLASSE '{invalid_value}' is not defined in the check table TQ17.FEHLKLASSE. Correct it there or add
-      the missing entry.
-  record_fix_template: QPAC.FEHLKLASSE points at a check table TQ17.FEHLKLASSE entry that does not exist.
-- id: DXR8ced8da6
-  enabled: false
-  field: QPAC.WAEHRUNG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Currency Key must exist in the check table TCURC.WAERS
-  why_it_matters: WAEHRUNG (Currency Key) is defined in the SAP Data Dictionary with check table TCURC.WAERS on domain WAERS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WAEHRUNG resolve it through check table TCURC.WAERS; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QPAC.WAEHRUNG '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the
-      missing entry.
-  record_fix_template: QPAC.WAEHRUNG points at a check table TCURC.WAERS entry that does not exist.
-- id: DXV1db84ff1
-  enabled: false
-  field: QPAC.AENDERKZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Consider Long-Term Characteristics for Stock Proposal must be a value of domain Q1LZEITMK (e.g. 1, X)
-  why_it_matters: Domain Q1LZEITMK fixes the permitted values of AENDERKZ (Consider Long-Term Characteristics for Stock Proposal)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: AENDERKZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - X
-  fix_map:
-    __other__: 'QPAC.AENDERKZ ''{invalid_value}'' is not in domain Q1LZEITMK. Set it to one of: 1, X.'
-  record_fix_template: 'QPAC.AENDERKZ is {actual_value}; expected one of: 1, X.'
-- id: DXR458a3004
-  enabled: false
-  field: QPAC.FOLGEAKTI
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Follow-Up Action must exist in the check table TQ07.FOLGEAKTI
-  why_it_matters: FOLGEAKTI (Follow-Up Action) is defined in the SAP Data Dictionary with check table TQ07.FOLGEAKTI on domain
-    QFOLGEAKTI. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FOLGEAKTI resolve it through check table TQ07.FOLGEAKTI; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QPAC.FOLGEAKTI '{invalid_value}' is not defined in the check table TQ07.FOLGEAKTI. Correct it there or add
-      the missing entry.
-  record_fix_template: QPAC.FOLGEAKTI points at a check table TQ07.FOLGEAKTI entry that does not exist.
-- id: DXV2c72738a
-  enabled: false
-  field: QPAC.FELDNAME
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Posting Proposal in Usage Decision must be a value of domain QMGBUCH (e.g. 0, 1, TRANSFER01, TRANSFER02, VMENGE01,
-    VMENGE01 0, VMENGE01 1, VMENGE02, VMENGE02 0, VMENGE02 1, VMENGE03, VMENGE03 0 ...)
-  why_it_matters: Domain QMGBUCH fixes the permitted values of FELDNAME (Posting Proposal in Usage Decision) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: FELDNAME will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - TRANSFER01
-  - TRANSFER02
-  - VMENGE01
-  - VMENGE01 0
-  - VMENGE01 1
-  - VMENGE02
-  - VMENGE02 0
-  - VMENGE02 1
-  - VMENGE03
-  - VMENGE03 0
-  - VMENGE03 1
-  - VMENGE04
-  - VMENGE04 0
-  - VMENGE04 1
-  - VMENGE05
-  - VMENGE05 0
-  - VMENGE05 1
-  - VMENGE06
-  - VMENGE06 0
-  - VMENGE06 1
-  - VMENGE07
-  - VMENGE07 0
-  - VMENGE07 1
-  - VMENGE08
-  - VMENGE08 0
-  - VMENGE08 1
-  - VMENGE09
-  - VMENGE09 0
-  - VMENGE09 1
-  fix_map:
-    __other__: 'QPAC.FELDNAME ''{invalid_value}'' is not in domain QMGBUCH. Set it to one of: 0, 1, TRANSFER01, TRANSFER02,
-      VMENGE01, VMENGE01 0, VMENGE01 1, VMENGE02, VMENGE02 0, VMENGE02 1, VMENGE03, VMENGE03 0 ....'
-  record_fix_template: 'QPAC.FELDNAME is {actual_value}; expected one of: 0, 1, TRANSFER01, TRANSFER02, VMENGE01, VMENGE01
-    0, VMENGE01 1, VMENGE02, VMENGE02 0, VMENGE02 1, VMENGE03, VMENGE03 0 ....'
-- id: DXR667e11ce
-  enabled: false
-  field: QPAM.KSP01
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: KSP01 (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KSP01 resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QPAM.KSP01 '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: QPAM.KSP01 points at a check table T002.SPRAS entry that does not exist.
-- id: DXV25afe701
-  enabled: false
-  field: QPAM.STATUS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Status of Master Record must be a value of domain QLOESCHKZ1 (e.g. 1, 2, 3, 4)
-  why_it_matters: Domain QLOESCHKZ1 fixes the permitted values of STATUS (Status of Master Record) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STATUS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  fix_map:
-    __other__: 'QPAM.STATUS ''{invalid_value}'' is not in domain QLOESCHKZ1. Set it to one of: 1, 2, 3, 4.'
-  record_fix_template: 'QPAM.STATUS is {actual_value}; expected one of: 1, 2, 3, 4.'
 - id: DXR8a851007
   enabled: false
   field: QPCD.DEFECTCLASS
@@ -4917,24 +1975,6 @@ rules:
     __other__: QPCD.DEFECTCLASS '{invalid_value}' is not defined in the check table CRMC_DEFCLA.DEFECTCLASS. Correct it there
       or add the missing entry.
   record_fix_template: QPCD.DEFECTCLASS points at a check table CRMC_DEFCLA.DEFECTCLASS entry that does not exist.
-- id: DXVec12a6fe
-  enabled: false
-  field: QPMK.KONSISTENT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Copy Model/Reference Characteristic must be a value of domain QVOLLST (e.g. 1, X)
-  why_it_matters: Domain QVOLLST fixes the permitted values of KONSISTENT (Copy Model/Reference Characteristic) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KONSISTENT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - X
-  fix_map:
-    __other__: 'QPMK.KONSISTENT ''{invalid_value}'' is not in domain QVOLLST. Set it to one of: 1, X.'
-  record_fix_template: 'QPMK.KONSISTENT is {actual_value}; expected one of: 1, X.'
 - id: DXR6b0b363c
   enabled: false
   field: QPMK.CODEGR9U
@@ -4969,23 +2009,6 @@ rules:
     __other__: QPMK.CODEGR9O '{invalid_value}' is not defined in the check table QPGR.CODEGRUPPE. Correct it there or add
       the missing entry.
   record_fix_template: QPMK.CODEGR9O points at a check table QPGR.CODEGRUPPE entry that does not exist.
-- id: DXR2d90314a
-  enabled: false
-  field: QPMK.EEANTVERF
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Fraction Calculation must exist in the check table TQ72.ANTVERF
-  why_it_matters: EEANTVERF (Fraction Calculation) is defined in the SAP Data Dictionary with check table TQ72.ANTVERF on
-    domain QEANTVERF. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EEANTVERF resolve it through check table TQ72.ANTVERF; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QPMK.EEANTVERF '{invalid_value}' is not defined in the check table TQ72.ANTVERF. Correct it there or add the
-      missing entry.
-  record_fix_template: QPMK.EEANTVERF points at a check table TQ72.ANTVERF entry that does not exist.
 - id: DXR2dd554e5
   enabled: false
   field: QPMK.CODEGRQUAL
@@ -5020,23 +2043,6 @@ rules:
     __other__: QPMK.CODEQUAL '{invalid_value}' is not defined in the check table QPCD.CODE. Correct it there or add the missing
       entry.
   record_fix_template: QPMK.CODEQUAL points at a check table QPCD.CODE entry that does not exist.
-- id: DXR84092865
-  enabled: false
-  field: QPMK.INPPROC
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Parameters for Input Processing in QM Results Recording must exist in the check table TQ71.INPPROC
-  why_it_matters: INPPROC (Parameters for Input Processing in QM Results Recording) is defined in the SAP Data Dictionary
-    with check table TQ71.INPPROC on domain CHAR3. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read INPPROC resolve it through check table TQ71.INPPROC; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: QPMK.INPPROC '{invalid_value}' is not defined in the check table TQ71.INPPROC. Correct it there or add the
-      missing entry.
-  record_fix_template: QPMK.INPPROC points at a check table TQ71.INPPROC entry that does not exist.
 - id: DXR23300abc
   enabled: false
   field: QPMK.SPEC_DET_RULE

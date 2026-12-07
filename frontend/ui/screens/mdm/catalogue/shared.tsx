@@ -6,7 +6,9 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { getSystemsExtended } from "@/lib/api/v2/runs";
 import { t } from "@/lib/v2/i18n";
 import { useCrumbs, type Place } from "@/ui/screens/flow";
-import { Button, EmptyState, ErrorState, Field, PageHeader, Select, Skeleton, useAletheia, useAletheiaScope, type AletheiaAnswer, type Severity, SeverityPill } from "@/ui/kit";
+import { EmptyState, ErrorState, Field, PageHeader, Select, Skeleton, useAletheiaScope, type AletheiaAnswer, type Severity, SeverityPill } from "@/ui/kit";
+import { formatDate } from "@/lib/format";
+import { whole } from "@/lib/v2/format";
 
 /** One typed read, keyed by the fixture flag so fixture and live answers never mix. */
 export function useRead<T>(key: readonly unknown[], fn: () => Promise<T>, enabled = true) {
@@ -48,17 +50,16 @@ export function useScreenScope(key: string, label: string, prompts: { prompt: st
 }
 
 export function AskButton() {
-  const chat = useAletheia();
-  return <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>;
+  return;
 }
 
 export function Head({ title, context, actions, place = "mdm", stepper }: { title: string; context?: ReactNode; actions?: ReactNode; place?: Place; stepper?: ReactNode }) {
   const crumbs = useCrumbs();
-  return <PageHeader crumbs={crumbs(place, title)} stepper={stepper} title={title} context={context} actions={<>{actions}<AskButton /></>} />;
+  return <PageHeader crumbs={crumbs(place, title)} stepper={stepper} title={title} context={context} actions={<>{actions}</>} />;
 }
 
-export const when = (iso: string | null | undefined): string => (iso ? iso.slice(0, 10) : t("n/a"));
-export const num = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : new Intl.NumberFormat("en").format(n));
+export const when = (iso: string | null | undefined): string => (iso ? formatDate(iso, "date") : t("n/a"));
+export const num = (n: number | null | undefined): string => (n === null || n === undefined ? t("n/a") : whole(n));
 export const sevText = (s: string): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : t("Info"));
 export function Sev({ s }: { s: string }) {
   return <SeverityPill sev={s as Severity} label={sevText(s)} />;

@@ -4,7 +4,7 @@ import { useCrumbs } from "@/ui/screens/flow";
 import { AdminBoard } from "./AdminBoard";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Card, EmptyState, PageHeader } from "@/ui/kit";
+import { Button, Card, EmptyState, PageHeader } from "@/ui/kit";
 import { canAny, useCan, useSectionChat } from "./common";
 import { SECTIONS, isSection } from "./sections";
 
@@ -24,19 +24,28 @@ export function Admin() {
       <PageHeader crumbs={crumbs("admin")} title={t("Administration")} context={t("People, tenant settings and integrations.")} />
       {open.length === 0 ? (
         <EmptyState heading={t("You have no administration access")} body={t("Ask a tenant administrator for access to the sections you need.")} />
-      ) : groups.map((g) => (
-        <Card key={g} title={g}>
-          <ul className="mx-linkgrid">
-            {open.filter((s) => s.group() === g).map((s) => (
-              <li key={s.slug}>
-                <a href={withFixture(`/admin/${s.slug}`, fx)}><strong>{s.label()}</strong></a>
-                <p className="mx-muted">{s.lead()}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ))}
-      <AdminBoard />
+      ) : (
+        <>
+          <AdminBoard />
+          <Card title={t("Everything in Administration")} sub={t("{n} of {total} sections open to you", { n: open.length, total: Object.keys(SECTIONS).length })}>
+            <div className="ab-dir">
+              {groups.map((g) => (
+                <section key={g} aria-label={g}>
+                  <h3>{g}</h3>
+                  <ul className="mx-linkgrid">
+                    {open.filter((s) => s.group() === g).map((s) => (
+                      <li key={s.slug}>
+                        <a href={withFixture(`/admin/${s.slug}`, fx)}><strong>{s.label()}</strong></a>
+                        <p className="mx-muted">{s.lead()}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </Card>
+        </>
+      )}
     </div>
   );
 }
@@ -45,7 +54,8 @@ export function Admin() {
 export function AdminSectionScreen({ slug }: { slug: string }) {
   useInterfaceLang();
   const can = useCan();
-  if (!isSection(slug)) return <EmptyState heading={t("There is no such section")} body={t("Pick one from the administration index.")} />;
+  const fx = useFixture();
+  if (!isSection(slug)) return <EmptyState heading={t("There is no such section")} body={t("Pick one from the administration index.")} action={<Button href={withFixture("/admin", fx)}>{t("Open administration")}</Button>} />;
   const s = SECTIONS[slug];
   if (!canAny(can, s.needs)) return <EmptyState heading={t("You do not have access to {section}", { section: s.label() })} body={t("Ask a tenant administrator for access.")} />;
   const Screen = s.Screen;

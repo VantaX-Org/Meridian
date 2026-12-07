@@ -2,7 +2,7 @@
  * Config intelligence client: the configuration Meridian reads back out of the transactions of the latest run.
  *
  * Endpoints (api/routes/config_intelligence.py); every list answers 404 until a config run exists:
- *   GET  /config/health-score, /config/inventory, /config/processes, /config/alignment, /config/drift,
+ *   GET  /config/health-score, /config/inventory, /config/processes, /config/alignment, /config/ghost, /config/shadow, /config/drift,
  *        /config/licence-utilisation
  *   POST /config/discover/latest  (queues a rerun on the latest analysed version, 202)
  */
@@ -12,20 +12,21 @@ import { v2Download } from "./download";
 
 export type { AlignmentFinding, ConfigDriftEntry, ConfigElement, ConfigHealthScore, LicenceUtilisation, ProcessHealth, ProcessStep, RootCause, RootCauseType } from "@/lib/api/config-intelligence";
 
-export const getConfigHealth = () => v2Get<{ run_id: string; scores: ConfigHealthScore[] }>("/config/health-score");
-export const getConfigInventory = () => v2Get<{ run_id: string; total: number; elements: ConfigElement[] }>("/config/inventory");
+export const getConfigHealth = (systemId?: string) => v2Get<{ run_id: string; scores: ConfigHealthScore[] }>("/config/health-score", { system_id: systemId });
+export const getConfigInventory = (systemId?: string) => v2Get<{ run_id: string; total: number; elements: ConfigElement[] }>("/config/inventory", { system_id: systemId });
 export const getConfigProcesses = () => v2Get<{ run_id: string; processes: ProcessHealth[] }>("/config/processes");
 /** One business process (PTP, OTC, ...) of the latest run, step by step. */
 export const getConfigProcess = (id: string) => v2Get<ProcessHealth>(`/config/processes/${encodeURIComponent(id)}`);
-export const getConfigAlignment = () => v2Get<AlignmentList & { total: number }>("/config/alignment");
+/** All alignment findings of the latest run, or of the latest run of one system. */
+export const getConfigAlignment = (systemId?: string) => v2Get<AlignmentList & { total: number }>("/config/alignment", { system_id: systemId });
 export const getConfigDrift = () => v2Get<{ current_run_id: string; previous_run_id: string; drift_entries: ConfigDriftEntry[] }>("/config/drift");
 /** Ghost settings: configured but never used in the data. */
-export const getConfigGhost = () => v2Get<AlignmentList>("/config/ghost");
+export const getConfigGhost = (systemId?: string) => v2Get<AlignmentList>("/config/ghost", { system_id: systemId });
 /** Shadow processes: run in the data but not configured. */
-export const getConfigShadow = () => v2Get<AlignmentList>("/config/shadow");
+export const getConfigShadow = (systemId?: string) => v2Get<AlignmentList>("/config/shadow", { system_id: systemId });
 /** Whether a config finding is bad data, bad config, both, or a process gap, with the fix. */
 export const getConfigRootCauseV2 = (checkId: string) => v2Get<RootCause>(`/config/root-cause/${encodeURIComponent(checkId)}`);
-export const getConfigLicence = () => v2Get<{ run_id: string; modules: LicenceUtilisation[] }>("/config/licence-utilisation");
+export const getConfigLicence = (systemId?: string) => v2Get<{ run_id: string; modules: LicenceUtilisation[] }>("/config/licence-utilisation", { system_id: systemId });
 export const rediscoverConfig = () => v2Send<{ queued: boolean; version_id: string }>("POST", "/config/discover/latest");
 
 /**

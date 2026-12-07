@@ -7,6 +7,7 @@ import { refreshAdmin } from "@/lib/v2/admin-queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useCrumbs } from "@/ui/screens/flow";
 import { useAdminBack } from "../common";
+import "../adminboard.css";
 import { ErrorState, PageHeader, Skeleton, useAletheiaScope, useToast } from "@/ui/kit";
 
 /** The least a query result must show for a section: loading, failed, and a retry. */
@@ -67,8 +68,8 @@ export function useAct(...parts: string[]) {
 }
 
 export function Stack({ children }: { children: ReactNode }) {
-  return <div style={{ display: "grid", gap: "var(--mx-s4)" }}>{children}</div>;
+  return <div className="mx-col">{children}</div>;
 }
 export function Row({ children }: { children: ReactNode }) {
-  return <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--mx-s3)", alignItems: "end" }}>{children}</div>;
+  return <div className="ab-row">{children}</div>;
 }

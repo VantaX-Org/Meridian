@@ -739,3 +739,485 @@ rules:
         S/4HANA use Fiori app F3873 (Manage Access Requests).'
     record_fix_template: 'User assignment {GRACUSERROLE.USERROLEID}: role is {actual_value}. Set the
       role via GRC Access Control.'
+  - id: GRC043
+    field: GRACROLE.BSUBPROC
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Subprocess contains lower-case letters or control characters
+    why_it_matters: BSUBPROC is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Subprocess miss this record.
+    fix_map:
+      __other__: Correct Subprocess to upper case without control characters.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Subprocess (BSUBPROC) fails the check: subprocess contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: GRC044
+    field: GRACROLE.PRJREL
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Project Release contains lower-case letters or control characters
+    why_it_matters: PRJREL is a CHAR 10 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Project Release miss this record.
+    fix_map:
+      __other__: Correct Project Release to upper case without control characters.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Project Release (PRJREL) fails the check: project Release contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,10}$
+  - id: GRC045
+    field: GRACROLE.PROFILE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Profile Name contains lower-case letters or control characters
+    why_it_matters: PROFILE is a CHAR 20 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Profile Name miss this record.
+    fix_map:
+      __other__: Correct Profile Name to upper case without control characters.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Profile Name (PROFILE) fails the check: profile Name contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,20}$
+  - id: GRC046
+    field: GRACROLE.ROLE_STATUS
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Role Status contains lower-case letters or control characters
+    why_it_matters: ROLE_STATUS is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Role Status miss this record.
+    fix_map:
+      __other__: Correct Role Status to upper case without control characters.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Role Status (ROLE_STATUS) fails the check: role Status contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: GRC047
+    field: GRACROLE.NMCNV
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Naming Convention is not numeric
+    why_it_matters: 'NMCNV is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Naming Convention fail for this record.
+    fix_map:
+      __other__: Correct Naming Convention to digits only.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Naming Convention (NMCNV) fails the check: naming Convention is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: GRC048
+    field: GRACROLE.METHODOLOGY
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Methodology process is not numeric
+    why_it_matters: 'METHODOLOGY is NUMC 3: digits only, at most 3.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Methodology process fail for this record.
+    fix_map:
+      __other__: Correct Methodology process to digits only.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Methodology process (METHODOLOGY) fails the check: methodology process is not numeric.'
+    pattern: ^\d{1,3}$
+  - id: GRC049
+    field: GRACROLE.CURRENT_STEP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Sequence is not numeric
+    why_it_matters: 'CURRENT_STEP is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Sequence fail for this record.
+    fix_map:
+      __other__: Correct Sequence to digits only.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Sequence (CURRENT_STEP) fails the check: sequence is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: GRC050
+    field: GRACROLE.MAX_STEP
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Sequence is not numeric
+    why_it_matters: 'MAX_STEP is NUMC 4: digits only, at most 4.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Sequence fail for this record.
+    fix_map:
+      __other__: Correct Sequence to digits only.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Sequence (MAX_STEP) fails the check: sequence is not numeric.'
+    pattern: ^\d{1,4}$
+  - id: GRC051
+    field: GRACROLE.BACKEND_MODE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Indicator is not a value of domain GRFN_BOOLEAN
+    why_it_matters: BACKEND_MODE carries a fixed-value domain (GRFN_BOOLEAN); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Indicator take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Indicator to one of the domain GRFN_BOOLEAN values.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Indicator (BACKEND_MODE) fails the check: indicator is not a value of domain GRFN_BOOLEAN.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'true'
+  - id: GRC052
+    field: GRACROLE.COMM_MAND
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Indicator is not a value of domain GRFN_BOOLEAN
+    why_it_matters: COMM_MAND carries a fixed-value domain (GRFN_BOOLEAN); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Indicator take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Indicator to one of the domain GRFN_BOOLEAN values.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Indicator (COMM_MAND) fails the check: indicator is not a value of domain GRFN_BOOLEAN.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'true'
+  - id: GRC053
+    field: GRACROLE.CHANGE_BY
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: User Name in User Master Record is not a valid SAP user name
+    why_it_matters: 'CHANGE_BY holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct User Name in User Master Record to a valid user ID.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: User Name in User Master Record (CHANGE_BY) fails the check: user Name in User Master Record is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: GRC054
+    field: GRACROLE.CREATE_BY
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: User Name in User Master Record is not a valid SAP user name
+    why_it_matters: 'CREATE_BY holds an SAP user ID: up to 12 characters, upper case.'
+    rule_authority: best_practice
+    sap_impact: Audit and authorisation reporting cannot attribute the record.
+    fix_map:
+      __other__: Correct User Name in User Master Record to a valid user ID.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: User Name in User Master Record (CREATE_BY) fails the check: user Name in User Master Record is not a valid SAP user name.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: GRC055
+    field: GRACROLE.ROLE_SOURCE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Role Source is not numeric
+    why_it_matters: 'ROLE_SOURCE is NUMC 3: digits only, at most 3.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Role Source fail for this record.
+    fix_map:
+      __other__: Correct Role Source to digits only.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Role Source (ROLE_SOURCE) fails the check: role Source is not numeric.'
+    pattern: ^\d{1,3}$
+  - id: GRC056
+    field: GRACROLE.SENSITIVITY
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Role Sensitivity is not numeric
+    why_it_matters: 'SENSITIVITY is NUMC 3: digits only, at most 3.'
+    rule_authority: sap_hard_constraint
+    sap_impact: Lookups and sorting on Role Sensitivity fail for this record.
+    fix_map:
+      __other__: Correct Role Sensitivity to digits only.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Role Sensitivity (SENSITIVITY) fails the check: role Sensitivity is not numeric.'
+    pattern: ^\d{1,3}$
+  - id: GRC057
+    field: GRACROLE.ALLOW_DERIVATION
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Indicator is not a value of domain GRFN_BOOLEAN
+    why_it_matters: ALLOW_DERIVATION carries a fixed-value domain (GRFN_BOOLEAN); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Indicator take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Indicator to one of the domain GRFN_BOOLEAN values.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Indicator (ALLOW_DERIVATION) fails the check: indicator is not a value of domain GRFN_BOOLEAN.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'true'
+  - id: GRC058
+    field: GRACROLE.IDENTIFIER
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Role Identifier contains lower-case letters or control characters
+    why_it_matters: IDENTIFIER is a CHAR 100 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Role Identifier miss this record.
+    fix_map:
+      __other__: Correct Role Identifier to upper case without control characters.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Role Identifier (IDENTIFIER) fails the check: role Identifier contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,100}$
+  - id: GRC059
+    field: GRACROLE.PROV_COMM_MAND
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Comments Mandatory for provisioning is not a value of domain GRFN_BOOLEAN
+    why_it_matters: PROV_COMM_MAND carries a fixed-value domain (GRFN_BOOLEAN); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Comments Mandatory for provisioning take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Comments Mandatory for provisioning to one of the domain GRFN_BOOLEAN values.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Comments Mandatory for provisioning (PROV_COMM_MAND) fails the check: comments Mandatory for provisioning is not a value of domain GRFN_BOOLEAN.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'true'
+  - id: GRC060
+    field: GRACROLE.CONS_PARENT_APVR
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Consider parent role approvers for child roles is not a value of domain GRFN_BOOLEAN
+    why_it_matters: CONS_PARENT_APVR carries a fixed-value domain (GRFN_BOOLEAN); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Consider parent role approvers for child roles take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Consider parent role approvers for child roles to one of the domain GRFN_BOOLEAN values.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Consider parent role approvers for child roles (CONS_PARENT_APVR) fails the check: consider parent role approvers for child roles is not a value of domain GRFN_BOOLEAN.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'true'
+  - id: GRC061
+    field: GRACROLE.LAST_AUTH_SYNC
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time Stamp is not a valid YYYYMMDDhhmmss timestamp
+    why_it_matters: LAST_AUTH_SYNC is a DEC 15 short timestamp. Any value other than 0 or 14 digits is not a timestamp.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time-based monitoring and sequencing on Time Stamp fail for this record.
+    fix_map:
+      __other__: Correct Time Stamp to a valid timestamp.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Time Stamp (LAST_AUTH_SYNC) fails the check: time Stamp is not a valid YYYYMMDDhhmmss timestamp.'
+    pattern: ^(0|\d{14})(\.0*)?$
+  - id: GRC062
+    field: GRACROLE.LAST_AUTH_UPDATE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Time Stamp is not a valid YYYYMMDDhhmmss timestamp
+    why_it_matters: LAST_AUTH_UPDATE is a DEC 15 short timestamp. Any value other than 0 or 14 digits is not a timestamp.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time-based monitoring and sequencing on Time Stamp fail for this record.
+    fix_map:
+      __other__: Correct Time Stamp to a valid timestamp.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Time Stamp (LAST_AUTH_UPDATE) fails the check: time Stamp is not a valid YYYYMMDDhhmmss timestamp.'
+    pattern: ^(0|\d{14})(\.0*)?$
+  - id: GRC063
+    field: GRACROLE.CAN_BE_FF_ROLE
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Can be Firefighter Role is not a value of domain GRFN_BOOLEAN
+    why_it_matters: CAN_BE_FF_ROLE carries a fixed-value domain (GRFN_BOOLEAN); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Can be Firefighter Role take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Can be Firefighter Role to one of the domain GRFN_BOOLEAN values.
+    record_fix_template: 'GRACROLE {GRACROLE.ROLEID}: Can be Firefighter Role (CAN_BE_FF_ROLE) fails the check: can be Firefighter Role is not a value of domain GRFN_BOOLEAN.'
+    allowed_values:
+    - X
+    valid_values_with_labels:
+      X: 'true'
+  - id: GRC064
+    field: GRACROLETYPE.ROLE_TYPE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Role Type contains lower-case letters or control characters
+    why_it_matters: ROLE_TYPE is a CHAR 3 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Role Type miss this record.
+    fix_map:
+      __other__: Correct Role Type to upper case without control characters.
+    record_fix_template: 'GRACROLETYPE {GRACROLETYPE.ROLE_TYPE}: Role Type (ROLE_TYPE) fails the check: role Type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,3}$
+  - id: GRC065
+    field: GRACROLETYPE.ROLE_CAT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: Role Category is not a value of domain GRAC_ROLE_CAT
+    why_it_matters: ROLE_CAT carries a fixed-value domain (GRAC_ROLE_CAT); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading Role Category take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set Role Category to one of the domain GRAC_ROLE_CAT values.
+    record_fix_template: 'GRACROLETYPE {GRACROLETYPE.ROLE_TYPE}: Role Category (ROLE_CAT) fails the check: role Category is not a value of domain GRAC_ROLE_CAT.'
+    allowed_values:
+    - BR
+    - CU
+    - GP
+    - PD
+    - PF
+    - TP
+    - TR
+    valid_values_with_labels:
+      BR: Business role
+      CU: CUA Composite role
+      GP: Group
+      PD: PD Profile
+      PF: Profile
+      TP: Template
+      TR: Technical role
+  - id: GRC066
+    field: GRACSODRISK.UPDUSER
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Field Last Updated by Username contains lower-case letters or control characters
+    why_it_matters: UPDUSER is a CHAR 12 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Field Last Updated by Username miss this record.
+    fix_map:
+      __other__: Correct Field Last Updated by Username to upper case without control characters.
+    record_fix_template: 'GRACSODRISK {GRACSODRISK.RISKID}: Field Last Updated by Username (UPDUSER) fails the check: field Last Updated by Username contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,12}$
+  - id: GRC067
+    field: GRACSODRISK.UPDTIME
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Timestamp when the Field was Last Updated is not a valid YYYYMMDDhhmmss timestamp
+    why_it_matters: UPDTIME is a DEC 15 short timestamp. Any value other than 0 or 14 digits is not a timestamp.
+    rule_authority: sap_hard_constraint
+    sap_impact: Time-based monitoring and sequencing on Timestamp when the Field was Last Updated fail for this record.
+    fix_map:
+      __other__: Correct Timestamp when the Field was Last Updated to a valid timestamp.
+    record_fix_template: 'GRACSODRISK {GRACSODRISK.RISKID}: Timestamp when the Field was Last Updated (UPDTIME) fails the check: timestamp when the Field was Last Updated is not a valid YYYYMMDDhhmmss timestamp.'
+    pattern: ^(0|\d{14})(\.0*)?$
+  - id: GRC068
+    field: GRACSODRISKT.LANG
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Language Key is not a single-character language key
+    why_it_matters: LANG is a LANG field stored as the one-character SAP language key.
+    rule_authority: sap_hard_constraint
+    sap_impact: Texts in Language Key cannot be found for this record.
+    fix_map:
+      __other__: Correct Language Key to a valid language key.
+    record_fix_template: 'GRACSODRISKT {GRACSODRISKT.LANG} / {GRACSODRISKT.RISKID}: Language Key (LANG) fails the check: language Key is not a single-character language key.'
+    pattern: ^\S$
+  - id: GRC069
+    field: GRACUSERROLE.USERROLEID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: UUID of the GRC object (char32) contains lower-case letters or control characters
+    why_it_matters: USERROLEID is a CHAR 32 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on UUID of the GRC object (char32) miss this record.
+    fix_map:
+      __other__: Correct UUID of the GRC object (char32) to upper case without control characters.
+    record_fix_template: 'GRACUSERROLE {GRACUSERROLE.USERROLEID}: UUID of the GRC object (char32) (USERROLEID) fails the check: uUID of the GRC object (char32) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,32}$
+  - id: GRC070
+    field: GRACUSERROLE.BUS_ROLEID
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: UUID of the GRC object (char32) contains lower-case letters or control characters
+    why_it_matters: BUS_ROLEID is a CHAR 32 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on UUID of the GRC object (char32) miss this record.
+    fix_map:
+      __other__: Correct UUID of the GRC object (char32) to upper case without control characters.
+    record_fix_template: 'GRACUSERROLE {GRACUSERROLE.USERROLEID}: UUID of the GRC object (char32) (BUS_ROLEID) fails the check: uUID of the GRC object (char32) contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,32}$
+  - id: GRC071
+    field: GRACUSERROLE.ENVIRONMENT
+    check_class: domain_value_check
+    severity: low
+    dimension: validity
+    message: System Environment is not a value of domain GRAC_SYS_TYPE
+    why_it_matters: ENVIRONMENT carries a fixed-value domain (GRAC_SYS_TYPE); SAP programs branch on exactly these values, and anything else can only arrive through a direct table load.
+    rule_authority: sap_hard_constraint
+    sap_impact: Programs reading System Environment take no branch or the wrong one for this record.
+    fix_map:
+      __other__: Set System Environment to one of the domain GRAC_SYS_TYPE values.
+    record_fix_template: 'GRACUSERROLE {GRACUSERROLE.USERROLEID}: System Environment (ENVIRONMENT) fails the check: system Environment is not a value of domain GRAC_SYS_TYPE.'
+    allowed_values:
+    - DEV
+    - PRD
+    - TST
+    valid_values_with_labels:
+      DEV: Development
+      PRD: Production
+      TST: Test
+  - id: GRC072
+    field: GRFNCCICONNECTOR.CONNECTOR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Connector Id contains control characters or is too long
+    why_it_matters: CONNECTOR is free text of at most 32 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Connector Id break for this record.
+    fix_map:
+      __other__: Remove control characters from Connector Id.
+    record_fix_template: 'GRFNCCICONNECTOR {GRFNCCICONNECTOR.CONNECTOR}: Connector Id (CONNECTOR) fails the check: connector Id contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,32}$
+  - id: GRC073
+    field: GRFNCCICONNECTOR.CONNECTION_TYPE
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Connection Type contains lower-case letters or control characters
+    why_it_matters: CONNECTION_TYPE is a CHAR 8 field whose domain does not allow lower case; SAP upper-cases it on entry, so lower case or control characters show a load that bypassed the conversion.
+    rule_authority: best_practice
+    sap_impact: Lookups and selections on Connection Type miss this record.
+    fix_map:
+      __other__: Correct Connection Type to upper case without control characters.
+    record_fix_template: 'GRFNCCICONNECTOR {GRFNCCICONNECTOR.CONNECTOR}: Connection Type (CONNECTION_TYPE) fails the check: connection Type contains lower-case letters or control characters.'
+    pattern: ^[^a-z\x00-\x1f]{1,8}$
+  - id: GRC074
+    field: GRFNCCICONNECTOR.SRC_CONNECTOR
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Source Connector contains control characters or is too long
+    why_it_matters: SRC_CONNECTOR is free text of at most 32 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Source Connector break for this record.
+    fix_map:
+      __other__: Remove control characters from Source Connector.
+    record_fix_template: 'GRFNCCICONNECTOR {GRFNCCICONNECTOR.CONNECTOR}: Source Connector (SRC_CONNECTOR) fails the check: source Connector contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,32}$
+  - id: GRC075
+    field: GRFNCCICONNECTOR.LOGICAL_PORT
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Logical Port contains control characters or is too long
+    why_it_matters: LOGICAL_PORT is free text of at most 60 characters. Control characters (tabs, line breaks) come from file loads and break output, interfaces and searches.
+    rule_authority: best_practice
+    sap_impact: Forms, interface files and searches using Logical Port break for this record.
+    fix_map:
+      __other__: Remove control characters from Logical Port.
+    record_fix_template: 'GRFNCCICONNECTOR {GRFNCCICONNECTOR.CONNECTOR}: Logical Port (LOGICAL_PORT) fails the check: logical Port contains control characters or is too long.'
+    pattern: ^[^\x00-\x1f]{1,60}$
+  - id: GRC076
+    field: GRFNCCICONNECTOR.MAXBGD
+    check_class: regex_check
+    severity: low
+    dimension: validity
+    message: Max number of background work process is not a valid integer
+    why_it_matters: MAXBGD is an INT4 integer field.
+    rule_authority: sap_hard_constraint
+    sap_impact: Counters and logic reading Max number of background work process fail for this record.
+    fix_map:
+      __other__: Correct Max number of background work process to an integer.
+    record_fix_template: 'GRFNCCICONNECTOR {GRFNCCICONNECTOR.CONNECTOR}: Max number of background work process (MAXBGD) fails the check: max number of background work process is not a valid integer.'
+    pattern: ^-?\d{1,10}$

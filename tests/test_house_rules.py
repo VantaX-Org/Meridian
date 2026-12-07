@@ -63,7 +63,7 @@ def test_format_rule_from_chunks():
     p = hr.format_rule(sc.counts["MARA.MATKL"], "MARA.MATKL")
     assert p is not None and p.kind == "format" and p.violations == 40
     assert p.body == {"check_class": "regex_check", "field": "MARA.MATKL", "pattern": r"^[^\W\d_]{2}\-\d{4}$",
-                      "dimension": "validity", "message": p.body["message"]}
+                      "dimension": "validity", "lift": 1.0, "message": p.body["message"]}
 
 
 def test_format_rule_needs_rows_and_dominance():
@@ -139,3 +139,71 @@ def test_mine_frame_skips_sensitive_and_identifier_columns():
     props = hr.mine_frame([df], get_dictionary("s4hana"), ["MARA.MATNR"])
     assert all("STCD1" not in (p.determinant or "") + p.field for p in props)
     assert all(p.determinant != "MARA.MATNR" for p in props)
+
+
+def _xor_frame(n: int = 4000) -> pd.DataFrame:
+    """MTART and MBRSH together decide BESKZ (an XOR), neither alone does; every 50th row breaks it.
+    SPART follows MTART alone at 99%."""
+    i = np.arange(n)
+    mtart = np.where(i % 2 == 0, "ROH", "FERT")
+    mbrsh = np.where((i // 2) % 2 == 0, "M", "C")
+    beskz = np.where((mtart == "ROH") == (mbrsh == "M"), "F", "E").astype(object)
+    beskz[::50] = "X"
+    spart = np.where(mtart == "ROH", "01", "02").astype(object)
+    spart[1::100] = "99"
+    return pd.DataFrame({"MARA.MATNR": [f"{v:018d}" for v in i], "MARA.MTART": mtart, "MARA.MBRSH": mbrsh,
+                         "MARC.BESKZ": beskz, "MARA.SPART": spart})
+
+
+def test_two_column_dependency_mined_with_support_confidence_lift():
+    props = hr.mine_frame([_xor_frame()], get_dictionary("s4hana"), ["MARA.MATNR"])
+    assert not any(p.field == "MARC.BESKZ" and "+" not in (p.determinant or "") for p in props
+                   if p.kind in ("dependency", "value_set"))                     # no single column predicts it
+    p = next(p for p in props if p.field == "MARC.BESKZ" and p.determinant == "MARA.MBRSH+MARA.MTART")
+    assert p.kind == "dependency" and p.body["determinant"] == ["MARA.MBRSH", "MARA.MTART"]
+    assert p.body["allowed"] == {"C|FERT": ["F"], "C|ROH": ["E"], "M|FERT": ["E"], "M|ROH": ["F"]}
+    # 4000 rows, 80 broken: confidence 0.98. F and E each hold 1960 of 4000 rows, so by chance a
+    # group's one allowed value covers 49%; 0.98 / 0.49 = lift 2.0.
+    assert p.support_rows == 4000 and p.violations == 80 and abs(p.confidence - 0.98) < 1e-9
+    assert p.body["lift"] == 2.0
+    assert len(p.sample_keys) == 5                                              # evaluates through DependencyCheck
+
+
+def test_no_two_column_rule_when_a_single_column_decides_the_target():
+    props = hr.mine_frame([_xor_frame()], get_dictionary("s4hana"), ["MARA.MATNR"])
+    spart = [p for p in props if p.field == "MARA.SPART" and p.kind in ("dependency", "value_set")]
+    assert [p.determinant for p in spart] == ["MARA.MTART"]
+    assert all(p.body["lift"] > 1 for p in props if p.kind != "format")
+
+
+def test_required_and_unique_rules_thresholds():
+    assert hr.required_rule("MARA.GROES", 970, 1000).violations == 30
+    assert hr.required_rule("MARA.GROES", 1000, 1000) is None            # always filled: nothing to flag
+    assert hr.required_rule("MARA.GROES", 900, 1000) is None             # 90% filled: not a house rule
+    assert hr.required_rule("MARA.GROES", 99, 100) is None               # too few rows
+    vals = Counter({f"OLD-{i}": 1 for i in range(1960)} | {"DUP-1": 20, "DUP-2": 20})
+    p = hr.unique_rule("MARA.BISMT", vals)
+    assert p is not None and p.kind == "unique" and p.violations == 40
+    assert p.body == {"check_class": "uniqueness_check", "field": "MARA.BISMT", "grain": "MARA",
+                      "dimension": "uniqueness", "message": p.body["message"]}
+    assert abs(p.confidence - 1960 / 2000) < 1e-9
+    assert hr.unique_rule("MARA.BISMT", Counter({f"OLD-{i}": 1 for i in range(2000)})) is None
+
+
+def test_mine_frame_learns_required_and_unique_over_chunks():
+    df = _materials()
+    i = np.arange(len(df))
+    groes = np.array([f"{v} MM" for v in i], dtype=object)
+    groes[::40] = ""                                     # 97.5% filled
+    bismt = np.array([f"OLD-{v}" for v in i], dtype=object)
+    bismt[4000:4040] = "OLD-DUP"                         # 40 rows share one value: 99.2% unique
+    df["MARA.GROES"], df["MARA.BISMT"] = groes, bismt
+    d = get_dictionary("s4hana")
+    whole = hr.mine_frame([df], d, ["MARA.MATNR"])
+    parts = hr.mine_frame((df.iloc[s:s + 700] for s in range(0, len(df), 700)), d, ["MARA.MATNR"])
+    assert whole == parts
+    req = next(p for p in whole if p.kind == "required" and p.field == "MARA.GROES")
+    assert req.violations == 125 and req.body["check_class"] == "null_check" and req.sample_keys
+    uniq = next(p for p in whole if p.kind == "unique" and p.field == "MARA.BISMT")
+    assert uniq.violations == 40 and uniq.sample_keys
+    assert not any(p.kind in ("required", "unique") and p.field in ("MARA.MATNR", "MARC.BESKZ") for p in whole)

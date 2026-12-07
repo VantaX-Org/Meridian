@@ -193,75 +193,6 @@ rules:
     __other__: EIKP.ZOLL6 '{invalid_value}' is not defined in the check table T615.ZOLLA. Correct it there or add the missing
       entry.
   record_fix_template: EIKP.ZOLL6 points at a check table T615.ZOLLA entry that does not exist.
-- id: DXR001b6f1c
-  enabled: false
-  field: EIKP.STGBE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Origin of Means of Transport when Crossing the Border must exist in the check table T005.LAND1
-  why_it_matters: STGBE (Origin of Means of Transport when Crossing the Border) is defined in the SAP Data Dictionary with
-    check table T005.LAND1 on domain LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STGBE resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIKP.STGBE '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: EIKP.STGBE points at a check table T005.LAND1 entry that does not exist.
-- id: DXR82027a9a
-  enabled: false
-  field: EIKP.STABE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country of Origin of the Means of Transport at Departure must exist in the check table T005.LAND1
-  why_it_matters: STABE (Country of Origin of the Means of Transport at Departure) is defined in the SAP Data Dictionary with
-    check table T005.LAND1 on domain LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STABE resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIKP.STABE '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: EIKP.STABE points at a check table T005.LAND1 entry that does not exist.
-- id: DXVb6bca0a5
-  enabled: false
-  field: EIKP.CONTA
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'ID: Goods cross border in a container must be a value of domain CONTA (e.g. 0, 1)'
-  why_it_matters: 'Domain CONTA fixes the permitted values of CONTA (ID: Goods cross border in a container) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: CONTA will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  fix_map:
-    __other__: 'EIKP.CONTA ''{invalid_value}'' is not in domain CONTA. Set it to one of: 0, 1.'
-  record_fix_template: 'EIKP.CONTA is {actual_value}; expected one of: 0, 1.'
-- id: DXR23e860a0
-  enabled: false
-  field: EIKP.GRWCU
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Currency of statistical values for foreign trade must exist in the check table TCURC.WAERS
-  why_it_matters: GRWCU (Currency of statistical values for foreign trade) is defined in the SAP Data Dictionary with check
-    table TCURC.WAERS on domain WAERS. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GRWCU resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIKP.GRWCU '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: EIKP.GRWCU points at a check table TCURC.WAERS entry that does not exist.
 - id: DXRf83cb7cc
   enabled: false
   field: EIKP.IEVER
@@ -296,23 +227,6 @@ rules:
     __other__: EIKP.SEGAL '{invalid_value}' is not defined in the check table T609A.SEGAL. Correct it there or add the missing
       entry.
   record_fix_template: EIKP.SEGAL points at a check table T609A.SEGAL entry that does not exist.
-- id: DXRb3982ff7
-  enabled: false
-  field: EIKP.WZOCU
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Currency of customs values for import procg in foreign trade must exist in the check table TCURC.WAERS
-  why_it_matters: WZOCU (Currency of customs values for import procg in foreign trade) is defined in the SAP Data Dictionary
-    with check table TCURC.WAERS on domain WAERS. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WZOCU resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIKP.WZOCU '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: EIKP.WZOCU points at a check table TCURC.WAERS entry that does not exist.
 - id: DXR8f2c7f20
   enabled: false
   field: EIKP.VORPA
@@ -500,108 +414,6 @@ rules:
     __other__: EIKP.AUSFU '{invalid_value}' is not defined in the check table LFA1.LIFNR. Correct it there or add the missing
       entry.
   record_fix_template: EIKP.AUSFU points at a check table LFA1.LIFNR entry that does not exist.
-- id: DXRb5b39a45
-  enabled: false
-  field: EIKP.LAZL1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Customs office: Country of customs office for foreign trade must exist in the check table T005.LAND1'
-  why_it_matters: 'LAZL1 (Customs office: Country of customs office for foreign trade) is defined in the SAP Data Dictionary
-    with check table T005.LAND1 on domain LAND1. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LAZL1 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIKP.LAZL1 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: EIKP.LAZL1 points at a check table T005.LAND1 entry that does not exist.
-- id: DXRdc507802
-  enabled: false
-  field: EIKP.LAZL2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Customs office: Country of customs office for foreign trade must exist in the check table T005.LAND1'
-  why_it_matters: 'LAZL2 (Customs office: Country of customs office for foreign trade) is defined in the SAP Data Dictionary
-    with check table T005.LAND1 on domain LAND1. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LAZL2 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIKP.LAZL2 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: EIKP.LAZL2 points at a check table T005.LAND1 entry that does not exist.
-- id: DXR1b1f9099
-  enabled: false
-  field: EIKP.LAZL3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Customs office: Country of customs office for foreign trade must exist in the check table T005.LAND1'
-  why_it_matters: 'LAZL3 (Customs office: Country of customs office for foreign trade) is defined in the SAP Data Dictionary
-    with check table T005.LAND1 on domain LAND1. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LAZL3 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIKP.LAZL3 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: EIKP.LAZL3 points at a check table T005.LAND1 entry that does not exist.
-- id: DXRe3078a4b
-  enabled: false
-  field: EIKP.LAZL4
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Customs office: Country of customs office for foreign trade must exist in the check table T005.LAND1'
-  why_it_matters: 'LAZL4 (Customs office: Country of customs office for foreign trade) is defined in the SAP Data Dictionary
-    with check table T005.LAND1 on domain LAND1. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LAZL4 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIKP.LAZL4 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: EIKP.LAZL4 points at a check table T005.LAND1 entry that does not exist.
-- id: DXRce58c994
-  enabled: false
-  field: EIKP.LAZL5
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Customs office: Country of customs office for foreign trade must exist in the check table T005.LAND1'
-  why_it_matters: 'LAZL5 (Customs office: Country of customs office for foreign trade) is defined in the SAP Data Dictionary
-    with check table T005.LAND1 on domain LAND1. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LAZL5 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIKP.LAZL5 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: EIKP.LAZL5 points at a check table T005.LAND1 entry that does not exist.
-- id: DXRefea7bb8
-  enabled: false
-  field: EIKP.LAZL6
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Customs office: Country of customs office for foreign trade must exist in the check table T005.LAND1'
-  why_it_matters: 'LAZL6 (Customs office: Country of customs office for foreign trade) is defined in the SAP Data Dictionary
-    with check table T005.LAND1 on domain LAND1. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LAZL6 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIKP.LAZL6 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: EIKP.LAZL6 points at a check table T005.LAND1 entry that does not exist.
 - id: DXR8202fcee
   enabled: false
   field: EIKP.AZOLL
@@ -619,34 +431,6 @@ rules:
     __other__: EIKP.AZOLL '{invalid_value}' is not defined in the check table T615.ZOLLA. Correct it there or add the missing
       entry.
   record_fix_template: EIKP.AZOLL points at a check table T615.ZOLLA entry that does not exist.
-- id: DXV4bfeac6e
-  enabled: false
-  field: EIKP.AHBAS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Basis document category for foreign trade processing must be a value of domain AHBAS (e.g. 1AH, 1BE, 1LA, 1LI,
-    1WE, 2AH, 2FA, 2KU, 2LI, 2VA)
-  why_it_matters: Domain AHBAS fixes the permitted values of AHBAS (Basis document category for foreign trade processing)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: AHBAS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - 1AH
-  - 1BE
-  - 1LA
-  - 1LI
-  - 1WE
-  - 2AH
-  - 2FA
-  - 2KU
-  - 2LI
-  - 2VA
-  fix_map:
-    __other__: 'EIKP.AHBAS ''{invalid_value}'' is not in domain AHBAS. Set it to one of: 1AH, 1BE, 1LA, 1LI, 1WE, 2AH, 2FA,
-      2KU, 2LI, 2VA.'
-  record_fix_template: 'EIKP.AHBAS is {actual_value}; expected one of: 1AH, 1BE, 1LA, 1LI, 1WE, 2AH, 2FA, 2KU, 2LI, 2VA.'
 - id: DXRf25638a8
   enabled: false
   field: EIKP.BFMAR
@@ -851,40 +635,6 @@ rules:
     __other__: EIPO.STEUC '{invalid_value}' is not defined in the check table T604F.STEUC. Correct it there or add the missing
       entry.
   record_fix_template: EIPO.STEUC points at a check table T604F.STEUC entry that does not exist.
-- id: DXR1bdc0d99
-  enabled: false
-  field: EIPO.VERLD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country of dispatch for Foreign Trade must exist in the check table T005.LAND1
-  why_it_matters: VERLD (Country of dispatch for Foreign Trade) is defined in the SAP Data Dictionary with check table T005.LAND1
-    on domain LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VERLD resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIPO.VERLD '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: EIPO.VERLD points at a check table T005.LAND1 entry that does not exist.
-- id: DXR1d68645c
-  enabled: false
-  field: EIPO.HANLD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Trading country for foreign trade must exist in the check table T005.LAND1
-  why_it_matters: HANLD (Trading country for foreign trade) is defined in the SAP Data Dictionary with check table T005.LAND1
-    on domain LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read HANLD resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: EIPO.HANLD '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: EIPO.HANLD points at a check table T005.LAND1 entry that does not exist.
 - id: DXR4ae886f9
   enabled: false
   field: EIPO.COKON
@@ -1276,25 +1026,6 @@ rules:
     __other__: EIPO.COBLD '{invalid_value}' is not defined in the check table T604.STAWN. Correct it there or add the missing
       entry.
   record_fix_template: EIPO.COBLD points at a check table T604.STAWN entry that does not exist.
-- id: DXVdc4e8c94
-  enabled: false
-  field: EIPO.PRENC
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Exemption certificate: Indicator for legal control must be a value of domain PRENC (e.g. A, B, C)'
-  why_it_matters: 'Domain PRENC fixes the permitted values of PRENC (Exemption certificate: Indicator for legal control) in
-    the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: PRENC will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'EIPO.PRENC ''{invalid_value}'' is not in domain PRENC. Set it to one of: A, B, C.'
-  record_fix_template: 'EIPO.PRENC is {actual_value}; expected one of: A, B, C.'
 - id: DXR1a21c7d1
   enabled: false
   field: EIPO.KTNUM
@@ -1329,57 +1060,57 @@ rules:
     __other__: EIPO.PLNUM '{invalid_value}' is not defined in the check table T610KP.KTPLN. Correct it there or add the missing
       entry.
   record_fix_template: EIPO.PLNUM points at a check table T610KP.KTPLN entry that does not exist.
-- id: DXVf14f572d
+- id: DXRd2df079c
   enabled: false
-  field: EIPO.POSAR
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Item type must be a value of domain POSAR (e.g. A, B, C)
-  why_it_matters: Domain POSAR fixes the permitted values of POSAR (Item type) in the SAP Data Dictionary. Any other non-blank
-    value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: POSAR will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'EIPO.POSAR ''{invalid_value}'' is not in domain POSAR. Set it to one of: A, B, C.'
-  record_fix_template: 'EIPO.POSAR is {actual_value}; expected one of: A, B, C.'
-- id: DXRec3cd389
-  enabled: false
-  field: KONA.VTWEG
+  field: KNMT.RDPRF
   check_class: referential_check
   severity: high
   dimension: consistency
-  message: Distribution Channel must exist in the check table TVKOV.VTWEG
-  why_it_matters: VTWEG (Distribution Channel) is defined in the SAP Data Dictionary with check table TVKOV.VTWEG on domain
-    VTWEG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+  message: Rounding Profile must exist in the check table RDPR.RDPRF
+  why_it_matters: RDPRF (Rounding Profile) is defined in the SAP Data Dictionary with check table RDPR.RDPRF on domain RDPRF.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read RDPRF resolve it through check table RDPR.RDPRF; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: KNMT.RDPRF '{invalid_value}' is not defined in the check table RDPR.RDPRF. Correct it there or add the missing
+      entry.
+  record_fix_template: KNMT.RDPRF points at a check table RDPR.RDPRF entry that does not exist.
+- id: DXR93587371
+  enabled: false
+  field: KNMT.J_1BTXSDC
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: SD tax code must exist in the check table J_1BTXSDC.TAXCODE
+  why_it_matters: J_1BTXSDC (SD tax code) is defined in the SAP Data Dictionary with check table J_1BTXSDC.TAXCODE on domain
+    J_1BTXSDC. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
     it depends on.
   rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VTWEG resolve it through check table TVKOV.VTWEG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
+  sap_impact: Processes that read J_1BTXSDC resolve it through check table J_1BTXSDC.TAXCODE; an unknown value leaves the
+    record unclassified and can block posting, pricing or reporting.
   fix_map:
-    __other__: KONA.VTWEG '{invalid_value}' is not defined in the check table TVKOV.VTWEG. Correct it there or add the missing
-      entry.
-  record_fix_template: KONA.VTWEG points at a check table TVKOV.VTWEG entry that does not exist.
-- id: DXRbf6b5c4c
+    __other__: KNMT.J_1BTXSDC '{invalid_value}' is not defined in the check table J_1BTXSDC.TAXCODE. Correct it there or add
+      the missing entry.
+  record_fix_template: KNMT.J_1BTXSDC points at a check table J_1BTXSDC.TAXCODE entry that does not exist.
+- id: DXR022b1092
   enabled: false
-  field: KONA.SPART
+  field: KNMT.VWPOS
   check_class: referential_check
   severity: high
   dimension: consistency
-  message: Division must exist in the check table TVTA.SPART
-  why_it_matters: SPART (Division) is defined in the SAP Data Dictionary with check table TVTA.SPART on domain SPART. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
+  message: Item usage must exist in the check table TVVW.VWPOS
+  why_it_matters: VWPOS (Item usage) is defined in the SAP Data Dictionary with check table TVVW.VWPOS on domain VWPOS. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
   rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SPART resolve it through check table TVTA.SPART; an unknown value leaves the record unclassified
+  sap_impact: Processes that read VWPOS resolve it through check table TVVW.VWPOS; an unknown value leaves the record unclassified
     and can block posting, pricing or reporting.
   fix_map:
-    __other__: KONA.SPART '{invalid_value}' is not defined in the check table TVTA.SPART. Correct it there or add the missing
+    __other__: KNMT.VWPOS '{invalid_value}' is not defined in the check table TVVW.VWPOS. Correct it there or add the missing
       entry.
-  record_fix_template: KONA.SPART points at a check table TVTA.SPART entry that does not exist.
+  record_fix_template: KNMT.VWPOS points at a check table TVVW.VWPOS entry that does not exist.
 - id: DXRc74eefb5
   enabled: false
   field: KONA.VKBUR
@@ -1397,23 +1128,6 @@ rules:
     __other__: KONA.VKBUR '{invalid_value}' is not defined in the check table TVKBZ.VKBUR. Correct it there or add the missing
       entry.
   record_fix_template: KONA.VKBUR points at a check table TVKBZ.VKBUR entry that does not exist.
-- id: DXR38d6177f
-  enabled: false
-  field: KONA.VKGRP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sales group must exist in the check table TVBVK.VKGRP
-  why_it_matters: VKGRP (Sales group) is defined in the SAP Data Dictionary with check table TVBVK.VKGRP on domain VKGRP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VKGRP resolve it through check table TVBVK.VKGRP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONA.VKGRP '{invalid_value}' is not defined in the check table TVBVK.VKGRP. Correct it there or add the missing
-      entry.
-  record_fix_template: KONA.VKGRP points at a check table TVBVK.VKGRP entry that does not exist.
 - id: DXR0b65d4c3
   enabled: false
   field: KONA.BOART
@@ -1431,29 +1145,6 @@ rules:
     __other__: KONA.BOART '{invalid_value}' is not defined in the check table T6B1.BOART. Correct it there or add the missing
       entry.
   record_fix_template: KONA.BOART points at a check table T6B1.BOART entry that does not exist.
-- id: DXV79e411b0
-  enabled: false
-  field: KONA.ABTYP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Category of the rebate agreement must be a value of domain ABTYP (e.g. A, B, C, D, E, F, Z)
-  why_it_matters: Domain ABTYP fixes the permitted values of ABTYP (Category of the rebate agreement) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ABTYP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  - E
-  - F
-  - Z
-  fix_map:
-    __other__: 'KONA.ABTYP ''{invalid_value}'' is not in domain ABTYP. Set it to one of: A, B, C, D, E, F, Z.'
-  record_fix_template: 'KONA.ABTYP is {actual_value}; expected one of: A, B, C, D, E, F, Z.'
 - id: DXRe476db46
   enabled: false
   field: KONA.KAPPL
@@ -1488,23 +1179,6 @@ rules:
     __other__: KONA.WAERS '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
       entry.
   record_fix_template: KONA.WAERS points at a check table TCURC.WAERS entry that does not exist.
-- id: DXR7635a94c
-  enabled: false
-  field: KONA.EKORG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Purchasing organization must exist in the check table T024E.EKORG
-  why_it_matters: EKORG (Purchasing organization) is defined in the SAP Data Dictionary with check table T024E.EKORG on domain
-    EKORG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EKORG resolve it through check table T024E.EKORG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONA.EKORG '{invalid_value}' is not defined in the check table T024E.EKORG. Correct it there or add the missing
-      entry.
-  record_fix_template: KONA.EKORG points at a check table T024E.EKORG entry that does not exist.
 - id: DXR37960243
   enabled: false
   field: KONA.BOLIF
@@ -1522,31 +1196,6 @@ rules:
     __other__: KONA.BOLIF '{invalid_value}' is not defined in the check table LFA1.LIFNR. Correct it there or add the missing
       entry.
   record_fix_template: KONA.BOLIF points at a check table LFA1.LIFNR entry that does not exist.
-- id: DXVb7c4c762
-  enabled: false
-  field: KONA.ABSPZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Scope of verification level of rebate agreement must be a value of domain ABSPZ (e.g. A, B, D, E, F, G, H, I, J)
-  why_it_matters: Domain ABSPZ fixes the permitted values of ABSPZ (Scope of verification level of rebate agreement) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ABSPZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - D
-  - E
-  - F
-  - G
-  - H
-  - I
-  - J
-  fix_map:
-    __other__: 'KONA.ABSPZ ''{invalid_value}'' is not in domain ABSPZ. Set it to one of: A, B, D, E, F, G, H, I, J.'
-  record_fix_template: 'KONA.ABSPZ is {actual_value}; expected one of: A, B, D, E, F, G, H, I, J.'
 - id: DXV363094c8
   enabled: false
   field: KONA.BOSTA
@@ -1564,6 +1213,11 @@ rules:
   - B
   - C
   - D
+  valid_values_with_labels:
+    A: Fixed value A of domain BOSTA
+    B: Fixed value B of domain BOSTA
+    C: Fixed value C of domain BOSTA
+    D: Fixed value D of domain BOSTA
   fix_map:
     __other__: 'KONA.BOSTA ''{invalid_value}'' is not in domain BOSTA. Set it to one of: A, B, C, D.'
   record_fix_template: 'KONA.BOSTA is {actual_value}; expected one of: A, B, C, D.'
@@ -1584,23 +1238,6 @@ rules:
     __other__: KONA.KOBOG '{invalid_value}' is not defined in the check table T6B2.KOBOG. Correct it there or add the missing
       entry.
   record_fix_template: KONA.KOBOG points at a check table T6B2.KOBOG entry that does not exist.
-- id: DXRcb1ec3c3
-  enabled: false
-  field: KONA.ZLSCH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Payment method must exist in the check table T042Z.ZLSCH
-  why_it_matters: ZLSCH (Payment method) is defined in the SAP Data Dictionary with check table T042Z.ZLSCH on domain ZLSCH.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ZLSCH resolve it through check table T042Z.ZLSCH; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONA.ZLSCH '{invalid_value}' is not defined in the check table T042Z.ZLSCH. Correct it there or add the missing
-      entry.
-  record_fix_template: KONA.ZLSCH points at a check table T042Z.ZLSCH entry that does not exist.
 - id: DXR01176b06
   enabled: false
   field: KONA.UKNUMA
@@ -1618,57 +1255,6 @@ rules:
     __other__: KONA.UKNUMA '{invalid_value}' is not defined in the check table KONA.KNUMA. Correct it there or add the missing
       entry.
   record_fix_template: KONA.UKNUMA points at a check table KONA.KNUMA entry that does not exist.
-- id: DXRe98703a1
-  enabled: false
-  field: KONA.IDENT1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Settlement calendar for rebate arrangements must exist in the check table TFACD.IDENT
-  why_it_matters: IDENT1 (Settlement calendar for rebate arrangements) is defined in the SAP Data Dictionary with check table
-    TFACD.IDENT on domain WFCID. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read IDENT1 resolve it through check table TFACD.IDENT; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONA.IDENT1 '{invalid_value}' is not defined in the check table TFACD.IDENT. Correct it there or add the missing
-      entry.
-  record_fix_template: KONA.IDENT1 points at a check table TFACD.IDENT entry that does not exist.
-- id: DXRffdecd6f
-  enabled: false
-  field: KONA.IDENT2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Arrangement calendar for rebate arrangements must exist in the check table TFACD.IDENT
-  why_it_matters: IDENT2 (Arrangement calendar for rebate arrangements) is defined in the SAP Data Dictionary with check table
-    TFACD.IDENT on domain WFCID. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read IDENT2 resolve it through check table TFACD.IDENT; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONA.IDENT2 '{invalid_value}' is not defined in the check table TFACD.IDENT. Correct it there or add the missing
-      entry.
-  record_fix_template: KONA.IDENT2 points at a check table TFACD.IDENT entry that does not exist.
-- id: DXR6e493666
-  enabled: false
-  field: KONA.EKGRP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Purchasing group must exist in the check table T024.EKGRP
-  why_it_matters: EKGRP (Purchasing group) is defined in the SAP Data Dictionary with check table T024.EKGRP on domain EKGRP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read EKGRP resolve it through check table T024.EKGRP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONA.EKGRP '{invalid_value}' is not defined in the check table T024.EKGRP. Correct it there or add the missing
-      entry.
-  record_fix_template: KONA.EKGRP points at a check table T024.EKGRP entry that does not exist.
 - id: DXRbd10e9b6
   enabled: false
   field: KONA.AKTNR
@@ -1706,26 +1292,16 @@ rules:
   - E
   - F
   - G
+  valid_values_with_labels:
+    A: Fixed value A of domain ABEIN
+    B: Fixed value B of domain ABEIN
+    D: Fixed value D of domain ABEIN
+    E: Fixed value E of domain ABEIN
+    F: Fixed value F of domain ABEIN
+    G: Fixed value G of domain ABEIN
   fix_map:
     __other__: 'KONA.ABEIN ''{invalid_value}'' is not in domain ABEIN. Set it to one of: A, B, D, E, F, G.'
   record_fix_template: 'KONA.ABEIN is {actual_value}; expected one of: A, B, D, E, F, G.'
-- id: DXRf10e8a08
-  enabled: false
-  field: KONA.BUKRS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Company code for subsequent settlement must exist in the check table T001.BUKRS
-  why_it_matters: BUKRS (Company code for subsequent settlement) is defined in the SAP Data Dictionary with check table T001.BUKRS
-    on domain BUKRS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BUKRS resolve it through check table T001.BUKRS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONA.BUKRS '{invalid_value}' is not defined in the check table T001.BUKRS. Correct it there or add the missing
-      entry.
-  record_fix_template: KONA.BUKRS points at a check table T001.BUKRS entry that does not exist.
 - id: DXR8580972c
   enabled: false
   field: KONA.VKNUMA
@@ -1743,59 +1319,6 @@ rules:
     __other__: KONA.VKNUMA '{invalid_value}' is not defined in the check table KONA.KNUMA. Correct it there or add the missing
       entry.
   record_fix_template: KONA.VKNUMA points at a check table KONA.KNUMA entry that does not exist.
-- id: DXVe450f7ef
-  enabled: false
-  field: KONA.FORZP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Subsequent settlement: time of LIS update must be a value of domain FORZP (e.g. A, B)'
-  why_it_matters: 'Domain FORZP fixes the permitted values of FORZP (Subsequent settlement: time of LIS update) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: FORZP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  fix_map:
-    __other__: 'KONA.FORZP ''{invalid_value}'' is not in domain FORZP. Set it to one of: A, B.'
-  record_fix_template: 'KONA.FORZP is {actual_value}; expected one of: A, B.'
-- id: DXR68342871
-  enabled: false
-  field: KONA.IDENT3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Settlement periods for agreements must exist in the check table TFACD.IDENT
-  why_it_matters: IDENT3 (Settlement periods for agreements) is defined in the SAP Data Dictionary with check table TFACD.IDENT
-    on domain WFCID. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read IDENT3 resolve it through check table TFACD.IDENT; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONA.IDENT3 '{invalid_value}' is not defined in the check table TFACD.IDENT. Correct it there or add the missing
-      entry.
-  record_fix_template: KONA.IDENT3 points at a check table TFACD.IDENT entry that does not exist.
-- id: DXV3de22c35
-  enabled: false
-  field: KONA.KFRST
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Release Status must be a value of domain KFRST (e.g. A, B, C)
-  why_it_matters: Domain KFRST fixes the permitted values of KFRST (Release Status) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KFRST will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'KONA.KFRST ''{invalid_value}'' is not in domain KFRST. Set it to one of: A, B, C.'
-  record_fix_template: 'KONA.KFRST is {actual_value}; expected one of: A, B, C.'
 - id: DXR0d8a1961
   enabled: false
   field: KONA.ANGRP
@@ -1881,60 +1404,6 @@ rules:
     __other__: KONA.NAUMF_ANAW '{invalid_value}' is not defined in the check table TMAB.NAUMF. Correct it there or add the
       missing entry.
   record_fix_template: KONA.NAUMF_ANAW points at a check table TMAB.NAUMF entry that does not exist.
-- id: DXV4327fcf9
-  enabled: false
-  field: KONA./BEV1/RBRTT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Contract Type must be a value of domain RANTYP (e.g. 1, 2, 3, 4, 5, 6, 7, 8, Y, Z)
-  why_it_matters: Domain RANTYP fixes the permitted values of /BEV1/RBRTT (Contract Type) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: /BEV1/RBRTT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - Y
-  - Z
-  fix_map:
-    __other__: 'KONA./BEV1/RBRTT ''{invalid_value}'' is not in domain RANTYP. Set it to one of: 1, 2, 3, 4, 5, 6, 7, 8, Y,
-      Z.'
-  record_fix_template: 'KONA./BEV1/RBRTT is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7, 8, Y, Z.'
-- id: DXVb51135ed
-  enabled: false
-  field: KONA.BON_ENH_CTYP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Contract Type must be a value of domain RANTYP (e.g. 1, 2, 3, 4, 5, 6, 7, 8, Y, Z)
-  why_it_matters: Domain RANTYP fixes the permitted values of BON_ENH_CTYP (Contract Type) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BON_ENH_CTYP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - Y
-  - Z
-  fix_map:
-    __other__: 'KONA.BON_ENH_CTYP ''{invalid_value}'' is not in domain RANTYP. Set it to one of: 1, 2, 3, 4, 5, 6, 7, 8, Y,
-      Z.'
-  record_fix_template: 'KONA.BON_ENH_CTYP is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7, 8, Y, Z.'
 - id: DXR427bc3e3
   enabled: false
   field: KONH.KVEWE
@@ -2088,42 +1557,6 @@ rules:
     __other__: KONP.KAPPL '{invalid_value}' is not defined in the check table T681A.KAPPL. Correct it there or add the missing
       entry.
   record_fix_template: KONP.KAPPL points at a check table T681A.KAPPL entry that does not exist.
-- id: DXR7dc8505f
-  enabled: false
-  field: KONP.KSCHL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Condition Type must exist in the check table T685.KSCHL
-  why_it_matters: KSCHL (Condition Type) is defined in the SAP Data Dictionary with check table T685.KSCHL on domain KSCHL.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KSCHL resolve it through check table T685.KSCHL; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONP.KSCHL '{invalid_value}' is not defined in the check table T685.KSCHL. Correct it there or add the missing
-      entry.
-  record_fix_template: KONP.KSCHL points at a check table T685.KSCHL entry that does not exist.
-- id: DXVfa9796d0
-  enabled: false
-  field: KONP.STFKZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Scale type must be a value of domain STFKZ (e.g. A, B, C, D)
-  why_it_matters: Domain STFKZ fixes the permitted values of STFKZ (Scale type) in the SAP Data Dictionary. Any other non-blank
-    value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STFKZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  fix_map:
-    __other__: 'KONP.STFKZ ''{invalid_value}'' is not in domain STFKZ. Set it to one of: A, B, C, D.'
-  record_fix_template: 'KONP.STFKZ is {actual_value}; expected one of: A, B, C, D.'
 - id: DXV19bc0489
   enabled: false
   field: KONP.KZBZG
@@ -2152,78 +1585,26 @@ rules:
   - S
   - T
   - X
+  valid_values_with_labels:
+    B: Fixed value B of domain KZBZG
+    C: Fixed value C of domain KZBZG
+    D: Fixed value D of domain KZBZG
+    E: Fixed value E of domain KZBZG
+    F: Fixed value F of domain KZBZG
+    G: Fixed value G of domain KZBZG
+    L: Fixed value L of domain KZBZG
+    M: Fixed value M of domain KZBZG
+    N: Fixed value N of domain KZBZG
+    O: Fixed value O of domain KZBZG
+    P: Fixed value P of domain KZBZG
+    R: Fixed value R of domain KZBZG
+    S: Fixed value S of domain KZBZG
+    T: Fixed value T of domain KZBZG
+    X: Fixed value X of domain KZBZG
   fix_map:
     __other__: 'KONP.KZBZG ''{invalid_value}'' is not in domain KZBZG. Set it to one of: B, C, D, E, F, G, L, M, N, O, P,
       R ....'
   record_fix_template: 'KONP.KZBZG is {actual_value}; expected one of: B, C, D, E, F, G, L, M, N, O, P, R ....'
-- id: DXR6db0bffb
-  enabled: false
-  field: KONP.KONMS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Condition scale unit of measure must exist in the check table T006.MSEHI
-  why_it_matters: KONMS (Condition scale unit of measure) is defined in the SAP Data Dictionary with check table T006.MSEHI
-    on domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KONMS resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONP.KONMS '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: KONP.KONMS points at a check table T006.MSEHI entry that does not exist.
-- id: DXR9506ece7
-  enabled: false
-  field: KONP.KONWS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Currency Key: Condition Scale must exist in the check table TCURC.WAERS'
-  why_it_matters: 'KONWS (Currency Key: Condition Scale) is defined in the SAP Data Dictionary with check table TCURC.WAERS
-    on domain WAERS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KONWS resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONP.KONWS '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: KONP.KONWS points at a check table TCURC.WAERS entry that does not exist.
-- id: DXRe607f9e3
-  enabled: false
-  field: KONP.MEINS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Base Unit of Measure must exist in the check table T006.MSEHI
-  why_it_matters: MEINS (Base Unit of Measure) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain
-    MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MEINS resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONP.MEINS '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: KONP.MEINS points at a check table T006.MSEHI entry that does not exist.
-- id: DXRa50a6174
-  enabled: false
-  field: KONP.KWAEH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Condition currency (for cumulation fields) must exist in the check table TCURC.WAERS
-  why_it_matters: KWAEH (Condition currency (for cumulation fields)) is defined in the SAP Data Dictionary with check table
-    TCURC.WAERS on domain WAERS. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KWAEH resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KONP.KWAEH '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: KONP.KWAEH points at a check table TCURC.WAERS entry that does not exist.
 - id: DXR1cfa10a6
   enabled: false
   field: KONP.KZNEP
@@ -2258,27 +1639,6 @@ rules:
     __other__: KONP.BOMAT '{invalid_value}' is not defined in the check table MARA.MATNR. Correct it there or add the missing
       entry.
   record_fix_template: KONP.BOMAT points at a check table MARA.MATNR entry that does not exist.
-- id: DXV5b8ea28a
-  enabled: false
-  field: KONP.BOSTA
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Condition Record Status (Rebate) must be a value of domain BOSTA_CR (e.g. A, B, C, D, P)
-  why_it_matters: Domain BOSTA_CR fixes the permitted values of BOSTA (Condition Record Status (Rebate)) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BOSTA will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  - P
-  fix_map:
-    __other__: 'KONP.BOSTA ''{invalid_value}'' is not in domain BOSTA_CR. Set it to one of: A, B, C, D, P.'
-  record_fix_template: 'KONP.BOSTA is {actual_value}; expected one of: A, B, C, D, P.'
 - id: DXRe08e424a
   enabled: false
   field: KONP.KNUMA_PI
@@ -2347,31 +1707,6 @@ rules:
     __other__: KONP.KNUMA_BO '{invalid_value}' is not defined in the check table KONA.KNUMA. Correct it there or add the missing
       entry.
   record_fix_template: KONP.KNUMA_BO points at a check table KONA.KNUMA entry that does not exist.
-- id: DXV22e334fb
-  enabled: false
-  field: KONP.VERTT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Contract Type must be a value of domain RANTYP (e.g. 1, 2, 3, 4, 5, 6, 7, 8, Y, Z)
-  why_it_matters: Domain RANTYP fixes the permitted values of VERTT (Contract Type) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VERTT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - Y
-  - Z
-  fix_map:
-    __other__: 'KONP.VERTT ''{invalid_value}'' is not in domain RANTYP. Set it to one of: 1, 2, 3, 4, 5, 6, 7, 8, Y, Z.'
-  record_fix_template: 'KONP.VERTT is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7, 8, Y, Z.'
 - id: DXR7b61d6fb
   enabled: false
   field: KONP.VBEWA
@@ -2389,90 +1724,6 @@ rules:
     __other__: KONP.VBEWA '{invalid_value}' is not defined in the check table TZB0A.SBEWART. Correct it there or add the missing
       entry.
   record_fix_template: KONP.VBEWA points at a check table TZB0A.SBEWART entry that does not exist.
-- id: DXVa7505659
-  enabled: false
-  field: KONP.MDFLG
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Matrix maintenance must be a value of domain MDFLG (e.g. 1, 2, 3)'
-  why_it_matters: 'Domain MDFLG fixes the permitted values of MDFLG (Indicator: Matrix maintenance) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs that consume
-    the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: MDFLG will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'KONP.MDFLG ''{invalid_value}'' is not in domain MDFLG. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'KONP.MDFLG is {actual_value}; expected one of: 1, 2, 3.'
-- id: DXV83b86fa9
-  enabled: false
-  field: KONP.KFRST
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Release Status must be a value of domain KFRST (e.g. A, B, C)
-  why_it_matters: Domain KFRST fixes the permitted values of KFRST (Release Status) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KFRST will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'KONP.KFRST ''{invalid_value}'' is not in domain KFRST. Set it to one of: A, B, C.'
-  record_fix_template: 'KONP.KFRST is {actual_value}; expected one of: A, B, C.'
-- id: DXV6789f06d
-  enabled: false
-  field: KONP.UASTA
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Status of business volume comparison for a condition must be a value of domain UASTA (e.g. A, B, C, D)
-  why_it_matters: Domain UASTA fixes the permitted values of UASTA (Status of business volume comparison for a condition)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: UASTA will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  fix_map:
-    __other__: 'KONP.UASTA ''{invalid_value}'' is not in domain UASTA. Set it to one of: A, B, C, D.'
-  record_fix_template: 'KONP.UASTA is {actual_value}; expected one of: A, B, C, D.'
-- id: DXVdbfba28c
-  enabled: false
-  field: KONP./BEV1/ECRTT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Contract Type must be a value of domain RANTYP (e.g. 1, 2, 3, 4, 5, 6, 7, 8, Y, Z)
-  why_it_matters: Domain RANTYP fixes the permitted values of /BEV1/ECRTT (Contract Type) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: /BEV1/ECRTT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - Y
-  - Z
-  fix_map:
-    __other__: 'KONP./BEV1/ECRTT ''{invalid_value}'' is not in domain RANTYP. Set it to one of: 1, 2, 3, 4, 5, 6, 7, 8, Y,
-      Z.'
-  record_fix_template: 'KONP./BEV1/ECRTT is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7, 8, Y, Z.'
 - id: DXV115f5e1b
   enabled: false
   field: NAST.NACHA
@@ -2496,28 +1747,20 @@ rules:
   - '9'
   - A
   - T
+  valid_values_with_labels:
+    '1': Fixed value 1 of domain NA_NACHA
+    '2': Fixed value 2 of domain NA_NACHA
+    '4': Fixed value 4 of domain NA_NACHA
+    '5': Fixed value 5 of domain NA_NACHA
+    '6': Fixed value 6 of domain NA_NACHA
+    '7': Fixed value 7 of domain NA_NACHA
+    '8': Fixed value 8 of domain NA_NACHA
+    '9': Fixed value 9 of domain NA_NACHA
+    A: Fixed value A of domain NA_NACHA
+    T: Fixed value T of domain NA_NACHA
   fix_map:
     __other__: 'NAST.NACHA ''{invalid_value}'' is not in domain NA_NACHA. Set it to one of: 1, 2, 4, 5, 6, 7, 8, 9, A, T.'
   record_fix_template: 'NAST.NACHA is {actual_value}; expected one of: 1, 2, 4, 5, 6, 7, 8, 9, A, T.'
-- id: DXV7b6e450a
-  enabled: false
-  field: NAST.VSZTP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Dispatch time must be a value of domain NA_VSZTP (e.g. 1, 2, 3, 4)
-  why_it_matters: Domain NA_VSZTP fixes the permitted values of VSZTP (Dispatch time) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VSZTP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  fix_map:
-    __other__: 'NAST.VSZTP ''{invalid_value}'' is not in domain NA_VSZTP. Set it to one of: 1, 2, 3, 4.'
-  record_fix_template: 'NAST.VSZTP is {actual_value}; expected one of: 1, 2, 3, 4.'
 - id: DXV8f40fa5a
   enabled: false
   field: NAST.VSTAT
@@ -2534,6 +1777,10 @@ rules:
   - '0'
   - '1'
   - '2'
+  valid_values_with_labels:
+    '0': Fixed value 0 of domain NA_VSTAT
+    '1': Fixed value 1 of domain NA_VSTAT
+    '2': Fixed value 2 of domain NA_VSTAT
   fix_map:
     __other__: 'NAST.VSTAT ''{invalid_value}'' is not in domain NA_VSTAT. Set it to one of: 0, 1, 2.'
   record_fix_template: 'NAST.VSTAT is {actual_value}; expected one of: 0, 1, 2.'
@@ -2571,24 +1818,6 @@ rules:
     __other__: NAST.LDEST '{invalid_value}' is not defined in the check table TSP03.PADEST. Correct it there or add the missing
       entry.
   record_fix_template: NAST.LDEST points at a check table TSP03.PADEST entry that does not exist.
-- id: DXV6f2839bc
-  enabled: false
-  field: NAST.REPET
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Repeatability of message must be a value of domain NA_REPET (e.g. 1, 2)
-  why_it_matters: Domain NA_REPET fixes the permitted values of REPET (Repeatability of message) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: REPET will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'NAST.REPET ''{invalid_value}'' is not in domain NA_REPET. Set it to one of: 1, 2.'
-  record_fix_template: 'NAST.REPET is {actual_value}; expected one of: 1, 2.'
 - id: DXR8f5939d9
   enabled: false
   field: NAST.PFLD5
@@ -2622,120 +1851,6 @@ rules:
     __other__: NAST.TDID '{invalid_value}' is not defined in the check table TTXID.TDID. Correct it there or add the missing
       entry.
   record_fix_template: NAST.TDID points at a check table TTXID.TDID entry that does not exist.
-- id: DXRb582881f
-  enabled: false
-  field: NAST.TDSPRAS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Language Key must exist in the check table T002.SPRAS
-  why_it_matters: TDSPRAS (Language Key) is defined in the SAP Data Dictionary with check table T002.SPRAS on domain SPRAS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TDSPRAS resolve it through check table T002.SPRAS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: NAST.TDSPRAS '{invalid_value}' is not defined in the check table T002.SPRAS. Correct it there or add the missing
-      entry.
-  record_fix_template: NAST.TDSPRAS points at a check table T002.SPRAS entry that does not exist.
-- id: DXV6ce222ca
-  enabled: false
-  field: NAST.SNDBC
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Address type (1=Organization, 2=Person, 3=Contact person) must be a value of domain AD_ADRTYPE (e.g. 1, 2, 3)
-  why_it_matters: Domain AD_ADRTYPE fixes the permitted values of SNDBC (Address type (1=Organization, 2=Person, 3=Contact
-    person)) in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SNDBC will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'NAST.SNDBC ''{invalid_value}'' is not in domain AD_ADRTYPE. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'NAST.SNDBC is {actual_value}; expected one of: 1, 2, 3.'
-- id: DXV1383fcc5
-  enabled: false
-  field: NAST.FORFB
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Requested Status must be a value of domain BCS_RQST (e.g. A, D, E, N, R)
-  why_it_matters: Domain BCS_RQST fixes the permitted values of FORFB (Requested Status) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: FORFB will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - D
-  - E
-  - N
-  - R
-  fix_map:
-    __other__: 'NAST.FORFB ''{invalid_value}'' is not in domain BCS_RQST. Set it to one of: A, D, E, N, R.'
-  record_fix_template: 'NAST.FORFB is {actual_value}; expected one of: A, D, E, N, R.'
-- id: DXV428a4435
-  enabled: false
-  field: NAST.PRIFB
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Setting for Which Statuses Are Reported by Mail must be a value of domain BCS_STML (e.g. A, D, E, N, R)
-  why_it_matters: Domain BCS_STML fixes the permitted values of PRIFB (Setting for Which Statuses Are Reported by Mail) in
-    the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by
-    the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PRIFB will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - D
-  - E
-  - N
-  - R
-  fix_map:
-    __other__: 'NAST.PRIFB ''{invalid_value}'' is not in domain BCS_STML. Set it to one of: A, D, E, N, R.'
-  record_fix_template: 'NAST.PRIFB is {actual_value}; expected one of: A, D, E, N, R.'
-- id: DXV8948a77e
-  enabled: false
-  field: NAST.TDOCOVER
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Print SAP Cover Page must be a value of domain SYPRSAP (e.g. D, X)
-  why_it_matters: Domain SYPRSAP fixes the permitted values of TDOCOVER (Print SAP Cover Page) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TDOCOVER will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - X
-  fix_map:
-    __other__: 'NAST.TDOCOVER ''{invalid_value}'' is not in domain SYPRSAP. Set it to one of: D, X.'
-  record_fix_template: 'NAST.TDOCOVER is {actual_value}; expected one of: D, X.'
-- id: DXVb9ab8e50
-  enabled: false
-  field: NAST.TDARMOD
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Print Archive Mode must be a value of domain SYARMOD (e.g. 1, 2, 3)
-  why_it_matters: Domain SYARMOD fixes the permitted values of TDARMOD (Print Archive Mode) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TDARMOD will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'NAST.TDARMOD ''{invalid_value}'' is not in domain SYARMOD. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'NAST.TDARMOD is {actual_value}; expected one of: 1, 2, 3.'
 - id: DXRb1a48bc3
   enabled: false
   field: NAST.OBJTYPE
@@ -2753,41 +1868,6 @@ rules:
     __other__: NAST.OBJTYPE '{invalid_value}' is not defined in the check table TOJTB.NAME. Correct it there or add the missing
       entry.
   record_fix_template: NAST.OBJTYPE points at a check table TOJTB.NAME entry that does not exist.
-- id: DXV265b9310
-  enabled: false
-  field: NAST.TDSCHEDULE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Send time request must be a value of domain SKSCHEDULE (e.g. IMM, NIG)
-  why_it_matters: Domain SKSCHEDULE fixes the permitted values of TDSCHEDULE (Send time request) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TDSCHEDULE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - IMM
-  - NIG
-  fix_map:
-    __other__: 'NAST.TDSCHEDULE ''{invalid_value}'' is not in domain SKSCHEDULE. Set it to one of: IMM, NIG.'
-  record_fix_template: 'NAST.TDSCHEDULE is {actual_value}; expected one of: IMM, NIG.'
-- id: DXR5dd7d726
-  enabled: false
-  field: NAST.TLAND
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country Key must exist in the check table T005.LAND1
-  why_it_matters: TLAND (Country Key) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TLAND resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: NAST.TLAND '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: NAST.TLAND points at a check table T005.LAND1 entry that does not exist.
 - id: DXVaff12795
   enabled: false
   field: VBAK.VBTYP
@@ -2869,41 +1949,79 @@ rules:
   - '|'
   - '~'
   - §
+  valid_values_with_labels:
+    '#': 'Fixed value # of domain VBTYP'
+    $: Fixed value $ of domain VBTYP
+    '&': Fixed value & of domain VBTYP
+    '*': Fixed value * of domain VBTYP
+    +: Fixed value + of domain VBTYP
+    ',': Fixed value , of domain VBTYP
+    '-': Fixed value - of domain VBTYP
+    .: Fixed value . of domain VBTYP
+    '0': Fixed value 0 of domain VBTYP
+    '1': Fixed value 1 of domain VBTYP
+    '2': Fixed value 2 of domain VBTYP
+    '3': Fixed value 3 of domain VBTYP
+    '4': Fixed value 4 of domain VBTYP
+    '5': Fixed value 5 of domain VBTYP
+    '6': Fixed value 6 of domain VBTYP
+    '7': Fixed value 7 of domain VBTYP
+    '8': Fixed value 8 of domain VBTYP
+    ':': 'Fixed value : of domain VBTYP'
+    A: Fixed value A of domain VBTYP
+    B: Fixed value B of domain VBTYP
+    C: Fixed value C of domain VBTYP
+    D: Fixed value D of domain VBTYP
+    E: Fixed value E of domain VBTYP
+    F: Fixed value F of domain VBTYP
+    G: Fixed value G of domain VBTYP
+    H: Fixed value H of domain VBTYP
+    I: Fixed value I of domain VBTYP
+    J: Fixed value J of domain VBTYP
+    K: Fixed value K of domain VBTYP
+    L: Fixed value L of domain VBTYP
+    M: Fixed value M of domain VBTYP
+    N: Fixed value N of domain VBTYP
+    O: Fixed value O of domain VBTYP
+    P: Fixed value P of domain VBTYP
+    Q: Fixed value Q of domain VBTYP
+    R: Fixed value R of domain VBTYP
+    S: Fixed value S of domain VBTYP
+    T: Fixed value T of domain VBTYP
+    U: Fixed value U of domain VBTYP
+    V: Fixed value V of domain VBTYP
+    W: Fixed value W of domain VBTYP
+    X: Fixed value X of domain VBTYP
+    ^: Fixed value ^ of domain VBTYP
+    a: Fixed value a of domain VBTYP
+    b: Fixed value b of domain VBTYP
+    c: Fixed value c of domain VBTYP
+    d: Fixed value d of domain VBTYP
+    e: Fixed value e of domain VBTYP
+    f: Fixed value f of domain VBTYP
+    g: Fixed value g of domain VBTYP
+    h: Fixed value h of domain VBTYP
+    i: Fixed value i of domain VBTYP
+    j: Fixed value j of domain VBTYP
+    k: Fixed value k of domain VBTYP
+    n: Fixed value n of domain VBTYP
+    o: Fixed value o of domain VBTYP
+    p: Fixed value p of domain VBTYP
+    q: Fixed value q of domain VBTYP
+    r: Fixed value r of domain VBTYP
+    s: Fixed value s of domain VBTYP
+    t: Fixed value t of domain VBTYP
+    u: Fixed value u of domain VBTYP
+    v: Fixed value v of domain VBTYP
+    w: Fixed value w of domain VBTYP
+    x: Fixed value x of domain VBTYP
+    '|': Fixed value | of domain VBTYP
+    '~': Fixed value ~ of domain VBTYP
+    §: Fixed value § of domain VBTYP
   fix_map:
     __other__: 'VBAK.VBTYP ''{invalid_value}'' is not in domain VBTYP. Set it to one of: #, $, &, *, +, ,, -, ., 0, 1, 2,
       3 ....'
   record_fix_template: 'VBAK.VBTYP is {actual_value}; expected one of: #, $, &, *, +, ,, -, ., 0, 1, 2, 3 ....'
-- id: DXV6aff9f1f
-  enabled: false
-  field: VBAK.TRVOG
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Transaction group must be a value of domain TRVOG (e.g. 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, A, B ...)
-  why_it_matters: Domain TRVOG fixes the permitted values of TRVOG (Transaction group) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TRVOG will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - '9'
-  - A
-  - B
-  - D
-  - G
-  - O
-  fix_map:
-    __other__: 'VBAK.TRVOG ''{invalid_value}'' is not in domain TRVOG. Set it to one of: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, A,
-      B ....'
-  record_fix_template: 'VBAK.TRVOG is {actual_value}; expected one of: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, A, B ....'
 - id: DXR8e19ab46
   enabled: false
   field: VBAK.AUGRU
@@ -2989,53 +2107,6 @@ rules:
     __other__: VBAK.GSKST '{invalid_value}' is not defined in the check table TGSB.GSBER. Correct it there or add the missing
       entry.
   record_fix_template: VBAK.GSKST points at a check table TGSB.GSBER entry that does not exist.
-- id: DXV53f6392a
-  enabled: false
-  field: VBAK.VPRGR
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Proposed Period for Date must be a value of domain PRGRS (e.g. 1, 2, 3, 4, 5)
-  why_it_matters: Domain PRGRS fixes the permitted values of VPRGR (Proposed Period for Date) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VPRGR will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  fix_map:
-    __other__: 'VBAK.VPRGR ''{invalid_value}'' is not in domain PRGRS. Set it to one of: 1, 2, 3, 4, 5.'
-  record_fix_template: 'VBAK.VPRGR is {actual_value}; expected one of: 1, 2, 3, 4, 5.'
-- id: DXVa2b6e64f
-  enabled: false
-  field: VBAK.VBKLT
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: SD document indicator must be a value of domain VBKLT (e.g. A, B, C, D, E, F, G, H, I, K)
-  why_it_matters: Domain VBKLT fixes the permitted values of VBKLT (SD document indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VBKLT will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  - E
-  - F
-  - G
-  - H
-  - I
-  - K
-  fix_map:
-    __other__: 'VBAK.VBKLT ''{invalid_value}'' is not in domain VBKLT. Set it to one of: A, B, C, D, E, F, G, H, I, K.'
-  record_fix_template: 'VBAK.VBKLT is {actual_value}; expected one of: A, B, C, D, E, F, G, H, I, K.'
 - id: DXR72624702
   enabled: false
   field: VBAK.BSARK
@@ -3053,23 +2124,6 @@ rules:
     __other__: VBAK.BSARK '{invalid_value}' is not defined in the check table T176.BSARK. Correct it there or add the missing
       entry.
   record_fix_template: VBAK.BSARK points at a check table T176.BSARK entry that does not exist.
-- id: DXRb8cdb530
-  enabled: false
-  field: VBAK.STWAE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Statistics currency must exist in the check table TCURC.WAERS
-  why_it_matters: STWAE (Statistics currency) is defined in the SAP Data Dictionary with check table TCURC.WAERS on domain
-    WAERS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STWAE resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAK.STWAE '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAK.STWAE points at a check table TCURC.WAERS entry that does not exist.
 - id: DXRcd229e4f
   enabled: false
   field: VBAK.KVGR1
@@ -3172,23 +2226,6 @@ rules:
     __other__: VBAK.KNUMA '{invalid_value}' is not defined in the check table KONA.KNUMA. Correct it there or add the missing
       entry.
   record_fix_template: VBAK.KNUMA points at a check table KONA.KNUMA entry that does not exist.
-- id: DXR61ec6731
-  enabled: false
-  field: VBAK.KOKRS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Controlling Area must exist in the check table TKA01.KOKRS
-  why_it_matters: KOKRS (Controlling Area) is defined in the SAP Data Dictionary with check table TKA01.KOKRS on domain CACCD.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KOKRS resolve it through check table TKA01.KOKRS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAK.KOKRS '{invalid_value}' is not defined in the check table TKA01.KOKRS. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAK.KOKRS points at a check table TKA01.KOKRS entry that does not exist.
 - id: DXR5249d087
   enabled: false
   field: VBAK.PS_PSP_PNR
@@ -3223,40 +2260,6 @@ rules:
     __other__: VBAK.KURST '{invalid_value}' is not defined in the check table TCURV.KURST. Correct it there or add the missing
       entry.
   record_fix_template: VBAK.KURST points at a check table TCURV.KURST entry that does not exist.
-- id: DXR30f2b5aa
-  enabled: false
-  field: VBAK.SBGRP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Credit Representative Group for Credit Management must exist in the check table T024B.SBGRP
-  why_it_matters: SBGRP (Credit Representative Group for Credit Management) is defined in the SAP Data Dictionary with check
-    table T024B.SBGRP on domain SBGRP_CM. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SBGRP resolve it through check table T024B.SBGRP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAK.SBGRP '{invalid_value}' is not defined in the check table T024B.SBGRP. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAK.SBGRP points at a check table T024B.SBGRP entry that does not exist.
-- id: DXRa3ae3abe
-  enabled: false
-  field: VBAK.CTLPC
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Credit management: Risk category must exist in the check table T691A.CTLPC'
-  why_it_matters: 'CTLPC (Credit management: Risk category) is defined in the SAP Data Dictionary with check table T691A.CTLPC
-    on domain CTLPC_CM. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CTLPC resolve it through check table T691A.CTLPC; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAK.CTLPC '{invalid_value}' is not defined in the check table T691A.CTLPC. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAK.CTLPC points at a check table T691A.CTLPC entry that does not exist.
 - id: DXRdb425230
   enabled: false
   field: VBAK.CMWAE
@@ -3308,27 +2311,6 @@ rules:
     __other__: VBAK.ABRVW '{invalid_value}' is not defined in the check table TVLV.ABRVW. Correct it there or add the missing
       entry.
   record_fix_template: VBAK.ABRVW points at a check table TVLV.ABRVW entry that does not exist.
-- id: DXV3fe4ce95
-  enabled: false
-  field: VBAK.ABDIS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: MRP for Release Types must be a value of domain ABRAB (e.g. A, B, C, D, E)
-  why_it_matters: Domain ABRAB fixes the permitted values of ABDIS (MRP for Release Types) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ABDIS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  - E
-  fix_map:
-    __other__: 'VBAK.ABDIS ''{invalid_value}'' is not in domain ABRAB. Set it to one of: A, B, C, D, E.'
-  record_fix_template: 'VBAK.ABDIS is {actual_value}; expected one of: A, B, C, D, E.'
 - id: DXR55e4b20e
   enabled: false
   field: VBAK.VGBEL
@@ -3363,126 +2345,6 @@ rules:
     __other__: VBAK.OBJNR '{invalid_value}' is not defined in the check table ONR00.OBJNR. Correct it there or add the missing
       entry.
   record_fix_template: VBAK.OBJNR points at a check table ONR00.OBJNR entry that does not exist.
-- id: DXRb6602a57
-  enabled: false
-  field: VBAK.BUKRS_VF
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Company code to be billed must exist in the check table T001.BUKRS
-  why_it_matters: BUKRS_VF (Company code to be billed) is defined in the SAP Data Dictionary with check table T001.BUKRS on
-    domain BUKRS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BUKRS_VF resolve it through check table T001.BUKRS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAK.BUKRS_VF '{invalid_value}' is not defined in the check table T001.BUKRS. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAK.BUKRS_VF points at a check table T001.BUKRS entry that does not exist.
-- id: DXV41e2a1d2
-  enabled: false
-  field: VBAK.VGTYP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Document category of preceding SD document must be a value of domain VBTYP (e.g. #, $, &, *, +, ,, -, ., 0, 1,
-    2, 3 ...)'
-  why_it_matters: Domain VBTYP fixes the permitted values of VGTYP (Document category of preceding SD document) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VGTYP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '#'
-  - $
-  - '&'
-  - '*'
-  - +
-  - ','
-  - '-'
-  - .
-  - '0'
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - ':'
-  - A
-  - B
-  - C
-  - D
-  - E
-  - F
-  - G
-  - H
-  - I
-  - J
-  - K
-  - L
-  - M
-  - N
-  - O
-  - P
-  - Q
-  - R
-  - S
-  - T
-  - U
-  - V
-  - W
-  - X
-  - ^
-  - a
-  - b
-  - c
-  - d
-  - e
-  - f
-  - g
-  - h
-  - i
-  - j
-  - k
-  - n
-  - o
-  - p
-  - q
-  - r
-  - s
-  - t
-  - u
-  - v
-  - w
-  - x
-  - '|'
-  - '~'
-  - §
-  fix_map:
-    __other__: 'VBAK.VGTYP ''{invalid_value}'' is not in domain VBTYP. Set it to one of: #, $, &, *, +, ,, -, ., 0, 1, 2,
-      3 ....'
-  record_fix_template: 'VBAK.VGTYP is {actual_value}; expected one of: #, $, &, *, +, ,, -, ., 0, 1, 2, 3 ....'
-- id: DXR8bc0eae8
-  enabled: false
-  field: VBAK.KALSM_CH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Search procedure for batch determination must exist in the check table T683.KALSM
-  why_it_matters: KALSM_CH (Search procedure for batch determination) is defined in the SAP Data Dictionary with check table
-    T683.KALSM on domain KALSM. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KALSM_CH resolve it through check table T683.KALSM; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAK.KALSM_CH '{invalid_value}' is not defined in the check table T683.KALSM. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAK.KALSM_CH points at a check table T683.KALSM entry that does not exist.
 - id: DXRf066720e
   enabled: false
   field: VBAK.AUFNR
@@ -3534,24 +2396,6 @@ rules:
     __other__: VBAK.SCHEME_GRP '{invalid_value}' is not defined in the check table TVGRPS.SCHEME. Correct it there or add
       the missing entry.
   record_fix_template: VBAK.SCHEME_GRP points at a check table TVGRPS.SCHEME entry that does not exist.
-- id: DXV9fc5c935
-  enabled: false
-  field: VBAK.ABRUF_PART
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Check partner authorizations must be a value of domain ABRUF_PART (e.g. A, B)
-  why_it_matters: Domain ABRUF_PART fixes the permitted values of ABRUF_PART (Check partner authorizations) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ABRUF_PART will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  fix_map:
-    __other__: 'VBAK.ABRUF_PART ''{invalid_value}'' is not in domain ABRUF_PART. Set it to one of: A, B.'
-  record_fix_template: 'VBAK.ABRUF_PART is {actual_value}; expected one of: A, B.'
 - id: DXR836a535b
   enabled: false
   field: VBAK.RPLNR
@@ -3569,40 +2413,6 @@ rules:
     __other__: VBAK.RPLNR '{invalid_value}' is not defined in the check table FPLA.FPLNR. Correct it there or add the missing
       entry.
   record_fix_template: VBAK.RPLNR points at a check table FPLA.FPLNR entry that does not exist.
-- id: DXR3a2c82eb
-  enabled: false
-  field: VBAK.STCEG_L
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Tax Destination Country must exist in the check table T005.LAND1
-  why_it_matters: STCEG_L (Tax Destination Country) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain
-    LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STCEG_L resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAK.STCEG_L '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAK.STCEG_L points at a check table T005.LAND1 entry that does not exist.
-- id: DXR1d380605
-  enabled: false
-  field: VBAK.LANDTX
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Tax Departure Country must exist in the check table T005.LAND1
-  why_it_matters: LANDTX (Tax Departure Country) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain
-    LAND1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LANDTX resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAK.LANDTX '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAK.LANDTX points at a check table T005.LAND1 entry that does not exist.
 - id: DXR956a50cf
   enabled: false
   field: VBAK.PROLI
@@ -3705,24 +2515,6 @@ rules:
     __other__: VBAK.HB_CONT_REASON '{invalid_value}' is not defined in the check table HBSCREASON.HB_CONT. Correct it there
       or add the missing entry.
   record_fix_template: VBAK.HB_CONT_REASON points at a check table HBSCREASON.HB_CONT entry that does not exist.
-- id: DXVf2ac98bc
-  enabled: false
-  field: VBAK.MULTI
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Multiple Campaigns/Trade Promotions Active Indicator must be a value of domain CMPGN_MULT_CAMPAIGN (e.g. A, B)
-  why_it_matters: Domain CMPGN_MULT_CAMPAIGN fixes the permitted values of MULTI (Multiple Campaigns/Trade Promotions Active
-    Indicator) in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MULTI will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  fix_map:
-    __other__: 'VBAK.MULTI ''{invalid_value}'' is not in domain CMPGN_MULT_CAMPAIGN. Set it to one of: A, B.'
-  record_fix_template: 'VBAK.MULTI is {actual_value}; expected one of: A, B.'
 - id: DXV08f0b10c
   enabled: false
   field: VBAK.GBSTK
@@ -3739,6 +2531,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.GBSTK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.GBSTK is {actual_value}; expected one of: A, B, C.'
@@ -3758,6 +2554,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.ABSTK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.ABSTK is {actual_value}; expected one of: A, B, C.'
@@ -3776,6 +2576,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.LFSTK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.LFSTK is {actual_value}; expected one of: A, B, C.'
@@ -3795,6 +2599,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.LFGSK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.LFGSK is {actual_value}; expected one of: A, B, C.'
@@ -3813,6 +2621,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.FKSTK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.FKSTK is {actual_value}; expected one of: A, B, C.'
@@ -3832,6 +2644,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.FKSAK ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.FKSAK is {actual_value}; expected one of: A, B, C.'
@@ -3852,6 +2668,11 @@ rules:
   - B
   - C
   - D
+  valid_values_with_labels:
+    A: Fixed value A of domain CMGST
+    B: Fixed value B of domain CMGST
+    C: Fixed value C of domain CMGST
+    D: Fixed value D of domain CMGST
   fix_map:
     __other__: 'VBAK.CMGST ''{invalid_value}'' is not in domain CMGST. Set it to one of: A, B, C, D.'
   record_fix_template: 'VBAK.CMGST is {actual_value}; expected one of: A, B, C, D.'
@@ -3871,6 +2692,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAK.UVALL ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAK.UVALL is {actual_value}; expected one of: A, B, C.'
@@ -3942,53 +2767,6 @@ rules:
     __other__: VBAP.MATKL '{invalid_value}' is not defined in the check table T023.MATKL. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.MATKL points at a check table T023.MATKL entry that does not exist.
-- id: DXV3b80248f
-  enabled: false
-  field: VBAP.POSAR
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Item type must be a value of domain POSAR (e.g. A, B, C)
-  why_it_matters: Domain POSAR fixes the permitted values of POSAR (Item type) in the SAP Data Dictionary. Any other non-blank
-    value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: POSAR will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'VBAP.POSAR ''{invalid_value}'' is not in domain POSAR. Set it to one of: A, B, C.'
-  record_fix_template: 'VBAP.POSAR is {actual_value}; expected one of: A, B, C.'
-- id: DXV166bbfc0
-  enabled: false
-  field: VBAP.FKREL
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Relevant for Billing must be a value of domain FKREL (e.g. A, B, C, D, F, G, H, I, J, K, L, M)
-  why_it_matters: Domain FKREL fixes the permitted values of FKREL (Relevant for Billing) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: FKREL will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  - F
-  - G
-  - H
-  - I
-  - J
-  - K
-  - L
-  - M
-  fix_map:
-    __other__: 'VBAP.FKREL ''{invalid_value}'' is not in domain FKREL. Set it to one of: A, B, C, D, F, G, H, I, J, K, L,
-      M.'
-  record_fix_template: 'VBAP.FKREL is {actual_value}; expected one of: A, B, C, D, F, G, H, I, J, K, L, M.'
 - id: DXRc19f633d
   enabled: false
   field: VBAP.ABGRU
@@ -4006,40 +2784,6 @@ rules:
     __other__: VBAP.ABGRU '{invalid_value}' is not defined in the check table TVAG.ABGRU. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.ABGRU points at a check table TVAG.ABGRU entry that does not exist.
-- id: DXR06720c7a
-  enabled: false
-  field: VBAP.PRODH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Product Hierarchy must exist in the check table T179.PRODH
-  why_it_matters: PRODH (Product Hierarchy) is defined in the SAP Data Dictionary with check table T179.PRODH on domain PRODH.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PRODH resolve it through check table T179.PRODH; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.PRODH '{invalid_value}' is not defined in the check table T179.PRODH. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.PRODH points at a check table T179.PRODH entry that does not exist.
-- id: DXR0f28a2cd
-  enabled: false
-  field: VBAP.ZIEME
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Target quantity UoM must exist in the check table T006.MSEHI
-  why_it_matters: ZIEME (Target quantity UoM) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain
-    MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ZIEME resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.ZIEME '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.ZIEME points at a check table T006.MSEHI entry that does not exist.
 - id: DXR47bbf52a
   enabled: false
   field: VBAP.MEINS
@@ -4091,40 +2835,6 @@ rules:
     __other__: VBAP.VKAUS '{invalid_value}' is not defined in the check table TVLV.ABRVW. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.VKAUS points at a check table TVLV.ABRVW entry that does not exist.
-- id: DXRd593021c
-  enabled: false
-  field: VBAP.FAKSP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Billing block for item must exist in the check table TVFS.FAKSP
-  why_it_matters: FAKSP (Billing block for item) is defined in the SAP Data Dictionary with check table TVFS.FAKSP on domain
-    FAKSP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FAKSP resolve it through check table TVFS.FAKSP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.FAKSP '{invalid_value}' is not defined in the check table TVFS.FAKSP. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.FAKSP points at a check table TVFS.FAKSP entry that does not exist.
-- id: DXV3252259a
-  enabled: false
-  field: VBAP.ATPKZ
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Replacement part must be a value of domain ATPKZ (e.g. A, B)
-  why_it_matters: Domain ATPKZ fixes the permitted values of ATPKZ (Replacement part) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ATPKZ will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  fix_map:
-    __other__: 'VBAP.ATPKZ ''{invalid_value}'' is not in domain ATPKZ. Set it to one of: A, B.'
-  record_fix_template: 'VBAP.ATPKZ is {actual_value}; expected one of: A, B.'
 - id: DXR0bb16fb9
   enabled: false
   field: VBAP.SPART
@@ -4175,26 +2885,6 @@ rules:
     __other__: VBAP.WAERK '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.WAERK points at a check table TCURC.WAERS entry that does not exist.
-- id: DXVe192f15f
-  enabled: false
-  field: VBAP.KZTLF
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Partial delivery at item level must be a value of domain KZTLF (e.g. A, B, C, D)
-  why_it_matters: Domain KZTLF fixes the permitted values of KZTLF (Partial delivery at item level) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KZTLF will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  fix_map:
-    __other__: 'VBAP.KZTLF ''{invalid_value}'' is not in domain KZTLF. Set it to one of: A, B, C, D.'
-  record_fix_template: 'VBAP.KZTLF is {actual_value}; expected one of: A, B, C, D.'
 - id: DXR2fd2f496
   enabled: false
   field: VBAP.GEWEI
@@ -4297,62 +2987,6 @@ rules:
     __other__: VBAP.VGPOS '{invalid_value}' is not defined in the check table VBUP.POSNR. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.VGPOS points at a check table VBUP.POSNR entry that does not exist.
-- id: DXVd368ad68
-  enabled: false
-  field: VBAP.UPFLU
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Update indicator for sales document document flow must be a value of domain UPFLV (e.g. 2, X)
-  why_it_matters: Domain UPFLV fixes the permitted values of UPFLU (Update indicator for sales document document flow) in
-    the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by
-    the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: UPFLU will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '2'
-  - X
-  fix_map:
-    __other__: 'VBAP.UPFLU ''{invalid_value}'' is not in domain UPFLV. Set it to one of: 2, X.'
-  record_fix_template: 'VBAP.UPFLU is {actual_value}; expected one of: 2, X.'
-- id: DXVc4e23db1
-  enabled: false
-  field: VBAP.ERLRE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Completion rule for quotation / contract must be a value of domain ERLRE (e.g. A, B, C, D, E)
-  why_it_matters: Domain ERLRE fixes the permitted values of ERLRE (Completion rule for quotation / contract) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ERLRE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  - E
-  fix_map:
-    __other__: 'VBAP.ERLRE ''{invalid_value}'' is not in domain ERLRE. Set it to one of: A, B, C, D, E.'
-  record_fix_template: 'VBAP.ERLRE is {actual_value}; expected one of: A, B, C, D, E.'
-- id: DXR483e1f42
-  enabled: false
-  field: VBAP.LPRIO
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Delivery priority must exist in the check table TPRIO.LPRIO
-  why_it_matters: LPRIO (Delivery priority) is defined in the SAP Data Dictionary with check table TPRIO.LPRIO on domain LPRIO.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LPRIO resolve it through check table TPRIO.LPRIO; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.LPRIO '{invalid_value}' is not defined in the check table TPRIO.LPRIO. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.LPRIO points at a check table TPRIO.LPRIO entry that does not exist.
 - id: DXRffd38047
   enabled: false
   field: VBAP.VSTEL
@@ -4370,76 +3004,6 @@ rules:
     __other__: VBAP.VSTEL '{invalid_value}' is not defined in the check table TVST.VSTEL. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.VSTEL points at a check table TVST.VSTEL entry that does not exist.
-- id: DXR08b8ce0b
-  enabled: false
-  field: VBAP.ROUTE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Route must exist in the check table TVRO.ROUTE
-  why_it_matters: ROUTE (Route) is defined in the SAP Data Dictionary with check table TVRO.ROUTE on domain ROUTE. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ROUTE resolve it through check table TVRO.ROUTE; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.ROUTE '{invalid_value}' is not defined in the check table TVRO.ROUTE. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.ROUTE points at a check table TVRO.ROUTE entry that does not exist.
-- id: DXRdabdff62
-  enabled: false
-  field: VBAP.KMEIN
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Condition Unit must exist in the check table T006.MSEHI
-  why_it_matters: KMEIN (Condition Unit) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain MEINS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KMEIN resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.KMEIN '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.KMEIN points at a check table T006.MSEHI entry that does not exist.
-- id: DXRdead8eed
-  enabled: false
-  field: VBAP.MTVFP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Checking Group for Availability Check must exist in the check table TMVF.MTVFP
-  why_it_matters: MTVFP (Checking Group for Availability Check) is defined in the SAP Data Dictionary with check table TMVF.MTVFP
-    on domain MTVFP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MTVFP resolve it through check table TMVF.MTVFP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.MTVFP '{invalid_value}' is not defined in the check table TMVF.MTVFP. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.MTVFP points at a check table TMVF.MTVFP entry that does not exist.
-- id: DXV783633eb
-  enabled: false
-  field: VBAP.SUMBD
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Summing up of requirements must be a value of domain SUMBD (e.g. A, B, C, D)
-  why_it_matters: Domain SUMBD fixes the permitted values of SUMBD (Summing up of requirements) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SUMBD will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  fix_map:
-    __other__: 'VBAP.SUMBD ''{invalid_value}'' is not in domain SUMBD. Set it to one of: A, B, C, D.'
-  record_fix_template: 'VBAP.SUMBD is {actual_value}; expected one of: A, B, C, D.'
 - id: DXR67374fca
   enabled: false
   field: VBAP.KONDM
@@ -4457,23 +3021,6 @@ rules:
     __other__: VBAP.KONDM '{invalid_value}' is not defined in the check table T178.KONDM. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.KONDM points at a check table T178.KONDM entry that does not exist.
-- id: DXR822d8045
-  enabled: false
-  field: VBAP.KTGRM
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Account assignment group for this material must exist in the check table TVKM.KTGRM
-  why_it_matters: KTGRM (Account assignment group for this material) is defined in the SAP Data Dictionary with check table
-    TVKM.KTGRM on domain KTGRM. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KTGRM resolve it through check table TVKM.KTGRM; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.KTGRM '{invalid_value}' is not defined in the check table TVKM.KTGRM. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.KTGRM points at a check table TVKM.KTGRM entry that does not exist.
 - id: DXRcde2d18a
   enabled: false
   field: VBAP.BONUS
@@ -4508,40 +3055,6 @@ rules:
     __other__: VBAP.PROVG '{invalid_value}' is not defined in the check table TVPR.PROVG. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.PROVG points at a check table TVPR.PROVG entry that does not exist.
-- id: DXRc441c19e
-  enabled: false
-  field: VBAP.BWTAR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Valuation type must exist in the check table T149D.BWTAR
-  why_it_matters: BWTAR (Valuation type) is defined in the SAP Data Dictionary with check table T149D.BWTAR on domain BWTAR.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BWTAR resolve it through check table T149D.BWTAR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.BWTAR '{invalid_value}' is not defined in the check table T149D.BWTAR. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.BWTAR points at a check table T149D.BWTAR entry that does not exist.
-- id: DXR4e12e7e9
-  enabled: false
-  field: VBAP.MVGR1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Material group 1 must exist in the check table TVM1.MVGR1
-  why_it_matters: MVGR1 (Material group 1) is defined in the SAP Data Dictionary with check table TVM1.MVGR1 on domain MVGR1.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MVGR1 resolve it through check table TVM1.MVGR1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.MVGR1 '{invalid_value}' is not defined in the check table TVM1.MVGR1. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.MVGR1 points at a check table TVM1.MVGR1 entry that does not exist.
 - id: DXRe6091748
   enabled: false
   field: VBAP.MVGR2
@@ -4627,42 +3140,6 @@ rules:
     __other__: VBAP.SUGRD '{invalid_value}' is not defined in the check table TVSU.SUGRD. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.SUGRD points at a check table TVSU.SUGRD entry that does not exist.
-- id: DXR108922d3
-  enabled: false
-  field: VBAP.SOBKZ
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Special Stock Indicator must exist in the check table T148.SOBKZ
-  why_it_matters: SOBKZ (Special Stock Indicator) is defined in the SAP Data Dictionary with check table T148.SOBKZ on domain
-    SOBKZ. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SOBKZ resolve it through check table T148.SOBKZ; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.SOBKZ '{invalid_value}' is not defined in the check table T148.SOBKZ. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.SOBKZ points at a check table T148.SOBKZ entry that does not exist.
-- id: DXV3ff58fcd
-  enabled: false
-  field: VBAP.VPZUO
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Allocation Indicator must be a value of domain ZUVKZ (e.g. 1, 2, 3)
-  why_it_matters: Domain ZUVKZ fixes the permitted values of VPZUO (Allocation Indicator) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VPZUO will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'VBAP.VPZUO ''{invalid_value}'' is not in domain ZUVKZ. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'VBAP.VPZUO is {actual_value}; expected one of: 1, 2, 3.'
 - id: DXR1838088a
   enabled: false
   field: VBAP.PS_PSP_PNR
@@ -4714,76 +3191,6 @@ rules:
     __other__: VBAP.VPMAT '{invalid_value}' is not defined in the check table MARA.MATNR. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.VPMAT points at a check table MARA.MATNR entry that does not exist.
-- id: DXR1ef36815
-  enabled: false
-  field: VBAP.VPWRK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Planning plant must exist in the check table T001W.WERKS
-  why_it_matters: VPWRK (Planning plant) is defined in the SAP Data Dictionary with check table T001W.WERKS on domain WERKS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VPWRK resolve it through check table T001W.WERKS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.VPWRK '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.VPWRK points at a check table T001W.WERKS entry that does not exist.
-- id: DXRc698264e
-  enabled: false
-  field: VBAP.PRBME
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Base unit of measure for product group must exist in the check table T006.MSEHI
-  why_it_matters: PRBME (Base unit of measure for product group) is defined in the SAP Data Dictionary with check table T006.MSEHI
-    on domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PRBME resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.PRBME '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.PRBME points at a check table T006.MSEHI entry that does not exist.
-- id: DXR5e3d5fd5
-  enabled: false
-  field: VBAP.KNTTP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Account assignment category must exist in the check table T163K.KNTTP
-  why_it_matters: KNTTP (Account assignment category) is defined in the SAP Data Dictionary with check table T163K.KNTTP on
-    domain KNTTP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KNTTP resolve it through check table T163K.KNTTP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.KNTTP '{invalid_value}' is not defined in the check table T163K.KNTTP. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.KNTTP points at a check table T163K.KNTTP entry that does not exist.
-- id: DXV1761008e
-  enabled: false
-  field: VBAP.KZVBR
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Consumption posting must be a value of domain KZVBR (e.g. A, E, P, V)
-  why_it_matters: Domain KZVBR fixes the permitted values of KZVBR (Consumption posting) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KZVBR will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - E
-  - P
-  - V
-  fix_map:
-    __other__: 'VBAP.KZVBR ''{invalid_value}'' is not in domain KZVBR. Set it to one of: A, E, P, V.'
-  record_fix_template: 'VBAP.KZVBR is {actual_value}; expected one of: A, E, P, V.'
 - id: DXR9be49c59
   enabled: false
   field: VBAP.SERNR
@@ -4852,42 +3259,6 @@ rules:
     __other__: VBAP.BEDAE '{invalid_value}' is not defined in the check table T459A.BEDAE. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.BEDAE points at a check table T459A.BEDAE entry that does not exist.
-- id: DXVb60dbe33
-  enabled: false
-  field: VBAP.CEPOK
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Status expected price must be a value of domain CEPOK (e.g. A, B, C)
-  why_it_matters: Domain CEPOK fixes the permitted values of CEPOK (Status expected price) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: CEPOK will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'VBAP.CEPOK ''{invalid_value}'' is not in domain CEPOK. Set it to one of: A, B, C.'
-  record_fix_template: 'VBAP.CEPOK is {actual_value}; expected one of: A, B, C.'
-- id: DXRc30ac7a1
-  enabled: false
-  field: VBAP.SERAIL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Serial Number Profile must exist in the check table T377P.SERAIL
-  why_it_matters: SERAIL (Serial Number Profile) is defined in the SAP Data Dictionary with check table T377P.SERAIL on domain
-    SERAIL. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SERAIL resolve it through check table T377P.SERAIL; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.SERAIL '{invalid_value}' is not defined in the check table T377P.SERAIL. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.SERAIL points at a check table T377P.SERAIL entry that does not exist.
 - id: DXR932f40b8
   enabled: false
   field: VBAP.MAGRV
@@ -4905,169 +3276,6 @@ rules:
     __other__: VBAP.MAGRV '{invalid_value}' is not defined in the check table TVEGR.MAGRV. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.MAGRV points at a check table TVEGR.MAGRV entry that does not exist.
-- id: DXV967d713e
-  enabled: false
-  field: VBAP.MPROK
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Status manual price change must be a value of domain MPROK (e.g. A, B, C)
-  why_it_matters: Domain MPROK fixes the permitted values of MPROK (Status manual price change) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MPROK will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'VBAP.MPROK ''{invalid_value}'' is not in domain MPROK. Set it to one of: A, B, C.'
-  record_fix_template: 'VBAP.MPROK is {actual_value}; expected one of: A, B, C.'
-- id: DXV36c4c80c
-  enabled: false
-  field: VBAP.VGTYP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Document category of preceding SD document must be a value of domain VBTYP (e.g. #, $, &, *, +, ,, -, ., 0, 1,
-    2, 3 ...)'
-  why_it_matters: Domain VBTYP fixes the permitted values of VGTYP (Document category of preceding SD document) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: VGTYP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '#'
-  - $
-  - '&'
-  - '*'
-  - +
-  - ','
-  - '-'
-  - .
-  - '0'
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  - '8'
-  - ':'
-  - A
-  - B
-  - C
-  - D
-  - E
-  - F
-  - G
-  - H
-  - I
-  - J
-  - K
-  - L
-  - M
-  - N
-  - O
-  - P
-  - Q
-  - R
-  - S
-  - T
-  - U
-  - V
-  - W
-  - X
-  - ^
-  - a
-  - b
-  - c
-  - d
-  - e
-  - f
-  - g
-  - h
-  - i
-  - j
-  - k
-  - n
-  - o
-  - p
-  - q
-  - r
-  - s
-  - t
-  - u
-  - v
-  - w
-  - x
-  - '|'
-  - '~'
-  - §
-  fix_map:
-    __other__: 'VBAP.VGTYP ''{invalid_value}'' is not in domain VBTYP. Set it to one of: #, $, &, *, +, ,, -, ., 0, 1, 2,
-      3 ....'
-  record_fix_template: 'VBAP.VGTYP is {actual_value}; expected one of: #, $, &, *, +, ,, -, ., 0, 1, 2, 3 ....'
-- id: DXV77e10a7d
-  enabled: false
-  field: VBAP.PROSA
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: ID for material selection - active must be a value of domain PROSA (e.g. A, B)
-  why_it_matters: Domain PROSA fixes the permitted values of PROSA (ID for material selection - active) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PROSA will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  fix_map:
-    __other__: 'VBAP.PROSA ''{invalid_value}'' is not in domain PROSA. Set it to one of: A, B.'
-  record_fix_template: 'VBAP.PROSA is {actual_value}; expected one of: A, B.'
-- id: DXV7b6b053c
-  enabled: false
-  field: VBAP.UEPVW
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: ID for higher-level item usage must be a value of domain UEPVW (e.g. A, B, C, D, E, F, G)
-  why_it_matters: Domain UEPVW fixes the permitted values of UEPVW (ID for higher-level item usage) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: UEPVW will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  - E
-  - F
-  - G
-  fix_map:
-    __other__: 'VBAP.UEPVW ''{invalid_value}'' is not in domain UEPVW. Set it to one of: A, B, C, D, E, F, G.'
-  record_fix_template: 'VBAP.UEPVW is {actual_value}; expected one of: A, B, C, D, E, F, G.'
-- id: DXV99d376a2
-  enabled: false
-  field: VBAP.KOWRR
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Statistical values must be a value of domain KOWRR (e.g. X, Y)
-  why_it_matters: Domain KOWRR fixes the permitted values of KOWRR (Statistical values) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KOWRR will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - X
-  - Y
-  fix_map:
-    __other__: 'VBAP.KOWRR ''{invalid_value}'' is not in domain KOWRR. Set it to one of: X, Y.'
-  record_fix_template: 'VBAP.KOWRR is {actual_value}; expected one of: X, Y.'
 - id: DXR8fdfe2f7
   enabled: false
   field: VBAP.EXART
@@ -5085,28 +3293,6 @@ rules:
     __other__: VBAP.EXART '{invalid_value}' is not defined in the check table T605.EXART. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.EXART points at a check table T605.EXART entry that does not exist.
-- id: DXV5cea8cf3
-  enabled: false
-  field: VBAP.PREFE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Preference indicator in export/import must be a value of domain PREFE (e.g. A, B, C, D, E, F)
-  why_it_matters: Domain PREFE fixes the permitted values of PREFE (Preference indicator in export/import) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PREFE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  - E
-  - F
-  fix_map:
-    __other__: 'VBAP.PREFE ''{invalid_value}'' is not in domain PREFE. Set it to one of: A, B, C, D, E, F.'
-  record_fix_template: 'VBAP.PREFE is {actual_value}; expected one of: A, B, C, D, E, F.'
 - id: DXR99cf56e0
   enabled: false
   field: VBAP.CLINT
@@ -5124,45 +3310,6 @@ rules:
     __other__: VBAP.CLINT '{invalid_value}' is not defined in the check table KLAH.CLINT. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.CLINT points at a check table KLAH.CLINT entry that does not exist.
-- id: DXVd732419d
-  enabled: false
-  field: VBAP.STLTY
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: BOM Category must be a value of domain STLTY (e.g. D, E, K, M, P, S, T)
-  why_it_matters: Domain STLTY fixes the permitted values of STLTY (BOM Category) in the SAP Data Dictionary. Any other non-blank
-    value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STLTY will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - D
-  - E
-  - K
-  - M
-  - P
-  - S
-  - T
-  fix_map:
-    __other__: 'VBAP.STLTY ''{invalid_value}'' is not in domain STLTY. Set it to one of: D, E, K, M, P, S, T.'
-  record_fix_template: 'VBAP.STLTY is {actual_value}; expected one of: D, E, K, M, P, S, T.'
-- id: DXRc7f87632
-  enabled: false
-  field: VBAP.KALSM_K
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Costing Sheet must exist in the check table T683.KALSM
-  why_it_matters: KALSM_K (Costing Sheet) is defined in the SAP Data Dictionary with check table T683.KALSM on domain KALSM.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KALSM_K resolve it through check table T683.KALSM; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBAP.KALSM_K '{invalid_value}' is not defined in the check table T683.KALSM. Correct it there or add the missing
-      entry.
-  record_fix_template: VBAP.KALSM_K points at a check table T683.KALSM entry that does not exist.
 - id: DXRa114a3ec
   enabled: false
   field: VBAP.KALVAR
@@ -5401,24 +3548,6 @@ rules:
     __other__: VBAP.SKOPF '{invalid_value}' is not defined in the check table WSOH.SKOPF. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.SKOPF points at a check table WSOH.SKOPF entry that does not exist.
-- id: DXVc3710a37
-  enabled: false
-  field: VBAP.KZBWS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Valuation of Special Stock must be a value of domain KZBWS (e.g. A, M)
-  why_it_matters: Domain KZBWS fixes the permitted values of KZBWS (Valuation of Special Stock) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: KZBWS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - M
-  fix_map:
-    __other__: 'VBAP.KZBWS ''{invalid_value}'' is not in domain KZBWS. Set it to one of: A, M.'
-  record_fix_template: 'VBAP.KZBWS is {actual_value}; expected one of: A, M.'
 - id: DXR1c2a9558
   enabled: false
   field: VBAP.KNUMA_PI
@@ -5453,44 +3582,6 @@ rules:
     __other__: VBAP.KNUMA_AG '{invalid_value}' is not defined in the check table KONA.KNUMA. Correct it there or add the missing
       entry.
   record_fix_template: VBAP.KNUMA_AG points at a check table KONA.KNUMA entry that does not exist.
-- id: DXV867e6eb3
-  enabled: false
-  field: VBAP.KZFME
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'ID: Leading unit of measure for completing a transaction must be a value of domain KZFME (e.g. A, B)'
-  why_it_matters: 'Domain KZFME fixes the permitted values of KZFME (ID: Leading unit of measure for completing a transaction)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: KZFME will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  fix_map:
-    __other__: 'VBAP.KZFME ''{invalid_value}'' is not in domain KZFME. Set it to one of: A, B.'
-  record_fix_template: 'VBAP.KZFME is {actual_value}; expected one of: A, B.'
-- id: DXV6d926c61
-  enabled: false
-  field: VBAP.LSTANR
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Free goods delivery control must be a value of domain STATVNR (e.g. A, B, C, E)
-  why_it_matters: Domain STATVNR fixes the permitted values of LSTANR (Free goods delivery control) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: LSTANR will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - E
-  fix_map:
-    __other__: 'VBAP.LSTANR ''{invalid_value}'' is not in domain STATVNR. Set it to one of: A, B, C, E.'
-  record_fix_template: 'VBAP.LSTANR is {actual_value}; expected one of: A, B, C, E.'
 - id: DXR4e9f1027
   enabled: false
   field: VBAP.J_1BTAXLW3
@@ -5542,38 +3633,6 @@ rules:
     __other__: VBAP.J_1BTAXLW5 '{invalid_value}' is not defined in the check table J_1BATL5.TAXLAW. Correct it there or add
       the missing entry.
   record_fix_template: VBAP.J_1BTAXLW5 points at a check table J_1BATL5.TAXLAW entry that does not exist.
-- id: DXV7b8d2530
-  enabled: false
-  field: VBAP.SLOCTYPE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Type of First Inventory-Managing Location must be a value of domain LOCTYP (e.g. 1001, 1002, 1003, 1005, 1006,
-    1007, 1010, 1011, 1020, 1030, 1031, 1040 ...)
-  why_it_matters: Domain LOCTYP fixes the permitted values of SLOCTYPE (Type of First Inventory-Managing Location) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SLOCTYPE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1001'
-  - '1002'
-  - '1003'
-  - '1005'
-  - '1006'
-  - '1007'
-  - '1010'
-  - '1011'
-  - '1020'
-  - '1030'
-  - '1031'
-  - '1040'
-  - '1050'
-  fix_map:
-    __other__: 'VBAP.SLOCTYPE ''{invalid_value}'' is not in domain LOCTYP. Set it to one of: 1001, 1002, 1003, 1005, 1006,
-      1007, 1010, 1011, 1020, 1030, 1031, 1040 ....'
-  record_fix_template: 'VBAP.SLOCTYPE is {actual_value}; expected one of: 1001, 1002, 1003, 1005, 1006, 1007, 1010, 1011,
-    1020, 1030, 1031, 1040 ....'
 - id: DXR1561cf0a
   enabled: false
   field: VBAP.MSR_RET_REASON
@@ -5608,42 +3667,6 @@ rules:
     __other__: VBAP.MSR_REFUND_CODE '{invalid_value}' is not defined in the check table MSR_C_RET_REFUND.RETURNS_REFUND. Correct
       it there or add the missing entry.
   record_fix_template: VBAP.MSR_REFUND_CODE points at a check table MSR_C_RET_REFUND.RETURNS_REFUND entry that does not exist.
-- id: DXV55c07edd
-  enabled: false
-  field: VBAP.MSR_APPROV_BLOCK
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Approval Block must be a value of domain MSR_APPROVAL_BLOCK (e.g. B, R)
-  why_it_matters: Domain MSR_APPROVAL_BLOCK fixes the permitted values of MSR_APPROV_BLOCK (Approval Block) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MSR_APPROV_BLOCK will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - B
-  - R
-  fix_map:
-    __other__: 'VBAP.MSR_APPROV_BLOCK ''{invalid_value}'' is not in domain MSR_APPROVAL_BLOCK. Set it to one of: B, R.'
-  record_fix_template: 'VBAP.MSR_APPROV_BLOCK is {actual_value}; expected one of: B, R.'
-- id: DXV43653d27
-  enabled: false
-  field: VBAP.TAX_SUBJECT_ST
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Tax Subject to Substituição Tributária must be a value of domain J_1BYES_NO (e.g. 0, 1)
-  why_it_matters: Domain J_1BYES_NO fixes the permitted values of TAX_SUBJECT_ST (Tax Subject to Substituição Tributária)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: TAX_SUBJECT_ST will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  fix_map:
-    __other__: 'VBAP.TAX_SUBJECT_ST ''{invalid_value}'' is not in domain J_1BYES_NO. Set it to one of: 0, 1.'
-  record_fix_template: 'VBAP.TAX_SUBJECT_ST is {actual_value}; expected one of: 0, 1.'
 - id: DXRd5188176
   enabled: false
   field: VBAP.FERC_IND
@@ -5677,6 +3700,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.GBSTA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.GBSTA is {actual_value}; expected one of: A, B, C.'
@@ -5696,6 +3723,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.ABSTA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.ABSTA is {actual_value}; expected one of: A, B, C.'
@@ -5714,6 +3745,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.LFSTA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.LFSTA is {actual_value}; expected one of: A, B, C.'
@@ -5733,6 +3768,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.LFGSA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.LFGSA is {actual_value}; expected one of: A, B, C.'
@@ -5752,6 +3791,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.FKSTA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.FKSTA is {actual_value}; expected one of: A, B, C.'
@@ -5771,6 +3814,10 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.FKSAA ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.FKSAA is {actual_value}; expected one of: A, B, C.'
@@ -5790,26 +3837,13 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain STATV
+    B: Fixed value B of domain STATV
+    C: Fixed value C of domain STATV
   fix_map:
     __other__: 'VBAP.UVALL ''{invalid_value}'' is not in domain STATV. Set it to one of: A, B, C.'
   record_fix_template: 'VBAP.UVALL is {actual_value}; expected one of: A, B, C.'
-- id: DXR3b0a5daa
-  enabled: false
-  field: VBEP.ETTYP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Item Cat. in Schedule Line must exist in the check table TVEP.ETTYP
-  why_it_matters: ETTYP (Item Cat. in Schedule Line) is defined in the SAP Data Dictionary with check table TVEP.ETTYP on
-    domain ETTYP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ETTYP resolve it through check table TVEP.ETTYP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBEP.ETTYP '{invalid_value}' is not defined in the check table TVEP.ETTYP. Correct it there or add the missing
-      entry.
-  record_fix_template: VBEP.ETTYP points at a check table TVEP.ETTYP entry that does not exist.
 - id: DXRcac29eef
   enabled: false
   field: VBEP.VRKME
@@ -5895,142 +3929,6 @@ rules:
     __other__: VBEP.ETENE '{invalid_value}' is not defined in the check table VBEP.ETENR. Correct it there or add the missing
       entry.
   record_fix_template: VBEP.ETENE points at a check table VBEP.ETENR entry that does not exist.
-- id: DXR8d7f15a1
-  enabled: false
-  field: VBEP.BSART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Order Type (Purchasing) must exist in the check table T161.BSART
-  why_it_matters: BSART (Order Type (Purchasing)) is defined in the SAP Data Dictionary with check table T161.BSART on domain
-    BSART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BSART resolve it through check table T161.BSART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBEP.BSART '{invalid_value}' is not defined in the check table T161.BSART. Correct it there or add the missing
-      entry.
-  record_fix_template: VBEP.BSART points at a check table T161.BSART entry that does not exist.
-- id: DXV76169a24
-  enabled: false
-  field: VBEP.BSTYP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Purchasing document category must be a value of domain BSTYP (e.g. A, B, F, I, K, L, Q, W)
-  why_it_matters: Domain BSTYP fixes the permitted values of BSTYP (Purchasing document category) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: BSTYP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - F
-  - I
-  - K
-  - L
-  - Q
-  - W
-  fix_map:
-    __other__: 'VBEP.BSTYP ''{invalid_value}'' is not in domain BSTYP. Set it to one of: A, B, F, I, K, L, Q, W.'
-  record_fix_template: 'VBEP.BSTYP is {actual_value}; expected one of: A, B, F, I, K, L, Q, W.'
-- id: DXV41455bcd
-  enabled: false
-  field: VBEP.WEPOS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Confirmation status of schedule line (incl.ALE) must be a value of domain ECOST (e.g. A, C)
-  why_it_matters: Domain ECOST fixes the permitted values of WEPOS (Confirmation status of schedule line (incl.ALE)) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: WEPOS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - C
-  fix_map:
-    __other__: 'VBEP.WEPOS ''{invalid_value}'' is not in domain ECOST. Set it to one of: A, C.'
-  record_fix_template: 'VBEP.WEPOS is {actual_value}; expected one of: A, C.'
-- id: DXV4cebb85a
-  enabled: false
-  field: VBEP.PRGRS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Date type (day, week, month, interval) must be a value of domain PRGRS (e.g. 1, 2, 3, 4, 5)
-  why_it_matters: Domain PRGRS fixes the permitted values of PRGRS (Date type (day, week, month, interval)) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PRGRS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  fix_map:
-    __other__: 'VBEP.PRGRS ''{invalid_value}'' is not in domain PRGRS. Set it to one of: 1, 2, 3, 4, 5.'
-  record_fix_template: 'VBEP.PRGRS is {actual_value}; expected one of: 1, 2, 3, 4, 5.'
-- id: DXV27bca002
-  enabled: false
-  field: VBEP.ABART
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Release type must be a value of domain ABART (e.g. 1, 2, 3, 4, 5, 6, 7)
-  why_it_matters: Domain ABART fixes the permitted values of ABART (Release type) in the SAP Data Dictionary. Any other non-blank
-    value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ABART will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - '7'
-  fix_map:
-    __other__: 'VBEP.ABART ''{invalid_value}'' is not in domain ABART. Set it to one of: 1, 2, 3, 4, 5, 6, 7.'
-  record_fix_template: 'VBEP.ABART is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7.'
-- id: DXRc116f879
-  enabled: false
-  field: VBEP.ROMEI
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit of measure for sizes 1 to 3 must exist in the check table T006.MSEHI
-  why_it_matters: ROMEI (Unit of measure for sizes 1 to 3) is defined in the SAP Data Dictionary with check table T006.MSEHI
-    on domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ROMEI resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBEP.ROMEI '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: VBEP.ROMEI points at a check table T006.MSEHI entry that does not exist.
-- id: DXRf298a5a8
-  enabled: false
-  field: VBEP.BWART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Movement type (inventory management) must exist in the check table T156.BWART
-  why_it_matters: BWART (Movement type (inventory management)) is defined in the SAP Data Dictionary with check table T156.BWART
-    on domain BWART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BWART resolve it through check table T156.BWART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBEP.BWART '{invalid_value}' is not defined in the check table T156.BWART. Correct it there or add the missing
-      entry.
-  record_fix_template: VBEP.BWART points at a check table T156.BWART entry that does not exist.
 - id: DXRbe0d2022
   enabled: false
   field: VBEP.BNFPO
@@ -6133,57 +4031,6 @@ rules:
     __other__: VBEP.AULWE '{invalid_value}' is not defined in the check table VALW.AULWE. Correct it there or add the missing
       entry.
   record_fix_template: VBEP.AULWE points at a check table VALW.AULWE entry that does not exist.
-- id: DXRbbbd0ae7
-  enabled: false
-  field: VBKD.KONDA
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Price Group (Customer) must exist in the check table T188.KONDA
-  why_it_matters: KONDA (Price Group (Customer)) is defined in the SAP Data Dictionary with check table T188.KONDA on domain
-    KONDA. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KONDA resolve it through check table T188.KONDA; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.KONDA '{invalid_value}' is not defined in the check table T188.KONDA. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.KONDA points at a check table T188.KONDA entry that does not exist.
-- id: DXReea43b1b
-  enabled: false
-  field: VBKD.BZIRK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Sales district must exist in the check table T171.BZIRK
-  why_it_matters: BZIRK (Sales district) is defined in the SAP Data Dictionary with check table T171.BZIRK on domain BZIRK.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BZIRK resolve it through check table T171.BZIRK; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.BZIRK '{invalid_value}' is not defined in the check table T171.BZIRK. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.BZIRK points at a check table T171.BZIRK entry that does not exist.
-- id: DXRd1928a58
-  enabled: false
-  field: VBKD.PLTYP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Price list type must exist in the check table T189.PLTYP
-  why_it_matters: PLTYP (Price list type) is defined in the SAP Data Dictionary with check table T189.PLTYP on domain PLTYP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PLTYP resolve it through check table T189.PLTYP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.PLTYP '{invalid_value}' is not defined in the check table T189.PLTYP. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.PLTYP points at a check table T189.PLTYP entry that does not exist.
 - id: DXR22463596
   enabled: false
   field: VBKD.INCO1
@@ -6201,108 +4048,6 @@ rules:
     __other__: VBKD.INCO1 '{invalid_value}' is not defined in the check table TINC.INCO1. Correct it there or add the missing
       entry.
   record_fix_template: VBKD.INCO1 points at a check table TINC.INCO1 entry that does not exist.
-- id: DXRa9294e89
-  enabled: false
-  field: VBKD.PERFK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Invoice dates (calendar identification) must exist in the check table TFACD.IDENT
-  why_it_matters: PERFK (Invoice dates (calendar identification)) is defined in the SAP Data Dictionary with check table TFACD.IDENT
-    on domain WFCID. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PERFK resolve it through check table TFACD.IDENT; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.PERFK '{invalid_value}' is not defined in the check table TFACD.IDENT. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.PERFK points at a check table TFACD.IDENT entry that does not exist.
-- id: DXR6771016f
-  enabled: false
-  field: VBKD.PERRL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Invoice list schedule (calendar identification) must exist in the check table TFACD.IDENT
-  why_it_matters: PERRL (Invoice list schedule (calendar identification)) is defined in the SAP Data Dictionary with check
-    table TFACD.IDENT on domain WFCID. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PERRL resolve it through check table TFACD.IDENT; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.PERRL '{invalid_value}' is not defined in the check table TFACD.IDENT. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.PERRL points at a check table TFACD.IDENT entry that does not exist.
-- id: DXR55b3cc7d
-  enabled: false
-  field: VBKD.ZLSCH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Payment Method must exist in the check table T042Z.ZLSCH
-  why_it_matters: ZLSCH (Payment Method) is defined in the SAP Data Dictionary with check table T042Z.ZLSCH on domain ZLSCH.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ZLSCH resolve it through check table T042Z.ZLSCH; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.ZLSCH '{invalid_value}' is not defined in the check table T042Z.ZLSCH. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.ZLSCH points at a check table T042Z.ZLSCH entry that does not exist.
-- id: DXR202d049d
-  enabled: false
-  field: VBKD.KTGRD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Account assignment group for this customer must exist in the check table TVKT.KTGRD
-  why_it_matters: KTGRD (Account assignment group for this customer) is defined in the SAP Data Dictionary with check table
-    TVKT.KTGRD on domain KTGRD. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KTGRD resolve it through check table TVKT.KTGRD; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.KTGRD '{invalid_value}' is not defined in the check table TVKT.KTGRD. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.KTGRD points at a check table TVKT.KTGRD entry that does not exist.
-- id: DXRec6db0dd
-  enabled: false
-  field: VBKD.MSCHL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Dunning key must exist in the check table T040.MSCHL
-  why_it_matters: MSCHL (Dunning key) is defined in the SAP Data Dictionary with check table T040.MSCHL on domain MSCHL. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MSCHL resolve it through check table T040.MSCHL; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.MSCHL '{invalid_value}' is not defined in the check table T040.MSCHL. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.MSCHL points at a check table T040.MSCHL entry that does not exist.
-- id: DXR711ed845
-  enabled: false
-  field: VBKD.MANSP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Dunning block must exist in the check table T040S.MANSP
-  why_it_matters: MANSP (Dunning block) is defined in the SAP Data Dictionary with check table T040S.MANSP on domain MANSP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MANSP resolve it through check table T040S.MANSP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.MANSP '{invalid_value}' is not defined in the check table T040S.MANSP. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.MANSP points at a check table T040S.MANSP entry that does not exist.
 - id: DXR66708778
   enabled: false
   field: VBKD.FPLNR
@@ -6405,23 +4150,6 @@ rules:
     __other__: VBKD.J_1ARFZ '{invalid_value}' is not defined in the check table J_1ARFZ.J_1ARFZ. Correct it there or add the
       missing entry.
   record_fix_template: VBKD.J_1ARFZ points at a check table J_1ARFZ.J_1ARFZ entry that does not exist.
-- id: DXR59e9ce74
-  enabled: false
-  field: VBKD.J_1AREGIO
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Region (State, Province, County) must exist in the check table T005S.BLAND
-  why_it_matters: J_1AREGIO (Region (State, Province, County)) is defined in the SAP Data Dictionary with check table T005S.BLAND
-    on domain REGIO. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read J_1AREGIO resolve it through check table T005S.BLAND; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.J_1AREGIO '{invalid_value}' is not defined in the check table T005S.BLAND. Correct it there or add the
-      missing entry.
-  record_fix_template: VBKD.J_1AREGIO points at a check table T005S.BLAND entry that does not exist.
 - id: DXR9a484883
   enabled: false
   field: VBKD.J_1AGICD
@@ -6473,23 +4201,6 @@ rules:
     __other__: VBKD.J_1ATXREL '{invalid_value}' is not defined in the check table J_1ATXREL.J_1ATXREL. Correct it there or
       add the missing entry.
   record_fix_template: VBKD.J_1ATXREL points at a check table J_1ATXREL.J_1ATXREL entry that does not exist.
-- id: DXRac015848
-  enabled: false
-  field: VBKD.ABTNR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Department number must exist in the check table TSAB.ABTNR
-  why_it_matters: ABTNR (Department number) is defined in the SAP Data Dictionary with check table TSAB.ABTNR on domain ABTNR.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ABTNR resolve it through check table TSAB.ABTNR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.ABTNR '{invalid_value}' is not defined in the check table TSAB.ABTNR. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.ABTNR points at a check table TSAB.ABTNR entry that does not exist.
 - id: DXR4318b9df
   enabled: false
   field: VBKD.BSARK
@@ -6609,40 +4320,6 @@ rules:
     __other__: VBKD.KDKG5 '{invalid_value}' is not defined in the check table TVKGG.KDKGR. Correct it there or add the missing
       entry.
   record_fix_template: VBKD.KDKG5 points at a check table TVKGG.KDKGR entry that does not exist.
-- id: DXR51f2f606
-  enabled: false
-  field: VBKD.WKWAE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Value contract currency must exist in the check table TCURC.WAERS
-  why_it_matters: WKWAE (Value contract currency) is defined in the SAP Data Dictionary with check table TCURC.WAERS on domain
-    WAERS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WKWAE resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.WKWAE '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.WKWAE points at a check table TCURC.WAERS entry that does not exist.
-- id: DXR7de8003c
-  enabled: false
-  field: VBKD.AKWAE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Currency key for letter-of-credit procg in foreign trade must exist in the check table TCURC.WAERS
-  why_it_matters: AKWAE (Currency key for letter-of-credit procg in foreign trade) is defined in the SAP Data Dictionary with
-    check table TCURC.WAERS on domain WAERS. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AKWAE resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.AKWAE '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.AKWAE points at a check table TCURC.WAERS entry that does not exist.
 - id: DXRc35edd75
   enabled: false
   field: VBKD.J_1AINDXP
@@ -6711,23 +4388,6 @@ rules:
     __other__: VBKD.BEMOT '{invalid_value}' is not defined in the check table TBMOT.BEMOT. Correct it there or add the missing
       entry.
   record_fix_template: VBKD.BEMOT points at a check table TBMOT.BEMOT entry that does not exist.
-- id: DXV8cb96ed0
-  enabled: false
-  field: VBKD.FAKTF
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Billing Form must be a value of domain FAKTF (e.g. 01, 02)
-  why_it_matters: Domain FAKTF fixes the permitted values of FAKTF (Billing Form) in the SAP Data Dictionary. Any other non-blank
-    value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: FAKTF will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '01'
-  - '02'
-  fix_map:
-    __other__: 'VBKD.FAKTF ''{invalid_value}'' is not in domain FAKTF. Set it to one of: 01, 02.'
-  record_fix_template: 'VBKD.FAKTF is {actual_value}; expected one of: 01, 02.'
 - id: DXV7bbfb2d4
   enabled: false
   field: VBKD.RRREL
@@ -6743,44 +4403,12 @@ rules:
   allowed_values:
   - A
   - B
+  valid_values_with_labels:
+    A: Fixed value A of domain RR_RELTYP
+    B: Fixed value B of domain RR_RELTYP
   fix_map:
     __other__: 'VBKD.RRREL ''{invalid_value}'' is not in domain RR_RELTYP. Set it to one of: A, B.'
   record_fix_template: 'VBKD.RRREL is {actual_value}; expected one of: A, B.'
-- id: DXVf2c4562b
-  enabled: false
-  field: VBKD.ACDATV
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Proposed start date for accrual period must be a value of domain RR_ACDATV (e.g. A, B)
-  why_it_matters: Domain RR_ACDATV fixes the permitted values of ACDATV (Proposed start date for accrual period) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ACDATV will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  fix_map:
-    __other__: 'VBKD.ACDATV ''{invalid_value}'' is not in domain RR_ACDATV. Set it to one of: A, B.'
-  record_fix_template: 'VBKD.ACDATV is {actual_value}; expected one of: A, B.'
-- id: DXRc20c5c29
-  enabled: false
-  field: VBKD.VSART
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Shipping type must exist in the check table T173.VSART
-  why_it_matters: VSART (Shipping type) is defined in the SAP Data Dictionary with check table T173.VSART on domain VERSART.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VSART resolve it through check table T173.VSART; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBKD.VSART '{invalid_value}' is not defined in the check table T173.VSART. Correct it there or add the missing
-      entry.
-  record_fix_template: VBKD.VSART points at a check table T173.VSART entry that does not exist.
 - id: DXR734d3970
   enabled: false
   field: VBKD.TRATY
@@ -6882,124 +4510,13 @@ rules:
   - A
   - B
   - C
+  valid_values_with_labels:
+    A: Fixed value A of domain RR_REVSP
+    B: Fixed value B of domain RR_REVSP
+    C: Fixed value C of domain RR_REVSP
   fix_map:
     __other__: 'VBKD.REVSP ''{invalid_value}'' is not in domain RR_REVSP. Set it to one of: A, B, C.'
   record_fix_template: 'VBKD.REVSP is {actual_value}; expected one of: A, B, C.'
-- id: DXVbb58987e
-  enabled: false
-  field: VBKD.REVEVTYP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Revenue Event Type (Customizing) must be a value of domain RR_REVEVTYP_CUST (e.g. A, B, N, X, Y, Z)
-  why_it_matters: Domain RR_REVEVTYP_CUST fixes the permitted values of REVEVTYP (Revenue Event Type (Customizing)) in the
-    SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the
-    programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: REVEVTYP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - N
-  - X
-  - Y
-  - Z
-  fix_map:
-    __other__: 'VBKD.REVEVTYP ''{invalid_value}'' is not in domain RR_REVEVTYP_CUST. Set it to one of: A, B, N, X, Y, Z.'
-  record_fix_template: 'VBKD.REVEVTYP is {actual_value}; expected one of: A, B, N, X, Y, Z.'
-- id: DXV95e6fd8b
-  enabled: false
-  field: VBKD.PAY_TYPE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'SEPA: Payment Type must be a value of domain SEPA_PAY_TYPE (e.g. 1, N)'
-  why_it_matters: 'Domain SEPA_PAY_TYPE fixes the permitted values of PAY_TYPE (SEPA: Payment Type) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs that consume
-    the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: PAY_TYPE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - N
-  fix_map:
-    __other__: 'VBKD.PAY_TYPE ''{invalid_value}'' is not in domain SEPA_PAY_TYPE. Set it to one of: 1, N.'
-  record_fix_template: 'VBKD.PAY_TYPE is {actual_value}; expected one of: 1, N.'
-- id: DXV3bc44d75
-  enabled: false
-  field: VBKD.SEPON
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: SEPA-Relevance must be a value of domain SD_SEPA_FLAG (e.g. 0, 1)
-  why_it_matters: Domain SD_SEPA_FLAG fixes the permitted values of SEPON (SEPA-Relevance) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: SEPON will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  fix_map:
-    __other__: 'VBKD.SEPON ''{invalid_value}'' is not in domain SD_SEPA_FLAG. Set it to one of: 0, 1.'
-  record_fix_template: 'VBKD.SEPON is {actual_value}; expected one of: 0, 1.'
-- id: DXV14867d2f
-  enabled: false
-  field: VBKD.MNDVG
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: SEPA-Relevance must be a value of domain SD_SEPA_FLAG (e.g. 0, 1)
-  why_it_matters: Domain SD_SEPA_FLAG fixes the permitted values of MNDVG (SEPA-Relevance) in the SAP Data Dictionary. Any
-    other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the
-    field.
-  rule_authority: sap_hard_constraint
-  sap_impact: MNDVG will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  fix_map:
-    __other__: 'VBKD.MNDVG ''{invalid_value}'' is not in domain SD_SEPA_FLAG. Set it to one of: 0, 1.'
-  record_fix_template: 'VBKD.MNDVG is {actual_value}; expected one of: 0, 1.'
-- id: DXR69727466
-  enabled: false
-  field: VBPA.LAND1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Country Key must exist in the check table T005.LAND1
-  why_it_matters: LAND1 (Country Key) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LAND1 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: VBPA.LAND1 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
-      entry.
-  record_fix_template: VBPA.LAND1 points at a check table T005.LAND1 entry that does not exist.
-- id: DXVcf59b1ea
-  enabled: false
-  field: VBPA.ADRDA
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Address indicator must be a value of domain ADRDA (e.g. A, B, C, D, E, F, G)
-  why_it_matters: Domain ADRDA fixes the permitted values of ADRDA (Address indicator) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ADRDA will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - B
-  - C
-  - D
-  - E
-  - F
-  - G
-  fix_map:
-    __other__: 'VBPA.ADRDA ''{invalid_value}'' is not in domain ADRDA. Set it to one of: A, B, C, D, E, F, G.'
-  record_fix_template: 'VBPA.ADRDA is {actual_value}; expected one of: A, B, C, D, E, F, G.'
 - id: DXRb368fb03
   enabled: false
   field: VBPA.HITYP

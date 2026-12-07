@@ -6,6 +6,7 @@ import { withFixture, useFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
 import { useWorkRows } from "@/lib/v2/work-queries";
+import { useRuleList, useRuleText } from "@/lib/v2/sys-queries";
 import { STATUS_LABEL, alphaOut, displayKey, keyHeaders, splitKey } from "@/lib/v2/work";
 import type { WorkRow } from "@/lib/api/v2/types";
 import { Button, Card, DataTable, EmptyState, ErrorState, FieldChip, Search, Select, Skeleton, StatTile, TrendArea, type Column, SeverityPill } from "@/ui/kit";
@@ -14,22 +15,39 @@ import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { useBackAfterClean } from "./hooks";
 import { TabFrame, objectPath, useTabChat } from "./TabFrame";
 
-export const sevLabel = (s: string): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : t("Info"));
+export const sevLabel = (s: string): string => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : s === "low" ? t("Low") : s === "good" ? t("Good") : t("Info"));
 export const recordPath = (system: string, module: string, key: string) => objectPath(system, module, `records/${encodeURIComponent(key)}`);
 
-/** The post-clean read: records that were fixed and came back (record_history.py:282). Shown on Records and on one record. */
-export function PostClean({ rule }: { rule?: string }) {
+/** The module of each rule id, read from the rules library ("MM142: text" names the rule). */
+export function ruleModules(rules: { id: string; name: string; module: string }[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const r of rules) {
+    const i = r.name.indexOf(":");
+    map.set(i > 0 ? r.name.slice(0, i).trim() : r.id.replace(/^rule-/, ""), r.module);
+  }
+  return map;
+}
+
+/**
+ * The post-clean read: records that were fixed and came back (record_history.py:282). Shown on Records and on one
+ * record. The endpoint answers for the whole tenant; on an object page the rules table keeps that object's rules and
+ * the totals say they cover every object, until the endpoint takes a module.
+ */
+export function PostClean({ rule, module }: { rule?: string; module?: string }) {
   const q = useBackAfterClean();
+  const ruleText = useRuleText();
+  const lib = useRuleList();
   if (q.isLoading) return <Skeleton lines={3} label={t("Loading post-clean monitoring")} />;
   if (q.isError || !q.data) return <EmptyState heading={t("No post-clean reading yet. Once fixes are sent to SAP, records that return are counted here.")} body={t("Send the approved fixes to SAP, then run the object again to see the records that came back.")} />;
   const d = q.data;
-  const rules = rule ? d.rules.filter((r) => r.check_id === rule) : d.rules;
+  const owner = ruleModules(lib.data?.rules ?? []);
+  const rules = d.rules.filter((r) => (rule ? r.check_id === rule : !module || owner.get(r.check_id) === module));
   const back = d.weeks.reduce((n, w) => n + w.back, 0);
   const fixed = d.weeks.reduce((n, w) => n + w.fixed, 0);
   return (
     <>
       <dl className="mx-tiles">
-        <StatTile label={t("Fixed in the last 12 weeks")} value={compactCount(fixed)} />
+        <StatTile label={t("Fixed in the last 12 weeks")} value={compactCount(fixed)} note={module ? t("Records fixed and sent to SAP, all objects") : t("Records fixed and sent to SAP")} />
         <StatTile label={t("Came back")} value={compactCount(back)} note={fixed ? t("{n}% of those fixed", { n: Math.round((100 * back) / fixed) }) : undefined} bar={fixed ? (100 * back) / fixed : 0} barTone="data" />
       </dl>
       <TrendArea
@@ -39,16 +57,19 @@ export function PostClean({ rule }: { rule?: string }) {
       />
       {rules.length ? (
         <DataTable id="object-records-rules"
+          presets={[{ name: t("Most came back"), sort: { key: "back", dir: -1 } }]}
           label={t("Rules whose fixed records came back")}
           rows={rules.slice(0, 8)}
           rowKey={(r) => r.check_id}
           height={200}
           columns={[
-            { key: "rule", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={r.message ?? undefined} /> },
+            { key: "rule", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={r.message ?? ruleText(r.check_id)} /> },
             { key: "fixed", label: t("Fixed"), align: "end", render: (r) => r.fixed, sort: (r) => r.fixed },
             { key: "back", label: t("Came back"), align: "end", render: (r) => r.back, sort: (r) => r.back },
           ]}
         />
+      ) : module && !rule ? (
+        <p>{t("No rule of this object had fixed records come back.")}</p>
       ) : null}
     </>
   );
@@ -89,7 +110,7 @@ export function Records({ o, system, module }: { o: ObjectRun; system: string; m
   return (
     <TabFrame o={o} system={system} module={module} tab="records" title={t("Records")} actions={<Button variant="secondary" href={withFixture(`/work?module=${encodeURIComponent(o.module)}`, fx)}>{t("Open in the work queue")}</Button>}>
       <div className="mx-col">
-        <Card title={t("Post-clean monitoring")} sub={t("Records that were fixed and failed again")}><PostClean /></Card>
+        <Card title={t("Post-clean monitoring")} sub={t("Records that were fixed and failed again")}><PostClean module={o.module} /></Card>
         <Card title={t("Records with findings")} sub={t("{n} loaded", { n: rows.length })}>
           <div className="mx-links">
             <Search value={q} onChange={setQ} label={t("Search records")} clearLabel={t("Clear")} placeholder={t("Search by key or name")} />
@@ -98,6 +119,7 @@ export function Records({ o, system, module }: { o: ObjectRun; system: string; m
           </div>
           {rowsQ.isLoading ? <Skeleton lines={6} label={t("Loading records")} /> : rowsQ.isError ? <ErrorState heading={t("The records could not be loaded")} retryLabel={t("Try again")} onRetry={() => void rowsQ.refetch()} /> : rows.length === 0 ? <EmptyState heading={t("No records match this filter.")} body={t("Clear the filter or choose another one to see records.")} /> : (
             <DataTable id="object-records"
+              presets={[{ name: t("Most at stake"), sort: { key: "risk", dir: -1 } }, { name: t("Most issues"), sort: { key: "issues", dir: -1 } }]}
               label={t("Records with findings")}
               rows={rows}
               rowKey={(r) => r.record_key}

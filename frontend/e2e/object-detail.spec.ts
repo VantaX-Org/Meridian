@@ -7,7 +7,7 @@
 
 import { expect, test } from "@playwright/test";
 
-const URL = "/o/ecc-production/material-master?fixture=1";
+const URL = "/o/ecc-production/material-master/analysis?fixture=1"; // the full rule grid lives under Full analysis
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(150_000); // first hit compiles the route in dev

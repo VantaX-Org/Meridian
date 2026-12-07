@@ -27,7 +27,9 @@ describe("Wave", () => {
 
   it("shows the reason with Retry when the report export fails", async () => {
     renderScreen(<ToastHost><Wave id="w-1" /></ToastHost>);
-    fireEvent.click(await screen.findByRole("button", { name: "Export report" }));
+    const trigger = await screen.findByRole("button", { name: "Export report" });
+    expect(trigger.getAttribute("title")).toBe("Download the wave readiness report as Excel or PDF");
+    fireEvent.click(trigger);
     fireEvent.click(await screen.findByRole("button", { name: "Export" }));
     expect((await screen.findByRole("alert")).textContent).toContain("boom");
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();

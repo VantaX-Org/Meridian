@@ -6,11 +6,12 @@
  */
 import { isAnalysed } from "@/lib/v2/run-label";
 import "./clean.css";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { getCleaningMetrics } from "@/lib/api/v2/cleaning";
-import { downloadCleaningWorkbook, uploadCleaned } from "@/lib/api/v2/roundtrip";
+import { downloadCleaningWorkbook, uploadCleaned, uploadCleanedBatch, uploadFix, type RoundTripBatchResult, uploadRows, uploadSentence, type RejectedRow } from "@/lib/api/v2/roundtrip";
+import { RejectedRows } from "./RejectedRows";
 import { checkWorkbook, checkSentence, flagReason, validationOf, type UploadChecks } from "@/lib/api/v2/upload-checks";
 import { postAcceptAll } from "@/lib/api/v2/work";
 import { useRunsInfinite } from "@/lib/api/next/runs";
@@ -18,10 +19,11 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useLandscape, useReceipt } from "@/lib/v2/queries";
 import { systemForModule } from "@/lib/v2/score";
 import { useWorkGroups } from "@/lib/v2/work-queries";
-import { Button, Card, Chip, Confirm, EmptyState, ErrorState, FieldChip, PageHeader, ScoreRuler, Skeleton, Stepper, useAletheia, useAletheiaScope, useToast, ExportMenu, ImportDialog, WeeklyChart, type Week } from "@/ui/kit";
+import { Button, Card, ChartFrame, Chip, Confirm, EmptyState, ErrorState, FieldChip, Lanes, PageHeader, ScoreRuler, Skeleton, Stepper, useAletheiaScope, useToast, ExportMenu, ImportDialog, WeeklyChart, type Week } from "@/ui/kit";
 import { compactCount, score } from "../object/format";
 import { day, fieldText, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
+import { cleanLanes } from "./cleanLanes";
 
 const GATE = 70;
 const labels = () => ({ atRisk: t("At risk"), go: t("Go"), cap70: t("Cap at 70"), cap85: t("Cap at 85"), measured: (n: number) => t("Measured {n}", { n }) });
@@ -30,7 +32,6 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   useInterfaceLang();
   const fx = useFixture();
   const crumbs = useCrumbs();
-  const chat = useAletheia();
   const run = useDo();
   const toast = useToast();
   const [approving, setApproving] = useState(false);
@@ -39,7 +40,11 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   const [file, setFile] = useState<File | null>(null);
   const [chk, setChk] = useState<UploadChecks | null>(null);
   const [applied, setApplied] = useState(false);
+  const [unmatched, setUnmatched] = useState<{ rows: RejectedRow[]; fix?: string }>({ rows: [] });
   const [askAll, setAskAll] = useState(false);
+  const [batch, setBatch] = useState<RoundTripBatchResult | null>(null);
+  const [batching, setBatching] = useState(false);
+  const many = useRef<HTMLInputElement>(null);
 
   const landscape = useLandscape(null);
   const L = landscape.data;
@@ -65,6 +70,21 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   const measured = receipt?.measured ?? cell?.raw_score ?? null;
   const dq = (h: (typeof heads)[number]) => h.dqs_summary?.[mod ?? ""];
   const step = !head ? 0 : applied ? 3 : chk ? 2 : 1;
+  const sendMany = async (list: FileList | null) => {
+    const files = list ? [...list].slice(0, 20) : [];
+    if (!files.length || !head) return;
+    setBatching(true);
+    try {
+      const r = await uploadCleanedBatch(files, head.id, mod ?? undefined, true);
+      setBatch(r);
+      toast(t("{ok} of {n} files applied.", { ok: r.succeeded, n: r.items.length }));
+    } catch (e) {
+      toast(uploadSentence(e, t("The upload did not work. Nothing was changed.")), "bad");
+    } finally {
+      setBatching(false);
+      if (many.current) many.current.value = "";
+    }
+  };
 
   useAletheiaScope({
     key: "work", label: t("Asking about your work"),
@@ -140,13 +160,14 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
           {chk || !head ? <Button variant="primary" disabled={!head} onClick={() => setImporting(true)}>{t("Upload cleaned file")}</Button>
             : dlMenu(t("Download workbook"))}
           <Button href={withFixture("/approvals", fx)}>{t("Approvals")}</Button>
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
         stepper={<Stepper label={t("Clean cycle steps")} current={step} steps={[
           { id: "pull", label: t("Pull") }, { id: "excel", label: t("Clean in Excel") },
-          { id: "upload", label: t("Upload"), state: chk?.verdict === "fail" ? "error" : undefined }, { id: "dqs", label: t("New DQS") },
+          { id: "upload", label: t("Upload"), state: chk?.verdict === "fail" ? "error" : undefined,
+            hint: chk?.verdict === "fail" ? t("{n} checks failed. Fix the file in Excel and upload it again.", { n: chk.checks.filter((c) => c.status === "fail").length }) : undefined }, { id: "dqs", label: t("New DQS") },
         ]} />} />
 
+      <Lanes label={t("Objects by gate")} lanes={cleanLanes(objects, L?.systems ?? [], L?.cells ?? [], (p) => withFixture(p, fx))} emptyLane={t("Nothing here")} />
       {switcher}
       <ul className="mx-clean-steps" aria-label={t("State of each step")}>
         <li className="mx-clean-step" data-state={step === 0 ? "current" : "done"}>
@@ -189,20 +210,38 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         accept=".xlsx" fileLabel={t("Choose the cleaned file")} hint={t("Drop the Excel file you cleaned.")} target={t("PROD")}
         validate={async (f) => {
           if (!head) throw new Error(t("Pick a run and an object first"));
-          setFile(f); setApplied(false);
+          setFile(f); setApplied(false); setUnmatched({ rows: [] });
           const r = await checkWorkbook(f, head.id, mod ?? undefined);
           setChk(r);
           return validationOf(r);
         }}
         apply={async (f, v) => {
           if (!head) throw new Error(t("Pick a run and an object first"));
-          const r = await uploadCleaned(f, head.id, mod ?? undefined, true, (v?.rejected ?? 0) > 0);
+          let r;
+          try { r = await uploadCleaned(f, head.id, mod ?? undefined, true, (v?.rejected ?? 0) > 0); }
+          catch (e) {
+            setUnmatched({ rows: uploadRows(e), fix: uploadFix(e) });
+            throw new Error(uploadSentence(e, t("The upload did not work. Nothing was changed.")));
+          }
+          setUnmatched({ rows: r.unmatched_rows ?? [] });
           setApplied(true);
           return t("{n} rows applied. Rescoring.", { n: r.applied });
         }} />
 
       <Card title={t("Upload check")} sub={file ? file.name : t("No file yet")}
-        action={<Button disabled={!head} onClick={() => setImporting(true)}>{file ? t("Replace file") : t("Choose file")}</Button>}>
+        action={<>
+          <Button disabled={!head} onClick={() => setImporting(true)}>{file ? t("Replace file") : t("Choose file")}</Button>
+          <Button disabled={!head || batching} onClick={() => many.current?.click()}
+            title={t("Upload up to 20 cleaned workbooks at once. Each file is applied on its own; one bad file does not stop the others.")}>
+            {batching ? t("Uploading") : t("Upload several files")}
+          </Button>
+          <input ref={many} type="file" multiple accept=".xlsx,.csv" hidden aria-label={t("Cleaned files")} onChange={(e) => void sendMany(e.target.files)} />
+        </>}>
+        {batch ? (
+          <ul className="mx-clean-why" aria-label={t("Batch upload results")}>
+            {batch.items.map((i) => <li key={i.file_name}>{i.file_name}: {i.ok ? t("{n} rows applied", { n: i.result?.applied ?? 0 }) : i.error ?? t("Not applied")}</li>)}
+          </ul>
+        ) : null}
         {!chk ? <EmptyState heading={t("No upload to check yet")} body={t("Download the workbook, type the fixes in Excel, then choose the saved file here.")} /> : (
           <>
             <ul className="mx-tiles" aria-label={t("Upload counts")}>
@@ -227,14 +266,17 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
             </div>
           </>
         )}
+        <RejectedRows rows={unmatched.rows} fix={unmatched.fix} />
       </Card>
 
       <div className="mx-clean-pair">
         <Card title={t("Findings and fixes by week")} sub={t("Applied is the solid line, verified the dashed line")}>
           {weeks.length < 2 ? <EmptyState heading={t("Not enough weeks yet")} body={t("The chart appears after two weeks of applied fixes.")} /> : (
             <>
-              <WeeklyChart weeks={weeks} />
-              <p className="mx-clean-sub">{t("Week of {date}: {a} applied, {v} verified, {r} rolled back.", { date: lastWeek.period, a: lastWeek.applied, v: lastWeek.verified, r: lastWeek.rolled })}</p>
+              <ChartFrame label={t("Findings and fixes by week")} reading={t("Week of {date}: {a} applied, {v} verified, {r} rolled back.", { date: lastWeek.period, a: lastWeek.applied, v: lastWeek.verified, r: lastWeek.rolled })} rows={weeks} rowKey={(w) => w.period}
+                columns={[{ key: "period", label: t("Week") }, { key: "applied", label: t("Applied"), align: "end" }, { key: "verified", label: t("Verified"), align: "end" }, { key: "rolled", label: t("Rolled back"), align: "end" }]}>
+                <WeeklyChart weeks={weeks} />
+              </ChartFrame>
             </>
           )}
         </Card>

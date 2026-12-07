@@ -37,7 +37,12 @@ Alternatives: an inbox notice (**Open the ledger**), the object's **Records** ta
 
 Other ways to fix:
 
-- **One record**: `Enter` on a row opens `?open=record:...`; type the **New value**, `Enter`.
+- **One record**: `Enter` on a row opens `?open=record:...`. The **Fix** tab's box is already filled with
+  Meridian's suggested value, and the hint names its basis (a rule, a value map or the cleaning engine). The button
+  reads **Accept suggestion** until you change the value, then **Save value**; **Reset to suggestion** puts the
+  suggestion back.
+- **A whole rule**: on the Findings board, **Set one value for the blanks** is prefilled with the suggested value; the
+  hint names the basis and the share of records it came from.
 - **A selection**: `x` or the checkboxes, then `a` (accept), `n` (not an issue), `r` (accept risk), or **Value for
   all selected rows**; `⌘D` fills down.
 - **Offline**: **Export fix sheet** (`e`), fill **New value** and **Decision** in Excel (leaves Meridian), then
@@ -61,7 +66,16 @@ nobody; a batch drafted through the fix-batch API tells only the people who watc
 | 3.3 | same | **Approve** ("Approving acts on the whole batch. You can take it back from the notice that follows.") | Notice "Approved batch B-241" with **Undo**; status **Approved** |
 
 **Decision**: approve or **Send back** with a reason the steward reads in the batch inspector. A sent-back batch does
-not notify the steward ([F07](friction-audit.md#findings)). An owner who is away has named a deputy under **Out of
+not notify the steward ([F07](friction-audit.md#findings)).
+
+**Proposed fixes from the cleaning engine** are approved one by one in the cleaning queue (on **Fix records**,
+**More tools**, **Cleaning queue**). The box **Value to approve** is prefilled with the proposal. If the approver
+changes it, the button reads **Approve edited value**, and **Reset to suggestion** restores the proposal. **Reject**
+needs a reason; **Teach Aletheia from this rejection** (on by default) sends it to Aletheia. The proposer cannot
+approve, and the approver cannot apply. The audit row keeps the proposed and the approved value.
+
+A request or batch that still fails a rule of a gated policy class stays a draft and shows **Blocked by policy**
+with the failing rules (see [monthly governance](monthly-governance.md)). An owner who is away has named a deputy under **Out of
 office**; the batch inspector says who covers.
 
 ## 4. Owner (or another approver): send to SAP

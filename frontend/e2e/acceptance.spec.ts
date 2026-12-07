@@ -198,8 +198,9 @@ test("5. steward: a decision and a proposed fix in Work", async ({ page, request
   };
   // a fix: a new value for the first record's first issue
   const firstKey = await open(0);
-  await detail.getByLabel("Set another value").first().fill("1000009101");
-  await detail.getByRole("button", { name: "Save value" }).first().click();
+  // the box comes prefilled with Meridian's suggestion; the steward types over it
+  await detail.getByLabel(/^New value/).first().fill("1000009101");
+  await detail.getByTestId("fix-primary").first().click();
   await expect(page.getByText("Your decision is saved.").first()).toBeVisible({ timeout: 30_000 });
   // a decision: not an issue, on the second record
   const secondKey = await open(1);

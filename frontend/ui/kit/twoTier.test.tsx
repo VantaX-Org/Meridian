@@ -60,9 +60,8 @@ describe("ContextSwitcher", () => {
 
 describe("AppShell two tiers", () => {
   it("puts the sections in the section bar and marks a prod edge", () => {
-    const { container } = render(<AppShell {...base} user={{ name: "A B", meta: ["Admin"] }} prod context={<span>ctx</span>} crumbs={<span>crumbs</span>}><p>x</p></AppShell>);
+    const { container } = render(<AppShell {...base} user={{ name: "A B", meta: ["Admin"] }} prod sourceLabel="ctx"><p>x</p></AppShell>);
     expect(container.querySelector("header.mx-topbar")?.hasAttribute("data-prod")).toBe(true);
-    expect(container.querySelector(".mx-subbar")?.textContent).toContain("crumbs");
     expect(screen.getByText("ctx")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Account" }));
     expect(screen.getByText("Admin")).toBeTruthy();

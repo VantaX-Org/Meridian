@@ -8,6 +8,8 @@ import { Objects } from "./Objects";
 import { Status } from "./Status";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
+const exports = vi.hoisted(() => ({ objects: vi.fn(async () => "objects.csv"), object: vi.fn(async () => "object.xlsx") }));
+vi.mock("@/lib/api/v2/object-records", async (orig) => ({ ...(await orig<object>()), exportObjects: exports.objects, exportObject: exports.object }));
 
 const wrap = (el: React.ReactNode) => renderWithQuery(<AletheiaProvider><ToastHost>{el}</ToastHost></AletheiaProvider>);
 
@@ -67,21 +69,64 @@ describe("Home ruler", () => {
   });
 });
 
+describe("Home movers", () => {
+  it("caps the list at the eight objects that moved most, largest first, and expands on request", async () => {
+    wrap(<Home />);
+    const list = await screen.findByRole("list", { name: "Change per object" });
+    const total = (el: Element) => (el.querySelector(".mx-home-v")?.textContent ?? "").split("/").reduce((a, n) => a + Math.abs(Number(n)), 0);
+    const rows = Array.from(list.querySelectorAll("li"));
+    expect(rows.length).toBeLessThanOrEqual(8);
+    rows.slice(1).forEach((li, i) => expect(total(rows[i])).toBeGreaterThanOrEqual(total(li)));
+    const more = screen.queryByRole("button", { name: /^Show all \d+ objects$/ });
+    if (!more) return; // fixture holds eight or fewer objects that moved
+    fireEvent.click(more);
+    await waitFor(() => expect(screen.getByRole("list", { name: "Change per object" }).querySelectorAll("li").length).toBeGreaterThan(8));
+  });
+});
+
 describe("Objects", () => {
   it("lists objects and filters by search", async () => {
     window.history.replaceState(null, "", "/o?fixture=1");
     wrap(<Objects />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Objects" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     await waitFor(() => expect(screen.getAllByRole("row").length).toBeGreaterThan(1));
     fireEvent.change(screen.getByRole("searchbox", { name: "Search objects" }), { target: { value: "zzzz-no-such" } });
     expect(await screen.findByText("No object matches")).toBeTruthy();
   });
 
-  it("charts how the scores spread", async () => {
+  it("shows the readiness map and the change columns", async () => {
+    wrap(<Objects />);
+    expect(await screen.findByLabelText("Readiness of every object, previous and latest run")).toBeTruthy();
+  });
+
+  it("shows each object's name once with its module code beside it", async () => {
     window.history.replaceState(null, "", "/o?fixture=1");
     wrap(<Objects />);
-    const lead = await screen.findByTestId("lead-objects");
-    expect(within(lead).getByText("How the scores spread")).toBeTruthy();
+    const table = await screen.findByRole("group", { name: "Objects" });
+    const row = (await within(table).findByText("FI general ledger")).closest("tr")!;
+    expect(row.querySelector("code")?.textContent).toBe("fi_gl");
+    expect(within(row).getAllByText("FI general ledger").length).toBe(1);
+  });
+
+  it("draws the readiness map with the Aletheia panel and the sub-tabs", async () => {
+    window.history.replaceState(null, "", "/o?fixture=1");
+    wrap(<Objects />);
+    expect(await screen.findByLabelText("Readiness of every object, previous and latest run")).toBeTruthy();
+    expect(await screen.findByRole("complementary", { name: "Aletheia" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Objects views" })).toBeTruthy();
+  });
+
+  it("opens the picked object from the Object detail tab, not always the first one", async () => {
+    window.history.replaceState(null, "", "/o?fixture=1");
+    wrap(<Objects />);
+    const table = await screen.findByRole("group", { name: "Objects" });
+    const tab = () => within(screen.getByRole("navigation", { name: "Objects views" })).getByRole("link", { name: "Object detail" });
+    await waitFor(() => expect(tab().getAttribute("href")).toBeTruthy());
+    const before = tab().getAttribute("href");
+    const rows = within(table).getAllByRole("row").filter((r) => r.querySelector("td"));
+    const other = rows.find((r) => !before!.startsWith(r.querySelector("a")!.getAttribute("href")!.split("?")[0]))!;
+    fireEvent.click(other.querySelector("td:last-child")!);
+    await waitFor(() => expect(tab().getAttribute("href")).toBe(other.querySelector("a")!.getAttribute("href")));
   });
 
   it("pinned to a run, lists that run's objects and links back to the newest runs", async () => {
@@ -93,6 +138,18 @@ describe("Objects", () => {
     const links = within(table).getAllByRole("link");
     expect(links.length).toBeGreaterThan(0);
     expect(links[0].getAttribute("href")).toMatch(/[?&]run=/);
+  });
+});
+
+describe("Objects export", () => {
+  it("exports the score of every object in the newest run as CSV", async () => {
+    window.history.replaceState(null, "", "/o?fixture=1");
+    wrap(<Objects />);
+    await waitFor(() => expect(screen.getAllByRole("row").length).toBeGreaterThan(1));
+    fireEvent.click(screen.getAllByRole("button", { name: "Export" })[0]);
+    fireEvent.click(await screen.findByRole("radio", { name: /Scores as CSV/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Export \d+ rows$/ }));
+    await waitFor(() => expect(exports.objects).toHaveBeenCalledWith("latest", "csv"));
   });
 });
 

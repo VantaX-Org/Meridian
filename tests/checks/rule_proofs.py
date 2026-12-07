@@ -121,7 +121,7 @@ def sample_regex_violation(pattern: str) -> str | None:
                 out.append(_in(av))
             elif op in (sre_constants.MAX_REPEAT, sre_constants.MIN_REPEAT):
                 lo, hi, sub = av
-                out.append(gen(sub) * max(lo, 1 if hi and hi >= 1 else 0))
+                out.append(gen(sub) * max(lo, 0 if minimal else 1 if hi and hi >= 1 else 0))
             elif op is sre_constants.SUBPATTERN:
                 out.append(gen(av[-1]))
             elif op is sre_constants.BRANCH:
@@ -155,13 +155,19 @@ def sample_regex_violation(pattern: str) -> str | None:
                 return {"CATEGORY_DIGIT": "1", "CATEGORY_WORD": "A", "CATEGORY_SPACE": " "}.get(name, "A")
         return "A"
 
-    try:
-        s = gen(tree)
-    except Exception:
-        return None
-    if hit and not s.strip():
-        s = f"A{s}A"  # whitespace-only violation reads as blank; pad so it stays populated
-    return s if hit and not re.match(pattern, s) else None
+    # a second try with optional repeats left empty: ".*" as "A" glued to a \b-bounded word
+    # (e.g. (?!.*\b(OBSOLETE)\b)) would keep the word from matching the lookahead
+    for minimal in (False, True):
+        hit.clear()
+        try:
+            s = gen(tree)
+        except Exception:
+            return None
+        if hit and not s.strip():
+            s = f"A{s}A"  # whitespace-only violation reads as blank; pad so it stays populated
+        if hit and not re.match(pattern, s):
+            return s
+    return None
 
 
 def sample_regex_overflow(pattern: str) -> str | None:
@@ -188,7 +194,7 @@ def sample_regex_overflow(pattern: str) -> str | None:
             elif op in (sre_constants.MAX_REPEAT, sre_constants.MIN_REPEAT):
                 lo, hi, sub = av
                 n = max(lo, 1 if hi and hi >= 1 else 0)
-                if not bumped and hi is not None and hi < 2**32:
+                if not bumped and hi is not None and hi < sre_constants.MAXREPEAT:
                     bumped.append(True)
                     n = hi + 1  # one more than the pattern allows
                 out.append(gen(sub) * n)
@@ -233,7 +239,7 @@ def _kind(dictionary, col: str) -> str:
 
 _PLACEMENT_SAMPLES = {"misplaced": ["ap@example.co.za", "www.acme.com", "0115551234", "GB82WEST12345698765432", "Acme"], "placeholder": ["N/A", "Acme"],
                       "swap": ["2196", "JOHANNESBURG"], "status_text": ["DO NOT USE", "Acme"],
-                      "date_range": ["20991231", "20200101"], "change_before_create": ["20200101", "20210101"],
+                      "date_range": ["20991231", "19650101", "20200101"], "change_before_create": ["20200101", "20210101"],
                       "vat_checksum": ["DE136695977", "DE136695976", "AU", "51824753557", "51824753556"]}
 # a valid and a wrong-check-digit specimen per (country, tax-number field) of the tax_checkdigit family
 _TAX_ID_SAMPLES = {k: [k[0], *v] for k, v in {
@@ -243,7 +249,7 @@ _TAX_ID_SAMPLES = {k: [k[0], *v] for k, v in {
     ("CO", "STCD1"): ["8001972684", "8001972685"], ("PE", "STCD1"): ["20100066603", "20100066604"],
     ("RU", "STCD1"): ["7707083893", "7707083894"], ("BR", "STCD2"): ["11144477735", "11144477736"]}.items()}
 _FORMAT_SAMPLES = {"gtin": "4006381333931", "ean": "4006381333931", "iban": "GB82WEST12345698765432",
-                   "luhn": "4539148803436467", "email": "ap@example.co.za", "date": TODAY,
+                   "luhn": "4539148803436467", "eu_vat": "DE136695976", "email": "ap@example.co.za", "date": TODAY,
                    # national-identifier specimens (checks/types/format_check.py self-check)
                    "ca_sin": "046454286", "nl_bsn": "111222333", "br_cpf": "11144477735", "es_dni": "12345678Z",
                    "cn_rid": "11010519491231002X", "it_cf": "RSSMRA85T10A562S", "fr_nir": "255081416802538",
@@ -258,7 +264,8 @@ _NID_BY_COUNTRY = {"POL": "44051401359", "ROU": "1800101221144", "CHN": "1101051
                    "SWE": "811218-9876", "NOR": "01010101006", "FIN": "131052-308T", "BEL": "85073003328",
                    "ITA": "RSSMRA85T10A562S", "MEX": "HEGG560427MVZRRL04", "FRA": "255081416802538",
                    "KOR": "850730-1234567", "DNK": "300785-1231", "CZE": "7103192745", "SVK": "7103192745",
-                   "BGR": "8507301206", "GRC": "30078512345", "AUT": "1237010180"}
+                   "BGR": "8507301206", "GRC": "30078512345", "AUT": "1237010180",
+                   "NAM": ["00010110012", "85010110012"]}  # 000101 = the 20000101 date probe; 850101 mismatches it
 # a cross_field_check comparing a slice of a column (IBAN prefix at [0:2], or a BIC/SWIFT
 # country code at [4:6], etc.) mapped through ``@iso_alpha3`` (an alpha-2 -> alpha-3 country
 # map, checks/types/cross_field_check.py) to a plain Country-FO field: neither generic char
@@ -315,7 +322,7 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
     for a, b in re.findall(r"`([^`]+)`\s*(?:==|!=|<=|>=|<|>)\s*`([^`]+)`", expr):
         paired.setdefault(a, []).append(f"@={b}")
         paired.setdefault(b, []).append(f"@={a}")
-    numbers = re.findall(r"(?<![\w.`])(-?\d+(?:\.\d+)?)(?![\w`])", expr)
+    numbers = re.findall(r"(?<![\w.`])(-?\d+(?:\.\d+)?(?:e\d+)?)(?![\w`])", expr)
     # a literal boundary alone (e.g. "-1" in `X` < -1) never satisfies a strict </>: offer values
     # just past each boundary, and the midpoint between adjacent boundaries (e.g. 0 and 1 -> 0.5)
     # for an open interval like `0 < X < 1`. Digits inside a quoted string (e.g. an embedded regex
@@ -323,7 +330,7 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
     # they flood the per-column candidate cap and evict the probe values other rules rely on
     # (asset_accounting AA204/AA214).
     _n = sorted(set(float(x) for x in re.findall(
-        r"(?<![\w.`])(-?\d+(?:\.\d+)?)(?![\w`])", re.sub(r"'[^']*'|\"[^\"]*\"", "", expr))))
+        r"(?<![\w.`])(-?\d+(?:\.\d+)?(?:e\d+)?)(?![\w`])", re.sub(r"'[^']*'|\"[^\"]*\"", "", expr))))
 
     def _fmt(v: float) -> str:
         return str(int(v)) if v == int(v) else str(round(v, 3))
@@ -376,11 +383,14 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
             # a national ID compared with the birth date (cross_field_check): a well-formed
             # specimen for the rule's country, or no generated record ever parses as a date
             for cc in (rule.get("applies_when") or {}).get("PERINFO.NATIONAL_ID_COUNTRY") or []:
-                vals += [_NID_BY_COUNTRY[cc]] if cc in _NID_BY_COUNTRY else []
+                nid = _NID_BY_COUNTRY.get(cc, [])
+                vals += [nid] if isinstance(nid, str) else nid
             vals += [str(v) for v in (rule.get("allowed_values") or [])][:4]
             vals += [str(v) for v in (rule.get("reference_values") or [])][:4]
             if rule.get("format"):
                 vals += [_FORMAT_SAMPLES.get(str(rule["format"]).lower(), "")]
+                # an impossible calendar date (month 13) so a date-format rule has a failing record
+                vals += ["20251301"] if str(rule["format"]).lower() == "date" else []
             if rule.get("_live_value"):
                 vals.insert(0, rule["_live_value"])
             overflow = None
@@ -389,6 +399,12 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
                 vals += [s] if s is not None else []
                 bad = sample_regex_violation(rule["pattern"])
                 vals += [bad] if bad is not None else []
+                # a negated class with no lookahead (^[^a-z]+$ case rule, ^[^\x00-\x1f]*$ control
+                # characters): sample_regex_violation only embeds lookaheads, so probe the usual
+                # rejected content directly
+                if bad is None and s is not None:
+                    vals += next(([p] for p in (s.lower(), f"{s}\x01{s}")
+                                  if not re.match(rule["pattern"], p)), [])
                 overflow = sample_regex_overflow(rule["pattern"])
             f = dictionary.resolve(c)
             vals += sorted(f.allowed_values())[:3] if f is not None and f.allowed_values() else []
@@ -400,7 +416,8 @@ def candidates(rule: dict, dictionary) -> dict[str, list[str]]:
             if "gt" in aw:
                 vals.append(str(float(aw["gt"]) + 1))
             in_scope = {"date": TODAY, "num": "1", "timestamp": TODAY + "000000"}.get(_kind(dictionary, c), "X")
-            vals += [""] if aw.get("blank") else ["N0"] if "not_in" in aw else [in_scope]  # inside the scope
+            in_scope = "99991231" if aw.get("open_ended") else in_scope  # TODAY is a closed end date
+            vals += [""] if aw.get("blank") else ["N0"] if "not_in" in aw or "not_contains" in aw else [in_scope]  # inside the scope
             vals += [f"{p}1" for p in (aw.get("startswith") or [])[:2]]
             if "older_than_days" in aw or "within_days" in aw:
                 vals += ["20000101", TODAY]
@@ -536,7 +553,7 @@ def prove(rule: dict, dictionary) -> tuple[str, str]:
         if other:
             a[other], b[other] = "D1", "D2"
         # a field gated by an exact-literal applies_when (a list) or a value-shaped dict
-        # operator (blank/contains_any/not_in/gt/startswith/older_than_days/within_days) must
+        # operator (blank/contains_any/not_contains/not_in/gt/startswith/older_than_days/within_days) must
         # keep the candidate's gating value to stay in scope; only a pure 'populated: true'
         # dict gate has no required value (any distinct non-blank value satisfies it), so the
         # unique row can take its own value there instead of colliding with the duplicate pair
@@ -588,14 +605,17 @@ def prove(rule: dict, dictionary) -> tuple[str, str]:
         # A and B report to each other, C reports to A (expected: 3 in scope, 2 failing)
         i, f = rule["id_field"], rule["field"]
         rows = [{i: "H1", f: "H2"}, {i: "H3", f: "H1"}, {i: "H2", f: "H1"}]
-        if rule.get("scope_field"):
-            rows = [{**r, rule["scope_field"]: "P1"} for r in rows]
+        same = {k: "P1" for k in [rule.get("scope_field")] + list(rule.get("id_qualifiers") or []) + list(rule.get("parent_qualifiers") or []) if k}
+        # inside the rule's scope, or applies_when filters every proof row out
+        same = {**{c: cand[c][0] for c in cand if c in (rule.get("applies_when") or {})}, **same}
+        rows = [{**r, **same} for r in rows]
+        # the node ids may be join keys too (KNVH.KUNNR to KNA1): keep them unsuffixed so the links hold
+        rule = {**rule, "_live_value": {"H1", "H2", "H3"} | {f"C{k}" for k in range(int(rule.get("max_depth") or 0) + 3)}}
         if rule.get("max_depth") is not None:
             # a loop plus a long chain: the loop pair fails, so does the head of the chain (expected: 8 in scope)
             n = int(rule["max_depth"]) + 2
             chain = [{i: f"C{k}", f: f"C{k + 1}"} for k in range(n)]
-            if rule.get("scope_field"):
-                chain = [{**r, rule["scope_field"]: "P1"} for r in chain]
+            chain = [{**r, **same} for r in chain]
             return _verify(rule, dictionary, rows + chain, (3 + n, 2 + 2), live)
         return _verify(rule, dictionary, rows, (3, 2), live)
     if rule.get("check_class") == "group_sum_check":
@@ -621,6 +641,18 @@ def prove(rule: dict, dictionary) -> tuple[str, str]:
                 rows.append(row)
         rule = {**rule, "_live_value": {"P1", "P2"}}
         return _verify(rule, dictionary, rows, (len(rows), failing), live)
+    if rule.get("check_class") == "extension_delta":
+        # one record extended three times in one allowed_by group: two agree, one differs
+        # (expected: 3 in scope, 1 failing, for must_match and majority alike)
+        base = {c: str(g[0]) if isinstance(g, list) else cand[c][0]
+                for c, g in (rule.get("applies_when") or {}).items() if c in cand}
+        base.update({c: "P1" for c in rule["record_key"]})
+        base.update({c: "A1" for c in rule.get("allowed_by") or []})
+        if rule.get("deleted_field"):
+            base[rule["deleted_field"]] = ""
+        rows = [{**base, rule["field"]: v} for v in ("V1", "V1", "V2")]
+        rule = {**rule, "_live_value": {"P1", "A1"}}
+        return _verify(rule, dictionary, rows, (3, 1), live)
     if rule.get("check_class") == "similarity_check":
         # one block: a typo'd near-duplicate pair and an unrelated name (expected: 3 in scope, 2 failing)
         block = {c: "B1" for c in rule.get("block_by") or []}
@@ -642,6 +674,13 @@ def prove(rule: dict, dictionary) -> tuple[str, str]:
         priority = _inequality_cols(rule.get("fail_when") or rule.get("condition") or "") & set(cols)
         if priority - {rule.get("field")}:
             verdict = _prove_generic(rule, dictionary, cand, sorted(cols, key=lambda c: c in priority), live)
+    if verdict[0] != "proven" and rule.get("check_class") == "dependency_check" and not rule.get("allowed"):
+        # a multi-column determinant rarely lands two in-scope records in one group within
+        # MAX_ROWS: build the group directly, two records agreeing and one outlier (3 in scope, 1 failing)
+        dets = rule["determinant"] if isinstance(rule["determinant"], list) else [rule["determinant"]]
+        g = {**{c: cand[c][0] for c in cand if c in aw}, **{d: "G1" for d in dets}}
+        rows = [{**g, rule["field"]: "V1"}, {**g, rule["field"]: "V1"}, {**g, rule["field"]: "V2"}]
+        verdict = _verify({**rule, "_live_value": "G1"}, dictionary, rows, (3, 1), live)
     return verdict
 
 

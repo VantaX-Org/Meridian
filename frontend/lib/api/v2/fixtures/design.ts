@@ -26,8 +26,8 @@ const DETAIL: Record<string, unknown> = {
 };
 
 const SNAPSHOTS = [
-  { id: "ds-2", status: "completed", started_at: "2026-10-28T01:00:00Z", completed_at: "2026-10-28T01:42:00Z", tables: 3, customer_tables: 1, customer_fields: 18, error: null },
-  { id: "ds-1", status: "completed", started_at: "2026-09-30T01:00:00Z", completed_at: "2026-09-30T01:39:00Z", tables: 2, customer_tables: 0, customer_fields: 2, error: null },
+  { id: "ds-2", status: "completed", started_at: "2026-08-12T01:00:00Z", completed_at: "2026-08-12T01:42:00Z", tables: 3, customer_tables: 1, customer_fields: 18, error: null },
+  { id: "ds-1", status: "completed", started_at: "2026-07-15T01:00:00Z", completed_at: "2026-07-15T01:39:00Z", tables: 2, customer_tables: 0, customer_fields: 2, error: null },
 ];
 
 export function designRead(path: string, params: Record<string, unknown> = {}): unknown {
@@ -36,10 +36,10 @@ export function designRead(path: string, params: Record<string, unknown> = {}): 
   const sub = m[1] ?? "";
   if (sub === "") {
     return {
-      system_type: "ecc", discovery_status: "completed", discovered_at: "2026-10-28T01:42:00Z", sap_release: "EHP8", sap_product: "ecc6",
-      config_sync_status: "completed", config_synced_at: "2026-10-28T02:05:00Z",
+      system_type: "ecc", discovery_status: "completed", discovered_at: "2026-08-12T01:42:00Z", sap_release: "EHP8", sap_product: "ecc6",
+      config_sync_status: "completed", config_synced_at: "2026-08-12T02:05:00Z",
       snapshot: { ...SNAPSHOTS[0], source: "rfc", coverage_summary: { covered: 2, partial: 1 } },
-      configuration: [{ table: "T134", scope: "material_master", rows: 52, source: "live", synced_at: "2026-10-28T02:05:00Z" }],
+      configuration: [{ table: "T134", scope: "material_master", rows: 52, source: "live", synced_at: "2026-08-12T02:05:00Z" }],
     };
   }
   if (sub === "/tables") {
@@ -80,7 +80,7 @@ export function designRead(path: string, params: Record<string, unknown> = {}): 
     const name = decodeURIComponent(cfg[1]).toUpperCase();
     if (name !== "T134") throw Object.assign(new Error("No configuration snapshot for this table"), { status: 404, response: { status: 404 } });
     return {
-      table: "T134", scope: "material_master", total: 52, source: "live", synced_at: "2026-10-28T02:05:00Z",
+      table: "T134", scope: "material_master", total: 52, source: "live", synced_at: "2026-08-12T02:05:00Z",
       rows: [{ MTART: "ROH", MTBEZ: "Raw materials" }, { MTART: "FERT", MTBEZ: "Finished products" }, { MTART: "ZCOM", MTBEZ: "Commissioned parts" }],
     };
   }

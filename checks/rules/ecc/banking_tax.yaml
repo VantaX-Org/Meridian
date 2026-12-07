@@ -1672,3 +1672,3454 @@ rules:
     __other__: Correct the bank country in FI02/XK02 (bank data) to a country defined in SPRO > SAP
       NetWeaver > General Settings > Set Countries, or add the missing country.
   record_fix_template: 'Vendor {LFBK.LIFNR}: bank detail country {LFBK.BANKS} is not defined.'
+- id: BKT109
+  field: BNKA.PROVZ
+  grain: BNKA
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Region (State, Province, County) (BNKA.PROVZ) does not exist in check table T005S
+  why_it_matters: 'The data dictionary checks BNKA.PROVZ against T005S (Taxes: Region (Province) Key). A value missing from
+    T005S was loaded past the check or its configuration entry was deleted, so transactions that read the region (State, Province,
+    County) raise errors or fall back to defaults.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the region (State, Province, County) fail; the migration load rejects the
+    record.
+  fix_map:
+    __other__: Create the missing T005S entry in configuration, or correct PROVZ to an existing value in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: PROVZ ''{BNKA.PROVZ}'' is not in T005S.'
+- id: BKT110
+  field: BNKA.STRAS
+  grain: BNKA
+  check_class: regex_check
+  pattern: ^(?![\W_]+$)(?!(?i:n/?a|none|null|tbd|dummy|test|x+)$).+
+  severity: low
+  dimension: validity
+  message: House number and street (BNKA.STRAS) holds only punctuation or a placeholder such as N/A, TBD or TEST
+  why_it_matters: A house number and street made of punctuation only, or a stand-in such as N/A, NONE, TBD, DUMMY, TEST or
+    XXX, carries no information but passes a completeness check, hiding that the real value is missing.
+  rule_authority: best_practice
+  sap_impact: Documents, searches and reports that show the house number and street display meaningless text.
+  fix_map:
+    __other__: Replace the placeholder with the real value, or clear it, in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: STRAS ''{BNKA.STRAS}'' is a placeholder.'
+- id: BKT111
+  field: BNKA.BGRUP
+  grain: BNKA
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Bank group (bank network) (BNKA.BGRUP) contains lowercase characters
+  why_it_matters: BNKA.BGRUP (domain BGRUP) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the bank group (bank network) miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the bank group (bank network) miss the record.
+  fix_map:
+    __other__: Convert BGRUP to uppercase in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: BGRUP ''{BNKA.BGRUP}'' contains lowercase characters.'
+- id: BKT112
+  field: BNKA.XPGRO
+  grain: BNKA
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Post Office Bank Current Account: set"
+  severity: low
+  dimension: validity
+  message: Post Office Bank Current Account (BNKA.XPGRO) is not a fixed value of domain XFELD
+  why_it_matters: BNKA.XPGRO uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs that
+    read the post Office Bank Current Account, so the bank master record record is treated as if the indicator were not set,
+    and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XPGRO cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XPGRO to one of the fixed values of domain XFELD in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: XPGRO ''{BNKA.XPGRO}'' is not a fixed value of domain XFELD.'
+- id: BKT113
+  field: BNKA.BNKLZ
+  grain: BNKA
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Bank number (BNKA.BNKLZ) contains lowercase characters
+  why_it_matters: BNKA.BNKLZ (domain BANKL) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the bank number miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the bank number miss the record.
+  fix_map:
+    __other__: Convert BNKLZ to uppercase in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: BNKLZ ''{BNKA.BNKLZ}'' contains lowercase characters.'
+- id: BKT114
+  field: BNKA.PSKTO
+  grain: BNKA
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Post office bank current account number (BNKA.PSKTO) contains lowercase characters
+  why_it_matters: BNKA.PSKTO (domain PSKTO) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the post office bank current account number miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the post office bank current account number miss the record.
+  fix_map:
+    __other__: Convert PSKTO to uppercase in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: PSKTO ''{BNKA.PSKTO}'' contains lowercase characters.'
+- id: BKT115
+  field: BNKA.CHKME
+  grain: BNKA
+  check_class: regex_check
+  pattern: ^(?!\d{1,3}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: Check digit calculation method (BNKA.CHKME) is not in SAP internal format
+  why_it_matters: 'BNKA.CHKME uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading zeros
+    to 4 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''4711'' or one in lowercase does
+    not match the same key entered in a transaction, so joins on the check digit calculation method fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Lookups and joins on the check digit calculation method miss the record.
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 4 characters and use uppercase, in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: CHKME ''{BNKA.CHKME}'' is not in internal format.'
+- id: BKT116
+  field: BNKA.VERS
+  grain: BNKA
+  check_class: regex_check
+  pattern: ^(?!\d{1,2}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: Format of File with Bank Data (BNKA.VERS) is not in SAP internal format
+  why_it_matters: 'BNKA.VERS uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading zeros
+    to 3 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''4711'' or one in lowercase does
+    not match the same key entered in a transaction, so joins on the format of File with Bank Data fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Lookups and joins on the format of File with Bank Data miss the record.
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 3 characters and use uppercase, in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: VERS ''{BNKA.VERS}'' is not in internal format.'
+- id: BKT117
+  field: BNKA.IBAN_RULE
+  grain: BNKA
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: IBAN Rule (BNKA.IBAN_RULE) contains lowercase characters
+  why_it_matters: BNKA.IBAN_RULE (domain IBAN_RULE) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the IBAN Rule miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the IBAN Rule miss the record.
+  fix_map:
+    __other__: Convert IBAN_RULE to uppercase in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: IBAN_RULE ''{BNKA.IBAN_RULE}'' contains lowercase characters.'
+- id: BKT118
+  field: BNKA.SDD_B2B
+  grain: BNKA
+  check_class: domain_value_check
+  allowed_values:
+  - '9'
+  - '1'
+  - '0'
+  valid_values_with_labels:
+    "9": "Fixed value 9 of domain SDD_B2B"
+    "1": "Fixed value 1 of domain SDD_B2B"
+    "0": "Fixed value 0 of domain SDD_B2B"
+  severity: low
+  dimension: validity
+  message: Support of SEPA B2B Direct Debit (BNKA.SDD_B2B) is not a fixed value of domain SDD_B2B
+  why_it_matters: BNKA.SDD_B2B uses domain SDD_B2B, whose fixed values are 9, 1, 0. Any other value is unknown to the SAP
+    programs that read the support of SEPA B2B Direct Debit, so the bank master record record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate SDD_B2B cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set SDD_B2B to one of the fixed values of domain SDD_B2B in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: SDD_B2B ''{BNKA.SDD_B2B}'' is not a fixed value of domain SDD_B2B.'
+- id: BKT119
+  field: BNKA.SDD_COR1
+  grain: BNKA
+  check_class: domain_value_check
+  allowed_values:
+  - '9'
+  - '1'
+  - '0'
+  valid_values_with_labels:
+    "9": "Fixed value 9 of domain SDD_COR1"
+    "1": "Fixed value 1 of domain SDD_COR1"
+    "0": "Fixed value 0 of domain SDD_COR1"
+  severity: low
+  dimension: validity
+  message: Support of SEPA COR1 Direct Debit (BNKA.SDD_COR1) is not a fixed value of domain SDD_COR1
+  why_it_matters: BNKA.SDD_COR1 uses domain SDD_COR1, whose fixed values are 9, 1, 0. Any other value is unknown to the SAP
+    programs that read the support of SEPA COR1 Direct Debit, so the bank master record record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate SDD_COR1 cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set SDD_COR1 to one of the fixed values of domain SDD_COR1 in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: SDD_COR1 ''{BNKA.SDD_COR1}'' is not a fixed value of domain SDD_COR1.'
+- id: BKT120
+  field: BNKA.SDD_RTRANS
+  grain: BNKA
+  check_class: domain_value_check
+  allowed_values:
+  - '1'
+  - '0'
+  - '3'
+  - '9'
+  - '2'
+  valid_values_with_labels:
+    "1": "Fixed value 1 of domain SDD_RTRANS"
+    "0": "Fixed value 0 of domain SDD_RTRANS"
+    "3": "Fixed value 3 of domain SDD_RTRANS"
+    "9": "Fixed value 9 of domain SDD_RTRANS"
+    "2": "Fixed value 2 of domain SDD_RTRANS"
+  severity: low
+  dimension: validity
+  message: Support of SEPA Returned Debits (R Transactions) (BNKA.SDD_RTRANS) is not a fixed value of domain SDD_RTRANS
+  why_it_matters: BNKA.SDD_RTRANS uses domain SDD_RTRANS, whose fixed values are 1, 0, 3, 9, 2. Any other value is unknown
+    to the SAP programs that read the support of SEPA Returned Debits (R Transactions), so the bank master record record is
+    treated as if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate SDD_RTRANS cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set SDD_RTRANS to one of the fixed values of domain SDD_RTRANS in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: SDD_RTRANS ''{BNKA.SDD_RTRANS}'' is not a fixed value of domain SDD_RTRANS.'
+- id: BKT121
+  field: LFBW.QSREC
+  grain: LFBW
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Type of recipient (LFBW.QSREC) contains lowercase characters
+  why_it_matters: LFBW.QSREC (domain WT_QSREC) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the type of recipient miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the type of recipient miss the record.
+  fix_map:
+    __other__: Convert QSREC to uppercase in XK02.
+  record_fix_template: 'LFBW {LFBW.LIFNR}/{LFBW.BUKRS}/{LFBW.WITHT}: QSREC ''{LFBW.QSREC}'' contains lowercase characters.'
+- id: BKT122
+  field: LFBW.WT_WTSTCD
+  grain: LFBW
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Withholding tax identification number (LFBW.WT_WTSTCD) contains lowercase characters
+  why_it_matters: LFBW.WT_WTSTCD (domain STCD1) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the withholding tax identification number miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the withholding tax identification number miss the record.
+  fix_map:
+    __other__: Convert WT_WTSTCD to uppercase in XK02.
+  record_fix_template: 'LFBW {LFBW.LIFNR}/{LFBW.BUKRS}/{LFBW.WITHT}: WT_WTSTCD ''{LFBW.WT_WTSTCD}'' contains lowercase characters.'
+- id: BKT123
+  field: LFBW.WT_WTEXRS
+  grain: LFBW
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Reason for exemption (LFBW.WT_WTEXRS) contains lowercase characters
+  why_it_matters: LFBW.WT_WTEXRS (domain WT_WTEXRS) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the reason for exemption miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the reason for exemption miss the record.
+  fix_map:
+    __other__: Convert WT_WTEXRS to uppercase in XK02.
+  record_fix_template: 'LFBW {LFBW.LIFNR}/{LFBW.BUKRS}/{LFBW.WITHT}: WT_WTEXRS ''{LFBW.WT_WTEXRS}'' contains lowercase characters.'
+- id: BKT124
+  field: T005.LANDK
+  grain: T005
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Vehicle country key (T005.LANDK) contains lowercase characters
+  why_it_matters: T005.LANDK (domain LANDK) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the vehicle country key miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the vehicle country key miss the record.
+  fix_map:
+    __other__: Convert LANDK to uppercase in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: LANDK ''{T005.LANDK}'' contains lowercase characters.'
+- id: BKT125
+  field: T005.LNPLZ
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: Postal code length (T005.LNPLZ) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'T005.LNPLZ is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the postal code length.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the postal code length miss or reject the record.
+  fix_map:
+    __other__: Correct LNPLZ to digits only (up to 2) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: LNPLZ ''{T005.LNPLZ}'' is not numeric.'
+- id: BKT126
+  field: T005.PRPLZ
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '8'
+  - '4'
+  - '1'
+  - '7'
+  - '6'
+  - '0'
+  - '9'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "8": "Fixed value 8 of domain PR005"
+    "4": "Fixed value 4 of domain PR005"
+    "1": "Fixed value 1 of domain PR005"
+    "7": "Fixed value 7 of domain PR005"
+    "6": "Fixed value 6 of domain PR005"
+    "0": "Fixed value 0 of domain PR005"
+    "9": "Fixed value 9 of domain PR005"
+    "3": "Fixed value 3 of domain PR005"
+    "2": "Fixed value 2 of domain PR005"
+    "5": "Fixed value 5 of domain PR005"
+  severity: low
+  dimension: validity
+  message: Rule for the postal code field check (T005.PRPLZ) is not a fixed value of domain PR005
+  why_it_matters: T005.PRPLZ uses domain PR005, whose fixed values are 8, 4, 1, 7, 6, 0, 9, 3, 2, 5. Any other value is unknown
+    to the SAP programs that read the rule for the postal code field check, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRPLZ cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRPLZ to one of the fixed values of domain PR005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: PRPLZ ''{T005.PRPLZ}'' is not a fixed value of domain PR005.'
+- id: BKT127
+  field: T005.ADDRS
+  grain: T005
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Formatting routine key for printing addresses (T005.ADDRS) contains lowercase characters
+  why_it_matters: T005.ADDRS (domain ADDRS) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the formatting routine key for printing addresses miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the formatting routine key for printing addresses miss the record.
+  fix_map:
+    __other__: Convert ADDRS to uppercase in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: ADDRS ''{T005.ADDRS}'' contains lowercase characters.'
+- id: BKT128
+  field: T005.XPLZS
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Flag: Street address postal code required entry: set"
+  severity: low
+  dimension: validity
+  message: 'Flag: Street address postal code required entry? (T005.XPLZS) is not a fixed value of domain XFELD'
+  why_it_matters: 'T005.XPLZS uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the flag: Street address postal code required entry?, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XPLZS cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XPLZS to one of the fixed values of domain XFELD in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: XPLZS ''{T005.XPLZS}'' is not a fixed value of domain XFELD.'
+- id: BKT129
+  field: T005.XPLPF
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Flag: PO Box postal code required: set"
+  severity: low
+  dimension: validity
+  message: 'Flag: PO Box postal code required? (T005.XPLPF) is not a fixed value of domain XFELD'
+  why_it_matters: 'T005.XPLPF uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the flag: PO Box postal code required?, so the countries record is treated as if the indicator were not set,
+    and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XPLPF cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XPLPF to one of the fixed values of domain XFELD in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: XPLPF ''{T005.XPLPF}'' is not a fixed value of domain XFELD.'
+- id: BKT130
+  field: T005.SPRAS
+  grain: T005
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Language Key (T005.SPRAS) does not exist in check table T002
+  why_it_matters: The data dictionary checks T005.SPRAS against T002 (Language Keys (Component BC-I18)). A value missing from
+    T002 was loaded past the check or its configuration entry was deleted, so transactions that read the language Key raise
+    errors or fall back to defaults.
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the language Key fail; the migration load rejects the record.
+  fix_map:
+    __other__: Create the missing T002 entry in configuration, or correct SPRAS to an existing value in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: SPRAS ''{T005.SPRAS}'' is not in T002.'
+- id: BKT131
+  field: T005.XLAND
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - I
+  - X
+  valid_values_with_labels:
+    "I": "Fixed value I of domain XLAND_005"
+    "X": "Country version flag: set"
+  severity: low
+  dimension: validity
+  message: Country version flag (T005.XLAND) is not a fixed value of domain XLAND_005
+  why_it_matters: T005.XLAND uses domain XLAND_005, whose fixed values are I, X. Any other value is unknown to the SAP programs
+    that read the country version flag, so the countries record is treated as if the indicator were not set, and the target-system
+    load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XLAND cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XLAND to one of the fixed values of domain XLAND_005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: XLAND ''{T005.XLAND}'' is not a fixed value of domain XLAND_005.'
+- id: BKT132
+  field: T005.XADDR
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Flag: Print country name in foreign addresses: set"
+  severity: low
+  dimension: validity
+  message: 'Flag: Print country name in foreign addresses? (T005.XADDR) is not a fixed value of domain XFELD'
+  why_it_matters: 'T005.XADDR uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the flag: Print country name in foreign addresses?, so the countries record is treated as if the indicator were
+    not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XADDR cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XADDR to one of the fixed values of domain XFELD in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: XADDR ''{T005.XADDR}'' is not a fixed value of domain XFELD.'
+- id: BKT133
+  field: T005.NMFMT
+  grain: T005
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Standard name format (T005.NMFMT) contains lowercase characters
+  why_it_matters: T005.NMFMT (domain AD_NAMFORM) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the standard name format miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the standard name format miss the record.
+  fix_map:
+    __other__: Convert NMFMT to uppercase in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: NMFMT ''{T005.NMFMT}'' contains lowercase characters.'
+- id: BKT134
+  field: T005.XREGS
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Flag: City file address check: set"
+  severity: low
+  dimension: validity
+  message: 'Flag: City file address check (T005.XREGS) is not a fixed value of domain XFELD'
+  why_it_matters: 'T005.XREGS uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the flag: City file address check, so the countries record is treated as if the indicator were not set, and
+    the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XREGS cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XREGS to one of the fixed values of domain XFELD in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: XREGS ''{T005.XREGS}'' is not a fixed value of domain XFELD.'
+- id: BKT135
+  field: T005.XPLST
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Flag: Street-specific postal code: set"
+  severity: low
+  dimension: validity
+  message: 'Flag: Street-specific postal code? (City file) (T005.XPLST) is not a fixed value of domain XFELD'
+  why_it_matters: 'T005.XPLST uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the flag: Street-specific postal code? (City file), so the countries record is treated as if the indicator were
+    not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XPLST cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XPLST to one of the fixed values of domain XFELD in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: XPLST ''{T005.XPLST}'' is not a fixed value of domain XFELD.'
+- id: BKT136
+  field: T005.INTCA
+  grain: T005
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Country ISO code (T005.INTCA) contains lowercase characters
+  why_it_matters: T005.INTCA (domain INTCA) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the country ISO code miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the country ISO code miss the record.
+  fix_map:
+    __other__: Convert INTCA to uppercase in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: INTCA ''{T005.INTCA}'' contains lowercase characters.'
+- id: BKT137
+  field: T005.INTCA3
+  grain: T005
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: ISO country code 3 char (T005.INTCA3) contains lowercase characters
+  why_it_matters: T005.INTCA3 (domain INTCA3) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the ISO country code 3 char miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the ISO country code 3 char miss the record.
+  fix_map:
+    __other__: Convert INTCA3 to uppercase in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: INTCA3 ''{T005.INTCA3}'' contains lowercase characters.'
+- id: BKT138
+  field: T005.INTCN3
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,3}$
+  severity: low
+  dimension: validity
+  message: ISO Country Code Numeric 3-Characters (T005.INTCN3) contains non-digit characters or exceeds 3 digits
+  why_it_matters: 'T005.INTCN3 is a NUMC field of length 3: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the ISO Country Code Numeric 3-Characters.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the ISO Country Code Numeric 3-Characters miss or reject the record.
+  fix_map:
+    __other__: Correct INTCN3 to digits only (up to 3) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: INTCN3 ''{T005.INTCN3}'' is not numeric.'
+- id: BKT139
+  field: T005.XEGLD
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: European Union Member: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: European Union Member? (T005.XEGLD) is not a fixed value of domain XFELD'
+  why_it_matters: 'T005.XEGLD uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: European Union Member?, so the countries record is treated as if the indicator were not set,
+    and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XEGLD cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XEGLD to one of the fixed values of domain XFELD in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: XEGLD ''{T005.XEGLD}'' is not a fixed value of domain XFELD.'
+- id: BKT140
+  field: T005.XSKFN
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Discount base amount is the net value: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Discount base amount is the net value (T005.XSKFN) is not a fixed value of domain XFELD'
+  why_it_matters: 'T005.XSKFN uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Discount base amount is the net value, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XSKFN cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XSKFN to one of the fixed values of domain XFELD in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: XSKFN ''{T005.XSKFN}'' is not a fixed value of domain XFELD.'
+- id: BKT141
+  field: T005.XMWSN
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Base amount for tax is net of discount: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Base amount for tax is net of discount ? (T005.XMWSN) is not a fixed value of domain XFELD'
+  why_it_matters: 'T005.XMWSN uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Base amount for tax is net of discount ?, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XMWSN cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XMWSN to one of the fixed values of domain XFELD in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: XMWSN ''{T005.XMWSN}'' is not a fixed value of domain XFELD.'
+- id: BKT142
+  field: T005.LNBKN
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: Bank account number length (T005.LNBKN) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'T005.LNBKN is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the bank account number length.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the bank account number length miss or reject the record.
+  fix_map:
+    __other__: Correct LNBKN to digits only (up to 2) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: LNBKN ''{T005.LNBKN}'' is not numeric.'
+- id: BKT143
+  field: T005.PRBKN
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '8'
+  - '4'
+  - '1'
+  - '7'
+  - '6'
+  - '0'
+  - '9'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "8": "Fixed value 8 of domain PR005"
+    "4": "Fixed value 4 of domain PR005"
+    "1": "Fixed value 1 of domain PR005"
+    "7": "Fixed value 7 of domain PR005"
+    "6": "Fixed value 6 of domain PR005"
+    "0": "Fixed value 0 of domain PR005"
+    "9": "Fixed value 9 of domain PR005"
+    "3": "Fixed value 3 of domain PR005"
+    "2": "Fixed value 2 of domain PR005"
+    "5": "Fixed value 5 of domain PR005"
+  severity: low
+  dimension: validity
+  message: Rule for checking bank account number field (T005.PRBKN) is not a fixed value of domain PR005
+  why_it_matters: T005.PRBKN uses domain PR005, whose fixed values are 8, 4, 1, 7, 6, 0, 9, 3, 2, 5. Any other value is unknown
+    to the SAP programs that read the rule for checking bank account number field, so the countries record is treated as if
+    the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRBKN cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRBKN to one of the fixed values of domain PR005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: PRBKN ''{T005.PRBKN}'' is not a fixed value of domain PR005.'
+- id: BKT144
+  field: T005.LNBLZ
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: Bank number length (T005.LNBLZ) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'T005.LNBLZ is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the bank number length.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the bank number length miss or reject the record.
+  fix_map:
+    __other__: Correct LNBLZ to digits only (up to 2) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: LNBLZ ''{T005.LNBLZ}'' is not numeric.'
+- id: BKT145
+  field: T005.PRBLZ
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '8'
+  - '4'
+  - '1'
+  - '7'
+  - '6'
+  - '0'
+  - '9'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "8": "Fixed value 8 of domain PR005"
+    "4": "Fixed value 4 of domain PR005"
+    "1": "Fixed value 1 of domain PR005"
+    "7": "Fixed value 7 of domain PR005"
+    "6": "Fixed value 6 of domain PR005"
+    "0": "Fixed value 0 of domain PR005"
+    "9": "Fixed value 9 of domain PR005"
+    "3": "Fixed value 3 of domain PR005"
+    "2": "Fixed value 2 of domain PR005"
+    "5": "Fixed value 5 of domain PR005"
+  severity: low
+  dimension: validity
+  message: Rule for checking bank number field (T005.PRBLZ) is not a fixed value of domain PR005
+  why_it_matters: T005.PRBLZ uses domain PR005, whose fixed values are 8, 4, 1, 7, 6, 0, 9, 3, 2, 5. Any other value is unknown
+    to the SAP programs that read the rule for checking bank number field, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRBLZ cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRBLZ to one of the fixed values of domain PR005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: PRBLZ ''{T005.PRBLZ}'' is not a fixed value of domain PR005.'
+- id: BKT146
+  field: T005.LNPSK
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: Post office bank current account number length (T005.LNPSK) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'T005.LNPSK is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the post office bank current account
+    number length.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the post office bank current account number length miss or reject the record.
+  fix_map:
+    __other__: Correct LNPSK to digits only (up to 2) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: LNPSK ''{T005.LNPSK}'' is not numeric.'
+- id: BKT147
+  field: T005.PRPSK
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '8'
+  - '4'
+  - '1'
+  - '7'
+  - '6'
+  - '0'
+  - '9'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "8": "Fixed value 8 of domain PR005"
+    "4": "Fixed value 4 of domain PR005"
+    "1": "Fixed value 1 of domain PR005"
+    "7": "Fixed value 7 of domain PR005"
+    "6": "Fixed value 6 of domain PR005"
+    "0": "Fixed value 0 of domain PR005"
+    "9": "Fixed value 9 of domain PR005"
+    "3": "Fixed value 3 of domain PR005"
+    "2": "Fixed value 2 of domain PR005"
+    "5": "Fixed value 5 of domain PR005"
+  severity: low
+  dimension: validity
+  message: Rule for checking postal check account number field (T005.PRPSK) is not a fixed value of domain PR005
+  why_it_matters: T005.PRPSK uses domain PR005, whose fixed values are 8, 4, 1, 7, 6, 0, 9, 3, 2, 5. Any other value is unknown
+    to the SAP programs that read the rule for checking postal check account number field, so the countries record is treated
+    as if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRPSK cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRPSK to one of the fixed values of domain PR005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: PRPSK ''{T005.PRPSK}'' is not a fixed value of domain PR005.'
+- id: BKT148
+  field: T005.XPRBK
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Use check module for bank fields: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Use check module for bank fields ? (T005.XPRBK) is not a fixed value of domain XFELD'
+  why_it_matters: 'T005.XPRBK uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Use check module for bank fields ?, so the countries record is treated as if the indicator were
+    not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XPRBK cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XPRBK to one of the fixed values of domain XFELD in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: XPRBK ''{T005.XPRBK}'' is not a fixed value of domain XFELD.'
+- id: BKT149
+  field: T005.BNKEY
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '4'
+  - '3'
+  - '2'
+  - '1'
+  valid_values_with_labels:
+    "4": "Fixed value 4 of domain BNKEY"
+    "3": "Fixed value 3 of domain BNKEY"
+    "2": "Fixed value 2 of domain BNKEY"
+    "1": "Fixed value 1 of domain BNKEY"
+  severity: low
+  dimension: validity
+  message: Name of the bank key (T005.BNKEY) is not a fixed value of domain BNKEY
+  why_it_matters: T005.BNKEY uses domain BNKEY, whose fixed values are 4, 3, 2, 1. Any other value is unknown to the SAP programs
+    that read the name of the bank key, so the countries record is treated as if the indicator were not set, and the target-system
+    load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate BNKEY cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set BNKEY to one of the fixed values of domain BNKEY in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: BNKEY ''{T005.BNKEY}'' is not a fixed value of domain BNKEY.'
+- id: BKT150
+  field: T005.LNBKS
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: Length of Bank Key (T005.LNBKS) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'T005.LNBKS is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the length of Bank Key.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the length of Bank Key miss or reject the record.
+  fix_map:
+    __other__: Correct LNBKS to digits only (up to 2) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: LNBKS ''{T005.LNBKS}'' is not numeric.'
+- id: BKT151
+  field: T005.PRBKS
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '8'
+  - '4'
+  - '1'
+  - '7'
+  - '6'
+  - '0'
+  - '9'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "8": "Fixed value 8 of domain PR005"
+    "4": "Fixed value 4 of domain PR005"
+    "1": "Fixed value 1 of domain PR005"
+    "7": "Fixed value 7 of domain PR005"
+    "6": "Fixed value 6 of domain PR005"
+    "0": "Fixed value 0 of domain PR005"
+    "9": "Fixed value 9 of domain PR005"
+    "3": "Fixed value 3 of domain PR005"
+    "2": "Fixed value 2 of domain PR005"
+    "5": "Fixed value 5 of domain PR005"
+  severity: low
+  dimension: validity
+  message: Rule for checking bank key field (T005.PRBKS) is not a fixed value of domain PR005
+  why_it_matters: T005.PRBKS uses domain PR005, whose fixed values are 8, 4, 1, 7, 6, 0, 9, 3, 2, 5. Any other value is unknown
+    to the SAP programs that read the rule for checking bank key field, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRBKS cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRBKS to one of the fixed values of domain PR005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: PRBKS ''{T005.PRBKS}'' is not a fixed value of domain PR005.'
+- id: BKT152
+  field: T005.XPRSO
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Use check module for tax fields etc.: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Use check module for tax fields etc. ? (T005.XPRSO) is not a fixed value of domain XFELD'
+  why_it_matters: 'T005.XPRSO uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Use check module for tax fields etc. ?, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XPRSO cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XPRSO to one of the fixed values of domain XFELD in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: XPRSO ''{T005.XPRSO}'' is not a fixed value of domain XFELD.'
+- id: BKT153
+  field: T005.PRUIN
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '8'
+  - '4'
+  - '1'
+  - '7'
+  - '6'
+  - '0'
+  - '9'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "8": "Fixed value 8 of domain PR005"
+    "4": "Fixed value 4 of domain PR005"
+    "1": "Fixed value 1 of domain PR005"
+    "7": "Fixed value 7 of domain PR005"
+    "6": "Fixed value 6 of domain PR005"
+    "0": "Fixed value 0 of domain PR005"
+    "9": "Fixed value 9 of domain PR005"
+    "3": "Fixed value 3 of domain PR005"
+    "2": "Fixed value 2 of domain PR005"
+    "5": "Fixed value 5 of domain PR005"
+  severity: low
+  dimension: validity
+  message: Rule for checking VAT registration number field (T005.PRUIN) is not a fixed value of domain PR005
+  why_it_matters: T005.PRUIN uses domain PR005, whose fixed values are 8, 4, 1, 7, 6, 0, 9, 3, 2, 5. Any other value is unknown
+    to the SAP programs that read the rule for checking VAT registration number field, so the countries record is treated
+    as if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRUIN cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRUIN to one of the fixed values of domain PR005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: PRUIN ''{T005.PRUIN}'' is not a fixed value of domain PR005.'
+- id: BKT154
+  field: T005.UINLN
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: VAT registration number length (T005.UINLN) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'T005.UINLN is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the VAT registration number length.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the VAT registration number length miss or reject the record.
+  fix_map:
+    __other__: Correct UINLN to digits only (up to 2) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: UINLN ''{T005.UINLN}'' is not numeric.'
+- id: BKT155
+  field: T005.LNST1
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: Permitted Input Length for Tax Numbre 1 (T005.LNST1) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'T005.LNST1 is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the permitted Input Length for Tax
+    Numbre 1.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the permitted Input Length for Tax Numbre 1 miss or reject the record.
+  fix_map:
+    __other__: Correct LNST1 to digits only (up to 2) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: LNST1 ''{T005.LNST1}'' is not numeric.'
+- id: BKT156
+  field: T005.PRST1
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '8'
+  - '4'
+  - '1'
+  - '7'
+  - '6'
+  - '0'
+  - '9'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "8": "Fixed value 8 of domain PR005"
+    "4": "Fixed value 4 of domain PR005"
+    "1": "Fixed value 1 of domain PR005"
+    "7": "Fixed value 7 of domain PR005"
+    "6": "Fixed value 6 of domain PR005"
+    "0": "Fixed value 0 of domain PR005"
+    "9": "Fixed value 9 of domain PR005"
+    "3": "Fixed value 3 of domain PR005"
+    "2": "Fixed value 2 of domain PR005"
+    "5": "Fixed value 5 of domain PR005"
+  severity: low
+  dimension: validity
+  message: Rule for checking tax code 1 field (T005.PRST1) is not a fixed value of domain PR005
+  why_it_matters: T005.PRST1 uses domain PR005, whose fixed values are 8, 4, 1, 7, 6, 0, 9, 3, 2, 5. Any other value is unknown
+    to the SAP programs that read the rule for checking tax code 1 field, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRST1 cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRST1 to one of the fixed values of domain PR005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: PRST1 ''{T005.PRST1}'' is not a fixed value of domain PR005.'
+- id: BKT157
+  field: T005.LNST2
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: Permitted Input Length for Tax Number 2 (T005.LNST2) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'T005.LNST2 is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the permitted Input Length for Tax
+    Number 2.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the permitted Input Length for Tax Number 2 miss or reject the record.
+  fix_map:
+    __other__: Correct LNST2 to digits only (up to 2) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: LNST2 ''{T005.LNST2}'' is not numeric.'
+- id: BKT158
+  field: T005.PRST2
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '8'
+  - '4'
+  - '1'
+  - '7'
+  - '6'
+  - '0'
+  - '9'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "8": "Fixed value 8 of domain PR005"
+    "4": "Fixed value 4 of domain PR005"
+    "1": "Fixed value 1 of domain PR005"
+    "7": "Fixed value 7 of domain PR005"
+    "6": "Fixed value 6 of domain PR005"
+    "0": "Fixed value 0 of domain PR005"
+    "9": "Fixed value 9 of domain PR005"
+    "3": "Fixed value 3 of domain PR005"
+    "2": "Fixed value 2 of domain PR005"
+    "5": "Fixed value 5 of domain PR005"
+  severity: low
+  dimension: validity
+  message: Rule for checking tax code 2 field (T005.PRST2) is not a fixed value of domain PR005
+  why_it_matters: T005.PRST2 uses domain PR005, whose fixed values are 8, 4, 1, 7, 6, 0, 9, 3, 2, 5. Any other value is unknown
+    to the SAP programs that read the rule for checking tax code 2 field, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRST2 cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRST2 to one of the fixed values of domain PR005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: PRST2 ''{T005.PRST2}'' is not a fixed value of domain PR005.'
+- id: BKT159
+  field: T005.LNST3
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: Permitted Input Length for Tax Number 3 (T005.LNST3) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'T005.LNST3 is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the permitted Input Length for Tax
+    Number 3.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the permitted Input Length for Tax Number 3 miss or reject the record.
+  fix_map:
+    __other__: Correct LNST3 to digits only (up to 2) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: LNST3 ''{T005.LNST3}'' is not numeric.'
+- id: BKT160
+  field: T005.PRST3
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '8'
+  - '4'
+  - '1'
+  - '7'
+  - '6'
+  - '0'
+  - '9'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "8": "Fixed value 8 of domain PR005"
+    "4": "Fixed value 4 of domain PR005"
+    "1": "Fixed value 1 of domain PR005"
+    "7": "Fixed value 7 of domain PR005"
+    "6": "Fixed value 6 of domain PR005"
+    "0": "Fixed value 0 of domain PR005"
+    "9": "Fixed value 9 of domain PR005"
+    "3": "Fixed value 3 of domain PR005"
+    "2": "Fixed value 2 of domain PR005"
+    "5": "Fixed value 5 of domain PR005"
+  severity: low
+  dimension: validity
+  message: Rule for checking tax code 3 field (T005.PRST3) is not a fixed value of domain PR005
+  why_it_matters: T005.PRST3 uses domain PR005, whose fixed values are 8, 4, 1, 7, 6, 0, 9, 3, 2, 5. Any other value is unknown
+    to the SAP programs that read the rule for checking tax code 3 field, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRST3 cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRST3 to one of the fixed values of domain PR005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: PRST3 ''{T005.PRST3}'' is not a fixed value of domain PR005.'
+- id: BKT161
+  field: T005.LNST4
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: Permitted Input Length for Tax Number 4 (T005.LNST4) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'T005.LNST4 is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the permitted Input Length for Tax
+    Number 4.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the permitted Input Length for Tax Number 4 miss or reject the record.
+  fix_map:
+    __other__: Correct LNST4 to digits only (up to 2) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: LNST4 ''{T005.LNST4}'' is not numeric.'
+- id: BKT162
+  field: T005.PRST4
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '8'
+  - '4'
+  - '1'
+  - '7'
+  - '6'
+  - '0'
+  - '9'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "8": "Fixed value 8 of domain PR005"
+    "4": "Fixed value 4 of domain PR005"
+    "1": "Fixed value 1 of domain PR005"
+    "7": "Fixed value 7 of domain PR005"
+    "6": "Fixed value 6 of domain PR005"
+    "0": "Fixed value 0 of domain PR005"
+    "9": "Fixed value 9 of domain PR005"
+    "3": "Fixed value 3 of domain PR005"
+    "2": "Fixed value 2 of domain PR005"
+    "5": "Fixed value 5 of domain PR005"
+  severity: low
+  dimension: validity
+  message: Rule for checking tax code 4 field (T005.PRST4) is not a fixed value of domain PR005
+  why_it_matters: T005.PRST4 uses domain PR005, whose fixed values are 8, 4, 1, 7, 6, 0, 9, 3, 2, 5. Any other value is unknown
+    to the SAP programs that read the rule for checking tax code 4 field, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRST4 cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRST4 to one of the fixed values of domain PR005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: PRST4 ''{T005.PRST4}'' is not a fixed value of domain PR005.'
+- id: BKT163
+  field: T005.LNST5
+  grain: T005
+  check_class: regex_check
+  pattern: ^\d{1,2}$
+  severity: low
+  dimension: validity
+  message: Permitted Input Length for Tax Number 5 (T005.LNST5) contains non-digit characters or exceeds 2 digits
+  why_it_matters: 'T005.LNST5 is a NUMC field of length 2: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the permitted Input Length for Tax
+    Number 5.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the permitted Input Length for Tax Number 5 miss or reject the record.
+  fix_map:
+    __other__: Correct LNST5 to digits only (up to 2) in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: LNST5 ''{T005.LNST5}'' is not numeric.'
+- id: BKT164
+  field: T005.PRST5
+  grain: T005
+  check_class: domain_value_check
+  allowed_values:
+  - '8'
+  - '4'
+  - '1'
+  - '7'
+  - '6'
+  - '0'
+  - '9'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "8": "Fixed value 8 of domain PR005"
+    "4": "Fixed value 4 of domain PR005"
+    "1": "Fixed value 1 of domain PR005"
+    "7": "Fixed value 7 of domain PR005"
+    "6": "Fixed value 6 of domain PR005"
+    "0": "Fixed value 0 of domain PR005"
+    "9": "Fixed value 9 of domain PR005"
+    "3": "Fixed value 3 of domain PR005"
+    "2": "Fixed value 2 of domain PR005"
+    "5": "Fixed value 5 of domain PR005"
+  severity: low
+  dimension: validity
+  message: Rule for checking tax code 5 field (T005.PRST5) is not a fixed value of domain PR005
+  why_it_matters: T005.PRST5 uses domain PR005, whose fixed values are 8, 4, 1, 7, 6, 0, 9, 3, 2, 5. Any other value is unknown
+    to the SAP programs that read the rule for checking tax code 5 field, so the countries record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRST5 cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRST5 to one of the fixed values of domain PR005 in OY01 (countries).
+  record_fix_template: 'T005 {T005.LAND1}: PRST5 ''{T005.PRST5}'' is not a fixed value of domain PR005.'
+- id: BKT165
+  field: T007A.PRUEF
+  grain: T007A
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Error Message for Invalid Tax Amount: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Error Message for Invalid Tax Amount ? (T007A.PRUEF) is not a fixed value of domain XFELD'
+  why_it_matters: 'T007A.PRUEF uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Error Message for Invalid Tax Amount ?, so the tax Keys record is treated as if the indicator
+    were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate PRUEF cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set PRUEF to one of the fixed values of domain XFELD in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: PRUEF ''{T007A.PRUEF}'' is not a fixed value of domain XFELD.'
+- id: BKT166
+  field: T007A.XMSTU
+  grain: T007A
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Single-Character Flag (T007A.XMSTU) contains lowercase characters
+  why_it_matters: T007A.XMSTU (domain CHAR1) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the single-Character Flag miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the single-Character Flag miss the record.
+  fix_map:
+    __other__: Convert XMSTU to uppercase in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: XMSTU ''{T007A.XMSTU}'' contains lowercase characters.'
+- id: BKT167
+  field: T007A.XSLTA
+  grain: T007A
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Tax code for sales taxes: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Tax code for sales taxes (T007A.XSLTA) is not a fixed value of domain XFELD'
+  why_it_matters: 'T007A.XSLTA uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Tax code for sales taxes, so the tax Keys record is treated as if the indicator were not set,
+    and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XSLTA cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XSLTA to one of the fixed values of domain XFELD in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: XSLTA ''{T007A.XSLTA}'' is not a fixed value of domain XFELD.'
+- id: BKT168
+  field: T007A.PROCD
+  grain: T007A
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: SAP internal product code (external interface) (T007A.PROCD) contains lowercase characters
+  why_it_matters: T007A.PROCD (domain CHAR10) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the SAP internal product code (external interface) miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the SAP internal product code (external interface) miss the record.
+  fix_map:
+    __other__: Convert PROCD to uppercase in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: PROCD ''{T007A.PROCD}'' contains lowercase characters.'
+- id: BKT169
+  field: T007A.TXIND
+  grain: T007A
+  check_class: domain_value_check
+  allowed_values:
+  - '3'
+  - '2'
+  - '1'
+  - '0'
+  valid_values_with_labels:
+    "3": "Fixed value 3 of domain TXIND_007A"
+    "2": "Fixed value 2 of domain TXIND_007A"
+    "1": "Fixed value 1 of domain TXIND_007A"
+    "0": "Fixed value 0 of domain TXIND_007A"
+  severity: low
+  dimension: validity
+  message: Tax Category for US Taxes (T007A.TXIND) is not a fixed value of domain TXIND_007A
+  why_it_matters: T007A.TXIND uses domain TXIND_007A, whose fixed values are 3, 2, 1, 0. Any other value is unknown to the
+    SAP programs that read the tax Category for US Taxes, so the tax Keys record is treated as if the indicator were not set,
+    and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate TXIND cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set TXIND to one of the fixed values of domain TXIND_007A in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: TXIND ''{T007A.TXIND}'' is not a fixed value of domain TXIND_007A.'
+- id: BKT170
+  field: T007A.TXREL
+  grain: T007A
+  check_class: domain_value_check
+  allowed_values:
+  - '2'
+  - '1'
+  - '0'
+  valid_values_with_labels:
+    "2": "Fixed value 2 of domain TXREL_007A"
+    "1": "Fixed value 1 of domain TXREL_007A"
+    "0": "Fixed value 0 of domain TXREL_007A"
+  severity: low
+  dimension: validity
+  message: '''Tax Relevant'' Indicator (Only for External Tax System) (T007A.TXREL) is not a fixed value of domain TXREL_007A'
+  why_it_matters: T007A.TXREL uses domain TXREL_007A, whose fixed values are 2, 1, 0. Any other value is unknown to the SAP
+    programs that read the 'Tax Relevant' Indicator (Only for External Tax System), so the tax Keys record is treated as if
+    the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate TXREL cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set TXREL to one of the fixed values of domain TXREL_007A in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: TXREL ''{T007A.TXREL}'' is not a fixed value of domain TXREL_007A.'
+- id: BKT171
+  field: T007A.LSTML
+  grain: T007A
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Country for Tax Return (T007A.LSTML) does not exist in check table T005
+  why_it_matters: The data dictionary checks T007A.LSTML against T005 (Countries). A value missing from T005 was loaded past
+    the check or its configuration entry was deleted, so transactions that read the country for Tax Return raise errors or
+    fall back to defaults.
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the country for Tax Return fail; the migration load rejects the record.
+  fix_map:
+    __other__: Create the missing T005 entry in configuration, or correct LSTML to an existing value in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: LSTML ''{T007A.LSTML}'' is not in T005.'
+- id: BKT172
+  field: T007A.J_1BUSAGE
+  grain: T007A
+  check_class: domain_value_check
+  allowed_values:
+  - '2'
+  - '1'
+  valid_values_with_labels:
+    "2": "Fixed value 2 of domain J_1BTXSDU"
+    "1": "Fixed value 1 of domain J_1BTXSDU"
+  severity: low
+  dimension: validity
+  message: 'Tax Calculation: Material Usage (T007A.J_1BUSAGE) is not a fixed value of domain J_1BTXSDU'
+  why_it_matters: 'T007A.J_1BUSAGE uses domain J_1BTXSDU, whose fixed values are 2, 1. Any other value is unknown to the SAP
+    programs that read the tax Calculation: Material Usage, so the tax Keys record is treated as if the indicator were not
+    set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate J_1BUSAGE cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set J_1BUSAGE to one of the fixed values of domain J_1BTXSDU in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: J_1BUSAGE ''{T007A.J_1BUSAGE}'' is not a fixed value of domain
+    J_1BTXSDU.'
+- id: BKT173
+  field: T007A.J_1BISS
+  grain: T007A
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Tax Calculation: Service Without ICMS/IPI: set"
+  severity: low
+  dimension: validity
+  message: 'Tax Calculation: Service Without ICMS/IPI (T007A.J_1BISS) is not a fixed value of domain XFELD'
+  why_it_matters: 'T007A.J_1BISS uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the tax Calculation: Service Without ICMS/IPI, so the tax Keys record is treated as if the indicator were not
+    set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate J_1BISS cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set J_1BISS to one of the fixed values of domain XFELD in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: J_1BISS ''{T007A.J_1BISS}'' is not a fixed value of domain XFELD.'
+- id: BKT174
+  field: T007A.J_1BTAXLW1
+  grain: T007A
+  check_class: regex_check
+  pattern: ^(?!\d{1,2}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: 'Tax law: ICMS (T007A.J_1BTAXLW1) is not in SAP internal format'
+  why_it_matters: 'T007A.J_1BTAXLW1 uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading
+    zeros to 3 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''4711'' or one in lowercase
+    does not match the same key entered in a transaction, so joins on the tax law: ICMS fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: 'Lookups and joins on the tax law: ICMS miss the record.'
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 3 characters and use uppercase, in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: J_1BTAXLW1 ''{T007A.J_1BTAXLW1}'' is not in internal format.'
+- id: BKT175
+  field: T007A.J_1BTAXLW2
+  grain: T007A
+  check_class: regex_check
+  pattern: ^(?!\d{1,2}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: 'Tax law: IPI (T007A.J_1BTAXLW2) is not in SAP internal format'
+  why_it_matters: 'T007A.J_1BTAXLW2 uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading
+    zeros to 3 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''4711'' or one in lowercase
+    does not match the same key entered in a transaction, so joins on the tax law: IPI fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: 'Lookups and joins on the tax law: IPI miss the record.'
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 3 characters and use uppercase, in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: J_1BTAXLW2 ''{T007A.J_1BTAXLW2}'' is not in internal format.'
+- id: BKT176
+  field: T007A.J_1BTXICEX
+  grain: T007A
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "ICMS Stored as \"Exempt\" Instead of \"Other Basis\": set"
+  severity: low
+  dimension: validity
+  message: ICMS Stored as "Exempt" Instead of "Other Basis" (T007A.J_1BTXICEX) is not a fixed value of domain XFELD
+  why_it_matters: T007A.J_1BTXICEX uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the ICMS Stored as "Exempt" Instead of "Other Basis", so the tax Keys record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate J_1BTXICEX cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set J_1BTXICEX to one of the fixed values of domain XFELD in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: J_1BTXICEX ''{T007A.J_1BTXICEX}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT177
+  field: T007A.J_1BTXIPEX
+  grain: T007A
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "IPI Stored as \"Exempt\" Instead of \"Other Basis\": set"
+  severity: low
+  dimension: validity
+  message: IPI Stored as "Exempt" Instead of "Other Basis" (T007A.J_1BTXIPEX) is not a fixed value of domain XFELD
+  why_it_matters: T007A.J_1BTXIPEX uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the IPI Stored as "Exempt" Instead of "Other Basis", so the tax Keys record is treated as if the indicator were
+    not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate J_1BTXIPEX cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set J_1BTXIPEX to one of the fixed values of domain XFELD in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: J_1BTXIPEX ''{T007A.J_1BTXIPEX}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT178
+  field: T007A.TOLERANCE
+  grain: T007A
+  check_class: cross_field_check
+  fail_when: (`T007A.TOLERANCE` < 0) | (`T007A.TOLERANCE` > 100)
+  severity: low
+  dimension: validity
+  message: Tolerance Percentage Rate for Tax Calculation (T007A.TOLERANCE) is outside 0 to 100
+  why_it_matters: T007A.TOLERANCE is a percentage. A value below 0 or above 100 cannot be a valid tolerance Percentage Rate
+    for Tax Calculation and shows a decimal-shift or unit error in the source.
+  rule_authority: sap_hard_constraint
+  sap_impact: Calculations using the tolerance Percentage Rate for Tax Calculation produce wrong amounts.
+  fix_map:
+    __other__: Correct TOLERANCE to a percentage between 0 and 100 in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: TOLERANCE {T007A.TOLERANCE} is outside 0-100.'
+- id: BKT179
+  field: T007A.NEWDEFTAX
+  grain: T007A
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "New Deferred Tax Code: Yes/No: set"
+  severity: low
+  dimension: validity
+  message: 'New Deferred Tax Code: Yes/No (T007A.NEWDEFTAX) is not a fixed value of domain XFELD'
+  why_it_matters: 'T007A.NEWDEFTAX uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the new Deferred Tax Code: Yes/No, so the tax Keys record is treated as if the indicator were not set, and the
+    target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate NEWDEFTAX cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set NEWDEFTAX to one of the fixed values of domain XFELD in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: NEWDEFTAX ''{T007A.NEWDEFTAX}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT180
+  field: T007A.J_1BTAXLW4
+  grain: T007A
+  check_class: regex_check
+  pattern: ^(?!\d{1,2}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: COFINS Tax Law (T007A.J_1BTAXLW4) is not in SAP internal format
+  why_it_matters: 'T007A.J_1BTAXLW4 uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading
+    zeros to 3 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''4711'' or one in lowercase
+    does not match the same key entered in a transaction, so joins on the COFINS Tax Law fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Lookups and joins on the COFINS Tax Law miss the record.
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 3 characters and use uppercase, in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: J_1BTAXLW4 ''{T007A.J_1BTAXLW4}'' is not in internal format.'
+- id: BKT181
+  field: T007A.J_1BTAXLW5
+  grain: T007A
+  check_class: regex_check
+  pattern: ^(?!\d{1,2}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: PIS Tax Law (T007A.J_1BTAXLW5) is not in SAP internal format
+  why_it_matters: 'T007A.J_1BTAXLW5 uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading
+    zeros to 3 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''4711'' or one in lowercase
+    does not match the same key entered in a transaction, so joins on the PIS Tax Law fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Lookups and joins on the PIS Tax Law miss the record.
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 3 characters and use uppercase, in FTXP (tax codes).
+  record_fix_template: 'T007A {T007A.KALSM}/{T007A.MWSKZ}: J_1BTAXLW5 ''{T007A.J_1BTAXLW5}'' is not in internal format.'
+- id: BKT182
+  field: T007S.SPRAS
+  grain: T007S
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Language Key (T007S.SPRAS) is blank
+  why_it_matters: T007S.SPRAS is part of the primary key of T007S (Tax Code Names). A record without it cannot be uniquely
+    identified or joined to its header and master data, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: The record cannot be addressed by key; reporting, clearing and migration skip or reject it.
+  fix_map:
+    __blank__: Fill the language Key from the source record in FTXP (tax codes), or drop the orphaned record from the load.
+  record_fix_template: 'T007S {T007S.SPRAS}/{T007S.KALSM}/{T007S.MWSKZ}: SPRAS is blank.'
+- id: BKT183
+  field: T007S.TEXT1
+  grain: T007S
+  check_class: regex_check
+  pattern: ^(?![\W_]+$)(?!(?i:n/?a|none|null|tbd|dummy|test|x+)$).+
+  severity: low
+  dimension: validity
+  message: Name for value-added tax (T007S.TEXT1) holds only punctuation or a placeholder such as N/A, TBD or TEST
+  why_it_matters: A name for value-added tax made of punctuation only, or a stand-in such as N/A, NONE, TBD, DUMMY, TEST or
+    XXX, carries no information but passes a completeness check, hiding that the real value is missing.
+  rule_authority: best_practice
+  sap_impact: Documents, searches and reports that show the name for value-added tax display meaningless text.
+  fix_map:
+    __other__: Replace the placeholder with the real value, or clear it, in FTXP (tax codes).
+  record_fix_template: 'T007S {T007S.SPRAS}/{T007S.KALSM}/{T007S.MWSKZ}: TEXT1 ''{T007S.TEXT1}'' is a placeholder.'
+- id: BKT184
+  field: T012.TELF1
+  grain: T012
+  check_class: regex_check
+  pattern: ^[0-9+()\-/. ]+$
+  severity: low
+  dimension: validity
+  message: First telephone number (T012.TELF1) contains characters that are not part of a phone number
+  why_it_matters: The first telephone number should hold digits, a leading +, spaces and the separators ( ) - / . only. Letters
+    or other symbols show a note or placeholder typed into the number field.
+  rule_authority: best_practice
+  sap_impact: Dialling, fax output and contact data replicated to the business partner fail.
+  fix_map:
+    __other__: Move notes out of TELF1 and keep only the number in FI12 (house banks).
+  record_fix_template: 'T012 {T012.BUKRS}/{T012.HBKID}: TELF1 ''{T012.TELF1}'' is not a phone number.'
+- id: BKT185
+  field: T012.STCD1
+  grain: T012
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Tax Number 1 (T012.STCD1) contains lowercase characters
+  why_it_matters: T012.STCD1 (domain STCD1) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the tax Number 1 miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the tax Number 1 miss the record.
+  fix_map:
+    __other__: Convert STCD1 to uppercase in FI12 (house banks).
+  record_fix_template: 'T012 {T012.BUKRS}/{T012.HBKID}: STCD1 ''{T012.STCD1}'' contains lowercase characters.'
+- id: BKT186
+  field: T012.NAME1
+  grain: T012
+  check_class: regex_check
+  pattern: ^(?![\W_]+$)(?!(?i:n/?a|none|null|tbd|dummy|test|x+)$).+
+  severity: low
+  dimension: validity
+  message: Name of contact person (T012.NAME1) holds only punctuation or a placeholder such as N/A, TBD or TEST
+  why_it_matters: A name of contact person made of punctuation only, or a stand-in such as N/A, NONE, TBD, DUMMY, TEST or
+    XXX, carries no information but passes a completeness check, hiding that the real value is missing.
+  rule_authority: best_practice
+  sap_impact: Documents, searches and reports that show the name of contact person display meaningless text.
+  fix_map:
+    __other__: Replace the placeholder with the real value, or clear it, in FI12 (house banks).
+  record_fix_template: 'T012 {T012.BUKRS}/{T012.HBKID}: NAME1 ''{T012.NAME1}'' is a placeholder.'
+- id: BKT187
+  field: T012.SPRAS
+  grain: T012
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Language Key (T012.SPRAS) does not exist in check table T002
+  why_it_matters: The data dictionary checks T012.SPRAS against T002 (Language Keys (Component BC-I18)). A value missing from
+    T002 was loaded past the check or its configuration entry was deleted, so transactions that read the language Key raise
+    errors or fall back to defaults.
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the language Key fail; the migration load rejects the record.
+  fix_map:
+    __other__: Create the missing T002 entry in configuration, or correct SPRAS to an existing value in FI12 (house banks).
+  record_fix_template: 'T012 {T012.BUKRS}/{T012.HBKID}: SPRAS ''{T012.SPRAS}'' is not in T002.'
+- id: BKT188
+  field: T012.BUPLA
+  grain: T012
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Business Place (T012.BUPLA) contains lowercase characters
+  why_it_matters: T012.BUPLA (domain J_1BBRANCH) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the business Place miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the business Place miss the record.
+  fix_map:
+    __other__: Convert BUPLA to uppercase in FI12 (house banks).
+  record_fix_template: 'T012 {T012.BUKRS}/{T012.HBKID}: BUPLA ''{T012.BUPLA}'' contains lowercase characters.'
+- id: BKT189
+  field: T012.VPAST
+  grain: T012
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Value date in the past allowed: set"
+  severity: low
+  dimension: validity
+  message: Value date in the past allowed (T012.VPAST) is not a fixed value of domain XFELD
+  why_it_matters: T012.VPAST uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs that
+    read the value date in the past allowed, so the house Banks record is treated as if the indicator were not set, and the
+    target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate VPAST cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set VPAST to one of the fixed values of domain XFELD in FI12 (house banks).
+  record_fix_template: 'T012 {T012.BUKRS}/{T012.HBKID}: VPAST ''{T012.VPAST}'' is not a fixed value of domain XFELD.'
+- id: BKT190
+  field: T012K.BKONT
+  grain: T012K
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Bank Control Key (T012K.BKONT) contains lowercase characters
+  why_it_matters: T012K.BKONT (domain BKONT) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the bank Control Key miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the bank Control Key miss the record.
+  fix_map:
+    __other__: Convert BKONT to uppercase in FI12 (house bank accounts).
+  record_fix_template: 'T012K {T012K.BUKRS}/{T012K.HBKID}/{T012K.HKTID}: BKONT ''{T012K.BKONT}'' contains lowercase characters.'
+- id: BKT191
+  field: T012K.REFZL
+  grain: T012K
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Reference Information (T012K.REFZL) contains lowercase characters
+  why_it_matters: T012K.REFZL (domain CHAR27) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the reference Information miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the reference Information miss the record.
+  fix_map:
+    __other__: Convert REFZL to uppercase in FI12 (house bank accounts).
+  record_fix_template: 'T012K {T012K.BUKRS}/{T012K.HBKID}/{T012K.HKTID}: REFZL ''{T012K.REFZL}'' contains lowercase characters.'
+- id: BKT192
+  field: T012K.DTAAI
+  grain: T012K
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: DME Sold-To Party Identification (Switzerland) (T012K.DTAAI) contains lowercase characters
+  why_it_matters: T012K.DTAAI (domain CHAR5) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the DME Sold-To Party Identification (Switzerland) miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the DME Sold-To Party Identification (Switzerland) miss the record.
+  fix_map:
+    __other__: Convert DTAAI to uppercase in FI12 (house bank accounts).
+  record_fix_template: 'T012K {T012K.BUKRS}/{T012K.HBKID}/{T012K.HKTID}: DTAAI ''{T012K.DTAAI}'' contains lowercase characters.'
+- id: BKT193
+  field: T012K.BNKN2
+  grain: T012K
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Alternative Bank Acct Number (for Ambiguous Acct Number) (T012K.BNKN2) contains lowercase characters
+  why_it_matters: T012K.BNKN2 (domain BNKN2) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the alternative Bank Acct Number (for Ambiguous Acct Number) miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the alternative Bank Acct Number (for Ambiguous Acct Number) miss the record.
+  fix_map:
+    __other__: Convert BNKN2 to uppercase in FI12 (house bank accounts).
+  record_fix_template: 'T012K {T012K.BUKRS}/{T012K.HBKID}/{T012K.HKTID}: BNKN2 ''{T012K.BNKN2}'' contains lowercase characters.'
+- id: BKT194
+  field: T012K.MINDT
+  grain: T012K
+  check_class: regex_check
+  pattern: ^\d{1,3}$
+  severity: low
+  dimension: validity
+  message: Minimum days until due date when presenting for collection (T012K.MINDT) contains non-digit characters or exceeds
+    3 digits
+  why_it_matters: 'T012K.MINDT is a NUMC field of length 3: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the minimum days until due date when
+    presenting for collection.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the minimum days until due date when presenting for collection miss or
+    reject the record.
+  fix_map:
+    __other__: Correct MINDT to digits only (up to 3) in FI12 (house bank accounts).
+  record_fix_template: 'T012K {T012K.BUKRS}/{T012K.HBKID}/{T012K.HKTID}: MINDT ''{T012K.MINDT}'' is not numeric.'
+- id: BKT195
+  field: T012K.HBID2
+  grain: T012K
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Alternative house bank for failed bill/exch. receivable (T012K.HBID2) does not exist in check table T012
+  why_it_matters: The data dictionary checks T012K.HBID2 against T012 (House Banks). A value missing from T012 was loaded
+    past the check or its configuration entry was deleted, so transactions that read the alternative house bank for failed
+    bill/exch. receivable raise errors or fall back to defaults.
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the alternative house bank for failed bill/exch. receivable fail; the migration
+    load rejects the record.
+  fix_map:
+    __other__: Create the missing T012 entry in configuration, or correct HBID2 to an existing value in FI12 (house bank accounts).
+  record_fix_template: 'T012K {T012K.BUKRS}/{T012K.HBKID}/{T012K.HKTID}: HBID2 ''{T012K.HBID2}'' is not in T012.'
+- id: BKT196
+  field: T012K.HKID2
+  grain: T012K
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Account details for debit memo from bill/exch. presentation (T012K.HKID2) contains lowercase characters
+  why_it_matters: T012K.HKID2 (domain HKTID) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the account details for debit memo from bill/exch. presentation miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the account details for debit memo from bill/exch. presentation miss the record.
+  fix_map:
+    __other__: Convert HKID2 to uppercase in FI12 (house bank accounts).
+  record_fix_template: 'T012K {T012K.BUKRS}/{T012K.HBKID}/{T012K.HKTID}: HKID2 ''{T012K.HKID2}'' contains lowercase characters.'
+- id: BKT197
+  field: T012K.BROLL
+  grain: T012K
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Attribute for use by house banks in PRQ payment program (T012K.BROLL) contains lowercase characters
+  why_it_matters: T012K.BROLL (domain CHAR2) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the attribute for use by house banks in PRQ payment program miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the attribute for use by house banks in PRQ payment program miss the record.
+  fix_map:
+    __other__: Convert BROLL to uppercase in FI12 (house bank accounts).
+  record_fix_template: 'T012K {T012K.BUKRS}/{T012K.HBKID}/{T012K.HKTID}: BROLL ''{T012K.BROLL}'' contains lowercase characters.'
+- id: BKT198
+  field: T012K.XTPRB
+  grain: T012K
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Flag for determining whether transit or principal bank: set"
+  severity: low
+  dimension: validity
+  message: Flag for determining whether transit or principal bank (T012K.XTPRB) is not a fixed value of domain XFELD
+  why_it_matters: T012K.XTPRB uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the flag for determining whether transit or principal bank, so the house Bank Accounts record is treated as
+    if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XTPRB cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XTPRB to one of the fixed values of domain XFELD in FI12 (house bank accounts).
+  record_fix_template: 'T012K {T012K.BUKRS}/{T012K.HBKID}/{T012K.HKTID}: XTPRB ''{T012K.XTPRB}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT199
+  field: T035.DATYP
+  grain: T035
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: 'Cash Management: Control Planning Date for Planning Groups (T035.DATYP) contains lowercase characters'
+  why_it_matters: 'T035.DATYP (domain CHAR02) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the cash Management: Control Planning Date for Planning Groups miss the record.'
+  rule_authority: sap_hard_constraint
+  sap_impact: 'Selections and lookups on the cash Management: Control Planning Date for Planning Groups miss the record.'
+  fix_map:
+    __other__: Convert DATYP to uppercase in SPRO > Cash Management > Planning Groups.
+  record_fix_template: 'T035 {T035.GRUPP}: DATYP ''{T035.DATYP}'' contains lowercase characters.'
+- id: BKT200
+  field: T035.EBENE
+  grain: T035
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Planning Level (T035.EBENE) contains lowercase characters
+  why_it_matters: T035.EBENE (domain FDLEV) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the planning Level miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the planning Level miss the record.
+  fix_map:
+    __other__: Convert EBENE to uppercase in SPRO > Cash Management > Planning Groups.
+  record_fix_template: 'T035 {T035.GRUPP}: EBENE ''{T035.EBENE}'' contains lowercase characters.'
+- id: BKT201
+  field: T035.BILD1
+  grain: T035
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Screen control 1: set"
+  severity: low
+  dimension: validity
+  message: Screen control 1 (T035.BILD1) is not a fixed value of domain YESNO
+  why_it_matters: T035.BILD1 uses domain YESNO, whose fixed values are X. Any other value is unknown to the SAP programs that
+    read the screen control 1, so the planning groups record is treated as if the indicator were not set, and the target-system
+    load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate BILD1 cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set BILD1 to one of the fixed values of domain YESNO in SPRO > Cash Management > Planning Groups.
+  record_fix_template: 'T035 {T035.GRUPP}: BILD1 ''{T035.BILD1}'' is not a fixed value of domain YESNO.'
+- id: BKT202
+  field: T042Z.LAND1
+  grain: T042Z
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Country Key (T042Z.LAND1) is blank
+  why_it_matters: T042Z.LAND1 is part of the primary key of T042Z (Payment Methods for Automatic Payment). A record without
+    it cannot be uniquely identified or joined to its header and master data, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: The record cannot be addressed by key; reporting, clearing and migration skip or reject it.
+  fix_map:
+    __blank__: Fill the country Key from the source record in FBZP (payment methods per country), or drop the orphaned record
+      from the load.
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: LAND1 is blank.'
+- id: BKT203
+  field: T042Z.ZLSCH
+  grain: T042Z
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Payment method (T042Z.ZLSCH) is blank
+  why_it_matters: T042Z.ZLSCH is part of the primary key of T042Z (Payment Methods for Automatic Payment). A record without
+    it cannot be uniquely identified or joined to its header and master data, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: The record cannot be addressed by key; reporting, clearing and migration skip or reject it.
+  fix_map:
+    __blank__: Fill the payment method from the source record in FBZP (payment methods per country), or drop the orphaned
+      record from the load.
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: ZLSCH is blank.'
+- id: BKT204
+  field: T042Z.TEXT1
+  grain: T042Z
+  check_class: regex_check
+  pattern: ^(?![\W_]+$)(?!(?i:n/?a|none|null|tbd|dummy|test|x+)$).+
+  severity: low
+  dimension: validity
+  message: Name of Payment Method in Language of the Country (T042Z.TEXT1) holds only punctuation or a placeholder such as
+    N/A, TBD or TEST
+  why_it_matters: A name of Payment Method in Language of the Country made of punctuation only, or a stand-in such as N/A,
+    NONE, TBD, DUMMY, TEST or XXX, carries no information but passes a completeness check, hiding that the real value is missing.
+  rule_authority: best_practice
+  sap_impact: Documents, searches and reports that show the name of Payment Method in Language of the Country display meaningless
+    text.
+  fix_map:
+    __other__: Replace the placeholder with the real value, or clear it, in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: TEXT1 ''{T042Z.TEXT1}'' is a placeholder.'
+- id: BKT205
+  field: T042Z.XSTRA
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Street, P.O.box or P.O.box postal code required: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Street, P.O.box or P.O.box postal code required (T042Z.XSTRA) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XSTRA uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Street, P.O.box or P.O.box postal code required, so the payment Methods for Automatic Payment
+    record is treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XSTRA cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XSTRA to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XSTRA ''{T042Z.XSTRA}'' is not a fixed value of domain XFELD.'
+- id: BKT206
+  field: T042Z.XEINZ
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Payment Method Used for Incoming Payments: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Payment Method Used for Incoming Payments? (T042Z.XEINZ) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XEINZ uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Payment Method Used for Incoming Payments?, so the payment Methods for Automatic Payment record
+    is treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XEINZ cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XEINZ to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XEINZ ''{T042Z.XEINZ}'' is not a fixed value of domain XFELD.'
+- id: BKT207
+  field: T042Z.XESRD
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Must POR Subscriber Number Be Set: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Must POR Subscriber Number Be Set? (T042Z.XESRD) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XESRD uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Must POR Subscriber Number Be Set?, so the payment Methods for Automatic Payment record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XESRD cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XESRD to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XESRD ''{T042Z.XESRD}'' is not a fixed value of domain XFELD.'
+- id: BKT208
+  field: T042Z.XPGIR
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Payment Method for Post Office Bank: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Payment Method for Post Office Bank (T042Z.XPGIR) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XPGIR uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Payment Method for Post Office Bank, so the payment Methods for Automatic Payment record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XPGIR cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XPGIR to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XPGIR ''{T042Z.XPGIR}'' is not a fixed value of domain XFELD.'
+- id: BKT209
+  field: T042Z.XSCHK
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Is a Check Created Using This Payment Method: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Is a Check Created Using This Payment Method? (T042Z.XSCHK) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XSCHK uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Is a Check Created Using This Payment Method?, so the payment Methods for Automatic Payment record
+    is treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XSCHK cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XSCHK to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XSCHK ''{T042Z.XSCHK}'' is not a fixed value of domain XFELD.'
+- id: BKT210
+  field: T042Z.PROGN
+  grain: T042Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Name of the Program for the Form Printout (T042Z.PROGN) contains lowercase characters
+  why_it_matters: T042Z.PROGN (domain PROGNAME) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the name of the Program for the Form Printout miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the name of the Program for the Form Printout miss the record.
+  fix_map:
+    __other__: Convert PROGN to uppercase in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: PROGN ''{T042Z.PROGN}'' contains lowercase characters.'
+- id: BKT211
+  field: T042Z.XZWHR
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Payment Method Allowed for Personnel Payments: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Payment Method Allowed for Personnel Payments? (T042Z.XZWHR) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XZWHR uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Payment Method Allowed for Personnel Payments?, so the payment Methods for Automatic Payment
+    record is treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XZWHR cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XZWHR to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XZWHR ''{T042Z.XZWHR}'' is not a fixed value of domain XFELD.'
+- id: BKT212
+  field: T042Z.XEURO
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: EU Internal Transfer w/o Reporting Section: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: EU Internal Transfer w/o Reporting Section (T042Z.XEURO) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XEURO uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: EU Internal Transfer w/o Reporting Section, so the payment Methods for Automatic Payment record
+    is treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XEURO cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XEURO to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XEURO ''{T042Z.XEURO}'' is not a fixed value of domain XFELD.'
+- id: BKT213
+  field: T042Z.FORMI
+  grain: T042Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Payment Medium Format (T042Z.FORMI) contains lowercase characters
+  why_it_matters: T042Z.FORMI (domain FORMI_FPM) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the payment Medium Format miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the payment Medium Format miss the record.
+  fix_map:
+    __other__: Convert FORMI to uppercase in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: FORMI ''{T042Z.FORMI}'' contains lowercase characters.'
+- id: BKT214
+  field: T042Z.FORMZ
+  grain: T042Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Supplement for Payment Medium Format (T042Z.FORMZ) contains lowercase characters
+  why_it_matters: T042Z.FORMZ (domain FORMZ_FPM) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the supplement for Payment Medium Format miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the supplement for Payment Medium Format miss the record.
+  fix_map:
+    __other__: Convert FORMZ to uppercase in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: FORMZ ''{T042Z.FORMZ}'' contains lowercase characters.'
+- id: BKT215
+  field: T042Z.XWECH
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Create a bill of Exchange Posting: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Create a bill of Exchange Posting? (T042Z.XWECH) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XWECH uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Create a bill of Exchange Posting?, so the payment Methods for Automatic Payment record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XWECH cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XWECH to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XWECH ''{T042Z.XWECH}'' is not a fixed value of domain XFELD.'
+- id: BKT216
+  field: T042Z.XWANF
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Create a Bill of Exchange Pmnt Request: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Create a Bill of Exchange Pmnt Request? (T042Z.XWANF) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XWANF uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Create a Bill of Exchange Pmnt Request?, so the payment Methods for Automatic Payment record
+    is treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XWANF cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XWANF to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XWANF ''{T042Z.XWANF}'' is not a fixed value of domain XFELD.'
+- id: BKT217
+  field: T042Z.XPSKT
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Payment by Postal Check/Postal Giro: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Payment by Postal Check/Postal Giro? (T042Z.XPSKT) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XPSKT uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Payment by Postal Check/Postal Giro?, so the payment Methods for Automatic Payment record is
+    treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XPSKT cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XPSKT to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XPSKT ''{T042Z.XPSKT}'' is not a fixed value of domain XFELD.'
+- id: BKT218
+  field: T042Z.XWECS
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Create a bill of Exchange Before Due Date: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Create a bill of Exchange Before Due Date? (T042Z.XWECS) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XWECS uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Create a bill of Exchange Before Due Date?, so the payment Methods for Automatic Payment record
+    is treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XWECS cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XWECS to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XWECS ''{T042Z.XWECS}'' is not a fixed value of domain XFELD.'
+- id: BKT219
+  field: T042Z.BLART
+  grain: T042Z
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Document Type for the Payment Document (T042Z.BLART) does not exist in check table T003
+  why_it_matters: The data dictionary checks T042Z.BLART against T003 (Document Types). A value missing from T003 was loaded
+    past the check or its configuration entry was deleted, so transactions that read the document Type for the Payment Document
+    raise errors or fall back to defaults.
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the document Type for the Payment Document fail; the migration load rejects
+    the record.
+  fix_map:
+    __other__: Create the missing T003 entry in configuration, or correct BLART to an existing value in FBZP (payment methods
+      per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: BLART ''{T042Z.BLART}'' is not in T003.'
+- id: BKT220
+  field: T042Z.BLARV
+  grain: T042Z
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Clearing Document Type for Intercompany Payments (T042Z.BLARV) does not exist in check table T003
+  why_it_matters: The data dictionary checks T042Z.BLARV against T003 (Document Types). A value missing from T003 was loaded
+    past the check or its configuration entry was deleted, so transactions that read the clearing Document Type for Intercompany
+    Payments raise errors or fall back to defaults.
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the clearing Document Type for Intercompany Payments fail; the migration load
+    rejects the record.
+  fix_map:
+    __other__: Create the missing T003 entry in configuration, or correct BLARV to an existing value in FBZP (payment methods
+      per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: BLARV ''{T042Z.BLARV}'' is not in T003.'
+- id: BKT221
+  field: T042Z.UMSKZ
+  grain: T042Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Special G/L Indicicator for Bill/Exch. / Bill/Exch.Pmnt Req (T042Z.UMSKZ) contains lowercase characters
+  why_it_matters: T042Z.UMSKZ (domain UMSKZ) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the special G/L Indicicator for Bill/Exch. / Bill/Exch.Pmnt Req miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the special G/L Indicicator for Bill/Exch. / Bill/Exch.Pmnt Req miss the record.
+  fix_map:
+    __other__: Convert UMSKZ to uppercase in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: UMSKZ ''{T042Z.UMSKZ}'' contains lowercase characters.'
+- id: BKT222
+  field: T042Z.XSWEC
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Payment Method for Check/Bill of Exchange: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Payment Method for Check/Bill of Exchange? (T042Z.XSWEC) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XSWEC uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Payment Method for Check/Bill of Exchange?, so the payment Methods for Automatic Payment record
+    is treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XSWEC cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XSWEC to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XSWEC ''{T042Z.XSWEC}'' is not a fixed value of domain XFELD.'
+- id: BKT223
+  field: T042Z.TXTSL
+  grain: T042Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Text key for the code line on the form (T042Z.TXTSL) contains lowercase characters
+  why_it_matters: T042Z.TXTSL (domain CHAR2) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the text key for the code line on the form miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the text key for the code line on the form miss the record.
+  fix_map:
+    __other__: Convert TXTSL to uppercase in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: TXTSL ''{T042Z.TXTSL}'' contains lowercase characters.'
+- id: BKT224
+  field: T042Z.ZLSTN
+  grain: T042Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Name of the Dataset for the Form Printout (T042Z.ZLSTN) contains lowercase characters
+  why_it_matters: T042Z.ZLSTN (domain CHAR6) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the name of the Dataset for the Form Printout miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the name of the Dataset for the Form Printout miss the record.
+  fix_map:
+    __other__: Convert ZLSTN to uppercase in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: ZLSTN ''{T042Z.ZLSTN}'' contains lowercase characters.'
+- id: BKT225
+  field: T042Z.WLSTN
+  grain: T042Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Name of the Dataset for the Bill/Exch. with Check/Bill/Exch (T042Z.WLSTN) contains lowercase characters
+  why_it_matters: T042Z.WLSTN (domain CHAR6) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the name of the Dataset for the Bill/Exch. with Check/Bill/Exch miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the name of the Dataset for the Bill/Exch. with Check/Bill/Exch miss the record.
+  fix_map:
+    __other__: Convert WLSTN to uppercase in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: WLSTN ''{T042Z.WLSTN}'' contains lowercase characters.'
+- id: BKT226
+  field: T042Z.XZANF
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Payment demand: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Payment demand (T042Z.XZANF) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XZANF uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Payment demand, so the payment Methods for Automatic Payment record is treated as if the indicator
+    were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XZANF cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XZANF to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XZANF ''{T042Z.XZANF}'' is not a fixed value of domain XFELD.'
+- id: BKT227
+  field: T042Z.XAKTZ
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Bill of exchange was accepted: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Bill of exchange was accepted (T042Z.XAKTZ) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XAKTZ uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Bill of exchange was accepted, so the payment Methods for Automatic Payment record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XAKTZ cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XAKTZ to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XAKTZ ''{T042Z.XAKTZ}'' is not a fixed value of domain XFELD.'
+- id: BKT228
+  field: T042Z.WEART
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - '01'
+  - '02'
+  - '12'
+  - '11'
+  - '03'
+  - '13'
+  valid_values_with_labels:
+    "01": "Fixed value 01 of domain WEART"
+    "02": "Fixed value 02 of domain WEART"
+    "12": "Fixed value 12 of domain WEART"
+    "11": "Fixed value 11 of domain WEART"
+    "03": "Fixed value 03 of domain WEART"
+    "13": "Fixed value 13 of domain WEART"
+  severity: low
+  dimension: validity
+  message: Bill of exchange type (T042Z.WEART) is not a fixed value of domain WEART
+  why_it_matters: T042Z.WEART uses domain WEART, whose fixed values are 01, 02, 12, 11, 03, 13. Any other value is unknown
+    to the SAP programs that read the bill of exchange type, so the payment Methods for Automatic Payment record is treated
+    as if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WEART cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WEART to one of the fixed values of domain WEART in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: WEART ''{T042Z.WEART}'' is not a fixed value of domain WEART.'
+- id: BKT229
+  field: T042Z.XNOPO
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Payment Order Instead of Payment Posting: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Payment Order Instead of Payment Posting (T042Z.XNOPO) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XNOPO uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Payment Order Instead of Payment Posting, so the payment Methods for Automatic Payment record
+    is treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XNOPO cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XNOPO to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XNOPO ''{T042Z.XNOPO}'' is not a fixed value of domain XFELD.'
+- id: BKT230
+  field: T042Z.XORB
+  grain: T042Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Additional Permitted Payment Meth.Classifications per Client (T042Z.XORB) contains lowercase characters
+  why_it_matters: T042Z.XORB (domain FPMCL) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the additional Permitted Payment Meth.Classifications per Client miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the additional Permitted Payment Meth.Classifications per Client miss the record.
+  fix_map:
+    __other__: Convert XORB to uppercase in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XORB ''{T042Z.XORB}'' contains lowercase characters.'
+- id: BKT231
+  field: T042Z.XNO_ACCNO
+  grain: T042Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: No Account Number Required: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: No Account Number Required (T042Z.XNO_ACCNO) is not a fixed value of domain XFELD'
+  why_it_matters: 'T042Z.XNO_ACCNO uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: No Account Number Required, so the payment Methods for Automatic Payment record is treated as
+    if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XNO_ACCNO cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XNO_ACCNO to one of the fixed values of domain XFELD in FBZP (payment methods per country).
+  record_fix_template: 'T042Z {T042Z.LAND1}/{T042Z.ZLSCH}: XNO_ACCNO ''{T042Z.XNO_ACCNO}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT232
+  field: T059P.LAND1
+  grain: T059P
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Country Key (T059P.LAND1) is blank
+  why_it_matters: T059P.LAND1 is part of the primary key of T059P (Withholding tax types). A record without it cannot be uniquely
+    identified or joined to its header and master data, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: The record cannot be addressed by key; reporting, clearing and migration skip or reject it.
+  fix_map:
+    __blank__: Fill the country Key from the source record in SPRO > Withholding Tax > Withholding Tax Types, or drop the
+      orphaned record from the load.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: LAND1 is blank.'
+- id: BKT233
+  field: T059P.WT_TPNR
+  grain: T059P
+  check_class: regex_check
+  pattern: ^\d{1,3}$
+  severity: low
+  dimension: validity
+  message: Sequential number of a withholding tax type (T059P.WT_TPNR) contains non-digit characters or exceeds 3 digits
+  why_it_matters: 'T059P.WT_TPNR is a NUMC field of length 3: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the sequential number of a withholding
+    tax type.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the sequential number of a withholding tax type miss or reject the record.
+  fix_map:
+    __other__: Correct WT_TPNR to digits only (up to 3) in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_TPNR ''{T059P.WT_TPNR}'' is not numeric.'
+- id: BKT234
+  field: T059P.WT_ACCPT
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - D
+  - H
+  - '1'
+  - G
+  - L
+  - A
+  - I
+  - '0'
+  - E
+  - C
+  - K
+  - F
+  - '3'
+  - J
+  - B
+  - '2'
+  valid_values_with_labels:
+    "D": "Fixed value D of domain WT_ACCPT"
+    "H": "Fixed value H of domain WT_ACCPT"
+    "1": "Fixed value 1 of domain WT_ACCPT"
+    "G": "Fixed value G of domain WT_ACCPT"
+    "L": "Fixed value L of domain WT_ACCPT"
+    "A": "Fixed value A of domain WT_ACCPT"
+    "I": "Fixed value I of domain WT_ACCPT"
+    "0": "Fixed value 0 of domain WT_ACCPT"
+    "E": "Fixed value E of domain WT_ACCPT"
+    "C": "Fixed value C of domain WT_ACCPT"
+    "K": "Fixed value K of domain WT_ACCPT"
+    "F": "Fixed value F of domain WT_ACCPT"
+    "3": "Fixed value 3 of domain WT_ACCPT"
+    "J": "Fixed value J of domain WT_ACCPT"
+    "B": "Fixed value B of domain WT_ACCPT"
+    "2": "Fixed value 2 of domain WT_ACCPT"
+  severity: low
+  dimension: validity
+  message: Accumulation period (T059P.WT_ACCPT) is not a fixed value of domain WT_ACCPT
+  why_it_matters: T059P.WT_ACCPT uses domain WT_ACCPT, whose fixed values are D, H, 1, G, L, A, I, 0, E, C, K, F and others.
+    Any other value is unknown to the SAP programs that read the accumulation period, so the withholding tax types record
+    is treated as if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_ACCPT cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_ACCPT to one of the fixed values of domain WT_ACCPT in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_ACCPT ''{T059P.WT_ACCPT}'' is not a fixed value of domain WT_ACCPT.'
+- id: BKT235
+  field: T059P.WT_ACCALL
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Accum. several cust./vend. and CoCdes together: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Accum. several cust./vend. and CoCdes together? (T059P.WT_ACCALL) is not a fixed value of domain XFELD'
+  why_it_matters: 'T059P.WT_ACCALL uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Accum. several cust./vend. and CoCdes together?, so the withholding tax types record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_ACCALL cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_ACCALL to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_ACCALL ''{T059P.WT_ACCALL}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT236
+  field: T059P.WT_ACCTMAX
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Withhold accumulated withholding tax to maximum: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Withhold accumulated withholding tax to maximum? (T059P.WT_ACCTMAX) is not a fixed value of domain
+    XFELD'
+  why_it_matters: 'T059P.WT_ACCTMAX uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Withhold accumulated withholding tax to maximum?, so the withholding tax types record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_ACCTMAX cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_ACCTMAX to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_ACCTMAX ''{T059P.WT_ACCTMAX}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT237
+  field: T059P.WT_WTRD
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - '00'
+  - '01'
+  - '02'
+  valid_values_with_labels:
+    "00": "Fixed value 00 of domain WT_WTRD"
+    "01": "Fixed value 01 of domain WT_WTRD"
+    "02": "Fixed value 02 of domain WT_WTRD"
+  severity: low
+  dimension: validity
+  message: Rounding Rule (T059P.WT_WTRD) is not a fixed value of domain WT_WTRD
+  why_it_matters: T059P.WT_WTRD uses domain WT_WTRD, whose fixed values are 00, 01, 02. Any other value is unknown to the
+    SAP programs that read the rounding Rule, so the withholding tax types record is treated as if the indicator were not
+    set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_WTRD cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_WTRD to one of the fixed values of domain WT_WTRD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_WTRD ''{T059P.WT_WTRD}'' is not a fixed value of domain WT_WTRD.'
+- id: BKT238
+  field: T059P.WT_CEINV
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - '2'
+  - '1'
+  - '0'
+  valid_values_with_labels:
+    "2": "Fixed value 2 of domain WT_CEINV"
+    "1": "Fixed value 1 of domain WT_CEINV"
+    "0": "Fixed value 0 of domain WT_CEINV"
+  severity: low
+  dimension: validity
+  message: Central invoice (T059P.WT_CEINV) is not a fixed value of domain WT_CEINV
+  why_it_matters: T059P.WT_CEINV uses domain WT_CEINV, whose fixed values are 2, 1, 0. Any other value is unknown to the SAP
+    programs that read the central invoice, so the withholding tax types record is treated as if the indicator were not set,
+    and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_CEINV cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_CEINV to one of the fixed values of domain WT_CEINV in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_CEINV ''{T059P.WT_CEINV}'' is not a fixed value of domain WT_CEINV.'
+- id: BKT239
+  field: T059P.WT_BASE
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - '4'
+  - '1'
+  - '3'
+  - '2'
+  - '5'
+  valid_values_with_labels:
+    "4": "Fixed value 4 of domain WT_BASE"
+    "1": "Fixed value 1 of domain WT_BASE"
+    "3": "Fixed value 3 of domain WT_BASE"
+    "2": "Fixed value 2 of domain WT_BASE"
+    "5": "Fixed value 5 of domain WT_BASE"
+  severity: low
+  dimension: validity
+  message: Type of withholding tax base amount (T059P.WT_BASE) is not a fixed value of domain WT_BASE
+  why_it_matters: T059P.WT_BASE uses domain WT_BASE, whose fixed values are 4, 1, 3, 2, 5. Any other value is unknown to the
+    SAP programs that read the type of withholding tax base amount, so the withholding tax types record is treated as if the
+    indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_BASE cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_BASE to one of the fixed values of domain WT_BASE in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_BASE ''{T059P.WT_BASE}'' is not a fixed value of domain WT_BASE.'
+- id: BKT240
+  field: T059P.WT_DOPOST
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Post withholding tax amount: set"
+  severity: low
+  dimension: validity
+  message: Post withholding tax amount (T059P.WT_DOPOST) is not a fixed value of domain XFELD
+  why_it_matters: T059P.WT_DOPOST uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the post withholding tax amount, so the withholding tax types record is treated as if the indicator were not
+    set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_DOPOST cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_DOPOST to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_DOPOST ''{T059P.WT_DOPOST}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT241
+  field: T059P.WT_POSTM
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - '2'
+  - '1'
+  valid_values_with_labels:
+    "2": "Fixed value 2 of domain WT_POSTM"
+    "1": "Fixed value 1 of domain WT_POSTM"
+  severity: low
+  dimension: validity
+  message: Posting time (T059P.WT_POSTM) is not a fixed value of domain WT_POSTM
+  why_it_matters: T059P.WT_POSTM uses domain WT_POSTM, whose fixed values are 2, 1. Any other value is unknown to the SAP
+    programs that read the posting time, so the withholding tax types record is treated as if the indicator were not set,
+    and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_POSTM cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_POSTM to one of the fixed values of domain WT_POSTM in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_POSTM ''{T059P.WT_POSTM}'' is not a fixed value of domain WT_POSTM.'
+- id: BKT242
+  field: T059P.WT_ALWT
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Withholding tax already withheld: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Withholding tax already withheld? (T059P.WT_ALWT) is not a fixed value of domain XFELD'
+  why_it_matters: 'T059P.WT_ALWT uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Withholding tax already withheld?, so the withholding tax types record is treated as if the indicator
+    were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_ALWT cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_ALWT to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_ALWT ''{T059P.WT_ALWT}'' is not a fixed value of domain XFELD.'
+- id: BKT243
+  field: T059P.WT_WTDSC
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Calculate w/tax prior to cash discount deduction: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Calculate w/tax prior to cash discount deduction (T059P.WT_WTDSC) is not a fixed value of domain XFELD'
+  why_it_matters: 'T059P.WT_WTDSC uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Calculate w/tax prior to cash discount deduction, so the withholding tax types record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_WTDSC cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_WTDSC to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_WTDSC ''{T059P.WT_WTDSC}'' is not a fixed value of domain XFELD.'
+- id: BKT244
+  field: T059P.WT_SLFWT
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Self-withholding possible: set"
+  severity: low
+  dimension: validity
+  message: Self-withholding possible? (T059P.WT_SLFWT) is not a fixed value of domain XFELD
+  why_it_matters: T059P.WT_SLFWT uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the self-withholding possible?, so the withholding tax types record is treated as if the indicator were not
+    set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_SLFWT cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_SLFWT to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_SLFWT ''{T059P.WT_SLFWT}'' is not a fixed value of domain XFELD.'
+- id: BKT245
+  field: T059P.WT_WTDP
+  grain: T059P
+  check_class: regex_check
+  pattern: ^\d{1,3}$
+  severity: low
+  dimension: validity
+  message: Withholding tax type number on which this w/tax type depends (T059P.WT_WTDP) contains non-digit characters or exceeds
+    3 digits
+  why_it_matters: 'T059P.WT_WTDP is a NUMC field of length 3: SAP stores digits only. Letters, signs or separators were written
+    past the dictionary type, typically by a direct load, and break numeric selection on the withholding tax type number on
+    which this w/tax type depends.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and number-range logic on the withholding tax type number on which this w/tax type depends miss or
+    reject the record.
+  fix_map:
+    __other__: Correct WT_WTDP to digits only (up to 3) in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_WTDP ''{T059P.WT_WTDP}'' is not numeric.'
+- id: BKT246
+  field: T059P.WT_MANUAL
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Allow manual entry of withholding tax amount: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Allow manual entry of withholding tax amount (T059P.WT_MANUAL) is not a fixed value of domain XFELD'
+  why_it_matters: 'T059P.WT_MANUAL uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Allow manual entry of withholding tax amount, so the withholding tax types record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_MANUAL cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_MANUAL to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_MANUAL ''{T059P.WT_MANUAL}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT247
+  field: T059P.WT_MAINTB
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - '2'
+  - '1'
+  valid_values_with_labels:
+    "2": "Fixed value 2 of domain WT_MINBAS"
+    "1": "Fixed value 1 of domain WT_MINBAS"
+  severity: low
+  dimension: validity
+  message: Maintenance of minimum base amount (T059P.WT_MAINTB) is not a fixed value of domain WT_MINBAS
+  why_it_matters: T059P.WT_MAINTB uses domain WT_MINBAS, whose fixed values are 2, 1. Any other value is unknown to the SAP
+    programs that read the maintenance of minimum base amount, so the withholding tax types record is treated as if the indicator
+    were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_MAINTB cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_MAINTB to one of the fixed values of domain WT_MINBAS in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_MAINTB ''{T059P.WT_MAINTB}'' is not a fixed value of domain
+    WT_MINBAS.'
+- id: BKT248
+  field: T059P.WT_MAINTA
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - '2'
+  - '1'
+  valid_values_with_labels:
+    "2": "Fixed value 2 of domain WT_MINBAS"
+    "1": "Fixed value 1 of domain WT_MINBAS"
+  severity: low
+  dimension: validity
+  message: Maintenance of minimum/maximum withholding tax amount (T059P.WT_MAINTA) is not a fixed value of domain WT_MINBAS
+  why_it_matters: T059P.WT_MAINTA uses domain WT_MINBAS, whose fixed values are 2, 1. Any other value is unknown to the SAP
+    programs that read the maintenance of minimum/maximum withholding tax amount, so the withholding tax types record is treated
+    as if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_MAINTA cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_MAINTA to one of the fixed values of domain WT_MINBAS in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_MAINTA ''{T059P.WT_MAINTA}'' is not a fixed value of domain
+    WT_MINBAS.'
+- id: BKT249
+  field: T059P.WT_REDBAS
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Reduce base amount by withholding tax amount: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Reduce base amount by withholding tax amount? (T059P.WT_REDBAS) is not a fixed value of domain XFELD'
+  why_it_matters: 'T059P.WT_REDBAS uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Reduce base amount by withholding tax amount?, so the withholding tax types record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_REDBAS cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_REDBAS to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_REDBAS ''{T059P.WT_REDBAS}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT250
+  field: T059P.WT_WTINV
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Enter w/tax amount manually for payments: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Enter w/tax amount manually for payments? (T059P.WT_WTINV) is not a fixed value of domain XFELD'
+  why_it_matters: 'T059P.WT_WTINV uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Enter w/tax amount manually for payments?, so the withholding tax types record is treated as
+    if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_WTINV cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_WTINV to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_WTINV ''{T059P.WT_WTINV}'' is not a fixed value of domain XFELD.'
+- id: BKT251
+  field: T059P.REGIO
+  grain: T059P
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Region (State, Province, County) (T059P.REGIO) does not exist in check table T005S
+  why_it_matters: 'The data dictionary checks T059P.REGIO against T005S (Taxes: Region (Province) Key). A value missing from
+    T005S was loaded past the check or its configuration entry was deleted, so transactions that read the region (State, Province,
+    County) raise errors or fall back to defaults.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the region (State, Province, County) fail; the migration load rejects the
+    record.
+  fix_map:
+    __other__: Create the missing T005S entry in configuration, or correct REGIO to an existing value in SPRO > Withholding
+      Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: REGIO ''{T059P.REGIO}'' is not in T005S.'
+- id: BKT252
+  field: T059P.TDFORM
+  grain: T059P
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Form name (T059P.TDFORM) contains lowercase characters
+  why_it_matters: T059P.TDFORM (domain TDFORM) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the form name miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the form name miss the record.
+  fix_map:
+    __other__: Convert TDFORM to uppercase in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: TDFORM ''{T059P.TDFORM}'' contains lowercase characters.'
+- id: BKT253
+  field: T059P.WT_BCPLVL
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - '3'
+  - '2'
+  - '1'
+  - '0'
+  valid_values_with_labels:
+    "3": "Fixed value 3 of domain WT_BCPLVL"
+    "2": "Fixed value 2 of domain WT_BCPLVL"
+    "1": "Fixed value 1 of domain WT_BCPLVL"
+    "0": "Fixed value 0 of domain WT_BCPLVL"
+  severity: low
+  dimension: validity
+  message: Minimum Check at Document Level (T059P.WT_BCPLVL) is not a fixed value of domain WT_BCPLVL
+  why_it_matters: T059P.WT_BCPLVL uses domain WT_BCPLVL, whose fixed values are 3, 2, 1, 0. Any other value is unknown to
+    the SAP programs that read the minimum Check at Document Level, so the withholding tax types record is treated as if the
+    indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_BCPLVL cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_BCPLVL to one of the fixed values of domain WT_BCPLVL in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_BCPLVL ''{T059P.WT_BCPLVL}'' is not a fixed value of domain
+    WT_BCPLVL.'
+- id: BKT254
+  field: T059P.WT_CTNBRL
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Type not relevant for certificate numbering: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Type not relevant for certificate numbering? (T059P.WT_CTNBRL) is not a fixed value of domain XFELD'
+  why_it_matters: 'T059P.WT_CTNBRL uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Type not relevant for certificate numbering?, so the withholding tax types record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_CTNBRL cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_CTNBRL to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_CTNBRL ''{T059P.WT_CTNBRL}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT255
+  field: T059P.WT_MANBAS
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Allow manual entry of withholding tax base amnt: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Allow manual entry of withholding tax base amnt (T059P.WT_MANBAS) is not a fixed value of domain XFELD'
+  why_it_matters: 'T059P.WT_MANBAS uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Allow manual entry of withholding tax base amnt, so the withholding tax types record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_MANBAS cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_MANBAS to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_MANBAS ''{T059P.WT_MANBAS}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT256
+  field: T059P.KSCHL
+  grain: T059P
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Condition Type (T059P.KSCHL) does not exist in check table T685A
+  why_it_matters: 'The data dictionary checks T059P.KSCHL against T685A (Conditions: Types: Additional Price Element Data).
+    A value missing from T685A was loaded past the check or its configuration entry was deleted, so transactions that read
+    the condition Type raise errors or fall back to defaults.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the condition Type fail; the migration load rejects the record.
+  fix_map:
+    __other__: Create the missing T685A entry in configuration, or correct KSCHL to an existing value in SPRO > Withholding
+      Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: KSCHL ''{T059P.KSCHL}'' is not in T685A.'
+- id: BKT257
+  field: T059P.J_1BSUMVAL
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Transfer to Nota Fiscal: set"
+  severity: low
+  dimension: validity
+  message: Transfer to Nota Fiscal (T059P.J_1BSUMVAL) is not a fixed value of domain XFELD
+  why_it_matters: T059P.J_1BSUMVAL uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the transfer to Nota Fiscal, so the withholding tax types record is treated as if the indicator were not set,
+    and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate J_1BSUMVAL cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set J_1BSUMVAL to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: J_1BSUMVAL ''{T059P.J_1BSUMVAL}'' is not a fixed value of domain
+    XFELD.'
+- id: BKT258
+  field: T059P.J_1BTEXKEY
+  grain: T059P
+  check_class: regex_check
+  pattern: ^(?!\d{1,3}$)[^a-z]+$
+  severity: medium
+  dimension: validity
+  message: 'MM: Text key for automatic text determination (T059P.J_1BTEXKEY) is not in SAP internal format'
+  why_it_matters: 'T059P.J_1BTEXKEY uses conversion exit ALPHA: a purely numeric value is stored right-aligned with leading
+    zeros to 4 characters, and letters are stored uppercase. A value such as ''4711'' instead of ''4711'' or one in lowercase
+    does not match the same key entered in a transaction, so joins on the MM: Text key for automatic text determination fail.'
+  rule_authority: sap_hard_constraint
+  sap_impact: 'Lookups and joins on the MM: Text key for automatic text determination miss the record.'
+  fix_map:
+    __other__: Pad numeric values with leading zeros to 4 characters and use uppercase, in SPRO > Withholding Tax > Withholding
+      Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: J_1BTEXKEY ''{T059P.J_1BTEXKEY}'' is not in internal format.'
+- id: BKT259
+  field: T059P.WT_KURST
+  grain: T059P
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Ex.Rate Type for Determining Ex.Rate for W/holding Tax Calc (T059P.WT_KURST) contains lowercase characters
+  why_it_matters: T059P.WT_KURST (domain KURST) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the ex.Rate Type for Determining Ex.Rate for W/holding Tax Calc miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the ex.Rate Type for Determining Ex.Rate for W/holding Tax Calc miss the record.
+  fix_map:
+    __other__: Convert WT_KURST to uppercase in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_KURST ''{T059P.WT_KURST}'' contains lowercase characters.'
+- id: BKT260
+  field: T059P.WT_INHERITBASE
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Base Amount Equals Amount of Other Type: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Base Amount Equals Amount of Other Type (T059P.WT_INHERITBASE) is not a fixed value of domain XFELD'
+  why_it_matters: 'T059P.WT_INHERITBASE uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP
+    programs that read the indicator: Base Amount Equals Amount of Other Type, so the withholding tax types record is treated
+    as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_INHERITBASE cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_INHERITBASE to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_INHERITBASE ''{T059P.WT_INHERITBASE}'' is not a fixed value
+    of domain XFELD.'
+- id: BKT261
+  field: T059P.WT_NOREDUCTION
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Vendor Line Item Not Reduced by W/holding Tax Amt: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Vendor Line Item Not Reduced by W/holding Tax Amt (T059P.WT_NOREDUCTION) is not a fixed value of domain
+    XFELD'
+  why_it_matters: 'T059P.WT_NOREDUCTION uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP
+    programs that read the indicator: Vendor Line Item Not Reduced by W/holding Tax Amt, so the withholding tax types record
+    is treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_NOREDUCTION cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_NOREDUCTION to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: WT_NOREDUCTION ''{T059P.WT_NOREDUCTION}'' is not a fixed value
+    of domain XFELD.'
+- id: BKT262
+  field: T059P.J_1AFORMAT
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - N
+  valid_values_with_labels:
+    "N": "Fixed value N of domain TYP_FORMAT"
+  severity: low
+  dimension: validity
+  message: Certificate Format (T059P.J_1AFORMAT) is not a fixed value of domain TYP_FORMAT
+  why_it_matters: T059P.J_1AFORMAT uses domain TYP_FORMAT, whose fixed values are N. Any other value is unknown to the SAP
+    programs that read the certificate Format, so the withholding tax types record is treated as if the indicator were not
+    set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate J_1AFORMAT cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set J_1AFORMAT to one of the fixed values of domain TYP_FORMAT in SPRO > Withholding Tax > Withholding Tax
+      Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: J_1AFORMAT ''{T059P.J_1AFORMAT}'' is not a fixed value of domain
+    TYP_FORMAT.'
+- id: BKT263
+  field: T059P.KSCHL_TX
+  grain: T059P
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Condition Type (T059P.KSCHL_TX) does not exist in check table T685
+  why_it_matters: 'The data dictionary checks T059P.KSCHL_TX against T685 (Conditions: Types). A value missing from T685 was
+    loaded past the check or its configuration entry was deleted, so transactions that read the condition Type raise errors
+    or fall back to defaults.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the condition Type fail; the migration load rejects the record.
+  fix_map:
+    __other__: Create the missing T685 entry in configuration, or correct KSCHL_TX to an existing value in SPRO > Withholding
+      Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: KSCHL_TX ''{T059P.KSCHL_TX}'' is not in T685.'
+- id: BKT264
+  field: T059P.J_1BWHTBASE_NF
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Origin of Real Withholding Tax Calculation Base: set"
+  severity: low
+  dimension: validity
+  message: Origin of Real Withholding Tax Calculation Base (T059P.J_1BWHTBASE_NF) is not a fixed value of domain J_1BWHTBASE_NF
+  why_it_matters: T059P.J_1BWHTBASE_NF uses domain J_1BWHTBASE_NF, whose fixed values are X. Any other value is unknown to
+    the SAP programs that read the origin of Real Withholding Tax Calculation Base, so the withholding tax types record is
+    treated as if the indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate J_1BWHTBASE_NF cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set J_1BWHTBASE_NF to one of the fixed values of domain J_1BWHTBASE_NF in SPRO > Withholding Tax > Withholding
+      Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: J_1BWHTBASE_NF ''{T059P.J_1BWHTBASE_NF}'' is not a fixed value
+    of domain J_1BWHTBASE_NF.'
+- id: BKT265
+  field: T059P.ALL_TAX_CODES
+  grain: T059P
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Consider All Tax Codes: set"
+  severity: low
+  dimension: validity
+  message: Consider All Tax Codes (T059P.ALL_TAX_CODES) is not a fixed value of domain XFELD
+  why_it_matters: T059P.ALL_TAX_CODES uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the consider All Tax Codes, so the withholding tax types record is treated as if the indicator were not set,
+    and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate ALL_TAX_CODES cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set ALL_TAX_CODES to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Types.
+  record_fix_template: 'T059P {T059P.LAND1}/{T059P.WITHT}: ALL_TAX_CODES ''{T059P.ALL_TAX_CODES}'' is not a fixed value of
+    domain XFELD.'
+- id: BKT266
+  field: T059Z.LAND1
+  grain: T059Z
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Country Key (T059Z.LAND1) is blank
+  why_it_matters: T059Z.LAND1 is part of the primary key of T059Z (Withholding tax code (enhanced functions)). A record without
+    it cannot be uniquely identified or joined to its header and master data, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: The record cannot be addressed by key; reporting, clearing and migration skip or reject it.
+  fix_map:
+    __blank__: Fill the country Key from the source record in SPRO > Withholding Tax > Withholding Tax Codes, or drop the
+      orphaned record from the load.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: LAND1 is blank.'
+- id: BKT267
+  field: T059Z.QSCOD
+  grain: T059Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Official Withholding Tax Key (T059Z.QSCOD) contains lowercase characters
+  why_it_matters: T059Z.QSCOD (domain WT_OWTCD) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the official Withholding Tax Key miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the official Withholding Tax Key miss the record.
+  fix_map:
+    __other__: Convert QSCOD to uppercase in SPRO > Withholding Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: QSCOD ''{T059Z.QSCOD}'' contains lowercase characters.'
+- id: BKT268
+  field: T059Z.QPROZ
+  grain: T059Z
+  check_class: cross_field_check
+  fail_when: (`T059Z.QPROZ` < 0) | (`T059Z.QPROZ` > 100)
+  severity: low
+  dimension: validity
+  message: Percentage Subject to Withholding Tax (T059Z.QPROZ) is outside 0 to 100
+  why_it_matters: T059Z.QPROZ is a percentage. A value below 0 or above 100 cannot be a valid percentage Subject to Withholding
+    Tax and shows a decimal-shift or unit error in the source.
+  rule_authority: sap_hard_constraint
+  sap_impact: Calculations using the percentage Subject to Withholding Tax produce wrong amounts.
+  fix_map:
+    __other__: Correct QPROZ to a percentage between 0 and 100 in SPRO > Withholding Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: QPROZ {T059Z.QPROZ} is outside 0-100.'
+- id: BKT269
+  field: T059Z.QSATZ
+  grain: T059Z
+  check_class: cross_field_check
+  fail_when: (`T059Z.QSATZ` < 0) | (`T059Z.QSATZ` > 100)
+  severity: low
+  dimension: validity
+  message: Withholding tax rate (T059Z.QSATZ) is outside 0 to 100
+  why_it_matters: T059Z.QSATZ is a percentage. A value below 0 or above 100 cannot be a valid withholding tax rate and shows
+    a decimal-shift or unit error in the source.
+  rule_authority: sap_hard_constraint
+  sap_impact: Calculations using the withholding tax rate produce wrong amounts.
+  fix_map:
+    __other__: Correct QSATZ to a percentage between 0 and 100 in SPRO > Withholding Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: QSATZ {T059Z.QSATZ} is outside 0-100.'
+- id: BKT270
+  field: T059Z.QSATR
+  grain: T059Z
+  check_class: cross_field_check
+  fail_when: (`T059Z.QSATR` < 0) | (`T059Z.QSATR` > 100)
+  severity: low
+  dimension: validity
+  message: Reduced withholding tax rate (T059Z.QSATR) is outside 0 to 100
+  why_it_matters: T059Z.QSATR is a percentage. A value below 0 or above 100 cannot be a valid reduced withholding tax rate
+    and shows a decimal-shift or unit error in the source.
+  rule_authority: sap_hard_constraint
+  sap_impact: Calculations using the reduced withholding tax rate produce wrong amounts.
+  fix_map:
+    __other__: Correct QSATR to a percentage between 0 and 100 in SPRO > Withholding Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: QSATR {T059Z.QSATR} is outside 0-100.'
+- id: BKT271
+  field: T059Z.XQFOR
+  grain: T059Z
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Indicator: Calculate withholding tax according to formula: set"
+  severity: low
+  dimension: validity
+  message: 'Indicator: Calculate withholding tax according to formula? (T059Z.XQFOR) is not a fixed value of domain XFELD'
+  why_it_matters: 'T059Z.XQFOR uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the indicator: Calculate withholding tax according to formula?, so the withholding tax code (enhanced functions)
+    record is treated as if the indicator were not set, and the target-system load rejects it.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XQFOR cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XQFOR to one of the fixed values of domain XFELD in SPRO > Withholding Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: XQFOR ''{T059Z.XQFOR}'' is not a fixed value
+    of domain XFELD.'
+- id: BKT272
+  field: T059Z.REGIO
+  grain: T059Z
+  check_class: referential_check
+  severity: medium
+  dimension: consistency
+  message: Region (State, Province, County) (T059Z.REGIO) does not exist in check table T005S
+  why_it_matters: 'The data dictionary checks T059Z.REGIO against T005S (Taxes: Region (Province) Key). A value missing from
+    T005S was loaded past the check or its configuration entry was deleted, so transactions that read the region (State, Province,
+    County) raise errors or fall back to defaults.'
+  rule_authority: sap_hard_constraint
+  sap_impact: Maintenance and postings that use the region (State, Province, County) fail; the migration load rejects the
+    record.
+  fix_map:
+    __other__: Create the missing T005S entry in configuration, or correct REGIO to an existing value in SPRO > Withholding
+      Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: REGIO ''{T059Z.REGIO}'' is not in T005S.'
+- id: BKT273
+  field: T059Z.FPRCD
+  grain: T059Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Provincial tax code (T059Z.FPRCD) contains lowercase characters
+  why_it_matters: T059Z.FPRCD (domain FPRCD) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the provincial tax code miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the provincial tax code miss the record.
+  fix_map:
+    __other__: Convert FPRCD to uppercase in SPRO > Withholding Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: FPRCD ''{T059Z.FPRCD}'' contains lowercase characters.'
+- id: BKT274
+  field: T059Z.QEKAR
+  grain: T059Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Income Type (T059Z.QEKAR) contains lowercase characters
+  why_it_matters: T059Z.QEKAR (domain QEKAR) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the income Type miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the income Type miss the record.
+  fix_map:
+    __other__: Convert QEKAR to uppercase in SPRO > Withholding Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: QEKAR ''{T059Z.QEKAR}'' contains lowercase characters.'
+- id: BKT275
+  field: T059Z.WT_POSIN
+  grain: T059Z
+  check_class: domain_value_check
+  allowed_values:
+  - '3'
+  - '2'
+  - '1'
+  valid_values_with_labels:
+    "3": "Fixed value 3 of domain WT_POSIN"
+    "2": "Fixed value 2 of domain WT_POSIN"
+    "1": "Fixed value 1 of domain WT_POSIN"
+  severity: low
+  dimension: validity
+  message: Posting indicator (T059Z.WT_POSIN) is not a fixed value of domain WT_POSIN
+  why_it_matters: T059Z.WT_POSIN uses domain WT_POSIN, whose fixed values are 3, 2, 1. Any other value is unknown to the SAP
+    programs that read the posting indicator, so the withholding tax code (enhanced functions) record is treated as if the
+    indicator were not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate WT_POSIN cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set WT_POSIN to one of the fixed values of domain WT_POSIN in SPRO > Withholding Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: WT_POSIN ''{T059Z.WT_POSIN}'' is not a fixed
+    value of domain WT_POSIN.'
+- id: BKT276
+  field: T059Z.WT_RATEZ
+  grain: T059Z
+  check_class: cross_field_check
+  fail_when: '`T059Z.WT_RATEZ` < 0'
+  severity: low
+  dimension: validity
+  message: Withholding tax rate counter (T059Z.WT_RATEZ) is negative
+  why_it_matters: T059Z.WT_RATEZ is stored unsigned in SAP. A negative withholding tax rate counter cannot be produced by
+    the SAP posting or maintenance programs and shows a sign carried over from a legacy system or a broken mapping.
+  rule_authority: sap_hard_constraint
+  sap_impact: Totals and calculations that use the withholding tax rate counter reverse or double-count the value.
+  fix_map:
+    __other__: Correct the sign of WT_RATEZ in SPRO > Withholding Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: WT_RATEZ {T059Z.WT_RATEZ} is negative.'
+- id: BKT277
+  field: T059Z.WT_RATEN
+  grain: T059Z
+  check_class: cross_field_check
+  fail_when: (`T059Z.WT_RATEN`.fillna(0) == 0) & (`T059Z.WT_RATEZ`.fillna(0) != 0)
+  severity: medium
+  dimension: validity
+  message: Withholding tax rate denominator (T059Z.WT_RATEN) is zero while a rate numerator is set
+  why_it_matters: The withholding tax rate is held as numerator over denominator. A numerator with a zero denominator cannot
+    be evaluated.
+  rule_authority: sap_hard_constraint
+  sap_impact: Withholding tax cannot be calculated for the code; postings with it fail.
+  fix_map:
+    __other__: Maintain the denominator in SPRO > Withholding Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: WT_RATEN is zero with numerator {T059Z.WT_RATEZ}.'
+- id: BKT278
+  field: T059Z.WITHCD2
+  grain: T059Z
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Withholding Tax Key (T059Z.WITHCD2) contains lowercase characters
+  why_it_matters: T059Z.WITHCD2 (domain WITHCD2) does not allow lowercase input, so SAP stores it in uppercase. A lowercase
+    value was written past the screen conversion, typically by a direct load, and does not match the same value entered in
+    a transaction, so selections and joins on the withholding Tax Key miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the withholding Tax Key miss the record.
+  fix_map:
+    __other__: Convert WITHCD2 to uppercase in SPRO > Withholding Tax > Withholding Tax Codes.
+  record_fix_template: 'T059Z {T059Z.LAND1}/{T059Z.WITHT}/{T059Z.WT_WITHCD}: WITHCD2 ''{T059Z.WITHCD2}'' contains lowercase
+    characters.'
+- id: BKT279
+  field: TCURC.ISOCD
+  grain: TCURC
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: ISO currency code (TCURC.ISOCD) contains lowercase characters
+  why_it_matters: TCURC.ISOCD (domain ISOCD) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the ISO currency code miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the ISO currency code miss the record.
+  fix_map:
+    __other__: Convert ISOCD to uppercase in OY03 (currency codes).
+  record_fix_template: 'TCURC {TCURC.WAERS}: ISOCD ''{TCURC.ISOCD}'' contains lowercase characters.'
+- id: BKT280
+  field: TCURC.ALTWR
+  grain: TCURC
+  check_class: regex_check
+  pattern: ^[^a-z]+$
+  severity: low
+  dimension: validity
+  message: Alternative key for currencies (TCURC.ALTWR) contains lowercase characters
+  why_it_matters: TCURC.ALTWR (domain CHAR3) does not allow lowercase input, so SAP stores it in uppercase. A lowercase value
+    was written past the screen conversion, typically by a direct load, and does not match the same value entered in a transaction,
+    so selections and joins on the alternative key for currencies miss the record.
+  rule_authority: sap_hard_constraint
+  sap_impact: Selections and lookups on the alternative key for currencies miss the record.
+  fix_map:
+    __other__: Convert ALTWR to uppercase in OY03 (currency codes).
+  record_fix_template: 'TCURC {TCURC.WAERS}: ALTWR ''{TCURC.ALTWR}'' contains lowercase characters.'
+- id: BKT281
+  field: TCURC.GDATU
+  grain: TCURC
+  check_class: cross_field_check
+  fail_when: '`TCURC.GDATU`.dt.year < 1900'
+  severity: low
+  dimension: validity
+  message: Date until which the currency is valid (TCURC.GDATU) is before 1900
+  why_it_matters: 'A date before 1900 is not a real business value for the date until which the currency is valid: it is a
+    placeholder or a mis-converted legacy date (for example a two-digit year read as 18xx).'
+  rule_authority: best_practice
+  sap_impact: Validity, ageing and period logic that read the date until which the currency is valid work from an impossible
+    date.
+  fix_map:
+    __other__: Correct the date until which the currency is valid in OY03 (currency codes), or clear it if it is not known.
+  record_fix_template: 'TCURC {TCURC.WAERS}: GDATU {TCURC.GDATU} is before 1900.'
+- id: BKT282
+  field: TCURC.XPRIMARY
+  grain: TCURC
+  check_class: domain_value_check
+  allowed_values:
+  - X
+  valid_values_with_labels:
+    "X": "Primary SAP Currency Code for ISO Code: set"
+  severity: low
+  dimension: validity
+  message: Primary SAP Currency Code for ISO Code (TCURC.XPRIMARY) is not a fixed value of domain XFELD
+  why_it_matters: TCURC.XPRIMARY uses domain XFELD, whose fixed values are X. Any other value is unknown to the SAP programs
+    that read the primary SAP Currency Code for ISO Code, so the currency Codes record is treated as if the indicator were
+    not set, and the target-system load rejects it.
+  rule_authority: sap_hard_constraint
+  sap_impact: Programs that evaluate XPRIMARY cannot interpret the value; the migration load rejects the record.
+  fix_map:
+    __other__: Set XPRIMARY to one of the fixed values of domain XFELD in OY03 (currency codes).
+  record_fix_template: 'TCURC {TCURC.WAERS}: XPRIMARY ''{TCURC.XPRIMARY}'' is not a fixed value of domain XFELD.'
+- id: BKT283
+  field: BNKA.ERDAT
+  grain: BNKA
+  check_class: cross_field_check
+  fail_when: (`BNKA.ERDAT` - @today).dt.days > 0
+  severity: medium
+  dimension: validity
+  message: Date on which the record was created (BNKA.ERDAT) is in the future
+  why_it_matters: SAP writes BNKA.ERDAT from the system date when the record is saved, so it can never be later than the extraction
+    date. A future value is a mis-converted or hand-written audit date.
+  rule_authority: sap_hard_constraint
+  sap_impact: Ageing, audit and change reporting on the record use an impossible date.
+  fix_map:
+    __other__: Correct the audit date at load; the field is not maintainable in FI02 (bank master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: ERDAT {BNKA.ERDAT} is after the extraction date.'
+- id: BKT284
+  field: BNKA.ERNAM
+  grain: BNKA
+  check_class: null_check
+  severity: low
+  dimension: completeness
+  message: Name of person who created the object (BNKA.ERNAM) is blank
+  why_it_matters: SAP writes the creating user into BNKA.ERNAM when the record is saved in a transaction. A blank value shows
+    the record was written past the application, by a direct table load or conversion, so its origin cannot be traced.
+  rule_authority: best_practice
+  sap_impact: Audit trail and ownership of the record cannot be established; auditors query the record.
+  fix_map:
+    __other__: Identify the load that created the record and document its origin; the field is not maintainable in FI02 (bank
+      master).
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: ERNAM is blank.'
+- id: BKT285
+  field: BNKA.ADRNR
+  grain: BNKA
+  check_class: regex_check
+  pattern: ^\d{10}$
+  severity: low
+  dimension: validity
+  message: Address number (BNKA.ADRNR) is not a committed 10-digit address number
+  why_it_matters: BNKA.ADRNR points to the central address (ADRC). Committed address numbers are 10 digits from number range
+    object ADRNR; a value with letters or a '$' prefix is a temporary dialog number that was never committed, so the address
+    it should point to does not exist.
+  rule_authority: sap_hard_constraint
+  sap_impact: The address of the record cannot be read; correspondence and BP conversion lose it.
+  fix_map:
+    __other__: Re-save the address in FI02 (bank master) so a committed address number is assigned.
+  record_fix_template: 'BNKA {BNKA.BANKS}/{BNKA.BANKL}: ADRNR is not a committed address number.'
+- id: BKT286
+  field: LFA1.STCEG
+  grain: LFA1
+  check_class: format_check
+  format: eu_vat
+  severity: high
+  dimension: validity
+  applies_when:
+    LFA1.LAND1: &eu_vat_checksum
+    - AT
+    - BE
+    - DE
+    - DK
+    - FI
+    - FR
+    - GR
+    - HR
+    - IT
+    - LU
+    - NL
+    - PL
+    - PT
+    - SE
+    - SI
+  message: Vendor VAT number (LFA1.STCEG) fails the national check digit
+  why_it_matters: Each of these EU countries builds a check digit into its VAT number. A number that fails it was mistyped or
+    made up, so the VIES lookup fails and the vendor cannot be confirmed as a taxable business.
+  rule_authority: regulatory
+  sap_impact: Input VAT on the vendor's invoices is at risk; EC sales/purchase lists carry an invalid number.
+  fix_map:
+    __other__: Re-key the VAT number from the vendor's invoice or VIES confirmation in XK02 > Control > VAT Reg. No.
+  record_fix_template: 'Vendor {LFA1.LIFNR}: VAT number LFA1.STCEG fails the {LFA1.LAND1} check digit.'
+- id: BKT287
+  field: KNA1.STCEG
+  grain: KNA1
+  check_class: format_check
+  format: eu_vat
+  severity: high
+  dimension: validity
+  applies_when:
+    KNA1.LAND1: *eu_vat_checksum
+  message: Customer VAT number (KNA1.STCEG) fails the national check digit
+  why_it_matters: Each of these EU countries builds a check digit into its VAT number. A number that fails it was mistyped or
+    made up, so the VIES lookup fails and zero-rated intra-EU supplies to the customer cannot be supported.
+  rule_authority: regulatory
+  sap_impact: Zero-rated intra-EU invoices carry an invalid customer VAT number; the VAT exemption can be denied on audit.
+  fix_map:
+    __other__: Re-key the VAT number from the customer's VIES confirmation in XD02 > Control data > VAT Reg. No.
+  record_fix_template: 'Customer {KNA1.KUNNR}: VAT number KNA1.STCEG fails the {KNA1.LAND1} check digit.'

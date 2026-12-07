@@ -97,7 +97,7 @@ export function FixGrid({ rows, state, module, drafts, fullRules, decide, hasMor
     },
     {
       key: "field", label: t("Field"), width: 200, groupable: true, value: (r) => r.top_field ?? "",
-      render: (r) => <span className="mx-fix-field" title={fieldText(r.top_field, r.field_description) || undefined}><span className="mx-code">{r.top_field ?? ""}</span></span>,
+      render: (r) => <span className="mx-fix-field" title={fieldText(r.top_field, r.field_description) || undefined}><span className="mx-code">{r.top_field ?? ""}</span> <span className="mx-muted">{fieldText(r.top_field, r.field_description)}</span></span>,
     },
     {
       key: "current", label: t("Current value"), width: 160, value: currentText,
@@ -105,27 +105,28 @@ export function FixGrid({ rows, state, module, drafts, fullRules, decide, hasMor
     },
     {
       key: "proposed", label: t("New value"), width: 340, value: (r) => r.new_value ?? machineValue(r) ?? "",
-      edit: { value: (r) => r.new_value ?? machineValue(r) ?? "", label: t("New value"), onCommit: (r, v) => decide({ action: "edit", rows: [r], value: v }) },
+      edit: { value: (r) => r.new_value ?? machineValue(r) ?? "", label: t("New value"), onCommit: (r, v) => decide({ action: "edit", rows: [r], value: v }),
+        options: (r) => suggestedFirst(r.suggested_value, r.possible_values) },
       render: (r) => {
         if (isDraft(r)) return <span className="mx-fix-draft" data-testid="draft-value"><span className="mx-num">{r.new_value ?? ""}</span></span>;
         const m = machineValue(r);
-        if (r.status !== "to_fix" || m === null) return <span className="mx-muted">{r.status === "to_fix" ? t("No proposal") : "-"}</span>;
+        if (r.status !== "to_fix" || m === null) return <span className="mx-muted" title={r.status === "to_fix" ? t("Meridian has no suggestion for this value. Press E to type one.") : undefined}>{r.status === "to_fix" ? t("No proposal") : "-"}</span>;
         const code = displayKey(r.record_key);
         const text = r.suggested_label ? `${m} ${r.suggested_label}` : m;
         return (
           <span className="mx-fixprop">
             <span className="mx-fixprop-v" title={text}>{text}</span>
             <span className="mx-fixprop-acts" role="group" aria-label={t("Row actions")}>
-              <button type="button" tabIndex={-1} className="mx-fixprop-b" aria-label={t("Accept {code}", { code })} onClick={() => decide({ action: "accept", rows: [r] })}>{t("Accept")}</button>
-              <button type="button" tabIndex={-1} className="mx-fixprop-b" aria-label={t("Reject {code}", { code })} onClick={() => setRejecting([r])}>{t("Reject")}</button>
-              <button type="button" tabIndex={-1} className="mx-fixprop-b" aria-label={t("Edit {code}", { code })} onClick={() => setTimeout(() => wrap.current?.querySelector(".mx-table")?.dispatchEvent(new KeyboardEvent("keydown", { key: "F2", bubbles: true })), 0)}>{t("Edit")}</button>
+              <button type="button" tabIndex={-1} className="mx-fixprop-b" aria-label={t("Accept {code}", { code })} title={t("Accept Meridian's suggested value (A)")} onClick={() => decide({ action: "accept", rows: [r] })}>{t("Accept")}</button>
+              <button type="button" tabIndex={-1} className="mx-fixprop-b" aria-label={t("Reject {code}", { code })} title={t("Reject the suggestion and give a reason (N)")} onClick={() => setRejecting([r])}>{t("Reject")}</button>
+              <button type="button" tabIndex={-1} className="mx-fixprop-b" aria-label={t("Edit {code}", { code })} title={t("Change the suggested value before you accept it (E)")} onClick={() => setTimeout(() => wrap.current?.querySelector(".mx-table")?.dispatchEvent(new KeyboardEvent("keydown", { key: "F2", bubbles: true })), 0)}>{t("Edit")}</button>
             </span>
           </span>
         );
       },
     },
     ...(rows.some((r) => typeof r.value_at_risk === "number") ? [{
-      key: "value", label: t("Value at risk"), width: 130, value: (r: WorkRow) => r.value_at_risk ?? -1,
+      key: "value", label: t("Value at risk"), width: 150, value: (r: WorkRow) => r.value_at_risk ?? -1,
       render: (r: WorkRow) => (typeof r.value_at_risk === "number" ? <span className="mx-num">{formatMoneyCompact(r.value_at_risk)}</span> : <span className="mx-muted">-</span>),
     } satisfies Column<WorkRow>] : []),
     ...(rows.some((r) => source(r) !== "-") ? [{ key: "source", label: t("Source"), width: 110, value: source, render: source } satisfies Column<WorkRow>] : []),
@@ -139,7 +140,7 @@ export function FixGrid({ rows, state, module, drafts, fullRules, decide, hasMor
       <div ref={wrap} onKeyDown={onKeyDown} className="mx-fixgrid-main" data-testid="fix-grid">
         {head}
         <DataTable
-          id="fix" label={t("Fixes")} columns={columns} rows={rows} rowKey={rowId} rowHeight={36} height={520} lead={lead} viewMenu
+          id="fix" label={t("Fixes")} columns={columns} rows={rows} rowKey={rowId} height={520} lead={lead} viewMenu
           grid={grid} selection="multi" selectedKeys={selected} onSelectedKeys={setSelected}
           selected={grid.open} onSelect={(r) => grid.setOpen(rowId(r))}
           bulkActions={[
@@ -150,7 +151,7 @@ export function FixGrid({ rows, state, module, drafts, fullRules, decide, hasMor
         <p className="mx-fix-foot mx-muted">
           <span data-testid="loaded-note">{t("{n, plural, one {# record loaded} other {# records loaded}}", { n: rows.length })}</span>
           {filtered ? <span>{" "}{t("Grouped and filtered within the loaded {n} rows", { n: rows.length })}</span> : null}
-          {hasMore ? <Button variant="ghost" disabled={loadingMore} onClick={onMore}>{t("Load more")}</Button> : null}
+          {hasMore ? <Button variant="ghost" disabled={loadingMore} title={loadingMore ? t("Loading the next records") : t("Load the next records")} onClick={onMore}>{t("Load more")}</Button> : null}
         </p>
         <p className="mx-fix-keys" aria-label={t("Keyboard shortcuts")}>
           {KEYS().map(([k, l]) => <span key={k}><kbd className="mx-kbd">{k}</kbd> {l}</span>)}
@@ -188,7 +189,7 @@ function RejectDialog({ rows, onCancel, onPick }: { rows: WorkRow[] | null; onCa
         <ul className="mx-fix-reasons">
           {reasons().map((r, i) => <li key={r.id}><button type="button" className="mx-btn" data-variant="ghost" autoFocus={i === 0} onClick={() => onPick(r)}>{r.label}</button></li>)}
         </ul>
-        <div className="mx-dialog-f"><button type="button" className="mx-btn" onClick={onCancel}>{t("Cancel")}</button></div>
+        <div className="mx-dialog-f"><button type="button" className="mx-btn" title={t("Close without rejecting (Esc)")} onClick={onCancel}>{t("Cancel")}</button></div>
       </div>
     </div>
   );
@@ -212,9 +213,20 @@ function ApplyAll({ rows, module, drafts, fullRules, state, onCancel, onConfirm 
       <span><b>{t("{n, plural, one {Apply # proposal} other {Apply all # proposals}}", { n: rows.length })}</b> {rule}</span>
       <span className="mx-muted">{res?.after && res.after.score !== null ? t("Projected score {n}", { n: fmt(res.after.score) }) : t("The projected score is loading")}</span>
       <span className="mx-fixpreview-act">
-        <button type="button" className="mx-btn" onClick={onCancel}>{t("Cancel")}</button>
-        <button ref={ok} type="button" className="mx-btn" data-variant="primary" onClick={onConfirm} data-testid="apply-confirm">{t("Apply")}</button>
+        <button type="button" className="mx-btn" title={t("Close without applying (Esc)")} onClick={onCancel}>{t("Cancel")}</button>
+        <button ref={ok} title={t("Accept every suggested value listed here (Enter)")} type="button" className="mx-btn" data-variant="primary" onClick={onConfirm} data-testid="apply-confirm">{t("Apply")}</button>
       </span>
     </div>
   );
+}
+
+/** The field's permitted values for the cell picker, the suggested value first. */
+export function suggestedFirst(suggested: string | null | undefined, allowed: { value: string; label: string | null }[] | null | undefined): { value: string; label?: string }[] | null {
+  const opts = (allowed ?? []).map((a) => ({ value: a.value, label: a.label ?? undefined }));
+  if (suggested) {
+    const hit = opts.find((o) => o.value === suggested);
+    opts.splice(hit ? opts.indexOf(hit) : 0, hit ? 1 : 0);
+    opts.unshift(hit ?? { value: suggested, label: undefined });
+  }
+  return opts.length ? opts : null;
 }

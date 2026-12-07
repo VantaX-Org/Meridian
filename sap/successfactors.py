@@ -28,7 +28,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterator, Optional
 
 import httpx
 import pandas as pd
@@ -226,6 +226,27 @@ class SuccessFactorsConnector(CloudSAPConnector):
         Raises:
             SAPConnectorError: on HTTP or parsing errors.
         """
+        all_records: list[dict[str, Any]] = []
+        for page in self.iter_entity_set(entity_set, select, filter_expr, top, from_date, expand, to_date, on_page):
+            all_records.extend(page)
+        logger.info(
+            "SuccessFactors: read %d records from %s", len(all_records), entity_set,
+        )
+        return pd.DataFrame(all_records) if all_records else pd.DataFrame()
+
+    def iter_entity_set(
+        self,
+        entity_set: str,
+        select: list[str] | None = None,
+        filter_expr: str | None = None,
+        top: int = 0,
+        from_date: str | None = None,
+        expand: list[str] | None = None,
+        to_date: str | None = None,
+        on_page: Callable[[list[dict[str, Any]]], None] | None = None,
+    ) -> Iterator[list[dict[str, Any]]]:
+        """``read_entity_set`` one server page at a time (same arguments): each page's records are
+        yielded as they arrive, so a caller writing them out holds one page, not the whole set."""
         self._ensure_connected()
         assert self._client is not None  # for type checker
 
@@ -239,6 +260,8 @@ class SuccessFactorsConnector(CloudSAPConnector):
             params["$filter"] = filter_expr
         if from_date:
             params["fromDate"] = from_date
+        # SAP does not document toDate's default; an open-ended end keeps future-dated rows in
+        to_date = to_date or ("9999-12-31" if from_date else None)
         if to_date:
             params["toDate"] = to_date
         if top > 0:
@@ -247,7 +270,6 @@ class SuccessFactorsConnector(CloudSAPConnector):
         # so an unlimited read relies on server-driven pages (1000 rows each)
 
         url = f"/odata/v2/{entity_set}"
-        all_records: list[dict[str, Any]] = []
         remaining = top if top > 0 else float("inf")
 
         while url and remaining > 0:
@@ -282,7 +304,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
             if on_page is not None:
                 on_page(results)
             rows_to_take = len(results) if top <= 0 else min(len(results), remaining)
-            all_records.extend(results[:rows_to_take])
+            yield results[:rows_to_take]
             remaining -= rows_to_take
 
             # Server-driven pagination via __next
@@ -296,11 +318,6 @@ class SuccessFactorsConnector(CloudSAPConnector):
                 params = None  # pagination URL includes all params; {} would make httpx drop its query
             else:
                 url = None  # type: ignore[assignment]
-
-        logger.info(
-            "SuccessFactors: read %d records from %s", len(all_records), entity_set,
-        )
-        return pd.DataFrame(all_records) if all_records else pd.DataFrame()
 
     # ------------------------------------------------------------------
     # Module-level reading
@@ -732,3 +749,29 @@ def binary_properties(edmx: str) -> dict[str, set[str]]:
              for el in root.iter() if local(el) == "EntityType"}
     return {el.get("Name", ""): types.get(el.get("EntityType", "").rsplit(".", 1)[-1], set())
             for el in root.iter() if local(el) == "EntitySet"}
+
+
+def org_context_tables(dictionary, wanted: set[str]) -> set[str]:
+    """``wanted`` plus every SF canonical table a wanted field's check_table names, followed transitively
+    (EMPEMPLOYMENT.COMPANY to FOCOMPANY, FOLOCATION.LEGAL_ENTITY to FOCOMPANY, ...), so an org code always
+    arrives with its FO object: name, description, country, currency and parent links. The SF form of
+    sap/extraction_plan.ORG_CONTEXT. Check tables are entity names; the table is their upper case."""
+    out, todo = set(wanted), list(wanted)
+    while todo:
+        t = dictionary.table(todo.pop())
+        for f in (t.fields.values() if t else ()):
+            ct = dictionary.table(f.check_table) if f.check_table else None
+            if ct is not None and ct.name not in out and ct.provenance.startswith("canonical:successfactors"):
+                out.add(ct.name)
+                todo.append(ct.name)
+    return out
+
+
+def picklist_option(rec: dict) -> dict:
+    """A PickListValueV2 record as stored in PICKLIST_OPTION: its optionId ("" on MDF picklists; pandas may
+    have made it a float) and its label text, en_US first, else the first non-blank label_* property."""
+    oid = rec.get("optionId")
+    oid = "" if oid is None or oid != oid or oid == "" else str(int(oid)) if isinstance(oid, float) else str(oid)
+    label = next((str(rec[k]).strip() for k in ("label_en_US", *rec) if k.startswith("label_")
+                  and isinstance(rec.get(k), str) and rec[k].strip()), None)
+    return {"picklist": rec["PickListV2_id"], "optionId": oid, "externalCode": rec["externalCode"], "label": label}

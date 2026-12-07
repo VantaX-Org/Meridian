@@ -3,7 +3,8 @@
  * travel, run prediction with the queue position, and the natural language mode of the command line. This file owns
  * exactly the paths below; every other path answers NONE_STEP10 and falls through.
  *
- *   GET /policy-packs, POST /policy-packs/{id}/apply, /unapply, GET /policy-packs/{id}/evidence
+ *   GET /policy-packs, POST /policy-packs/{id}/apply, /unapply, GET /policy-packs/{id}/evidence,
+ *   PUT and DELETE /policy-packs/{id}/classes/{class}/gate
  *   /digests (GET, POST), /digests/{id} (GET, PATCH, DELETE), /digests/{id}/send-now, /deliveries, /preview, /preview.json
  *   GET /admin/sandbox, POST /admin/sandbox/enter, /exit (and the 409 a decision on the real run gets in sandbox)
  *   GET /work/records/{module}/{key}/history, GET /objects/{module}/as-of, GET /work/records with policy= or as_of_run=
@@ -33,8 +34,10 @@ import type {
   ObjectAsOf,
   PolicyBreachClass,
   PolicyClass,
+  PolicyGate,
   PolicyEvidence,
   PolicyPack,
+  PolicySeverity,
   PolicyRuleEvidence,
   RecordHistory,
   RunPrediction,
@@ -63,7 +66,7 @@ const runs = (runsJson as unknown as { versions: { id: string; run_at: string }[
 const mmRules = (rulesJson as unknown as { rules: RuleRow[] }).rules;
 const ECC = landscape.systems[0];
 const LATEST = runs[0].id;
-const NOW = "2026-10-20T08:00:00Z";
+const NOW = "2026-08-04T08:00:00Z";
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 // ── policy packs ─────────────────────────────────────────────────────────────
@@ -197,6 +200,7 @@ const ROLES = ["programme_lead", "data_steward", "data_owner", "analyst", "sap_b
 interface State {
   seq: number;
   applied: Record<string, { applied: boolean; applied_at: string | null; applied_by: string | null; unapplied_at: string | null }>;
+  gates: Record<string, PolicyGate>;
   digests: Digest[];
   deliveries: Record<string, DigestDelivery[]>;
   sandbox: SandboxState;
@@ -207,25 +211,26 @@ function build(): State {
   return {
     seq: 0,
     applied: {
-      sox: { applied: true, applied_at: "2026-10-05T09:12:00Z", applied_by: "R. Govender", unapplied_at: null },
-      gxp: { applied: true, applied_at: "2026-10-12T14:40:00Z", applied_by: "Demo user", unapplied_at: null },
-      gdpr: { applied: false, applied_at: "2026-09-01T08:00:00Z", applied_by: "R. Govender", unapplied_at: "2026-09-20T10:30:00Z" },
+      sox: { applied: true, applied_at: "2026-07-20T09:12:00Z", applied_by: "R. Govender", unapplied_at: null },
+      gxp: { applied: true, applied_at: "2026-07-27T14:40:00Z", applied_by: "Demo user", unapplied_at: null },
+      gdpr: { applied: false, applied_at: "2026-06-16T08:00:00Z", applied_by: "R. Govender", unapplied_at: "2026-07-05T10:30:00Z" },
     },
+    gates: { "sox:vendor_bank": { min_severity: "critical", set_by: "R. Govender", set_at: "2026-07-21T08:00:00Z" } },
     digests: [
-      { id: "dg-1", name: "Monday leadership digest", audience: "role", role: "programme_lead", wave_id: null, cron: "0 7 * * 1", timezone: "Africa/Johannesburg", channel: "email", recipients: ["steering@demo-corp.example"], recipient_user_ids: ["u-2"], alert_channel_id: null, attach_pdf: true, enabled: true, last_sent_at: "2026-10-19T05:00:04Z", next_run_at: "2026-10-26T05:00:00Z", created_by: "u-me", created_at: "2026-09-02T08:00:00Z", updated_at: "2026-10-01T09:00:00Z" },
-      { id: "dg-2", name: "Wave 2 readiness, Friday", audience: "wave", role: null, wave_id: "w-2", cron: "30 6 * * 5", timezone: "Europe/Berlin", channel: "alert_channel", recipients: [], recipient_user_ids: [], alert_channel_id: "ch-2", attach_pdf: false, enabled: true, last_sent_at: "2026-10-17T04:30:02Z", next_run_at: "2026-10-24T04:30:00Z", created_by: "u-2", created_at: "2026-09-15T08:00:00Z", updated_at: "2026-09-15T08:00:00Z" },
-      { id: "dg-3", name: "Stewards' daily list", audience: "role", role: "data_steward", wave_id: null, cron: "0 6 * * *", timezone: "Africa/Johannesburg", channel: "webhook", recipients: [], recipient_user_ids: [], alert_channel_id: null, attach_pdf: false, enabled: false, last_sent_at: null, next_run_at: null, created_by: "u-me", created_at: "2026-10-10T08:00:00Z", updated_at: "2026-10-14T08:00:00Z" },
+      { id: "dg-1", name: "Monday leadership digest", audience: "role", role: "programme_lead", wave_id: null, cron: "0 7 * * 1", timezone: "Africa/Johannesburg", channel: "email", recipients: ["steering@demo-corp.example"], recipient_user_ids: ["u-2"], alert_channel_id: null, attach_pdf: true, enabled: true, last_sent_at: "2026-08-03T05:00:04Z", next_run_at: "2026-08-10T05:00:00Z", created_by: "u-me", created_at: "2026-06-17T08:00:00Z", updated_at: "2026-07-16T09:00:00Z" },
+      { id: "dg-2", name: "Wave 2 readiness, Friday", audience: "wave", role: null, wave_id: "w-2", cron: "30 6 * * 5", timezone: "Europe/Berlin", channel: "alert_channel", recipients: [], recipient_user_ids: [], alert_channel_id: "ch-2", attach_pdf: false, enabled: true, last_sent_at: "2026-08-01T04:30:02Z", next_run_at: "2026-08-08T04:30:00Z", created_by: "u-2", created_at: "2026-06-30T08:00:00Z", updated_at: "2026-06-30T08:00:00Z" },
+      { id: "dg-3", name: "Stewards' daily list", audience: "role", role: "data_steward", wave_id: null, cron: "0 6 * * *", timezone: "Africa/Johannesburg", channel: "webhook", recipients: [], recipient_user_ids: [], alert_channel_id: null, attach_pdf: false, enabled: false, last_sent_at: null, next_run_at: null, created_by: "u-me", created_at: "2026-07-25T08:00:00Z", updated_at: "2026-07-29T08:00:00Z" },
     ],
     deliveries: {
       "dg-1": [
-        { id: "dd-13", due_at: "2026-10-19T05:00:00Z", manual: false, status: "sent", reason: null, delivered: 2, failed: 0, created_at: "2026-10-19T05:00:00Z", finished_at: "2026-10-19T05:00:04Z" },
-        { id: "dd-12", due_at: "2026-10-12T05:00:00Z", manual: false, status: "sent", reason: "1 recipient refused: mailbox full", delivered: 1, failed: 1, created_at: "2026-10-12T05:00:00Z", finished_at: "2026-10-12T05:00:06Z" },
-        { id: "dd-11", due_at: null, manual: true, status: "sent", reason: null, delivered: 2, failed: 0, created_at: "2026-10-08T13:20:00Z", finished_at: "2026-10-08T13:20:03Z" },
+        { id: "dd-13", due_at: "2026-08-03T05:00:00Z", manual: false, status: "sent", reason: null, delivered: 2, failed: 0, created_at: "2026-08-03T05:00:00Z", finished_at: "2026-08-03T05:00:04Z" },
+        { id: "dd-12", due_at: "2026-07-27T05:00:00Z", manual: false, status: "sent", reason: "1 recipient refused: mailbox full", delivered: 1, failed: 1, created_at: "2026-07-27T05:00:00Z", finished_at: "2026-07-27T05:00:06Z" },
+        { id: "dd-11", due_at: null, manual: true, status: "sent", reason: null, delivered: 2, failed: 0, created_at: "2026-07-23T13:20:00Z", finished_at: "2026-07-23T13:20:03Z" },
       ],
-      "dg-2": [{ id: "dd-21", due_at: "2026-10-17T04:30:00Z", manual: false, status: "sent", reason: null, delivered: 1, failed: 0, created_at: "2026-10-17T04:30:00Z", finished_at: "2026-10-17T04:30:02Z" }],
+      "dg-2": [{ id: "dd-21", due_at: "2026-08-01T04:30:00Z", manual: false, status: "sent", reason: null, delivered: 1, failed: 0, created_at: "2026-08-01T04:30:00Z", finished_at: "2026-08-01T04:30:02Z" }],
       "dg-3": [],
     },
-    sandbox: start ? { sandbox: true, since: "2026-10-20T07:15:00Z", by: "Demo user", runs: ["sbx-d3229ded"], skipped_deliveries: 3 } : { sandbox: false, since: null, by: null, runs: [], skipped_deliveries: 0 },
+    sandbox: start ? { sandbox: true, since: "2026-08-04T07:15:00Z", by: "Demo user", runs: ["sbx-d3229ded"], skipped_deliveries: 3 } : { sandbox: false, since: null, by: null, runs: [], skipped_deliveries: 0 },
   };
 }
 
@@ -508,7 +513,7 @@ function numbers(d: Digest): DigestNumbers {
   const crit = mine.reduce((n, c) => n + c.breaches.length, 0);
   const text = mine.length ? `${held} of ${mine.length} objects held under 85; fix MM003 and MM035 to release 2.` : "No object has been measured yet.";
   const waves = [
-    { id: "w-1", name: "Wave 1: finance foundations", modules: ["fi_gl", "asset_accounting", "controlling", "accounts_payable"], target_date: "2026-11-16", gate_open: false, failing: ["Score 85 or more", "No critical rule over tolerance"] },
+    { id: "w-1", name: "Wave 1: finance foundations", modules: ["fi_gl", "asset_accounting", "controlling", "accounts_payable"], target_date: "2026-08-31", gate_open: false, failing: ["Score 85 or more", "No critical rule over tolerance"] },
     { id: "w-2", name: "Wave 2: master data", modules: ["material_master", "business_partner", "accounts_receivable"], target_date: "2027-01-18", gate_open: false, failing: ["No critical rule over tolerance"] },
     { id: "w-3", name: "Wave 3: operations", modules: ["mm_purchasing", "sd_sales_orders", "plant_maintenance"], target_date: null, gate_open: true, failing: [] },
   ].filter((w) => !wave || w.id === wave.id);
@@ -573,7 +578,7 @@ export function step10Read(path: string, params: Params): unknown {
     const packs: PolicyPack[] = PACKS.map((p) => {
       const classes = p.classes.map((c) => classEvidence(c, FINDINGS));
       const s = st().applied[p.id];
-      return { id: p.id, name: p.name, authority: p.authority, description: p.description, applied: Boolean(s?.applied), applied_at: s?.applied_at ?? null, applied_by: s?.applied_by ?? null, unapplied_at: s?.unapplied_at ?? null, coverage: coverage(classes), classes: classes.map(({ rules, ...rest }) => (void rules, rest)) };
+      return { id: p.id, name: p.name, authority: p.authority, description: p.description, applied: Boolean(s?.applied), applied_at: s?.applied_at ?? null, applied_by: s?.applied_by ?? null, unapplied_at: s?.unapplied_at ?? null, coverage: coverage(classes), classes: classes.map(({ rules, ...rest }) => (void rules, { ...rest, gate: st().gates[`${p.id}:${rest.id}`] ?? null })) };
     });
     return { packs, applied: packs.filter((p) => p.applied).length };
   }
@@ -621,6 +626,20 @@ export function step10Write(method: string, path: string, body: unknown): unknow
     const prev = st().applied[p.id];
     st().applied[p.id] = on ? { applied: true, applied_at: NOW, applied_by: "Demo user", unapplied_at: null } : { applied: false, applied_at: prev?.applied_at ?? null, applied_by: prev?.applied_by ?? null, unapplied_at: NOW };
     return on ? { id: p.id, applied: true, classes: p.classes.length } : { id: p.id, applied: false };
+  }
+  const gt = /^\/policy-packs\/([^/]+)\/classes\/([^/]+)\/gate$/.exec(path);
+  if ((method === "PUT" || method === "DELETE") && gt) {
+    const p = packOf(decodeURIComponent(gt[1]));
+    const cls = decodeURIComponent(gt[2]);
+    if (!p.classes.some((c) => c.id === cls)) throw new Refused(404, "Policy class not found");
+    const key = `${p.id}:${cls}`;
+    if (method === "DELETE") {
+      delete st().gates[key];
+      return { pack_id: p.id, class_id: cls, min_severity: null };
+    }
+    const sev = (b.min_severity ?? "critical") as PolicySeverity;
+    st().gates[key] = { min_severity: sev, set_by: "Demo user", set_at: NOW };
+    return { pack_id: p.id, class_id: cls, min_severity: sev };
   }
   if (method === "POST" && path === "/digests") {
     const v = { recipients: [], recipient_user_ids: [], timezone: "UTC", channel: "email", attach_pdf: true, enabled: true, ...b } as unknown as DigestBody;

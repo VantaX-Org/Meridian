@@ -234,6 +234,8 @@ def mark_cancelled(tenant_id: str, job_id: str, *, by: Optional[str], by_label: 
         job = get_job(tenant_id, job_id)
         if job is None:
             return None
+        if job.get("status") not in ACTIVE:
+            return job  # finished between the caller's check and now; never overwrite a final status
         now = _now()
         job.update({"status": CANCELLED, "finished_at": now, "message": "Cancelled",
                     "cancelled_by": by, "cancelled_by_label": by_label,

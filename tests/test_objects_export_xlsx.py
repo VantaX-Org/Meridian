@@ -13,6 +13,8 @@ from unittest.mock import AsyncMock
 
 import openpyxl
 
+from api.services.rbac import Scope
+
 import api.routes.objects as objects_module
 from api.routes.objects import export_object, export_objects, router
 
@@ -46,7 +48,7 @@ def test_export_objects_builds_real_workbook() -> None:
     original = objects_module.list_objects
     objects_module.list_objects = fake_list_objects
     try:
-        response = asyncio.run(export_objects(run="run-1", db=db, tenant=tenant))
+        response = asyncio.run(export_objects(run="run-1", db=db, tenant=tenant, scopes=[Scope()]))
     finally:
         objects_module.list_objects = original
 

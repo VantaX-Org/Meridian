@@ -87,7 +87,7 @@
   {
    "kind": "button",
    "label": "Critical108",
-   "effect": "DOM changes (43)",
+   "effect": "DOM changes (130)",
    "ok": true
   },
   {
@@ -105,43 +105,49 @@
   {
    "kind": "button",
    "label": "Low108",
-   "effect": "DOM changes (52)",
+   "effect": "DOM changes (139)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Rule",
-   "effect": "DOM changes (44)",
+   "effect": "DOM changes (45)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Object",
-   "effect": "DOM changes (44)",
+   "effect": "DOM changes (45)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Severity",
-   "effect": "DOM changes (39)",
+   "effect": "DOM changes (40)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "State",
-   "effect": "DOM changes (1)",
+   "effect": "DOM changes (2)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Pass rate",
-   "effect": "DOM changes (47)",
+   "effect": "DOM changes (48)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Records failing",
-   "effect": "DOM changes (28)",
+   "effect": "DOM changes (29)",
    "ok": true
   }
  ]

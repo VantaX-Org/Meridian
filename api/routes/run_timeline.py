@@ -12,7 +12,9 @@ GET /api/v1/runs/compare?runs=a,b,c&module=   two to six runs of one object side
 GET /api/v1/runs/{a}/vs/{b}/summary            per object before and after, and the rules that started failing,
                                                were fixed, got worse or better (api/routes/versions.py rules)
 GET /api/v1/runs/{a}/vs/{b}/score-delta        one object's score change split into points per rule and dimension
-                                               (api/services/score_delta.py), with a verified narrative
+                                               (api/services/score_delta.py), with a verified narrative, raw and
+                                               capped scores with each run's cap reason and breaching rules, the
+                                               rules whose pass rate moved most, rules new or removed, records checked
 
 Read-only and additive. Scores come from analysis_versions.dqs_summary exactly as stored (``score`` is the capped
 composite, ``raw_score`` the measured score before the cap); durations from analysis_run_steps; the baseline is the run
@@ -22,7 +24,8 @@ Per object, ``findings_open`` is the failing records summed over the run's rules
 errored left out). ``findings_new`` and ``findings_closed`` compare each rule with the same object in the previous
 finished run of the same system: the rise and the fall in failing records, summed per rule. Findings do not store
 record identities, so a record that moves from one rule to another counts as both; both are null for a system's first
-run and when the previous run did not measure the object. ``value_at_risk`` is the sum of the findings' cost at risk in
+run and when the previous run did not measure the object. ``finding_delta`` counts rules instead of records: new,
+resolved and unchanged failing rules against that same previous run, null on the same terms. ``value_at_risk`` is the sum of the findings' cost at risk in
 the tenant's cost-model currency (the object receipt's figure); null when no finding was priced, never estimated.
 """
 from __future__ import annotations
@@ -54,13 +57,28 @@ class MoneyOut(BaseModel):
     currency: str                          # the tenant's cost model currency
 
 
+class TimelineCapRuleOut(BaseModel):
+    check_id: str
+    breach: str                            # as stored, e.g. "MM140: 3.2% of MARA rows"
+    failing: Optional[int] = None          # the rule's failing records in the run; null: finding not stored
+
+
+class FindingDeltaOut(BaseModel):
+    new: int                               # rules failing now that failed no records (or did not run) in the previous run
+    resolved: int                          # rules failing in the previous run that fail no records (or did not run) now
+    unchanged: int                         # rules failing in both runs
+
+
 class TimelineObjectOut(BaseModel):
     score: Optional[float] = None          # the composite score, after the critical cap
     raw_score: Optional[float] = None      # the measured score before the cap
     capped: bool = False
+    cap_reason: Optional[str] = None       # as stored by scoring; null when not capped
+    cap_rules: list["TimelineCapRuleOut"] = []  # the critical rules that triggered the cap
     findings_open: Optional[int] = None    # failing records over the object's rules in this run; null: no findings stored
     findings_new: Optional[int] = None     # rise in failing records since the previous run of the system; null: none to compare
     findings_closed: Optional[int] = None  # fall in failing records since the previous run of the system
+    finding_delta: Optional[FindingDeltaOut] = None  # failing rules vs the previous run of the system; null: none to compare
     value_at_risk: Optional[MoneyOut] = None  # null when no finding was priced
 
 
@@ -125,6 +143,15 @@ def findings_delta(cur: dict[str, int], prev: Optional[dict[str, int]]) -> tuple
             sum(max(0, prev.get(c, 0) - cur.get(c, 0)) for c in rules))
 
 
+def finding_counts_delta(cur: dict[str, int], prev: Optional[dict[str, int]]) -> Optional[dict[str, int]]:
+    """New, resolved and unchanged findings (rules failing at least one record) between two runs of one object;
+    None when there is no previous run of the object to compare with."""
+    if prev is None:
+        return None
+    now, was = {c for c, n in cur.items() if n > 0}, {c for c, n in prev.items() if n > 0}
+    return {"new": len(now - was), "resolved": len(was - now), "unchanged": len(now & was)}
+
+
 async def _widest(db: AsyncSession, t: str, ids: list[str]) -> dict[tuple[str, str], int]:
     """(run, module) -> the largest rule population among its findings (the fallback for records checked)."""
     if not ids:
@@ -141,9 +168,14 @@ def _records(summary: dict, run: str, widest: dict[tuple[str, str], int]) -> Opt
 
 def _object(m: dict, run, mod: str, fails: dict, cost: dict, currency: str) -> dict:
     cur = fails.get((run["id"], mod))
-    new, closed = findings_delta(cur, fails.get((run["prev_id"], mod))) if cur is not None else (None, None)
+    prev = fails.get((run["prev_id"], mod))
+    new, closed = findings_delta(cur, prev) if cur is not None else (None, None)
+    caps = [{"check_id": c, "breach": str(s), "failing": (cur or {}).get(c)}
+            for s in m.get("critical_breaches") or [] for c in [str(s).split(":", 1)[0].strip()]]
     return {"score": m.get("composite_score"), "raw_score": m.get("raw_score"), "capped": bool(m.get("capped")),
+            "cap_reason": m.get("cap_reason"), "cap_rules": caps,
             "findings_open": sum(cur.values()) if cur is not None else None, "findings_new": new, "findings_closed": closed,
+            "finding_delta": finding_counts_delta(cur, prev) if cur is not None else None,
             "value_at_risk": {"amount": cost[(run["id"], mod)], "currency": currency} if (run["id"], mod) in cost else None}
 
 
@@ -506,11 +538,66 @@ class RuleLogicChange(BaseModel):
     hash_after: str
 
 
+class CapRuleOut(BaseModel):
+    check_id: str
+    description: str = ""
+    breach: str                            # as stored by scoring, e.g. "MM140: 3.2% of MARA rows"
+    field: Optional[str] = None
+    failing: Optional[int] = None          # null: the rule's finding is not stored for the run
+    records: Optional[int] = None
+    pass_rate: Optional[float] = None      # percent
+
+
+class CapOut(BaseModel):
+    capped: bool
+    reason: Optional[str] = None           # the stored cap_reason
+    rules: list[CapRuleOut] = []           # the critical rules that triggered the cap
+
+
+class MoverOut(BaseModel):
+    check_id: str
+    description: str = ""
+    field: Optional[str] = None
+    dimension: Optional[str] = None
+    severity: Optional[str] = None
+    before_pass_rate: float                # percent
+    after_pass_rate: float
+    pass_rate_change: float                # percentage points
+    before_failing: int
+    after_failing: int
+    failing_change: int                    # failing records gained (+) or lost (-)
+    before_records: int
+    after_records: int
+    points: float                          # this rule's composite points in ``contributions``
+
+
+class RuleOnlyOut(BaseModel):
+    check_id: str
+    description: str = ""
+    field: Optional[str] = None
+    dimension: Optional[str] = None
+    severity: Optional[str] = None
+    pass_rate: float
+    failing: int
+    records: int
+    points: float
+
+
 class ScoreDeltaOut(BaseModel):
     module: str
     label: str
     before: float
     after: float
+    raw_before: Optional[float] = None     # the measured score before the critical cap
+    raw_after: Optional[float] = None
+    cap_before: CapOut
+    cap_after: CapOut
+    records_before: Optional[int] = None   # records checked (receipt_math.records_checked_of)
+    records_after: Optional[int] = None
+    records_change: Optional[int] = None
+    movers: list[MoverOut] = []            # rules in both runs, largest pass-rate move first
+    new_rules: list[RuleOnlyOut] = []      # ran in the later run only
+    removed_rules: list[RuleOnlyOut] = []  # ran in the earlier run only
     delta: float                           # stored composite after minus before
     contributions: list[ContributionOut]   # largest first; they sum to delta within ``tolerance``
     by_dimension: list[DimensionDeltaOut]
@@ -553,7 +640,8 @@ async def score_delta(a: uuid.UUID, b: uuid.UUID, module: str = Query(..., min_l
     for v in (a, b):
         rows.append([dict(r) for r in (await db.execute(text(
             "SELECT check_id, severity, dimension, affected_count, total_count, COALESCE(pass_rate, 100) AS pass_rate, "
-            "details->>'rule_hash' AS rule_hash FROM findings WHERE tenant_id = CAST(:t AS uuid) AND version_id = CAST(:v AS uuid) AND module = :m "
+            "details->>'rule_hash' AS rule_hash, COALESCE(details->>'field_checked', rule_context->>'field') AS field "
+            "FROM findings WHERE tenant_id = CAST(:t AS uuid) AND version_id = CAST(:v AS uuid) AND module = :m "
             "AND finding_type = 'rule' AND details->>'error' IS NULL"), {"t": t, "v": str(v), "m": module})).mappings().all()])
     # each run weighted under the scoring config it was scored with; today's config only for a run stored before that
     raw_scoring = (await db.execute(text("SELECT dqs_weights FROM tenants WHERE id = CAST(:t AS uuid)"), {"t": t})).scalar() or {}
@@ -563,11 +651,24 @@ async def score_delta(a: uuid.UUID, b: uuid.UUID, module: str = Query(..., min_l
         raise HTTPException(status_code=404, detail="The object has no score in one of these runs")
     label = _label(module)
     change = sd.rule_set_change(meta[str(a)]["rule_set"], meta[str(b)]["rule_set"], rows[0], rows[1])
+    moved = sd.rule_movement(rows[0], rows[1], d["contributions"])
+    caps = [sd.cap_detail(s, r) for s, r in zip(sums, rows)]
     names = await rule_names(db, tenant, sorted({c["check_id"] for c in d["contributions"] if c["check_id"]}
-                                                | {c["check_id"] for c in change["logic_changed"]}))
+                                                | {c["check_id"] for c in change["logic_changed"]}
+                                                | {m["check_id"] for k in ("movers", "new_rules", "removed_rules") for m in moved[k]}
+                                                | {c["check_id"] for cap in caps for c in cap["rules"]}))
+    named = lambda items: [{**i, "description": names.get(i["check_id"], "")} for i in items]  # noqa: E731
+    recs = [records_checked_of(s, max((r["total_count"] or 0 for r in rr), default=0) or None) for s, rr in zip(sums, rows)]
     generated = (await run_in_threadpool(sd.ai_sentences, sd.top_facts(d, names), label, d["before"], d["after"])
                  if narrative else None)
     return {"module": module, "label": label, "before": d["before"], "after": d["after"], "delta": d["delta"],
+            "raw_before": sums[0].get("raw_score"), "raw_after": sums[1].get("raw_score"),
+            "cap_before": {**caps[0], "rules": named(caps[0]["rules"])},
+            "cap_after": {**caps[1], "rules": named(caps[1]["rules"])},
+            "records_before": recs[0], "records_after": recs[1],
+            "records_change": recs[1] - recs[0] if recs[0] is not None and recs[1] is not None else None,
+            "movers": named(moved["movers"]), "new_rules": named(moved["new_rules"]),
+            "removed_rules": named(moved["removed_rules"]),
             "contributions": [{**c, "description": names.get(c["check_id"] or "")} for c in d["contributions"]],
             "by_dimension": d["by_dimension"], "sum": d["sum"], "residual": d["residual"], "tolerance": sd.SUM_TOLERANCE,
             "within_tolerance": d["within_tolerance"], "reproduced": d["reproduced"],

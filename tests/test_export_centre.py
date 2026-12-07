@@ -129,8 +129,8 @@ def test_save_to_folder_stays_inside_the_tenant_folder(tmp_path):
     assert "not configured" in rs.save_to_folder(TID, gen, base="")
 
 
-def test_csv_says_so_when_rows_are_cut_at_the_cap(findings, monkeypatch):
-    monkeypatch.setattr(ec, "ROW_CAP", 1)
+def test_csv_writes_every_row_never_truncates(findings, monkeypatch):
+    monkeypatch.setattr("api.services.branded_xlsx.ROW_CAP", 1)
     gen = ec.build(_Session(), TID, "findings", {"format": "csv", "columns": ["check_id"]})
     lines = gen.data.decode("utf-8-sig").strip().splitlines()
-    assert len(lines) == 3 and lines[-1].startswith("Truncated to 1 rows")
+    assert len(lines) == 3 and not any("Truncated" in ln for ln in lines)

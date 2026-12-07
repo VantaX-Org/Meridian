@@ -41,7 +41,8 @@ describe("PlanStep", () => {
     expect(screen.getByText("1,520")).toBeTruthy();
     expect(screen.getByText(/still need review load with their current value/)).toBeTruthy();
     const lists = screen.getByRole("group", { name: "Configuration lists" });
-    expect(lists.textContent).toContain("company_code");
+    // A key that only repeats its name shows once, as the name.
+    expect(lists.textContent).not.toContain("company_code");
     expect(lists.textContent).toContain("Company code");
     expect(screen.getAllByText("Upsert").length).toBeGreaterThan(0);
   });

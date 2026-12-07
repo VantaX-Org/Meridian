@@ -8,7 +8,7 @@ You are accountable for one or more objects and you are the second pair of eyes:
 2. **Batch inspector**: read the facts, the changes ("`MARA-MEINS` STK to EA") and the approval trail. **Approve** or **Send back** with a reason.
 3. **Waiting for approval**: in Work, the chip lists every batch waiting, grouped by batch.
 4. **Your object**: open an object you own; **Watch** it and apply the steward template to it.
-5. **Out of office**: before you are away, set who covers your approvals.
+5. **Delegations**: before you are away, open People, **More**, **Delegations** and add who covers your approvals.
 
 ## Your jobs and where they are done
 

@@ -14,20 +14,35 @@ import { moduleText } from "@/lib/v2/labels";
 import { useLandscape, useReceipt } from "@/lib/v2/queries";
 import { useTimeline } from "@/lib/v2/runs-queries";
 import { systemForModule } from "@/lib/v2/score";
-import { Button, Card, Chip, EmptyState, ErrorState, Skeleton, StatTile, useAletheiaScope, useSheet, ExportMenu } from "@/ui/kit";
+import { Button, Card, Chip, CountryGates, EmptyState, ErrorState, Field, Select, Skeleton, StatTile, useAletheiaScope, useSheet, ExportMenu } from "@/ui/kit";
+import type { CountryScore } from "@/lib/api/v2/runs";
+import { countryNote, countryRows } from "@/lib/v2/country";
 import { compactCount, dqsOf, score, signed } from "../object/format";
 import { answer } from "./answers";
 import { runPath } from "./util";
 import "./runsboard.css";
+import { formatDate } from "@/lib/format";
 
-const LO = 55, HI = 80;
+const LO = 50, HI = 100;
 const pos = (n: number) => `${Math.min(100, Math.max(0, ((n - LO) / (HI - LO)) * 100))}%`;
 
-/** One run's place on the 55 to 80 stretch of the ruler: the 70 gate, the measured tick and the shown dot. */
+/** A run's clean-record share per country against the 70 and 85 gates, when the API sends by_country; nothing otherwise. */
+export function ByCountry({ data }: { data?: CountryScore[] | null }) {
+  const rows = countryRows(data);
+  if (!rows.length) return null;
+  return (
+    <div className="rn-country" data-testid="runs-by-country">
+      <h3>{t("Score by country")}</h3>
+      <CountryGates rows={rows} label={t("Score by country")} note={countryNote} noScore={t("Not scored")} />
+    </div>
+  );
+}
+
+/** One run's place on the 50 to 100 stretch of the ruler: the 70 gate, the measured tick and the shown dot. */
 export function MiniRuler({ shown, measured, name }: { shown: number; measured: number; name: string }) {
   return (
     <span className="rn-mini" role="img" aria-label={name}>
-      <i className="rn-mini-gate" style={{ insetInlineStart: pos(70) }} />
+      <i className="rn-mini-gate" style={{ insetInlineStart: pos(70) }} /><i className="rn-mini-gate" style={{ insetInlineStart: pos(85) }} />
       {measured !== shown && <i className="rn-mini-meas" style={{ insetInlineStart: pos(measured) }} />}
       <i className="rn-mini-dot" style={{ insetInlineStart: pos(shown) }} />
     </span>
@@ -91,25 +106,25 @@ export function RunsBoard() {
 
   return (
     <section className="rn-board" aria-label={t("Runs of one object")} data-testid="runs-board">
-      <div className="mx-chips" role="group" aria-label={t("Object")}>
-        {objects.map((o) => <Chip key={o.module} selected={o.module === mod} onClick={() => { setChosen(o.module); setPickA(null); setPickB(null); }}>{moduleText(o.module)}</Chip>)}
-      </div>
-      <Card title={t("All runs")} sub={t("{n, plural, one {# run} other {# runs}}", { n: heads.length })}
+      <Field label={t("Object")} hint={moduleText(mod ?? "")}>
+        <Select value={mod ?? ""} options={objects.map((o) => ({ value: o.module, label: moduleText(o.module) }))} onChange={(e) => { setChosen(e.target.value); setPickA(null); setPickB(null); }} />
+      </Field>
+      <Card title={t("All runs")} sub={t("Newest {shown} of {total} runs of {object}", { shown: rows.length, total: runs.data?.pages[0]?.total ?? heads.length, object: moduleText(mod ?? "") })}
         action={<span className="rn-row-actions"><Button onClick={() => sheet.open("cycle")}>{t("Run now")}</Button>{head && <ExportMenu label={t("Export run {n}", { n: head.run_number ?? "" })} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportRuns("xlsx", { system_id: system?.id })} />}</span>}>
         {runs.isLoading ? <Skeleton lines={4} label={t("Loading the runs")} /> : runs.isError ? <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => void runs.refetch()} /> : rows.length === 0 ? <EmptyState heading={t("No runs yet")} body={t("Start a run to see this object on the ruler.")} /> : (
           <table className="rn-board-table">
-            <thead><tr><th scope="col">{t("Run")}</th><th scope="col">{t("Finished")}</th><th scope="col">{t("On the ruler, 55 to 80")}</th><th scope="col" className="rn-num">{t("Shown")}</th><th scope="col" className="rn-num">{t("Measured")}</th><th scope="col" className="rn-num">{t("Change")}</th><th scope="col">{t("Compare")}</th></tr></thead>
+            <thead><tr><th scope="col">{t("Run")}</th><th scope="col">{t("Finished")}</th><th scope="col">{t("On the ruler, 50 to 100")}</th><th scope="col" className="rn-num">{t("Shown")}</th><th scope="col" className="rn-num">{t("Measured")}</th><th scope="col" className="rn-num">{t("Change")}</th><th scope="col">{t("Compare")}</th></tr></thead>
             <tbody>
               {rows.map(({ h, shown, measured, change }) => (
                 <tr key={h.id} data-testid="runs-board-row">
                   <th scope="row"><a href={withFixture(runPath(h.id), fx)}>{num(h)}</a></th>
-                  <td>{(h.run_at ?? "").slice(0, 10)}</td>
+                  <td>{formatDate(h.run_at, "date")}</td>
                   <td>{shown !== null && measured !== null ? <MiniRuler shown={shown} measured={measured} name={t("{run}: shown {shown}, measured {measured}", { run: num(h), shown: score(shown), measured: score(measured) })} /> : <span className="mx-muted">{t("Extracted, not scored")}</span>}</td>
                   <td className="rn-num">{shown !== null ? score(shown) : ""}</td>
                   <td className="rn-num">{measured !== null ? score(measured) : ""}</td>
                   <td className="rn-num" data-tone={change === null ? undefined : change >= 0 ? "good" : "bad"}>{change !== null ? signed(change) : ""}</td>
                   <td>
-                    <span className="rn-row-actions">
+                    <span className="rn-row-actions" role="group" aria-label={t("Compare {run}: pick A or B", { run: num(h) })}>
                       <Chip selected={a?.id === h.id} onClick={() => setPickA(h.id)}>{t("A")}</Chip>
                       <Chip selected={b?.id === h.id} onClick={() => setPickB(h.id)}>{t("B")}</Chip>
                     </span>
@@ -123,12 +138,13 @@ export function RunsBoard() {
       </Card>
       {head && (
         <dl className="mx-tiles" aria-label={t("{run}, {object}", { run: num(head), object: moduleText(mod ?? "") })}>
-          {records !== null && <StatTile label={t("Records")} value={compactCount(records)} />}
-          {receipt?.rules_measured != null && <StatTile label={t("Rules run")} value={String(receipt.rules_measured)} />}
-          {seconds !== null && <StatTile label={t("Duration")} value={t("{n} s", { n: Math.round(seconds) })} />}
-          {cover !== null && <StatTile label={t("Coverage")} value={`${score(cover <= 1 ? cover * 100 : cover)}%`} />}
+          {records !== null && <StatTile label={t("Records")} value={compactCount(records)} note={t("Records read in this run")} />}
+          {receipt?.rules_measured != null && <StatTile label={t("Rules run")} value={receipt.rules_measured} note={t("Rules checked in this run")} />}
+          {seconds !== null && <StatTile label={t("Duration")} value={t("{n} s", { n: Math.round(seconds) })} note={t("Time from start to finish")} />}
+          {cover !== null && <StatTile label={t("Coverage")} value={`${score(cover <= 1 ? cover * 100 : cover)}%`} note={t("Share of the object the run covered")} />}
         </dl>
       )}
+      {head && <ByCountry data={head.dqs_summary?.[mod ?? ""]?.by_country} />}
     </section>
   );
 }

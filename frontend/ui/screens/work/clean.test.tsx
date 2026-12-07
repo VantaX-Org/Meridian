@@ -46,6 +46,20 @@ describe("Clean board in fixture mode", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Continue to review" }, { timeout: 5000 }));
     expect(await screen.findByRole("button", { name: "Apply to PROD" }, { timeout: 5000 })).toBeTruthy();
     expect(await screen.findByText("This will write to PROD.", {}, { timeout: 5000 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Apply to PROD" }));
+    expect(await screen.findByText(/rows applied\. Rescoring\./, {}, { timeout: 5000 })).toBeTruthy();
+    const unmatched = await screen.findByRole("group", { name: "Rows the upload could not match" }, { timeout: 5000 });
+    expect(within(unmatched).getByText("000000000010099")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Download the rejected rows" })).toBeTruthy();
   });
 
+  it("uploads several cleaned files at once and lists each result", async () => {
+    mount();
+    const btn = await screen.findByRole("button", { name: "Upload several files" }, { timeout: 5000 });
+    expect(btn.getAttribute("title")).toMatch(/up to 20/);
+    fireEvent.change(screen.getByLabelText("Cleaned files"), { target: { files: [new File(["x"], "good.xlsx"), new File(["y"], "bad.xlsx")] } });
+    const list = await screen.findByRole("list", { name: "Batch upload results" }, { timeout: 5000 });
+    expect(within(list).getByText("good.xlsx: 42 rows applied")).toBeTruthy();
+    expect(within(list).getByText(/bad\.xlsx: The file has no sheet/)).toBeTruthy();
+  });
 });

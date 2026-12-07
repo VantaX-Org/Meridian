@@ -25,8 +25,8 @@ export function LibraryRuleSheet({ arg }: { arg: RuleArg }) {
       <p>{r.description}</p>
       <p><SeverityPill sev={r.severity as Severity} label={sevLabel(r.severity)} /> <span className="mx-muted">{formatModuleName(r.module)}</span></p>
       <dl className="mx-tiles">
-        <StatTile label={t("Pass rate")} value={pct(r.last_pass_rate)} />
-        <StatTile label={t("Records failing")} value={r.last_affected_count == null ? t("n/a") : compactCount(r.last_affected_count)} />
+        <StatTile label={t("Pass rate")} value={pct(r.last_pass_rate)} note={t("Records passing at the last run")} />
+        <StatTile label={t("Records failing")} value={r.last_affected_count == null ? t("n/a") : compactCount(r.last_affected_count)} note={t("Records that failed at the last run")} />
       </dl>
       <Toggle label={t("Rule is on")} checked={r.enabled} disabled={toggle.isPending} onChange={(v) => toggle.mutate(v)} />
       <Button variant="primary" href={withFixture(`/r/${encodeURIComponent(ruleCheck(r))}`, fx)}>{t("Open the rule")}</Button>
@@ -47,7 +47,7 @@ export function RuleSheet({ arg }: { arg: RuleArg }) {
       <FieldChip code={id} description={s.definition.message ?? undefined} />
       {s.authority.why_it_matters ? <p>{s.authority.why_it_matters}</p> : null}
       <dl className="mx-tiles">
-        <StatTile label={t("Records failing")} value={compactCount(s.failing_records)} />
+        <StatTile label={t("Records failing")} value={compactCount(s.failing_records)} note={t("Records that fail this rule")} />
       </dl>
       <Button variant="primary" href={withFixture(`/r/${encodeURIComponent(id)}`, fx)}>{t("Open the rule")}</Button>
       <Button variant="ghost" href={withFixture(`/r/${encodeURIComponent(id)}?tab=fix`, fx)}>{t("Open the fix tab")}</Button>

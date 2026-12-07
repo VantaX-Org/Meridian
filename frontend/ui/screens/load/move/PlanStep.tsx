@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { usePlan, type CleansingSummary, type ConfigListCounts, type MoveMethod, type MovePlan } from "@/lib/api/next/move";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, DataTable, DqsPair, EmptyState, FieldChip, StatTile, type Column } from "@/ui/kit";
@@ -19,7 +20,7 @@ interface Row { key: string; wave: number; label: string; module: string; entity
 export const flatten = (p: MovePlan): Row[] =>
   p.waves.flatMap((w) => w.steps.map((s) => ({ key: `${w.wave}:${s.entity}`, wave: w.wave, label: w.label, module: s.module, entity: s.entity, method: s.method, rows: s.rows, history_rows: s.history_rows, depends_on: s.depends_on })));
 
-const num = (n: number) => n.toLocaleString("en");
+const num = (n: number) => formatInt(n);
 
 const cols = (mods: Map<string, string>): Column<Row>[] => [
   { key: "wave", label: t("Wave"), render: (r) => `${r.wave} ${r.label}`, sort: (r) => r.wave },
@@ -54,8 +55,8 @@ function CleansingCard({ c }: { c: CleansingSummary }) {
     <Card title={t("Cleaned automatically")} sub={t("Every rule fix is applied before the load. Nothing needs your approval.")}>
       <div className="mx-col">
         <dl className="mx-tiles">
-          <StatTile label={t("Cells fixed")} value={num(total)} />
-          <StatTile label={t("Still needs review")} value={num(c.records_still_failing)} />
+          <StatTile label={t("Cells fixed")} value={num(total)} note={t("Across {n} rules", { n: fixes.length })} />
+          <StatTile label={t("Still needs review")} value={num(c.records_still_failing)} note={t("Records still failing a rule")} />
         </dl>
         {o ? <DqsPair naLabel={t("n/a")} rows={[{ key: "source", label: t("Before cleaning"), value: o.before }, { key: "actual", label: t("After cleaning"), value: o.after }]} /> : null}
         {fixes.length ? <DataTable columns={fixCols()} rows={fixes.slice(0, 10)} rowKey={(r) => r.rule} label={t("Top rules by fixes")} /> : null}
@@ -97,10 +98,10 @@ export function PlanStep({ planId, onBack, onNext }: { planId: string; onBack: (
           </Card>
         ) : null}
         <dl className="mx-tiles">
-          <StatTile label={t("History rows")} value={num(rows.reduce((a, r) => a + r.history_rows, 0))} />
-          <StatTile label={t("Rows")} value={num(rows.reduce((a, r) => a + r.rows, 0))} />
-          <StatTile label={t("Waves")} value={p?.waves.length ?? 0} />
-          <StatTile label={t("Entities")} value={rows.length} />
+          <StatTile label={t("History rows")} value={num(rows.reduce((a, r) => a + r.history_rows, 0))} note={t("Past versions to move")} />
+          <StatTile label={t("Rows")} value={num(rows.reduce((a, r) => a + r.rows, 0))} note={t("Current rows to move")} />
+          <StatTile label={t("Waves")} value={p?.waves.length ?? 0} note={t("Load waves in the plan")} />
+          <StatTile label={t("Entities")} value={rows.length} note={t("Entities placed in a wave")} />
         </dl>
         {p?.mode === "cleansed" && p.cleansing ? <CleansingCard c={p.cleansing} /> : null}
         {p?.config ? <ConfigCard config={p.config} /> : null}

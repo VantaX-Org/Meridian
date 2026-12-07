@@ -37,6 +37,8 @@ export interface TimelineObject {
   findings_new?: number | null;
   /** Net fall in failing records against the previous run of the system; null with no previous run. */
   findings_closed?: number | null;
+  /** Failing rules against the previous run of the system: new, resolved, unchanged; null with no previous run. */
+  finding_delta?: { new: number; resolved: number; unchanged: number } | null;
   /** Priced cost of the open findings; null when nothing could be priced, never invented. */
   value_at_risk?: { amount: number; currency: string } | null;
 }
@@ -127,6 +129,8 @@ export interface CheckChange {
 }
 
 /** A run as GET /versions and GET /versions/{id} return it. */
+export interface CountryScore { country: string; records: number; failing_records: number; score: number | null; band?: string }
+
 export interface VersionHead {
   id: string;
   run_at: string;
@@ -134,7 +138,11 @@ export interface VersionHead {
   run_number?: number | null;
   parent_version_id?: string | null;
   status: string;
-  dqs_summary: Record<string, { total_checks?: number; composite_score?: number | null; raw_score?: number | null; capped?: boolean }> | null;
+  dqs_summary: Record<string, { total_checks?: number; composite_score?: number | null; raw_score?: number | null; capped?: boolean;
+    /** Score per quality dimension (api/services/scoring.py DQSResult). */
+    dimension_scores?: Record<string, number> | null;
+    /** Clean-record share per country (ISO code), worst first, "unknown" last (api/services/scoring.py); older APIs leave it out. */
+    by_country?: CountryScore[] | null }> | null;
   metadata: { system_id?: string; trigger?: string; baseline?: boolean; archived?: boolean; modules?: string[]; source?: string; upload_id?: string; file_name?: string; filename?: string; module_rows?: Record<string, number>;
     /** Tables read only up to the row cap (MERIDIAN_EXTRACT_MAX_ROWS) or with a capped slice: the scores cover part of them. */
     truncated_tables?: string[];
@@ -194,11 +202,19 @@ export interface ScoreContribution {
 }
 
 /** GET /runs/{a}/vs/{b}/score-delta: why one object's score moved, in points per rule, with a verified narrative. */
+export interface ScoreCap {
+  capped: boolean;
+  reason: string | null;
+  rules: { check_id: string; breach: string; field: string | null; failing: number | null; records: number | null; pass_rate: number | null }[];
+}
+
 export interface ScoreDelta {
   module: string;
   label: string;
   before: number;
   after: number;
+  cap_before?: ScoreCap;
+  cap_after?: ScoreCap;
   delta: number;
   contributions: ScoreContribution[];
   by_dimension: { dimension: string; points: number }[];

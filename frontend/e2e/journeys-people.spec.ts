@@ -74,10 +74,9 @@ test.describe("admin users", () => {
   test("checks a CSV before importing it", async ({ page }) => {
     await page.getByRole("button", { name: "Import CSV" }).click();
     const sheet = page.getByRole("dialog", { name: "Import users" });
-    await sheet.getByLabel("CSV with email, name and role").fill("email,name,role\nann@example.com,Ann,viewer\n");
-    await sheet.getByRole("button", { name: "Check file" }).click();
-    await toast(page, "File checked.");
-    await expect(sheet.getByText(/accepted, \d+ rejected/)).toBeVisible(NAV);
+    await sheet.getByLabel("CSV with email, name and role").setInputFiles({ name: "people.csv", mimeType: "text/csv", buffer: Buffer.from("email,name,role\nann@example.com,Ann,viewer\n") });
+    await expect(sheet.getByText("Ready", { exact: true })).toBeVisible(NAV);
+    await expect(sheet.getByRole("button", { name: "Continue to review" })).toBeVisible(NAV);
   });
 
   test("selecting people shows the bulk actions", async ({ page }) => {
@@ -170,7 +169,8 @@ test.describe("people", () => {
     await sheet.getByRole("button", { name: "Plan the moves" }).click();
     await expect(sheet.getByRole("button", { name: /^Apply \d+ moves$/ }).or(sheet.getByText("Already balanced"))).toBeVisible(NAV);
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Delegations" }).click();
+    await page.getByRole("main").getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Delegations" }).click();
     sheet = page.getByRole("dialog");
     await expect(sheet.getByRole("button", { name: "Add delegation" })).toBeDisabled();
     await sheet.getByLabel("From").fill("2026-12-01");

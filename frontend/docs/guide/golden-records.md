@@ -14,7 +14,12 @@ Open a golden record for **Golden fields and how each value was chosen** (the va
 
 ## Review a pair
 
-**Review** opens the pair: Record A and Record B **Side by side**, "The two records side by side, pick a value per field", with the **Fields that differ** and **Keep the key of** to choose the surviving key. "Each value you pick on a field that differs is kept in the merged record; the others follow the survivor." Merge the pair, or mark it **Not a duplicate** with the reason ("Why these are different materials"): "This pair will not be offered again." Every decision is in the audit log.
+**Review** opens the pair: Record A and Record B **Side by side**, "The two records side by side, pick a value per field", with the **Fields that differ** and **Keep the key of** to choose the surviving key. "Each value you pick on a field that differs is kept in the merged record; the others follow the survivor." **Reason for your decision** is filled in already from the match evidence, for example "Same name, tax number (94% match)": "Suggested from the match evidence. Edit it if needed. It is kept in the audit trail." Then:
+
+- **Merge these records** keeps the surviving record and folds the other into it. A preview shows **After the merge** before you confirm.
+- **Not a duplicate** asks you to confirm in **Keep both records**: "These are different records. Keep both and stop proposing this pair." Afterwards: "Kept apart. A and B stay separate records and are not proposed as duplicates again."
+
+Deciding on duplicates needs the approve permission. The same pairs show on an object's cleaning queue under **Duplicates**, and on a record's page as **Duplicates of this record**. Every decision is in the audit log.
 
 ## Survivorship rules
 

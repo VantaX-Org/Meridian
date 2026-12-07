@@ -36,8 +36,14 @@ const cases: [string, ReactElement, string][] = [
 describe("people and governance screens in fixture mode", () => {
   it.each(cases)("%s shows its title and real rows", async (_n, el, title) => {
     renderWithQuery(wrap(el));
-    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, ...(title === "People" ? {} : { name: title }) })).toBeTruthy();
     expect((await screen.findAllByRole("row")).length).toBeGreaterThan(1);
+  });
+
+  it("People lists every delegation in the team for an administrator", async () => {
+    renderWithQuery(wrap(<People />));
+    expect(await screen.findByText("Delegations across the team")).toBeTruthy();
+    expect(await screen.findByText("Annual leave")).toBeTruthy();
   });
 
   it("Share resolves a link and offers the shared page", async () => {

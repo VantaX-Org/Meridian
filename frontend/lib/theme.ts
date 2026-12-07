@@ -14,8 +14,8 @@ export const THEME_STORAGE_KEY = "meridian:theme";
 
 /**
  * Sets data-theme on <html> before first paint from the same keys lib/preferences.ts reads (the document's
- * theme, then the mirror). Only an explicit "dark" gives dark; anything else, including "system" and the
- * pre-rename key, gives the light default.
+ * theme, then the mirror). "dark" gives dark; "system" (Follow the device) leaves data-theme unset so ui/tokens.css
+ * follows prefers-color-scheme; nothing chosen, an unknown value or the pre-rename key gives the light default, except on the signed-out pages, where nothing chosen follows the device.
  */
 export function themeBootScript(): string {
   const prefs = JSON.stringify(PREFS_STORAGE_KEY);
@@ -23,7 +23,7 @@ export function themeBootScript(): string {
   const fallback = JSON.stringify(DEFAULT_THEME);
   return (
     `try{var s=localStorage,t=null;try{var d=JSON.parse(s.getItem(${prefs})||"{}");if(d&&typeof d.theme==="string")t=d.theme}catch(e){}` +
-    `t=t||s.getItem(${mirror});if(t!=="dark")t=${fallback};` +
-    `document.documentElement.dataset.theme=t}catch(e){}`
+    `t=t||s.getItem(${mirror});if(!t&&/^\\/(sign-in|login|sign-up|forgot-password|reset-password|accept-invite|licence-error)/.test(location.pathname))t="system";var h=document.documentElement;if(t==="system")delete h.dataset.theme;` +
+    `else h.dataset.theme=t==="dark"?t:${fallback}}catch(e){}`
   );
 }

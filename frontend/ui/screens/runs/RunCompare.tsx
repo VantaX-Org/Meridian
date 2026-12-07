@@ -6,10 +6,13 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
 import { describeField } from "@/lib/v2/sap-fields";
 import { useCompareSets, useCompareSummary, useRun, type Change, type CompareRecord } from "@/lib/api/next/runs";
-import { Button, Card, Chip, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, Skeleton, StatTile, useAletheiaScope, type Column } from "@/ui/kit";
+import { Button, Card, Chip, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, ScreenTabs, Skeleton, StatTile, useAletheiaScope, type Column } from "@/ui/kit";
 import { answer } from "./answers";
 import { CompareBoard } from "./CompareBoard";
-import { CompareObject } from "./CompareObject";
+import { CompareObject, capRuns } from "./CompareObject";
+import { CompareSteps } from "./CompareSteps";
+import { PairedDepth } from "./PairedDepth";
+import { CompareRecordsCard } from "./CompareRecordsCard";
 import { JobHairline } from "./JobHairline";
 import { modulesOf, runPath, runTitle } from "./util";
 import "./runs.css";
@@ -55,10 +58,19 @@ export function RunCompare({ a, b, runs, objects }: { a: string; b: string; runs
   return (
     <div className="mx-col">
       <JobHairline />
-      <PageHeader crumbs={crumbs("runs", t("Compare runs"))} stepper={<CleanCycle at="compare" />} title={t("Compare runs")} context={`${ra.data ? runTitle(ra.data) : a} ${t("with")} ${rb.data ? runTitle(rb.data) : b}`}
+      <PageHeader crumbs={crumbs("runs", t("Compare runs"))} stepper={<CleanCycle at="compare" />} title={t("{fixed} records are fixed and {added} are newly failing between the two runs.", { fixed: s.totals.resolved ?? 0, added: s.totals.new ?? 0 })}
+        lead={t("Every record is compared by key, first run to second. {worse} got worse and {still} still fail.", { worse: s.totals.regressed ?? 0, still: s.totals.persisting ?? 0 })}
+        tabs={<ScreenTabs label={t("Objects views")} active="paired" tabs={[
+          { id: "all", label: t("All objects"), href: href("/o"), title: t("Every object at its latest run") },
+          { id: "detail", label: t("Object detail"), href: null, title: t("Open an object from All objects") },
+          { id: "paired", label: t("Paired run"), href: href(`/run/${a}/vs/${b}`), title: t("This comparison of two runs") },
+        ]} />}
+        context={`${ra.data ? runTitle(ra.data) : a} ${t("with")} ${rb.data ? runTitle(rb.data) : b}`}
         actions={<span className="rn-row-actions"><Button variant="secondary" href={href(runPath(a))}>{t("Open first run")}</Button><Button variant="secondary" href={href(runPath(b))}>{t("Open second run")}</Button></span>} />
       <CompareBoard a={a} b={b} module={objects?.[0] ?? (ra.data ? modulesOf(ra.data)[0] ?? null : null)} />
-      <dl className="mx-tiles">{CHANGES.map((c) => <StatTile key={c} label={changeText(c)} value={String(s.totals[c] ?? 0)} />)}</dl>
+      <PairedDepth module={objects?.[0] ?? (ra.data ? modulesOf(ra.data)[0] ?? null : null)} runId={a} />
+      <CompareRecordsCard v2={b} v1={a} />
+      <dl className="mx-tiles">{CHANGES.map((c) => <StatTile key={c} label={changeText(c)} value={s.totals[c] ?? 0} note={t("Records, first run to second")} />)}</dl>
       <Card title={t("Rules that changed")} sub={t("Pick a rule to see its records.")}>
         <div className="rn-filters">
           <Chip selected={!change} onClick={() => setChange("")}>{t("All changes")}</Chip>
@@ -74,6 +86,7 @@ export function RunCompare({ a, b, runs, objects }: { a: string; b: string; runs
           <DataTable columns={cols} rows={rows} rowKey={(r) => `${r.check_id}/${r.record_key}/${r.change}`} label={t("Changed records")} height={420} />
         )}
       </Card>
+      {runs && capRuns(runs).length > 2 ? <CompareSteps ids={capRuns(runs)} /> : null}
       <CompareObject ids={runs?.length ? runs : [a, b]} objects={objects} />
     </div>
   );

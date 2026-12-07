@@ -100,7 +100,8 @@ def _mark_current(df: pd.DataFrame, table: str, key_cols: list[str], hist_keys: 
     table key without its date and sequence columns) the current row is the latest start on or before
     today, highest seqNumber on a tie. SF effective dating is gapless, so that is the row whose
     effectiveEndDate is 9999-12-31 or covers today. A key with only future rows has no current row.
-    Undated tables and undated rows are current. Rules and DQS score the current row; the move loads all."""
+    Undated tables and undated rows are current. The flag is a column for rules, fills and views to use;
+    the run itself scores every row and the move loads all."""
     col = f"{table}.IS_CURRENT"
     starts = [c for c in dict.fromkeys(hist_keys + [f"{table}.{n}" for n in _START_NAMES]) if c in df.columns]
     if not len(df) or not starts:
@@ -112,15 +113,48 @@ def _mark_current(df: pd.DataFrame, table: str, key_cols: list[str], hist_keys: 
     w = pd.DataFrame({"s": in_force, "q": pd.to_numeric(df[seq], errors="coerce") if seq in df.columns else 0,
                       "k": list(zip(*[df[c].astype("string").fillna("") for c in biz])) if biz else 0},
                      index=df.index)
-    w = w.dropna(subset=["s"]).sort_values(["s", "q"], ascending=False, kind="stable")
+    w = w.dropna(subset=["s"]).assign(q=lambda x: x["q"].fillna(-1)).sort_values(["s", "q"], ascending=False, kind="stable")
+    # every row tied with the latest one is current: a joined table (COMPINFO = compensation x pay
+    # components) has one row per pay component on the record in force, and all of them are current
+    top = w[~w["k"].duplicated()].set_index("k")[["s", "q"]]
+    t = w.join(top, on="k", rsuffix="_t")
     current = pd.Series(False, index=df.index)
-    current[w.index[~w["k"].duplicated().to_numpy()]] = True
+    current[t.index[((t["s"] == t["s_t"]) & (t["q"] == t["q_t"])).to_numpy()]] = True
     current |= s.isna()
     return df.assign(**{col: current.map({True: "true", False: "false"})})
 
 def _status(e: Exception) -> int | None:
     """The HTTP status behind a connector error, when it carries one."""
     return e.__cause__.response.status_code if isinstance(e.__cause__, httpx.HTTPStatusError) else None
+
+
+class _SFPageError(Exception):
+    """A server page after the first failed: the set is reported, its partial read never stored."""
+
+
+def _sf_pages(connector, ent: str, **kw):
+    """An SF entity set as an iterator of DataFrames, one per server page, so the caller holds one page at a
+    time. The first page is read now, so its error (404, the 400 that refuses fromDate) is raised here; a later
+    page's error is raised as _SFPageError. A connector without iter_entity_set gives its whole read as one."""
+    if not callable(getattr(type(connector), "iter_entity_set", None)):
+        return iter([connector.read_entity_set(ent, **kw)])
+    pages = (pd.DataFrame(p) for p in connector.iter_entity_set(ent, **kw) if p)
+    first = next(pages, None)
+
+    def rest():
+        nonlocal first
+        if first is not None:
+            df, first = first, None
+            yield df
+        while True:
+            try:
+                df = next(pages)
+            except StopIteration:
+                return
+            except Exception as e:
+                raise _SFPageError(str(e)[:300]) from e
+            yield df
+    return rest()
 
 
 def _bad_property(e: Exception, entity: str) -> str | None:
@@ -421,7 +455,7 @@ class ConnectivityManager:
         import os
 
         from api.services.source_design import dictionary_for
-        from sap.extraction_plan import (ABAP_SYSTEM_TYPES, PROCESS_EVENT_CLOUD_MODULES, choose_read_paths, pe_edges,
+        from sap.extraction_plan import (ABAP_SYSTEM_TYPES, PROCESS_EVENT_CLOUD_MODULES, choose_read_paths, pe_edges, wide_columns,
                                          plan_modules, read_order, resolve_extraction_path, via_filters)
 
         system_row = self._load_system(system_id)
@@ -536,6 +570,7 @@ class ConnectivityManager:
                     plan = plans[table]
                     t = dictionary.table(table)
                     cols = [c for c in plan.columns() if t is not None and c in t.fields]
+                    cols, trimmed = wide_columns(cols, plan.object_fields, t, counts.get(table))
                     if t is None or not cols:
                         coverage.append({"table": table, "status": "not_in_system", "purpose": plan.purpose})
                         continue
@@ -606,6 +641,7 @@ class ConnectivityManager:
                         raw[table] = df
                     entry = {"table": table, "status": "live", "rows": len(df), "purpose": plan.purpose,
                              "partial": plan.partial, "columns_dropped": plan.columns_dropped, "modules": sorted(plan.modules),
+                             **({"columns_not_read": trimmed} if trimmed else {}),
                              "window": where if where and not where.startswith(tuple(
                                  f"{f} = " for f in ("DATBI", "BDATU", "INACT"))) else None,
                              "truncated": len(df) >= max_rows, "seconds": round(time.monotonic() - t0, 1)}
@@ -1013,6 +1049,10 @@ class ConnectivityManager:
                     wanted |= set(tables_of(rule_columns(r) + extract_target_columns(r)))
             except FileNotFoundError:
                 continue
+        # each flagged record's country, currency and active state (checks/record_context.py)
+        from checks.record_context import SF_CONTEXT_TABLES
+        if wanted:
+            wanted |= {t for t in SF_CONTEXT_TABLES if dictionary.table(t) is not None}
         # A table carrying fields learned from a target workbook is read even when no rule needs it.
         self._sf_edmx = None  # whole-service $metadata, read once per extraction when a family needs it
         wanted |= {t.name for t in dictionary.tables.values()
@@ -1023,18 +1063,29 @@ class ConnectivityManager:
             wanted |= {t.name for t in dictionary.tables.values()
                        if t.provenance.startswith("canonical:successfactors")}
             self._sf_family(connector, "")  # the service $metadata: every entity's key properties
+        # an org code (company, division, department, location, cost centre, pay group, ...) comes with its FO
+        # object, so its name, description and parent links are extracted with it (SAP: ORG_CONTEXT)
+        from sap.successfactors import org_context_tables
+        wanted = org_context_tables(dictionary, wanted)
         snap = latest_snapshot_id(self.session, system_id)
         live = load_overlay(self.session, snap)[0] if snap else {}
         frames, coverage = {}, []
         models: dict[str, tuple[set[str], dict[str, set[str] | None]] | str | None] = {}  # per entity, this extraction
         options: dict[str, dict[str, str]] = {}
+        labels: dict[str, dict[str, str]] = {}  # picklist: {external code: label text}
         if self.session is not None and system_id:
             from sqlalchemy import text as _text
             row = self.session.execute(_text("SELECT config_data FROM config_snapshots WHERE system_id = :s "
                                              "AND config_table = 'PICKLIST_OPTION'"), {"s": str(system_id)}).first()
             for o in (row[0] if row else None) or []:
-                options.setdefault(o["picklist"], {})[str(o["optionId"])] = o["externalCode"]
+                if str(o.get("optionId") or ""):
+                    options.setdefault(o["picklist"], {})[str(o["optionId"])] = o["externalCode"]
+                if o.get("label"):
+                    labels.setdefault(o["picklist"], {})[str(o["externalCode"])] = o["label"]
         options[""] = unique_option_codes(options)
+        # ponytail: a code two picklists label differently drops out of the fallback; per-field picklist
+        # resolution from the tenant's $metadata (sap:picklist) would label those too
+        labels[""] = unique_option_codes(labels)
         for table in sorted(wanted):
             t = dictionary.table(table)
             if t is None or not t.provenance.startswith("canonical:successfactors"):
@@ -1045,7 +1096,8 @@ class ConnectivityManager:
             unavailable: set[str] = set()
             by_entity: dict[str, dict[str, list[str]]] = {}
             from api.services.source_overrides import resolve_source
-            from sap.successfactors import FULL_HISTORY, entity_keys, entity_model, history_props, resolve_property
+            from sap.successfactors import (FULL_HISTORY, binary_properties, entity_keys, entity_model, history_props,
+                                            resolve_property)
             for f in t.fields.values():
                 # A tenant's API surface differs from the canonical map: entity sets can be
                 # suffixed per tenant and spellings vary. The override for this system wins,
@@ -1088,7 +1140,7 @@ class ConnectivityManager:
                 keys = entity_keys(self._sf_edmx, ent) if self._sf_edmx else None
                 return history_props(keys, model[0] if isinstance(model, tuple) else set(props))
 
-            def read_one(ent: str, props: dict[str, list[str]], related: bool):
+            def read_one(ent: str, props: dict[str, list[str]], related: bool, secondary: bool):
                 """One entity set as table columns: (frame or None, names it cannot give, status)."""
                 model = model_of(ent)
                 every = {n for names in props.values() for n in names}
@@ -1112,7 +1164,13 @@ class ConnectivityManager:
                         missing |= set(names)
                 if not sel:
                     return None, missing, None
-                base = any(set(props[p]) & date_keys for p in sel)
+                # every other property the tenant's entity holds comes along under its own name, so all source
+                # data reaches cleansing and the target load, not only what the dictionary maps.
+                # Files (Edm.Binary) are not fields.
+                binary = binary_properties(self._sf_edmx).get(ent, set()) if self._sf_edmx else set()
+                taken = set(sel.values())
+                sel |= {f"+{p}": p for p in sorted(model[0]) if p not in taken | binary and "password" not in p.lower()} if model is not None else {}
+                base = any(set(props.get(p, ())) & date_keys for p in sel)
                 # a secondary entity of a history table is read with its own history too, so each history row
                 # takes the values in force on its date (as-of join below)
                 asof = bool(date_keys) and not base and model is not None and "startDate" in model[0]
@@ -1120,6 +1178,13 @@ class ConnectivityManager:
                 hprops = dated_props(ent, props)
                 if hprops:  # full history: every record ever held, its date key always read
                     history, asof = FULL_HISTORY, "startDate" in hprops and not base
+                # an effective-dated secondary entity of a current-only table (EmpJob in EMPEMPLOYMENT) is read with
+                # every record, so a key with none in force today (a future hire) joins its earliest future record.
+                # startDate + seqNumber marks job-style effective dating; EmployeeTime and the like carry startDate only.
+                pending = (secondary and not date_keys and not hprops and model is not None
+                           and {"startDate", "seqNumber"} <= set(model[0]))
+                if pending:
+                    history = {"from_date": "1900-01-01"}
                 # merge keys only when several entities feed the table (FO objects and Position carry neither)
                 join = [p for p in ("userId", "personIdExternal") if p not in props
                         and (model is None or p in model[0])] if len(by_entity) > 1 else []
@@ -1134,7 +1199,7 @@ class ConnectivityManager:
                         try:
                             df = connector.read_entity_set(
                                 ent, select=sorted(set(sel.values()) | set(join) | lang | set(hprops)
-                                                   | ({"startDate"} if asof else set())),
+                                                   | ({"startDate"} if asof or pending else set())),
                                 **history,
                                 **({"expand": expand} if expand else {}))
                             break
@@ -1149,7 +1214,7 @@ class ConnectivityManager:
                             if not drop or len(sel) == len(drop):
                                 raise
                             for p in drop:
-                                missing |= set(props[p])
+                                missing |= set(props.get(p, ()))
                                 del sel[p]
                 except Exception as e:
                     if _not_found(e):
@@ -1165,11 +1230,16 @@ class ConnectivityManager:
                 for j in ("userId", "personIdExternal", "relatedPersonIdExternal"):
                     if j in df.columns:
                         out[f"__{j}"] = df[j]
-                dated = next((f"{table}.{n}" for p in sel for n in props[p] if n in date_keys), None) if base else None
+                for p, path in sel.items():  # the extra properties, skipping files and deferred links
+                    if p.startswith("+") and path in df.columns and f"{table}.{path}" not in out.columns \
+                            and not df[path].map(lambda v: isinstance(v, (dict, bytes, bytearray))).any():
+                        out[f"{table}.{path}"] = df[path]
+                dated = next((f"{table}.{n}" for p in sel for n in props.get(p, ()) if n in date_keys),
+                             None) if base else None
                 # history keys: the dictionary column the date key maps to, else the SF property under its own name
                 hcols = []
                 for hp in hprops:
-                    named = [f"{table}.{n}" for p in sel if sel[p] == hp for n in props[p]]
+                    named = [f"{table}.{n}" for p in sel if sel[p] == hp for n in props.get(p, ())]
                     if not named:
                         named = [f"{table}.{hp}"]
                         out[named[0]] = df.get(hp)
@@ -1178,6 +1248,8 @@ class ConnectivityManager:
                 out.attrs["history_keys"] = hcols
                 if dated or (asof and "startDate" in df.columns):
                     out["__asof"] = pd.to_datetime(out[dated] if dated else df["startDate"], errors="coerce")
+                if pending and "startDate" in df.columns:
+                    out["__start"] = pd.to_datetime(df["startDate"], errors="coerce")
                 if related:  # the related person's own id meets the relationship's relatedPersonIdExternal
                     out = out.drop(columns=["__userId"], errors="ignore").rename(
                         columns={"__personIdExternal": "__relatedPersonIdExternal"})
@@ -1194,7 +1266,7 @@ class ConnectivityManager:
                 members = self._sf_family(connector, ent.rstrip("*")) if ent.endswith("*") else [ent]
                 outs, gone = [], None
                 for member in members:
-                    out, missing, status = read_one(member, props, related)
+                    out, missing, status = read_one(member, props, related, merged is not None)
                     # a per-country set carries its country in its name (PerGlobalInfoBRA), not as a property
                     if ent.endswith("*") and out is not None and "COUNTRY" in missing and "COUNTRY" in t.fields:
                         out[f"{table}.COUNTRY"] = member[len(ent) - 1:]
@@ -1224,8 +1296,17 @@ class ConnectivityManager:
                 else:
                     on = [c for c in ("__userId", "__personIdExternal", "__relatedPersonIdExternal")
                           if c in merged.columns and c in out.columns]
+                    # an extra property both entities hold (lastModifiedDateTime) keeps the first entity's value
+                    out = out.drop(columns=[c for c in out.columns if c in merged.columns and not c.startswith("__")])
                     if on and "__asof" in merged.columns and "__asof" in out.columns:
                         merged = _asof_join(merged, out, on)
+                    elif on and "__start" in out.columns and "__asof" not in merged.columns:
+                        # the record in force today, else the earliest future one; highest seqNumber on a tie
+                        seq = f"{table}.SEQ_NUMBER"
+                        if seq in out.columns:
+                            out = out.iloc[pd.to_numeric(out[seq], errors="coerce").fillna(-1).argsort(kind="stable")]
+                        merged = _asof_join(merged.assign(__asof=pd.Timestamp.today().normalize()),
+                                            out.rename(columns={"__start": "__asof"}), on).drop(columns="__asof")
                     else:
                         # First row per key wins (PerNationalId, PerEmail), primary record first when the table maps isPrimary.
                         out = _primary_first(out, f"{table}.IS_PRIMARY")
@@ -1272,23 +1353,32 @@ class ConnectivityManager:
                 opts = (options.get(f.picklist) or options.get("")) if f.picklist else None
                 if opts and col in merged.columns:
                     merged[col] = merged[col].map(lambda v: opts.get(str(v).strip(), v) if v is not None else v)
+                # the code's label text beside it, so a picklist code always shows its description
+                lab = (labels.get(f.picklist) or labels.get("")) if f.picklist else None
+                if lab and col in merged.columns:
+                    merged[f"{col}_LABEL"] = merged[col].map(
+                        lambda v: lab.get(str(v).strip()) if v is not None and v == v else None)
             merged = _mark_current(merged, table, key_cols, hist_keys)
             frames[table] = merged
             coverage.append({"table": table, "status": "live", "rows": len(merged),
                              "entities": sorted(by_entity), "unavailable_fields": sorted(unavailable), **extra})
         if full:
-            self._sf_raw_sets(connector, modules, frames, coverage)
+            self._sf_raw_sets(connector, modules, frames, coverage, sink=sink)
             self._sf_picklists(connector, dictionary, wanted, frames, coverage)
         # every other entity set, skipping what the canonical tables and the move's raw sets already read
         read = set(models) | {e for c in coverage for e in [c.get("entity"), *(c.get("entities") or ())] if e}
         coverage += self._sf_every_entity_set(connector, read, frames, sink)
         return frames, coverage
 
-    def _sf_raw_sets(self, connector, modules, frames, coverage, put=None) -> None:
+    def _sf_raw_sets(self, connector, modules, frames, coverage, put=None, sink=None) -> None:
         """History mode: every move-sequence entity set (instance_move.SF_MOVE_STAGES) of ``modules`` that no
-        canonical table read, copied whole as SFRAW_<set>: every property, every effective-dated record, oldest
-        first, with its $metadata key in ``__raw_key__``. One set failing never stops the others. File content
-        (instance_move.SF_BLOB_PROPS) is written to object storage as each page arrives, via ``put``."""
+        canonical table read, copied whole as SFRAW_<set>: every property, every effective-dated record, with its
+        $metadata key in ``__raw_key__``. One set failing never stops the others. File content
+        (instance_move.SF_BLOB_PROPS) is written to object storage as each page arrives, via ``put``.
+
+        With a ``sink`` each set goes to it as an iterator of page frames, in server order (raw_records sorts
+        oldest first at replay), so a set of any size holds one page in memory; without one it lands in
+        ``frames`` whole, oldest first."""
         from api.services.migration import instance_move as im
         from sap.successfactors import FULL_HISTORY, entity_keys, history_props
 
@@ -1314,25 +1404,44 @@ class ConnectivityManager:
                 kw["on_page"] = im.spool_blobs(f"move-blobs/{self.tenant_id}/{ent}/", im.SF_BLOB_PROPS[ent],
                                                put or _put_blob)
             try:
-                df = connector.read_entity_set(ent, **kw)
+                pages = _sf_pages(connector, ent, **kw)
             except Exception as e:
                 coverage.append({"table": table, "status": "not_in_system" if _not_found(e) else "failed",
                                  "entities": [ent], "detail": str(e)[:300], "raw": True})
                 continue
-            df = df.drop(columns=[c for c in df.columns if c.startswith("__")
-                                  or df[c].map(lambda v: isinstance(v, (dict, list))).any()])
-            eff = next((c for c in im._EFFECTIVE_PROPS if c in df.columns), None)
-            if eff:
-                df = df.iloc[pd.to_datetime(df[eff], errors="coerce", utc=True).argsort(kind="stable")]
-            kcols = [k for k in keys or () if k in df.columns]
-            df = df.rename(columns=lambda c: f"{table}.{c}")
-            if kcols:
-                df["__raw_key__"] = ["|".join(f"{k}={v}" for k, v in zip(kcols, row))
-                                     for row in df[[f"{table}.{k}" for k in kcols]].itertuples(index=False)]
-            frames[table] = df.reset_index(drop=True)
-            coverage.append({"table": table, "status": "live", "rows": len(df), "entities": [ent], "raw": True,
-                             "history": "full", "keys": kcols,
-                             "duplicate_keys": int(df["__raw_key__"].duplicated().sum()) if kcols else 0})
+            entry = {"table": table, "status": "live", "rows": 0, "entities": [ent], "raw": True,
+                     "history": "full", "keys": [], "duplicate_keys": 0}
+            seen: set[str] = set()  # ponytail: every key string of the set held for the duplicate count
+
+            def framed(pages=pages, table=table, keys=keys, entry=entry, seen=seen):
+                for df in pages:
+                    df = df.drop(columns=[c for c in df.columns if c.startswith("__")
+                                          or df[c].map(lambda v: isinstance(v, (dict, list))).any()])
+                    kcols = [k for k in keys or () if k in df.columns]
+                    df = df.rename(columns=lambda c: f"{table}.{c}")
+                    if kcols:
+                        df["__raw_key__"] = ["|".join(f"{k}={v}" for k, v in zip(kcols, row))
+                                             for row in df[[f"{table}.{k}" for k in kcols]].itertuples(index=False)]
+                        before = len(seen)
+                        seen.update(df["__raw_key__"])
+                        entry["keys"] = kcols
+                        entry["duplicate_keys"] += len(df) - (len(seen) - before)
+                    entry["rows"] += len(df)
+                    yield df
+
+            coverage.append(entry)
+            try:
+                if sink is not None:
+                    sink(table, framed(), entry)
+                    continue
+                parts = list(framed())
+                df = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+                eff = next((f"{table}.{c}" for c in im._EFFECTIVE_PROPS if f"{table}.{c}" in df.columns), None)
+                if eff:
+                    df = df.iloc[pd.to_datetime(df[eff], errors="coerce", utc=True).argsort(kind="stable")]
+                frames[table] = df.reset_index(drop=True)
+            except _SFPageError as e:
+                entry.update(status="failed", detail=str(e))
 
     @staticmethod
     def _sf_picklists(connector, dictionary, tables, frames, coverage) -> None:
@@ -1413,11 +1522,11 @@ class ConnectivityManager:
             entry: dict = {"table": ent, "entity": ent, "raw": True}
             try:
                 try:  # all effective-dated history; SF refuses fromDate on a set that is not dated
-                    df = connector.read_entity_set(ent, from_date="1900-01-01")
+                    pages = _sf_pages(connector, ent, from_date="1900-01-01")
                 except Exception as e:
                     if _status(e) != 400:
                         raise
-                    df = connector.read_entity_set(ent)
+                    pages = _sf_pages(connector, ent)
             except Exception as e:
                 code = _status(e)
                 # a raw set is extra coverage: an SF server error on it is a reported gap, never a failed run
@@ -1428,16 +1537,25 @@ class ConnectivityManager:
             # deferred navigations arrive as {"__deferred": …}: links, not data
             # binary properties (Attachment.fileContent, Photo.photo) are files, not fields: keep the rows
             binary = binary_properties(self._sf_edmx).get(ent, set()) if self._sf_edmx else set()
-            df = df.drop(columns=[c for c in df.columns if c in binary
-                                  or df[c].map(lambda v: isinstance(v, (dict, bytes, bytearray))).any()])
-            framed = df.rename(columns={c: f"{ent}.{c}" for c in df.columns})
-            del df
-            entry.update(status="live", rows=len(framed))
+
+            def framed(pages=pages, ent=ent, binary=binary, entry=entry):
+                for df in pages:  # one server page at a time: a set of any size holds one page in memory
+                    df = df.drop(columns=[c for c in df.columns if c in binary
+                                          or df[c].map(lambda v: isinstance(v, (dict, bytes, bytearray))).any()])
+                    entry["rows"] += len(df)
+                    yield df.rename(columns={c: f"{ent}.{c}" for c in df.columns})
+
+            entry.update(status="live", rows=0)
             out.append(entry)
-            if sink is not None:
-                sink(ent, framed, entry)
-            else:
-                frames[ent] = framed
+            try:
+                if sink is not None:
+                    sink(ent, framed(), entry)
+                else:
+                    parts = list(framed())
+                    frames[ent] = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+            except _SFPageError as e:
+                frames.pop(ent, None)
+                entry.update(status="source_error", detail=str(e))
         return out
 
     def _sf_family(self, connector, prefix: str) -> list[str]:

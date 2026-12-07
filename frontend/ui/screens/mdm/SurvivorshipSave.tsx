@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { previewSurvivorship, type SurvivorshipRuleInput } from "@/lib/api/v2/designer";
@@ -7,7 +8,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { errorSentence } from "@/lib/api/v2/client";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Sheet, Skeleton, Stepper, StatTile } from "@/ui/kit";
-import { useCan } from "@/ui/screens/orphans/useCan";
+import { useCan } from "@/ui/screens/admin/common";
 import { domainLabel } from "./shared";
 
 type Props = { open: boolean; domain: string; rules: SurvivorshipRuleInput[]; removed: number; onClose: () => void; busy: boolean; onSave: () => Promise<boolean> };
@@ -36,20 +37,20 @@ function Body({ domain, rules, removed, busy, onClose, onSave }: Omit<Props, "op
   return (
     <div className="mx-col">
       <Stepper label={t("Rule steps")} current={1} steps={[{ id: "edit", label: t("Edit") }, { id: "preview", label: t("Preview") }, { id: "save", label: t("Save") }]} />
-      <Card title={t("What would change")} sub={t("{a} of {b} golden records checked for {obj}", { a: p.clusters_scanned.toLocaleString(), b: p.clusters_total.toLocaleString(), obj: domainLabel(domain) })}>
+      <Card title={t("What would change")} sub={t("{a} of {b} golden records checked for {obj}", { a: formatInt(p.clusters_scanned), b: formatInt(p.clusters_total), obj: domainLabel(domain) })}>
         <dl className="mx-rules-row">
-          <StatTile label={t("Records that change")} value={p.records_changed.toLocaleString()} />
-          <StatTile label={t("Values that change")} value={p.values_changed.toLocaleString()} />
-          <StatTile label={t("New values that fail the dictionary")} value={p.invalid_values.toLocaleString()} />
+          <StatTile label={t("Records that change")} value={formatInt(p.records_changed)} note={t("of {n} checked", { n: formatInt(p.clusters_scanned) })} />
+          <StatTile label={t("Values that change")} value={formatInt(p.values_changed)} note={t("Field values the new rules rewrite")} />
+          <StatTile label={t("New values that fail the dictionary")} value={formatInt(p.invalid_values)} note={t("Checked against the value dictionary")} />
         </dl>
-        {p.capped ? <p className="mx-muted">{t("Only the first {n} records were checked.", { n: p.cap.toLocaleString() })}</p> : null}
+        {p.capped ? <p className="mx-muted">{t("Only the first {n} records were checked.", { n: formatInt(p.cap) })}</p> : null}
       </Card>
       {p.attributes.length ? (
         <Card title={t("Fields that change")}>
           <DataTable label={t("Fields that change")} rows={p.attributes} rowKey={(a) => a.field} columns={[
             { key: "f", label: t("Field"), render: (a) => <FieldChip code={a.field} description={a.text} /> },
-            { key: "c", label: t("Values that change"), align: "end", render: (a) => a.changed.toLocaleString() },
-            { key: "i", label: t("Fail the dictionary"), align: "end", render: (a) => (a.check_status === "checked" ? a.invalid.toLocaleString() : t("Not checked")) },
+            { key: "c", label: t("Values that change"), align: "end", render: (a) => formatInt(a.changed) },
+            { key: "i", label: t("Fail the dictionary"), align: "end", render: (a) => (a.check_status === "checked" ? formatInt(a.invalid) : t("Not checked")) },
           ]} />
         </Card>
       ) : <EmptyState heading={t("No golden value changes")} body={t("These rules pick the same winners as the rules in place.")} />}
@@ -69,7 +70,7 @@ function Body({ domain, rules, removed, busy, onClose, onSave }: Omit<Props, "op
         <Button variant="primary" disabled={!allowed || busy} title={allowed ? undefined : t("You need the master data write permission to save rules.")} onClick={() => setAsk(true)}>{t("Save rules")}</Button>
       </div>
       <Confirm open={ask} title={t("Save these rules?")} confirmLabel={t("Replace the rules")} cancelLabel={t("Cancel")} onConfirm={() => void save()} onCancel={() => setAsk(false)}>
-        {t("The {n} rules for {obj} replace the rules in place. {r} rules left out are deleted. {v} golden values change on the next merge.", { n: rules.length, obj: domainLabel(domain), r: removed, v: p.values_changed.toLocaleString() })}
+        {t("The {n} rules for {obj} replace the rules in place. {r} rules left out are deleted. {v} golden values change on the next merge.", { n: rules.length, obj: domainLabel(domain), r: removed, v: formatInt(p.values_changed) })}
       </Confirm>
     </div>
   );

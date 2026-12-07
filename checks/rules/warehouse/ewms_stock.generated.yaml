@@ -74,23 +74,6 @@ rules:
     __other__: LAGP.KOBER '{invalid_value}' is not defined in the check table T30A.KOBER. Correct it there or add the missing
       entry.
   record_fix_template: LAGP.KOBER points at a check table T30A.KOBER entry that does not exist.
-- id: DXR71d3fac2
-  enabled: false
-  field: LEIN.LETYP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Storage Unit Type must exist in the check table T307.LETYP
-  why_it_matters: LETYP (Storage Unit Type) is defined in the SAP Data Dictionary with check table T307.LETYP on domain LVS_LETYP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LETYP resolve it through check table T307.LETYP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LEIN.LETYP '{invalid_value}' is not defined in the check table T307.LETYP. Correct it there or add the missing
-      entry.
-  record_fix_template: LEIN.LETYP points at a check table T307.LETYP entry that does not exist.
 - id: DXRfefad394
   enabled: false
   field: LEIN.LGTYP
@@ -125,48 +108,6 @@ rules:
     __other__: LEIN.SPGRU '{invalid_value}' is not defined in the check table T330.SPGRU. Correct it there or add the missing
       entry.
   record_fix_template: LEIN.SPGRU points at a check table T330.SPGRU entry that does not exist.
-- id: DXVa5deb95d
-  enabled: false
-  field: LEIN.STATU
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Status of Storage Unit must be a value of domain LEIN_STATU (e.g. 1, 2, 3, 4, 5, 6, A, B, C)
-  why_it_matters: Domain LEIN_STATU fixes the permitted values of STATU (Status of Storage Unit) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: STATU will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - '4'
-  - '5'
-  - '6'
-  - A
-  - B
-  - C
-  fix_map:
-    __other__: 'LEIN.STATU ''{invalid_value}'' is not in domain LEIN_STATU. Set it to one of: 1, 2, 3, 4, 5, 6, A, B, C.'
-  record_fix_template: 'LEIN.STATU is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, A, B, C.'
-- id: DXR4912f2ee
-  enabled: false
-  field: LEIN.GEWEI
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Weight Unit must exist in the check table T006.MSEHI
-  why_it_matters: GEWEI (Weight Unit) is defined in the SAP Data Dictionary with check table T006.MSEHI on domain MEINS. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GEWEI resolve it through check table T006.MSEHI; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LEIN.GEWEI '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add the missing
-      entry.
-  record_fix_template: LEIN.GEWEI points at a check table T006.MSEHI entry that does not exist.
 - id: DXR377f4942
   enabled: false
   field: LEIN.REFNR
@@ -183,23 +124,6 @@ rules:
     __other__: LEIN.REFNR '{invalid_value}' is not defined in the check table T311.REFNR. Correct it there or add the missing
       entry.
   record_fix_template: LEIN.REFNR points at a check table T311.REFNR entry that does not exist.
-- id: DXR916f8a87
-  enabled: false
-  field: LEIN.UVTYP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Stor.type to which rem.goods are posted after compl.st.rem. must exist in the check table T301.LGTYP
-  why_it_matters: UVTYP (Stor.type to which rem.goods are posted after compl.st.rem.) is defined in the SAP Data Dictionary
-    with check table T301.LGTYP on domain LGTYP. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read UVTYP resolve it through check table T301.LGTYP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: LEIN.UVTYP '{invalid_value}' is not defined in the check table T301.LGTYP. Correct it there or add the missing
-      entry.
-  record_fix_template: LEIN.UVTYP points at a check table T301.LGTYP entry that does not exist.
 - id: DXR94b3c54c
   enabled: false
   field: LQUA.WERKS

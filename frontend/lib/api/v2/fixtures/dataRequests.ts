@@ -2,7 +2,7 @@
  * Data collection fixture, shaped like api/routes/data_collection.py: one request for a required-field rule with two
  * records. Submitting checks the value against the allowed list and moves the row to submitted. Synthetic keys only.
  */
-import type { FindingOptions, RequestDetail, RequestItem, RequestSummary, SubmitOut } from "../data-requests";
+import type { FindingOptions, RequestDetail, RequestItem, RequestProgress, RequestSummary, SubmitOut } from "../data-requests";
 
 export const NONE_DATA_REQUESTS = Symbol("not a data requests path");
 
@@ -24,7 +24,7 @@ const summary = (): RequestSummary => {
   const approved = count("approved");
   return {
     id: "req-1", version_id: "v-1", module: "material_master", owner_id: "owner-1", owner_name: "Sam Owner", due_date: "2030-01-31", note: "Please fill the material type.",
-    created_at: "2026-11-10T08:00:00+00:00", total, open: count("open"), submitted: count("submitted"), approved, rejected: count("rejected"),
+    created_at: "2026-08-25T08:00:00+00:00", total, open: count("open"), submitted: count("submitted"), approved, rejected: count("rejected"),
     status: total && approved === total ? "approved" : count("open") === 0 && count("rejected") === 0 ? "submitted" : "open",
   };
 };
@@ -36,6 +36,10 @@ export function dataRequestsRead(path: string): unknown {
   }
   if (path === "/data-requests") return [summary()];
   if (path === "/data-requests/req-1") { const d: RequestDetail = { ...summary(), items }; return d; }
+  if (path === "/data-requests/req-1/status") {
+    const d: RequestProgress = { ...summary(), items: items.map((i) => ({ id: i.id, record_key: i.record_key, field: i.field, state: i.state, change_request_id: null })) };
+    return d;
+  }
   return NONE_DATA_REQUESTS;
 }
 

@@ -28,9 +28,9 @@ export function Billing() {
       {b ? (
         <>
           <dl className="mx-tiles">
-            <StatTile label={t("Base fee")} value={formatMoney(b.base_fee, cur)} />
-            <StatTile label={t("Total")} value={formatMoney(b.total_amount, cur)} />
-            <StatTile label={t("Invoice")} value={b.stripe_invoice_id ?? t("Not invoiced")} />
+            <StatTile label={t("Base fee")} value={formatMoney(b.base_fee, cur)} note={t("Fixed fee for {period}", { period })} />
+            <StatTile label={t("Total")} value={formatMoney(b.total_amount, cur)} note={t("Base fee plus every tier for {period}", { period })} />
+            <StatTile label={t("Invoice")} value={b.stripe_invoice_id ?? t("Not invoiced")} note={t("Invoice number at the payment provider")} />
           </dl>
           <Card title={t("Exceptions by tier")}>
             <DataTable label={t("Exceptions by tier")} rows={tiers} rowKey={(r) => String(r.tier)} height={200}

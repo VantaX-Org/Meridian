@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { labelText } from "@/lib/v2/labels";
 import { getLinks, getLinkTypes, type LinkType, type RecordLink } from "@/lib/api/v2/links";
 import { t } from "@/lib/v2/i18n";
 import { Card, Code, DataTable, Field, Input, Split } from "@/ui/kit";
@@ -31,9 +32,9 @@ export function LinksScreen() {
               {(d) => (d.relationships.length ? (
                 <DataTable<RecordLink> label={t("Links")} rows={d.relationships} rowKey={(l) => l.id} height={420}
                   columns={[
-                    { key: "from", label: t("From"), sort: (l) => l.from_key, render: (l) => <><Code code={l.from_domain} /> {l.from_key}</> },
-                    { key: "type", label: t("Type"), render: (l) => <Code code={l.relationship_type} description={l.sap_link_table ?? undefined} /> },
-                    { key: "to", label: t("To"), sort: (l) => l.to_key, render: (l) => <><Code code={l.to_domain} /> {l.to_key}</> },
+                    { key: "from", label: t("From"), sort: (l) => l.from_key, render: (l) => <><Code code={l.from_domain} description={labelText(l.from_domain)} /> {l.from_key}</> },
+                    { key: "type", label: t("Type"), render: (l) => <Code code={l.relationship_type} description={l.sap_link_table ? `${labelText(l.relationship_type)} (${l.sap_link_table})` : labelText(l.relationship_type)} /> },
+                    { key: "to", label: t("To"), sort: (l) => l.to_key, render: (l) => <><Code code={l.to_domain} description={labelText(l.to_domain)} /> {l.to_key}</> },
                     { key: "ai", label: t("Inferred"), render: (l) => (l.ai_inferred ? t("Yes") : t("No")) },
                     { key: "seen", label: t("Found"), render: (l) => when(l.discovered_at) },
                   ]} />
@@ -48,7 +49,7 @@ export function LinksScreen() {
                 <DataTable<LinkType> label={t("Link types")} rows={d} rowKey={(x) => x.id} height={420}
                   columns={[
                     { key: "from", label: t("From table"), render: (x) => <Code code={x.from_table} /> },
-                    { key: "type", label: t("Type"), render: (x) => <Code code={x.relationship_type} description={x.description ?? undefined} /> },
+                    { key: "type", label: t("Type"), render: (x) => <Code code={x.relationship_type} description={x.description || labelText(x.relationship_type)} /> },
                     { key: "to", label: t("To table"), render: (x) => <Code code={x.to_table} /> },
                   ]} />
               </Card>

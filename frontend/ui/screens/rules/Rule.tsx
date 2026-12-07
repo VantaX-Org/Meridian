@@ -13,6 +13,7 @@ import { checkId, compactCount, pct, sevLabel } from "./format";
 import { RuleFix } from "./RuleFix";
 import { RuleBoard } from "./RuleBoard";
 import { HistoryTab, OverviewTab, WhyTab } from "./RuleTabs";
+import { ProveTab } from "./RuleProve";
 import { objectPath } from "@/ui/screens/object-tabs/TabFrame";
 
 /** One rule: what it checks, why, who fails it, and every way to change it. Journey J5 step two and three. */
@@ -65,7 +66,6 @@ export function Rule({ id: raw }: { id: string }) {
         actions={<>
           <Button variant="primary" href={href(cyclePath)}>{t("Open in clean cycle")}</Button>
           <Button variant="secondary" href={href(`/rules/dry-run?rule=${encodeURIComponent(id)}${s.module ? `&module=${encodeURIComponent(s.module)}` : ""}`)}>{t("Try a change")}</Button>
-                    <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
         </>}
       />
       <RuleBoard id={id} scope={s} />
@@ -74,7 +74,7 @@ export function Rule({ id: raw }: { id: string }) {
         label={t("Rule")}
         tabsLabel={t("Rule detail")}
         header={<><span className="mx-sev" data-sev={s.definition.severity}><i className="mx-dot" aria-hidden="true" />{sevLabel(s.definition.severity)}</span> <h2 className="mx-card-t">{s.name ?? id}</h2></>}
-        tabs={[{ id: "overview", label: t("Overview") }, { id: "fix", label: t("Fix") }, { id: "why", label: t("Why") }, { id: "history", label: t("History") }]}
+        tabs={[{ id: "overview", label: t("Overview") }, { id: "fix", label: t("Fix") }, { id: "why", label: t("Why") }, { id: "history", label: t("History") }, { id: "prove", label: t("Prove in SAP") }]}
         value={tab}
         onChange={setTab}
       >
@@ -82,6 +82,7 @@ export function Rule({ id: raw }: { id: string }) {
         {tab === "fix" ? <RuleFix id={id} scope={s} /> : null}
         {tab === "why" ? <WhyTab id={id} scope={s} /> : null}
         {tab === "history" ? <HistoryTab id={id} /> : null}
+        {tab === "prove" ? <ProveTab id={id} scope={s} /> : null}
       </DetailPanel>
     </>
   );

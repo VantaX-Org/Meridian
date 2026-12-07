@@ -5,6 +5,7 @@ import runsJson from "./runs.json";
 import rulesJson from "./rules.json";
 import lineageJson from "./lineage.json";
 import guardsJson from "./guards.json";
+import sfLandscapeJson from "./sf-landscape.json";
 import type { CommandGroup, CommandResult, Landscape, Receipt, RuleRow, RunList, StatusStrip, WorkPage } from "../types";
 import { moduleSlug, systemSlug } from "@/lib/v2/score";
 import { fixtureParam } from "../fixture";
@@ -27,7 +28,10 @@ import { NONE_STEP9, receiptContractBreaches, resetStep9Fixture, step9Download, 
 import { NONE_REQ, requestsDownload, requestsRead, requestsWrite, resetRequestsFixture } from "./requests";
 import { externalDbRead, externalDbWrite, NONE_EXTERNAL_DB } from "./external-db";
 import { configDownload, configMatchRead, configRead, configWrite, NONE_CONFIG } from "./config";
+import { NONE_SETUP_D, setupDRead, setupDWrite } from "./setup-d";
 import { cleaningRead, cleaningWrite, NONE_CLEANING, resetCleaningFixture } from "./cleaning";
+import { NONE_FINDINGS, findingsRead, findingsWrite, resetFindingsFixture } from "./findings";
+import { NONE_STEWARDQ, resetStewardQueueFixture, stewardQueueRead, stewardQueueWrite } from "./steward-queue";
 import { matchRead, matchWrite, NONE_MATCH } from "./match-rules";
 import { mdmHealthRead, NONE_MDM_HEALTH } from "./mdm-health";
 import { NONE_WORK_ANALYTICS, workAnalyticsRead } from "./work-analytics";
@@ -39,10 +43,12 @@ import { NONE_S4, s4Read } from "./s4";
 import { NONE_SCORE, scoreRead } from "./score";
 import { NONE_RECORDS, recordsRead, recordsWrite } from "./records";
 import { designRead, designWrite, NONE_DESIGN } from "./design";
+import { depthRead, NONE_DEPTH } from "./depth";
 import { linksRead, NONE_LINKS } from "./links";
 import { catalogueRead, NONE_CATALOGUE } from "./catalogue";
 import { attentionRead, NONE_ATTENTION } from "./attention";
 import { materialsRead, NONE_MATERIALS } from "./materials";
+import { extensionsRead, NONE_EXTENSIONS } from "./extensions";
 import { issuesRead, issuesWrite, NONE_ISSUES, resetIssuesFixture } from "./issues";
 import { exceptionsRead, exceptionsWrite, NONE_EXCEPTIONS, resetExceptionsFixture } from "./exceptions";
 import { NONE_TRIAGE, resetTriageFixture, triageRead, triageWrite } from "./triage";
@@ -51,6 +57,7 @@ import { automationRead, NONE_AUTOMATION } from "./automation";
 import { NONE_MAINTENANCE, maintenanceRead, maintenanceWrite, resetMaintenanceFixture } from "./maintenance";
 import { NONE_LLM, llmRead, llmWrite, resetLlmFixture } from "./llm";
 import { NONE_PROFILE, profileRead, profileWrite, resetProfileFixture } from "./profile";
+import { NONE_SOURCE_CONFIG, sourceConfigRead } from "./source-config";
 import { NONE_CONNECTIVITY, connectivityRead, connectivityWrite, resetConnectivityFixture } from "./connectivity";
 import { NONE_SYNC_TRIGGER, resetSyncTriggerFixture, syncTriggerRead, syncTriggerWrite } from "./syncTrigger";
 import { NONE_SIMULATIONS, simulationsRead, simulationsWrite, resetSimulationsFixture } from "./simulations";
@@ -83,6 +90,31 @@ import { guardDecision, NONE_STEP10, receiptPolicy, resetStep10Fixture, step10Re
  */
 export const landscapeFixture = landscapeJson as unknown as Landscape;
 const receipts = receiptsJson as unknown as Record<string, Receipt>;
+
+/** The SuccessFactors system's analysed run (sf-landscape.json, written by scripts/fixture-rules.py): its nine objects. */
+export const sfLandscape = sfLandscapeJson as unknown as { system_id: string; run_id: string; run_at: string; objects: Landscape["objects"]; cells: Landscape["cells"] };
+
+/** GET /landscape with the SuccessFactors run: its system analysed, its objects and cells beside ECC production's. */
+export function withSuccessFactors(l: Landscape): Landscape {
+  const sf = sfLandscape;
+  const records = sf.cells.reduce((n, c) => n + (c.records_checked ?? 0), 0);
+  const systems = l.systems.map((s) =>
+    s.id === sf.system_id ? { ...s, health_status: "auth_failed", state: "analysed" as const, last_extracted_at: sf.run_at, records, latest_run_id: sf.run_id } : s,
+  );
+  const cells = [...l.cells, ...sf.cells];
+  const counts = {
+    go: cells.filter((c) => c.verdict === "go").length,
+    at_risk: cells.filter((c) => c.verdict === "at-risk").length,
+    no_go: cells.filter((c) => c.verdict === "no-go").length,
+  };
+  const status_strip = {
+    ...l.status_strip,
+    records_checked: (l.status_strip.records_checked ?? 0) + records,
+    rules_measured: (l.status_strip.rules_measured ?? 0) + sf.cells.reduce((n, c) => n + (c.rules_measured ?? 0), 0),
+  };
+  const sentence = { ...l.sentence, objects: cells.length, held_under_85: cells.filter((c) => (c.score ?? 0) < 85).length };
+  return { ...l, systems, objects: [...l.objects, ...sf.objects], cells, counts, status_strip, sentence };
+}
 const work = workJson as unknown as WorkPage;
 const runs = runsJson as unknown as RunList;
 const baseRules = (rulesJson as unknown as { rules: RuleRow[] }).rules;
@@ -166,10 +198,12 @@ function withOpenDelta(l: Landscape): Landscape {
 
 /** A write in fixture mode (POST, PUT, DELETE): applied to the in-memory work fixture. */
 const fxWritebacks = [
-  { id: "wb-1", finding_id: "f-1", version_id: null, requested_by: "u-ana", records_updated: 12, sap_host: "sap-ecc.example.com", created_at: "2026-10-16T08:00:00Z", check_id: "MM022", module: "material_master", rule_message: "Material group is blank.", requested_by_name: "Ana Roberts" },
-  { id: "wb-2", finding_id: "f-2", version_id: null, requested_by: "u-me", records_updated: 4, sap_host: "sap-ecc.example.com", created_at: "2026-10-16T09:00:00Z", check_id: "MM031", module: "material_master", rule_message: "Base unit is blank.", requested_by_name: "Demo user" },
+  { id: "wb-1", finding_id: "f-1", version_id: null, requested_by: "u-ana", records_updated: 12, sap_host: "sap-ecc.example.com", created_at: "2026-07-31T08:00:00Z", check_id: "MM022", module: "material_master", rule_message: "Material group is blank.", requested_by_name: "Ana Roberts" },
+  { id: "wb-2", finding_id: "f-2", version_id: null, requested_by: "u-me", records_updated: 4, sap_host: "sap-ecc.example.com", created_at: "2026-07-31T09:00:00Z", check_id: "MM031", module: "material_master", rule_message: "Base unit is blank.", requested_by_name: "Demo user" },
 ];
 export function fixtureWrite<T>(method: string, path: string, body: unknown, params: Params): T {
+  const sdw = setupDWrite(method, path, body);
+  if (sdw !== NONE_SETUP_D) return sdw as T;
   const recw = recordsWrite(method, path, body);
   if (recw !== NONE_RECORDS) return recw as T;
   const wbw = wbWrite(method, path, body);
@@ -181,6 +215,8 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
     // the API refuses with 409 and this detail while live write-back is off (api/routes/writeback.py approve_writeback)
     throw new Error("Live SAP write-back is off on this deployment. Deliver the fixes with the export.");
   }
+  const wbReject = /^\/writeback\/reject\/([^/]+)$/.exec(path);
+  if (method === "POST" && wbReject) return { id: wbReject[1], status: "rejected", reason: String((body as { reason?: string } | null)?.reason ?? "") } as T;
   const req = requestsWrite(method, path, body);
   if (req !== NONE_REQ) return req as T;
   const aw = insightsWrite(method, path, body);
@@ -198,6 +234,10 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
   if (dw !== NONE_DESIGN) return dw as T;
   const cl = cleaningWrite(method, path, (body ?? {}) as Record<string, unknown>);
   if (cl !== NONE_CLEANING) return cl as T;
+  const sq = stewardQueueWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (sq !== NONE_STEWARDQ) return sq as T;
+  const fnw = findingsWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (fnw !== NONE_FINDINGS) return fnw as T;
   const pd = discoveryWrite(method, path, body);
   if (pd !== NONE_DISCOVERY) return pd as T;
   const rpw = rulePromotionWrite(method, path, body);
@@ -259,6 +299,8 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
     if (method === "POST" && path === "/actions/undo") return wf.undoFixture(body as { action_id: string });
     const batch = /^\/remediation\/batches\/([^/]+)\/(approve|send-back)$/.exec(path);
     if (method === "POST" && batch) return wf.batchFixture(batch[2] as "approve" | "send-back", decodeURIComponent(batch[1]), (body as { note?: string } | undefined)?.note, (body as { without_blank?: boolean } | undefined)?.without_blank === true);
+    const accept = /^\/remediation\/batches\/([^/]+)\/accept-high-confidence$/.exec(path);
+    if (method === "POST" && accept) return wf.acceptHighConfidenceFixture(decodeURIComponent(accept[1]));
     const reassign = /^\/remediation\/batches\/([^/]+)\/reassign$/.exec(path);
     if (method === "POST" && reassign) return { batch_id: decodeURIComponent(reassign[1]), reassigned: 3, action_id: "fx-reassign" };
     const send = /^\/remediation\/batches\/([^/]+)\/export$/.exec(path);
@@ -325,6 +367,8 @@ export const resetWorkFixture = (): void => {
   resetConnectivityFixture();
   resetSimulationsFixture();
   resetCleaningFixture();
+  resetStewardQueueFixture();
+  resetFindingsFixture();
   resetDiscoveryFixture();
 };
 export { resetStep9Fixture, resetStep10Fixture };
@@ -424,7 +468,45 @@ function forecastRead(path: string): unknown {
   };
 }
 
+// The static fixtures were written as if today were FIXTURE_TODAY. Every read moves their dates by whole days
+// so the demo always looks current: last run yesterday, due dates ahead, history behind.
+// ponytail: readers already built on Date.now() are marked live and left alone; a reader that mixes both
+// keeps its literals as written. Move such a reader's literals to Date.now() offsets if they start to look stale.
+export const FIXTURE_TODAY = "2026-08-04";
+const DAY = 86_400_000;
+const liveOut = new WeakSet<object>();
+const live = <V,>(v: V): V => { if (v && typeof v === "object") liveOut.add(v as object); return v; };
+const ISO_DATE = /^(20[2-9]\d)-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+
+export function fixtureDayShift(now = Date.now()): number {
+  return Math.floor((now - Date.parse(`${FIXTURE_TODAY}T00:00:00Z`)) / DAY);
+}
+
+export function shiftFixtureDates<V>(v: V, days: number): V {
+  if (days === 0) return v;
+  if (typeof v === "string") {
+    const m = ISO_DATE.exec(v);
+    if (!m || Number(m[1]) < 2026) return v;
+    const at = new Date(Date.parse(m[2] ? v : `${v}T00:00:00Z`) + days * DAY).toISOString();
+    return (m[2] ? at : at.slice(0, 10)) as V;
+  }
+  if (Array.isArray(v)) return v.map((x) => shiftFixtureDates(x, days)) as V;
+  if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) {
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shiftFixtureDates(x, days)])) as V;
+  }
+  return v;
+}
+
 export function fixtureResponse<T>(path: string, params: Params): T {
+  const out = fixtureResponseRaw<T>(path, params);
+  return out && typeof out === "object" && liveOut.has(out as object) ? out : shiftFixtureDates(out, fixtureDayShift());
+}
+
+function fixtureResponseRaw<T>(path: string, params: Params): T {
+  const sd = setupDRead(path, params);
+  if (sd !== NONE_SETUP_D) return sd as T;
+  const ext = extensionsRead(path, params);
+  if (ext !== NONE_EXTENSIONS) return ext as T;
   const rec = recordsRead(path, params);
   if (rec !== NONE_RECORDS) return rec as T;
   const wbq = wbRead(path, params);
@@ -454,9 +536,13 @@ export function fixtureResponse<T>(path: string, params: Params): T {
   const cfm = configMatchRead(path, params);
   if (cfm !== NONE_CONFIG) return cfm as T;
   const cl = cleaningRead(path, params);
-  if (cl !== NONE_CLEANING) return cl as T;
+  if (cl !== NONE_CLEANING) return live(cl) as T;
+  const sq = stewardQueueRead(path, params);
+  if (sq !== NONE_STEWARDQ) return live(sq) as T;
+  const fnr = findingsRead(path, params);
+  if (fnr !== NONE_FINDINGS) return live(fnr) as T;
   const pd = discoveryRead(path, params);
-  if (pd !== NONE_DISCOVERY) return pd as T;
+  if (pd !== NONE_DISCOVERY) return live(pd) as T;
   const rpr = rulePromotionRead(path, params);
   if (rpr !== NONE_RULE_PROMOTION) return rpr as T;
   const rvr = ruleVersionsRead(path);
@@ -501,6 +587,8 @@ export function fixtureResponse<T>(path: string, params: Params): T {
   if (sc !== NONE_SCORE) return sc as T;
   const ds = designRead(path, params);
   if (ds !== NONE_DESIGN) return ds as T;
+  const dp = depthRead(path, params);
+  if (dp !== NONE_DEPTH) return dp as T;
   const lk = linksRead(path, params);
   if (lk !== NONE_LINKS) return lk as T;
   const ctg = catalogueRead(path, params);
@@ -508,23 +596,25 @@ export function fixtureResponse<T>(path: string, params: Params): T {
   const iss = issuesRead(path, params);
   if (iss !== NONE_ISSUES) return iss as T;
   const exc = exceptionsRead(path, params);
-  if (exc !== NONE_EXCEPTIONS) return exc as T;
+  if (exc !== NONE_EXCEPTIONS) return live(exc) as T;
   const tri = triageRead(path, params);
-  if (tri !== NONE_TRIAGE) return tri as T;
+  if (tri !== NONE_TRIAGE) return live(tri) as T;
   const stw = stewardRead(path, params);
-  if (stw !== NONE_STEWARD) return stw as T;
+  if (stw !== NONE_STEWARD) return live(stw) as T;
   const aut = automationRead(path);
-  if (aut !== NONE_AUTOMATION) return aut as T;
+  if (aut !== NONE_AUTOMATION) return live(aut) as T;
   const mnt = maintenanceRead(path);
-  if (mnt !== NONE_MAINTENANCE) return mnt as T;
+  if (mnt !== NONE_MAINTENANCE) return live(mnt) as T;
   const llm = llmRead(path);
   if (llm !== NONE_LLM) return llm as T;
   const pf = profileRead(path, params);
   if (pf !== NONE_PROFILE) return pf as T;
+  const scf = sourceConfigRead(path, params);
+  if (scf !== NONE_SOURCE_CONFIG) return scf as T;
   const cn = connectivityRead(path);
-  if (cn !== NONE_CONNECTIVITY) return cn as T;
+  if (cn !== NONE_CONNECTIVITY) return live(cn) as T;
   const str = syncTriggerRead(path);
-  if (str !== NONE_SYNC_TRIGGER) return str as T;
+  if (str !== NONE_SYNC_TRIGGER) return live(str) as T;
   const sim = simulationsRead(path);
   if (sim !== NONE_SIMULATIONS) return sim as T;
   const att = attentionRead(path, params);
@@ -536,7 +626,7 @@ export function fixtureResponse<T>(path: string, params: Params): T {
   const rolesStep = rolesFixtureResponse(path, params);
   if (rolesStep !== NONE_ROLES) return rolesStep as T;
   const ent = enterpriseFixtureResponse(path);
-  if (ent !== NONE_ENTERPRISE) return ent as T;
+  if (ent !== NONE_ENTERPRISE) return live(ent) as T;
   const b8 = b8Read(path, params);
   if (b8 !== NONE_B8) return b8 as T;
   const dqr = dqFirewallRead(path);
@@ -544,11 +634,11 @@ export function fixtureResponse<T>(path: string, params: Params): T {
   const sbr = subjectRead(path);
   if (sbr !== NONE_SUBJECT) return sbr as T;
   const adminStep = adminFixtureResponse(path, params);
-  if (adminStep !== NONE_ADMIN) return adminStep as T;
+  if (adminStep !== NONE_ADMIN) return live(adminStep) as T;
   const s6 = sys6bRead(path, params);
-  if (s6 !== NOT_MINE) return s6 as T;
+  if (s6 !== NOT_MINE) return live(s6) as T;
   const runsStep = runsFixtureResponse(path, params);
-  if (runsStep !== NONE) return runsStep as T;
+  if (runsStep !== NONE) return live(runsStep) as T;
   // `?landscape=empty`: a tenant on its first day, with no system connected and nothing uploaded (the guided start).
   if (fixtureParam("landscape") === "empty") {
     if (path === "/landscape") return { ...landscapeFixture, systems: [], objects: [], cells: [], counts: { go: 0, at_risk: 0, no_go: 0 }, status_strip: { ...landscapeFixture.status_strip, run_at: null, records_checked: null, rules_measured: null } } as T;
@@ -557,7 +647,7 @@ export function fixtureResponse<T>(path: string, params: Params): T {
     if (path === "/shell/counts") return { fix: 0, inbox: ap.unreadFixture().count } as T;
   }
   const out = ((): unknown => {
-    if (path === "/landscape") return withPolicyMarks(withContractMarks(withSystems(withOpenDelta(landscapeFixture))));
+    if (path === "/landscape") return withPolicyMarks(withContractMarks(withSystems(withOpenDelta(withSuccessFactors(landscapeFixture)))));
     if (path === "/status") return withSandbox(landscapeFixture.status_strip as StatusStrip);
     const receipt = /^\/objects\/([^/]+)\/receipt$/.exec(path);
     if (receipt) {
@@ -581,6 +671,8 @@ export function fixtureResponse<T>(path: string, params: Params): T {
     if (path === "/work/back-after-clean") return wf.backAfterCleanFixture();
     const events = /^\/remediation\/batches\/([^/]+)\/events$/.exec(path);
     if (events) return wf.batchEventsFixture(decodeURIComponent(events[1]));
+    const pkgs = /^\/remediation\/batches\/([^/]+)\/packages$/.exec(path);
+    if (pkgs) return wf.batchPackagesFixture(decodeURIComponent(pkgs[1]));
     const batchOne = /^\/remediation\/batches\/([^/]+)$/.exec(path);
     if (batchOne) return wf.batchFixtureDetail(decodeURIComponent(batchOne[1]));
     if (path === "/writeback/approvals") return { approvals: fxWritebacks, live_enabled: false };

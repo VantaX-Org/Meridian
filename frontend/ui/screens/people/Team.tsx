@@ -35,7 +35,7 @@ export function Team() {
         context={admin ? t("Every team, its people and its work") : t("The people you lead and the work they hold")} />
       <nav className="mx-links" aria-label={t("People and governance")}>
         <Button variant="secondary" href={withFixture("/people", fx)}>{t("People")}</Button>
-        <Button variant="secondary" href={withFixture("/triage", fx)}>{t("Triage")}</Button>
+        <Button variant="secondary" href={withFixture("/work/triage", fx)}>{t("Triage")}</Button>
       </nav>
       {admin ? <NewTeam folk={folk} onMade={setPick} /> : null}
       {teams.isPending ? <Skeleton lines={6} label={t("Loading your teams")} />
@@ -124,6 +124,7 @@ function Members({ team, folk }: { team: TeamRow; folk: Folk }) {
 
 function TeamWork({ team, folk }: { team: TeamRow; folk: Folk }) {
   const run = useDo();
+  const fx = useFixture();
   const q = useQ(["team-queue", team.id], () => getTriageQueue(`team:${team.id}`, false));
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [gone, setGone] = useState<Set<string>>(new Set());
@@ -159,7 +160,7 @@ function TeamWork({ team, folk }: { team: TeamRow; folk: Folk }) {
       <Card title={t("Work of {team}", { team: team.name })} sub={t("{n} selected", { n: chosen.length })}>
         {q.isPending ? <Skeleton lines={5} label={t("Loading the team's work")} />
           : q.isError ? <ErrorState heading={t("The team's work could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />
-          : !items.length ? <EmptyState heading={t("The team holds no open work")} body={t("Work reaches the team through assignment rules, or when someone hands it over in Triage.")} action={<Button href="/triage">{t("Open Triage")}</Button>} />
+          : !items.length ? <EmptyState heading={t("The team holds no open work")} body={t("Work reaches the team through assignment rules, or when someone hands it over in Triage.")} action={<Button href={withFixture("/work/triage", fx)}>{t("Open Triage")}</Button>} />
           : (
             <>
               <label className="mx-muted"><input type="checkbox" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(items.map((i) => i.id)))} /> {t("Select all {n} shown", { n: items.length })}</label>

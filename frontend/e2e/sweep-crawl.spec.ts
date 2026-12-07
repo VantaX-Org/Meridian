@@ -50,6 +50,7 @@ const NO_EFFECT_OK: Record<string, string> = {
   "/mdm/issues|Start work": "bulk action with no issue ticked is a no-op by design (acts on the ticked rows); the flow spec ticks rows",
   "/mdm/issues|Resolve": "bulk action with no issue ticked is a no-op by design; the flow spec ticks rows",
   "/mdm/issues|Comment": "an empty comment is not sent; the flow spec types one",
+  "/setup|Confirm licence": "the stepper's current step is a button that re-selects the step already shown; the bar button of the same name moves on",
 };
 
 function routesOnDisk(dir = APP, rel = ""): string[] {
@@ -111,8 +112,11 @@ for (const route of ROUTES) {
     await prepare(page);
     await open(page, url);
 
+    // A route that lands with a modal sheet open (?open=tool) leaves the page behind it inert by design: crawl the sheet, not the blocked background.
+    const SEL = (await page.locator("[aria-modal=true]").count()) > 0 ? INTERACTIVE.replace(/main /g, "[aria-modal=true] ") : INTERACTIVE;
+
     // 1. inventory (labels, kinds, hrefs) of the page body
-    const items = await page.locator(INTERACTIVE).evaluateAll((els) =>
+    const items = await page.locator(SEL).evaluateAll((els) =>
       els.map((el, i) => {
         const e = el as HTMLElement;
         const r = e.getBoundingClientRect();
@@ -148,6 +152,8 @@ for (const route of ROUTES) {
 
     // 3. buttons, tabs, menu items: click each from a fresh load and watch what happens
     const clickable = items.filter((x) => x.kind !== "link" && x.visible);
+    // each click reloads the page first (about 4 s); budget by control count so a dense screen is crawled, not timed out
+    test.setTimeout(Math.max(480_000, 120_000 + clickable.length * 10_000));
     for (const it of clickable) {
       if (it.disabled) {
         rows.push({ kind: it.kind, label: it.label, effect: "disabled in fixture state (not clicked)", ok: true });
@@ -160,7 +166,7 @@ for (const route of ROUTES) {
       // an earlier click can persist a view setting (row density, show all); start every control from the first-visit state
       await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage blocked */ } }).catch(() => undefined);
       await open(page, url);
-      const el = page.locator(INTERACTIVE).nth(it.i);
+      const el = page.locator(SEL).nth(it.i);
       if (!(await el.isVisible()) || (await el.evaluate((e) => (e.getAttribute("aria-label") || e.textContent || e.getAttribute("title") || "").replace(/\s+/g, " ").trim().slice(0, 80)).catch(() => "")) !== it.label && it.label !== "") {
         // The body re-rendered into a different arrangement between loads (async data): do not guess which control it was.
         rows.push({ kind: it.kind, label: it.label, effect: "SKIPPED: page rearranged between loads, not clicked", ok: false });

@@ -5,14 +5,16 @@ holder, so admin, manager and steward gained it (feat-process-handoff); manage_t
 assignment rules and SLA policies) is held by the persona roles programme_lead and data_steward and, because
 the admin holds every action, by admin. Legacy manager and steward did not gain it. manage_workflows (create, version
 and activate approval workflow definitions) is the administrator's alone. manage_digests (the scheduled digests) is
-held by programme_lead and, as every action, by admin; legacy manager did not gain it."""
+held by programme_lead and, as every action, by admin; legacy manager did not gain it. propose (edit fixes into
+your own draft batch, which a second person approves) is held by every `apply` holder, so admin, manager and
+steward gained it; data_enhancer holds propose without apply (role hierarchy 2026-12-01)."""
 
 from api.services.rbac import PERMISSIONS, PERSONA_ROLES, VALID_ROLES, has_permission, permissions_for
 
 LEGACY_SNAPSHOT: dict[str, list[str]] = {
-    "admin": ['ai_feedback', 'analyse', 'apply', 'approve', 'assign', 'export', 'export_process', 'handoff_rule', 'manage_digests', 'manage_field_mappings', 'manage_llm', 'manage_rules', 'manage_settings', 'manage_system', 'manage_systems', 'manage_triage', 'manage_users', 'manage_workflows', 'mdm.read', 'mdm.write', 'review_ai_rules', 'run_process_discovery', 'trigger_ai', 'trigger_sync', 'upload', 'view', 'view_ai_confidence', 'view_audit'],
-    "manager": ['ai_feedback', 'analyse', 'apply', 'approve', 'assign', 'export', 'export_process', 'handoff_rule', 'manage_systems', 'mdm.read', 'mdm.write', 'trigger_ai', 'trigger_sync', 'upload', 'view', 'view_ai_confidence', 'view_audit'],
-    "steward": ['ai_feedback', 'analyse', 'apply', 'approve', 'assign', 'export', 'handoff_rule', 'manage_rules', 'mdm.read', 'mdm.write', 'review_ai_rules', 'trigger_ai', 'trigger_sync', 'upload', 'view', 'view_ai_confidence'],
+    "admin": ['ai_feedback', 'analyse', 'apply', 'approve', 'assign', 'export', 'export_process', 'handoff_rule', 'manage_digests', 'manage_field_mappings', 'manage_llm', 'manage_rules', 'manage_settings', 'manage_system', 'manage_systems', 'manage_triage', 'manage_users', 'manage_workflows', 'mdm.read', 'mdm.write', 'propose', 'review_ai_rules', 'run_process_discovery', 'trigger_ai', 'trigger_sync', 'upload', 'view', 'view_ai_confidence', 'view_audit'],
+    "manager": ['ai_feedback', 'analyse', 'apply', 'approve', 'assign', 'export', 'export_process', 'handoff_rule', 'manage_systems', 'mdm.read', 'mdm.write', 'propose', 'trigger_ai', 'trigger_sync', 'upload', 'view', 'view_ai_confidence', 'view_audit'],
+    "steward": ['ai_feedback', 'analyse', 'apply', 'approve', 'assign', 'export', 'handoff_rule', 'manage_rules', 'mdm.read', 'mdm.write', 'propose', 'review_ai_rules', 'trigger_ai', 'trigger_sync', 'upload', 'view', 'view_ai_confidence'],
     "analyst": ['analyse', 'export', 'mdm.read', 'trigger_ai', 'trigger_sync', 'upload', 'view', 'view_ai_confidence'],
     "approver": ['approve', 'export', 'mdm.read', 'view', 'view_ai_confidence'],
     "auditor": ['export', 'mdm.read', 'view', 'view_ai_confidence', 'view_audit'],

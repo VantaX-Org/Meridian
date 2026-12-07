@@ -7,12 +7,12 @@ import { useStatus } from "@/lib/v2/queries";
 import { useCurrentSystem } from "@/ui/shell/global";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { exportFixSheet, importFixSheet, postAcceptAll, postSetValue } from "@/lib/api/v2/work";
+import { exportFixSheet, exportFixSheetByObject, importFixSheet, postAcceptAll, postSetValue } from "@/lib/api/v2/work";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { CHIPS, exportQueryOf, readState, viewFilters, type ChipId, type LedgerState } from "@/lib/v2/work";
 import { useWorkGroups, useWorkViews } from "@/lib/v2/work-queries";
 import {
-  ActionMenu, Button, Chip, Confirm, CycleStepper, EmptyState, ErrorState, ExportMenu, Field, ImportDialog, Input, Sheet, ShortcutSheet, Skeleton, Toggle,
+  ActionMenu, Button, Chip, Confirm, CycleStepper, EmptyState, ErrorState, ExportMenu, Field, ImportDialog, Input, PageHeader, Sheet, ShortcutSheet, Skeleton, Toggle,
   useSheet,
 } from "@/ui/kit";
 import { useAletheiaScope } from "@/ui/kit/aletheia";
@@ -25,6 +25,7 @@ import { Exceptions } from "../Exceptions";
 import { SimulateSheet } from "../SimulateSheet";
 import { Triage } from "../Triage";
 import { useDo } from "../shared";
+import { useCrumbs } from "@/ui/screens/flow";
 import { acceptable, FixGrid } from "./FixGrid";
 import { LoadFileDialog } from "./LoadFileDialog";
 import { RuleRail } from "./RuleRail";
@@ -46,6 +47,7 @@ const FILTER_TOOL: Record<string, string> = { proposed: "cleaning", approvals: "
 
 export function FixScreen({ scope }: { scope?: string }) {
   useInterfaceLang();
+  const crumbs = useCrumbs();
   const params = useSearchParams();
   const [state, setState] = useState<LedgerState>(() => { const s = readState(new URLSearchParams(params.toString())); const base = scope ? { ...s, module: scope } : s; return base.chip === "tofix" && !base.seg ? { ...base, chip: null } : base; });
   const [tool, setTool] = useState<Tool | null>(() => { const o = params.get("open") ?? FILTER_TOOL[params.get("filter") ?? ""]; return TOOLS.includes(o as Tool) ? (o as Tool) : null; });
@@ -135,22 +137,26 @@ export function FixScreen({ scope }: { scope?: string }) {
         {CARD_CHIPS.map((c) => <Chip key={c.id} selected={c.on(state)} onClick={() => setState((x) => ({ ...x, ...c.set }))}>{c.label()}</Chip>)}
       </div>
       <span className="mx-fixcard-act">
-        <Button variant="secondary" disabled={busy || !proposals} onClick={() => setPreview(acceptable(rows))}>{t("Apply all {n} proposals", { n: proposals })} <kbd className="mx-kbd">Shift A</kbd></Button>
-        <Button variant="ghost" disabled={busy || !sel} onClick={() => setSetOne(true)}>{t("Set one value for selected")}</Button>
+        <Button variant="secondary" disabled={busy || !proposals} title={busy ? t("Wait until the current save finishes") : !proposals ? t("No suggested values to accept here") : t("Review and accept every suggested value on this page (Shift A)")} onClick={() => setPreview(acceptable(rows))}>{t("Apply all {n} proposals", { n: proposals })} <kbd className="mx-kbd">Shift A</kbd></Button>
+        <Button variant="ghost" disabled={busy || !sel} title={busy ? t("Wait until the current save finishes") : !sel ? t("Pick a rule on the left first") : t("Type one value and use it for every record of this rule")} onClick={() => setSetOne(true)}>{t("Set one value for selected")}</Button>
       </span>
     </div>
   );
 
   const toolbar = (
     <div className="mx-links">
-      <ExportMenu label={t("Export workbook")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportFixSheet(exportQueryOf(state))} />
-      <Button disabled={busy} onClick={() => setImporting(true)}>{t("Import workbook")}</Button>
+      <Button variant="primary" disabled={busy || !all.length} title={busy ? t("Wait until the current save finishes") : !all.length ? t("No records to put in a load file yet") : t("Build the file that loads the fixed values into SAP")} onClick={() => setLoad(true)}>{t("Create load file")}</Button>
+      <ExportMenu label={t("Export workbook")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "per-object", label: t("One sheet per object"), hint: t("The same records, split into a sheet for each object") }]} onExport={(f) => (f === "per-object" ? exportFixSheetByObject : exportFixSheet)(exportQueryOf(state))} />
+      <Button variant="secondary" disabled={busy} title={busy ? t("Wait until the current save finishes") : t("Upload the fix sheet you filled in Excel")} onClick={() => setImporting(true)}>{t("Import workbook")}</Button>
       <ImportDialog open={importing} onClose={() => setImporting(false)} label={t("Import workbook")} closeLabel={t("Close")}
         accept=".xlsx" fileLabel={t("Choose the fix sheet")} hint={t("Drop the fix sheet you filled in.")} target={t("PROD")}
         apply={async (f) => {
           const r = await importFixSheet(f);
           await qc.invalidateQueries({ queryKey: ["v2"] });
-          return t("{n} rows updated, {s} skipped.", { n: r.updated, s: r.skipped.length });
+          const parts = [t("{n} rows updated, {s} skipped.", { n: r.updated, s: r.skipped.length })];
+          if (r.rejected?.length) parts.push(t("{r} rows rejected: {why}", { r: r.rejected.length, why: r.rejected.slice(0, 3).join("; ") }));
+          if (r.warnings?.length) parts.push(t("{w} values are not in the standard SAP list; check they exist in the target system: {which}", { w: r.warnings.length, which: r.warnings.slice(0, 3).join("; ") }));
+          return parts.join(" ");
         }} />
       <ActionMenu label={t("More tools")} items={[
         { id: "whatif", label: t("What if"), onClick: () => sheets.open("whatif", { module: state.module }) },
@@ -167,18 +173,22 @@ export function FixScreen({ scope }: { scope?: string }) {
     </div>
   );
 
+  const where = `${system ? `${system.name} / ` : ""}${mod ? formatModuleName(mod) : t("All objects")}${runNo !== null ? `, ${t("Run {n}", { n: runNo })}${runAt ? `, ${formatDate(runAt)}` : ""}` : ""}`;
+  const cycle = <CycleStepper label={t("Cycle steps")} step="clean" labels={{ pull: t("Pull"), clean: t("Clean"), upload: t("Upload"), score: t("Re-score"), compare: t("Compare") }} />;
+  const boardBtn = <Button variant="ghost" aria-expanded={board} aria-controls="fix-board" title={t("Show or hide the clean-cycle board for each rule")} onClick={() => setBoard((v) => !v)}>{board ? t("Hide the clean board") : t("Show the clean board")}</Button>;
+
   return (
     <div className="mx-fix" data-testid="fix-screen">
-      <div className="mx-fixrun">
-        <div className="mx-fixrun-l" data-testid="run-line">
-          <span>{system?.name ?? ""}</span>{system ? <span aria-hidden="true"> / </span> : null}
-          <strong>{mod ? formatModuleName(mod) : t("All objects")}</strong><span aria-hidden="true"> / </span><h1 className="mx-fixrun-h">{t("Fix records")}</h1>
-          {runNo !== null ? <span className="mx-muted">{" "}{t("Run {n}", { n: runNo })}{runAt ? `, ${formatDate(runAt)}` : ""}</span> : null}
+      {scope ? (
+        // Inside an object screen the tab frame holds the page title; this row only places the run.
+        <div className="mx-fixrun">
+          <p className="mx-fixrun-l" data-testid="run-line">{where}</p>
+          {cycle}{boardBtn}{toolbar}
         </div>
-        <CycleStepper label={t("Cycle steps")} step="clean" labels={{ pull: t("Pull"), clean: t("Clean"), upload: t("Upload"), score: t("Re-score"), compare: t("Compare") }} />
-        <Button variant="ghost" aria-expanded={board} aria-controls="fix-board" onClick={() => setBoard((v) => !v)}>{board ? t("Hide the clean board") : t("Show the clean board")}</Button>
-        {toolbar}
-      </div>
+      ) : (
+        <PageHeader crumbs={crumbs("work", t("Fix records"))} title={t("Fix records")} context={<span data-testid="run-line">{where}</span>} stepper={cycle}
+          actions={<>{boardBtn}{toolbar}</>} />
+      )}
       {board ? <div id="fix-board"><h2 className="mx-h2">{t("Clean cycle")}</h2><CleanBoard module={state.module} onReview={(id) => pickRule(id)} /></div> : null}
       <ScoreStrip module={mod} drafts={drafts} fullRules={fullRules} onCreate={() => setLoad(true)} />
       <div className="mx-fixlayout">
@@ -190,7 +200,7 @@ export function FixScreen({ scope }: { scope?: string }) {
               <div className="mx-fixcard-h">{chipRow}</div>
               {q.isError ? <ErrorState heading={t("The records could not be loaded")} onRetry={() => void q.refetch()} retryLabel={t("Try again")} />
                 : q.isPending ? <Skeleton lines={6} label={t("Loading the records")} />
-                : <EmptyState heading={t("No record matches")} body={t("Pick another status above.")} action={sel ? <Button onClick={() => pickRule(null)}>{t("Show all rules")}</Button> : undefined} />}
+                : <EmptyState heading={t("No record matches")} body={t("Pick another status above.")} action={sel ? <Button title={t("Clear the rule filter")} onClick={() => pickRule(null)}>{t("Show all rules")}</Button> : undefined} />}
             </div>
           ) : <FixGrid rows={rows} state={state} module={mod} drafts={drafts} fullRules={fullRules} loading={q.isFetching && !q.isFetchingNextPage}
                 decide={readOnly ? () => undefined : (v) => decide.mutate(v)} hasMore={!!q.hasNextPage} loadingMore={q.isFetchingNextPage} onMore={() => void q.fetchNextPage()} preview={preview} setPreview={setPreview} head={ruleHead} lead={chipRow} />}
@@ -198,7 +208,7 @@ export function FixScreen({ scope }: { scope?: string }) {
       </div>
       <LoadFileDialog open={load} onClose={() => setLoad(false)} count={drafts.length} batchId={batchId} />
       <Sheet open={tool !== null} onClose={() => { setTool(null); dropOpenParam(); }} label={tool ? TOOL_LABEL[tool]() : ""} closeLabel={t("Close")}>
-        {tool === "cleaning" ? <CleaningQueue /> : tool === "approvals" ? <Approvals /> : tool === "triage" ? <Triage /> : tool === "exceptions" ? <Exceptions /> : null}
+        {tool === "cleaning" ? <CleaningQueue /> : tool === "approvals" ? <Approvals /> : tool === "triage" ? <Triage inSheet /> : tool === "exceptions" ? <Exceptions /> : null}
       </Sheet>
       <Confirm open={naming} title={t("Name this view")} confirmLabel={t("Save this view")} cancelLabel={t("Cancel")} onConfirm={saveView} onCancel={() => { setNaming(false); setViewName(""); }}>
         <Field label={t("View name")}><Input value={viewName} onChange={(e) => setViewName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveView(); }} /></Field>

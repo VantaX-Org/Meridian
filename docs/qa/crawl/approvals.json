@@ -5,8 +5,14 @@
  "rows": [
   {
    "kind": "button",
+   "label": "Close",
+   "effect": "navigates; opens dialog or menu; DOM changes (607)",
+   "ok": true
+  },
+  {
+   "kind": "button",
    "label": "Ask Aletheia",
-   "effect": "opens dialog or menu; DOM changes (3)",
+   "effect": "opens dialog or menu; DOM changes (609)",
    "ok": true
   },
   {
@@ -18,37 +24,43 @@
   {
    "kind": "tab",
    "label": "Send to SAP",
-   "effect": "DOM changes (11)",
+   "effect": "opens dialog or menu; DOM changes (11)",
+   "ok": true
+  },
+  {
+   "kind": "button",
+   "label": "View",
+   "effect": "opens dialog or menu; DOM changes (2)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Batch",
-   "effect": "DOM changes (16)",
+   "effect": "opens dialog or menu; DOM changes (17)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Status",
-   "effect": "DOM changes (14)",
+   "effect": "opens dialog or menu; DOM changes (15)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Records",
-   "effect": "DOM changes (11)",
+   "effect": "opens dialog or menu; DOM changes (12)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Built by",
-   "effect": "DOM changes (12)",
+   "effect": "opens dialog or menu; DOM changes (13)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Due",
-   "effect": "DOM changes (11)",
+   "effect": "opens dialog or menu; DOM changes (12)",
    "ok": true
   }
  ]

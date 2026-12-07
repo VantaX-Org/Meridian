@@ -1,0 +1,12 @@
+/* Steward queues (design D): stacked age bars and the lower row of cards. */
+.mx-root .mx-qage { display: grid; gap: var(--mx-s2); list-style: none; margin: 0; padding: 0; }
+.mx-root .mx-qage li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 3rem; align-items: center; gap: var(--mx-s2); font-size: var(--mx-fs-small); }
+.mx-root .mx-qage-bar { display: flex; height: 0.75rem; border-radius: var(--mx-r-pill); overflow: hidden; background: var(--mx-surface-2); }
+.mx-root .mx-qage-bar span { display: block; height: 100%; }
+.mx-root .mx-qage-bar span[data-b="0"] { background: var(--mx-go); }
+.mx-root .mx-qage-bar span[data-b="1"] { background: var(--mx-accent); }
+.mx-root .mx-qage-bar span[data-b="2"] { background: var(--mx-watch); }
+.mx-root .mx-qage-bar span[data-b="3"] { background: var(--mx-stop); }
+.mx-root .mx-qage-key { display: flex; flex-wrap: wrap; gap: var(--mx-s3); font-size: var(--mx-fs-micro); color: var(--mx-ink-3); margin: 0; padding: 0; list-style: none; }
+.mx-root .mx-qlow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mx-s4); margin-top: var(--mx-s4); }
+@media (max-width: 64rem) { .mx-root .mx-qlow { grid-template-columns: minmax(0, 1fr); } }

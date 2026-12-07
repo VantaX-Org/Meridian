@@ -191,10 +191,17 @@ export const getValueCandidates = (id: string, targetField: string) =>
   v2Get<{ target_field: string; values: { source_value: string; records: number }[] }>(`${run(id)}/value-candidates`, { target_field: targetField });
 export const exportMigrationFindings = (id: string, q: FindingQuery) =>
   v2Download(`${run(id)}/findings/export`, { format: "xlsx", ...q, limit: undefined, offset: undefined }, `migration-findings-${id}.xlsx`);
+/** One object of GET /migration/load-order: the tables it loads, in order. Static; go and no-go state is on /load-plan. */
+export interface LoadOrderObject { module: string; anchor: string; tables: string[] }
+export const getLoadOrder = (modules?: string[]) => v2Get<{ objects: LoadOrderObject[] }>(`${P}/load-order`, modules?.length ? { modules: modules.join(",") } : undefined);
 export type LoadFileFormat = "csv" | "xlsx";
 /** Target load files for the records without blocking gaps; csv arrives as a zip (migration.py export). */
 export const exportLoadFiles = (id: string, fmt: LoadFileFormat) =>
   v2Download(`${P}/export/${encodeURIComponent(id)}/${fmt}`, undefined, `migration_${id}.${fmt === "xlsx" ? "xlsx" : "zip"}`);
+
+/** GET /migration/runs/{id}/realignment.{fmt}: the configuration realignment report (unmapped values, applied mappings). Needs export. */
+export const downloadRealignment = (id: string, fmt: "xlsx" | "pdf") =>
+  v2Download(`${run(id)}/realignment.${fmt}`, undefined, `config_realignment_${id}.${fmt}`);
 
 /** GET /migration/runs/{id}/dry-run/{fmt}: the S/4 dry-run report (summary, rules hit, failing records); only for an analysed s4_dry_run run (409 otherwise). */
 export const exportDryRunReport = (id: string, fmt: "xlsx" | "pdf") =>

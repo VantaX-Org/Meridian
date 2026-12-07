@@ -45,3 +45,17 @@ for (const [path, title] of ROUTES) {
     expect(await page.locator("body").innerText()).not.toContain(String.fromCharCode(0xb7));
   });
 }
+
+test("/load shows the load plan in dependency order and opens a blocked run", async ({ page }) => {
+  await page.goto("/load?fixture=1", NAV);
+  const plan = page.getByRole("region", { name: "Load plan" });
+  const order = plan.getByRole("list", { name: "Load order" });
+  await expect(order).toBeVisible(NAV);
+  await expect(order.getByRole("listitem")).toHaveCount(6);
+  const blocked = order.getByRole("listitem").filter({ hasText: "Blocked" });
+  await expect(blocked).toHaveCount(2);
+  await expect(blocked.first()).toContainText("G/L accounts");
+  await expect(plan.getByRole("heading", { name: "G/L accounts waits for 3 configuration tables" })).toBeVisible();
+  await blocked.first().getByRole("link", { name: "Open the run" }).click();
+  await expect(page).toHaveURL(/\/load\/runs\/run-gl-7/, NAV);
+});

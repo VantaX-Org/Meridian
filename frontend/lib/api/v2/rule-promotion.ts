@@ -6,6 +6,8 @@
  *   POST /rule-promotion/apply                   enable the promote bucket (evidence is recomputed on the server)
  *   POST /rule-promotion/promote-anyway          enable review rules by hand, with a reason (audited)
  *   POST /rule-promotion/revert                  switch promoted rules back off
+ *   GET  /rule-promotion/thresholds              the tenant's promotion thresholds, with the shipped defaults
+ *   PUT  /rule-promotion/thresholds              replace the tenant's promotion thresholds
  *
  * Deterministic and local: no AI, and the evidence holds counts, rates and record keys only, never a field value.
  */
@@ -74,3 +76,11 @@ export const promoteAnyway = (module: string, ruleIds: string[], reason: string)
   v2Send("POST", "/rule-promotion/promote-anyway", { module, rule_ids: ruleIds, reason });
 export const revertPromotion = (module: string, ruleIds?: string[]): Promise<{ reverted: string[] }> =>
   v2Send("POST", "/rule-promotion/revert", { module, rule_ids: ruleIds });
+
+export type PromotionThresholdsRead = PromotionThresholds & { defaults: PromotionThresholds };
+
+/** GET /rule-promotion/thresholds: the tenant's thresholds and the shipped defaults. */
+export const getPromotionThresholds = () => v2Get<PromotionThresholdsRead>("/rule-promotion/thresholds");
+
+/** PUT /rule-promotion/thresholds: populated 0 to 100, failure rate and drift 0 to 1, records at least 1. */
+export const putPromotionThresholds = (th: PromotionThresholds) => v2Send<PromotionThresholds>("PUT", "/rule-promotion/thresholds", th);

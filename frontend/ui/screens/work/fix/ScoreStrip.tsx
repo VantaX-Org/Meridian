@@ -44,11 +44,22 @@ export function heldText(before: { cap_level: number | null; breaches: string[] 
   return { head: t("Held at the {cap} gate", { cap: before.cap_level }), body: lifts ? `${body}. ${t("The drafted fixes lift the cap")}` : body };
 }
 
-const Legend = () => (
+/** Why the projection does not move the shown score, built only from the two receipts. Null when the score moves or nothing is drafted. */
+export function noGainText(before: SimStateLite | null, after: SimStateLite | null): string | null {
+  if (!before || !after || before.score === null || after.score !== before.score) return null;
+  const score = fmt(before.score);
+  if (before.cap_level !== null && after.cap_level === before.cap_level) return t("The drafted fixes leave the {cap} gate in place, so the shown score stays at {n}.", { cap: before.cap_level, n: score });
+  if (before.raw_score !== null && after.raw_score !== null && after.raw_score !== before.raw_score) return t("The measured score moves from {a} to {b}, but the shown score stays at {n}.", { a: fmt(before.raw_score), b: fmt(after.raw_score), n: score });
+  return t("The drafted fixes do not change the shown score of {n}.", { n: score });
+}
+
+type SimStateLite = { score: number | null; raw_score: number | null; cap_level: number | null };
+
+const Legend = ({ projected }: { projected: boolean }) => (
   <ul className="mx-fixstrip-legend">
     <li><svg viewBox="-8 -8 16 16" aria-hidden="true"><circle className="mx-ruler-dot" data-tone="watch" r="6" /></svg>{t("Shown")}</li>
     <li><svg viewBox="-8 -8 16 16" aria-hidden="true"><circle className="mx-ruler-hollow" r="5" /></svg>{t("Measured")}</li>
-    <li><svg viewBox="-8 -8 16 16" aria-hidden="true"><polygon className="mx-ruler-proj" points="0,-7 7,0 0,7 -7,0" /></svg>{t("Projected")}</li>
+    {projected ? <li><svg viewBox="-8 -8 16 16" aria-hidden="true"><polygon className="mx-ruler-proj" points="0,-7 7,0 0,7 -7,0" /></svg>{t("Projected")}</li> : null}
   </ul>
 );
 
@@ -61,14 +72,16 @@ export function ScoreStrip({ module, drafts, fullRules, onCreate }: { module: st
   const after = n > 0 ? res?.after ?? null : null;
   const shown = before?.score ?? null;
   const measured = before && before.raw_score !== null && shown !== null && before.raw_score !== shown ? before.raw_score : null;
-  const marks = shown === null ? [] : [{ id: "object", label: module ?? "", shown, measured, projected: after?.score ?? null }];
+  const same = noGainText(before, after);
+  const projected = same ? null : after?.score ?? null;
+  const marks = shown === null ? [] : [{ id: "object", label: module ?? "", shown, measured, projected }];
   const held = before ? heldText(before, after) : null;
 
   return (
     <section className="mx-fixstrip" aria-label={t("Score and load file")} data-testid="fix-strip">
       <div className="mx-fixstrip-nums">
         <div><span className="mx-fixstrip-k">{t("Shown now")}</span><b className="mx-num">{shown === null ? "-" : fmt(shown)}</b></div>
-        <div><span className="mx-fixstrip-k">{t("Projected after load")}</span><b className="mx-num mx-fixstrip-proj" data-testid="projected">{after?.score == null ? "-" : fmt(after.score)}</b></div>
+        <div><span className="mx-fixstrip-k">{t("Projected after load")}</span>{projected === null ? <span className="mx-fixstrip-none mx-muted" data-testid="projected">{same ? t("No change") : n === 0 ? t("No fixes drafted") : t("Not scored yet")}</span> : <b className="mx-num mx-fixstrip-proj" data-testid="projected">{fmt(projected)}</b>}</div>
       </div>
       <div className="mx-fixstrip-ruler">
         {marks.length ? (
@@ -78,16 +91,17 @@ export function ScoreStrip({ module, drafts, fullRules, onCreate }: { module: st
               ariaLabel={t("Score of this object against the gates")}
               labels={{ atRisk: t("At risk"), go: t("Go"), cap70: t("70 gate"), cap85: t("85 gate"), measured: (v) => t("Measured {n}", { n: v }), projected: (v) => t("Projected {n}", { n: v }) }}
             />
-            <Legend />
+            <Legend projected={projected !== null} />
           </>
         ) : <p className="mx-muted">{module ? t("The projected score appears once a run is scored.") : t("Pick one object to see the projected score")}</p>}
       </div>
       <p className="mx-fixstrip-held" data-testid="held-note">
         {held ? <><b>{held.head}</b>{held.body ? <span className="mx-muted">{" "}{held.body}</span> : null}</> : null}
+        {same ? <span className="mx-muted" data-testid="no-gain">{held ? " " : ""}{same}</span> : null}
         {capped ? <span className="mx-muted">{" "}{t("The projection covers the first 5,000.")}</span> : null}
       </p>
       <div className="mx-fixstrip-act">
-        <Button variant="primary" disabled={n === 0} onClick={onCreate} data-testid="create-load-file">{t("Create load file, {n, plural, one {# record} other {# records}}", { n })}</Button>
+        <Button variant="secondary" disabled={n === 0} title={n === 0 ? t("Accept or edit at least one value first") : t("Build the file that loads the fixed values into SAP")} onClick={onCreate} data-testid="create-load-file">{t("Create load file, {n, plural, one {# record} other {# records}}", { n })}</Button>
         <span className="mx-fixstrip-hint mx-muted" data-testid="decision-sentence" aria-live="polite">{decisionSentence(n, rules)}</span>
       </div>
     </section>

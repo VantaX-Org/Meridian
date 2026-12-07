@@ -1,41 +1,49 @@
 WEBVTT
 
 1
-00:00:00.004 --> 00:00:06.714
+00:00:00.003 --> 00:00:06.873
 Every value decided in Work waits in a fix batch until a second person approves it.
 
 2
-00:00:06.714 --> 00:00:13.723
-Rows are grouped by batch, with who built it, the records, value at risk and the due date.
+00:00:06.873 --> 00:00:12.564
+Each batch shows its status, objects, records, who built it and the due date.
 
 3
-00:00:13.723 --> 00:00:19.490
+00:00:12.564 --> 00:00:18.463
 Open the batch for its facts, its changes and the approval trail.
 
 4
-00:00:19.490 --> 00:00:24.749
-Each change reads as the SAP field and the pair of values.
+00:00:18.463 --> 00:00:25.121
+The batch: its status, its records and who built it. Download the batch sheet for every change.
 
 5
-00:00:24.749 --> 00:00:30.764
-You cover for a colleague who is away: their approvals come to you as well.
+00:00:25.121 --> 00:00:39.418
+When you cover for a colleague, their approvals come to you as well.
 
 6
-00:00:30.764 --> 00:00:35.732
-The approval trail: who drafted the batch and who proposed the values.
+00:00:39.418 --> 00:00:44.655
+The trail: who drafted the batch and who proposed the values.
 
 7
-00:00:35.732 --> 00:00:41.730
-Approve acts on the whole batch. Send back asks for a reason the steward reads.
+00:00:44.655 --> 00:00:52.292
+Approve acts on the whole batch. Send back returns it to the steward; Hand over passes it to a colleague.
 
 8
-00:00:41.730 --> 00:00:47.947
+00:00:52.292 --> 00:00:58.544
 Approval does not touch SAP. The batch is exported and loaded; the next run confirms each record.
 
 9
-00:00:47.947 --> 00:00:54.271
-Exceptions: records signed off as not an issue or an accepted risk, with the reason.
+00:00:58.544 --> 00:01:04.323
+Exceptions: things that need a person to decide, with the SLA.
 
 10
-00:00:54.271 --> 00:00:59.949
-Resolution, reason, who signed off and when. Reopen puts a record back to fix.
+00:01:04.323 --> 00:01:09.574
+Filter by status, from open to closed, or by severity.
+
+11
+00:01:09.574 --> 00:01:15.220
+Workflows set the approval steps for each kind of request.
+
+12
+00:01:15.220 --> 00:01:21.867
+Four eyes: the requester cannot decide a step, and no one decides two steps of one request.

@@ -6,26 +6,6 @@ module: sd_customer_master
 target_state: ECC_AND_S4HANA
 generated: true
 rules:
-- id: DXVfb70c9eb
-  enabled: false
-  field: ADR2.R3_USER
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Telephone is a Mobile Telephone must be a value of domain AD_FLGMOB (e.g. 1, 2, 3, X)'
-  why_it_matters: 'Domain AD_FLGMOB fixes the permitted values of R3_USER (Indicator: Telephone is a Mobile Telephone) in
-    the SAP Data Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently
-    by the programs that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: R3_USER will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  - X
-  fix_map:
-    __other__: 'ADR2.R3_USER ''{invalid_value}'' is not in domain AD_FLGMOB. Set it to one of: 1, 2, 3, X.'
-  record_fix_template: 'ADR2.R3_USER is {actual_value}; expected one of: 1, 2, 3, X.'
 - id: DXRe1d4264e
   enabled: false
   field: ADR3.COUNTRY
@@ -43,180 +23,6 @@ rules:
     __other__: ADR3.COUNTRY '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
       entry.
   record_fix_template: ADR3.COUNTRY points at a check table T005.LAND1 entry that does not exist.
-- id: DXVff460e7f
-  enabled: false
-  field: ADR3.FAX_GROUP
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Fax group (G3, G4, ...) must be a value of domain AD_FXGRP (e.g. 3, 4)
-  why_it_matters: Domain AD_FXGRP fixes the permitted values of FAX_GROUP (Fax group (G3, G4, ...)) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: FAX_GROUP will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '3'
-  - '4'
-  fix_map:
-    __other__: 'ADR3.FAX_GROUP ''{invalid_value}'' is not in domain AD_FXGRP. Set it to one of: 3, 4.'
-  record_fix_template: 'ADR3.FAX_GROUP is {actual_value}; expected one of: 3, 4.'
-- id: DXVdb0f6084
-  enabled: false
-  field: ADR6.ENCODE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Desired Data Coding (E-Mail) must be a value of domain AD_ENCODE (e.g. 0, 1, 2)
-  why_it_matters: Domain AD_ENCODE fixes the permitted values of ENCODE (Desired Data Coding (E-Mail)) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ENCODE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'ADR6.ENCODE ''{invalid_value}'' is not in domain AD_ENCODE. Set it to one of: 0, 1, 2.'
-  record_fix_template: 'ADR6.ENCODE is {actual_value}; expected one of: 0, 1, 2.'
-- id: DXR679248cf
-  enabled: false
-  field: ADRC.TITLE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Form-of-Address Key must exist in the check table TSAD3.TITLE
-  why_it_matters: TITLE (Form-of-Address Key) is defined in the SAP Data Dictionary with check table TSAD3.TITLE on domain
-    AD_TITLE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TITLE resolve it through check table TSAD3.TITLE; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.TITLE '{invalid_value}' is not defined in the check table TSAD3.TITLE. Correct it there or add the missing
-      entry.
-  record_fix_template: ADRC.TITLE points at a check table TSAD3.TITLE entry that does not exist.
-- id: DXRc80503eb
-  enabled: false
-  field: ADRC.CITY_CODE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: City code for city/street file must exist in the check table ADRCITY.CITY_CODE
-  why_it_matters: CITY_CODE (City code for city/street file) is defined in the SAP Data Dictionary with check table ADRCITY.CITY_CODE
-    on domain CITY_CODE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CITY_CODE resolve it through check table ADRCITY.CITY_CODE; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.CITY_CODE '{invalid_value}' is not defined in the check table ADRCITY.CITY_CODE. Correct it there or add
-      the missing entry.
-  record_fix_template: ADRC.CITY_CODE points at a check table ADRCITY.CITY_CODE entry that does not exist.
-- id: DXRc9602f29
-  enabled: false
-  field: ADRC.CITYP_CODE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: District code for City and Street file must exist in the check table ADRCITYPRT.CITYP_CODE
-  why_it_matters: CITYP_CODE (District code for City and Street file) is defined in the SAP Data Dictionary with check table
-    ADRCITYPRT.CITYP_CODE on domain CITYP_CODE. A value outside that table is not a value SAP recognises, so the record is
-    inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CITYP_CODE resolve it through check table ADRCITYPRT.CITYP_CODE; an unknown value leaves
-    the record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.CITYP_CODE '{invalid_value}' is not defined in the check table ADRCITYPRT.CITYP_CODE. Correct it there
-      or add the missing entry.
-  record_fix_template: ADRC.CITYP_CODE points at a check table ADRCITYPRT.CITYP_CODE entry that does not exist.
-- id: DXRe71f9596
-  enabled: false
-  field: ADRC.CITYH_CODE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Different city for city/street file must exist in the check table ADRCITY.CITY_CODE
-  why_it_matters: CITYH_CODE (Different city for city/street file) is defined in the SAP Data Dictionary with check table
-    ADRCITY.CITY_CODE on domain CITY_CODE. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CITYH_CODE resolve it through check table ADRCITY.CITY_CODE; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.CITYH_CODE '{invalid_value}' is not defined in the check table ADRCITY.CITY_CODE. Correct it there or
-      add the missing entry.
-  record_fix_template: ADRC.CITYH_CODE points at a check table ADRCITY.CITY_CODE entry that does not exist.
-- id: DXV620316fd
-  enabled: false
-  field: ADRC.CHCKSTATUS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: City file test status must be a value of domain AD_CHECKST (e.g. C, D)
-  why_it_matters: Domain AD_CHECKST fixes the permitted values of CHCKSTATUS (City file test status) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: CHCKSTATUS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - C
-  - D
-  fix_map:
-    __other__: 'ADRC.CHCKSTATUS ''{invalid_value}'' is not in domain AD_CHECKST. Set it to one of: C, D.'
-  record_fix_template: 'ADRC.CHCKSTATUS is {actual_value}; expected one of: C, D.'
-- id: DXRdabcab80
-  enabled: false
-  field: ADRC.REGIOGROUP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Regional structure grouping must exist in the check table ADRREGGRP.REGIOGROUP
-  why_it_matters: REGIOGROUP (Regional structure grouping) is defined in the SAP Data Dictionary with check table ADRREGGRP.REGIOGROUP
-    on domain REGIOGROUP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read REGIOGROUP resolve it through check table ADRREGGRP.REGIOGROUP; an unknown value leaves
-    the record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.REGIOGROUP '{invalid_value}' is not defined in the check table ADRREGGRP.REGIOGROUP. Correct it there
-      or add the missing entry.
-  record_fix_template: ADRC.REGIOGROUP points at a check table ADRREGGRP.REGIOGROUP entry that does not exist.
-- id: DXRd28982d7
-  enabled: false
-  field: ADRC.DONT_USE_P
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: PO Box Address Undeliverable Flag must exist in the check table TSAD12.UNDELIVER
-  why_it_matters: DONT_USE_P (PO Box Address Undeliverable Flag) is defined in the SAP Data Dictionary with check table TSAD12.UNDELIVER
-    on domain AD_NO_USE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read DONT_USE_P resolve it through check table TSAD12.UNDELIVER; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.DONT_USE_P '{invalid_value}' is not defined in the check table TSAD12.UNDELIVER. Correct it there or add
-      the missing entry.
-  record_fix_template: ADRC.DONT_USE_P points at a check table TSAD12.UNDELIVER entry that does not exist.
-- id: DXR1ef81d80
-  enabled: false
-  field: ADRC.CITY_CODE2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: City PO box code (City file) must exist in the check table ADRCITY.CITY_CODE
-  why_it_matters: CITY_CODE2 (City PO box code (City file)) is defined in the SAP Data Dictionary with check table ADRCITY.CITY_CODE
-    on domain CITY_CODE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CITY_CODE2 resolve it through check table ADRCITY.CITY_CODE; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.CITY_CODE2 '{invalid_value}' is not defined in the check table ADRCITY.CITY_CODE. Correct it there or
-      add the missing entry.
-  record_fix_template: ADRC.CITY_CODE2 points at a check table ADRCITY.CITY_CODE entry that does not exist.
 - id: DXRb253226b
   enabled: false
   field: ADRC.PO_BOX_REG
@@ -251,40 +57,6 @@ rules:
     __other__: ADRC.TRANSPZONE '{invalid_value}' is not defined in the check table TZONE.ZONE1. Correct it there or add the
       missing entry.
   record_fix_template: ADRC.TRANSPZONE points at a check table TZONE.ZONE1 entry that does not exist.
-- id: DXR715d47a3
-  enabled: false
-  field: ADRC.DONT_USE_S
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Street Address Undeliverable Flag must exist in the check table TSAD12.UNDELIVER
-  why_it_matters: DONT_USE_S (Street Address Undeliverable Flag) is defined in the SAP Data Dictionary with check table TSAD12.UNDELIVER
-    on domain AD_NO_USE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read DONT_USE_S resolve it through check table TSAD12.UNDELIVER; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.DONT_USE_S '{invalid_value}' is not defined in the check table TSAD12.UNDELIVER. Correct it there or add
-      the missing entry.
-  record_fix_template: ADRC.DONT_USE_S points at a check table TSAD12.UNDELIVER entry that does not exist.
-- id: DXR34b0a1b6
-  enabled: false
-  field: ADRC.STREETCODE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Street Number for City/Street File must exist in the check table ADRSTREET.STRT_CODE
-  why_it_matters: STREETCODE (Street Number for City/Street File) is defined in the SAP Data Dictionary with check table ADRSTREET.STRT_CODE
-    on domain STRT_CODE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STREETCODE resolve it through check table ADRSTREET.STRT_CODE; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.STREETCODE '{invalid_value}' is not defined in the check table ADRSTREET.STRT_CODE. Correct it there or
-      add the missing entry.
-  record_fix_template: ADRC.STREETCODE points at a check table ADRSTREET.STRT_CODE entry that does not exist.
 - id: DXR74c259c8
   enabled: false
   field: ADRC.STREETABBR
@@ -302,23 +74,6 @@ rules:
     __other__: ADRC.STREETABBR '{invalid_value}' is not defined in the check table ADRSTRTYPE.STRTYPEAB. Correct it there
       or add the missing entry.
   record_fix_template: ADRC.STREETABBR points at a check table ADRSTRTYPE.STRTYPEAB entry that does not exist.
-- id: DXR434fafee
-  enabled: false
-  field: ADRC.ADDR_GROUP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Address Group (Key) (Business Address Services) must exist in the check table TSAD7.ADDR_GROUP
-  why_it_matters: ADDR_GROUP (Address Group (Key) (Business Address Services)) is defined in the SAP Data Dictionary with
-    check table TSAD7.ADDR_GROUP on domain AD_GROUP. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ADDR_GROUP resolve it through check table TSAD7.ADDR_GROUP; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.ADDR_GROUP '{invalid_value}' is not defined in the check table TSAD7.ADDR_GROUP. Correct it there or add
-      the missing entry.
-  record_fix_template: ADRC.ADDR_GROUP points at a check table TSAD7.ADDR_GROUP entry that does not exist.
 - id: DXR264a4c7b
   enabled: false
   field: ADRC.DEFLT_COMM
@@ -353,58 +108,6 @@ rules:
     __other__: ADRC.ADDRORIGIN '{invalid_value}' is not defined in the check table TSAD6.ORIGIN. Correct it there or add the
       missing entry.
   record_fix_template: ADRC.ADDRORIGIN points at a check table TSAD6.ORIGIN entry that does not exist.
-- id: DXRd8acf494
-  enabled: false
-  field: ADRC.TIME_ZONE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Address time zone must exist in the check table TTZZ.TZONE
-  why_it_matters: TIME_ZONE (Address time zone) is defined in the SAP Data Dictionary with check table TTZZ.TZONE on domain
-    TZNZONE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TIME_ZONE resolve it through check table TTZZ.TZONE; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.TIME_ZONE '{invalid_value}' is not defined in the check table TTZZ.TZONE. Correct it there or add the
-      missing entry.
-  record_fix_template: ADRC.TIME_ZONE points at a check table TTZZ.TZONE entry that does not exist.
-- id: DXV9aa1c789
-  enabled: false
-  field: ADRC.ADRC_ERR_STATUS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Error Status of Address must be a value of domain AD_ERR_STATUS (e.g. E, W)
-  why_it_matters: Domain AD_ERR_STATUS fixes the permitted values of ADRC_ERR_STATUS (Error Status of Address) in the SAP
-    Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs
-    that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: ADRC_ERR_STATUS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - E
-  - W
-  fix_map:
-    __other__: 'ADRC.ADRC_ERR_STATUS ''{invalid_value}'' is not in domain AD_ERR_STATUS. Set it to one of: E, W.'
-  record_fix_template: 'ADRC.ADRC_ERR_STATUS is {actual_value}; expected one of: E, W.'
-- id: DXR2966c2d8
-  enabled: false
-  field: ADRC.DELI_SERV_TYPE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Type of Delivery Service must exist in the check table ADDRC_DELI_SERV.DELI_SERV_TYPE
-  why_it_matters: DELI_SERV_TYPE (Type of Delivery Service) is defined in the SAP Data Dictionary with check table ADDRC_DELI_SERV.DELI_SERV_TYPE
-    on domain AD_DELIVERY_SERVICE_TYPE. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read DELI_SERV_TYPE resolve it through check table ADDRC_DELI_SERV.DELI_SERV_TYPE; an unknown
-    value leaves the record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: ADRC.DELI_SERV_TYPE '{invalid_value}' is not defined in the check table ADDRC_DELI_SERV.DELI_SERV_TYPE. Correct
-      it there or add the missing entry.
-  record_fix_template: ADRC.DELI_SERV_TYPE points at a check table ADDRC_DELI_SERV.DELI_SERV_TYPE entry that does not exist.
 - id: DXR72751433
   enabled: false
   field: IFLO.MLANG
@@ -540,6 +243,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.SUBMTI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.SUBMTI is {actual_value}; expected one of: D, H, R.'
@@ -559,6 +266,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.IEQUII ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.IEQUII is {actual_value}; expected one of: D, H, R.'
@@ -578,6 +289,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.EINZLI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.EINZLI is {actual_value}; expected one of: D, H, R.'
@@ -614,6 +329,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.IWERKI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.IWERKI is {actual_value}; expected one of: D, H, R.'
@@ -650,6 +369,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.INGRPI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.INGRPI is {actual_value}; expected one of: D, H, R.'
@@ -670,6 +393,11 @@ rules:
   - AA
   - FH
   - H
+  valid_values_with_labels:
+    A: Fixed value A of domain CR_OBJTY
+    AA: Fixed value AA of domain CR_OBJTY
+    FH: Fixed value FH of domain CR_OBJTY
+    H: Fixed value H of domain CR_OBJTY
   fix_map:
     __other__: 'IFLO.PM_OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
   record_fix_template: 'IFLO.PM_OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
@@ -706,6 +434,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.LGWIDI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.LGWIDI is {actual_value}; expected one of: D, H, R.'
@@ -742,6 +474,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.RBNR_I ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.RBNR_I is {actual_value}; expected one of: D, H, R.'
@@ -777,6 +513,9 @@ rules:
   allowed_values:
   - C
   - D
+  valid_values_with_labels:
+    C: Fixed value C of domain ILOM_ISTYP
+    D: Fixed value D of domain ILOM_ISTYP
   fix_map:
     __other__: 'IFLO.ISTYP ''{invalid_value}'' is not in domain ILOM_ISTYP. Set it to one of: C, D.'
   record_fix_template: 'IFLO.ISTYP is {actual_value}; expected one of: C, D.'
@@ -862,6 +601,9 @@ rules:
   allowed_values:
   - .
   - X
+  valid_values_with_labels:
+    .: Fixed value . of domain XFLAG
+    X: 'Logbook Duty must be a value of domain XFLAG: set'
   fix_map:
     __other__: 'IFLO.FLLB_DUTY ''{invalid_value}'' is not in domain XFLAG. Set it to one of: ., X.'
   record_fix_template: 'IFLO.FLLB_DUTY is {actual_value}; expected one of: ., X.'
@@ -880,6 +622,9 @@ rules:
   allowed_values:
   - .
   - X
+  valid_values_with_labels:
+    .: Fixed value . of domain XFLAG
+    X: 'Hide Logbook Display must be a value of domain XFLAG: set'
   fix_map:
     __other__: 'IFLO.FLLB_HIDE ''{invalid_value}'' is not in domain XFLAG. Set it to one of: ., X.'
   record_fix_template: 'IFLO.FLLB_HIDE is {actual_value}; expected one of: ., X.'
@@ -916,6 +661,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.ABCKZI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.ABCKZI is {actual_value}; expected one of: D, H, R.'
@@ -935,6 +684,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.EQFNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.EQFNRI is {actual_value}; expected one of: D, H, R.'
@@ -971,6 +724,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.SWERKI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.SWERKI is {actual_value}; expected one of: D, H, R.'
@@ -1007,6 +764,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.STORTI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.STORTI is {actual_value}; expected one of: D, H, R.'
@@ -1026,6 +787,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.MSGRPI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.MSGRPI is {actual_value}; expected one of: D, H, R.'
@@ -1062,6 +827,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.BEBERI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.BEBERI is {actual_value}; expected one of: D, H, R.'
@@ -1082,6 +851,11 @@ rules:
   - AA
   - FH
   - H
+  valid_values_with_labels:
+    A: Fixed value A of domain CR_OBJTY
+    AA: Fixed value AA of domain CR_OBJTY
+    FH: Fixed value FH of domain CR_OBJTY
+    H: Fixed value H of domain CR_OBJTY
   fix_map:
     __other__: 'IFLO.CR_OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
   record_fix_template: 'IFLO.CR_OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
@@ -1118,6 +892,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.PPSIDI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.PPSIDI is {actual_value}; expected one of: D, H, R.'
@@ -1154,6 +932,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.GSBERI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.GSBERI is {actual_value}; expected one of: D, H, R.'
@@ -1190,6 +972,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.KOKRSI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.KOKRSI is {actual_value}; expected one of: D, H, R.'
@@ -1226,6 +1012,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.KOSTLI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.KOSTLI is {actual_value}; expected one of: D, H, R.'
@@ -1262,6 +1052,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.PROIDI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.PROIDI is {actual_value}; expected one of: D, H, R.'
@@ -1298,6 +1092,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.BUKRSI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.BUKRSI is {actual_value}; expected one of: D, H, R.'
@@ -1334,6 +1132,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.ANLNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.ANLNRI is {actual_value}; expected one of: D, H, R.'
@@ -1370,6 +1172,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.ANLUNI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.ANLUNI is {actual_value}; expected one of: D, H, R.'
@@ -1406,6 +1212,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.DAUFNI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.DAUFNI is {actual_value}; expected one of: D, H, R.'
@@ -1442,6 +1252,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.AUFNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.AUFNRI is {actual_value}; expected one of: D, H, R.'
@@ -1478,6 +1292,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.VKORGI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.VKORGI is {actual_value}; expected one of: D, H, R.'
@@ -1514,6 +1332,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.VTWEGI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.VTWEGI is {actual_value}; expected one of: D, H, R.'
@@ -1549,6 +1371,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.SPARTI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.SPARTI is {actual_value}; expected one of: D, H, R.'
@@ -1584,6 +1410,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IFLO.ADRNRI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IFLO.ADRNRI is {actual_value}; expected one of: D, H, R.'
@@ -1607,6 +1437,14 @@ rules:
   - '5'
   - '6'
   - '7'
+  valid_values_with_labels:
+    '1': Fixed value 1 of domain ILOM_OWNER
+    '2': Fixed value 2 of domain ILOM_OWNER
+    '3': Fixed value 3 of domain ILOM_OWNER
+    '4': Fixed value 4 of domain ILOM_OWNER
+    '5': Fixed value 5 of domain ILOM_OWNER
+    '6': Fixed value 6 of domain ILOM_OWNER
+    '7': Fixed value 7 of domain ILOM_OWNER
   fix_map:
     __other__: 'IFLO.OWNER ''{invalid_value}'' is not in domain ILOM_OWNER. Set it to one of: 1, 2, 3, 4, 5, 6, 7.'
   record_fix_template: 'IFLO.OWNER is {actual_value}; expected one of: 1, 2, 3, 4, 5, 6, 7.'
@@ -1779,6 +1617,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.IEQUII ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.IEQUII is {actual_value}; expected one of: D, H, R.'
@@ -1798,6 +1640,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.EINZLI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.EINZLI is {actual_value}; expected one of: D, H, R.'
@@ -1834,6 +1680,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.IWERKI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.IWERKI is {actual_value}; expected one of: D, H, R.'
@@ -1870,6 +1720,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.INGRPI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.INGRPI is {actual_value}; expected one of: D, H, R.'
@@ -1890,6 +1744,11 @@ rules:
   - AA
   - FH
   - H
+  valid_values_with_labels:
+    A: Fixed value A of domain CR_OBJTY
+    AA: Fixed value AA of domain CR_OBJTY
+    FH: Fixed value FH of domain CR_OBJTY
+    H: Fixed value H of domain CR_OBJTY
   fix_map:
     __other__: 'IRLOT.PM_OBJTY ''{invalid_value}'' is not in domain CR_OBJTY. Set it to one of: A, AA, FH, H.'
   record_fix_template: 'IRLOT.PM_OBJTY is {actual_value}; expected one of: A, AA, FH, H.'
@@ -1926,6 +1785,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.LGWIDI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.LGWIDI is {actual_value}; expected one of: D, H, R.'
@@ -1962,6 +1825,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.RBNR_I ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.RBNR_I is {actual_value}; expected one of: D, H, R.'
@@ -1998,6 +1865,10 @@ rules:
   - D
   - H
   - R
+  valid_values_with_labels:
+    D: Fixed value D of domain INHER
+    H: Fixed value H of domain INHER
+    R: Fixed value R of domain INHER
   fix_map:
     __other__: 'IRLOT.ABCKZI ''{invalid_value}'' is not in domain INHER. Set it to one of: D, H, R.'
   record_fix_template: 'IRLOT.ABCKZI is {actual_value}; expected one of: D, H, R.'
@@ -2018,74 +1889,6 @@ rules:
     __other__: IRLOT.OBJNR '{invalid_value}' is not defined in the check table ONR00.OBJNR. Correct it there or add the missing
       entry.
   record_fix_template: IRLOT.OBJNR points at a check table ONR00.OBJNR entry that does not exist.
-- id: DXR9344fd3a
-  enabled: false
-  field: KNA1.KNAZK
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Working Time Calendar must exist in the check table TFACD.IDENT
-  why_it_matters: KNAZK (Working Time Calendar) is defined in the SAP Data Dictionary with check table TFACD.IDENT on domain
-    WFCID. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KNAZK resolve it through check table TFACD.IDENT; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KNAZK '{invalid_value}' is not defined in the check table TFACD.IDENT. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KNAZK points at a check table TFACD.IDENT entry that does not exist.
-- id: DXR900c43c5
-  enabled: false
-  field: KNA1.NIELS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Nielsen ID must exist in the check table TNLS.NIELS
-  why_it_matters: NIELS (Nielsen ID) is defined in the SAP Data Dictionary with check table TNLS.NIELS on domain NIELS. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read NIELS resolve it through check table TNLS.NIELS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.NIELS '{invalid_value}' is not defined in the check table TNLS.NIELS. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.NIELS points at a check table TNLS.NIELS entry that does not exist.
-- id: DXRbff95e76
-  enabled: false
-  field: KNA1.COUNC
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: County Code must exist in the check table T005E.COUNC
-  why_it_matters: COUNC (County Code) is defined in the SAP Data Dictionary with check table T005E.COUNC on domain COUNC.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read COUNC resolve it through check table T005E.COUNC; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.COUNC '{invalid_value}' is not defined in the check table T005E.COUNC. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.COUNC points at a check table T005E.COUNC entry that does not exist.
-- id: DXR19821014
-  enabled: false
-  field: KNA1.CITYC
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: City Code must exist in the check table T005G.CITYC
-  why_it_matters: CITYC (City Code) is defined in the SAP Data Dictionary with check table T005G.CITYC on domain CITYC. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CITYC resolve it through check table T005G.CITYC; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.CITYC '{invalid_value}' is not defined in the check table T005G.CITYC. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.CITYC points at a check table T005G.CITYC entry that does not exist.
 - id: DXR8bf067bd
   enabled: false
   field: KNA1.LZONE
@@ -2103,23 +1906,6 @@ rules:
     __other__: KNA1.LZONE '{invalid_value}' is not defined in the check table TZONE.ZONE1. Correct it there or add the missing
       entry.
   record_fix_template: KNA1.LZONE points at a check table TZONE.ZONE1 entry that does not exist.
-- id: DXR8ba37941
-  enabled: false
-  field: KNA1.GFORM
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Legal status must exist in the check table TVGF.GFORM
-  why_it_matters: GFORM (Legal status) is defined in the SAP Data Dictionary with check table TVGF.GFORM on domain GFORM.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GFORM resolve it through check table TVGF.GFORM; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.GFORM '{invalid_value}' is not defined in the check table TVGF.GFORM. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.GFORM points at a check table TVGF.GFORM entry that does not exist.
 - id: DXR8a2f370b
   enabled: false
   field: KNA1.BRAN1
@@ -2222,698 +2008,6 @@ rules:
     __other__: KNA1.EKONT '{invalid_value}' is not defined in the check table VBUK.VBELN. Correct it there or add the missing
       entry.
   record_fix_template: KNA1.EKONT points at a check table VBUK.VBELN entry that does not exist.
-- id: DXR36c2b832
-  enabled: false
-  field: KNA1.UWAER
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Currency of Sales Volume must exist in the check table TCURC.WAERS
-  why_it_matters: UWAER (Currency of Sales Volume) is defined in the SAP Data Dictionary with check table TCURC.WAERS on domain
-    WAERS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read UWAER resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.UWAER '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.UWAER points at a check table TCURC.WAERS entry that does not exist.
-- id: DXRa731ff60
-  enabled: false
-  field: KNA1.KATR1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Attribute 1 must exist in the check table TVK1.KATR1
-  why_it_matters: KATR1 (Attribute 1) is defined in the SAP Data Dictionary with check table TVK1.KATR1 on domain ATTR1. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATR1 resolve it through check table TVK1.KATR1; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KATR1 '{invalid_value}' is not defined in the check table TVK1.KATR1. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KATR1 points at a check table TVK1.KATR1 entry that does not exist.
-- id: DXR0919b8c5
-  enabled: false
-  field: KNA1.KATR2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Attribute 2 must exist in the check table TVK2.KATR2
-  why_it_matters: KATR2 (Attribute 2) is defined in the SAP Data Dictionary with check table TVK2.KATR2 on domain ATTR2. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATR2 resolve it through check table TVK2.KATR2; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KATR2 '{invalid_value}' is not defined in the check table TVK2.KATR2. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KATR2 points at a check table TVK2.KATR2 entry that does not exist.
-- id: DXRa0f4d167
-  enabled: false
-  field: KNA1.KATR3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Attribute 3 must exist in the check table TVK3.KATR3
-  why_it_matters: KATR3 (Attribute 3) is defined in the SAP Data Dictionary with check table TVK3.KATR3 on domain ATTR3. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATR3 resolve it through check table TVK3.KATR3; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KATR3 '{invalid_value}' is not defined in the check table TVK3.KATR3. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KATR3 points at a check table TVK3.KATR3 entry that does not exist.
-- id: DXR7529d640
-  enabled: false
-  field: KNA1.KATR4
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Attribute 4 must exist in the check table TVK4.KATR4
-  why_it_matters: KATR4 (Attribute 4) is defined in the SAP Data Dictionary with check table TVK4.KATR4 on domain ATTR4. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATR4 resolve it through check table TVK4.KATR4; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KATR4 '{invalid_value}' is not defined in the check table TVK4.KATR4. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KATR4 points at a check table TVK4.KATR4 entry that does not exist.
-- id: DXRba6b5aad
-  enabled: false
-  field: KNA1.KATR5
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Attribute 5 must exist in the check table TVK5.KATR5
-  why_it_matters: KATR5 (Attribute 5) is defined in the SAP Data Dictionary with check table TVK5.KATR5 on domain ATTR5. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATR5 resolve it through check table TVK5.KATR5; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KATR5 '{invalid_value}' is not defined in the check table TVK5.KATR5. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KATR5 points at a check table TVK5.KATR5 entry that does not exist.
-- id: DXR7c15b3a6
-  enabled: false
-  field: KNA1.KATR6
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Attribute 6 must exist in the check table TVK6.KATR6
-  why_it_matters: KATR6 (Attribute 6) is defined in the SAP Data Dictionary with check table TVK6.KATR6 on domain ATTR6. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATR6 resolve it through check table TVK6.KATR6; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KATR6 '{invalid_value}' is not defined in the check table TVK6.KATR6. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KATR6 points at a check table TVK6.KATR6 entry that does not exist.
-- id: DXR1df23df8
-  enabled: false
-  field: KNA1.KATR7
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Attribute 7 must exist in the check table TVK7.KATR7
-  why_it_matters: KATR7 (Attribute 7) is defined in the SAP Data Dictionary with check table TVK7.KATR7 on domain ATTR7. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATR7 resolve it through check table TVK7.KATR7; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KATR7 '{invalid_value}' is not defined in the check table TVK7.KATR7. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KATR7 points at a check table TVK7.KATR7 entry that does not exist.
-- id: DXRd0bbedc4
-  enabled: false
-  field: KNA1.KATR8
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Attribute 8 must exist in the check table TVK8.KATR8
-  why_it_matters: KATR8 (Attribute 8) is defined in the SAP Data Dictionary with check table TVK8.KATR8 on domain ATTR8. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATR8 resolve it through check table TVK8.KATR8; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KATR8 '{invalid_value}' is not defined in the check table TVK8.KATR8. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KATR8 points at a check table TVK8.KATR8 entry that does not exist.
-- id: DXR950a86ec
-  enabled: false
-  field: KNA1.KATR9
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Attribute 9 must exist in the check table TVK9.KATR9
-  why_it_matters: KATR9 (Attribute 9) is defined in the SAP Data Dictionary with check table TVK9.KATR9 on domain ATTR9. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATR9 resolve it through check table TVK9.KATR9; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KATR9 '{invalid_value}' is not defined in the check table TVK9.KATR9. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KATR9 points at a check table TVK9.KATR9 entry that does not exist.
-- id: DXRb8c9689b
-  enabled: false
-  field: KNA1.KATR10
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Attribute 10 must exist in the check table TVK0.KATR10
-  why_it_matters: KATR10 (Attribute 10) is defined in the SAP Data Dictionary with check table TVK0.KATR10 on domain ATTR10.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KATR10 resolve it through check table TVK0.KATR10; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KATR10 '{invalid_value}' is not defined in the check table TVK0.KATR10. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KATR10 points at a check table TVK0.KATR10 entry that does not exist.
-- id: DXR1d62c8b0
-  enabled: false
-  field: KNA1.PERIV
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Fiscal Year Variant must exist in the check table T009.PERIV
-  why_it_matters: PERIV (Fiscal Year Variant) is defined in the SAP Data Dictionary with check table T009.PERIV on domain
-    PERIV. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PERIV resolve it through check table T009.PERIV; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.PERIV '{invalid_value}' is not defined in the check table T009.PERIV. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.PERIV points at a check table T009.PERIV entry that does not exist.
-- id: DXR07a18f57
-  enabled: false
-  field: KNA1.ABRVW
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Usage Indicator must exist in the check table TVLV.ABRVW
-  why_it_matters: ABRVW (Usage Indicator) is defined in the SAP Data Dictionary with check table TVLV.ABRVW on domain ABRVW.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ABRVW resolve it through check table TVLV.ABRVW; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.ABRVW '{invalid_value}' is not defined in the check table TVLV.ABRVW. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.ABRVW points at a check table TVLV.ABRVW entry that does not exist.
-- id: DXRf7552c6e
-  enabled: false
-  field: KNA1.KTOCD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Reference Account Group for One-Time Account (Customer) must exist in the check table T077D.KTOKD
-  why_it_matters: KTOCD (Reference Account Group for One-Time Account (Customer)) is defined in the SAP Data Dictionary with
-    check table T077D.KTOKD on domain KTOKD. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KTOCD resolve it through check table T077D.KTOKD; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KTOCD '{invalid_value}' is not defined in the check table T077D.KTOKD. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KTOCD points at a check table T077D.KTOKD entry that does not exist.
-- id: DXR4d18f1dc
-  enabled: false
-  field: KNA1.WERKS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Plant must exist in the check table T001W.WERKS
-  why_it_matters: WERKS (Plant) is defined in the SAP Data Dictionary with check table T001W.WERKS on domain WERKS. A value
-    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WERKS resolve it through check table T001W.WERKS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.WERKS '{invalid_value}' is not defined in the check table T001W.WERKS. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.WERKS points at a check table T001W.WERKS entry that does not exist.
-- id: DXV2047c5cf
-  enabled: false
-  field: KNA1.DTAMS
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Report key for data medium exchange must be a value of domain DTAMS (e.g. 0, 1)
-  why_it_matters: Domain DTAMS fixes the permitted values of DTAMS (Report key for data medium exchange) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: DTAMS will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '0'
-  - '1'
-  fix_map:
-    __other__: 'KNA1.DTAMS ''{invalid_value}'' is not in domain DTAMS. Set it to one of: 0, 1.'
-  record_fix_template: 'KNA1.DTAMS is {actual_value}; expected one of: 0, 1.'
-- id: DXVd5dcc824
-  enabled: false
-  field: KNA1.DUEFL
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Status of Data Transfer into Subsequent Release must be a value of domain DUEFL_BKPF (e.g. A, X)
-  why_it_matters: Domain DUEFL_BKPF fixes the permitted values of DUEFL (Status of Data Transfer into Subsequent Release)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: DUEFL will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - X
-  fix_map:
-    __other__: 'KNA1.DUEFL ''{invalid_value}'' is not in domain DUEFL_BKPF. Set it to one of: A, X.'
-  record_fix_template: 'KNA1.DUEFL is {actual_value}; expected one of: A, X.'
-- id: DXR53454720
-  enabled: false
-  field: KNA1.ETIKG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'IS-R Labeling: customer/plant group must exist in the check table TWEK.KUNGR'
-  why_it_matters: 'ETIKG (IS-R Labeling: customer/plant group) is defined in the SAP Data Dictionary with check table TWEK.KUNGR
-    on domain ETIKG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ETIKG resolve it through check table TWEK.KUNGR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.ETIKG '{invalid_value}' is not defined in the check table TWEK.KUNGR. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.ETIKG points at a check table TWEK.KUNGR entry that does not exist.
-- id: DXR4794d1f4
-  enabled: false
-  field: KNA1.KDKG1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Customer condition group 1 must exist in the check table TVKGG.KDKGR
-  why_it_matters: KDKG1 (Customer condition group 1) is defined in the SAP Data Dictionary with check table TVKGG.KDKGR on
-    domain KDKGR. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KDKG1 resolve it through check table TVKGG.KDKGR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KDKG1 '{invalid_value}' is not defined in the check table TVKGG.KDKGR. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KDKG1 points at a check table TVKGG.KDKGR entry that does not exist.
-- id: DXR6d54b77b
-  enabled: false
-  field: KNA1.KDKG2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Customer condition group 2 must exist in the check table TVKGG.KDKGR
-  why_it_matters: KDKG2 (Customer condition group 2) is defined in the SAP Data Dictionary with check table TVKGG.KDKGR on
-    domain KDKGR. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KDKG2 resolve it through check table TVKGG.KDKGR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KDKG2 '{invalid_value}' is not defined in the check table TVKGG.KDKGR. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KDKG2 points at a check table TVKGG.KDKGR entry that does not exist.
-- id: DXRa695445f
-  enabled: false
-  field: KNA1.KDKG3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Customer condition group 3 must exist in the check table TVKGG.KDKGR
-  why_it_matters: KDKG3 (Customer condition group 3) is defined in the SAP Data Dictionary with check table TVKGG.KDKGR on
-    domain KDKGR. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KDKG3 resolve it through check table TVKGG.KDKGR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KDKG3 '{invalid_value}' is not defined in the check table TVKGG.KDKGR. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KDKG3 points at a check table TVKGG.KDKGR entry that does not exist.
-- id: DXR7a7e015f
-  enabled: false
-  field: KNA1.KDKG4
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Customer condition group 4 must exist in the check table TVKGG.KDKGR
-  why_it_matters: KDKG4 (Customer condition group 4) is defined in the SAP Data Dictionary with check table TVKGG.KDKGR on
-    domain KDKGR. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KDKG4 resolve it through check table TVKGG.KDKGR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KDKG4 '{invalid_value}' is not defined in the check table TVKGG.KDKGR. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KDKG4 points at a check table TVKGG.KDKGR entry that does not exist.
-- id: DXR707e5f86
-  enabled: false
-  field: KNA1.KDKG5
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Customer condition group 5 must exist in the check table TVKGG.KDKGR
-  why_it_matters: KDKG5 (Customer condition group 5) is defined in the SAP Data Dictionary with check table TVKGG.KDKGR on
-    domain KDKGR. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KDKG5 resolve it through check table TVKGG.KDKGR; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.KDKG5 '{invalid_value}' is not defined in the check table TVKGG.KDKGR. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.KDKG5 points at a check table TVKGG.KDKGR entry that does not exist.
-- id: DXR9cbbf0d1
-  enabled: false
-  field: KNA1.FITYP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Tax type must exist in the check table J_1AFITP.J_1AFITP
-  why_it_matters: FITYP (Tax type) is defined in the SAP Data Dictionary with check table J_1AFITP.J_1AFITP on domain J_1AFITP.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FITYP resolve it through check table J_1AFITP.J_1AFITP; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.FITYP '{invalid_value}' is not defined in the check table J_1AFITP.J_1AFITP. Correct it there or add the
-      missing entry.
-  record_fix_template: KNA1.FITYP points at a check table J_1AFITP.J_1AFITP entry that does not exist.
-- id: DXR1907ca4d
-  enabled: false
-  field: KNA1.STCDT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Tax Number Type must exist in the check table J_1ATODC.J_1ATODC
-  why_it_matters: STCDT (Tax Number Type) is defined in the SAP Data Dictionary with check table J_1ATODC.J_1ATODC on domain
-    J_1ATOID. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read STCDT resolve it through check table J_1ATODC.J_1ATODC; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.STCDT '{invalid_value}' is not defined in the check table J_1ATODC.J_1ATODC. Correct it there or add the
-      missing entry.
-  record_fix_template: KNA1.STCDT points at a check table J_1ATODC.J_1ATODC entry that does not exist.
-- id: DXR8ffd9a7c
-  enabled: false
-  field: KNA1.XSUBT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Customer group for Substituiçao Tributária calculation must exist in the check table J_1BTXSTG.STGRP
-  why_it_matters: XSUBT (Customer group for Substituiçao Tributária calculation) is defined in the SAP Data Dictionary with
-    check table J_1BTXSTG.STGRP on domain J_1BTCST1. A value outside that table is not a value SAP recognises, so the record
-    is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read XSUBT resolve it through check table J_1BTXSTG.STGRP; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.XSUBT '{invalid_value}' is not defined in the check table J_1BTXSTG.STGRP. Correct it there or add the
-      missing entry.
-  record_fix_template: KNA1.XSUBT points at a check table J_1BTXSTG.STGRP entry that does not exist.
-- id: DXVe0448aeb
-  enabled: false
-  field: KNA1.CFOPC
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Customer's CFOP category must be a value of domain J_1BINDUS1 (e.g. 00, 01, 02, 03, 04, 05, 06, 07, 08, 09)
-  why_it_matters: Domain J_1BINDUS1 fixes the permitted values of CFOPC (Customer's CFOP category) in the SAP Data Dictionary.
-    Any other non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume
-    the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: CFOPC will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '00'
-  - '01'
-  - '02'
-  - '03'
-  - '04'
-  - '05'
-  - '06'
-  - '07'
-  - 08
-  - 09
-  fix_map:
-    __other__: 'KNA1.CFOPC ''{invalid_value}'' is not in domain J_1BINDUS1. Set it to one of: 00, 01, 02, 03, 04, 05, 06,
-      07, 08, 09.'
-  record_fix_template: 'KNA1.CFOPC is {actual_value}; expected one of: 00, 01, 02, 03, 04, 05, 06, 07, 08, 09.'
-- id: DXR35325366
-  enabled: false
-  field: KNA1.TXLW1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Tax law: ICMS must exist in the check table J_1BATL1.TAXLAW'
-  why_it_matters: 'TXLW1 (Tax law: ICMS) is defined in the SAP Data Dictionary with check table J_1BATL1.TAXLAW on domain
-    J_1BTAXLW1. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TXLW1 resolve it through check table J_1BATL1.TAXLAW; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.TXLW1 '{invalid_value}' is not defined in the check table J_1BATL1.TAXLAW. Correct it there or add the
-      missing entry.
-  record_fix_template: KNA1.TXLW1 points at a check table J_1BATL1.TAXLAW entry that does not exist.
-- id: DXR90f084a4
-  enabled: false
-  field: KNA1.TXLW2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Tax law: IPI must exist in the check table J_1BATL2.TAXLAW'
-  why_it_matters: 'TXLW2 (Tax law: IPI) is defined in the SAP Data Dictionary with check table J_1BATL2.TAXLAW on domain J_1BTAXLW2.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TXLW2 resolve it through check table J_1BATL2.TAXLAW; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.TXLW2 '{invalid_value}' is not defined in the check table J_1BATL2.TAXLAW. Correct it there or add the
-      missing entry.
-  record_fix_template: KNA1.TXLW2 points at a check table J_1BATL2.TAXLAW entry that does not exist.
-- id: DXR2144cbc5
-  enabled: false
-  field: KNA1.J_1KFTBUS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Type of Business must exist in the check table BUSTYPE.GESTYP
-  why_it_matters: J_1KFTBUS (Type of Business) is defined in the SAP Data Dictionary with check table BUSTYPE.GESTYP on domain
-    GESTYP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read J_1KFTBUS resolve it through check table BUSTYPE.GESTYP; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.J_1KFTBUS '{invalid_value}' is not defined in the check table BUSTYPE.GESTYP. Correct it there or add
-      the missing entry.
-  record_fix_template: KNA1.J_1KFTBUS points at a check table BUSTYPE.GESTYP entry that does not exist.
-- id: DXR6c672a02
-  enabled: false
-  field: KNA1.J_1KFTIND
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Type of Industry must exist in the check table INDUSTYPE.INDTYPE
-  why_it_matters: J_1KFTIND (Type of Industry) is defined in the SAP Data Dictionary with check table INDUSTYPE.INDTYPE on
-    domain INDTYP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read J_1KFTIND resolve it through check table INDUSTYPE.INDTYPE; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.J_1KFTIND '{invalid_value}' is not defined in the check table INDUSTYPE.INDTYPE. Correct it there or add
-      the missing entry.
-  record_fix_template: KNA1.J_1KFTIND points at a check table INDUSTYPE.INDTYPE entry that does not exist.
-- id: DXR27dfaac7
-  enabled: false
-  field: KNA1.CNAE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: CNAE must exist in the check table J_1BTCNAE.J_1BCNAE
-  why_it_matters: CNAE (CNAE) is defined in the SAP Data Dictionary with check table J_1BTCNAE.J_1BCNAE on domain J_1BCNAE.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CNAE resolve it through check table J_1BTCNAE.J_1BCNAE; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.CNAE '{invalid_value}' is not defined in the check table J_1BTCNAE.J_1BCNAE. Correct it there or add the
-      missing entry.
-  record_fix_template: KNA1.CNAE points at a check table J_1BTCNAE.J_1BCNAE entry that does not exist.
-- id: DXRf15453fe
-  enabled: false
-  field: KNA1.LEGALNAT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Legal Nature must exist in the check table J_1BTLEGALNAT.J_1BLEGALNAT
-  why_it_matters: LEGALNAT (Legal Nature) is defined in the SAP Data Dictionary with check table J_1BTLEGALNAT.J_1BLEGALNAT
-    on domain J_1BLEGALNAT. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read LEGALNAT resolve it through check table J_1BTLEGALNAT.J_1BLEGALNAT; an unknown value leaves
-    the record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.LEGALNAT '{invalid_value}' is not defined in the check table J_1BTLEGALNAT.J_1BLEGALNAT. Correct it there
-      or add the missing entry.
-  record_fix_template: KNA1.LEGALNAT points at a check table J_1BTLEGALNAT.J_1BLEGALNAT entry that does not exist.
-- id: DXV05595331
-  enabled: false
-  field: KNA1.CRTN
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: CRT Number must be a value of domain J_1BCRTN (e.g. 1, 2, 3)
-  why_it_matters: Domain J_1BCRTN fixes the permitted values of CRTN (CRT Number) in the SAP Data Dictionary. Any other non-blank
-    value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: CRTN will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  - '3'
-  fix_map:
-    __other__: 'KNA1.CRTN ''{invalid_value}'' is not in domain J_1BCRTN. Set it to one of: 1, 2, 3.'
-  record_fix_template: 'KNA1.CRTN is {actual_value}; expected one of: 1, 2, 3.'
-- id: DXRfb1278d0
-  enabled: false
-  field: KNA1.ICMSTAXPAY
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: ICMS Taxpayer must exist in the check table J_1BTICMSTAXPAY.J_1BICMSTAXPAY
-  why_it_matters: ICMSTAXPAY (ICMS Taxpayer) is defined in the SAP Data Dictionary with check table J_1BTICMSTAXPAY.J_1BICMSTAXPAY
-    on domain J_1BICMSTAXPAY. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ICMSTAXPAY resolve it through check table J_1BTICMSTAXPAY.J_1BICMSTAXPAY; an unknown value
-    leaves the record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.ICMSTAXPAY '{invalid_value}' is not defined in the check table J_1BTICMSTAXPAY.J_1BICMSTAXPAY. Correct
-      it there or add the missing entry.
-  record_fix_template: KNA1.ICMSTAXPAY points at a check table J_1BTICMSTAXPAY.J_1BICMSTAXPAY entry that does not exist.
-- id: DXRe5556493
-  enabled: false
-  field: KNA1.INDTYP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Industry Main Type must exist in the check table J_1BTINDTYP.J_1BINDTYP
-  why_it_matters: INDTYP (Industry Main Type) is defined in the SAP Data Dictionary with check table J_1BTINDTYP.J_1BINDTYP
-    on domain J_1BINDTYP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read INDTYP resolve it through check table J_1BTINDTYP.J_1BINDTYP; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.INDTYP '{invalid_value}' is not defined in the check table J_1BTINDTYP.J_1BINDTYP. Correct it there or
-      add the missing entry.
-  record_fix_template: KNA1.INDTYP points at a check table J_1BTINDTYP.J_1BINDTYP entry that does not exist.
-- id: DXR566ef16b
-  enabled: false
-  field: KNA1.TDT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Tax Declaration Type must exist in the check table J_1BTTDT.J_1BTDT
-  why_it_matters: TDT (Tax Declaration Type) is defined in the SAP Data Dictionary with check table J_1BTTDT.J_1BTDT on domain
-    J_1BTDT. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read TDT resolve it through check table J_1BTTDT.J_1BTDT; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.TDT '{invalid_value}' is not defined in the check table J_1BTTDT.J_1BTDT. Correct it there or add the
-      missing entry.
-  record_fix_template: KNA1.TDT points at a check table J_1BTTDT.J_1BTDT entry that does not exist.
-- id: DXR8669a4d4
-  enabled: false
-  field: KNA1.COMSIZE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Company Size must exist in the check table J_1BTCOMSIZE.J_1BCOMSIZE
-  why_it_matters: COMSIZE (Company Size) is defined in the SAP Data Dictionary with check table J_1BTCOMSIZE.J_1BCOMSIZE on
-    domain J_1BCOMSIZE. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read COMSIZE resolve it through check table J_1BTCOMSIZE.J_1BCOMSIZE; an unknown value leaves
-    the record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.COMSIZE '{invalid_value}' is not defined in the check table J_1BTCOMSIZE.J_1BCOMSIZE. Correct it there
-      or add the missing entry.
-  record_fix_template: KNA1.COMSIZE points at a check table J_1BTCOMSIZE.J_1BCOMSIZE entry that does not exist.
-- id: DXR914d5843
-  enabled: false
-  field: KNA1.DECREGPC
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Declaration Regimen for PIS/COFINS must exist in the check table J_1BTDECREGPC.J_1BDECREGPC
-  why_it_matters: DECREGPC (Declaration Regimen for PIS/COFINS) is defined in the SAP Data Dictionary with check table J_1BTDECREGPC.J_1BDECREGPC
-    on domain J_1BDECREGPC. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read DECREGPC resolve it through check table J_1BTDECREGPC.J_1BDECREGPC; an unknown value leaves
-    the record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.DECREGPC '{invalid_value}' is not defined in the check table J_1BTDECREGPC.J_1BDECREGPC. Correct it there
-      or add the missing entry.
-  record_fix_template: KNA1.DECREGPC points at a check table J_1BTDECREGPC.J_1BDECREGPC entry that does not exist.
-- id: DXRada003c0
-  enabled: false
-  field: KNA1./VSO/R_PAL_UL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit of Length for Packaging Material (VSO) must exist in the check table T006.MSEHI
-  why_it_matters: /VSO/R_PAL_UL (Unit of Length for Packaging Material (VSO)) is defined in the SAP Data Dictionary with check
-    table T006.MSEHI on domain MEINS. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read /VSO/R_PAL_UL resolve it through check table T006.MSEHI; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1./VSO/R_PAL_UL '{invalid_value}' is not defined in the check table T006.MSEHI. Correct it there or add
-      the missing entry.
-  record_fix_template: KNA1./VSO/R_PAL_UL points at a check table T006.MSEHI entry that does not exist.
 - id: DXR75d47d4e
   enabled: false
   field: KNA1./VSO/R_MATPAL
@@ -2931,74 +2025,6 @@ rules:
     __other__: KNA1./VSO/R_MATPAL '{invalid_value}' is not defined in the check table MARA.MATNR. Correct it there or add
       the missing entry.
   record_fix_template: KNA1./VSO/R_MATPAL points at a check table MARA.MATNR entry that does not exist.
-- id: DXR1033bc6f
-  enabled: false
-  field: KNA1./VSO/R_DPOINT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Collective Unloading Point for VSO must exist in the check table /VSO/R_DPOINT./VSO/R_DPOINT
-  why_it_matters: /VSO/R_DPOINT (Collective Unloading Point for VSO) is defined in the SAP Data Dictionary with check table
-    /VSO/R_DPOINT./VSO/R_DPOINT on domain /VSO/R_DELIVERYPOINT. A value outside that table is not a value SAP recognises,
-    so the record is inconsistent with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read /VSO/R_DPOINT resolve it through check table /VSO/R_DPOINT./VSO/R_DPOINT; an unknown value
-    leaves the record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1./VSO/R_DPOINT '{invalid_value}' is not defined in the check table /VSO/R_DPOINT./VSO/R_DPOINT. Correct
-      it there or add the missing entry.
-  record_fix_template: KNA1./VSO/R_DPOINT points at a check table /VSO/R_DPOINT./VSO/R_DPOINT entry that does not exist.
-- id: DXRc440a046
-  enabled: false
-  field: KNA1.ALC
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Agency Location Code must exist in the check table FMFGT_ALC.ALC
-  why_it_matters: ALC (Agency Location Code) is defined in the SAP Data Dictionary with check table FMFGT_ALC.ALC on domain
-    FMFG_ALC. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ALC resolve it through check table FMFGT_ALC.ALC; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.ALC '{invalid_value}' is not defined in the check table FMFGT_ALC.ALC. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.ALC points at a check table FMFGT_ALC.ALC entry that does not exist.
-- id: DXRf406b783
-  enabled: false
-  field: KNA1.PMT_OFFICE
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Payment Office must exist in the check table FMFGT_PO.PMT_OFFICE
-  why_it_matters: PMT_OFFICE (Payment Office) is defined in the SAP Data Dictionary with check table FMFGT_PO.PMT_OFFICE on
-    domain FMFG_PMT_OFF. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PMT_OFFICE resolve it through check table FMFGT_PO.PMT_OFFICE; an unknown value leaves the
-    record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.PMT_OFFICE '{invalid_value}' is not defined in the check table FMFGT_PO.PMT_OFFICE. Correct it there or
-      add the missing entry.
-  record_fix_template: KNA1.PMT_OFFICE points at a check table FMFGT_PO.PMT_OFFICE entry that does not exist.
-- id: DXR216b6e6c
-  enabled: false
-  field: KNA1.PSOFG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Processor group must exist in the check table PSO19.PSOFG
-  why_it_matters: PSOFG (Processor group) is defined in the SAP Data Dictionary with check table PSO19.PSOFG on domain PSOFG.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PSOFG resolve it through check table PSO19.PSOFG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNA1.PSOFG '{invalid_value}' is not defined in the check table PSO19.PSOFG. Correct it there or add the missing
-      entry.
-  record_fix_template: KNA1.PSOFG points at a check table PSO19.PSOFG entry that does not exist.
 - id: DXV824e43ba
   enabled: false
   field: KNB1.ZINRT
@@ -3025,488 +2051,74 @@ rules:
   - '10'
   - '11'
   - '12'
+  valid_values_with_labels:
+    '01': Fixed value 01 of domain ZINRT
+    '02': Fixed value 02 of domain ZINRT
+    '03': Fixed value 03 of domain ZINRT
+    '04': Fixed value 04 of domain ZINRT
+    '05': Fixed value 05 of domain ZINRT
+    '06': Fixed value 06 of domain ZINRT
+    '07': Fixed value 07 of domain ZINRT
+    08: Fixed value 08 of domain ZINRT
+    09: Fixed value 09 of domain ZINRT
+    '10': Fixed value 10 of domain ZINRT
+    '11': Fixed value 11 of domain ZINRT
+    '12': Fixed value 12 of domain ZINRT
   fix_map:
     __other__: 'KNB1.ZINRT ''{invalid_value}'' is not in domain ZINRT. Set it to one of: 01, 02, 03, 04, 05, 06, 07, 08, 09,
       10, 11, 12.'
   record_fix_template: 'KNB1.ZINRT is {actual_value}; expected one of: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12.'
-- id: DXR7a49c8e6
+- id: DXRe3530ed9
   enabled: false
-  field: KNB1.ZGRUP
+  field: KNVH.HVKORG
   check_class: referential_check
   severity: high
   dimension: consistency
-  message: Key for Payment Grouping must exist in the check table TZGR.ZGRUP
-  why_it_matters: ZGRUP (Key for Payment Grouping) is defined in the SAP Data Dictionary with check table TZGR.ZGRUP on domain
-    ZGRUP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+  message: Higher-level sales organization must exist in the check table TVKO.VKORG
+  why_it_matters: HVKORG (Higher-level sales organization) is defined in the SAP Data Dictionary with check table TVKO.VKORG
+    on domain VKORG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
     it depends on.
   rule_authority: sap_hard_constraint
-  sap_impact: Processes that read ZGRUP resolve it through check table TZGR.ZGRUP; an unknown value leaves the record unclassified
+  sap_impact: Processes that read HVKORG resolve it through check table TVKO.VKORG; an unknown value leaves the record unclassified
     and can block posting, pricing or reporting.
   fix_map:
-    __other__: KNB1.ZGRUP '{invalid_value}' is not defined in the check table TZGR.ZGRUP. Correct it there or add the missing
+    __other__: KNVH.HVKORG '{invalid_value}' is not defined in the check table TVKO.VKORG. Correct it there or add the missing
       entry.
-  record_fix_template: KNB1.ZGRUP points at a check table TZGR.ZGRUP entry that does not exist.
-- id: DXRc663b2fa
+  record_fix_template: KNVH.HVKORG points at a check table TVKO.VKORG entry that does not exist.
+- id: DXR0cd0ab80
   enabled: false
-  field: KNB1.URLID
+  field: KNVH.HVTWEG
   check_class: referential_check
   severity: high
   dimension: consistency
-  message: Short Key for Known/Negotiated Leave must exist in the check table T052A.URLID
-  why_it_matters: URLID (Short Key for Known/Negotiated Leave) is defined in the SAP Data Dictionary with check table T052A.URLID
-    on domain URLID. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+  message: Higher-level distribution channel must exist in the check table TVTW.VTWEG
+  why_it_matters: HVTWEG (Higher-level distribution channel) is defined in the SAP Data Dictionary with check table TVTW.VTWEG
+    on domain VTWEG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
     it depends on.
   rule_authority: sap_hard_constraint
-  sap_impact: Processes that read URLID resolve it through check table T052A.URLID; an unknown value leaves the record unclassified
+  sap_impact: Processes that read HVTWEG resolve it through check table TVTW.VTWEG; an unknown value leaves the record unclassified
     and can block posting, pricing or reporting.
   fix_map:
-    __other__: KNB1.URLID '{invalid_value}' is not defined in the check table T052A.URLID. Correct it there or add the missing
+    __other__: KNVH.HVTWEG '{invalid_value}' is not defined in the check table TVTW.VTWEG. Correct it there or add the missing
       entry.
-  record_fix_template: KNB1.URLID points at a check table T052A.URLID entry that does not exist.
-- id: DXR1388501c
+  record_fix_template: KNVH.HVTWEG points at a check table TVTW.VTWEG entry that does not exist.
+- id: DXR74822abc
   enabled: false
-  field: KNB1.MGRUP
+  field: KNVH.HSPART
   check_class: referential_check
   severity: high
   dimension: consistency
-  message: Key for dunning notice grouping must exist in the check table T047R.MGRUP
-  why_it_matters: MGRUP (Key for dunning notice grouping) is defined in the SAP Data Dictionary with check table T047R.MGRUP
-    on domain MGRUP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+  message: Higher-level division must exist in the check table TSPA.SPART
+  why_it_matters: HSPART (Higher-level division) is defined in the SAP Data Dictionary with check table TSPA.SPART on domain
+    SPART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
     it depends on.
   rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MGRUP resolve it through check table T047R.MGRUP; an unknown value leaves the record unclassified
+  sap_impact: Processes that read HSPART resolve it through check table TSPA.SPART; an unknown value leaves the record unclassified
     and can block posting, pricing or reporting.
   fix_map:
-    __other__: KNB1.MGRUP '{invalid_value}' is not defined in the check table T047R.MGRUP. Correct it there or add the missing
+    __other__: KNVH.HSPART '{invalid_value}' is not defined in the check table TSPA.SPART. Correct it there or add the missing
       entry.
-  record_fix_template: KNB1.MGRUP points at a check table T047R.MGRUP entry that does not exist.
-- id: DXR8149bb57
-  enabled: false
-  field: KNB1.SREGL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Selection Rule for Payment Advices must exist in the check table T053A.SREGL
-  why_it_matters: SREGL (Selection Rule for Payment Advices) is defined in the SAP Data Dictionary with check table T053A.SREGL
-    on domain SREGL. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read SREGL resolve it through check table T053A.SREGL; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNB1.SREGL '{invalid_value}' is not defined in the check table T053A.SREGL. Correct it there or add the missing
-      entry.
-  record_fix_template: KNB1.SREGL points at a check table T053A.SREGL entry that does not exist.
-- id: DXR8efe8098
-  enabled: false
-  field: KNB1.FRGRP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Release Approval Group must exist in the check table VBWF08.FRGRP
-  why_it_matters: FRGRP (Release Approval Group) is defined in the SAP Data Dictionary with check table VBWF08.FRGRP on domain
-    FRGRP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FRGRP resolve it through check table VBWF08.FRGRP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNB1.FRGRP '{invalid_value}' is not defined in the check table VBWF08.FRGRP. Correct it there or add the missing
-      entry.
-  record_fix_template: KNB1.FRGRP points at a check table VBWF08.FRGRP entry that does not exist.
-- id: DXRe1cc96c2
-  enabled: false
-  field: KNB1.VRSDG
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Reason Code Conversion Version must exist in the check table T053V.VRSDG
-  why_it_matters: VRSDG (Reason Code Conversion Version) is defined in the SAP Data Dictionary with check table T053V.VRSDG
-    on domain VRSDG. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read VRSDG resolve it through check table T053V.VRSDG; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNB1.VRSDG '{invalid_value}' is not defined in the check table T053V.VRSDG. Correct it there or add the missing
-      entry.
-  record_fix_template: KNB1.VRSDG points at a check table T053V.VRSDG entry that does not exist.
-- id: DXR727e8f2d
-  enabled: false
-  field: KNB1.GRICD
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Activity Code for Gross Income Tax must exist in the check table J_1AGICD.J_1AGICD
-  why_it_matters: GRICD (Activity Code for Gross Income Tax) is defined in the SAP Data Dictionary with check table J_1AGICD.J_1AGICD
-    on domain J_1AGICD2. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GRICD resolve it through check table J_1AGICD.J_1AGICD; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNB1.GRICD '{invalid_value}' is not defined in the check table J_1AGICD.J_1AGICD. Correct it there or add the
-      missing entry.
-  record_fix_template: KNB1.GRICD points at a check table J_1AGICD.J_1AGICD entry that does not exist.
-- id: DXRc0f6fa22
-  enabled: false
-  field: KNB1.GRIDT
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Distribution Type for Employment Tax must exist in the check table J_1ADTYP.J_1ADTYP
-  why_it_matters: GRIDT (Distribution Type for Employment Tax) is defined in the SAP Data Dictionary with check table J_1ADTYP.J_1ADTYP
-    on domain J_1ADTYP. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read GRIDT resolve it through check table J_1ADTYP.J_1ADTYP; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNB1.GRIDT '{invalid_value}' is not defined in the check table J_1ADTYP.J_1ADTYP. Correct it there or add the
-      missing entry.
-  record_fix_template: KNB1.GRIDT points at a check table J_1ADTYP.J_1ADTYP entry that does not exist.
-- id: DXR3e0de5c2
-  enabled: false
-  field: KNB1.WBRSL
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Value Adjustment Key must exist in the check table T044G.WBRSL
-  why_it_matters: WBRSL (Value Adjustment Key) is defined in the SAP Data Dictionary with check table T044G.WBRSL on domain
-    WBRSL. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WBRSL resolve it through check table T044G.WBRSL; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNB1.WBRSL '{invalid_value}' is not defined in the check table T044G.WBRSL. Correct it there or add the missing
-      entry.
-  record_fix_template: KNB1.WBRSL points at a check table T044G.WBRSL entry that does not exist.
-- id: DXVc370e610
-  enabled: false
-  field: KNB1.AVSND
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: 'Indicator: Send Payment Advice by XML must be a value of domain AVSND (e.g. X, Y)'
-  why_it_matters: 'Domain AVSND fixes the permitted values of AVSND (Indicator: Send Payment Advice by XML) in the SAP Data
-    Dictionary. Any other non-blank value is outside SAP''s own domain definition and is read inconsistently by the programs
-    that consume the field.'
-  rule_authority: sap_hard_constraint
-  sap_impact: AVSND will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - X
-  - Y
-  fix_map:
-    __other__: 'KNB1.AVSND ''{invalid_value}'' is not in domain AVSND. Set it to one of: X, Y.'
-  record_fix_template: 'KNB1.AVSND is {actual_value}; expected one of: X, Y.'
-- id: DXR9d9b6597
-  enabled: false
-  field: KNB1.QLAND
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Withholding Tax Country Key must exist in the check table T005Q.QLAND
-  why_it_matters: QLAND (Withholding Tax Country Key) is defined in the SAP Data Dictionary with check table T005Q.QLAND on
-    domain QLAND. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read QLAND resolve it through check table T005Q.QLAND; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNB1.QLAND '{invalid_value}' is not defined in the check table T005Q.QLAND. Correct it there or add the missing
-      entry.
-  record_fix_template: KNB1.QLAND points at a check table T005Q.QLAND entry that does not exist.
-- id: DXRd56aae90
-  enabled: false
-  field: KNKA.WAERS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Currency Key must exist in the check table TCURC.WAERS
-  why_it_matters: WAERS (Currency Key) is defined in the SAP Data Dictionary with check table TCURC.WAERS on domain WAERS.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read WAERS resolve it through check table TCURC.WAERS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNKA.WAERS '{invalid_value}' is not defined in the check table TCURC.WAERS. Correct it there or add the missing
-      entry.
-  record_fix_template: KNKA.WAERS points at a check table TCURC.WAERS entry that does not exist.
-- id: DXR0209ceab
-  enabled: false
-  field: KNVK.PAVIP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: VIP Partner must exist in the check table TVIP.PAVIP
-  why_it_matters: PAVIP (VIP Partner) is defined in the SAP Data Dictionary with check table TVIP.PAVIP on domain PAVIP. A
-    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PAVIP resolve it through check table TVIP.PAVIP; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.PAVIP '{invalid_value}' is not defined in the check table TVIP.PAVIP. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.PAVIP points at a check table TVIP.PAVIP entry that does not exist.
-- id: DXV4716204c
-  enabled: false
-  field: KNVK.PARGE
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Partner's gender must be a value of domain GESCH (e.g. 1, 2)
-  why_it_matters: Domain GESCH fixes the permitted values of PARGE (Partner's gender) in the SAP Data Dictionary. Any other
-    non-blank value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: PARGE will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - '1'
-  - '2'
-  fix_map:
-    __other__: 'KNVK.PARGE ''{invalid_value}'' is not in domain GESCH. Set it to one of: 1, 2.'
-  record_fix_template: 'KNVK.PARGE is {actual_value}; expected one of: 1, 2.'
-- id: DXRc68cc558
-  enabled: false
-  field: KNVK.BRYTH
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Call frequency must exist in the check table TVBR.BRYTH
-  why_it_matters: BRYTH (Call frequency) is defined in the SAP Data Dictionary with check table TVBR.BRYTH on domain BRYTH.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read BRYTH resolve it through check table TVBR.BRYTH; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.BRYTH '{invalid_value}' is not defined in the check table TVBR.BRYTH. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.BRYTH points at a check table TVBR.BRYTH entry that does not exist.
-- id: DXR0d6942fc
-  enabled: false
-  field: KNVK.AKVER
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Buying habits must exist in the check table TVAV.AKVER
-  why_it_matters: AKVER (Buying habits) is defined in the SAP Data Dictionary with check table TVAV.AKVER on domain AKVER.
-    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
-    on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read AKVER resolve it through check table TVAV.AKVER; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.AKVER '{invalid_value}' is not defined in the check table TVAV.AKVER. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.AKVER points at a check table TVAV.AKVER entry that does not exist.
-- id: DXR8d9bfb38
-  enabled: false
-  field: KNVK.PARH1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Contact Partner: Attribute 1 must exist in the check table TVPH.PARHO'
-  why_it_matters: 'PARH1 (Contact Partner: Attribute 1) is defined in the SAP Data Dictionary with check table TVPH.PARHO
-    on domain PARHO. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PARH1 resolve it through check table TVPH.PARHO; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.PARH1 '{invalid_value}' is not defined in the check table TVPH.PARHO. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.PARH1 points at a check table TVPH.PARHO entry that does not exist.
-- id: DXRf6a6a142
-  enabled: false
-  field: KNVK.PARH2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Contact person: Attribute 2 must exist in the check table TVP2.PAAT2'
-  why_it_matters: 'PARH2 (Contact person: Attribute 2) is defined in the SAP Data Dictionary with check table TVP2.PAAT2 on
-    domain PAAT2. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PARH2 resolve it through check table TVP2.PAAT2; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.PARH2 '{invalid_value}' is not defined in the check table TVP2.PAAT2. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.PARH2 points at a check table TVP2.PAAT2 entry that does not exist.
-- id: DXR5b3359c5
-  enabled: false
-  field: KNVK.PARH3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Contact person: Attribute 3 must exist in the check table TVP3.PAAT3'
-  why_it_matters: 'PARH3 (Contact person: Attribute 3) is defined in the SAP Data Dictionary with check table TVP3.PAAT3 on
-    domain PAAT3. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PARH3 resolve it through check table TVP3.PAAT3; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.PARH3 '{invalid_value}' is not defined in the check table TVP3.PAAT3. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.PARH3 points at a check table TVP3.PAAT3 entry that does not exist.
-- id: DXRe2a6b0c8
-  enabled: false
-  field: KNVK.PARH4
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Contact person: Attribute 4 must exist in the check table TVP4.PAAT4'
-  why_it_matters: 'PARH4 (Contact person: Attribute 4) is defined in the SAP Data Dictionary with check table TVP4.PAAT4 on
-    domain PAAT4. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PARH4 resolve it through check table TVP4.PAAT4; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.PARH4 '{invalid_value}' is not defined in the check table TVP4.PAAT4. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.PARH4 points at a check table TVP4.PAAT4 entry that does not exist.
-- id: DXRa9954fa1
-  enabled: false
-  field: KNVK.PARH5
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Contact person: Attribute 5 must exist in the check table TVP5.PAAT5'
-  why_it_matters: 'PARH5 (Contact person: Attribute 5) is defined in the SAP Data Dictionary with check table TVP5.PAAT5 on
-    domain PAAT5. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PARH5 resolve it through check table TVP5.PAAT5; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.PARH5 '{invalid_value}' is not defined in the check table TVP5.PAAT5. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.PARH5 points at a check table TVP5.PAAT5 entry that does not exist.
-- id: DXR6b5cfa80
-  enabled: false
-  field: KNVK.PAKN1
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Contact person: Attribute 6 must exist in the check table TVP6.PAAT6'
-  why_it_matters: 'PAKN1 (Contact person: Attribute 6) is defined in the SAP Data Dictionary with check table TVP6.PAAT6 on
-    domain PAAT6. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PAKN1 resolve it through check table TVP6.PAAT6; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.PAKN1 '{invalid_value}' is not defined in the check table TVP6.PAAT6. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.PAKN1 points at a check table TVP6.PAAT6 entry that does not exist.
-- id: DXR8061a063
-  enabled: false
-  field: KNVK.PAKN2
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Contact person: Attribute 7 must exist in the check table TVP7.PAAT7'
-  why_it_matters: 'PAKN2 (Contact person: Attribute 7) is defined in the SAP Data Dictionary with check table TVP7.PAAT7 on
-    domain PAAT7. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PAKN2 resolve it through check table TVP7.PAAT7; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.PAKN2 '{invalid_value}' is not defined in the check table TVP7.PAAT7. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.PAKN2 points at a check table TVP7.PAAT7 entry that does not exist.
-- id: DXR8833653e
-  enabled: false
-  field: KNVK.PAKN3
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Contact person: Attribute 8 must exist in the check table TVP8.PAAT8'
-  why_it_matters: 'PAKN3 (Contact person: Attribute 8) is defined in the SAP Data Dictionary with check table TVP8.PAAT8 on
-    domain PAAT8. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PAKN3 resolve it through check table TVP8.PAAT8; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.PAKN3 '{invalid_value}' is not defined in the check table TVP8.PAAT8. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.PAKN3 points at a check table TVP8.PAAT8 entry that does not exist.
-- id: DXRe9ea0356
-  enabled: false
-  field: KNVK.PAKN4
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Contact person: Attribute 9 must exist in the check table TVP9.PAAT9'
-  why_it_matters: 'PAKN4 (Contact person: Attribute 9) is defined in the SAP Data Dictionary with check table TVP9.PAAT9 on
-    domain PAAT9. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PAKN4 resolve it through check table TVP9.PAAT9; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.PAKN4 '{invalid_value}' is not defined in the check table TVP9.PAAT9. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.PAKN4 points at a check table TVP9.PAAT9 entry that does not exist.
-- id: DXR7bfd9491
-  enabled: false
-  field: KNVK.PAKN5
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: 'Contact person: Attribute 10 must exist in the check table TVP0.PAAT0'
-  why_it_matters: 'PAKN5 (Contact person: Attribute 10) is defined in the SAP Data Dictionary with check table TVP0.PAAT0
-    on domain PAAT0. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.'
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PAKN5 resolve it through check table TVP0.PAAT0; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.PAKN5 '{invalid_value}' is not defined in the check table TVP0.PAAT0. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.PAKN5 points at a check table TVP0.PAAT0 entry that does not exist.
-- id: DXR0928f47e
-  enabled: false
-  field: KNVK.FAMST
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Marital Status Key must exist in the check table T502T.FAMST
-  why_it_matters: FAMST (Marital Status Key) is defined in the SAP Data Dictionary with check table T502T.FAMST on domain
-    FAMST. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read FAMST resolve it through check table T502T.FAMST; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVK.FAMST '{invalid_value}' is not defined in the check table T502T.FAMST. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVK.FAMST points at a check table T502T.FAMST entry that does not exist.
-- id: DXV4716ac66
-  enabled: false
-  field: KNVK.DUEFL
-  check_class: domain_value_check
-  severity: medium
-  dimension: validity
-  message: Status of Data Transfer into Subsequent Release must be a value of domain DUEFL_BKPF (e.g. A, X)
-  why_it_matters: Domain DUEFL_BKPF fixes the permitted values of DUEFL (Status of Data Transfer into Subsequent Release)
-    in the SAP Data Dictionary. Any other non-blank value is outside SAP's own domain definition and is read inconsistently
-    by the programs that consume the field.
-  rule_authority: sap_hard_constraint
-  sap_impact: DUEFL will not evaluate correctly wherever SAP branches on its value.
-  allowed_values:
-  - A
-  - X
-  fix_map:
-    __other__: 'KNVK.DUEFL ''{invalid_value}'' is not in domain DUEFL_BKPF. Set it to one of: A, X.'
-  record_fix_template: 'KNVK.DUEFL is {actual_value}; expected one of: A, X.'
+  record_fix_template: KNVH.HSPART points at a check table TSPA.SPART entry that does not exist.
 - id: DXR3c072adb
   enabled: false
   field: KNVV.VSORT
@@ -3524,57 +2136,6 @@ rules:
     __other__: KNVV.VSORT '{invalid_value}' is not defined in the check table VBUK.VBELN. Correct it there or add the missing
       entry.
   record_fix_template: KNVV.VSORT points at a check table VBUK.VBELN entry that does not exist.
-- id: DXRd9e9a962
-  enabled: false
-  field: KNVV.KABSS
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Customer payment guarantee procedure must exist in the check table T691P.KABSS
-  why_it_matters: KABSS (Customer payment guarantee procedure) is defined in the SAP Data Dictionary with check table T691P.KABSS
-    on domain KABSSCH_CM. A value outside that table is not a value SAP recognises, so the record is inconsistent with the
-    configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read KABSS resolve it through check table T691P.KABSS; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVV.KABSS '{invalid_value}' is not defined in the check table T691P.KABSS. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVV.KABSS points at a check table T691P.KABSS entry that does not exist.
-- id: DXRf8230b80
-  enabled: false
-  field: KNVV.MEGRU
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Unit of Measure Group must exist in the check table TWMEG.MEGRU
-  why_it_matters: MEGRU (Unit of Measure Group) is defined in the SAP Data Dictionary with check table TWMEG.MEGRU on domain
-    MEGRU. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read MEGRU resolve it through check table TWMEG.MEGRU; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVV.MEGRU '{invalid_value}' is not defined in the check table TWMEG.MEGRU. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVV.MEGRU points at a check table TWMEG.MEGRU entry that does not exist.
-- id: DXRfe5f9f74
-  enabled: false
-  field: KNVV.PVKSM
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Customer procedure for product proposal must exist in the check table TPVD.PVKSM
-  why_it_matters: PVKSM (Customer procedure for product proposal) is defined in the SAP Data Dictionary with check table TPVD.PVKSM
-    on domain PVKSM. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read PVKSM resolve it through check table TPVD.PVKSM; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: KNVV.PVKSM '{invalid_value}' is not defined in the check table TPVD.PVKSM. Correct it there or add the missing
-      entry.
-  record_fix_template: KNVV.PVKSM points at a check table TPVD.PVKSM entry that does not exist.
 - id: DXRa25334b0
   enabled: false
   field: QDQL.LIFNR
@@ -3675,6 +2236,9 @@ rules:
   allowed_values:
   - A
   - R
+  valid_values_with_labels:
+    A: Fixed value A of domain QBEWERTUNG
+    R: Fixed value R of domain QBEWERTUNG
   fix_map:
     __other__: 'QDQL.BWLOS ''{invalid_value}'' is not in domain QBEWERTUNG. Set it to one of: A, R.'
   record_fix_template: 'QDQL.BWLOS is {actual_value}; expected one of: A, R.'
@@ -3693,6 +2257,9 @@ rules:
   allowed_values:
   - A
   - R
+  valid_values_with_labels:
+    A: Fixed value A of domain QBEWERTUNG
+    R: Fixed value R of domain QBEWERTUNG
   fix_map:
     __other__: 'QDQL.BWLOSDYN ''{invalid_value}'' is not in domain QBEWERTUNG. Set it to one of: A, R.'
   record_fix_template: 'QDQL.BWLOSDYN is {actual_value}; expected one of: A, R.'
@@ -3763,6 +2330,10 @@ rules:
   - A
   - F
   - R
+  valid_values_with_labels:
+    A: Fixed value A of domain QEEBEWERTG
+    F: Fixed value F of domain QEEBEWERTG
+    R: Fixed value R of domain QEEBEWERTG
   fix_map:
     __other__: 'QDQL.DBEWERTG ''{invalid_value}'' is not in domain QEEBEWERTG. Set it to one of: A, F, R.'
   record_fix_template: 'QDQL.DBEWERTG is {actual_value}; expected one of: A, F, R.'
@@ -3782,6 +2353,10 @@ rules:
   - A
   - F
   - R
+  valid_values_with_labels:
+    A: Fixed value A of domain QEEBEWERTG
+    F: Fixed value F of domain QEEBEWERTG
+    R: Fixed value R of domain QEEBEWERTG
   fix_map:
     __other__: 'QDQL.MBEWERTG ''{invalid_value}'' is not in domain QEEBEWERTG. Set it to one of: A, F, R.'
   record_fix_template: 'QDQL.MBEWERTG is {actual_value}; expected one of: A, F, R.'
@@ -3819,40 +2394,6 @@ rules:
     __other__: UKMBP_CMS.RISK_CLASS_CALC '{invalid_value}' is not defined in the check table UKM_RISK_CL.RISK_CLASS. Correct
       it there or add the missing entry.
   record_fix_template: UKMBP_CMS.RISK_CLASS_CALC points at a check table UKM_RISK_CL.RISK_CLASS entry that does not exist.
-- id: DXRcd1959b8
-  enabled: false
-  field: UKMBP_CMS.CREDIT_GROUP
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Customer Credit Group must exist in the check table UKM_CUST_GRP.CRED_GROUP
-  why_it_matters: CREDIT_GROUP (Customer Credit Group) is defined in the SAP Data Dictionary with check table UKM_CUST_GRP.CRED_GROUP
-    on domain UKM_CRED_GROUP. A value outside that table is not a value SAP recognises, so the record is inconsistent with
-    the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read CREDIT_GROUP resolve it through check table UKM_CUST_GRP.CRED_GROUP; an unknown value leaves
-    the record unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: UKMBP_CMS.CREDIT_GROUP '{invalid_value}' is not defined in the check table UKM_CUST_GRP.CRED_GROUP. Correct
-      it there or add the missing entry.
-  record_fix_template: UKMBP_CMS.CREDIT_GROUP points at a check table UKM_CUST_GRP.CRED_GROUP entry that does not exist.
-- id: DXR53f676e4
-  enabled: false
-  field: UKMBP_CMS_SGM.COORDINATOR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Credit Analyst must exist in the check table USR02.BNAME
-  why_it_matters: COORDINATOR (Credit Analyst) is defined in the SAP Data Dictionary with check table USR02.BNAME on domain
-    XUBNAME. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
-    it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read COORDINATOR resolve it through check table USR02.BNAME; an unknown value leaves the record
-    unclassified and can block posting, pricing or reporting.
-  fix_map:
-    __other__: UKMBP_CMS_SGM.COORDINATOR '{invalid_value}' is not defined in the check table USR02.BNAME. Correct it there
-      or add the missing entry.
-  record_fix_template: UKMBP_CMS_SGM.COORDINATOR points at a check table USR02.BNAME entry that does not exist.
 - id: DXR945ff77d
   enabled: false
   field: UKMBP_CMS_SGM.BLOCK_REASON

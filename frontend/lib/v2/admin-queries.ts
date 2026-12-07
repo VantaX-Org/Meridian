@@ -4,6 +4,7 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { getEngineStatus } from "@/lib/api/v2/aletheia-engine";
 import { useFixture } from "@/lib/api/v2/fixture";
 import * as api from "@/lib/api/v2/admin";
+import { getAutomationChain } from "@/lib/api/v2/automation";
 import { listSubjectRequests, listSuppressions } from "@/lib/api/v2/subject-requests";
 import { getFirewallSummary } from "@/lib/api/v2/dq-firewall";
 import * as pilot from "@/lib/api/v2/pilot";
@@ -23,6 +24,11 @@ function useRead<T>(key: readonly unknown[], fn: () => Promise<T>, enabled = tru
 export function refreshAdmin(qc: QueryClient, ...parts: string[]): Promise<void> {
   return qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "v2" && q.queryKey[1] === "admin" && parts.every((p, i) => q.queryKey[3 + i] === p) });
 }
+
+export const useUserAdoption = (enabled = true) => {
+  const f = useFixture();
+  return useRead(k(f, "users", "adoption"), api.getUserAdoption, enabled);
+};
 
 export const useUsers = (q: api.UserQuery = {}, enabled = true) => {
   const f = useFixture();
@@ -149,6 +155,19 @@ export const useAudit = (q: AuditListParams, enabled = true) => {
   const f = useFixture();
   return useRead(k(f, "audit", q), () => api.listAudit(q), enabled);
 };
+export const useAutomationChain = (enabled = true) => { const f = useFixture(); return useRead(k(f, "automation", "chain"), getAutomationChain, enabled); };
+export const useAuditVerify = (enabled = true) => {
+  const f = useFixture();
+  return useRead(k(f, "audit", "verify"), api.verifyAudit, enabled);
+};
+export const useCostFeatures = (enabled = true) => {
+  const f = useFixture();
+  return useRead(k(f, "settings", "cost-features"), api.getCostFeatures, enabled);
+};
+export const useAiAudit = (q: { limit?: number; offset?: number }, enabled = true) => {
+  const f = useFixture();
+  return useRead(k(f, "audit", "llm", q), () => api.getAiAudit(q), enabled);
+};
 export const useAuditActors = (enabled = true) => {
   const f = useFixture();
   return useRead(k(f, "audit", "actors"), api.getAuditActors, enabled);
@@ -179,7 +198,7 @@ export const useReportHistory = (kind?: string) => {
   const f = useFixture();
   return useRead(k(f, "reports", "history", kind ?? ""), () => rep.getReportHistory({ kind, limit: 100 }));
 };
-export const useCatalogue = (q: { version_id?: string; module?: string; compare?: string }) => {
+export const useCatalogue = (q: { version_id?: string; module?: string; compare?: string; record?: string }) => {
   const f = useFixture();
   return useRead(k(f, "reports", "catalogue", q), () => rep.getCatalogue(q));
 };

@@ -6,10 +6,12 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { bulkTriage, getAssignable, getTriageMetrics, getTriageQueue, type BulkAction, type QueueItem } from "@/lib/api/v2/triage";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useWorkGroups } from "@/lib/v2/work-queries";
-import { Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheia, useAletheiaScope } from "@/ui/kit";
+import { useRuleText } from "@/lib/v2/sys-queries";
+import { Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheiaScope } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { day, personLabel, sevLabel, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
+import { useCan } from "@/lib/permissions";
 
 const ACTIONS: { value: BulkAction; label: () => string }[] = [
   { value: "acknowledge", label: () => t("Acknowledge") },
@@ -21,11 +23,11 @@ const ACTIONS: { value: BulkAction; label: () => string }[] = [
 ];
 
 /** Everything waiting for a person, by how late it is, with bulk actions. */
-export function Triage() {
+export function Triage({ inSheet = false }: { inSheet?: boolean } = {}) {
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const run = useDo();
+  const may = useCan()("assign");
   const [who, setWho] = useState("me");
   const [snoozed, setSnoozed] = useState(false);
   const [bucket, setBucket] = useState<"overdue" | "due_today" | "later">("overdue");
@@ -47,6 +49,7 @@ export function Triage() {
   const folk = people.data ?? [];
   const nameOf = (id: string): string => { const p = folk.find((x) => x.id === id); return p ? personLabel(p, folk) : id; };
   const groups = useWorkGroups({});
+  const libText = useRuleText();
   const ruleText = new Map((groups.data?.groups ?? []).map((g) => [g.check_id, g.message ?? undefined]));
   const m = met.data;
 
@@ -63,7 +66,8 @@ export function Triage() {
   const allPicked = items.length > 0 && chosen.length === items.length;
   const flipAll = () => setPicked(allPicked ? new Set() : new Set(items.map((i) => i.id)));
   const need = (action === "assign" && !user) || (action === "snooze" && (!reason.trim() || !until || !(new Date(until).getTime() > now))) || (action === "priority" && !(Number(prio) >= 1 && Number(prio) <= 5));
-  const why = !chosen.length ? t("Pick at least one item.")
+  const why = !may ? t("Your role cannot triage items.")
+    : !chosen.length ? t("Pick at least one item.")
     : action === "assign" && !user ? t("Pick a person.")
     : action === "snooze" && !reason.trim() ? t("Say why to snooze.")
     : action === "snooze" && (!until || !(new Date(until).getTime() > now)) ? t("Pick a time in the future.")
@@ -93,14 +97,14 @@ export function Triage() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("work", t("Triage"))} title={t("Triage")} context={t("Who must act next, latest first")}
-        actions={<Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>} />
+      {/* In the fix screen's side sheet the sheet names the tool; a second page header would make a page inside a page. */}
+      {inSheet ? <p className="mx-muted">{t("Who must act next, latest first")}</p> : <PageHeader crumbs={crumbs("work", t("Triage"))} title={t("Triage")} context={t("Who must act next, latest first")} />}
       {m ? (
         <dl className="mx-tiles">
-          <StatTile label={t("Unassigned")} value={m.unassigned} />
-          <StatTile label={t("Breached")} value={m.breach_count} />
-          <StatTile label={t("Within SLA")} value={m.sla_attainment_pct == null ? "-" : `${Math.round(m.sla_attainment_pct)}%`} />
-          <StatTile label={t("Hours to resolve")} value={m.mttr_hours == null ? "-" : Math.round(m.mttr_hours)} />
+          <StatTile label={t("Unassigned")} value={m.unassigned} note={t("Items with no owner")} />
+          <StatTile label={t("Breached")} value={m.breach_count} note={t("Items past their SLA")} />
+          <StatTile label={t("Within SLA")} value={m.sla_attainment_pct == null ? "-" : `${Math.round(m.sla_attainment_pct)}%`} note={t("Share closed inside the SLA")} />
+          <StatTile label={t("Hours to resolve")} value={m.mttr_hours == null ? "-" : Math.round(m.mttr_hours)} note={t("Average time to close an item")} />
         </dl>
       ) : null}
       <div className="mx-links">
@@ -123,7 +127,7 @@ export function Triage() {
             columns={[
               { key: "p", label: t("Pick"), render: (i) => <input type="checkbox" aria-label={t("Pick {id}", { id: i.id })} checked={picked.has(i.id)} onChange={() => flip(i.id)} /> },
               { key: "o", label: t("Object"), render: (i) => (i.module ? <ObjChip code={i.module} /> : "") },
-              { key: "r", label: t("Rule"), render: (i) => (i.check_id ? <FieldChip code={i.check_id} description={ruleText.get(i.check_id) ?? undefined} /> : "") },
+              { key: "r", label: t("Rule"), render: (i) => (i.check_id ? <FieldChip code={i.check_id} description={ruleText.get(i.check_id) ?? libText(i.check_id)} /> : "") },
               { key: "s", label: t("Severity"), render: (i) => (i.severity ? sevLabel(i.severity) : ""), sort: (i) => i.severity ?? "" },
               { key: "d", label: t("Due"), render: (i) => day(i.due_at ?? ""), sort: (i) => i.due_at ?? "" },
               { key: "k", label: t("Rank"), render: (i) => Math.round(i.rank_score), sort: (i) => i.rank_score, align: "end" },
@@ -141,7 +145,7 @@ export function Triage() {
           </>
         ) : null}
         {action === "priority" ? <Field label={t("Priority (1 is highest)")}><Input type="number" min={1} max={5} value={prio} onChange={(e) => setPrio(e.target.value)} /></Field> : null}
-        <Button variant="primary" disabled={!chosen.length || need} onClick={() => setAsk(true)}>{t("Apply to {n} items", { n: chosen.length })}</Button>
+        <Button variant="primary" disabled={!chosen.length || need || !may} onClick={() => setAsk(true)}>{t("Apply to {n} items", { n: chosen.length })}</Button>
         {why ? <span role="status" className="mx-muted"> {why}</span> : null}
         {said ? <p role="status" aria-live="polite">{said}</p> : null}
       </Card>

@@ -19,11 +19,13 @@ import {
   getZReport,
   getZRules,
 } from "@/lib/api/v2/sys";
+import { getConfigAlignment, getConfigGhost, getConfigShadow } from "@/lib/api/v2/config";
 import { getAllDrafts, getMigrationScenarios, getModuleRules, getRuleList, getSuppressions, type MigrationScenarioId } from "@/lib/api/v2/rulelib";
-import { getModel, getReferenceModel, listModels, listVersions } from "@/lib/api/v2/designer";
+import { getModel, getReferenceModel, listModels, listVariants, listVersions } from "@/lib/api/v2/designer";
 import { getSurvivorship } from "@/lib/api/v2/mdm";
 import { useLandscape } from "@/lib/v2/queries";
 import { moduleSlug, systemSlug } from "@/lib/v2/score";
+import { t } from "@/lib/v2/i18n";
 
 /** Query keys of the step 6b reads. Every key starts with "v2" and carries the fixture flag, like the other v2 keys. */
 export const sysKeys = {
@@ -31,6 +33,7 @@ export const sysKeys = {
   items: (f: boolean, system: string, object: string) => ["v2", "config-items", f, system, object] as const,
   drift: (f: boolean) => ["v2", "config-drift", f] as const,
   compare: (f: boolean, system: string, object: string | null) => ["v2", "config-compare", f, system, object] as const,
+  findings: (f: boolean, kind: string, system: string) => ["v2", "config-findings", f, kind, system] as const,
   z: (f: boolean, what: string, id?: string) => ["v2", "z", f, what, id ?? null] as const,
   rules: (f: boolean) => ["v2", "rule-list", f] as const,
   coverage: (f: boolean, module: string) => ["v2", "rule-coverage", f, module] as const,
@@ -64,6 +67,12 @@ export function useConfigItems(system: string, object: string, enabled = true) {
 export function useConfigDrift() {
   const f = useFixture();
   return useQuery({ queryKey: sysKeys.drift(f), queryFn: getConfigDriftLog, retry: false, staleTime: 30_000 });
+}
+/** Alignment findings, ghost settings or shadow processes of the latest config run of one system. */
+export function useConfigFindings(kind: "alignment" | "ghost" | "shadow", system: string) {
+  const f = useFixture();
+  const fn = kind === "alignment" ? getConfigAlignment : kind === "ghost" ? getConfigGhost : getConfigShadow;
+  return useQuery({ queryKey: sysKeys.findings(f, kind, system), queryFn: () => fn(system), retry: false, staleTime: 30_000 });
 }
 export function useConfigCompare(system: string, object: string | null) {
   const f = useFixture();
@@ -115,6 +124,21 @@ export function useRuleList() {
   const f = useFixture();
   return useQuery({ queryKey: sysKeys.rules(f), queryFn: getRuleList, staleTime: 30_000 });
 }
+/**
+ * The text of each rule by its check id, read from the rules library (GET /rules names a rule "MM142: text").
+ * Returns a lookup that falls back to a plain sentence for a rule the library does not hold, such as a generated one.
+ */
+export function useRuleText(): (checkId: string) => string {
+  const q = useRuleList();
+  const map = new Map<string, string>();
+  for (const r of q.data?.rules ?? []) {
+    const i = r.name.indexOf(":");
+    const id = i > 0 ? r.name.slice(0, i).trim() : r.id.replace(/^rule-/, "");
+    const text = (i > 0 ? r.name.slice(i + 1).trim() : "") || r.description || "";
+    if (id && text && !map.has(id)) map.set(id, text);
+  }
+  return (checkId: string) => map.get(checkId) ?? t("Generated rule {id}, its text is not in the rules library", { id: checkId });
+}
 export function useModuleRules(module: string, enabled: boolean) {
   const f = useFixture();
   return useQuery({ queryKey: sysKeys.coverage(f, module), queryFn: () => getModuleRules(module), enabled, retry: false, staleTime: 60_000 });
@@ -144,6 +168,10 @@ export function useModel(id: string | null) {
 export function useModelVersions(id: string | null) {
   const f = useFixture();
   return useQuery({ queryKey: sysKeys.versions(f, id ?? ""), queryFn: () => listVersions(id as string), enabled: Boolean(id), retry: false });
+}
+export function useVariants(versionId: string | null) {
+  const f = useFixture();
+  return useQuery({ queryKey: ["v2", "process-variants", f, versionId ?? ""] as const, queryFn: () => listVariants(versionId as string), enabled: Boolean(versionId), retry: false });
 }
 export function useReferenceModel(enabled: boolean) {
   const f = useFixture();

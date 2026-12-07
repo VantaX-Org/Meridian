@@ -5,15 +5,16 @@
  * reconciliation, the field by field differences and the order to load in. Every figure is read from an existing
  * endpoint; what no endpoint supplies is left out (see the change report).
  */
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { exportComparison, type TableCompare } from "@/lib/api/v2/compare";
 import type { LoadObject } from "@/lib/api/v2/load-plan";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
 import { describeTable } from "@/lib/v2/sap-fields";
-import { Button, Card, Chip, DataTable, EmptyState, ErrorState, FieldChip, ScoreRuler, Skeleton, StatTile, Stepper, useAletheiaScope, ExportMenu } from "@/ui/kit";
+import { Button, Card, Chip, DataTable, EmptyState, ErrorState, FieldChip, KpiStrip, ScoreRuler, type RulerMark, Skeleton, useAletheiaScope, ExportMenu } from "@/ui/kit";
 import { compactCount, score, signed } from "../object/format";
-import { Verdict, humanize, useHref, when } from "./common";
+import { humanize, useHref, when } from "./common";
+import Link from "next/link";
 import { useLoadPlan, usePairLatest, usePairs, useRecords } from "./hooks";
 import "./loadboard.css";
 
@@ -55,6 +56,15 @@ const REASONS: Record<string, () => string> = {
 };
 export const reasonText = (r: string | null) => (r && REASONS[r] ? REASONS[r]() : t("Not comparable"));
 
+/** A diverging bar: the track runs 0 to 100, a tick marks the source pass rate and the fill runs to the target pass rate. */
+function DivergeBar({ from, to }: { from: number; to: number }) {
+  const lo = Math.min(from, to), hi = Math.max(from, to);
+  return (
+    <span className="lb-div" data-tone={to >= from ? "good" : "bad"} role="img" aria-label={t("Source {s}, target {g}", { s: score(from), g: score(to) })}
+      style={{ "--lb-lo": `${lo}%`, "--lb-hi": `${hi}%`, "--lb-src": `${from}%` } as CSSProperties} />
+  );
+}
+
 export function LoadBoard() {
   useInterfaceLang();
   const href = useHref();
@@ -73,7 +83,6 @@ export function LoadBoard() {
   const fixed = reasons.filter((r) => r.change > 0).length;
   const broke = reasons.filter((r) => r.change < 0).length;
   const objects = [...(plan.data?.objects ?? [])].sort((a, b) => a.step - b.step);
-  const firstOpen = objects.findIndex((o) => o.status !== "go");
   const blocked: LoadObject | undefined = objects.find((o) => o.status === "no_go" && o.prerequisites.length);
   const fieldRows = tables.flatMap((tb) => tb.fields.filter((f) => f.differing > 0 || Object.values(f.transformed).some((n) => n > 0))
     .map((f) => ({ id: `${tb.table}.${f.field}`, table: tb.table, f })));
@@ -93,8 +102,11 @@ export function LoadBoard() {
   if (pairs.isLoading) return <Skeleton lines={5} label={t("Loading the load board")} />;
   if (pairs.isError) return <ErrorState heading={t("The load board could not be loaded")} retryLabel={t("Try again")} onRetry={() => void pairs.refetch()} />;
   const exportRecon = async () => { if (cmp) await exportComparison(cmp.id, "xlsx", {}); };
-  const marks: { id: string; label: string; shown: number }[] = [];
-  if (sc) for (const [id, label, v] of [["source", t("Source"), sc.source], ["projected", t("Projected target"), sc.projected], ["actual", t("Actual target"), sc.actual]] as const) if (v !== null) marks.push({ id, label, shown: v });
+  // One mark on one row: the source dot, the projected diamond and the actual square; each label carries its one-decimal value.
+  const marks: RulerMark[] = sc && sc.source !== null ? [{ id: "load", label: `${t("Source")} ${score(sc.source)}`, shown: sc.source, projected: sc.projected, actual: sc.actual }] : [];
+  const rulerLabels = { ...labels(), projected: () => score(sc?.projected ?? 0), actual: () => score(sc?.actual ?? 0) };
+  const bracket = sc && sc.projected !== null && sc.actual !== null && lost !== null && lost > 0 ? { lo: Math.max(50, Math.min(sc.projected, sc.actual)), hi: Math.min(100, Math.max(sc.projected, sc.actual)) } : null;
+  const worstFirst = [...reasons].sort((a, b) => a.change - b.change);
 
   return (
     <section className="lb-board" aria-label={t("Load to target")} data-testid="load-board">
@@ -106,24 +118,37 @@ export function LoadBoard() {
       {latest.isError && <ErrorState heading={t("The comparison for this pair could not be loaded")} retryLabel={t("Try again")} onRetry={() => void latest.refetch()} />}
       {!pair ? <EmptyState heading={t("No pair to load yet")} body={t("Pair a source system with its target to compare them.")} action={<Button variant="secondary" href={href("/load/compare")}>{t("Paired systems")}</Button>} /> : (
         <>
+          {sc && (
+            <KpiStrip label={t("Load scores")} cells={[
+              { label: t("Source"), value: sc.source !== null ? score(sc.source) : null },
+              { label: t("Projected target"), value: sc.projected !== null ? score(sc.projected) : null },
+              { label: t("Actual target"), value: sc.actual !== null ? score(sc.actual) : null },
+              { label: t("Lost in the load"), value: lost !== null ? score(lost) : null },
+              { label: t("Rules fixed"), value: reasons.length ? String(fixed) : null },
+              { label: t("Rules broken"), value: reasons.length ? String(broke) : null },
+            ]} />
+          )}
           <Card title={t("Three scores on one ruler")} sub={`${labelText(pair.module)}, ${pair.source.name} ${t("to")} ${pair.target.name}${cmp ? `, ${t("compared {when}", { when: when(cmp.completed_at ?? cmp.created_at) })}` : ""}`}>
-            {marks.length ? <ScoreRuler marks={marks} labels={labels()} ariaLabel={t("Source, projected target and actual target against the gates")} zones={{ noGo: t("No-go"), atRisk: t("At risk"), go: t("Go") }} /> : <EmptyState heading={t("Not compared yet")} body={t("Run a comparison to see the differences.")} />}
-            {sc && (
-              <dl className="mx-tiles">
-                <StatTile label={t("Source")} value={sc.source !== null ? score(sc.source) : t("n/a")} />
-                <StatTile label={t("Projected target")} value={sc.projected !== null ? score(sc.projected) : t("n/a")} />
-                <StatTile label={t("Actual target")} value={sc.actual !== null ? score(sc.actual) : t("n/a")} />
-                {lost !== null && <StatTile label={t("Lost in the load")} value={score(lost)} />}
-              </dl>
-            )}
+            {marks.length ? (
+              <div className="lb-ruler">
+                <ScoreRuler marks={marks} from={50} labels={rulerLabels} ariaLabel={t("Source, projected target and actual target against the gates")} zones={{ noGo: t("No-go"), atRisk: t("At risk"), go: t("Go") }} />
+                <p className="lb-legend">{t("Circle: source. Diamond: projected target. Square: actual target.")}</p>
+                {bracket && lost !== null ? (
+                  <div className="lb-lost" data-testid="lost-bracket" style={{ "--lb-lo": bracket.lo, "--lb-hi": bracket.hi } as CSSProperties}>
+                    <span className="lb-lost-t">{t("Lost in the load")} {score(lost)}</span>
+                  </div>
+                ) : null}
+              </div>
+            ) : <EmptyState heading={t("Not compared yet")} body={t("Run a comparison to see the differences.")} />}
           </Card>
           {reasons.length > 0 && (
             <Card title={t("Why they differ")} sub={t("Pass rate per rule, source against target")}>
               <DataTable id="loadboard-2" viewMenu
                 label={t("Why they differ")}
-                rows={reasons}
+                rows={worstFirst}
                 rowKey={(r) => r.check_id}
                 columns={[
+                  { key: "b", label: t("Source against target"), render: (r) => (r.source_pass_rate !== null && r.target_pass_rate !== null ? <DivergeBar from={r.source_pass_rate} to={r.target_pass_rate} /> : "") },
                   { key: "c", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={r.description ?? undefined} /> },
                   { key: "s", label: t("Source pass rate"), align: "end", sort: (r) => r.source_pass_rate ?? -1, render: (r) => (r.source_pass_rate !== null ? score(r.source_pass_rate) : "") },
                   { key: "g", label: t("Target pass rate"), align: "end", sort: (r) => r.target_pass_rate ?? -1, render: (r) => (r.target_pass_rate !== null ? score(r.target_pass_rate) : "") },
@@ -167,20 +192,30 @@ export function LoadBoard() {
         </>
       )}
       <Card title={t("Load plan")} sub={t("Order set by dependencies")}>
-        {plan.isLoading ? <Skeleton lines={3} label={t("Loading the load order")} /> : plan.isError ? <ErrorState heading={t("The load order could not be loaded")} retryLabel={t("Try again")} onRetry={() => void plan.refetch()} /> : objects.length === 0 ? <EmptyState heading={t("No load order yet")} body={t("Analyse an object first.")} /> : (
+        {plan.isLoading ? <Skeleton lines={3} label={t("Loading the load order")} /> : plan.isError ? <ErrorState heading={t("The load order could not be loaded")} retryLabel={t("Try again")} onRetry={() => void plan.refetch()} /> : objects.length === 0 ? <EmptyState heading={t("No load order yet")} body={t("Analyse an object first.")} action={<Button href={href("/o")}>{t("Open objects")}</Button>} /> : (
           <>
-            <Stepper label={t("Load order")} current={firstOpen < 0 ? objects.length : firstOpen} steps={objects.map((o) => ({ id: o.module, label: o.label || humanize(o.module) }))} />
-            <DataTable id="loadboard-5" viewMenu
-              label={t("Load plan")}
-              rows={objects}
-              rowKey={(o) => o.module}
-              columns={[
-                { key: "n", label: t("Step"), align: "end", render: (o) => o.step },
-                { key: "o", label: t("Object"), render: (o) => <FieldChip code={o.anchor} description={o.label || humanize(o.module)} /> },
-                { key: "s", label: t("Status"), render: (o) => <Verdict v={o.status} /> },
-                { key: "b", label: t("Blocking findings"), align: "end", render: (o) => o.blocking },
-              ]}
-            />
+            <ol className="mx-waves" aria-label={t("Load order")} data-testid="load-waves">
+              {objects.map((o) => {
+                const waits = o.blocked_by.map((m) => objects.find((x) => x.module === m)?.label || humanize(m));
+                const gate = o.status === "go" ? t("Ready to load") : o.status === "no_go" ? t("Blocked") : t("Not checked yet");
+                const n = o.blocking + o.blocked_by.length + o.prerequisites.length;
+                return (
+                  <li key={o.module} className="mx-wave" data-status={o.status === "go" ? "ready" : "held"}>
+                    <span className="mx-wave-n mx-num">{o.step}</span>
+                    <span className="mx-wave-t">{o.label || humanize(o.module)} <FieldChip code={o.anchor} description={o.anchor_text || undefined} /></span>
+                    <span className="mx-wave-s" data-status={o.status === "go" ? "ready" : "held"}>{gate}</span>
+                    <span className="mx-muted mx-num">{t("{n, plural, one {# blocker} other {# blockers}}", { n })}</span>
+                    {o.status === "no_go" && (
+                      <span className="mx-wave-d mx-muted">
+                        {waits.length ? `${t("Waits for")}: ${waits.join(", ")}. ` : ""}
+                        {o.blocking ? `${t("Blocking findings")}: ${o.blocking}. ` : ""}
+                        <Link href={o.run_id ? href(`/load/runs/${o.run_id}`) : href("/load/plan")}>{o.run_id ? t("Open the run") : t("Open the load order")}</Link>
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
             {blocked && (
               <div className="lb-block">
                 <h3 className="mx-card-t">{t("{object} waits for {n} configuration tables", { object: blocked.label || humanize(blocked.module), n: blocked.prerequisites.length })}</h3>

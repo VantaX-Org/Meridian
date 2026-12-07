@@ -13,7 +13,7 @@
   {
    "kind": "button",
    "label": "Run wave analysis",
-   "effect": "DOM changes (5)",
+   "effect": "opens dialog or menu; DOM changes (5)",
    "ok": true
   },
   {
@@ -43,49 +43,49 @@
   {
    "kind": "button",
    "label": "Source DQS",
-   "effect": "DOM changes (10)",
+   "effect": "opens dialog or menu; DOM changes (10)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Projected target DQS",
-   "effect": "DOM changes (10)",
+   "effect": "opens dialog or menu; DOM changes (10)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Actual target DQS",
-   "effect": "DOM changes (10)",
+   "effect": "opens dialog or menu; DOM changes (10)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Records blocked",
-   "effect": "DOM changes (8)",
+   "effect": "opens dialog or menu; DOM changes (8)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Show as table",
-   "effect": "DOM changes (9)",
+   "effect": "opens dialog or menu; DOM changes (8)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Records",
-   "effect": "DOM changes (1)",
+   "effect": "opens dialog or menu; DOM changes (1)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Draft fix batch",
-   "effect": "DOM changes (5)",
+   "effect": "opens dialog or menu; DOM changes (6)",
    "ok": true
   },
   {
    "kind": "button",
    "label": "Draft fix batch",
-   "effect": "DOM changes (8)",
+   "effect": "opens dialog or menu; DOM changes (9)",
    "ok": true
   },
   {

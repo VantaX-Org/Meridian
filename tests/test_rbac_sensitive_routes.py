@@ -56,7 +56,7 @@ SENSITIVE: list[tuple[str, str, str]] = [
     ("POST", "/api/v1/rules/bulk/import", "manage_rules"),
     # data imports and exports
     ("POST", "/api/v1/upload", "upload"),
-    ("POST", "/api/v1/work/import", "apply"),
+    ("POST", "/api/v1/work/import", "propose"),
     ("POST", "/api/v1/export/grid", "export"),
     ("POST", "/api/v1/reports/exports", "export"),
     # queue state (a viewer passed this before; see the stewardship fix)
@@ -65,8 +65,9 @@ SENSITIVE: list[tuple[str, str, str]] = [
 
 # Mutating routes a viewer may call, each with its reason: self-scoped (own preferences, notifications, views,
 # comments, delegations), read-only POSTs (previews, dry runs, lookups), sign-in, SCIM (bearer token), or an
-# in-handler check (jobs retry, rule transition, certificates, assignment-template apply, data-request submit).
+# in-handler check (team grants check the delegation map at the object, jobs retry, rule transition, certificates, assignment-template apply, data-request submit).
 VIEWER_MUTATION_OK = {
+    "roles.add_team_grant", "roles.delete_team_grant",
     "findings.save_view", "findings.delete_saved_view", "cleaning.dedup_preview", "record_issues.bulk_update",
     "work.decide", "learned_monitors.explain", "notifications.mark_notification_read",
     "notifications.mark_all_read", "me.create_access_request", "preferences.patch_preferences",

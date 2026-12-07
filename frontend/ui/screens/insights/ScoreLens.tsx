@@ -1,18 +1,17 @@
 "use client";
 
+import { DimensionHeat } from "./AnalyticsD";
 import { useCrumbs } from "@/ui/screens/flow";
-import { getConfigAwareScore, getHeatmap, getScoreHistory } from "@/lib/api/v2/score";
+import { getConfigAwareScore, getScoreHistory } from "@/lib/api/v2/score";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Card, FieldChip, PageHeader, StatTile, TrendArea, useAletheia, useAletheiaScope } from "@/ui/kit";
-import { Gate, InsightsNav, Mod, Tbl, day, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
+import { Card, FieldChip, PageHeader, StatTile, TrendArea, useAletheiaScope } from "@/ui/kit";
+import { Gate, InsightsNav, Mod, Tbl, day, n0, n1, sevLabel, sevOf, useQ } from "./shared";
 
 export function ScoreLens() {
   const crumbs = useCrumbs();
   useInterfaceLang();
-  const chat = useAletheia();
   const hist = useQ("score-history", getScoreHistory);
   const cfg = useQ("score-config", getConfigAwareScore);
-  const heat = useQ("score-heat", getHeatmap);
   useAletheiaScope({
     key: "insights/score",
     label: t("Asking about the score lens"),
@@ -21,11 +20,10 @@ export function ScoreLens() {
   });
   const runs = [...(hist.data?.history ?? [])].reverse();
   const c = cfg.data;
-  const h = heat.data;
   return (
     <div className="b8-page">
       <PageHeader crumbs={crumbs("insights",t("Score lens"))} title={t("Score lens")} context={t("The same run scored as it was then, under today's weights and from your loaded configuration.")}
-        actions={<><InsightsNav here="score" /><Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button></>} />
+        tabs={<InsightsNav here="score" />} />
       <Card title={t("Score by run")} sub={t("As scored at the time and under today's weights")}>
         <Gate q={hist} empty={runs.length === 0} emptyHeading={t("No scored runs yet")} emptyBody={t("The history fills after the first scored run.")}>
           <div className="b8-stack">
@@ -46,9 +44,9 @@ export function ScoreLens() {
             <div className="b8-stack">
               <dl className="mx-tiles">
                 <StatTile label={t("Configured score")} value={n1(c.config_aware.score)} bar={c.config_aware.score ?? 0} barTone="pass" note={t("{n} rules apply", { n: n0(c.config_aware.applicable) })} />
-                <StatTile label={t("Existing score")} value={n1(c.existing_dqs?.composite)} />
+                <StatTile label={t("Existing score")} value={n1(c.existing_dqs?.composite)} note={t("Score over every rule, configuration ignored")} />
                 <StatTile label={t("Not applicable")} value={n0(c.config_aware.not_applicable)} note={t("Rules the configuration switches off")} />
-                <StatTile label={t("Passing by default")} value={n0(c.config_aware.by_default)} />
+                <StatTile label={t("Passing by default")} value={n0(c.config_aware.by_default)} note={t("Rules that apply when no setting decides")} />
               </dl>
               <div className="b8-grid">
                 <Card title={t("By object")}>
@@ -78,17 +76,7 @@ export function ScoreLens() {
           ) : null}
         </Gate>
       </Card>
-      <Card title={t("Object by dimension")} sub={t("Latest run, each object scored on the six dimensions")}>
-        <Gate q={heat} empty={!h || h.rows.length === 0} emptyHeading={t("No dimension scores yet")} emptyBody={t("They appear after the first scored run.")}>
-          {h ? (
-            <Tbl label={t("Object by dimension")} rows={h.rows} rowKey={(r) => r.module} cols={[
-              { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
-              ...h.dimensions.map((d) => ({ key: d, label: d, end: true, render: (r: (typeof h.rows)[number]) => pc(r.scores[d]) })),
-              { key: "crit", label: t("Critical"), end: true, render: (r) => n0(r.critical) },
-            ]} />
-          ) : null}
-        </Gate>
-      </Card>
+      <DimensionHeat />
     </div>
   );
 }

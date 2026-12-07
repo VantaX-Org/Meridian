@@ -16,6 +16,7 @@ from openpyxl import Workbook, load_workbook
 
 from api.deps import Tenant
 from api.routes import work
+from api.services import fix_sheet
 from api.services.branded_xlsx import SheetSpec, build_workbook
 
 RUN = str(uuid.uuid4())
@@ -72,9 +73,20 @@ class _Req:
         return {} if self.b is None else {"file": _Up(self.b)}
 
 
+SECRET = "tenant-secret"
+GROUPS = {"100": "Pumps", "200": "Valves"}  # the material groups MARA_002's finding lists
+
+
 class _Res:
-    def fetchall(self):
-        return [("material_master", r["record_key"], r["check_id"]) for r in ROWS[:2]]  # row 3 no longer fails
+    def scalar(self) -> str:  # the tenant's signing secret
+        return SECRET
+
+    def mappings(self) -> "_Res":
+        return self
+
+    def all(self) -> list[dict]:  # row 3 no longer fails
+        return [{**r, "scope": None, "valid_values": GROUPS if r["check_id"] == "MARA_002" else None}
+                for r in ROWS[:2]]
 
 
 class _DB:
@@ -161,3 +173,190 @@ def test_a_workbook_without_the_fix_columns_says_how_to_get_one(applied):
     with pytest.raises(HTTPException) as e:
         _run(buf.getvalue())
     assert e.value.status_code == 422 and "export one from Meridian" in e.value.detail
+
+
+# The smart sheet: stamped with its run, signed rows, locked ids, values checked against the rule's list.
+
+def _smart(key: str = SECRET) -> bytes:
+    rows = [dict(r, context_version=RUN, scope="ECC") for r in ROWS]
+    cols, items = work._readable(rows, key=key.encode())
+    return build_workbook(tenant_name="T", run_label=None, run_id=RUN, title="Records to fix",
+                          sheets=[work._fix_sheet_spec("Fix list", cols, items), work._rule_summary(items),
+                                  work._stamp_sheet(key.encode(), items, cols, RUN)])
+
+
+def _edit(data: bytes, fn) -> bytes:
+    wb = load_workbook(io.BytesIO(data))
+    fn(wb)
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+def _header(ws) -> dict[str, int]:
+    return {c.value: c.column for c in ws[1]}
+
+
+def test_smart_sheet_is_locked_highlighted_summarised_and_stamped():
+    wb = load_workbook(io.BytesIO(_smart()))
+    ws = wb["Fix list"]
+    hdr = _header(ws)
+    assert ws.freeze_panes == "A2" and ws.protection.sheet
+    for h in ("New value", "Decision", "Reason"):
+        assert not ws.cell(2, hdr[h]).protection.locked, h
+    for h in ("Object", "Record", "Check", "Rule"):
+        assert ws.cell(2, hdr[h]).protection.locked, h
+    assert ws.cell(2, hdr["Rule"]).value.startswith("MARA_001")
+    assert any("<>" in (r.formula or [""])[0] for cf in ws.conditional_formatting for r in cf.rules)
+    summary = wb["By rule"]
+    assert [c.value for c in summary[1]] == ["Rule", "Rule text", "Severity", "Rows"]
+    assert summary.cell(2, 3).value == "high"  # most severe first
+    assert wb["_meridian"].sheet_state == "hidden"
+    meta, err = fix_sheet.read_stamp(SECRET.encode(), wb)
+    assert err is None and meta["runs"] == {"material_master": RUN} and meta["systems"] == ["ECC"]
+
+
+def test_smart_round_trip_counts_applied_skipped_rejected(applied):
+    out = _run(_fill(_smart(), {
+        "MARA_001": {"New value": "FERT"},  # no list known for the field: taken as typed
+        "MARA_002": {"New value": "999"},   # not one of the listed material groups
+        "MARA_003": {"Decision": "fix"},    # no longer fails in the run
+    }))
+    assert out["counts"] == {"applied": 1, "skipped": 1, "rejected": 1, "warned": 0}
+    assert [i.check_id for i in applied] == ["MARA_001"]
+    assert out["rejected"][0].startswith("Fix list row 3: '999' is not an allowed value")
+    assert "does not fail" in out["skipped"][0]
+
+
+def test_listed_and_suggested_values_are_accepted(applied):
+    out = _run(_fill(_smart(), {"MARA_002": {"New value": "200"}, "MARA_001": {"Decision": "fix"}}))
+    assert out["counts"] == {"applied": 2, "skipped": 0, "rejected": 0, "warned": 0}
+    out = _run(_fill(_smart(), {"MARA_002": {"New value": "100"}}))  # the suggestion itself
+    assert out["counts"]["applied"] == 1
+
+
+class _ScopedRes(_Res):
+    def all(self) -> list[dict]:  # MARA_001 now reads its value list from the system's SAP options
+        return [{**r, "scope": "sys-1" if r["check_id"] == "MARA_001" else None} for r in super().all()]
+
+
+class _ScopedDB(_DB):
+    async def execute(self, *a: Any, **k: Any) -> _Res:
+        return _ScopedRes()
+
+
+TYPES = [{"value": "FERT", "label": "Finished"}, {"value": "ROH", "label": "Raw"}]
+
+
+@pytest.mark.parametrize("source", ["domain", "live"])
+def test_value_outside_an_authoritative_sap_list_is_rejected(applied, monkeypatch, source):
+    async def opts(*_a: Any, with_source: bool = False, **_k: Any):
+        return (TYPES, source) if with_source else TYPES
+
+    monkeypatch.setattr(work, "_sap_options", opts)
+    out = _run(_fill(_smart(), {"MARA_001": {"New value": "ZFRT"}}), _ScopedDB())
+    assert out["counts"] == {"applied": 0, "skipped": 0, "rejected": 1, "warned": 0}
+    assert out["warnings"] == [] and "is not an allowed value" in out["rejected"][0]
+
+
+def test_value_outside_only_the_sap_baseline_is_applied_with_a_warning(applied, monkeypatch):
+    async def opts(*_a: Any, with_source: bool = False, **_k: Any):
+        return (TYPES, "baseline") if with_source else TYPES
+
+    monkeypatch.setattr(work, "_sap_options", opts)
+    out = _run(_fill(_smart(), {"MARA_001": {"New value": "ZFRT"}, "MARA_002": {"New value": "999"}}), _ScopedDB())
+    # the baseline is SAP standard, not the target system: a customer type like ZFRT may exist there
+    assert out["counts"] == {"applied": 1, "skipped": 0, "rejected": 1, "warned": 1}
+    assert [i.check_id for i in applied] == ["MARA_001"] and applied[0].value == "ZFRT"
+    field = fix_sheet.field_label("MARA.MTART") or "MARA.MTART"
+    assert out["warnings"][0].endswith(f"Not in the standard SAP list for {field}; check it exists in the target system")
+    assert "999" in out["rejected"][0]  # the rule's own list still refuses
+
+
+def test_value_check_verdicts():
+    assert fix_sheet.value_check("X", None, None) == "ok"  # no list known
+    assert fix_sheet.value_check("FERT", TYPES, None, authoritative=False) == "ok"
+    assert fix_sheet.value_check("ZFRT", TYPES, "ZFRT") == "ok"  # the suggestion
+    assert fix_sheet.value_check("ZFRT", TYPES, None) == "reject"
+    assert fix_sheet.value_check("ZFRT", TYPES, None, authoritative=False) == "warn"
+
+
+def test_edited_key_is_rejected_by_its_row_check(applied):
+    def tamper(wb):
+        ws = wb["Fix list"]
+        ws.cell(2, _header(ws)["Record"]).value = "MATNR=000000000000000009"
+        ws.cell(2, _header(ws)["New value"]).value = "FERT"
+    out = _run(_edit(_smart(), tamper))
+    assert out["counts"] == {"applied": 0, "skipped": 0, "rejected": 1, "warned": 0} and not applied
+    assert "grey key columns" in out["rejected"][0]
+
+
+def test_sheet_from_another_run_is_refused(applied, monkeypatch):
+    class _Other:
+        def version_of(self, _m: str) -> str:
+            return str(uuid.uuid4())
+
+    async def _rows(*_a: Any, **_k: Any) -> _Other:
+        return _Other()
+
+    monkeypatch.setattr(work, "_rows", _rows)
+    with pytest.raises(HTTPException) as e:
+        _run(_fill(_smart(), {"MARA_001": {"New value": "FERT"}}))
+    assert e.value.status_code == 409 and "another run" in e.value.detail and not applied
+
+
+def test_edited_stamp_or_another_tenants_sheet_is_refused(applied):
+    def tamper(wb):
+        for row in wb["_meridian"].iter_rows(min_row=2):
+            if row[0].value == "runs":
+                row[1].value = '{"material_master": "%s"}' % uuid.uuid4()
+    for data in (_edit(_smart(), tamper), _smart(key="another-tenant")):
+        with pytest.raises(HTTPException) as e:
+            _run(data)
+        assert e.value.status_code == 422 and "stamp does not match" in e.value.detail
+    assert not applied
+
+
+def test_moved_import_column_is_refused(applied):
+    def drop(wb):
+        ws = wb["Fix list"]
+        ws.delete_cols(_header(ws)["Reason"])
+    with pytest.raises(HTTPException) as e:
+        _run(_edit(_smart(), drop))
+    assert e.value.status_code == 422 and "import columns" in e.value.detail
+
+
+# A steward types the new value into the failing field's own record column (MARA.MTART) instead of New value.
+
+def _with_records(data: bytes, fills: dict[str, dict[str, str]]) -> bytes:
+    wb = load_workbook(io.BytesIO(data))
+    ws = wb["Fix list"]
+    idx = {c.value: c.column for c in ws[1]}
+    for f in ("MARA.MTART", "MARA.MATKL"):
+        col = ws.max_column + 1
+        ws.cell(1, col).value = fix_sheet.record_field_header(f)
+        idx[f] = col
+    for r in range(2, ws.max_row + 1):
+        row = next(x for x in ROWS if x["check_id"] == ws.cell(r, idx["Check"]).value)
+        ws.cell(r, idx["MARA.MTART"]).value = "ZZZZ" if row["check_id"] == "MARA_001" else "FERT"
+        for k, v in fills.get(row["check_id"], {}).items():
+            ws.cell(r, idx[k]).value = v
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+def test_value_typed_in_the_record_column_is_imported_as_the_edit(applied):
+    out = _run(_with_records(_export(), {"MARA_001": {"MARA.MTART": "FERT"}}))
+    assert out["updated"] == 1 and [(i.check_id, i.action, i.value) for i in applied] == [("MARA_001", "edit", "FERT")]
+    assert any("MARA.MTART column" in w for w in out["warnings"])
+
+
+def test_unchanged_record_columns_import_nothing(applied):
+    out = _run(_with_records(_export(), {}))
+    assert out["updated"] == 0 and not applied and not out["skipped"]
+
+
+def test_record_field_header_round_trips():
+    assert fix_sheet.record_field_of(fix_sheet.record_field_header("COMPINFO.CURRENCY")) == "COMPINFO.CURRENCY"
+    assert fix_sheet.record_field_of("New value") is None

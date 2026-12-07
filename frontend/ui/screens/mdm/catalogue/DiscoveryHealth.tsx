@@ -6,11 +6,11 @@ import {
   addSchedule, deleteSchedule, getCatalogue, getDiscoveryHealth, getRunModel, getSchedules, patchSchedule,
   type Freshness, type L1Health, type Schedule,
 } from "@/lib/api/v2/discovery";
-import { whole } from "@/lib/v2/format";
+import { fixed, whole } from "@/lib/v2/format";
 import { useV2Session } from "@/lib/v2/hooks";
 import { t } from "@/lib/v2/i18n";
 import type { DiscoveryStats, L4 } from "@/types/process-model";
-import { BarList, Button, Card, Code, DataTable, Field, Input, Select, Sheet, Stepper, useToast } from "@/ui/kit";
+import { ActionMenu, BarList, Button, Card, Code, Confirm, DataTable, Field, Input, Select, Sheet, Stepper, useToast } from "@/ui/kit";
 import { errMsg } from "@/ui/screens/systems/shared";
 import { Async, Empty, num, useRead, when } from "./shared";
 
@@ -18,8 +18,8 @@ const FRESH: Record<Freshness, () => string> = {
   fresh: () => t("Fresh"), due: () => t("Due"), stale: () => t("Stale"), failed: () => t("Failed"), paused: () => t("Paused"), manual: () => t("Manual"),
 };
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? t("n/a") : `${Math.round(n * 100)}%`);
-const drift = (n: number | null) => (n === null ? t("n/a") : `${n > 0 ? "+" : ""}${(n * 100).toFixed(1)} ${t("points")}`);
-const days = (s: number | null | undefined) => (s === null || s === undefined ? t("n/a") : s >= 86400 ? `${(s / 86400).toFixed(1)} ${t("days")}` : s >= 3600 ? `${(s / 3600).toFixed(1)} ${t("hours")}` : `${Math.round(s / 60)} ${t("minutes")}`);
+const drift = (n: number | null) => (n === null ? t("n/a") : `${n > 0 ? "+" : ""}${fixed(n * 100, 1)} ${t("points")}`);
+const days = (s: number | null | undefined) => (s === null || s === undefined ? t("n/a") : s >= 86400 ? `${fixed(s / 86400, 1)} ${t("days")}` : s >= 3600 ? `${fixed(s / 3600, 1)} ${t("hours")}` : `${Math.round(s / 60)} ${t("minutes")}`);
 
 /** Add or change one schedule in three steps: choose, review, saved. */
 function ScheduleSheet({ systemId, free, edit, names, onClose }: { systemId: string; free: string[]; edit: Schedule | null; names: Record<string, string>; onClose: () => void }) {
@@ -78,6 +78,7 @@ export function HealthCard({ systemId }: { systemId: string }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [sheet, setSheet] = useState<Schedule | "new" | null>(null);
+  const [drop, setDrop] = useState<Schedule | null>(null);
   const health = useRead(["pd", "health", systemId], () => getDiscoveryHealth(systemId), !!systemId);
   const sched = useRead(["pd", "sched", systemId], () => getSchedules(systemId), !!systemId);
   const cat = useRead(["pd", "cat", systemId], () => getCatalogue(systemId), !!systemId);
@@ -102,7 +103,7 @@ export function HealthCard({ systemId }: { systemId: string }) {
                 { key: "f", label: t("Freshness"), render: (h) => FRESH[h.freshness]() },
                 { key: "r", label: t("Last run"), sort: (h) => h.last_run?.finished_at ?? "", render: (h) => when(h.last_run?.finished_at) },
                 { key: "d", label: t("Fitness drift"), align: "end", sort: (h) => h.fitness_drift ?? 0, render: (h) => drift(h.fitness_drift) },
-                { key: "s", label: t("Schedule"), render: (h) => h.schedule?.cron ?? t("None") },
+                { key: "s", label: t("Schedule"), render: (h) => h.schedule?.cron ?? t("No schedule") },
                 { key: "n", label: t("Next run"), render: (h) => (h.schedule?.active ? when(h.schedule.next_run_at) : t("n/a")) },
                 ...(can ? [{
                   key: "a", label: t("Actions"), render: (h: L1Health) => {
@@ -111,7 +112,7 @@ export function HealthCard({ systemId }: { systemId: string }) {
                       <span className="mx-links">
                         <Button variant="ghost" onClick={() => void act(() => patchSchedule(systemId, s.id, { active: !s.active }))}>{s.active ? t("Pause") : t("Resume")}</Button>
                         <Button variant="ghost" onClick={() => setSheet(s)}>{t("Change")}</Button>
-                        <Button variant="ghost" onClick={() => void act(() => deleteSchedule(systemId, s.id))}>{t("Remove")}</Button>
+                        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, onClick: () => setDrop(s) }]} />
                       </span>
                     ) : null;
                   },
@@ -120,6 +121,11 @@ export function HealthCard({ systemId }: { systemId: string }) {
           </div>
         ) : <Empty heading={t("No processes to watch")} />}
       </Async>
+      <Confirm open={drop !== null} danger title={t("Remove the discovery schedule of {l1}, {name}", { l1: drop?.l1 ?? "", name: names[drop?.l1 ?? ""] ?? "" })}
+        confirmLabel={t("Remove the schedule")} cancelLabel={t("Cancel")}
+        onConfirm={() => { const d = drop; setDrop(null); if (d) void act(() => deleteSchedule(systemId, d.id)); }} onCancel={() => setDrop(null)}>
+        {t("Discovery of this process stops running on its own. Past runs and models stay.")}
+      </Confirm>
       {sheet ? <ScheduleSheet key={typeof sheet === "string" ? sheet : sheet.id} systemId={systemId} free={free} edit={typeof sheet === "string" ? null : sheet} names={names} onClose={() => setSheet(null)} /> : null}
     </Card>
   );

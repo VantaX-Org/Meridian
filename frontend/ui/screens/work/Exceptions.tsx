@@ -11,10 +11,11 @@ import {
   type ExceptionRow, type ExceptionRule,
 } from "@/lib/api/v2/exceptions";
 import { exportExceptions } from "@/lib/api/v2/work";
+import { ExportOptions, useExportOptions } from "./ExportOptions";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { money } from "@/lib/v2/format";
 import { labelText, moduleText } from "@/lib/v2/labels";
-import { Button, Card, Chip, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, useAletheia, useAletheiaScope, useStacked, ExportMenu } from "@/ui/kit";
+import { Button, Card, Chip, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, useAletheiaScope, useStacked, ExportMenu } from "@/ui/kit";
 import { useAssignable } from "@/lib/v2/approvals-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { day, sevLabel, useDo } from "./shared";
@@ -44,9 +45,9 @@ function Detail({ id }: { id: string }) {
     <>
       <h3>{e.title}</h3>
       <dl className="mx-tiles">
-        <StatTile label={t("Status")} value={STATUS_TEXT(e.status)} />
-        <StatTile label={t("Severity")} value={sevLabel(e.severity)} />
-        <StatTile label={t("Impact")} value={e.estimated_impact_zar == null ? "-" : money(e.estimated_impact_zar, "ZAR")} />
+        <StatTile label={t("Status")} value={STATUS_TEXT(e.status)} note={t("Current state of this exception")} />
+        <StatTile label={t("Severity")} value={sevLabel(e.severity)} note={t("How serious this exception is")} />
+        <StatTile label={t("Impact")} value={e.estimated_impact_zar == null ? "-" : money(e.estimated_impact_zar, "ZAR")} note={t("Estimated cost in rand")} />
       </dl>
       {e.description ? <p className="mx-muted">{e.description}</p> : null}
       {e.linked_finding ? <p><FieldChip code={e.linked_finding.check_id} description={moduleText(e.linked_finding.module)} /></p> : null}
@@ -132,7 +133,7 @@ function Billing() {
         <>
           <DataTable label={t("Billing by tier")} rows={tiers.map(([n, c, a]) => ({ id: String(n), n, c, a }))} rowKey={(r) => r.id}
             columns={[{ key: "n", label: t("Tier"), render: (r) => t("Tier {n}", { n: r.n }) }, { key: "c", label: t("Exceptions"), render: (r) => r.c, align: "end" }, { key: "a", label: t("Amount"), render: (r) => money(r.a, b.currency), align: "end" }]} />
-          <dl className="mx-tiles"><StatTile label={t("Base fee")} value={money(b.base_fee, b.currency)} /><StatTile label={t("Total")} value={money(b.total_amount, b.currency)} /></dl>
+          <dl className="mx-tiles"><StatTile label={t("Base fee")} value={money(b.base_fee, b.currency)} note={t("Fixed fee for {period}", { period })} /><StatTile label={t("Total")} value={money(b.total_amount, b.currency)} note={t("Base fee plus every tier for {period}", { period })} /></dl>
         </>
       )}
     </Card>
@@ -157,8 +158,8 @@ function Monitor() {
 export function Exceptions() {
   useInterfaceLang();
   const fx = useFixture();
-  const chat = useAletheia();
   const stacked = useStacked();
+  const xo = useExportOptions();
   const qc = useQueryClient();
   const params = useSearchParams();
   const v = params.get("view");
@@ -183,15 +184,15 @@ export function Exceptions() {
     <>
       <PageHeader crumbs={crumbs("work", t("Exceptions"))} title={t("Exceptions")} context={t("Things that need a person to decide")}
         actions={<>
-          <ExportMenu label={t("Export sign-offs")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportExceptions({})} />
-          <Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button>
+          <ExportMenu label={t("Export sign-offs")} formats={[{ id: "xlsx", label: t("Excel workbook") }]}
+            options={<ExportOptions o={xo} status={false} />} onExport={() => exportExceptions(xo.query.severity ? { severity: xo.query.severity } : {})} />
         </>} />
       {m ? (
         <dl className="mx-tiles">
-          <StatTile label={t("Open")} value={m.open_count} />
-          <StatTile label={t("Overdue")} value={m.overdue_count} />
-          <StatTile label={t("Within SLA")} value={`${Math.round(m.sla_compliance_pct)}%`} />
-          <StatTile label={t("Hours to resolve")} value={Math.round(m.avg_resolution_hours)} />
+          <StatTile label={t("Open")} value={m.open_count} note={t("Exceptions not yet resolved")} />
+          <StatTile label={t("Overdue")} value={m.overdue_count} note={t("Open past their due date")} />
+          <StatTile label={t("Within SLA")} value={`${Math.round(m.sla_compliance_pct)}%`} note={t("Share closed inside the SLA")} />
+          <StatTile label={t("Hours to resolve")} value={Math.round(m.avg_resolution_hours)} note={t("Average time to close an item")} />
         </dl>
       ) : null}
       <Tabs idBase="mx-exc" label={t("Exception views")} value={tab} onChange={setTab}

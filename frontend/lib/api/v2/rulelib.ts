@@ -5,11 +5,11 @@
  * answers come from fixtures/sys6b.ts.
  */
 import { v2Get, v2Send } from "./client";
-import type { Rule, ModuleCoverage, RuleSuppression } from "@/lib/api/rules";
+import type { Rule, ModuleCoverage, RuleSuppression, RulesSummaryItem, CustomRuleDraft, DryRunResult } from "@/lib/api/rules";
 import type { GeneratedRule, PublishedDraftRule, RuleAuthoringBody, RuleDraftDryRun, SavedDraft, RuleGenerateBody } from "@/lib/api/rule-authoring";
 import type { RuleDraft } from "./object";
 
-export type { Rule, ModuleCoverage, RuleSuppression, GeneratedRule, PublishedDraftRule, RuleAuthoringBody, RuleDraftDryRun, SavedDraft, RuleDraft };
+export type { Rule, ModuleCoverage, RuleSuppression, RulesSummaryItem, CustomRuleDraft, DryRunResult, GeneratedRule, PublishedDraftRule, RuleAuthoringBody, RuleDraftDryRun, SavedDraft, RuleDraft };
 
 export interface RuleList {
   rules: Rule[];
@@ -19,13 +19,11 @@ export interface RuleList {
 /** GET /rules, page by page (the API answers at most 1000 per call) until every rule of the tenant is read. */
 export async function getRuleList(): Promise<RuleList> {
   const first = await v2Get<RuleList>("/rules", { limit: 1000, offset: 0 });
-  const rules = [...first.rules];
-  while (rules.length < first.total) {
-    const next = await v2Get<RuleList>("/rules", { limit: 1000, offset: rules.length });
-    if (!next.rules.length) break;
-    rules.push(...next.rules);
-  }
-  return { rules, total: first.total };
+  // Pages by offset into total, not rows received: an object-scoped caller's pages come back filtered, often short.
+  const offsets: number[] = [];
+  for (let o = 1000; o < first.total; o += 1000) offsets.push(o);
+  const pages = await Promise.all(offsets.map((offset) => v2Get<RuleList>("/rules", { limit: 1000, offset })));
+  return { rules: [first, ...pages].flatMap((p) => p.rules), total: first.total };
 }
 
 /** GET /rules/coverage/{module}: the rules of one object with their check class and dimension. */
@@ -96,3 +94,12 @@ export interface MigrationScenarios {
 /** The four scenarios with counts; with a scenario, also its rules (optionally of one relevance). */
 export const getMigrationScenarios = (scenario?: MigrationScenarioId, relevance?: MigrationRelevance): Promise<MigrationScenarios> =>
   v2Get<MigrationScenarios>("/rules/migration-scenarios", { scenario, relevance });
+
+/** GET /rules/summary: rule counts by category, severity, switched-on state and source. */
+export const getRulesSummary = (): Promise<{ summary: RulesSummaryItem[] }> => v2Get("/rules/summary");
+/** GET /rules/{id}: one rule with its definition. */
+export const getRule = (id: string): Promise<Rule> => v2Get<Rule>(`/rules/${encodeURIComponent(id)}`);
+/** POST /rules/dry-run: evaluates a steward-written rule over a run's stored extract. Writes nothing. */
+export const dryRunCustomRule = (body: CustomRuleDraft): Promise<DryRunResult> => v2Send<DryRunResult>("POST", "/rules/dry-run", body);
+/** POST /rules/custom: saves a steward-written rule for this tenant. Needs manage_rules. */
+export const createCustomRule = (body: CustomRuleDraft): Promise<{ id: string; name: string }> => v2Send("POST", "/rules/custom", body);

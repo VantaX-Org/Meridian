@@ -1430,3 +1430,374 @@ rules:
     __blank__: Correct the plan start/end dates.
   record_fix_template: 'Plan {GOALPLAN.GOAL_PLAN_ID}: ends {GOALPLAN.PLAN_END_DATE} before it starts ({GOALPLAN.PLAN_START_DATE}).'
   id: PERF085
+- id: PERF086
+  field: GOALPLAN.IS_CURRENT
+  check_class: domain_value_check
+  allowed_values:
+  - 'true'
+  - 'false'
+  valid_values_with_labels:
+    'true': Record in force today
+    'false': History or future-dated record
+  severity: low
+  dimension: validity
+  message: Current-record flag is not true or false
+  why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+    score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+    with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+  rule_authority: best_practice
+  sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+    a historical one.
+  fix_map:
+    __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID}: current-record flag ''{actual_value}''. Re-extract or restore true/false.'
+  auto_fix:
+    steps:
+    - op: strip
+    - op: lower
+    confidence: high
+- id: PERF087
+  field: GOALPLAN.MODIFIER
+  check_class: cross_field_check
+  fail_when: '`GOALPLAN.LAST_MODIFIED`.notna() & `GOALPLAN.MODIFIER`.isna()'
+  severity: low
+  dimension: completeness
+  message: Goal was modified but the user who modified it is not recorded
+  why_it_matters: The goal audit trail records who last changed a goal and when. A change timestamp without a user means the
+    change cannot be attributed, which matters for goals tied to bonus and calibration.
+  rule_authority: best_practice
+  sap_impact: Goal changes cannot be audited or attributed during performance and bonus disputes.
+  fix_map:
+    __other__: Re-extract the goal with its modifier, or record the user who made the last change.
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID}: last modified {GOALPLAN.LAST_MODIFIED} with no modifier recorded.'
+- id: PERF088
+  field: PMREVIEWRESULT.IS_CURRENT
+  check_class: domain_value_check
+  allowed_values:
+  - 'true'
+  - 'false'
+  valid_values_with_labels:
+    'true': Record in force today
+    'false': History or future-dated record
+  severity: low
+  dimension: validity
+  message: Current-record flag is not true or false
+  why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+    score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+    with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+  rule_authority: best_practice
+  sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+    a historical one.
+  fix_map:
+    __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: current-record flag ''{actual_value}''.
+    Re-extract or restore true/false.'
+  auto_fix:
+    steps:
+    - op: strip
+    - op: lower
+    confidence: high
+- id: PERF089
+  field: PMREVIEWRESULT.FORM_TEMPLATE_TYPE
+  check_class: cross_field_check
+  fail_when: '`PMREVIEWRESULT.FORM_TEMPLATE_ID`.notna() & `PMREVIEWRESULT.FORM_TEMPLATE_TYPE`.isna()'
+  severity: low
+  dimension: completeness
+  message: Review form has a template but no template type
+  why_it_matters: Every form template has a type (for example a performance review or a 360). Reporting, calibration and rating
+    import use the type to keep performance ratings apart from 360 feedback.
+  rule_authority: best_practice
+  sap_impact: 360 feedback can be counted as a performance rating, or the form drops out of review reporting.
+  fix_map:
+    __other__: Re-extract the form with its template type from the form template.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: template {PMREVIEWRESULT.FORM_TEMPLATE_ID}
+    has no template type.'
+- id: PERF090
+  field: PMREVIEWRESULT.FORM_TITLE
+  check_class: null_check
+  severity: low
+  dimension: completeness
+  message: Review form has no title
+  why_it_matters: The form title is what employees and managers see in their inbox and in history. A form without a title
+    cannot be identified, and migrated history is unreadable.
+  rule_authority: best_practice
+  sap_impact: Users cannot find or tell apart the review form in Performance Management history.
+  fix_map:
+    __blank__: Set the form title (normally the template name and review period).
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: no title.'
+- id: PERF091
+  field: PMREVIEWRESULT.FORM_ORIGINATOR
+  check_class: regex_check
+  pattern: ^[a-zA-Z0-9._@-]{1,100}$
+  severity: medium
+  dimension: validity
+  message: Form originator is not a valid user ID
+  why_it_matters: The form originator is a SuccessFactors user ID. User IDs use letters, digits, dot, dash, underscore and
+    @ only, up to 100 characters. A name, an e-mail with spaces or a legacy personnel number with other characters matches
+    no user.
+  rule_authority: best_practice
+  sap_impact: The import rejects the record, or the record has no valid owner in SuccessFactors.
+  fix_map:
+    __other__: Replace the value with the user ID of the form originator.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: originator ''{actual_value}''
+    is not a user ID.'
+- id: PERF092
+  field: GOALPLAN.MODIFIER
+  check_class: regex_check
+  pattern: ^[a-zA-Z0-9._@-]{1,100}$
+  severity: medium
+  dimension: validity
+  message: Goal last modifier is not a valid user ID
+  why_it_matters: The goal last modifier is a SuccessFactors user ID. User IDs use letters, digits, dot, dash, underscore
+    and @ only, up to 100 characters. A name, an e-mail with spaces or a legacy personnel number with other characters matches
+    no user.
+  rule_authority: best_practice
+  sap_impact: The import rejects the record, or the record has no valid owner in SuccessFactors.
+  fix_map:
+    __other__: Replace the value with the user ID of the goal last modifier.
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID} for {GOALPLAN.USERID}: modifier ''{actual_value}'' is not a user ID.'
+- id: PERF093
+  field: GOALPLAN.CURRENT_OWNER
+  check_class: regex_check
+  pattern: ^[a-zA-Z0-9._@-]{1,100}$
+  severity: medium
+  dimension: validity
+  message: Goal owner is not a valid user ID
+  why_it_matters: The goal owner is a SuccessFactors user ID. User IDs use letters, digits, dot, dash, underscore and @ only,
+    up to 100 characters. A name, an e-mail with spaces or a legacy personnel number with other characters matches no user.
+  rule_authority: best_practice
+  sap_impact: The import rejects the record, or the record has no valid owner in SuccessFactors.
+  fix_map:
+    __other__: Replace the value with the user ID of the goal owner.
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID} for {GOALPLAN.USERID}: owner ''{actual_value}'' is not a user ID.'
+- id: PERF094
+  field: PMREVIEWRESULT.IS_RATED
+  check_class: domain_value_check
+  allowed_values:
+  - 'true'
+  - 'false'
+  valid_values_with_labels:
+    'true': Form carries a rating
+    'false': Form is not rated
+  severity: low
+  dimension: validity
+  message: Rated flag is not true or false
+  why_it_matters: Rated flag is a boolean in SuccessFactors. The OData import accepts only true or false; Yes, Y, X, 1 or
+    a blank that comes back from a cleansed workbook is rejected or read as false.
+  rule_authority: best_practice
+  sap_impact: The import rejects the record, or the flag is read as false and the record behaves differently after the load.
+  fix_map:
+    __other__: Set the flag to true or false.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: rated flag ''{actual_value}''.
+    Set true or false.'
+  auto_fix:
+    steps:
+    - op: strip
+    - op: lower
+    confidence: high
+- id: PERF095
+  field: PMREVIEWRESULT.STEP_DUE_DATE
+  check_class: cross_field_check
+  fail_when: '`PMREVIEWRESULT.STEP_DUE_DATE` > `PMREVIEWRESULT.REVIEW_DUE_DATE`'
+  severity: low
+  dimension: consistency
+  message: Route step due date is after the form due date
+  why_it_matters: The form due date is the deadline for the whole review. A route step that is due after it can never be finished
+    on time, and is usually a step date that was not moved when the form due date changed.
+  rule_authority: best_practice
+  sap_impact: Reminders and overdue reports for the review are wrong; the form misses its deadline.
+  fix_map:
+    __other__: Move the step due date to on or before the form due date.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: step due {PMREVIEWRESULT.STEP_DUE_DATE}
+    after form due {PMREVIEWRESULT.REVIEW_DUE_DATE}.'
+- id: PERF096
+  field: PMREVIEWRESULT.REVIEW_DUE_DATE
+  check_class: null_check
+  applies_when:
+    PMREVIEWRESULT.FORM_STATUS:
+    - '1'
+    - '2'
+    - '4'
+  severity: medium
+  dimension: completeness
+  message: Open review form has no due date
+  why_it_matters: An open review form (not started, in progress or in signature) needs a due date. Reminders, the overdue
+    tile and escalations work from it; without one the form never shows as late.
+  rule_authority: best_practice
+  sap_impact: Open forms never escalate and drop out of completion tracking.
+  fix_map:
+    __blank__: Set the due date from the review cycle.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: open form has no due date.'
+- id: PERF097
+  field: PMREVIEWRESULT.REVIEW_END_DATE
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Review form has no review period end date
+  why_it_matters: Every review form covers a period with a start and an end. Without an end date, the form cannot be matched
+    to a review cycle, overlap checks cannot run and ratings cannot be placed in rating history.
+  rule_authority: best_practice
+  sap_impact: Rating history and calibration show the form against no period.
+  fix_map:
+    __blank__: Set the review period end date from the review cycle.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: no review period end date.'
+- id: PERF098
+  field: PMREVIEWRESULT.SIGNOFF_DATE
+  check_class: cross_field_check
+  fail_when: '`PMREVIEWRESULT.SIGNOFF_DATE` < `PMREVIEWRESULT.CREATION_DATE`.dt.normalize()'
+  severity: medium
+  dimension: consistency
+  message: Form signed off before it was created
+  why_it_matters: A form can only be signed off after it is created. A sign-off date earlier than the creation date is a wrong
+    date in the source or a date from another form.
+  rule_authority: best_practice
+  sap_impact: Audit history of the review is wrong; completion time reports are negative.
+  fix_map:
+    __other__: Correct the sign-off date or the creation date from the form audit trail.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: signed off {PMREVIEWRESULT.SIGNOFF_DATE}
+    before created {PMREVIEWRESULT.CREATION_DATE}.'
+- id: PERF099
+  field: PMREVIEWRESULT.FORM_TITLE
+  check_class: regex_check
+  pattern: ^(?!.*\s\s)\S(?:.*\S)?$
+  severity: low
+  dimension: validity
+  message: Form title has leading, trailing or double spaces
+  why_it_matters: Extra spaces in the form title come from concatenated legacy fields. Users search and sort forms by title,
+    so a title with stray spaces looks like a different form and breaks exact-match reports.
+  rule_authority: best_practice
+  sap_impact: Forms do not group or sort correctly in history and reports.
+  fix_map:
+    __other__: Trim the title and collapse double spaces.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: title ''{actual_value}'' has
+    extra spaces.'
+- id: PERF100
+  field: GOALPLAN.CASCADED_FROM
+  check_class: cross_field_check
+  fail_when: '`GOALPLAN.CASCADED_FROM` == `GOALPLAN.GOAL_ID`'
+  severity: medium
+  dimension: consistency
+  message: Goal is cascaded from itself
+  why_it_matters: Cascaded from points to the parent goal. A goal that names itself as parent makes a loop in the goal alignment
+    tree.
+  rule_authority: best_practice
+  sap_impact: Goal alignment and cascading views break or loop; the import rejects the self-reference.
+  fix_map:
+    __other__: Set cascaded from to the real parent goal, or clear it.
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID} for {GOALPLAN.USERID}: cascaded from itself.'
+- id: PERF101
+  field: GOALPLAN.GOAL_METRIC
+  check_class: cross_field_check
+  fail_when: '`GOALPLAN.GOAL_METRIC`.astype(''string'').str.strip().str.lower().isin([''n/a'', ''na'', ''none'', ''tbd'',
+    ''tba'', ''-'', ''.'', ''xxx'', ''test'', ''dummy'', ''unknown''])'
+  severity: low
+  dimension: accuracy
+  message: Goal metric is a placeholder (N/A, NONE, TBD, -, TEST ...)
+  why_it_matters: The goal metric says how achievement is measured. A placeholder such as N/A or TBD means the goal was never
+    made measurable, so the achievement cannot be rated against it.
+  rule_authority: best_practice
+  sap_impact: Goal achievement cannot be rated; the goal carries no measure into the new goal plan.
+  fix_map:
+    __other__: Write the real measure of success, or clear the placeholder.
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID} for {GOALPLAN.USERID}: metric ''{actual_value}'' is a placeholder.'
+- id: PERF102
+  field: GOALPLAN.GOAL_NAME
+  check_class: cross_field_check
+  fail_when: '`GOALPLAN.GOAL_NAME`.astype(''string'').str.strip().str.lower().isin([''n/a'', ''na'', ''none'', ''tbd'', ''tba'',
+    ''-'', ''.'', ''xxx'', ''test'', ''dummy'', ''unknown''])'
+  severity: medium
+  dimension: accuracy
+  message: Goal name is a placeholder (N/A, NONE, TBD, -, TEST ...)
+  why_it_matters: The goal name is what the employee, manager and review form show. A placeholder name is test data or an
+    empty goal kept alive by a migration tool, not a real goal.
+  rule_authority: best_practice
+  sap_impact: Empty goals are migrated and pulled into review forms and ratings.
+  fix_map:
+    __other__: Name the goal, or delete it if it is test data.
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID} for {GOALPLAN.USERID}: name ''{actual_value}'' is a placeholder.'
+- id: PERF103
+  field: GOALPLAN.GOAL_PLAN_ID
+  check_class: cross_field_check
+  fail_when: '`GOALPLAN.GOAL_PLAN_ID` <= 0'
+  severity: medium
+  dimension: validity
+  message: Goal plan ID is zero or negative
+  why_it_matters: Goal plan IDs are positive integers given by the goal plan template. Zero or a negative number is a default
+    or a failed lookup, and matches no goal plan.
+  rule_authority: best_practice
+  sap_impact: The goal import rejects the record or loads the goal into no plan.
+  fix_map:
+    __other__: Set the goal plan ID of the template the goal belongs to.
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID} for {GOALPLAN.USERID}: goal plan ID {actual_value}.'
+- id: PERF104
+  field: PMREVIEWRESULT.FORM_DATA_ID
+  check_class: cross_field_check
+  fail_when: '`PMREVIEWRESULT.FORM_DATA_ID` <= 0'
+  severity: medium
+  dimension: validity
+  message: Form data ID is zero or negative
+  why_it_matters: The form data ID is the positive key SuccessFactors gives each form. Zero or a negative value is a default
+    or a lost key, and the form cannot be matched to its rating or audit trail.
+  rule_authority: best_practice
+  sap_impact: Rating import and form history cannot find the form.
+  fix_map:
+    __other__: Re-extract the form with its form data ID.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: form data ID {actual_value}.'
+- id: PERF105
+  field: GOALPLAN.LAST_MODIFIED
+  check_class: cross_field_check
+  fail_when: '`GOALPLAN.LAST_MODIFIED`.dt.normalize() > @today'
+  severity: low
+  dimension: accuracy
+  message: Goal last changed date is in the future
+  why_it_matters: The last changed date is a system timestamp. A future value is a clock or time zone error, or a date in
+    the wrong column, and delta loads that use it skip or repeat the goal.
+  rule_authority: best_practice
+  sap_impact: Delta extraction and stale-goal monitoring are wrong for the goal.
+  fix_map:
+    __other__: Re-extract the goal or correct the timestamp.
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID} for {GOALPLAN.USERID}: last changed {GOALPLAN.LAST_MODIFIED} is in the future.'
+- id: PERF106
+  field: GOALPLAN.GOAL_WEIGHT
+  check_class: cross_field_check
+  fail_when: (`GOALPLAN.GOAL_WEIGHT` > 0) & (`GOALPLAN.GOAL_WEIGHT` < 1)
+  severity: low
+  dimension: accuracy
+  message: Goal weight looks like a fraction (between 0 and 1) instead of a percentage
+  why_it_matters: Goal weight is a percentage from 0 to 100. A value between 0 and 1 (for example 0.25) is a fraction from
+    a spreadsheet export, so the goal weighs 0.25 % instead of 25 % and the weighted rating is wrong.
+  rule_authority: best_practice
+  sap_impact: The weighted goal rating on the review form is wrong.
+  fix_map:
+    __other__: Convert the weight to a percentage (multiply by 100).
+  record_fix_template: 'Goal {GOALPLAN.GOAL_ID} for {GOALPLAN.USERID}: weight {actual_value} looks like a fraction.'
+- id: PERF107
+  field: PMREVIEWRESULT.REVIEW_END_DATE
+  check_class: cross_field_check
+  fail_when: (`PMREVIEWRESULT.REVIEW_END_DATE` - `PMREVIEWRESULT.REVIEW_PERIOD`).dt.days > 366
+  severity: low
+  dimension: consistency
+  message: Review period is longer than one year
+  why_it_matters: A performance review covers at most one review year. A period longer than 366 days means a wrong start or
+    end date, or several cycles merged into one form.
+  rule_authority: best_practice
+  sap_impact: The rating is placed against the wrong cycle in rating history and calibration.
+  fix_map:
+    __other__: Correct the review period start or end date.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: period {PMREVIEWRESULT.REVIEW_PERIOD}
+    to {PMREVIEWRESULT.REVIEW_END_DATE} is over one year.'
+- id: PERF108
+  field: PMREVIEWRESULT.SIGNOFF_DATE
+  check_class: cross_field_check
+  fail_when: '`PMREVIEWRESULT.FORM_STATUS`.astype(''string'').isin([''1'', ''2'']) & `PMREVIEWRESULT.SIGNOFF_DATE`.notna()'
+  severity: medium
+  dimension: consistency
+  message: Form that is not started or in progress has a sign-off date
+  why_it_matters: Sign-off is the last step of a review. A form that is still not started or in progress cannot be signed
+    off; a sign-off date there is left over from a reopened form or belongs to another form.
+  rule_authority: best_practice
+  sap_impact: Completion reports count the form as signed; the open form is treated as final.
+  fix_map:
+    __other__: Clear the sign-off date, or set the form status to completed if it was signed.
+  record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: status {PMREVIEWRESULT.FORM_STATUS}
+    with sign-off date {PMREVIEWRESULT.SIGNOFF_DATE}.'

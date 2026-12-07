@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.services.branded_xlsx import ColumnSpec, SheetSpec, build_workbook, content_disposition, csv_response
+from api.services.migration.export import approved_fixes as _approved_fixes
 from api.services.migration.post_load import NO_TARGET_ANALYSIS
 from api.services.rbac import Scope, current_user_id, require_permission, require_scope, scope_from_path, write_audit
 from api.middleware.licence import licensed_module
@@ -1522,10 +1523,25 @@ async def export_findings(
         "module", "source_table", "record_key", "source_field", "source_value", "dest_table",
         "target_field", "target_value", "gap_type", "severity", "detail", "provenance", "grounded",
     ]
+    from api.services import fix_sheet as fs
+
+    # Country and employee status come from the source analysis run's flagged records (same record keys).
+    src = (await db.execute(text("SELECT source_version_id FROM migration_runs WHERE id = :rid AND tenant_id = :t"),
+                            {"rid": run_id, "t": str(tenant.id)})).scalar()
+    ctx = await fs.record_contexts(db, tenant.id, src, [str(d["record_key"]) for d in dicts if d.get("record_key")]) \
+        if src else {}
+    for d in dicts:
+        d.update(fs.context_fields(ctx.get(str(d.get("record_key") or ""))))
+        d["_source_version"] = src
+    # the source record's full extracted row, its table being the gap's source table
+    record_columns = await fs.full_records(db, tenant.id, dicts, "_source_version", grain_key="source_table")
+    at = keys.index("record_key") + 1 if "record_key" in keys else len(keys)
     columns = [
         ColumnSpec(key=k, header=k, kind="mono" if k in ("record_key", "source_table", "dest_table") else "text")
         for k in keys
     ]
+    columns[at:at] = fs.context_specs()
+    columns += record_columns
     if format == "csv":
         return csv_response(dicts, columns, "migration-gaps", str(run_id))
     data = build_workbook(
@@ -1892,22 +1908,6 @@ def _fill_workbook(tenant_id, version_id: str, data: bytes, filename: str = "",
     report["learned"] = {"new": sum(len(f) for f in learned.values()), "waiting": waiting, "missing": missing,
                          "system_id": system_id, "modules": meta.get("modules") or []}
     return book, tabs, report
-
-
-def _approved_fixes(s, modules: list[str], system_id: Optional[str]) -> list[dict]:
-    """Every approved remediation proposal of these modules for the run's own source system, oldest approval first,
-    so a later one wins. An item's scope is the source system its issue was found in ('upload' for an uploaded
-    run), so a fix for customer 1000 in one system never lands in another system's workbook."""
-    if not modules or not s.execute(text("SELECT to_regclass('remediation_items')")).scalar():
-        return []
-    rows = s.execute(text(
-        "SELECT i.field, i.record_key, i.proposed_value, i.current_value FROM remediation_items i "
-        "JOIN remediation_batches b ON b.id = i.batch_id AND b.tenant_id = i.tenant_id "
-        "WHERE b.status IN ('approved', 'awaiting_load', 'exported') AND i.field IS NOT NULL "
-        "AND i.record_key IS NOT NULL AND i.proposed_value IS NOT NULL AND i.module = ANY(:mods) "
-        "AND i.scope = :scope ORDER BY b.approved_at NULLS FIRST, i.id"),
-        {"mods": list(modules), "scope": str(system_id) if system_id else "upload"}).fetchall()
-    return [{"field": f, "record_key": k, "new_value": v, "expected": c or ""} for f, k, v, c in rows]
 
 
 def _export_workbook(tenant_id, version_id: str, data: bytes, filename: str, export_format: str,

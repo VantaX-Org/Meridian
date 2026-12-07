@@ -187,6 +187,12 @@ def test_findings_delta():
     assert findings_delta({"a": 1}, None) == (None, None)
 
 
+def test_finding_counts_delta():
+    from api.routes.run_timeline import finding_counts_delta
+    assert finding_counts_delta({"a": 5, "b": 0, "c": 2}, {"a": 3, "b": 4, "d": 1}) == {"new": 1, "resolved": 2, "unchanged": 1}
+    assert finding_counts_delta({"a": 1}, None) is None
+
+
 @needs_db
 @pytest.mark.anyio
 async def test_compare_counts_reconcile_with_the_object_rows(owner, monkeypatch):

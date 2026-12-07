@@ -1,0 +1,7 @@
+.mx-root .mx-cc-scroll { overflow-x: auto; }
+.mx-root .mx-cc { inline-size: 100%; border-collapse: collapse; min-inline-size: 40rem; }
+.mx-root .mx-cc th { text-align: start; font-size: var(--mx-fs-small); font-weight: 500; color: var(--mx-ink-2); padding: 0.5rem 0.625rem; border-block-end: 1px solid var(--mx-line); white-space: nowrap; }
+.mx-root .mx-cc td { padding: 0.625rem; border-block-end: 1px solid var(--mx-line); vertical-align: top; }
+.mx-root .mx-cc .mx-cc-win { font-weight: 600; background: var(--mx-accent-soft); }
+.mx-root .mx-cc td[data-differs] { background: var(--mx-watch-soft); }
+.mx-root .mx-cc .mx-cc-why { color: var(--mx-ink-2); }

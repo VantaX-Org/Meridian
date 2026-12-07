@@ -79,7 +79,10 @@ class _Stub(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def sidecar(monkeypatch):
-    srv = HTTPServer(("127.0.0.1", 0), _Stub)
+    try:
+        srv = HTTPServer(("127.0.0.1", 0), _Stub)
+    except PermissionError:  # sandboxed runner forbids binding a local port
+        pytest.skip("environment: local port binding not permitted (sandbox); runs in CI")
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     monkeypatch.setenv("ALETHEIA_URL", f"http://127.0.0.1:{srv.server_port}")
     monkeypatch.setenv("ALETHEIA_TOKEN", "t0k")
@@ -149,3 +152,32 @@ async def test_route_uses_tenant_target_and_answers_with_engine_off(monkeypatch)
     out = await route.get_foresight(None, None, 12, 95.0, _Db(None), tenant)
     assert out["target"] == 95.0 and out["target_source"] == "query"
     engine._cache.clear()
+
+
+def test_level_break_restarts_the_fit_window() -> None:
+    noise = [0.3, -0.2, 0.1, -0.4, 0.2, 0.0, -0.1, 0.3]
+    before = [50 + e for e in noise]
+    after = [80 + e for e in reversed(noise)]
+    runs = _runs(before + after)
+    assert fs.latest_break([float(i * 7) for i in range(16)], before + after) == 8
+    full = fs.project(runs, 95)
+    tail = fs.project(runs[8:], 95)  # the same runs on the same dates, without the pre-break history
+    assert full["next"] == tail["next"] and full["band"] == tail["band"] and full["go_live"] == tail["go_live"]
+    assert any("Break detected before run 9" in s for s in full["evidence"]["inputs"])
+    assert 78 <= full["next"]["point"] <= 82  # anchored on the new level, not dragged toward 65 by the old one
+
+
+def test_no_break_on_a_steady_trend() -> None:
+    scores = [60 + 1.5 * i + (0.4 if i % 2 else -0.4) for i in range(16)]
+    assert fs.latest_break([float(i * 7) for i in range(16)], scores) == 0
+
+
+def test_damped_trend_stays_bounded_on_long_horizons() -> None:
+    fit = fs.holt_damped([2, 2.4, 2.8, 3.2, 3.6, 4.0, 4.4, 4.8])  # small scale: the asymptote stays under the 100 clamp
+    near, far = fs.holt_forecast(fit, 10)[0], fs.holt_forecast(fit, 1000)[0]
+    asymptote = fit["level"] + fit["phi"] / (1 - fit["phi"]) * fit["trend"]
+    assert near < far <= round(asymptote, 1) + 0.1
+    assert fs.holt_forecast(fit, 2000)[0] - far < 0.1  # converged, no further drift
+    assert far < 4.8 + 0.4 * 1000 / 10  # a straight line would be at 404.8
+    point, low, high = fs.holt_forecast(fit, 50)
+    assert low <= point <= high

@@ -36,3 +36,15 @@ describe("KpiStrip", () => {
     expect(list.querySelector("a")?.getAttribute("href")).toBe("/o");
   });
 });
+
+describe("PageHeader shell facts", () => {
+  it("appends the shell's facts after the page's own", async () => {
+    const { PageMetaDefaults } = await import("./PageHeader");
+    const { container } = render(
+      <PageMetaDefaults.Provider value={[<span key="s">All systems</span>, <span key="d">Data as of now</span>]}>
+        <PageHeader title="Runs" meta={["Run 8"]} />
+      </PageMetaDefaults.Provider>,
+    );
+    expect([...container.querySelectorAll(".mx-head-meta li")].map((li) => li.textContent)).toEqual(["Run 8", "All systems", "Data as of now"]);
+  });
+});

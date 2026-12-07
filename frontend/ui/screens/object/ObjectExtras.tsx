@@ -4,6 +4,7 @@
  *  Aletheia's findings for this object with their actions, and the related objects. */
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getSentinel, type EngineOffReason, type SentinelBasis, type SentinelVerdict } from "@/lib/api/v2/aletheia-engine";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { createRuleBatch, getFindings, markActed, type AletheiaFinding } from "@/lib/api/v2/insights";
 import { putOwner } from "@/lib/api/v2/mdm";
@@ -20,7 +21,7 @@ import { moneyCompactText } from "@/lib/v2/labels";
 import { notFound, useRelated } from "@/lib/v2/roles-queries";
 import { describeField } from "@/lib/v2/sap-fields";
 import { DASH, f1, int, pct1 } from "@/lib/v2/score";
-import { Badge, Button, Card, DataTable, FieldChip, Select, StatTile, useToast } from "@/ui/kit";
+import { AletheiaMark, Badge, Button, Card, DataTable, EvidenceNote, FieldChip, KpiStrip, Select, Skeleton, useToast } from "@/ui/kit";
 import { objectPath } from "../object-tabs/TabFrame";
 
 /** "How {score} is made": the receipt behind the score, folded under the ring. */
@@ -31,12 +32,12 @@ export function ScoreReceipt({ receipt }: { receipt: Receipt | undefined }) {
     <details className="mx-receipt" data-testid="score-receipt">
       <summary>{t("How {score} is made", { score: f1(receipt.score) })}</summary>
       <p className="mx-muted">{receipt.formula}</p>
-      <dl className="mx-tiles">
-        <StatTile label={t("Records checked")} value={int(receipt.records_checked)} />
-        <StatTile label={t("Rules measured")} value={int(receipt.rules_measured)} />
-        <StatTile label={t("Coverage")} value={pct1(receipt.coverage)} note={receipt.low_confidence ? t("Low confidence") : undefined} />
-        <StatTile label={t("Weighted score")} value={f1(receipt.weighted)} note={receipt.capped ? t("Held at {cap}", { cap: receipt.cap_level ?? DASH }) : undefined} />
-      </dl>
+      <KpiStrip label={t("Score receipt")} cells={[
+        { label: t("Records checked"), value: int(receipt.records_checked) },
+        { label: t("Rules measured"), value: int(receipt.rules_measured) },
+        { label: t("Coverage"), value: pct1(receipt.coverage), note: receipt.low_confidence ? t("Low confidence") : undefined },
+        { label: t("Weighted score"), value: f1(receipt.weighted), note: receipt.capped ? t("Held at {cap}", { cap: receipt.cap_level ?? DASH }) : undefined },
+      ]} />
       <DataTable
         label={t("Score by dimension")}
         rowKey={(d) => d.key}
@@ -94,16 +95,81 @@ export function MonitorStrip({ module }: { module: string }) {
   const fx = useFixture();
   const q = useQuery({ queryKey: ["object-monitor", fx, module], queryFn: () => getObjectMonitor(module), retry: (n, e) => !notFound(e) && n < 1, staleTime: 60_000 });
   const m = q.data;
+  if (q.isLoading) return <Card title={t("Monitor")}><Skeleton lines={2} label={t("Loading the monitor")} /></Card>;
   if (!m) return null;
   const f = FRESH[m.freshness];
   return (
     <Card title={t("Monitor")} action={<Badge tone={f.tone}>{f.label()}</Badge>}>
-      <dl className="mx-kv" data-testid="monitor-strip">
-        <div><dt>{t("Last run")}</dt><dd>{m.last_run_at ? formatDate(m.last_run_at, "datetime") : DASH}<small>{m.requested_by_label ?? m.trigger ?? ""}</small></dd></div>
-        <div><dt>{t("Next run")}</dt><dd>{m.next_run_at ? formatDate(m.next_run_at, "datetime") : DASH}<small>{m.cadence.cron ? describeCron(m.cadence.cron) : t("No schedule")}</small></dd></div>
-        <div><dt>{t("Newly failing")}</dt><dd>{int(m.drift.new_failing)}<small>{t("{n} rules", { n: m.drift.newly_failing_rule_count })}</small></dd></div>
-        <div><dt>{t("Recovered")}</dt><dd>{int(m.drift.recovered)}<small>{t("{n} rules", { n: m.drift.recovered_rule_count })}</small></dd></div>
-      </dl>
+      <div data-testid="monitor-strip">
+        <KpiStrip label={t("Monitor")} cells={[
+          { label: t("Last run"), value: m.last_run_at ? formatDate(m.last_run_at, "datetime") : null, note: m.requested_by_label ?? m.trigger ?? undefined },
+          { label: t("Next run"), value: m.next_run_at ? formatDate(m.next_run_at, "datetime") : null, note: m.cadence.cron ? describeCron(m.cadence.cron) : t("No schedule") },
+          { label: t("Newly failing"), value: int(m.drift.new_failing), note: t("{n} rules", { n: m.drift.newly_failing_rule_count }) },
+          { label: t("Recovered"), value: int(m.drift.recovered), note: t("{n} rules", { n: m.drift.recovered_rule_count }) },
+        ]} />
+      </div>
+    </Card>
+  );
+}
+
+const VERDICT: Record<SentinelVerdict, { label: () => string; text: () => string; tone: "aletheia" | "watch" | "go" | "neutral" }> = {
+  novel: { label: () => t("Novel"), text: () => t("The spiking sentinel senses the latest run is new. It does not say why; the findings below do."), tone: "aletheia" },
+  drift: { label: () => t("Drift"), text: () => t("A measure on the latest run is outside the range Aletheia learned from earlier runs."), tone: "watch" },
+  unusual: { label: () => t("Unusual"), text: () => t("A measure on the latest run is far from the runs before it."), tone: "watch" },
+  steady: { label: () => t("Steady"), text: () => t("The latest run looks like the runs before it."), tone: "go" },
+  too_few_runs: { label: () => t("Too few runs"), text: () => t("The sentinel needs at least four runs of this object."), tone: "neutral" },
+};
+
+const engineOff = (r?: EngineOffReason | null) => ({
+  too_few_runs: t("Too few runs to learn from yet."), not_configured: t("The engine is not set up."), unreachable: t("The engine cannot be reached."),
+  no_token: t("The engine has no access token."), licence_invalid: t("The engine licence is not valid."), engine_error: t("The engine returned an error."),
+}[r ?? "engine_error"]);
+
+/** Does the latest run look like the runs before it? Spiking novelty, learned drift and the deterministic z-score
+ *  on this object's run trend (GET /aletheia/sentinel), each with its evidence and why it is off when it is. */
+export function SentinelCard({ module }: { module: string }) {
+  const fx = useFixture();
+  const q = useQuery({ queryKey: ["object-sentinel", fx, module], queryFn: () => getSentinel(module), retry: (n, e) => !notFound(e) && n < 1, staleTime: 60_000 });
+  const s = q.data;
+  if (q.isLoading) return <Card title={t("Sentinel")}><Skeleton lines={3} label={t("Loading the sentinel")} /></Card>;
+  if (!s || !s.latest) return null;
+  const v = VERDICT[s.verdict];
+  const metric = (m: string) => s.labels[m] ?? m;
+  const layers = [
+    { id: "novelty", name: t("Novelty (spiking network)"), on: s.novelty.available, why: engineOff(s.novelty.reason), found: s.novelty.surprises.length, ev: s.novelty.evidence },
+    { id: "drift", name: t("Drift (learned range)"), on: s.drift.available, why: engineOff(s.drift.reason), found: s.drift.ranges.filter((r) => r.outside).length, ev: s.drift.evidence },
+    { id: "deterministic", name: t("Deviation (z-score)"), on: s.deterministic.available, why: t("Too few runs to learn from yet."), found: s.deterministic.anomalies.length, ev: s.deterministic.evidence },
+  ];
+  return (
+    <Card title={t("Sentinel")} sub={t("{run}: {text}", { run: s.latest.label ?? DASH, text: v.text() })} action={<><AletheiaMark /> <Badge tone={v.tone}>{v.label()}</Badge></>}>
+      <div data-testid="sentinel-card">
+        {s.basis.length ? (
+          <DataTable<SentinelBasis>
+            label={t("What the sentinel saw")}
+            rowKey={(b) => b.metric}
+            rows={s.basis}
+            height={160}
+            columns={[
+              { key: "metric", label: t("Measure"), render: (b) => metric(b.metric) },
+              { key: "expected", label: t("Expected"), align: "end", render: (b) => f1(b.expected) },
+              { key: "observed", label: t("Observed"), align: "end", render: (b) => f1(b.observed) },
+              { key: "z", label: t("Deviation"), align: "end", render: (b) => (b.z != null ? t("z {z}", { z: f1(b.z) }) : t("{low} to {high}", { low: f1(b.low), high: f1(b.high) })) },
+            ]}
+          />
+        ) : null}
+        <DataTable
+          label={t("Sentinel layers")}
+          rowKey={(l) => l.id}
+          rows={layers}
+          height={140}
+          columns={[
+            { key: "name", label: t("Layer"), render: (l) => l.name },
+            { key: "on", label: t("Status"), render: (l) => (l.on ? <Badge tone="go">{t("On")}</Badge> : <span className="mx-muted">{l.why}</span>) },
+            { key: "found", label: t("Flagged runs"), align: "end", render: (l) => (l.on ? int(l.found) : DASH) },
+          ]}
+        />
+        {layers.map((l) => <EvidenceNote key={l.id} ev={l.ev} testId={`sentinel-evidence-${l.id}`} />)}
+      </div>
     </Card>
   );
 }
@@ -119,6 +185,7 @@ export function RelatedObjects({ system, module }: { system: string; module: str
   const fx = useFixture();
   const q = useRelated(module);
   const rel = q.data;
+  if (q.isLoading) return <Card title={t("Related objects")}><Skeleton lines={3} label={t("Loading related objects")} /></Card>;
   if (!rel || !rel.related.length) return null;
   return (
     <Card title={t("Related objects")} sub={rel.fix_hint?.sentence}>
@@ -146,6 +213,7 @@ export function FindingsCard({ system, module, latest }: { system: string; modul
   const queryKey = ["object-findings", fx, module];
   const q = useQuery({ queryKey, queryFn: () => getFindings(module), staleTime: 60_000, retry: false });
   const rows = q.data?.findings ?? [];
+  if (q.isLoading) return <Card title={t("Aletheia found")}><Skeleton lines={3} label={t("Loading the findings")} /></Card>;
   if (!rows.length) return null;
   return (
     <Card title={t("Aletheia found")} sub={t("Ranked by score impact, from the latest run of each object")}>

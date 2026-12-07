@@ -8,17 +8,23 @@ import { groupByRun, useFeed } from "@/lib/api/next/monitor";
 import { getBackAfterClean, getMonitor, type MonitorItem } from "@/lib/api/remediation";
 import { proposeShiftRule, getFieldShifts } from "@/lib/api/v2/anomaly-rules";
 import { listRunSchedules } from "@/lib/api/v2/admin";
-import { getFirewallSummary } from "@/lib/api/v2/dq-firewall";
+import { getFirewallSummary, validateRecords, type FirewallVerdict } from "@/lib/api/v2/dq-firewall";
+import { useCan } from "@/lib/permissions";
 import { acknowledgeBreak, expectBreak, explainBreak, getLearnedMonitors, snoozeBreak, type LearnedBreak } from "@/lib/api/v2/learned-monitors";
-import { getObjectsMonitor } from "@/lib/api/v2/run-ops";
+import { getTrends } from "@/lib/api/v2/insights";
+import { getObjectMonitor, getObjectsMonitor } from "@/lib/api/v2/run-ops";
 import { getDriftAlerts, getObjectContracts } from "@/lib/api/v2/step9";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
-import { BarList, Button, Card, EmptyState, FieldChip, PageHeader, Select, SeverityPill, StatTile, Tabs, TrendArea, useAletheia, useAletheiaScope, useToast } from "@/ui/kit";
+import { BarList, Button, Card, EmptyState, Field, FieldChip, Lanes, PageHeader, Select, SeverityPill, StatTile, Textarea, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
 import { MonitorBoard } from "./MonitorBoard";
 import { BreakEvidenceSheet } from "./BreakEvidenceSheet";
 import { Gate, InsightsNav, Mod, Tbl, day, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
+import { monitorLanes } from "./monitorLanes";
+import { MonitorD, useMonitorHeadline } from "./MonitorD";
+import "../load/load-d.css";
 
 type View = "feed" | "objects" | "after-clean" | "learned" | "shifts" | "config" | "contracts" | "gate" | "schedule";
 const VIEWS: View[] = ["feed", "objects", "after-clean", "learned", "shifts", "config", "contracts", "gate", "schedule"];
@@ -62,11 +68,51 @@ function Feed() {
   );
 }
 
+/** One object's monitor: baseline, cadence and the rules that moved, next to the score trend run by run. */
+function ObjectDetail({ modules }: { modules: string[] }) {
+  const [mod, setMod] = useState("");
+  const pick = mod || modules[0] || "";
+  const q = useQ("object-monitor", () => getObjectMonitor(pick), [pick], pick !== "");
+  const tr = useQ("trends", getTrends);
+  const d = q.data;
+  const pts = (tr.data?.runs ?? []).filter((r) => r.composite !== null).map((r) => ({ axis: day(r.run_at), title: r.label ?? r.version_id, value: r.composite ?? 0 }));
+  return (
+    <Card title={t("One object")} sub={t("Baseline, cadence and the rules that moved")}>
+      <div className="b8-stack">
+        <Select aria-label={t("Object")} value={pick} onChange={(e) => setMod(e.target.value)} options={modules.map((m) => ({ value: m, label: m }))} />
+        <Gate q={q} empty={!d} emptyHeading={t("Not measured yet")} emptyBody={t("An object appears here after its first run.")}>
+          {d ? (
+            <div className="b8-stack">
+              <dl className="mx-tiles">
+                <StatTile label={t("Freshness")} value={d.freshness} note={day(d.last_run_at)} />
+                <StatTile label={t("Newly failing")} value={n0(d.drift.newly_failing_rule_count)} />
+                <StatTile label={t("Recovered")} value={n0(d.drift.recovered_rule_count)} />
+              </dl>
+              {d.drift.newly_failing_rules.length > 0 ? (
+                <Tbl label={t("Rules that started failing")} rows={d.drift.newly_failing_rules} rowKey={(r) => r.check_id} cols={[
+                  { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={t("Rule")} /> },
+                  { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
+                  { key: "n", label: t("New failures"), end: true, render: (r) => n0(r.new) },
+                ]} />
+              ) : <p className="mx-muted">{t("No rule started failing since the baseline.")}</p>}
+            </div>
+          ) : null}
+        </Gate>
+        <TrendArea label={t("Score, run by run")} emptyLabel={t("No runs yet")} points={pts} />
+        <Link href="/admin/settings" className="mx-link">{t("Set alert thresholds in admin")}</Link>
+      </div>
+    </Card>
+  );
+}
+
 function Objects() {
   const q = useQ("objects-monitor", getObjectsMonitor);
   const rows = q.data?.objects ?? [];
+  const fx = useFixture();
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No objects watched yet")} emptyBody={t("An object appears here after its first run.")}>
+      <ObjectDetail modules={rows.map((r) => r.module)} />
+      <Lanes label={t("Freshness")} lanes={monitorLanes(rows, (p) => withFixture(p, fx))} emptyLane={t("Nothing here")} />
       <Tbl label={t("Object cadence, freshness and drift")} rows={rows} rowKey={(r) => `${r.system_id}/${r.module}`} cols={[
         { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
         { key: "f", label: t("Freshness"), render: (r) => r.freshness },
@@ -96,7 +142,7 @@ function SinceClean() {
                 <StatTile label={t("Score before")} value={n1(i.baseline.dqs)} note={day(i.baseline.run_at)} />
                 <StatTile label={t("Score now")} value={n1(i.latest.dqs)} note={day(i.latest.run_at)} />
                 <StatTile label={t("Resolved")} value={i.monitor ? n0(i.monitor.resolved_records) : "-"} note={i.monitor?.batch_id ? t("Clean {id}", { id: i.monitor.batch_id }) : undefined} />
-                <StatTile label={t("New failing records")} value={i.monitor ? n0(i.monitor.new_records) : "-"} />
+                <StatTile label={t("New failing records")} value={i.monitor ? n0(i.monitor.new_records) : "-"} note={t("Passed before the clean, fail now")} />
               </dl>
               {i.monitor && i.monitor.regressed_checks.length > 0 ? (
                 <Tbl label={t("Rules that got worse")} rows={i.monitor.regressed_checks} rowKey={(r) => r.check_id} cols={[
@@ -270,10 +316,10 @@ function Gatev() {
       {f ? (
         <div className="b8-stack">
           <dl className="mx-tiles">
-            <StatTile label={t("Calls in 24 hours")} value={n0(f.calls_24h)} />
-            <StatTile label={t("Calls in 7 days")} value={n0(f.calls_7d)} />
+            <StatTile label={t("Calls in 24 hours")} value={n0(f.calls_24h)} note={t("Record checks at the gate")} />
+            <StatTile label={t("Calls in 7 days")} value={n0(f.calls_7d)} note={t("Record checks at the gate")} />
             <StatTile label={t("Held for review")} value={n0(f.holds?.held)} note={t("{n} written", { n: n0(f.holds?.written) })} />
-            <StatTile label={t("Blocks at severity")} value={sevLabel(f.block_severity)} />
+            <StatTile label={t("Blocks at severity")} value={sevLabel(f.block_severity)} note={t("Findings at this level stop a record")} />
           </dl>
           <div className="b8-grid">
             <Card title={t("Top blocking rules")}>
@@ -288,9 +334,55 @@ function Gatev() {
               ]} />
             </Card>
           </div>
+          <TryRecord modules={f.modules} />
         </div>
       ) : null}
     </Gate>
+  );
+}
+
+/** Check one record at the gate before it reaches SAP. The user types the SAP fields; none are made up here. */
+function TryRecord({ modules }: { modules: string[] }) {
+  const can = useCan();
+  const toast = useToast();
+  const [module, setModule] = useState(modules[0] ?? "");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [out, setOut] = useState<FirewallVerdict | null>(null);
+  if (!can("mdm.write") || modules.length === 0) return null;
+  const record = Object.fromEntries(text.split("\n").map((l) => l.split("=")).filter((p) => p.length >= 2 && p[0].trim())
+    .map(([k, ...v]) => [k.trim().toUpperCase(), v.join("=").trim()]));
+  const check = async () => {
+    setBusy(true);
+    try { setOut(await validateRecords(module, [record])); }
+    catch { toast(t("The gate could not check this record."), "bad"); }
+    finally { setBusy(false); }
+  };
+  const fails = out?.records[0]?.failures ?? [];
+  return (
+    <Card title={t("Check a record before it reaches SAP")}>
+      <div className="b8-stack">
+        <Field label={t("Object")}><Select value={module} onChange={(e) => { setModule(e.target.value); setOut(null); }} options={modules.map((m) => ({ value: m, label: m }))} /></Field>
+        <Mod code={module} />
+        <Field label={t("Fields, one per line as TABLE.FIELD = value")}>
+          <Textarea mono rows={4} value={text} onChange={(e) => setText(e.target.value)} />
+        </Field>
+        <div><Button disabled={busy || Object.keys(record).length === 0} onClick={check}>{t("Check")}</Button></div>
+        {out ? (
+          <>
+            <p>{out.verdict === "pass" ? t("The gate lets this record through.") : t("The gate stops this record.")} {t("{n} rules ran.", { n: n0(out.rules_run) })}</p>
+            {fails.length > 0 ? (
+              <Tbl label={t("Why the gate stops it")} rows={fails} rowKey={(r) => `${r.rule_id}-${r.field}`} cols={[
+                { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.rule_id} description={r.description} /> },
+                { key: "f", label: t("Field"), render: (r) => <FieldChip code={r.field} description={r.field_description ?? describeField(r.field) ?? undefined} /> },
+                { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
+                { key: "w", label: t("Reason"), render: (r) => r.reason },
+              ]} />
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </Card>
   );
 }
 
@@ -315,7 +407,6 @@ function Schedule() {
 
 export function Monitor({ set = "changes" }: { set?: MonitorSet }) {
   useInterfaceLang();
-  const chat = useAletheia();
   const sp = useSearchParams();
   const router = useRouter();
   const asked: View | null = sp.get("open") === "schedule" ? "schedule" : VIEWS.includes(sp.get("view") as View) ? (sp.get("view") as View) : null;
@@ -332,13 +423,21 @@ export function Monitor({ set = "changes" }: { set?: MonitorSet }) {
     suggestions: [t("What changed since the last run?"), t("Which break matters most?"), t("Is anything coming back after a clean?")],
   });
   const crumbs = useCrumbs();
+  const md = useMonitorHeadline();
+  const seg = (
+    <div className="mx-tabs-mini" role="tablist" aria-label={t("Monitor views")}>
+      {items.map((i) => (
+        <button key={i.id} id={`b8-mon-tab-${i.id}`} type="button" role="tab" aria-selected={i.id === view} aria-controls={`b8-mon-panel-${i.id}`} tabIndex={i.id === view ? 0 : -1} onClick={() => setView(i.id)}>{i.label}</button>
+      ))}
+    </div>
+  );
   return (
     <div className="b8-page">
-      <PageHeader crumbs={crumbs("monitor")} title={set === "changes" ? t("Monitor") : t("Controls")}
-        context={set === "changes" ? t("What changed, what came back and what is drifting, after every run.") : t("The configuration, contracts, load gate and schedules that guard each run.")}
-        actions={<><InsightsNav here={set === "changes" ? "monitor" : "controls"} /><Button variant="ghost" tone="aletheia" onClick={() => chat.setOpen(true)}>{t("Ask Aletheia")}</Button></>} />
-      <Tabs idBase="b8-mon" label={t("Monitor views")} items={items} value={view} onChange={(id) => setView(id as View)} />
-      {set === "changes" ? <MonitorBoard /> : null}
+      <PageHeader crumbs={crumbs("monitor")} title={set === "changes" ? md.headline : t("Controls")}
+        lead={set === "changes" ? t("What changed, what came back and what is drifting, after every run.") : t("The configuration, contracts, load gate and schedules that guard each run.")}
+        tabs={<InsightsNav here={set === "changes" ? "monitor" : "controls"} />} />
+      {set === "changes" ? <MonitorD scope={t("monitor")} mon={md.mon} weeks={md.weeks} /> : null}
+      {set === "changes" ? <MonitorBoard lead={seg} /> : <div className="b8-bar">{seg}</div>}
       <div id={`b8-mon-panel-${view}`} role="tabpanel" aria-labelledby={`b8-mon-tab-${view}`} className="b8-stack">
         {view === "feed" ? <Feed /> : null}
         {view === "objects" ? <Objects /> : null}

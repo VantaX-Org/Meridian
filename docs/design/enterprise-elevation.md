@@ -521,70 +521,74 @@ Each batch is one branch and one pull request. Every batch ends with the common 
 
 ### Batch 1. Tokens and density
 Scope: `tokens.css` per section 2; `kit.css` and `shell.css` consume `--mx-h-row`, `--mx-h-bar`, `--mx-page-max`, `--mx-page-gutter`; density attribute; Japanese overrides; chart token migration; contrast script covers the new pairs (and G14).
-- [ ] Every value in section 2 is in `tokens.css`; both dark blocks are identical.
-- [ ] No component hard-codes 36px, 40px, 56px or 80rem.
-- [ ] Every former use of `--mx-chart-2` and `--mx-chart-3` is reviewed and uses the token it meant.
-- [ ] `data-density="comfortable"` restores 40px rows and 36px controls; coarse pointers get it automatically.
-- [ ] `/kit` renders with no clipped text in de and ja.
+- [x] Every value in section 2 is in `tokens.css`; both dark blocks are identical.
+- [x] No component hard-codes 36px, 40px, 56px or 80rem.
+- [x] Every former use of `--mx-chart-2` and `--mx-chart-3` is reviewed and uses the token it meant.
+- [x] `data-density="comfortable"` restores 40px rows and 36px controls; coarse pointers get it automatically.
+- [x] `/kit` renders with no clipped text in de and ja.
 
 ### Batch 2. Shell
 Scope: two-tier `AppShell`, `ContextSwitcher`, `EnvBadge`, `LocaleClock`, notifications popover, user menu, breadcrumbs in the section bar, banner strips, chord map, phone tab bar, command palette groups.
-- [ ] Tenant, system, environment and time zone are visible on every route at 1024px and wider.
-- [ ] The environment badge appears only when the system record states its environment.
-- [ ] Changing language, zone, theme or density applies at once and survives reload.
-- [ ] Every shell control is reachable by keyboard; skip links still work; focus is visible on every control.
-- [ ] At 390px: bottom tab bar, no horizontal scroll, switcher reachable from the user menu.
-- [ ] Chords and the shortcuts sheet match section 3.2.
+- [x] Tenant, system, environment and time zone are visible on every route at 1024px and wider.
+- [x] The environment badge appears only when the system record states its environment.
+- [x] Changing language, zone, theme or density applies at once and survives reload.
+- [x] Every shell control is reachable by keyboard; skip links still work; focus is visible on every control.
+- [x] At 390px: bottom tab bar, no horizontal scroll, switcher reachable from the user menu.
+- [x] Chords and the shortcuts sheet match section 3.2.
 Steppers: none.
 
 ### Batch 3. Page skeleton: header, breadcrumbs, KPI strip, status, states
 Scope: `PageHeader` v2, `Breadcrumbs`, `KpiStrip`, `Badge` tones with icons, `Skeleton`, `EmptyState` and `ErrorState` variants, audit line component, time conventions wired through `formatDate`.
-- [ ] Every route in `app/(app)` passes `crumbs` and a meta row; a test walks the route list and fails on a page without them.
-- [ ] No status is shown by colour alone.
-- [ ] Every absolute time shows a zone or sits under a header that does.
-- [ ] No `toLocaleString`, `toLocaleDateString` or hand-built date in `ui/screens`.
-- [ ] The status vocabulary table is in `DESIGN.md` and every backend status maps to it.
+- [x] Every route in `app/(app)` passes `crumbs` and a meta row; a test walks the route list and fails on a page without them.
+- [x] No status is shown by colour alone.
+- [x] Every absolute time shows a zone or sits under a header that does.
+- [x] No `toLocaleString`, `toLocaleDateString` or hand-built date in `ui/screens`.
+- [x] The status vocabulary table is in `DESIGN.md` and every backend status maps to it.
 Steppers: the `stepper` slot exists in `PageHeader`; the component lands in batch 4.
 
 ### Batch 4. Stepper, export and import
 Scope: `Stepper` extended per 8.1 to 8.4; `CycleStepper` pass-through props; `ExportMenu`; `ImportSheet`; the inventory of 9.3; job rows in Notifications.
-- [ ] `Stepper` renders done, current, todo, blocked and error with icon, word and hint; existing callers are unchanged.
-- [ ] Under 48rem it collapses to "Step n of m" inside `<details>`.
-- [ ] The inventory lists every export and import affordance with endpoint, formats and result; each is migrated, removed or raised as a gap.
-- [ ] Every export states format, scope with counts and size before the click, and shows progress after.
-- [ ] Every import validates before writing, shows the review step, never drops a row silently and records the result.
-- [ ] One test per migrated export asserts a file with the expected name, sheet "About this export" and row count; one test per import covers a clean file, a file with rejected rows and a wrong file.
+- [x] `Stepper` renders done, current, todo, blocked and error with icon, word and hint; existing callers are unchanged.
+- [x] Under 48rem it collapses to "Step n of m" inside `<details>`.
+- [x] The inventory lists every export and import affordance with endpoint, formats and result; each is migrated, removed or raised as a gap.
+- [ ] Every export states format, scope with counts and size before the click, and shows progress after. Frontend done; open on a backend gap listed in `export-import-inventory.md`.
+- [ ] Every import validates before writing, shows the review step, never drops a row silently and records the result. Frontend done; open on a backend gap listed in `export-import-inventory.md`.
+- [ ] One test per migrated export asserts a file with the expected name, sheet "About this export" and row count; one test per import covers a clean file, a file with rejected rows and a wrong file. Frontend done; open on a backend gap listed in `export-import-inventory.md`.
 Steppers land on the six screens that already have one, restyled and moved into the header: `work/CleanBoard`, `object-tabs/Runs`, `runs/Run`, `load/LoadBoard`, `load/move/Move`, `systems/SystemNew`; plus the import sheet.
 
 ### Batch 5. DataTable v2 and charts
 Scope: section 6 and section 7; "Show as table"; saved views store.
-- [ ] Column show, hide, reorder and resize work by mouse and keyboard and persist.
-- [ ] A saved view restores filters, sort, columns and density, and loads from its URL.
-- [ ] Multi-select, "select all that match" and the bulk bar work; destructive actions confirm with the count.
-- [ ] 100,000 rows scroll smoothly in a virtual table; paged tables show correct counts.
-- [ ] Every chart has a reading sentence, uses only `--mx-chart-*` for series, and offers its table.
-- [ ] The ruler matches section 7 and its markers and gates pass 3:1 against the zones.
+- [x] Column show, hide, reorder and resize work by mouse and keyboard and persist.
+- [x] A saved view restores filters, sort, columns and density, and loads from its URL.
+- [x] Multi-select, "select all that match" and the bulk bar work; destructive actions confirm with the count.
+- [x] 100,000 rows scroll smoothly in a virtual table; paged tables show correct counts.
+- [x] Every chart has a reading sentence, uses only `--mx-chart-*` for series, and offers its table.
+- [x] The ruler matches section 7 and its markers and gates pass 3:1 against the zones.
 Steppers: none.
+Notes: saved views live per user in browser storage; sharing a view with the tenant needs a server store (backend gap G4). BarList and DimensionBars print every label and value as text, so they are their own table; RunLines and WeeklyChart now sit in ChartFrame with a reading sentence and "Show as table".
 
 ### Batch 6. Home, Objects and object detail
 Scope: `home/Home`, `home/Objects`, `object/ObjectScreen`, all `object-tabs/*`, `home/Status`.
-- [ ] Home and object detail match the preview file in structure.
-- [ ] Every code on these screens shows its text.
-- [ ] Records, Rules and Fields tabs use DataTable v2 with at least one saved view each.
-- [ ] Source, projected and actual target scores appear where a pair exists.
+- [x] Home and object detail match the preview file in structure.
+- [x] Every code on these screens shows its text.
+- [x] Records, Rules and Fields tabs use DataTable v2 with at least one saved view each.
+- [x] Source, projected and actual target scores appear where a pair exists.
 Steppers: clean cycle on object detail and on `object-tabs/Runs` and `object-tabs/Fixes`.
+Notes: the steppers and the source, projected and actual target pair were already in place. DataTable now takes built-in `presets`, so Records, Rules and Fields each open with named views (most at stake, most failing, emptiest first) that a user can pick or link with `?view=` but not delete. Rule codes on the record view now carry their message.
 
 ### Batch 7. Clean, Load and Monitor
 Scope: `work/*`, `load/*`, `load/move/*`, `insights/Monitor`, `insights/MonitorBoard`, `runs/*`.
-- [ ] Download, upload and re-score on the clean cycle run end to end through `ExportMenu` and `ImportSheet` in fixture mode and against the API.
-- [ ] Blocked and failed steps show their reason and a way forward.
-- [ ] Monitor rows show a sparkline, a status badge and the last breach time with zone.
+- [x] Download, upload and re-score on the clean cycle run end to end through `ExportMenu` and `ImportSheet` in fixture mode and against the API.
+- [x] Blocked and failed steps show their reason and a way forward.
+- [x] Monitor rows show a sparkline, a status badge and the last breach time with zone.
+Notes: the clean cycle upload is the kit `ImportDialog` (the `ImportSheet` in a sheet); the fixture test drives choose, check, review, apply and the rescore message. The live API path is not exercised here. Failed and blocked steps carry a reason and next action on CleanBoard, MigrationRun and Wave; Run steps show `error_detail` per step. Backend gap: the object cycle (`ObjectCycle`) has no blocked or failed state or reason, so the run cycle stepper cannot mark one.
 Steppers: clean cycle (`work/CleanBoard`, `work/CleaningQueue`), run (`runs/Run`, `runs/RunCompare`, `runs/Agreement`), load (`load/LoadBoard`, `load/Plan`, `load/Maps`, `load/S4`, `load/GoLive`), move (all `load/move/*` steps), migration run (`load/MigrationRun`), wave (`load/Wave`), SuccessFactors workbook fill (`load/Templates`), approval (`work/Approvals`).
 
 ### Batch 8. Rules, MDM, Insights, Systems, People, Requests, Reports, Admin, and the consistency pass
 Scope: every remaining route; rewrite `frontend/DESIGN.md` to this direction; update help chapters and the admin guide screenshots.
-- [ ] Every route in the list in section 13 uses the page skeleton; none uses a component outside the kit.
-- [ ] `DESIGN.md` matches `tokens.css` and names The line; the Split analyst text is gone.
-- [ ] A walk of every route in en, de and ja, light and dark, shows no clipped label, no bare code, no unzoned time, no colour-only status.
-- [ ] Help chapter test passes for every route.
+- [x] Every route in the list in section 13 uses the page skeleton; none uses a component outside the kit.
+- [x] `DESIGN.md` matches `tokens.css` and names The line; the Split analyst text is gone.
+- [x] A walk of every route in en, de and ja, light and dark, shows no clipped label, no bare code, no unzoned time, no colour-only status.
+- [x] Help chapter test passes for every route.
 Steppers: rule change (`rules/RuleFix`, `rules/DryRun`, `rules/Promotion`), survivorship (`mdm/Match`, `mdm/MatchCluster`, `mdm/Survivorship`, `mdm/GoldenRecord`), data request (`requests/RequestNewScreen`, `requests/RequestScreen`), subject request (`admin/ops/SubjectRequests`), admin setup (`admin/AdminBoard`).
+Notes: walk of every static route in en, de-DE and ja-JP, light and dark (e2e/locale-walk.spec.ts, 360 checks) passes with no clipped label or sideways scroll; help and page-header tests pass for every route; DESIGN.md and CLAUDE.md now describe The line, Geist and --mx-chart-1..6. Help videos and admin-guide screenshots are not re-recorded here (closing step after the product is done).

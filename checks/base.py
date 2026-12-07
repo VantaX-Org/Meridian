@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from typing import Any, Optional
 
 import pandas as pd
@@ -131,7 +132,9 @@ def failing_values(failing_df: pd.DataFrame, columns: list[str]) -> list[dict]:
         table, _, field = c.rpartition(".")
         if is_sensitive(table, field):
             out[c] = out[c].where(out[c].str.strip() == "", MASKED)  # a blank reveals nothing
-    return out.to_dict("records")
+    # column lists zipped per row: to_dict("records") boxes every arrow cell one by one,
+    # which cost ~30s per MARC rule with 100k failing rows
+    return [dict(zip(cols, row)) for row in zip(*(out[c].tolist() for c in cols))]
 
 
 def _sensitive_field(column: str) -> bool:
@@ -141,12 +144,35 @@ def _sensitive_field(column: str) -> bool:
     return is_sensitive("", column.rpartition(".")[2])
 
 
+def by_value(series: pd.Series, fn: Callable[[pd.Series], pd.Series]) -> pd.Series:
+    """``fn(series)``, computed once per distinct value and mapped back to the rows.
+
+    An extracted column of tens of millions of rows holds far fewer distinct values, and
+    the string work (strip, regex, to_numeric) is what costs. ``fn`` must be row-wise
+    except for decisions that depend only on the set of values present (sap_number's
+    European check), which the distinct values preserve. Missing values map to
+    ``fn`` of a missing value."""
+    if len(series) < 10_000:
+        return fn(series)
+    codes, uniq = pd.factorize(series, use_na_sentinel=True)
+    if len(uniq) * 2 > len(series):
+        return fn(series)
+    vals = fn(pd.concat([pd.Series(uniq, dtype=series.dtype), pd.Series([None], dtype=series.dtype)],
+                        ignore_index=True))
+    codes[codes < 0] = len(uniq)  # the appended missing value
+    return pd.Series(vals.array.take(codes), index=series.index, name=series.name)
+
+
 def is_blank(series: pd.Series) -> pd.Series:
     """SAP-aware blank: NaN/None, empty or whitespace-only.
 
     ``0`` / ``0.000`` are values, not blanks. Initial SAP dates
     (``00000000``) and times (``000000``) are blank.
     """
+    return by_value(series, _is_blank)
+
+
+def _is_blank(series: pd.Series) -> pd.Series:
     s = series.astype("string").str.strip()
     return series.isna() | s.isna() | (s == "") | s.isin(("00000000", "000000"))
 
@@ -163,6 +189,10 @@ def sap_number(series: pd.Series) -> pd.Series:
     """Numbers as SAP and spreadsheets write them: RFC puts the sign last
     (``1234.50-``), uploads may use thousands separators (``1,234.50``) or the
     European form (``1.234,50``). Anything else non-numeric becomes NaN."""
+    return by_value(series, _sap_number)
+
+
+def _sap_number(series: pd.Series) -> pd.Series:
     s = series.astype("string").str.strip()
     neg = s.str.endswith("-", na=False)
     s = s.str.rstrip("-").str.lstrip("+")
@@ -227,7 +257,8 @@ def _dedupe_evaluation(df: pd.DataFrame, ev: "Evaluation", cols: list[str]) -> "
     depth pack; EC444 and EC449 use it). Each key keeps one representative row: its
     first failing row if any row failed, else its first in-scope row. So the failing
     sample only ever shows rows that actually failed, never a passing sibling."""
-    key = df[cols].astype("string").fillna("").agg("|".join, axis=1).reset_index(drop=True)
+    parts = df[cols].astype("string").fillna("")
+    key = parts.iloc[:, 0].str.cat(parts.iloc[:, 1:], sep="|").reset_index(drop=True)  # vectorised, not row-wise
     rank = 2 - ev.failing.astype(int).to_numpy() - ev.population.astype(int).to_numpy()
     rep = pd.Series(rank).groupby(key, sort=False).idxmin().to_numpy()  # positions
     chosen_s = pd.Series(False, index=df.index)

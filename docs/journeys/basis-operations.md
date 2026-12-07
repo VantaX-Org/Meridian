@@ -65,8 +65,8 @@ Gateway** on S/4HANA on premise.
 |---|---|---|---|
 | 5.1 | `/` | Read **Schedules**: system, object, when, next run, mode | The rows are not links ([F23](friction-audit.md#findings)) |
 | 5.2 | `/?open=system:{id}` | The system in **Connections** | The system inspector |
-| 5.3 | `/s/{id}?tab=schedules` | **Schedule** | The Schedules view: "Times are UTC." |
-| 5.4 | same | Add a schedule: object, rhythm (daily, weekly, monthly, hourly, custom cron), mode **Full extraction** or **Changes only**; pause or delete from the row | "Changes only reads the records SAP changed since the last download, with a full download at least once a week." |
+| 5.3 | `/s/{id}?tab=extractions` | The **Schedules** card | The extraction profiles with their **Pull**. "Times are UTC." |
+| 5.4 | same | Add a schedule: object, rhythm (daily, weekly, monthly, hourly, custom cron), and the **Pull** above **Add schedule**: **Full pull** or **Changes since last pull**; change an existing profile's **Pull** (**Full** or **Changes only**) on its row; pause or delete from the row | The short dry run, for example "Changes only. Reads far fewer than the 1,240,000 rows in the tables." A changes-only pull runs in full when the last full pull is older than `MERIDIAN_DELTA_FULL_DAYS` days (default 7) |
 
 **Wait**: due runs start within 5 minutes of their time. A schedule that did not start: Runs, **Jobs**
 (`/runs?view=jobs`), and Administration, **Platform and updates**, **Health checks** for the background workers.
@@ -75,8 +75,10 @@ Gateway** on S/4HANA on premise.
 
 | # | Address | Control | Result |
 |---|---|---|---|
-| 6.1 | `/?open=system:{id}` | **Extract**; tick the objects; **Dry run** | Rows per table, "about a duration (this system's recent speed, rows a second)" |
-| 6.2 | same | **Extract 2 objects** (with **Analyse straight after extracting**) or **Extract changes only** | The job line |
+| 6.1 | `/s/{id}?tab=extractions` | Tick the objects under **Read objects** | The dry run at once: **Objects**, **Rows in the tables**, **Expected time in full** (**From earlier pulls** or **Assumed rate**) and **Tables the pull reads** |
+| 6.2 | same | **Pull**: **Full pull**, or **Changes since last pull** (disabled until a full pull exists: "Run a full pull first. A changes-only pull builds on it.") | The dry run says what the chosen pull reads |
+| 6.3 | same | **Read 2 objects** (with **Analyse after reading**) | The job line |
+| 6.4 | `/run/{id}` | Read the **Pull** tile and **What changed**: per table **Rows read**, **Rows in table**, **New**, **Changed**, **Removed**, **Unchanged** | **Download the run report** (PDF) or **Download the steps** (CSV or Excel) |
 
 ## Hand-offs at a glance
 

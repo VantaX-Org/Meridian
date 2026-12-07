@@ -37,6 +37,7 @@ from api.routes.work import router as work_router
 from api.routes.work_analytics import router as work_analytics_router
 from api.routes.triage import router as triage_router
 from api.routes.remediation import router as remediation_router
+from api.routes.cleansing_mode import router as cleansing_mode_router
 from api.routes.rule_authoring import router as rule_authoring_router
 from api.routes.rule_impact import router as rule_impact_router
 from api.routes.rule_promotion import router as rule_promotion_router
@@ -97,6 +98,7 @@ from api.routes.schedules import router as schedules_router
 from api.routes.automation_chain import router as automation_chain_router
 from api.routes.simulation import router as simulation_router
 from api.routes.simulate import router as simulate_router
+from api.routes.depth import router as depth_router
 from api.routes.wave_certificates import router as wave_certificates_router
 from api.routes.impact_money import router as impact_money_router
 from api.routes.webhooks import router as webhooks_router
@@ -402,6 +404,11 @@ app.add_middleware(MetricsMiddleware)
 
 app.add_middleware(SecurityHeadersMiddleware)
 
+# Object access: a steward or analyst sees only the objects assigned to them (api/services/object_access.py).
+# Inside LocalAuth/Licence (reads the user and licence from request.state), outside GZip (filters plain JSON).
+from api.services.object_access import ObjectScopeMiddleware
+app.add_middleware(ObjectScopeMiddleware)
+
 # Gzip compression for large JSON responses
 from fastapi.middleware.gzip import GZipMiddleware
 app.add_middleware(GZipMiddleware, minimum_size=1000)
@@ -467,6 +474,7 @@ app.include_router(objects_router)
 app.include_router(object_records_router)
 app.include_router(triage_router)
 app.include_router(remediation_router)
+app.include_router(cleansing_mode_router)
 app.include_router(rule_authoring_router)
 app.include_router(rule_impact_router)
 app.include_router(rule_promotion_router)
@@ -528,6 +536,7 @@ app.include_router(jobs_router)
 app.include_router(schedules_router)
 app.include_router(simulation_router)
 app.include_router(simulate_router)
+app.include_router(depth_router)
 app.include_router(wave_certificates_router)
 app.include_router(impact_money_router)
 app.include_router(webhooks_router)

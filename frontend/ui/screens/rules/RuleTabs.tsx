@@ -1,6 +1,7 @@
 "use client";
 
 import "./rules.css";
+import { labelText } from "@/lib/v2/labels";
 import { t } from "@/lib/v2/i18n";
 import { describeField } from "@/lib/v2/sap-fields";
 import { BarList, Button, Card, DataTable, EmptyState, ErrorState, FieldChip, Skeleton, StatTile, YamlView } from "@/ui/kit";
@@ -8,6 +9,8 @@ import type { RuleScope } from "@/lib/api/v2/object";
 import { useRuleFailuresBy, useRuleHistory } from "@/lib/v2/object-queries";
 import { compactCount, pct, sevLabel } from "./format";
 import { useRuleReads } from "./queries";
+import { formatDate } from "@/lib/format";
+import { exportRuleHistory } from "@/lib/api/v2/setup-d";
 
 const fieldCode = (f: string | null | undefined) => (f ? <FieldChip code={f} description={describeField(f) ?? ""} /> : <span className="mx-muted">{t("n/a")}</span>);
 
@@ -17,14 +20,14 @@ export function OverviewTab({ id, scope }: { id: string; scope: RuleScope }) {
   return (
     <div className="mx-rules-form">
       <dl className="mx-tiles">
-        <StatTile label={t("Severity")} value={sevLabel(d.severity)} />
-        <StatTile label={t("Records failing")} value={compactCount(scope.failing_records)} />
-        <StatTile label={t("Objects")} value={scope.objects.length} />
-        <StatTile label={t("Systems")} value={scope.systems.length} />
-        <StatTile label={t("Field")} value={fieldCode(d.field)} />
+        <StatTile label={t("Severity")} value={sevLabel(d.severity)} note={t("How serious a failure of this rule is")} />
+        <StatTile label={t("Records failing")} value={compactCount(scope.failing_records)} note={t("Records that fail this rule")} />
+        <StatTile label={t("Objects")} value={scope.objects.length} note={t("Objects this rule checks")} />
+        <StatTile label={t("Systems")} value={scope.systems.length} note={t("Systems this rule runs on")} />
+        <StatTile label={t("Field")} value={fieldCode(d.field)} note={t("Field this rule checks")} />
       </dl>
       <p>{d.message}</p>
-      {a.rule_authority ? <p className="mx-muted">{t("Authority: {a}", { a: a.rule_authority })}</p> : null}
+      {a.rule_authority ? <p className="mx-muted">{t("Authority: {a}", { a: labelText(a.rule_authority) })}</p> : null}
       <YamlView label={t("Rule definition")} text={d.expression || JSON.stringify(d.params, null, 2)} />
       {scope.objects.length ? (
         <BarList label={t("Where the rule fails")} items={scope.objects.map((o) => ({ id: `${o.system_id}/${o.module}`, label: `${o.label}${o.system_name ? `, ${o.system_name}` : ""}`, value: o.failing, display: compactCount(o.failing) }))} />
@@ -68,14 +71,19 @@ export function HistoryTab({ id }: { id: string }) {
   const runs = q.data ?? [];
   if (!runs.length) return <EmptyState heading={t("This rule has not run yet")} body={t("Run an object that uses this rule to see its results.")} />;
   return (
-    <Card title={t("Runs")}>
+    <Card title={t("Runs")} action={
+      <div className="mx-rules-row">
+        <Button variant="ghost" title={t("Download the hit rate of this rule per run as CSV")} onClick={() => void exportRuleHistory(id, "csv")}>{t("CSV")}</Button>
+        <Button variant="ghost" title={t("Download the hit rate of this rule per run as an Excel workbook")} onClick={() => void exportRuleHistory(id, "xlsx")}>{t("Excel workbook")}</Button>
+      </div>
+    }>
       <DataTable
         label={t("Rule runs")}
         rowKey={(r) => r.version_id}
         rows={runs}
         height={320}
         columns={[
-          { key: "run_at", label: t("Run"), render: (r) => r.run_at.slice(0, 16).replace("T", " ") },
+          { key: "run_at", label: t("Run"), render: (r) => formatDate(r.run_at, "datetime") },
           { key: "affected_count", label: t("Records failing"), align: "end", render: (r) => compactCount(r.affected_count) },
           { key: "total_count", label: t("Checked"), align: "end", render: (r) => compactCount(r.total_count) },
           { key: "pass_rate", label: t("Pass rate"), align: "end", render: (r) => pct(r.pass_rate) },

@@ -406,6 +406,113 @@ def valid_bg_egn(s: str) -> bool:
         _weighted(v, [2, 4, 8, 5, 10, 9, 7, 3, 6]) % 11 % 10 == int(v[9])
 
 
+# ── EU VAT numbers (VIES country prefix + national check digit) ─────────────
+# eu_vat needs the two-letter VIES prefix (EL for Greece, GR accepted). Countries
+# below have their published check-digit rule; any other prefix is checked for
+# shape only (2 to 12 letters/digits) and is not proof of a valid number.
+
+def _vat_at(v: str) -> bool:
+    """Austria ATU + 8 digits: weights 1,2 alternating (digit sums), check = (10 - (sum + 4) mod 10) mod 10."""
+    if not re.fullmatch(r"U\d{8}", v):
+        return False
+    s = sum(p // 10 + p % 10 for p in (int(d) * (1 + i % 2) for i, d in enumerate(v[1:8])))
+    return (10 - (s + 4) % 10) % 10 == int(v[8])
+
+
+def _vat_be(v: str) -> bool:
+    """Belgium: 10 digits (old 9-digit form gets a leading 0), last two = 97 - first eight mod 97."""
+    v = "0" + v if len(v) == 9 else v
+    return bool(re.fullmatch(r"[01]\d{9}", v)) and 97 - int(v[:8]) % 97 == int(v[8:])
+
+
+def _vat_dk(v: str) -> bool:
+    """Denmark CVR: 8 digits, weights 2,7,6,5,4,3,2,1 sum to a multiple of 11."""
+    return bool(re.fullmatch(r"[1-9]\d{7}", v)) and _weighted(v, [2, 7, 6, 5, 4, 3, 2, 1]) % 11 == 0
+
+
+def _vat_fi(v: str) -> bool:
+    """Finland Y-tunnus: 8 digits, weights 7,9,10,5,8,4,2, check = 11 - sum mod 11 (remainder 1 never issued)."""
+    if not re.fullmatch(r"\d{8}", v):
+        return False
+    r = _weighted(v, [7, 9, 10, 5, 8, 4, 2]) % 11
+    return r != 1 and (11 - r) % 11 == int(v[7])
+
+
+def _vat_el(v: str) -> bool:
+    """Greece AFM: 9 digits, sum of digit x 2^(8-position) mod 11 mod 10 is the last digit."""
+    return bool(re.fullmatch(r"\d{9}", v)) and \
+        sum(int(d) * 2 ** (8 - i) for i, d in enumerate(v[:8])) % 11 % 10 == int(v[8])
+
+
+def _vat_fr(v: str) -> bool:
+    """France: 2-character key + SIREN. Numeric key = (12 + 3 x (SIREN mod 97)) mod 97; SIREN is Luhn
+    (SIRENs starting 000 are Monaco and carry no Luhn). Letter keys (new scheme) check the SIREN only."""
+    if not re.fullmatch(r"[0-9A-HJ-NP-Z]{2}\d{9}", v):
+        return False
+    if not (v[2:5] == "000" or valid_luhn(v[2:])):
+        return False
+    return not v[:2].isdigit() or int(v[:2]) == (12 + 3 * (int(v[2:]) % 97)) % 97
+
+
+def _vat_it(v: str) -> bool:
+    """Italy partita IVA: 11 digits, Luhn."""
+    return bool(re.fullmatch(r"\d{11}", v)) and valid_luhn(v)
+
+
+def _vat_lu(v: str) -> bool:
+    """Luxembourg: 8 digits, first six mod 89 equal the last two."""
+    return bool(re.fullmatch(r"\d{8}", v)) and int(v[:6]) % 89 == int(v[6:])
+
+
+def _vat_nl(v: str) -> bool:
+    """Netherlands: 9 digits + B + 2 digits. Weights 9..2 mod 11 (omzetbelastingnummer) or, for the 2020
+    btw-id, ISO 7064 MOD 97-10 over NL + number with letters as 10..35."""
+    if not re.fullmatch(r"\d{9}B\d{2}", v):
+        return False
+    if _weighted(v, [9, 8, 7, 6, 5, 4, 3, 2]) % 11 == int(v[8]):
+        return True
+    return int("".join(str(ord(c) - 55) if c.isalpha() else c for c in "NL" + v)) % 97 == 1
+
+
+def _vat_pt(v: str) -> bool:
+    """Portugal NIF: 9 digits, weights 9..2, check = 11 - sum mod 11 (10 and 11 become 0)."""
+    if not re.fullmatch(r"[1-9]\d{8}", v):
+        return False
+    c = 11 - _weighted(v, [9, 8, 7, 6, 5, 4, 3, 2]) % 11
+    return (0 if c >= 10 else c) == int(v[8])
+
+
+def _vat_se(v: str) -> bool:
+    """Sweden: 10-digit organisation number (Luhn) + 01."""
+    return bool(re.fullmatch(r"\d{10}01", v)) and valid_luhn(v[:10])
+
+
+def _vat_si(v: str) -> bool:
+    """Slovenia: 8 digits, weights 8..2, check = 11 - sum mod 11 (10 becomes 0, 11 never issued)."""
+    if not re.fullmatch(r"[1-9]\d{7}", v):
+        return False
+    c = 11 - _weighted(v, [8, 7, 6, 5, 4, 3, 2]) % 11
+    return c != 11 and c % 10 == int(v[7])
+
+
+_EU_VAT = {
+    "AT": _vat_at, "BE": _vat_be, "DK": _vat_dk, "FI": _vat_fi, "EL": _vat_el, "FR": _vat_fr, "IT": _vat_it,
+    "LU": _vat_lu, "NL": _vat_nl, "PT": _vat_pt, "SE": _vat_se, "SI": _vat_si,
+    "DE": lambda v: valid_de_ustid(v), "PL": lambda v: valid_pl_nip(v), "HR": lambda v: valid_hr_oib(v),
+}
+EU_VAT_CHECKSUM_COUNTRIES = tuple(sorted(_EU_VAT))
+
+
+def valid_eu_vat(s: str) -> bool:
+    """EU VAT number with VIES prefix: the national check digit where published, else shape only."""
+    v = _plain(s)
+    cc, rest = ("EL" if v[:2] == "GR" else v[:2]), v[2:]
+    if not re.fullmatch(r"[A-Z]{2}", cc):
+        return False
+    rule = _EU_VAT.get(cc)
+    return rule(rest) if rule else bool(re.fullmatch(r"[A-Z0-9]{2,12}", rest))
+
+
 VALIDATORS = {
     "iban": valid_iban,
     "gtin": valid_gtin,
@@ -445,7 +552,75 @@ VALIDATORS = {
     "de_ustid": valid_de_ustid,
     "pl_nip": valid_pl_nip,
     "cn_uscc": valid_cn_uscc,
+    "eu_vat": valid_eu_vat,
 }
+
+
+# Which identifier each country validator checks. tax_id: a taxpayer or company register number; national_id: a
+# personal identity or social security number. A few serve as both (cl_rut, ie_ppsn, hr_oib) and count for both.
+VALIDATOR_KINDS: dict[str, tuple[str, ...]] = {
+    "ca_sin": ("national_id",), "nl_bsn": ("national_id",), "br_cpf": ("national_id", "tax_id"),
+    "es_dni": ("national_id",), "cn_rid": ("national_id",), "it_cf": ("national_id", "tax_id"),
+    "fr_nir": ("national_id",), "au_tfn": ("tax_id",), "mx_curp": ("national_id",), "sg_nric": ("national_id",),
+    "in_national": ("national_id",), "se_pnr": ("national_id",), "no_fnr": ("national_id",),
+    "fi_hetu": ("national_id",), "pl_pesel": ("national_id",), "be_nn": ("national_id",), "tr_tckn": ("national_id",),
+    "cl_rut": ("national_id", "tax_id"), "ch_ahv": ("national_id",), "ie_ppsn": ("national_id", "tax_id"),
+    "ro_cnp": ("national_id",), "jp_mynumber": ("national_id",), "nz_ird": ("tax_id",), "at_svnr": ("national_id",),
+    "cz_rc": ("national_id",), "th_pid": ("national_id",), "hr_oib": ("national_id", "tax_id"),
+    "bg_egn": ("national_id",), "fr_siren": ("tax_id",), "fr_siret": ("tax_id",), "de_ustid": ("tax_id",),
+    "pl_nip": ("tax_id",), "cn_uscc": ("tax_id",),
+}
+
+# Countries whose bank accounts are IBANs, so valid_iban checks them. Deliberately only the countries certain to be
+# in the SWIFT IBAN registry (EU and EEA, the UK, Switzerland and a few others); a country missing here is reported
+# as uncovered rather than guessed.
+IBAN_COUNTRIES = frozenset(
+    "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH TR SA AE".split())
+
+# Formats with no authoritative public specification held here, so no validator is written for them. The coverage
+# report names them so the gap is visible instead of silent.
+NO_SPEC: dict[tuple[str, str], str] = {
+    ("ZA", "national_id"): "South African ID number: the check digit is widely described but no Home Affairs "
+                           "specification is held, so it is not validated",
+    ("ZA", "tax_id"): "SARS income tax and VAT numbers: no published SARS format specification is held",
+    ("ZA", "bank"): "no IBAN in South Africa; account check digits are per bank (bank CDV tables are not public)",
+    ("BW", "national_id"): "Omang number: no published format specification from the Botswana registry is held",
+    ("BW", "tax_id"): "BURS TIN: no published format specification is held",
+    ("BW", "bank"): "no IBAN in Botswana; account numbers are per-bank formats",
+    ("NA", "national_id"): "Namibian ID number: no published format specification is held",
+    ("NA", "tax_id"): "NamRA TIN: no published format specification is held",
+    ("NA", "bank"): "no IBAN in Namibia; account numbers are per-bank formats",
+    ("MZ", "national_id"): "Mozambican BI number: no published format specification is held",
+    ("MZ", "tax_id"): "NUIT: no published check-digit specification is held",
+    ("MZ", "bank"): "Mozambique's IBAN registry status and the NIB check digits are not verified here",
+}
+
+ID_TYPES = ("tax_id", "national_id", "bank")
+
+
+def validator_coverage(countries) -> list[dict]:
+    """Cross the validator registry with the countries in the data: one row per country and identifier type (tax_id,
+    national_id, bank) saying whether a check-digit validator covers it, which ones, or why not. Countries may be
+    ISO alpha-2 or alpha-3 (SAP LAND1 or SuccessFactors codes); blanks are skipped, order follows the input."""
+    from api.services.contact_verify import country2
+
+    by_country: dict[tuple[str, str], list[str]] = {}
+    for name, kinds in VALIDATOR_KINDS.items():
+        for kind in kinds:
+            by_country.setdefault((name.split("_", 1)[0].upper(), kind), []).append(name)
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for raw in countries:
+        iso2 = country2(raw)
+        if not iso2 or iso2 in seen:
+            continue
+        seen.add(iso2)
+        for kind in ID_TYPES:
+            names = ["iban"] if kind == "bank" and iso2 in IBAN_COUNTRIES else by_country.get((iso2, kind), [])
+            reason = None if names else NO_SPEC.get((iso2, kind), "no validator in the registry")
+            rows.append({"country": str(raw).strip().upper(), "iso2": iso2, "id_type": kind, "covered": bool(names),
+                         "validators": names, "reason": reason})
+    return rows
 
 
 class FormatCheck(BaseCheck):

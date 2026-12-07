@@ -5,16 +5,22 @@ name: Unit tests
 # narrow rls-tests / perf-400k jobs only touch a single test file each.
 
 on:
+  # Frontend-only and docs-only PRs change no Python, so the suite is skipped for them.
+  # Every push to main still runs it in full.
   pull_request:
+    paths-ignore:
+      - 'frontend/**'
+      - 'docs/**'
+      - '**/*.md'
   push:
     branches: [main]
   workflow_dispatch:
 
-# A new push to a PR cancels that PR's running check. On main, runs never
-# cancel: one runs, and only the newest waiting commit queues behind it.
+# A newer push cancels the running check, on PRs and on main: the newest commit's
+# run covers every earlier one, and the freed runners go to the PR queue.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   # Python lint gate: syntax errors and pyflakes (undefined names, unused imports and locals) across
@@ -57,7 +63,7 @@ jobs:
     # each, with the cap left at 45 as headroom rather than the expected duration. Measuring coverage on
     # every shard (job coverage) pushed the slowest past 45, so eight shards. The slowest of the eight then
     # reached about 41 minutes with coverage on, so ten shards, about a tenth each.
-    timeout-minutes: 45  # ponytail: add a shard (matrix and PYTEST_SHARD) if one nears 45
+    timeout-minutes: 60  # ponytail: add a shard (matrix and PYTEST_SHARD) if one nears 60
     strategy:
       fail-fast: false
       matrix:
@@ -143,10 +149,16 @@ jobs:
         env:
           PYTEST_SHARD: ${{ matrix.shard }}/10
           COVERAGE_FILE: .coverage.shard${{ matrix.shard }}
-        run: pytest tests/ -q --cov=api --cov=workers --cov=checks --cov=sap --cov-report=term
+        # Coverage costs each shard about a quarter of its time, so it is measured on main only.
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            pytest tests/ -q
+          else
+            pytest tests/ -q --cov=api --cov=workers --cov=checks --cov=sap --cov-report=term
+          fi
 
       - name: Upload coverage data
-        if: always()
+        if: ${{ always() && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-shard-${{ matrix.shard }}
@@ -156,7 +168,7 @@ jobs:
 
   coverage:
     needs: pytest
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

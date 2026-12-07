@@ -1,6 +1,6 @@
 # People and inbox
 
-**People** lists the owners and stewards with their open work, approvals waiting, overdue records and SLA, and is where work is balanced, contracts are read and out of office is set. The **inbox** holds what Meridian tells you: approvals, SLA warnings, breaches, finished runs, mentions and digests. Open People from the map, with `g` then `p`, or at `/people`. Open the inbox from **Inbox** and its count in the top bar.
+**People** lists the owners and stewards with their open work, approvals waiting, overdue records and SLA, and is where work is balanced, contracts are read and delegations are set. The **inbox** holds what Meridian tells you: approvals, SLA warnings, breaches, finished runs, mentions and digests. Open People from the map, with `g` then `p`, or at `/people`. Open the inbox from **Inbox** and its count in the top bar.
 
 ## People
 
@@ -12,7 +12,7 @@ The sentence sums the team up, for example "4 of 6 people hold open work: 270 re
 
 The table: person and role, objects (owned or stewarded), open work, approvals waiting, overdue, **SLA met**, breaches this month and last action. Your own row reads "you". The table ends with an **Unassigned** row ("Assign them on Work to give each an owner and an SLA.", linked to Work's unassigned filter) and a **Total** equal to the work list's open records.
 
-Above it: **Triage and SLA**, **Balance work**, **Data contracts** and **Out of office**.
+The header holds **Invite a person**, **Balance the work** and **More**, which opens **Delegations** (and **Team roles** where team scopes exist). Under the table, **Delegations across the team** shows "Who covers whose approvals, and when."
 
 ### The person inspector
 
@@ -20,21 +20,23 @@ Open a person for their facts (role, objects, open work, approvals waiting, over
 
 ### Balance work
 
-"An assignment plan, applied with undo." Choose how to balance:
-
-- **Even counts**: "Every person ends within one record of the others."
-- **Whole objects**: "A person keeps all of one object's records together."
-- **By the assignment template**: "Each record goes to the steward named for its object and plant, company code or organisation."
-
-**Propose a plan** shows the moves before and after. Applying moves the records; the notice that follows has **Undo**. Balancing needs the assign permission.
+**Balance the work** opens the sheet: "Even out open work across people. Review the moves, then apply them." Choose **Balance by** **Owner**, **Object** or **Slice**, then **Plan the moves**. Each planned move reads like "40 items from Thandi Nkosi to Pieter Botha", with the object code beside it. **Apply {n} moves** applies them; **Undo the last move** puts them back. "Already balanced" means no move would make the load more even. Balancing needs the assign permission.
 
 ### Data contracts
 
 "What each consumer is promised." Each contract names a producer object, a consumer and a promise, such as "Score at 85 or more", with its compliance (**Breached** or met), when it was last checked, its **Versions** and **Breaches**. Owners and rule maintainers create drafts with **New contract**; a data owner approves a contract, never their own; **Revise as a new version** starts the next version as a draft.
 
-### Out of office
+### Delegations
 
-"Your approvals, SLA breaches, mentions and assigned work are copied to them between these days. Four eyes still holds: nobody approves their own batch." Choose who covers, the first and last day and an optional reason, then **Set out of office**. **You cover for** lists whom you deputise for, with **End it**.
+**More**, **Delegations** opens the sheet: "While you are away, someone covers your approvals." Choose **Covered by** (each person is shown with their role), the **From** and **Until** days and an optional **Reason**, then **Add delegation**. **You are away** lists your delegations with their state; **Revoke** ends one early. With none it says "No delegations". **You are covering** lists the people whose approvals come to you, or "Nobody".
+
+A delegate decides on behalf of the person away. The decision is recorded under the delegate's name with "on behalf of" the person covered, so the audit trail shows both. Four eyes still holds: the delegate cannot decide a request they raised, and cannot decide a second step of a request they already approved.
+
+**Delegations across the team** on People shows every current and coming delegation, so an owner sees who covers whom before approvals stall.
+
+### Team roles
+
+"Stewards add enhancers and capturers, enhancers add capturers, only on the objects they look after." **Team roles** shows on People when you hold a steward or enhancer role on at least one object. It lists the people on each of your objects with their role and any end date. Choose a person, an object and a role, then **Add to team**; the role list only offers what you may hand out on that object. **Remove** takes the role away again. Capturers do not see the button.
 
 ### Triage and SLA
 
@@ -56,7 +58,8 @@ Comments with an `@` mention of you count as unread mentions until you open them
 
 ## What you can do, by role
 
-- **Everyone**: read the inbox, set out of office, choose a digest, read People and contracts, see their own activity.
+- **Everyone**: read the inbox, add a delegation, choose a digest, read People and contracts, see their own activity.
+- **Steward and enhancer**: add and remove enhancers and capturers (stewards) or capturers (enhancers) on their own objects under **Team roles**.
 - **Programme lead and steward with assign**: balance work, reassign a person's work.
 - **Data owner**: approve contracts, receive escalations, set a deputy for approvals.
 - **Administrator and triage managers**: SLA days and the escalation chain.

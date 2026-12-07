@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useQuery } from "@tanstack/react-query";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
@@ -29,7 +29,10 @@ describe("maintenance editor", () => {
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2030-01-01T11:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Add maintenance window" }));
     expect(await screen.findByText("Network change")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[0]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
+    const ask = await screen.findByRole("alertdialog", { name: /Database upgrade/ });
+    fireEvent.click(within(ask).getByRole("button", { name: "Remove the window" }));
     await waitFor(() => expect(screen.queryByText("Database upgrade")).toBeNull());
   });
 });

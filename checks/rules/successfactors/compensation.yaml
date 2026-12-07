@@ -322,9 +322,10 @@ rules:
     - COMPINFO.USERID
     - COMPINFO.EFFECTIVE_DATE
     - COMPINFO.PAY_TYPE
+    - COMPINFO.EFFECTIVE_DATE_COMP
     severity: critical
     dimension: uniqueness
-    message: Duplicate compensation records per employee — each employee should have one active comp record
+    message: Duplicate pay component on the compensation record in force — the same pay type starts twice on the same day
     why_it_matters: Duplicate compensation records cause incorrect pay calculations, doubled bonus accruals, and compa-ratio
       calculation errors.
     rule_authority: best_practice
@@ -640,6 +641,8 @@ rules:
       __other__: Pay group '{invalid_value}' is not in FOPayGroup. Reassign via Compensation Information, or configure the missing pay group in Admin Center > Foundation Objects > Pay Group.
     record_fix_template: 'Employee {COMPINFO.USERID}: pay group ''{actual_value}'' is not in FOPayGroup.'
   - id: COMP036
+    # same key as COMP016 once COMP016 reads the component start date: one duplicate is flagged once, by COMP016
+    enabled: false
     field: COMPINFO.USERID
     check_class: uniqueness_check
     fields:
@@ -2168,16 +2171,16 @@ rules:
   - id: COMP140
     field: COMPINFO.SALARY
     check_class: cross_field_check
-    fail_when: (`POSITION.VACANT`.str.lower() == 'true') and (`COMPINFO.SALARY` > 0) and (`COMPINFO.PAYCOMP_END_DATE`.isna() | (`COMPINFO.PAYCOMP_END_DATE` >= '9999-01-01'))
+    fail_when: (`POSITION.VACANT`.str.lower() == 'true') and (`COMPINFO.SALARY` > 0) and (`COMPINFO.PAYCOMP_END_DATE`.isna() | (`COMPINFO.PAYCOMP_END_DATE` >= '9999-01-01')) and `EMPEMPLOYMENT.STATUS`.isin(['T','R']) and `EMPEMPLOYMENT.PAYROLL_END_DATE`.isna()
     severity: high
     dimension: consistency
-    message: Position is vacant but still carries an active, paid compensation record
-    why_it_matters: A vacant position should have no incumbent being paid against it; a positive salary on a vacant position's employee record is a contradiction.
+    message: Employee has left and the position is vacant, but pay is still open with no payroll end date
+    why_it_matters: SuccessFactors does not end recurring pay on termination; without a payroll end date the leaver can keep being paid. Active employees on a position flagged vacant are a stale vacancy flag (position rule), not a pay problem, so they are not flagged here.
     rule_authority: sap_hard_constraint
     sap_impact: Headcount and budget reporting double-counts the position as both vacant and filled.
     fix_map:
-      __other__: Correct the position's vacant flag, or end the compensation record if the position is genuinely vacant.
-    record_fix_template: 'Employee {COMPINFO.USERID}: holds a positive salary on a position marked vacant. Correct the vacancy flag or the compensation record.'
+      __other__: Set the payroll end date on the employment record, or end the recurring pay component at the termination date.
+    record_fix_template: 'Employee {COMPINFO.USERID}: has left, but recurring pay is still open on the vacated position. Set the payroll end date or end the pay component at the termination date.'
 
   - id: COMP141
     field: COMPINFO.SALARY
@@ -2432,16 +2435,16 @@ rules:
   - id: COMP160
     field: PAYCOMPNONREC.VALUE
     check_class: cross_field_check
-    fail_when: (`POSITION.VACANT`.str.lower() == 'true') and (`PAYCOMPNONREC.VALUE` > 0)
+    fail_when: (`POSITION.VACANT`.str.lower() == 'true') and (`PAYCOMPNONREC.VALUE` > 0) and `EMPEMPLOYMENT.STATUS`.isin(['T','R']) and `EMPEMPLOYMENT.PAYROLL_END_DATE`.isna()
     severity: high
     dimension: consistency
-    message: Position is vacant but still receives an active non-recurring payment
-    why_it_matters: A vacant position should have no incumbent being paid against it; a positive non-recurring payment on a vacant position's employee record is a contradiction.
+    message: Employee has left and the position is vacant, but a non-recurring payment is due with no payroll end date
+    why_it_matters: A payment to a leaver needs a payroll end date so payroll treats it as a final payment. Active employees on a position flagged vacant are a stale vacancy flag (position rule), not a pay problem, so they are not flagged here.
     rule_authority: sap_hard_constraint
     sap_impact: Headcount and budget reporting double-counts the position as both vacant and filled.
     fix_map:
-      __other__: Correct the position's vacant flag, or confirm the employee genuinely occupies the position.
-    record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: receives a non-recurring payment on a position marked vacant. Correct the vacancy flag or the payment.'
+      __other__: Set the payroll end date on the employment record so the payment runs as a final payment, or cancel the payment.
+    record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: has left and receives a non-recurring payment with no payroll end date. Set the payroll end date or cancel the payment.'
     applies_when:
       PAYCOMPNONREC.PAY_DATE:
         within_days: 365
@@ -3473,3 +3476,240 @@ rules:
         add a new recurring pay component from the day after the lapse.
     record_fix_template: 'Employee {COMPINFO.USERID}: recurring pay component {COMPINFO.PAY_TYPE} ended
       {COMPINFO.PAYCOMP_END_DATE} on a current compensation record. Confirm it was meant to stop.'
+  - id: COMP254
+    field: COMPINFO.IS_CURRENT
+    check_class: cross_field_check
+    fail_when: (`COMPINFO.IS_CURRENT`.str.lower() == 'true') & `COMPINFO.END_DATE`.notna() & (`COMPINFO.END_DATE` < @today)
+    severity: medium
+    dimension: timeliness
+    message: Compensation record in force today has an end date in the past
+    why_it_matters: 'EmpCompensation is effective-dated without gaps: every record runs until the day before the next one, and
+      the latest record runs to 9999-12-31. When the latest record that has started already ended, the employee has no compensation
+      information in force from the day after the end date. Termination does not end compensation information; it is closed
+      by the next record only.'
+    rule_authority: best_practice
+    sap_impact: Pay components, compa-ratio and payroll replication have no valid compensation record for today; Employee Central
+      Payroll and compensation planning skip the employee.
+    fix_map:
+      __other__: Open Compensation Information for the employee in History and remove the end date or insert the missing record
+        that should follow it.
+    record_fix_template: 'Employee {COMPINFO.USERID}: current compensation record (effective {COMPINFO.EFFECTIVE_DATE}) ended
+      {COMPINFO.END_DATE}. Close the gap in Compensation Information history.'
+  - id: COMP255
+    field: COMPINFO.SEQ_NUMBER
+    check_class: cross_field_check
+    fail_when: '`COMPINFO.SEQ_NUMBER`.notna() & (`COMPINFO.SEQ_NUMBER` < 1)'
+    severity: medium
+    dimension: validity
+    message: Compensation event sequence number is zero or negative
+    why_it_matters: seqNumber orders more than one compensation change on the same effective date, starting at 1. A zero or
+      negative value cannot be created through the UI or API and points to a corrupted import; the record that is in force on
+      that day can no longer be told apart.
+    rule_authority: best_practice
+    sap_impact: The wrong same-day compensation record is treated as current; imports keyed on effective date and sequence number
+      are rejected or overwrite the wrong record.
+    fix_map:
+      __other__: Renumber the same-day compensation records from 1 in the order the changes happened.
+    record_fix_template: 'Employee {COMPINFO.USERID}: compensation record {COMPINFO.EFFECTIVE_DATE} has sequence number {COMPINFO.SEQ_NUMBER}.
+      Renumber from 1.'
+  - id: COMP256
+    field: COMPINFO.IS_ELIGIBLE_FOR_BENEFITS
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Eligible for benefits
+      'false': Not eligible for benefits
+    severity: low
+    dimension: validity
+    message: Eligible for benefits flag is not true or false
+    why_it_matters: isEligibleForBenefits on EmpCompensation is a Boolean that benefits enrolment and eligibility rules read.
+      Any value other than true or false leaves eligibility undecided.
+    rule_authority: best_practice
+    sap_impact: Benefits eligibility rules and enrolment windows mis-fire for the employee.
+    fix_map:
+      __other__: Set the eligible for benefits flag to true or false.
+    record_fix_template: 'Employee {COMPINFO.USERID}: eligible-for-benefits flag ''{actual_value}'' on {COMPINFO.EFFECTIVE_DATE}
+      is not true/false. Correct it.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: COMP257
+    field: COMPINFO.IS_ELIGIBLE_FOR_CAR
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Eligible for car
+      'false': Not eligible for car
+    severity: low
+    dimension: validity
+    message: Eligible for car flag is not true or false
+    why_it_matters: isEligibleForCar on EmpCompensation drives car allowance and company-car (fringe benefit) eligibility. Any
+      value other than true or false leaves the entitlement undecided.
+    rule_authority: best_practice
+    sap_impact: Car allowance or company-car benefit is paid or withheld incorrectly; taxable fringe benefit is misreported.
+    fix_map:
+      __other__: Set the eligible for car flag to true or false.
+    record_fix_template: 'Employee {COMPINFO.USERID}: eligible-for-car flag ''{actual_value}'' on {COMPINFO.EFFECTIVE_DATE}
+      is not true/false. Correct it.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: COMP258
+    field: COMPINFO.IS_HIGHLY_COMPENSATED_EMPLOYEE
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Highly compensated employee
+      'false': Not highly compensated employee
+    severity: low
+    dimension: validity
+    message: Highly compensated employee flag is not true or false
+    why_it_matters: isHighlyCompensatedEmployee on EmpCompensation is a Boolean used by benefits and retirement-plan testing.
+      Any value other than true or false leaves the classification undecided.
+    rule_authority: best_practice
+    sap_impact: Plan discrimination testing and benefit eligibility that depend on the classification give wrong results.
+    fix_map:
+      __other__: Set the highly compensated employee flag to true or false.
+    record_fix_template: 'Employee {COMPINFO.USERID}: highly-compensated flag ''{actual_value}'' on {COMPINFO.EFFECTIVE_DATE}
+      is not true/false. Correct it.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: COMP259
+    field: COMPINFO.IS_INSIDER
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Insider
+      'false': Not insider
+    severity: low
+    dimension: validity
+    message: Insider flag is not true or false
+    why_it_matters: isInsider on EmpCompensation marks employees subject to insider-trading restrictions for equity and long-term
+      incentives. Any value other than true or false leaves the restriction undecided.
+    rule_authority: best_practice
+    sap_impact: Equity grants and trading-window controls are applied to the wrong people.
+    fix_map:
+      __other__: Set the insider flag to true or false.
+    record_fix_template: 'Employee {COMPINFO.USERID}: insider flag ''{actual_value}'' on {COMPINFO.EFFECTIVE_DATE} is not true/false.
+      Correct it.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: COMP260
+    field: COMPINFO.BENEFITS_RATE
+    check_class: cross_field_check
+    fail_when: '`COMPINFO.BENEFITS_RATE`.notna() & (`COMPINFO.BENEFITS_RATE` < 0)'
+    severity: medium
+    dimension: validity
+    message: Benefits rate is negative
+    why_it_matters: benefitsRate on EmpCompensation is the rate used to value benefits for the employee. A negative rate has
+      no business meaning and reverses every benefit amount calculated from it.
+    rule_authority: best_practice
+    sap_impact: Benefit costs and contributions derived from the rate are negative or offset other pay.
+    fix_map:
+      __other__: Correct the benefits rate on the compensation record to the agreed non-negative rate.
+    record_fix_template: 'Employee {COMPINFO.USERID}: benefits rate {COMPINFO.BENEFITS_RATE} on {COMPINFO.EFFECTIVE_DATE} is
+      negative. Correct it.'
+  - id: COMP261
+    field: COMPINFO.PENSIONABLE_SALARY
+    check_class: cross_field_check
+    fail_when: '`COMPINFO.PENSIONABLE_SALARY`.notna() & (`COMPINFO.PENSIONABLE_SALARY` < 0)'
+    severity: high
+    dimension: validity
+    message: Pensionable salary is negative
+    why_it_matters: pensionableSalary is the salary on which retirement fund contributions are calculated. A negative value
+      is never valid and produces negative pension contributions.
+    rule_authority: best_practice
+    sap_impact: Retirement fund contributions and fund schedules are wrong; the fund rejects or under-collects them.
+    fix_map:
+      __other__: Correct the pensionable salary on the compensation record.
+    record_fix_template: 'Employee {COMPINFO.USERID}: pensionable salary {COMPINFO.PENSIONABLE_SALARY} on {COMPINFO.EFFECTIVE_DATE}
+      is negative. Correct it.'
+  - id: COMP262
+    field: PAYCOMPNONREC.IS_CURRENT
+    check_class: domain_value_check
+    allowed_values:
+    - 'true'
+    - 'false'
+    valid_values_with_labels:
+      'true': Record in force today
+      'false': History or future-dated record
+    severity: low
+    dimension: validity
+    message: Current-record flag is not true or false
+    why_it_matters: IS_CURRENT marks the record in force today. Meridian derives it on extract as 'true' or 'false', and the
+      score, the clean cycle and monitoring use it to tell the live record from history. A cleansed workbook that comes back
+      with any other value (blank, Yes, X, 1) breaks that split, so history rows are scored as live or the live row is dropped.
+    rule_authority: best_practice
+    sap_impact: Data-quality scores and fixes are applied to the wrong row; a re-load can overwrite the record in force with
+      a historical one.
+    fix_map:
+      __other__: Do not edit IS_CURRENT in the workbook. Re-extract the object, or restore the value to true or false.
+    record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: one-time payment {PAYCOMPNONREC.PAY_COMPONENT} on {PAYCOMPNONREC.PAY_DATE}
+      has current-record flag ''{actual_value}''. Re-extract or restore true/false.'
+    auto_fix:
+      steps:
+      - op: strip
+      - op: lower
+      confidence: high
+  - id: COMP263
+    field: COMPINFO.CURRENCY
+    check_class: cross_field_check
+    fail_when: '`COMPINFO.CURRENCY`.astype(''string'').str.fullmatch(''[A-Z]{3}'', na=False) & (((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''ZAF'') & (`COMPINFO.CURRENCY` != ''ZAR'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''BWA'') & (`COMPINFO.CURRENCY` != ''BWP'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''MOZ'') & (`COMPINFO.CURRENCY` != ''MZN'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''NAM'') & (`COMPINFO.CURRENCY` != ''NAD'')))'
+    applies_when:
+      FOCOMPANY.CURRENCY:
+        blank: true
+      EMPEMPLOYMENT.ASSIGNMENT_CLASS:
+        not_in:
+        - GA
+    severity: low
+    dimension: consistency
+    message: Compensation currency is not the local currency of the employee's country of company
+    why_it_matters: Employees of South African, Botswana, Mozambique and Namibia companies are paid in ZAR, BWP, MZN and
+      NAD. COMP024/COMP084 compare against the legal entity currency; where that currency is not maintained this rule
+      checks the compensation against the country instead. Global assignments are excluded because host-currency pay is expected.
+    rule_authority: best_practice
+    sap_impact: Payroll pays in the wrong currency or rejects the component.
+    fix_map:
+      __other__: Confirm the pay currency with payroll and correct it to the local currency, and maintain the legal entity
+        currency.
+    record_fix_template: 'Employee {COMPINFO.USERID}: compensation in {COMPINFO.CURRENCY}, company country {EMPEMPLOYMENT.COUNTRY_OF_COMPANY}.'
+  - id: COMP264
+    field: PAYCOMPNONREC.CURRENCY
+    check_class: cross_field_check
+    fail_when: '`PAYCOMPNONREC.CURRENCY`.astype(''string'').str.fullmatch(''[A-Z]{3}'', na=False) & (((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''ZAF'') & (`PAYCOMPNONREC.CURRENCY` != ''ZAR'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''BWA'') & (`PAYCOMPNONREC.CURRENCY` != ''BWP'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''MOZ'') & (`PAYCOMPNONREC.CURRENCY` != ''MZN'')) | ((`EMPEMPLOYMENT.COUNTRY_OF_COMPANY` == ''NAM'') & (`PAYCOMPNONREC.CURRENCY` != ''NAD'')))'
+    applies_when:
+      FOCOMPANY.CURRENCY:
+        blank: true
+      EMPEMPLOYMENT.ASSIGNMENT_CLASS:
+        not_in:
+        - GA
+    severity: low
+    dimension: consistency
+    message: Non-recurring payment currency is not the local currency of the employee's country of company
+    why_it_matters: Employees of South African, Botswana, Mozambique and Namibia companies are paid in ZAR, BWP, MZN and
+      NAD. COMP024/COMP084 compare against the legal entity currency; where that currency is not maintained this rule
+      checks the one-time payment against the country instead. Global assignments are excluded because host-currency pay is expected.
+    rule_authority: best_practice
+    sap_impact: Payroll pays in the wrong currency or rejects the component.
+    fix_map:
+      __other__: Confirm the pay currency with payroll and correct it to the local currency, and maintain the legal entity
+        currency.
+    record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: one-time payment in {PAYCOMPNONREC.CURRENCY}, company country {EMPEMPLOYMENT.COUNTRY_OF_COMPANY}.'

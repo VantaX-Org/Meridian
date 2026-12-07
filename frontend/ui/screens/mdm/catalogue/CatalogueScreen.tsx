@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { getCatalogueTable, getCatalogueTables, searchCatalogueFields, type CatalogueField, type CatalogueFieldHit, type CatalogueTableRow } from "@/lib/api/v2/catalogue";
 import { t } from "@/lib/v2/i18n";
+import { moduleText } from "@/lib/v2/labels";
 import { Card, Code, DataTable, DetailPanel, Search, Split, StatTile } from "@/ui/kit";
 import { Async, Empty, Head, num, Sev, useRead, useScreenScope } from "./shared";
 
@@ -38,9 +39,9 @@ function TableDetail({ table, system }: { table: string; system?: string }) {
             ) : <Empty heading={t("No rules on this table")} />)}
             {tab === "about" && (
               <dl className="mx-tiles">
-                <StatTile label={t("Fields")} value={num(d.fields.length)} />
-                <StatTile label={t("Keys")} value={d.keys.join(", ") || t("n/a")} />
-                <StatTile label={t("Objects")} value={d.objects.join(", ") || t("n/a")} />
+                <StatTile label={t("Fields")} value={num(d.fields.length)} note={t("Fields in this table")} />
+                <StatTile label={t("Keys")} value={d.keys.join(", ") || t("n/a")} note={d.keys.map((k) => d.fields.find((f) => f.field === k)?.description).filter(Boolean).join(", ") || t("Fields that identify a row")} />
+                <StatTile label={t("Objects")} value={d.objects.map(moduleText).join(", ") || t("n/a")} note={t("Objects that read this table")} />
                 <StatTile label={t("Source")} value={d.source} note={d.note ?? undefined} />
               </dl>
             )}
