@@ -355,7 +355,24 @@ async def run_change(
     return await wa.run_change(db, tenant.id, await _run(db, tenant, version_id, module), module)
 
 
-@router.get("/by-country")
+class CountryRows(BaseModel):
+    country: str
+    rows: int
+
+
+class RuleCountries(BaseModel):
+    total: int
+    unknown: int
+    countries: list[CountryRows]
+
+
+class ByCountryOut(BaseModel):
+    version_id: str | None = None
+    rules: dict[str, RuleCountries]
+    truncated: bool
+
+
+@router.get("/by-country", response_model=ByCountryOut)
 async def by_country(
     version_id: uuid.UUID | None = None,
     module: str | None = _MODULE,

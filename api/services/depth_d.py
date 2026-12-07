@@ -61,8 +61,7 @@ CYCLE_SQL = f"""
           WHERE it.tenant_id = CAST(:t AS uuid) AND b.status = 'draft' AND NOT it.accepted) AS to_fix,
       (SELECT COUNT(*) FROM remediation_items it JOIN remediation_batches b ON b.id = it.batch_id
           WHERE it.tenant_id = CAST(:t AS uuid) AND b.status = 'draft' AND it.accepted) AS fixed,
-      (SELECT MAX(f.exported_at) FROM migration_export_files f JOIN migration_runs r ON r.id = f.run_id
-          WHERE r.tenant_id = CAST(:t AS uuid)) AS loaded_at,
+      (SELECT MAX(created_at) FROM migration_export_files WHERE tenant_id = CAST(:t AS uuid)) AS loaded_at,
       (SELECT MAX(run_at) FROM analysis_versions WHERE tenant_id = CAST(:t AS uuid) AND {finished_sql()}
           AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery') AS scored_at""".replace("%%", "%")
 

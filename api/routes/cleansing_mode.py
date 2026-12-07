@@ -144,11 +144,15 @@ async def queue(request: Request, scope: Literal["mine", "team"] = "mine",
     return {"scope": scope, "items": [_row(r) for r in rows]}
 
 
+class AcceptQueueOut(BaseModel):
+    accepted: int
+
+
 class AcceptQueueBody(BaseModel):
     item_ids: Optional[list[uuid.UUID]] = Field(None, max_length=5000, description="limit to these; empty = all mine")
 
 
-@router.post("/queue/accept")
+@router.post("/queue/accept", response_model=AcceptQueueOut)
 async def accept_queue(body: AcceptQueueBody, request: Request, db: AsyncSession = Depends(get_db),
                        tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("approve"))):
     """Accept the suggested values in my own queue. Items with no value, and batches I created, stay held."""
@@ -163,7 +167,7 @@ async def accept_queue(body: AcceptQueueBody, request: Request, db: AsyncSession
     return {"accepted": len(ids)}
 
 
-@router.get("/queue/export")
+@router.get("/queue/export", response_class=Response)
 async def export_queue(request: Request, scope: Literal["mine", "team"] = "mine", db: AsyncSession = Depends(get_db),
                        tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("view"))):
     """My queue (or my team's) as an Excel file."""
