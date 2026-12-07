@@ -8,7 +8,7 @@
       {
         "route": "/",
         "control": "More",
-        "expect": "Needs your attention"
+        "expect": "What to do next"
       },
       {
         "route": "/admin",
@@ -115,7 +115,7 @@
       {
         "route": "/",
         "control": "Open system",
-        "expect": "Needs your attention"
+        "expect": "What to do next"
       },
       {
         "route": "/s/{system_id}",
@@ -172,7 +172,7 @@
       {
         "route": "/",
         "control": "Review records",
-        "expect": "Needs your attention"
+        "expect": "What to do next"
       },
       {
         "route": "/work?rule={rule_id}",
@@ -256,7 +256,7 @@
       {
         "route": "/",
         "control": "Review approvals",
-        "expect": "Needs your attention"
+        "expect": "What to do next"
       },
       {
         "route": "/approvals?batch={batch_id}",
@@ -586,7 +586,7 @@
       {
         "route": "/",
         "control": "Open process",
-        "expect": "Needs your attention"
+        "expect": "What to do next"
       },
       {
         "route": "/o/{system}/{object}/processes",
@@ -616,7 +616,7 @@
       {
         "route": "/",
         "control": "Review rules",
-        "expect": "Needs your attention"
+        "expect": "What to do next"
       },
       {
         "route": "/rules?open=library-rule:{rule_id}",
@@ -656,7 +656,7 @@
       {
         "route": "/",
         "control": "Material master",
-        "expect": "Where every object stands"
+        "expect": "Readiness against the gates"
       },
       {
         "route": "/o/{system}/{object}",
@@ -695,7 +695,7 @@
       {
         "route": "/",
         "control": "Open overdue items",
-        "expect": "Needs your attention"
+        "expect": "What to do next"
       },
       {
         "route": "/work/triage",
