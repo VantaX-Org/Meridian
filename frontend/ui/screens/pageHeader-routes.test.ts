@@ -8,7 +8,9 @@ import { describe, expect, it } from "vitest";
  */
 const ROOT = join(__dirname, "..", "..");
 // The Home screen is the D Fusion briefing: its own sentence headline, no PageHeader.
-const EXEMPT = [/^app\/\(app\)\/page\.tsx$/, /^app\/\(app\)\/kit\//, /^app\/\(app\)\/share\//, /^app\/\(app\)\/status\//];
+const EXEMPT = [/^app\/\(app\)\/page\.tsx$/, /^app\/\(app\)\/kit\//, /^app\/\(app\)\/share\//, /^app\/\(app\)\/status\//,
+  // Direction D fusion pages: the mock heads them with an eyebrow and a sentence headline; the section tabs are their trail.
+  /^app\/\(app\)\/insights\/(analytics\/)?page\.tsx$/];
 
 function pages(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

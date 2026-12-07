@@ -212,6 +212,12 @@ lapses after 1.2 seconds): `h` Home, `o` Objects, `c` Clean, `l` Load, `m` Monit
 
 - Depth sections (p17-p21): no token changes; all new CSS uses existing tokens (`.mx-ld-cycle`, `.mx-ld-actions`, cluster-compare.css).
 
+## Direction D fusion: Insights, Analytics, Reports
+
+- New kit component `ui/kit/ScoreLines.tsx`: multi-object score-by-run lines on the shared 70/85 ruler (PlotLayer based), end labels with the latest score.
+- Screen-local `fx-*` classes live in `ui/screens/insights/fusion/fusion.css` (eyebrow, sentence headline, cards, bars, heat table, score tone). They use existing tokens only; no global token changed.
+- Token requests for the app shell owner: h1 30px / 600 / -0.6px, lead 15px, card radius 10px, IBM Plex Sans.
+
 ## D Fusion exact build, group A (shell, auth, brand, first run, states, mobile)
 
 - Sign in (p13): `ui/kit/AuthArt.tsx` is the decorative art panel; `ui/auth/AuthFrame.tsx` lays out the two-column frame. The SSO divider shows only when OIDC is configured. At 390px the art panel is hidden and the form fills the width.
