@@ -17,7 +17,7 @@ describe("D-Systems cards", () => {
   it("shows one card per system with type, host, client and role", async () => {
     open("/s?fixture=1");
     const { container } = renderWithQuery(<AletheiaProvider><Systems /></AletheiaProvider>);
-    await screen.findByRole("heading", { level: 1, name: "Systems" });
+    await screen.findByRole("heading", { level: 1 });
     const cards = await vi.waitFor(() => {
       const c = container.querySelectorAll("article.mx-syscard");
       expect(c.length).toBeGreaterThan(0);

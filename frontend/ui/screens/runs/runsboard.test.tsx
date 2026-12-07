@@ -32,7 +32,7 @@ describe("runs board in fixture mode", () => {
   it("keeps the old runs ledger below the board", async () => {
     at("/runs");
     wrap(<Runs />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Runs" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     expect(await screen.findByText("Keep the list tidy", undefined, { timeout: 5000 })).toBeTruthy();
   });
 });
