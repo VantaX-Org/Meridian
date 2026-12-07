@@ -44,12 +44,71 @@ Jidoku:
 - `POST /engagements/{eid}/family/meridian-result/{module}/pull` fetches the DQ result from Meridian itself. It needs `NXT_FAMILY_MERIDIAN_URL`.
 - `GET /engagements/{eid}/family/load-ready/{object}` gives the latest verdict. It is `null` when Meridian never reported, which is the standalone case.
 
+## Design requirements and design questions
+
+The two products talk about design as well as data. Both sides only derive. Neither invents a value.
+
+Jidoku sends design requirements: one entry per object, and per field `mandatory`, `allowed_values`, `mappings` and `basis`. Every fact comes from one of three sources: the target `$metadata`, picklist values read from the target system, or a resolved design decision. A field with nothing to require is left out.
+
+```json
+{"contract_version": "1", "engagement_id": "E1", "source": {"from": "NXT Jidoku"},
+ "objects": [{"entity": "PerPersonal", "module": "employee_central",
+   "fields": {"maritalStatus": {"mandatory": false, "allowed_values": ["M", "S", "W"],
+     "mappings": {"Mar": "M"},
+     "basis": ["picklist ecMaritalStatus values read from the target system",
+               "value W added: MQ:employee_central:maritalStatus:W resolved by client.hr (evidence none)"]}}}]}
+```
+
+Meridian stores these requirements as a draft data contract named `NXT Jidoku {engagement} {module}`. The producer is NXT Jidoku and the consumer is NXT Meridian. Meridian never activates the contract itself; a person activates it. Meridian then checks the contract against the golden records. A mapped field is read through its source field, and a mapping key counts as allowed.
+
+Every value that breaks the contract becomes a design question. Each object returns the 50 most frequent values per field. Each question carries a recommendation and its basis:
+
+- `add:V` when the value is on at least 5% of the records.
+- Otherwise, `map:V->T` when an allowed value is close enough (difflib, cutoff 0.6).
+- Otherwise, `clean:V` at source.
+- An empty mandatory field gets the options `clean:fill at source` and `design:make optional in target`.
+
+```json
+{"contract_version": "1", "engagement_id": "E1", "object": "employee_central", "owner": "client",
+ "source": {"from": "NXT Meridian"},
+ "questions": [{"field": "maritalStatus", "value": "W", "records": 40, "share": 0.08,
+   "options": ["add:W", "clean:W"], "recommendation": "add:W",
+   "basis": ["'W' is on 40 of 500 records (8%); a real value in use"]}]}
+```
+
+Jidoku raises each question as a DESIGN decision point named `MQ:{object}:{field}:{value}`. Raising is idempotent, and Jidoku never resolves a decision point on its own. While any of these decision points is open, `load-ready` returns `false`. Once a decision point is resolved, the next set of design requirements carries the decision: `add` puts the value into `allowed_values`, and `map` puts it into `mappings`.
+
+## Extraction and cleaning through Meridian
+
+Jidoku can ask Meridian to extract and clean the data it needs. Meridian runs its normal extraction, either full or delta, for the modules in the last target package. It returns a job id. When the job completes, Jidoku pulls the DQ result for each module and stores it in its ledger. Cleaned records stay in Meridian. The job only gives a pointer to Meridian's approved cleaning export.
+
+## Design routes
+
+Meridian:
+
+- `POST /api/v1/family/jidoku/design-requirements`, which needs `manage_rules`. It writes or updates the draft contract; an update bumps the contract version. It returns, per object, the contract id, the golden record count and the conflict counts. It writes the audit entry `family.design_requirements`.
+- `GET /api/v1/family/jidoku/design-questions/{module}?engagement_id=E1`, which needs `view`.
+- `GET /api/v1/family/jidoku/design-decisions/{module}?engagement_id=E1`, which needs `view`. It asks Jidoku. It returns 409 without `NXT_FAMILY_JIDOKU_URL`, and 502 when Jidoku does not answer.
+- `POST /api/v1/family/jidoku/extract` with `{engagement_id, system_id, modules, delta}`, which needs `trigger_sync`. It writes the audit entry `family.extract`.
+- `GET /api/v1/family/jidoku/job/{job_id}`, which needs `view`. It returns status, stage, percent, error and `cleaned_export`.
+
+Jidoku:
+
+- `POST /engagements/{eid}/family/design-requirements` with `{metadata, modules, picklists, push}`.
+- `POST /engagements/{eid}/family/design-questions` takes questions that someone carried over by hand. It returns `{raised, open}`.
+- `POST /engagements/{eid}/family/design-questions/{module}/pull` fetches the questions from Meridian.
+- `GET /engagements/{eid}/family/design-decisions?object=employee_central` lists every MQ decision point for the object, open and resolved.
+- `POST /engagements/{eid}/family/meridian-extract` with `{system_id, modules, delta}`. It returns 422 when there are no modules and no target package.
+- `GET /engagements/{eid}/family/meridian-job/{job_id}` reads the job. When the job has completed, it pulls the DQ results once.
+
+Without the other side's URL, the routes that call across return 409.
+
 ## Modes
 
 - **Standalone.** The flag is off. Neither product knows about the other.
 - **Loose.** The flag is on and no URL is set. A person moves the two JSON documents between the products, for example across an air gap.
-- **Tight.** The flag is on and Jidoku has `NXT_FAMILY_MERIDIAN_URL`, plus `NXT_FAMILY_MERIDIAN_TOKEN` when Meridian needs a bearer token. Jidoku pushes and pulls by itself.
+- **Tight.** The flag is on and Jidoku has `NXT_FAMILY_MERIDIAN_URL`, plus `NXT_FAMILY_MERIDIAN_TOKEN` when Meridian needs a bearer token. Jidoku pushes and pulls by itself. For Meridian to ask Jidoku about design decisions, Meridian also needs `NXT_FAMILY_JIDOKU_URL`, plus `NXT_FAMILY_JIDOKU_TOKEN` when Jidoku needs a bearer token.
 
-No record data crosses the link. Only field metadata goes one way, and scores and finding counts go the other.
+No record data crosses the link. Field metadata and design requirements go one way. Scores, finding counts, design questions with value counts, and job status go the other.
 
 Raise the version only for a breaking change. Both repositories keep an identical copy of this file.

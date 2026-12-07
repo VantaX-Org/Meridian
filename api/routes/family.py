@@ -7,13 +7,24 @@ Each product runs on its own. When a project uses both, NXT_FAMILY_ENABLED=1 tur
   Existing mappings are never overwritten.
 - Jidoku reads a DQ result per object: the latest finished run's score, whether it is load ready, and the
   critical and high findings that block the load.
+- Design talk, both ways. Jidoku sends design requirements (mandatory flags, allowed values, value mappings, each
+  with its basis). Meridian keeps them as a draft data contract per object, reconciles them against the golden
+  records and turns every conflict into a design question with options, a recommendation and the evidence behind
+  it. Jidoku raises those as decision points; Meridian reads the decisions back from Jidoku.
+- Jidoku can ask Meridian to extract objects and read the job, then pull the DQ result. Cleaned records stay here.
 
 With the flag off every route answers 404, as if the link did not exist. Contract: docs/nxt-family-contract.md.
 """
 
 from __future__ import annotations
 
+import difflib
+import json
 import os
+import urllib.parse
+import urllib.request
+import uuid
+from collections import Counter
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -23,7 +34,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.routes.field_mappings import _set_rls
-from api.services.rbac import require_permission, write_audit
+from api.services import jobs
+from api.services.contract_compliance import evaluate_schema
+from api.services.rbac import current_user_id, require_permission, write_audit
 from api.services.version_status import finished_sql
 
 router = APIRouter(prefix="/api/v1/family", tags=["nxt-family"])
@@ -134,3 +147,219 @@ async def dq_result(
         "load_ready": not blocking,
         "blocking_issues": [dict(b) for b in blocking],
     }
+
+
+# --- Design talk -------------------------------------------------------------------------------------------------
+
+class FieldRequirement(BaseModel):
+    mandatory: bool = False
+    allowed_values: Optional[list[str]] = Field(None, max_length=5000)
+    mappings: dict[str, str] = Field(default_factory=dict)
+    basis: list[str] = Field(default_factory=list)
+
+
+class DesignObject(BaseModel):
+    entity: str = Field(min_length=1, max_length=255)
+    module: str = Field(min_length=1, max_length=100)
+    fields: dict[str, FieldRequirement] = Field(default_factory=dict)
+
+
+class DesignRequirements(BaseModel):
+    contract_version: str
+    engagement_id: str = Field(min_length=1, max_length=200)
+    objects: list[DesignObject] = Field(max_length=500)
+    source: dict = Field(default_factory=dict)
+
+
+def _contract_name(engagement_id: str, module: str) -> str:
+    return f"NXT Jidoku {engagement_id} {module}"
+
+
+async def _source_keys(db: AsyncSession, tid: str, module: str) -> dict[str, str]:
+    """Target field -> the source field name golden records are keyed by (its mapped customer field, if any)."""
+    rows = await db.execute(text("SELECT standard_field, customer_field FROM field_mappings WHERE tenant_id = "
+                                 "CAST(:t AS uuid) AND module = :m AND is_mapped AND customer_field IS NOT NULL"),
+                            {"t": tid, "m": module})
+    return {r[0]: r[1] for r in rows}
+
+
+async def _conflicts(db: AsyncSession, module: str, schema: dict) -> tuple[dict[str, Counter], dict[str, int], int]:
+    """Reconcile a design schema against the object's golden records. Returns, per target field, how often each
+    offending value occurs ('' = empty while mandatory), how many records carry the field at all, and the number of
+    golden records read."""
+    rules = {f: r for f, r in schema.items() if isinstance(r, dict)}
+    golden = (await db.execute(text("SELECT sap_object_key, golden_fields FROM master_records "
+                                    "WHERE status = 'golden' AND domain = :m"), {"m": module})).fetchall()
+    golden = [(k, f or {}) for k, f in golden]
+    by_key = dict(golden)
+    # A value the requirement maps to an allowed value is not a conflict: it is cleaned on the way out.
+    check = {r["source_field"]: {**r, "allowed_values": (r.get("allowed_values") or []) + list(r.get("mappings") or {})
+                                 if r.get("allowed_values") else None} for r in rules.values()}
+    by_source = {r["source_field"]: f for f, r in rules.items()}
+    out: dict[str, Counter] = {f: Counter() for f in rules}
+    for v in evaluate_schema(check, golden):
+        val = "" if v["reason"] == "mandatory field empty" else str(by_key[v["record"]].get(v["field"]))
+        out[by_source[v["field"]]][val] += 1
+    carried = {f: sum(1 for _, g in golden if g.get(r["source_field"]) not in (None, "")) for f, r in rules.items()}
+    return out, carried, len(golden)
+
+
+@router.post("/jidoku/design-requirements", dependencies=[Depends(_enabled)])
+async def receive_design_requirements(
+    body: DesignRequirements,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("manage_rules")),
+) -> dict:
+    """Keep Jidoku's design requirements as one draft data contract per object (never activated here: a person
+    activates it on the Contracts screen) and report, per field, how many golden records conflict with them."""
+    if body.contract_version != CONTRACT_VERSION:
+        raise HTTPException(status_code=422, detail=f"Unsupported contract_version; this Meridian speaks {CONTRACT_VERSION}")
+    await _set_rls(db, tenant.id)
+    t = str(tenant.id)
+    out = []
+    for obj in body.objects:
+        keys = await _source_keys(db, t, obj.module)
+        schema: dict = {"modules": [obj.module]}
+        for name, req in obj.fields.items():
+            schema[name] = {**req.model_dump(), "source_field": keys.get(name, name)}
+        name = _contract_name(body.engagement_id, obj.module)
+        row = (await db.execute(text("SELECT id, status FROM contracts WHERE tenant_id = CAST(:t AS uuid) AND name = :n"),
+                                {"t": t, "n": name})).first()
+        if row is None:
+            cid = str(uuid.uuid4())
+            await db.execute(text("""
+                INSERT INTO contracts (id, tenant_id, name, description, producer, consumer, schema_contract, status,
+                                       created_by, created_at)
+                VALUES (:id, :t, :n, :d, 'NXT Jidoku', 'NXT Meridian', CAST(:s AS jsonb), 'draft',
+                        CAST(:u AS uuid), now())"""),
+                {"id": cid, "t": t, "n": name, "s": json.dumps(schema), "u": current_user_id(request),
+                 "d": f"Design requirements for {obj.entity} from NXT Jidoku engagement {body.engagement_id}"})
+        else:
+            cid = str(row[0])
+            await db.execute(text("UPDATE contracts SET schema_contract = CAST(:s AS jsonb), version = version + 1 "
+                                  "WHERE id = :id AND tenant_id = CAST(:t AS uuid)"),
+                             {"s": json.dumps(schema), "id": cid, "t": t})
+        conflicts, _, records = await _conflicts(db, obj.module, schema)
+        out.append({"object": obj.module, "entity": obj.entity, "contract_id": cid, "golden_records": records,
+                    "status": row[1] if row else "draft",
+                    "conflicts": {f: sum(c.values()) for f, c in conflicts.items() if c}})
+    await write_audit(db, tenant.id, request, "family.design_requirements", "engagement", body.engagement_id, None,
+                      {"objects": [o["object"] for o in out], "source": body.source})
+    await db.commit()
+    return {"contract_version": CONTRACT_VERSION, "objects": out}
+
+
+def _question(field: str, value: str, n: int, carried: int, rule: dict) -> dict:
+    """One design question for one offending value, with options and an evidence-based recommendation."""
+    share = round(n / carried, 4) if carried else None
+    allowed = rule.get("allowed_values") or []
+    if value == "":
+        options = ["clean:fill at source", "design:make optional in target"]
+        rec, why = options[0], f"{n} golden records have no {field}; the target marks it mandatory"
+    else:
+        close = difflib.get_close_matches(value, allowed, n=1, cutoff=0.6)
+        options = [f"add:{value}"] + ([f"map:{value}->{close[0]}"] if close else []) + [f"clean:{value}"]
+        if share is not None and share >= 0.05:
+            rec, why = f"add:{value}", f"'{value}' is on {n} of {carried} records ({share:.0%}); a real value in use"
+        elif close:
+            rec, why = f"map:{value}->{close[0]}", f"'{value}' is close to allowed value '{close[0]}' and rare ({n} records)"
+        else:
+            rec, why = f"clean:{value}", f"'{value}' is rare ({n} records) and near no allowed value"
+    return {"field": field, "value": value, "records": n, "share": share, "options": options,
+            "recommendation": rec, "basis": [why] + list(rule.get("basis") or [])}
+
+
+async def _contract(db: AsyncSession, t: str, engagement_id: str, module: str) -> dict:
+    row = (await db.execute(text("SELECT schema_contract FROM contracts WHERE tenant_id = CAST(:t AS uuid) AND name = :n"),
+                            {"t": t, "n": _contract_name(engagement_id, module)})).first()
+    if row is None or not row[0]:
+        raise HTTPException(status_code=404, detail="No design requirements from this engagement for the object")
+    return row[0]
+
+
+@router.get("/jidoku/design-questions/{module}", dependencies=[Depends(_enabled)])
+async def design_questions(
+    module: str,
+    engagement_id: str,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("view")),
+) -> dict:
+    """Every conflict between the design requirements and the golden records, as a design question for Jidoku."""
+    await _set_rls(db, tenant.id)
+    schema = await _contract(db, str(tenant.id), engagement_id, module)
+    conflicts, carried, records = await _conflicts(db, module, schema)
+    qs = [_question(f, v, n, carried[f], schema[f]) for f, c in conflicts.items() for v, n in c.most_common(50)]
+    return {"contract_version": CONTRACT_VERSION, "engagement_id": engagement_id, "object": module,
+            "golden_records": records, "owner": "client", "questions": qs,
+            "source": {"from": "NXT Meridian"}}
+
+
+def _jidoku(path: str) -> dict:
+    base = os.getenv("NXT_FAMILY_JIDOKU_URL", "").rstrip("/")
+    if not base:
+        raise HTTPException(status_code=409, detail="NXT_FAMILY_JIDOKU_URL is not set")
+    headers = {"Accept": "application/json"}
+    if tok := os.getenv("NXT_FAMILY_JIDOKU_TOKEN"):
+        headers["Authorization"] = f"Bearer {tok}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(base + path, headers=headers), timeout=30) as r:
+            return json.loads(r.read())
+    except OSError:
+        raise HTTPException(status_code=502, detail="NXT Jidoku did not answer")
+
+
+@router.get("/jidoku/design-decisions/{module}", dependencies=[Depends(_enabled)])
+async def design_decisions(
+    module: str,
+    engagement_id: str,
+    _role: str = Depends(require_permission("view")),
+) -> dict:
+    """Ask Jidoku how the design questions on one object were decided (and which are still open)."""
+    q = urllib.parse.quote(engagement_id, safe="")
+    return _jidoku(f"/engagements/{q}/family/design-decisions?object={urllib.parse.quote(module, safe='')}")
+
+
+# --- Extraction on Jidoku's behalf -------------------------------------------------------------------------------
+
+class FamilyExtract(BaseModel):
+    engagement_id: str = Field(min_length=1, max_length=200)
+    system_id: str
+    modules: list[str] = Field(min_length=1, max_length=50)
+    delta: bool = False
+
+
+@router.post("/jidoku/extract", dependencies=[Depends(_enabled)])
+async def family_extract(
+    body: FamilyExtract,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("trigger_sync")),
+) -> dict:
+    """Start an extraction (which scores and feeds cleaning) the same way the Systems screen does."""
+    from api.routes.connectivity import ExtractModuleRequest, extract_modules
+
+    job = await extract_modules(ExtractModuleRequest(system_id=body.system_id, modules=body.modules, delta=body.delta),
+                                request, db, tenant)
+    job = job if isinstance(job, dict) else job.model_dump()
+    await write_audit(db, tenant.id, request, "family.extract", "engagement", body.engagement_id, None,
+                      {"job_id": job.get("job_id"), "modules": body.modules})
+    await db.commit()
+    return job
+
+
+@router.get("/jidoku/job/{job_id}", dependencies=[Depends(_enabled)])
+async def family_job(
+    job_id: str,
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("view")),
+) -> dict:
+    """The job's status. Cleaned records stay in Meridian: the export link needs a Meridian user with export."""
+    job = jobs.get_job(str(tenant.id), job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="No such job")
+    return {"job_id": job_id, "status": job.get("status"), "stage": job.get("stage"), "percent": job.get("percent"),
+            "error": job.get("error"), "cleaned_export": "/api/v1/cleaning/export/xlsx?status=approved"}
