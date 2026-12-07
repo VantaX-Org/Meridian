@@ -15,7 +15,7 @@ export function ScoreGateBar({ score, empty, label }: { score: number | null; em
 
 /** A small line of the last scores, oldest to newest, drawn in the tone of the newest. */
 export function TableSpark({ values, label }: { values: number[]; label: string }) {
-  if (values.length < 2) return <span className="mx-muted">·</span>;
+  if (values.length < 2) return <span className="mx-muted">-</span>;
   const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
   const pts = values.map((v, i) => `${(i / (values.length - 1)) * 60},${18 - ((v - lo) / span) * 16 - 1}`).join(" ");
   return <svg className="mx-gs" viewBox="0 0 60 18" width="60" height="18" role="img" aria-label={label} data-tone={tone(values[values.length - 1])}><polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>;

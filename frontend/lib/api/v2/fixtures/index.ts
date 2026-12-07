@@ -42,6 +42,7 @@ import { NONE_S4, s4Read } from "./s4";
 import { NONE_SCORE, scoreRead } from "./score";
 import { NONE_RECORDS, recordsRead, recordsWrite } from "./records";
 import { designRead, designWrite, NONE_DESIGN } from "./design";
+import { depthRead, NONE_DEPTH } from "./depth";
 import { linksRead, NONE_LINKS } from "./links";
 import { catalogueRead, NONE_CATALOGUE } from "./catalogue";
 import { attentionRead, NONE_ATTENTION } from "./attention";
@@ -581,6 +582,8 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (sc !== NONE_SCORE) return sc as T;
   const ds = designRead(path, params);
   if (ds !== NONE_DESIGN) return ds as T;
+  const dp = depthRead(path, params);
+  if (dp !== NONE_DEPTH) return dp as T;
   const lk = linksRead(path, params);
   if (lk !== NONE_LINKS) return lk as T;
   const ctg = catalogueRead(path, params);

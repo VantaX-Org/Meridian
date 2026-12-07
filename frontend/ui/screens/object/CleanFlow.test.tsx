@@ -45,4 +45,15 @@ describe("CleanFlow", () => {
     await waitFor(() => expect(sent.calls.length).toBe(1));
     expect(sent.calls[0]).toMatchObject({ status: "to_fix", severity: "blocking" });
   });
+
+  it("builds the proposals table with ticks, the landing ruler, the country split and holds a fix", async () => {
+    renderWithQuery(<AletheiaProvider><ToastHost><CleanFlow system="ecc-production" module="material-master" /></ToastHost></AletheiaProvider>);
+    expect(await screen.findByText("Proposed fixes", { selector: "h2" })).toBeTruthy();
+    expect(screen.getByText(/^Where Version \d+ would land$/, { selector: "h2" })).toBeTruthy();
+    expect(screen.getByText("Fixes by country", { selector: "h2" })).toBeTruthy();
+    const apply = await screen.findByRole("button", { name: /^Apply \d+ fixes$/ });
+    expect(apply.getAttribute("title")).toBeTruthy();
+    const hold = screen.getByRole("button", { name: "Hold selected" });
+    expect(hold.getAttribute("title")).toBeTruthy();
+  });
 });

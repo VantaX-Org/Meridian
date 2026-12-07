@@ -1035,7 +1035,7 @@ async def get_object_extensions(module: str, run: uuid.UUID = Query(..., alias="
     row = (await db.execute(text("SELECT id, metadata FROM analysis_versions WHERE id = :v AND tenant_id = :t"),
                             {"v": str(run), "t": str(tenant.id)})).fetchone()
     path = (row[1] or {}).get("dataset_path") if row else None
-    if not path:
+    if not path or row is None:
         raise HTTPException(409, f"This run holds no extracted dataset for {_label(module)}.")
     d = await _dictionary(db, row[1])
 

@@ -83,6 +83,7 @@ export { CycleBoard, CYCLE_COLUMNS } from "./CycleBoard";
 export { ReadinessMap, type ReadinessItem } from "./ReadinessMap";
 export { DqsTriple, type TripleLabels, type TripleScore } from "./DqsTriple";
 export { Heatmap, heatBand, type HeatRow } from "./Heatmap";
+export { FailHeat, StackBars, type FailHeatCol, type FailHeatRow, type StackItem } from "./DepthViews";
 export { ModeSwitch, type CleanMode, type ModeLabels } from "./ModeSwitch";
 export { PairCompare, type PairField, type Survivor } from "./PairCompare";
 export { WaveList, type Wave, type WaveStatus } from "./WaveList";

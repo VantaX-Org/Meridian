@@ -155,7 +155,7 @@ export function Objects() {
       {scored.length ? (
         <div className="mx-objgrid">
           <Card title={t("Readiness map")} sub={t("Hollow dot: previous run. Solid dot: latest run.")}>
-            <PrevLatestMap ariaLabel={t("Readiness of every object, previous and latest run")} axis={{ held: t("70 · held below"), ready: t("85 · ready for load") }}
+            <PrevLatestMap ariaLabel={t("Readiness of every object, previous and latest run")} axis={{ held: t("70, held below"), ready: t("85, ready for load") }}
               items={scored.map((r) => ({ id: key(r), label: r.label, previous: r.previous_score, latest: r.composite_score as number, href: href(objectPath(r, systems)) }))} />
           </Card>
           <AletheiaInline
@@ -204,7 +204,7 @@ export function Objects() {
             onSelect={(r) => setPick(key(r))}
             height={440}
             columns={[
-              { key: "label", label: t("Object"), sort: (r) => r.label, render: (r) => <><a href={href(objectPath(r, systems))} onClick={(e) => e.stopPropagation()}><strong>{r.label}</strong></a> <FieldChip code={r.module} /><br /><span className="mx-muted">{sysName(r)}{r.run_number ? ` · ${t("Version {n}", { n: r.run_number })}` : ""}</span></> },
+              { key: "label", label: t("Object"), sort: (r) => r.label, render: (r) => <><a href={href(objectPath(r, systems))} onClick={(e) => e.stopPropagation()}><strong>{r.label}</strong></a> <FieldChip code={r.module} /><br /><span className="mx-muted">{sysName(r)}{r.run_number ? `, ${t("Version {n}", { n: r.run_number })}` : ""}</span></> },
               { key: "step", label: t("Cycle step"), sort: (r) => r.step ?? "", render: (r) => <span className="mx-tag">{actionLabel(r)}</span> },
               { key: "mode", label: t("Clean mode"), render: (r) => <ObjectModeSwitch module={r.module} label={r.label} /> },
               { key: "owner", label: t("Steward"), sort: (r) => r.owner ?? "", render: (r) => r.owner ?? t("Not assigned") },

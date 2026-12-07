@@ -13,7 +13,8 @@ export function JourneyMap() {
     <>
       <PageHeader
         title={t("{journeys} journeys, {boards} boards. Every screen is one step from the clean cycle.", { journeys: JOURNEYS.length - 1, boards: boardCount(JOURNEYS) })}
-        context={t("Map · every screen")}
+        context={t("Map, every screen")}
+        crumbs={[{ label: t("Journey map") }]}
         lead={t("Read each row left to right. The first box is where a person comes in. Every other box opens its board. The six cycle steps are marked on the screens that carry them.")}
       />
       <div className="mx-jm-cycle" role="list" aria-label={t("The clean cycle")}>
