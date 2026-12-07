@@ -212,6 +212,12 @@ lapses after 1.2 seconds): `h` Home, `o` Objects, `c` Clean, `l` Load, `m` Monit
 
 - Depth sections (p17-p21): no token changes; all new CSS uses existing tokens (`.mx-ld-cycle`, `.mx-ld-actions`, cluster-compare.css).
 
+## Setup area (D Fusion p26-p32)
+
+`ui/kit/SetupHead` renders the Setup sub-tab strip, crumb, sentence headline and lead for the seven Setup screens (`su-*` classes in `SetupHead.css`, `--mx-*` tokens only). The routes `/setup/process` and `/setup/scoring` sit on the existing process-designer and scoring endpoints.
+
+Token requests for the shell owner: the mock keeps the Setup tab strip in the app shell and uses a 15px body size where the screens use 13px. Neither is changed here.
+
 ## Direction D fusion: Insights, Analytics, Reports
 
 - New kit component `ui/kit/ScoreLines.tsx`: multi-object score-by-run lines on the shared 70/85 ruler (PlotLayer based), end labels with the latest score.

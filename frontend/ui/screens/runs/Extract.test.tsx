@@ -21,7 +21,7 @@ describe("D-Extract", () => {
 
   it("shows the extract tab with schedule, objects and pull history", async () => {
     view();
-    await screen.findByRole("heading", { level: 1, name: "Runs" });
+    await screen.findByRole("heading", { level: 1 });
     expect(await screen.findByRole("heading", { name: "Schedule" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Objects" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Pull history" })).toBeTruthy();

@@ -9,9 +9,9 @@ import { loadHelp, videoUrl, type HelpChapter } from "@/lib/v2/help";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { overallWord, statusWord } from "@/lib/v2/status";
 import { statusOf } from "@/lib/v2/status-vocab";
-import { useFixture, withFixture } from "@/lib/api/v2/fixture";
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Skeleton, Timeline, useAletheiaScope } from "@/ui/kit";
+import { SetupHead } from "@/ui/screens/setup/SetupHead";
 import { v2Download } from "@/lib/api/v2/download";
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, PageHeader, Skeleton, Timeline, useAletheiaScope } from "@/ui/kit";
 
 const matches = (c: HelpChapter, q: string) => {
   const n = q.trim().toLowerCase();
@@ -22,7 +22,6 @@ const matches = (c: HelpChapter, q: string) => {
 /** The guide in one place: search the chapters, watch a recording, read what is new, and see whether the platform is working. */
 export function Help() {
   useInterfaceLang();
-  const fx = useFixture();
   const q = useQuery({ queryKey: ["help-index"], queryFn: loadHelp, retry: false });
   const status = useStatusPage();
   const update = useUpdateStatus();
@@ -55,7 +54,7 @@ export function Help() {
   const s = status.data;
   return (
     <>
-      <PageHeader crumbs={[{ label: t("Home"), href: withFixture("/", fx) }, { label: t("Help") }]} title={t("Help")} context={brief} />
+      <SetupHead at="help" crumb={t("Help and training")} headline={brief} lead={t("Guides, recorded walkthroughs and what changed in this release.")} />
       <Card title={t("Is the platform working")} sub={t("Read from the status page.")} action={<Button href="/status">{t("Open the status page")}</Button>}>
         {status.isError ? <ErrorState heading={t("The status could not be read")} retryLabel={t("Try again")} onRetry={() => void status.refetch()} /> : !s ? <Skeleton lines={2} label={t("Loading the status")} /> : (
           <ul className="mx-chips" aria-label={t("Services")}>
