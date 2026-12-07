@@ -35,9 +35,9 @@ describe("AppShell secondary nav", () => {
       </AppShell>,
     );
     expect(screen.queryByRole("menuitem", { name: "Insights" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
     expect(screen.getByRole("menuitem", { name: "Insights" }).getAttribute("href")).toBe("/insights");
-    fireEvent.click(screen.getByRole("button", { name: /Jump to/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Jump to/ }));
     expect(open).toHaveBeenCalled();
     expect(screen.getByRole("search", { name: "Ask a question" })).toBeTruthy();
   });

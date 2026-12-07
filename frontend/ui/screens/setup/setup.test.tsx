@@ -13,19 +13,15 @@ beforeEach(() => { undo = stubLayout(); window.sessionStorage.clear(); window.hi
 afterEach(() => undo());
 
 describe("Setup in fixture mode", () => {
-  it("walks licence, system, objects and the first pull", async () => {
+  it("shows the five steps, picks objects and starts the first pull", async () => {
     renderWithQuery(<AletheiaProvider><Setup /></AletheiaProvider>);
     expect(await screen.findByRole("heading", { level: 1, name: "Set up Meridian" })).toBeTruthy();
-    await screen.findByLabelText("Licensed objects");
-    fireEvent.click(screen.getAllByRole("button", { name: "Confirm licence" }).at(-1)!);
-    expect(await screen.findByText("Use a connected system")).toBeTruthy();
-    fireEvent.click((await screen.findByText("Use a connected system")).closest("section")!.querySelector("button")!);
+    expect(screen.getAllByText("Read the first score").length).toBeGreaterThan(0);
     const boxes = await screen.findAllByRole("checkbox");
     expect(boxes.length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Material master/).length).toBeGreaterThan(0);
     fireEvent.click(boxes[0]!);
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Start the first pull" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start the first pull" }));
     expect((await screen.findAllByText(/Pulling|queued|finished/)).length).toBeGreaterThan(0);
   });
 });

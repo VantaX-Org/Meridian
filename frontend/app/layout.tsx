@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import localFont from "next/font/local";
+import { plexClass } from "./fonts";
 import { AuthProvider } from "@/lib/auth-provider";
 import { Attribution } from "@/design/brand/Attribution";
 import { Providers } from "@/lib/providers";
@@ -9,23 +9,8 @@ import brand from "../public/brand/brand.json";
 import "@/ui/tokens.css";
 import "./globals.css";
 
-// Geist for words and figures, Geist Mono for SAP identifiers, loaded once here for every page (the shell, the
-// signed-out pages, the status page, not found and the global error). Self-hosted (app/_fonts, latin subset, variable
-// weight, SIL OFL 1.1) so builds and offline customer deployments never fetch from a font service. ui/tokens.css (Plex, set per layout in app/fonts.ts)
-// reads --font-geist-sans and --font-geist-mono; design/tokens.css falls back to the same faces.
-const geistSans = localFont({
-  src: "./_fonts/Geist-latin-wght.woff2",
-  weight: "100 900",
-  variable: "--font-geist-sans",
-  display: "swap",
-});
-const geistMono = localFont({
-  src: "./_fonts/GeistMono-latin-wght.woff2",
-  weight: "100 900",
-  variable: "--font-geist-mono",
-  display: "swap",
-  preload: false,
-});
+// IBM Plex Sans for words and figures, Plex Mono for SAP identifiers (app/fonts.ts), loaded once for every page. Self-hosted
+// (app/_fonts, latin subset, SIL OFL 1.1) so builds and offline customer deployments never fetch from a font service.
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
@@ -48,7 +33,7 @@ export default async function RootLayout({
   return (
     <AuthProvider>
       {/* Font variables sit on <html> for the global stylesheet and design/tokens.css. */}
-      <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
+      <html lang="en" suppressHydrationWarning className={plexClass}>
         <head>
           {/* Sets data-theme before first paint from the keys lib/preferences.ts writes, defaulting to DEFAULT_THEME (lib/theme.ts). */}
           <script

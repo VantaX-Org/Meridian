@@ -126,34 +126,35 @@
   --mx-s6: 32px;
   --mx-s7: 48px;
   --mx-gutter: var(--mx-s4);
-  --mx-h-control: 32px;
+  --mx-h-control: 44px;
   --mx-h-row: 32px;
   --mx-row: 32px;
   --mx-row-comfort: 40px;
-  --mx-h-bar: 48px;
-  --mx-h-subbar: 40px;
-  --mx-page-gutter: var(--mx-s5);
+  --mx-h-bar: 61px;
+  --mx-h-subbar: 42px;
+  --mx-page-gutter: var(--mx-s6);
   --mx-page-max: 105rem;
   --mx-prose-max: 72ch;
   --mx-r-chip: 4px;
-  --mx-r-control: 6px;
-  --mx-r-card: 8px;
+  --mx-r-control: 8px;
+  --mx-r-card: 10px;
   --mx-r-panel: 12px;
   --mx-r-pill: 999px;
 
-  --mx-font-sans: var(--font-geist-sans), "Geist", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
-  --mx-font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", monospace;
+  --mx-font-sans: var(--font-plex-sans), "IBM Plex Sans", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --mx-font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", monospace;
   --mx-fs-micro: 0.6875rem;
   --mx-fs-small: 0.75rem;
-  --mx-fs-body: 0.8125rem;
-  --mx-fs-title: 0.9375rem;
-  --mx-fs-h1: 1.375rem;
-  --mx-fs-display: 1.75rem;
+  --mx-fs-secondary: 0.8125rem;
+  --mx-fs-body: 0.875rem;
+  --mx-fs-title: 1rem;
+  --mx-fs-h1: 1.875rem;
+  --mx-fs-display: 2.125rem;
   --mx-fs-score: 3.5rem;
   --mx-lh-small: 1rem;
   --mx-lh-body: 1.25rem;
   --mx-lh-title: 1.375rem;
-  --mx-lh-h1: 1.75rem;
+  --mx-lh-h1: 2.25rem;
   --mx-w-label: 500;
   --mx-w-heading: 600;
 
@@ -346,9 +347,9 @@ html[data-theme="dark"] .mx-root {
   }
 }
 
-/* Density: compact by default; comfortable and touch pointers get 40px rows and 36px controls. */
-.mx-root[data-density="comfortable"] { --mx-h-row: 40px; --mx-h-control: 36px; }
-@media (pointer: coarse) { .mx-root { --mx-h-row: 40px; --mx-h-control: 40px; } }
+/* Density: compact by default (44px controls, as in the D mock); comfortable and touch pointers get 40px rows and 48px controls. */
+.mx-root[data-density="comfortable"] { --mx-h-row: 40px; --mx-h-control: 48px; }
+@media (pointer: coarse) { .mx-root { --mx-h-row: 40px; --mx-h-control: 48px; } }
 @media (max-width: 48rem) { .mx-root { --mx-page-gutter: var(--mx-s4); } }
 /* Kanji at 13px with 20px leading is too tight. Row heights do not change. */
 .mx-root:lang(ja) { --mx-fs-body: 0.875rem; --mx-lh-body: 1.5rem; --mx-lh-small: 1.25rem; }
