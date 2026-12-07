@@ -25,7 +25,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from collections import Counter
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -33,13 +33,56 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
+from api.middleware.licence import licensed_module
 from api.routes.field_mappings import _set_rls
 from api.services import jobs
 from api.services.contract_compliance import evaluate_schema
 from api.services.rbac import current_user_id, require_permission, write_audit
 from api.services.version_status import finished_sql
 
-router = APIRouter(prefix="/api/v1/family", tags=["nxt-family"])
+router = APIRouter(prefix="/api/v1/family", tags=["nxt-family"], dependencies=[Depends(licensed_module())])
+
+
+class BlockingIssue(BaseModel):
+    check_id: str
+    severity: str
+    affected_count: int
+
+
+class DqResult(BaseModel):
+    contract_version: str
+    engagement_id: Optional[str] = None
+    object: str
+    run_id: str
+    run_at: Optional[str] = None
+    source_dqs: Optional[float] = None
+    load_ready: bool
+    blocking_issues: list[BlockingIssue]
+
+
+class DesignQuestion(BaseModel):
+    field: str
+    value: str
+    records: int
+    share: Optional[float] = None
+    options: list[str]
+    recommendation: str
+    basis: list[str]
+
+
+class DesignQuestions(BaseModel):
+    contract_version: str
+    engagement_id: str
+    object: str
+    golden_records: int
+    owner: str
+    questions: list[DesignQuestion]
+    source: dict[str, Any]
+
+
+class DesignDecisions(BaseModel):
+    """Jidoku's answer, passed through as it arrives."""
+    model_config = {"extra": "allow"}
 
 CONTRACT_VERSION = "1"
 # Jidoku types are SF / S/4 metadata types; field_mappings knows four.
@@ -114,7 +157,7 @@ async def receive_target_package(
     return {"contract_version": CONTRACT_VERSION, "added": added, "kept": kept}
 
 
-@router.get("/jidoku/dq-result/{module}", dependencies=[Depends(_enabled)])
+@router.get("/jidoku/dq-result/{module}", dependencies=[Depends(_enabled)], response_model=DqResult)
 async def dq_result(
     module: str,
     engagement_id: Optional[str] = None,
@@ -279,7 +322,7 @@ async def _contract(db: AsyncSession, t: str, engagement_id: str, module: str) -
     return row[0]
 
 
-@router.get("/jidoku/design-questions/{module}", dependencies=[Depends(_enabled)])
+@router.get("/jidoku/design-questions/{module}", dependencies=[Depends(_enabled)], response_model=DesignQuestions)
 async def design_questions(
     module: str,
     engagement_id: str,
@@ -311,7 +354,7 @@ def _jidoku(path: str) -> dict:
         raise HTTPException(status_code=502, detail="NXT Jidoku did not answer")
 
 
-@router.get("/jidoku/design-decisions/{module}", dependencies=[Depends(_enabled)])
+@router.get("/jidoku/design-decisions/{module}", dependencies=[Depends(_enabled)], response_model=DesignDecisions)
 async def design_decisions(
     module: str,
     engagement_id: str,
