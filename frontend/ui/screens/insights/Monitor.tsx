@@ -23,6 +23,8 @@ import { Gate, InsightsNav, Mod, Tbl, day, n0, n1, pc, sevLabel, sevOf, useQ } f
 import { useCrumbs } from "@/ui/screens/flow";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { monitorLanes } from "./monitorLanes";
+import { MonitorD, useMonitorHeadline } from "./MonitorD";
+import "../load/load-d.css";
 
 type View = "feed" | "objects" | "after-clean" | "learned" | "shifts" | "config" | "contracts" | "gate" | "schedule";
 const VIEWS: View[] = ["feed", "objects", "after-clean", "learned", "shifts", "config", "contracts", "gate", "schedule"];
@@ -421,6 +423,7 @@ export function Monitor({ set = "changes" }: { set?: MonitorSet }) {
     suggestions: [t("What changed since the last run?"), t("Which break matters most?"), t("Is anything coming back after a clean?")],
   });
   const crumbs = useCrumbs();
+  const md = useMonitorHeadline();
   const seg = (
     <div className="mx-tabs-mini" role="tablist" aria-label={t("Monitor views")}>
       {items.map((i) => (
@@ -430,9 +433,10 @@ export function Monitor({ set = "changes" }: { set?: MonitorSet }) {
   );
   return (
     <div className="b8-page">
-      <PageHeader crumbs={crumbs("monitor")} title={set === "changes" ? t("Monitor") : t("Controls")}
-        context={set === "changes" ? t("What changed, what came back and what is drifting, after every run.") : t("The configuration, contracts, load gate and schedules that guard each run.")}
+      <PageHeader crumbs={crumbs("monitor")} title={set === "changes" ? md.headline : t("Controls")}
+        lead={set === "changes" ? t("What changed, what came back and what is drifting, after every run.") : t("The configuration, contracts, load gate and schedules that guard each run.")}
         tabs={<InsightsNav here={set === "changes" ? "monitor" : "controls"} />} />
+      {set === "changes" ? <MonitorD scope={t("monitor")} mon={md.mon} weeks={md.weeks} /> : null}
       {set === "changes" ? <MonitorBoard lead={seg} /> : <div className="b8-bar">{seg}</div>}
       <div id={`b8-mon-panel-${view}`} role="tabpanel" aria-labelledby={`b8-mon-tab-${view}`} className="b8-stack">
         {view === "feed" ? <Feed /> : null}

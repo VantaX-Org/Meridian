@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -142,6 +142,43 @@ async def queue(request: Request, scope: Literal["mine", "team"] = "mine",
     sql = (cm.TEAM_CTE if scope == "team" else "") + cm.QUEUE_SQL.replace("{who}", who)
     rows = (await db.execute(text(sql), {"tid": str(tenant.id), "actor": actor, "limit": limit})).mappings().all()
     return {"scope": scope, "items": [_row(r) for r in rows]}
+
+
+class AcceptQueueOut(BaseModel):
+    accepted: int
+
+
+class AcceptQueueBody(BaseModel):
+    item_ids: Optional[list[uuid.UUID]] = Field(None, max_length=5000, description="limit to these; empty = all mine")
+
+
+@router.post("/queue/accept", response_model=AcceptQueueOut)
+async def accept_queue(body: AcceptQueueBody, request: Request, db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("approve"))):
+    """Accept the suggested values in my own queue. Items with no value, and batches I created, stay held."""
+    actor = _actor(request)
+    await _rls(db, tenant)
+    ids = [str(r[0]) for r in (await db.execute(text(cm.ACCEPT_QUEUE_SQL), {
+        "tid": str(tenant.id), "actor": actor, "ids": [str(i) for i in body.item_ids] if body.item_ids else None})).all()]
+    if ids:
+        await db.execute(text(cm.event_sql()), {"uid": actor, "label": current_user_label(), "action": "accepted",
+                                                "ids": ids})
+    await db.commit()
+    return {"accepted": len(ids)}
+
+
+@router.get("/queue/export", response_class=Response)
+async def export_queue(request: Request, scope: Literal["mine", "team"] = "mine", db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("view"))):
+    """My queue (or my team's) as an Excel file."""
+    actor = _actor(request)
+    await _rls(db, tenant)
+    who = ("it.assigned_to = CAST(:actor AS uuid)" if scope == "mine" else "it.assigned_to IN (SELECT id FROM team)")
+    sql = (cm.TEAM_CTE if scope == "team" else "") + cm.QUEUE_SQL.replace("{who}", who)
+    rows = (await db.execute(text(sql), {"tid": str(tenant.id), "actor": actor, "limit": 5000})).mappings().all()
+    return Response(content=cm.queue_xlsx([dict(r) for r in rows]),
+                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="queue-{scope}.xlsx"'})
 
 
 @router.get("/auto-batches", response_model=AutoBatchesOut)

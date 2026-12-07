@@ -8,8 +8,10 @@ import { t } from "@/lib/v2/i18n";
 import { whole } from "@/lib/v2/format";
 import { labelText } from "@/lib/v2/labels";
 import { useCrumbs } from "@/ui/screens/flow";
-import { Button, Card, Chip, Confirm, DataTable, EmptyState, Field, Input, KpiStrip, PageHeader, SeverityPill, Select, UndoToast, useToast, ExportMenu } from "@/ui/kit";
+import { acceptHighConfidenceBatch, getBatches } from "@/lib/api/v2/batches";
+import { Button, Card, Chip, Confirm, DAsk, DGrid, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, SeverityPill, Select, UndoToast, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { Gate, refreshV2, useQ } from "@/ui/screens/people/common";
+import { ByCountryCard, PackageActions } from "./FindingsDepth";
 import "./findings.css";
 import { fieldText, groupHint, sevLabel, sevOf } from "./shared";
 
@@ -38,6 +40,7 @@ export function FindingsBoard() {
   const agg = useQ(["findings-agg", module, severity], () => getFindingsAggregate(filter));
   const views = useQ(["findings-views"], () => getSavedViews(ROUTE));
   const hits = useQ(["findings-search", q], () => searchWork(q), q.trim().length >= 2);
+  const batches = useQ(["findings-batches"], () => getBatches());
   const runId = groups.data?.version_id ?? null;
   const clusters = useQ(["findings-clusters", runId], () => getRunCauseClusters(runId ?? ""), runId !== null);
   useEffect(() => { if (!undo) return; const h = window.setTimeout(() => setUndo(null), 8000); return () => window.clearTimeout(h); }, [undo]);
@@ -61,12 +64,33 @@ export function FindingsBoard() {
   const save = useMutation({ mutationFn: () => postSavedView(ROUTE, name.trim(), { module, severity }), onSuccess: () => { setName(""); void refreshV2(qc); }, onError: fail });
   const drop = useMutation({ mutationFn: (id: string) => deleteSavedView(id), onSuccess: () => void refreshV2(qc), onError: fail });
 
+  const sure = useMutation({ mutationFn: (id: string) => acceptHighConfidenceBatch(id), onSuccess: (r) => { toast(t("{n} fixes applied", { n: r.accepted }), "good"); void refreshV2(qc); }, onError: () => toast(t("The change was not saved."), "bad") });
   const byRule = new Map((groups.data?.groups ?? []).map((g) => [g.check_id, g]));
   const rows: Row[] = (findings.data?.findings ?? []).map((f) => ({ ...f, group: byRule.get(f.check_id) ?? null }));
   const modules = [...new Set((groups.data?.groups ?? []).map((g) => g.module))];
   const sel = rows.find((r) => r.id === open) ?? null;
-  const share = (r: Row) => (r.group && r.group.records > 0 ? Math.round((r.group.proposed / r.group.records) * 100) : 0);
   const chosen = rows.filter((r) => picked.includes(r.id) && r.group).map((r) => r.group as WorkGroup);
+
+  // Fix confidence: each rule's share of failing records that get one suggested value, weighted by its proposed records.
+  const BANDS = [[0, 0.5], [0.5, 0.7], [0.7, 0.85], [0.85, 0.95], [0.95, 1.01]] as const;
+  const gl = groups.data?.groups ?? [];
+  const bandN = BANDS.map(([lo, hi]) => gl.filter((g) => g.proposed > 0 && (g.suggestion_share ?? 0) >= lo && (g.suggestion_share ?? 0) < hi).reduce((n, g) => n + g.proposed, 0));
+  const sureRules = gl.filter((g) => g.proposed > 0 && (g.suggestion_share ?? 0) >= 0.95);
+  const sureN = sureRules.reduce((n, g) => n + g.proposed, 0);
+  const proposedAll = gl.reduce((n, g) => n + g.proposed, 0);
+  const topBand = Math.max(1, ...bandN);
+  const BASIS: Record<string, string> = { rule: t("Rule fix"), value_map: t("Value map"), cleaning: t("Cleaning engine") };
+  const pct = (r: Row) => (r.group?.suggestion_share != null ? `${Math.round(r.group.suggestion_share * 100)}%` : t("None"));
+  const headline = agg.data && groups.data ? t("{n} failing rows. {p} have a fix Meridian can prove.", { n: whole(agg.data.affected_records), p: whole(sureN) }) : t("Findings");
+  useAletheiaScope({
+    key: "findings", label: t("Asking about findings"),
+    suggestions: [t("Which rules are safe to accept?"), t("Which rules have no fix?")],
+    answer: (p) => {
+      if (p === t("Which rules are safe to accept?")) return { text: sureRules.length ? t("{r} rules have a suggested value on 95% or more of their records.", { r: sureRules.length }) : t("No rule reaches 95%."), evidence: sureRules.map((g) => g.check_id) };
+      if (p === t("Which rules have no fix?")) { const none = gl.filter((g) => g.proposed === 0); return { text: t("{r} rules have no proposed fix.", { r: none.length }), evidence: none.slice(0, 8).map((g) => g.check_id) }; }
+      return null;
+    },
+  });
 
   const filterBar = (
     <div className="mx-findbar">
@@ -85,14 +109,47 @@ export function FindingsBoard() {
 
   return (
     <>
-      <PageHeader crumbs={crumbs("work", t("Findings"))} title={t("Findings")} context={t("Every failing rule, worst first. Open one to fix the whole group.")} />
+      <PageHeader crumbs={crumbs("work", t("Findings"))} title={headline} lead={t("Every failing rule, worst first. Accept the fixes Meridian can prove, or open a rule to set one value.")} />
       <div className="mx-col">
-        <KpiStrip label={t("Findings summary")} cells={[
-          { label: t("Failing rules"), value: agg.data ? whole(agg.data.total) : null, note: t("Rules with at least one failing record") },
-          { label: t("Records affected"), value: agg.data ? whole(agg.data.affected_records) : null, note: t("Records that fail any rule") },
-          { label: t("Critical"), value: agg.data ? whole(agg.data.severity.critical) : null, note: t("Rules that block a load") },
-        ]} />
-        <Card title={t("Failing rules")} sub={t("Pick rows to fix several rules at once")}>
+        <DGrid>
+          <Card title={t("Fix confidence")} sub={t("Failing records with a proposed value, by how many of a rule's records agree on it")}>
+            {proposedAll === 0 ? <EmptyState heading={t("No proposed fixes")} body={t("No rule has a proposed value yet.")} /> : (
+              <>
+                <ul className="mx-hist" aria-label={t("Fix confidence")}>
+                  {BANDS.map(([lo, hi], i) => (
+                    <li key={lo} data-sure={i === BANDS.length - 1 ? "" : undefined} title={t("{n} records in rules at {lo}% to {hi}%", { n: whole(bandN[i]), lo: Math.round(lo * 100), hi: Math.min(100, Math.round(hi * 100)) })}>
+                      <span className="mx-hist-bar" style={{ blockSize: `${Math.max(2, (bandN[i] / topBand) * 100)}%` }} />
+                      <span className="mx-hist-n">{whole(bandN[i])}</span>
+                      <span className="mx-hist-l">{`${Math.round(lo * 100)}-${Math.min(100, Math.round(hi * 100))}%`}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button variant="primary" disabled={sureN === 0 || act.isPending} title={sureN === 0 ? t("No rule reaches 95%") : t("Accept the suggested value on every rule where 95% or more of the records agree")} onClick={() => setAsk({ kind: "bulk", rules: sureRules })}>{t("Accept {n} at 95% or higher", { n: whole(sureN) })}</Button>
+              </>
+            )}
+          </Card>
+          <Card title={t("Batch packages")} sub={t("Fixes grouped for a load file")}>
+            <Gate q={batches} label={t("Loading the batches")}>
+              {(b) => b.items.length === 0 ? <EmptyState heading={t("No batches")} body={t("No batch has been made from these findings yet.")} /> : (
+                <ul className="mx-pkgs">
+                  {b.items.slice(0, 5).map((x) => (
+                    <li key={x.id}>
+                      <span className="mx-pkg-n">{x.name}</span>
+                      <span className="mx-pkg-s" data-status={x.status}>{({ draft: t("Draft"), approved: t("Approved"), awaiting_load: t("Awaiting load"), exported: t("Exported") } as Record<string, string>)[x.status] ?? x.status}</span>
+                      <span className="mx-pkg-c">{t("{n} fixes, {a} sure", { n: whole(x.items), a: whole(x.auto_approvable) })}</span>
+                      <PackageActions id={x.id} name={x.name} status={x.status} />
+                      <Button variant="secondary" disabled={x.status !== "draft" || x.auto_approvable === 0 || sure.isPending} title={x.status !== "draft" ? t("Only a draft batch can be accepted") : t("Accept the proposals Meridian is sure of in this batch")} onClick={() => sure.mutate(x.id)}>{t("Accept sure fixes")}</Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Gate>
+            <Button variant="ghost" href="/load" title={t("Open the load desk")}>{t("Open the load desk")}</Button>
+          </Card>
+          <ByCountryCard module={module || undefined} />
+          <DAsk scope={t("findings")} />
+        </DGrid>
+        <Card title={t("Worklist grouped by rule")} sub={t("Pick rows to fix several rules at once")}>
           <div className="mx-findviews">
             {(views.data?.views ?? []).map((v) => (
               <span key={v.id} className="mx-chips">
@@ -135,11 +192,17 @@ export function FindingsBoard() {
                 onSelect={(r) => setOpen(r.id)}
                 bulkActions={[{ id: "accept", label: t("Accept proposed fixes"), run: () => chosen.length > 0 && setAsk({ kind: "bulk", rules: chosen }) }]}
                 columns={[
-                  { key: "rule", label: t("Rule"), sort: (r) => r.check_id, render: (r) => <span title={`${r.check_id} ${r.business_name ?? ""}`}><span className="mx-rule-id">{r.check_id}</span><span className="mx-rule-text">{r.business_name ?? ""}</span></span> },
-                  { key: "field", label: t("Field"), sort: (r) => r.group?.field ?? "", render: (r) => `${r.group?.field ?? ""} ${fieldText(r.group?.field, null)}` },
-                  { key: "sev", label: t("Severity"), sort: (r) => SEVS.indexOf(r.severity), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
-                  { key: "n", label: t("Affected"), align: "end", sort: (r) => r.affected_count, render: (r) => whole(r.affected_count) },
-                  { key: "auto", label: t("Auto-fix share"), align: "end", sort: share, render: (r) => `${share(r)}%` },
+                  { key: "rule", label: t("Rule"), sort: (r) => r.check_id, render: (r) => <span title={`${r.check_id} ${r.business_name ?? ""}`}><span className="mx-rule-id">{r.check_id}</span><span className="mx-rule-text">{r.business_name ?? ""}</span><SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /></span> },
+                  { key: "field", label: t("Field"), sort: (r) => r.group?.field ?? "", render: (r) => r.group?.field ? <FieldChip code={r.group.field} description={fieldText(r.group.field, null)} /> : "" },
+                  { key: "n", label: t("Failing rows"), align: "end", sort: (r) => r.affected_count, render: (r) => whole(r.affected_count) },
+                  { key: "src", label: t("Fix source"), sort: (r) => r.group?.suggestion_basis ?? "", render: (r) => (r.group?.suggestion_basis ? BASIS[r.group.suggestion_basis] : t("None")) },
+                  { key: "conf", label: t("Confidence"), align: "end", sort: (r) => r.group?.suggestion_share ?? -1, render: pct },
+                  { key: "go", label: t("Act"), render: (r) => r.group ? (
+                    <span className="mx-chips">
+                      <Button variant="secondary" disabled={r.group.proposed === 0 || act.isPending} title={r.group.proposed === 0 ? t("Meridian has no suggested value for these records") : t("Accept Meridian's suggested value for every record of this rule")} onClick={() => setAsk({ kind: "accept", rules: [r.group as WorkGroup] })}>{t("Accept all")}</Button>
+                      <Button variant="ghost" title={t("Open this rule to type one value for its records")} onClick={() => setOpen(r.id)}>{t("Set a value")}</Button>
+                    </span>
+                  ) : null },
                 ]}
               />
             )}

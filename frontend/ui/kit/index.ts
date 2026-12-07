@@ -49,6 +49,7 @@ export { ToneBars, type ToneBar } from "./ToneBars";
 export { RunLines, type RunPoint } from "./RunLines";
 export { ScoreLines, type ScoreSeries } from "./ScoreLines";
 export { WeeklyChart, type Week } from "./WeeklyChart";
+export { DAsk, DGrid } from "./DAsk";
 export { AletheiaMark, AletheiaMarkImg, EvidenceNote, EvidencePopover } from "./Evidence";
 
 // Spec names (section 3) for the pieces that already match one to one.

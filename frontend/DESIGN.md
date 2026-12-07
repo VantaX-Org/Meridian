@@ -204,6 +204,14 @@ adds the system scope and "Data as of" to that row (`ui/screens/pageHeader-route
 lapses after 1.2 seconds): `h` Home, `o` Objects, `c` Clean, `l` Load, `m` Monitor, `r` Runs, `u` Rules, `k` Insights,
 `a` Admin. The map is `CHORD_MAP` in `ui/shell/global`.
 
+## Direction D, group C (steward queues, findings, match, load, monitor)
+
+- Shared kit: `ui/kit/DAsk.tsx` (Aletheia side card with suggestions from the active scope) and `DGrid` (1fr / 1.3fr / 398px, stacks under 64rem).
+- No token changes needed. The new route `/work/queues` needs a Clean sub-nav link from the app shell owner.
+- Sections the mock shows that have no backend data yet are left out, not faked: per-country finding bars, cluster compare table, load cycle steps, score-since-load line, audit trail.
+
+- Depth sections (p17-p21): no token changes; all new CSS uses existing tokens (`.mx-ld-cycle`, `.mx-ld-actions`, cluster-compare.css).
+
 ## Setup area (D Fusion p26-p32)
 
 `ui/kit/SetupHead` renders the Setup sub-tab strip, crumb, sentence headline and lead for the seven Setup screens (`su-*` classes in `SetupHead.css`, `--mx-*` tokens only). The routes `/setup/process` and `/setup/scoring` sit on the existing process-designer and scoring endpoints.
