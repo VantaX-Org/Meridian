@@ -5858,6 +5858,7 @@ export const en = {
   "S/4HANA dry run": "S/4HANA dry run",
   "Save the value map": "Save the value map",
   "Source system": "Source system",
+  "Setup": "Setup",
   "Source to source": "Source to source",
   "Source to target system": "Source to target system",
   "Source type": "Source type",
@@ -17620,6 +17621,20 @@ export const en = {
   "Lessons not done ({n})": "Lessons not done ({n})",
   "Every lesson is done.": "Every lesson is done.",
   "Recently completed": "Recently completed",
+  "Load the {n} ready objects": "Load the {n} ready objects",
+  "Start load": "Start load",
+  "Open the objects that are ready to load": "Open the objects that are ready to load",
+  "Score the {n} objects not yet scored": "Score the {n} objects not yet scored",
+  "Open the objects that have no score yet": "Open the objects that have no score yet",
+  "Open {object}": "Open {object}",
+  "{n} open items": "{n} open items",
+  "Open all findings": "Open all findings",
+  "Open every finding, most urgent first": "Open every finding, most urgent first",
+  "What to do next": "What to do next",
+  "Readiness against the gates": "Readiness against the gates",
+  "Gates at 70 and 85. Previous run against latest run.": "Gates at 70 and 85. Previous run against latest run.",
+  "Ask Aletheia about all objects": "Ask Aletheia about all objects",
+  "The clean cycle": "The clean cycle",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

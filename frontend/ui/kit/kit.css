@@ -14,13 +14,13 @@
 
 /* Shell */
 .mx-root .mx-shell { min-block-size: 100dvh; background: var(--mx-bg); color: var(--mx-ink); }
-.mx-root .mx-topbar { position: sticky; inset-block-start: 0; z-index: 20; display: flex; align-items: center; gap: var(--mx-s4); padding: 0 var(--mx-page-gutter); min-block-size: var(--mx-h-bar); background: var(--mx-glass); border-block-end: 1px solid var(--mx-border); box-shadow: var(--mx-elev-1); }
+.mx-root .mx-topbar { position: sticky; inset-block-start: 0; z-index: 20; display: flex; align-items: center; gap: var(--mx-s6); padding: 0 var(--mx-page-gutter); block-size: var(--mx-h-bar); background: var(--mx-surface); border-block-end: 1px solid var(--mx-border); }
 .mx-root .mx-topbar[data-scrolled] { box-shadow: var(--mx-elev-card); }
-.mx-root .mx-brand { font-weight: var(--mx-w-heading); font-size: var(--mx-fs-title); }
-.mx-root .mx-sections { display: flex; gap: var(--mx-s1); overflow-x: auto; }
-.mx-root .mx-section { display: inline-flex; align-items: center; block-size: var(--mx-h-subbar); padding: 0 var(--mx-s3); border-block-end: 2px solid transparent; color: var(--mx-ink-2); font-size: var(--mx-fs-small); font-weight: var(--mx-w-label); white-space: nowrap; }
+.mx-root .mx-brand { font-weight: var(--mx-w-heading); font-size: 1.0625rem; letter-spacing: -0.01em; }
+.mx-root .mx-sections { display: flex; gap: 0; overflow-x: auto; }
+.mx-root .mx-section { display: inline-flex; align-items: center; block-size: var(--mx-h-subbar); padding: 0 var(--mx-s3); box-shadow: inset 0 -2px 0 transparent; color: var(--mx-ink-2); font-size: var(--mx-fs-body); font-weight: 400; white-space: nowrap; }
 .mx-root .mx-section:hover { color: var(--mx-ink); }
-.mx-root .mx-section[aria-current="page"] { border-block-end-color: var(--mx-ink); color: var(--mx-ink); }
+.mx-root .mx-section[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--mx-ink); color: var(--mx-ink); font-weight: var(--mx-w-heading); }
 .mx-root .mx-user { position: relative; }
 .mx-root .mx-avatar { inline-size: var(--mx-h-control); block-size: var(--mx-h-control); border-radius: var(--mx-r-pill); border: 1px solid var(--mx-border-strong); background: var(--mx-surface); color: var(--mx-ink); font: inherit; font-weight: var(--mx-w-heading); cursor: pointer; }
 .mx-root .mx-menu { position: absolute; inset-inline-end: 0; inset-block-start: 100%; min-inline-size: 14rem; margin-block-start: var(--mx-s1); padding: var(--mx-s2); background: var(--mx-surface); border-radius: var(--mx-r-card); box-shadow: var(--mx-elev-2); display: grid; gap: var(--mx-s1); }
@@ -830,3 +830,19 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 /* A4: phone KPI strip gets row dividers; an odd last item spans both columns. */
 @media (max-width: 40rem) { .mx-root .mx-kpi:nth-child(n + 3) { border-block-start: 1px solid var(--mx-row-line); } .mx-root .mx-kpi:nth-child(2n) { border-inline-start: 1px solid var(--mx-row-line); } .mx-root .mx-kpi:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .mx-root .mx-mode-b:disabled { color: var(--mx-ink-3); cursor: not-allowed; }
+
+/* One-row shell (D Fusion): source system caption, flat environment pill, Ask Aletheia with its icon, compact account menu. */
+.mx-root .mx-src { display: inline-flex; align-items: center; gap: var(--mx-s2); font-size: var(--mx-fs-secondary); color: var(--mx-ink-2); }
+.mx-root .mx-src .mx-env { padding: var(--mx-s1) var(--mx-s2); border-radius: 4px; font-size: 0.6875rem; letter-spacing: 0; background: none; }
+.mx-root .mx-src .mx-env::before { display: none; }
+.mx-root .mx-launcher { gap: var(--mx-s2); color: var(--mx-ink); }
+.mx-root .mx-topbar .mx-avatar { inline-size: 2.25rem; block-size: 2.25rem; font-size: var(--mx-fs-secondary); }
+.mx-root .mx-menu .mx-jump { display: flex; justify-content: space-between; align-items: center; border: 0; border-radius: var(--mx-r-control); background: none; padding: var(--mx-s2); }
+.mx-root .mx-menu-actions { display: flex; align-items: center; gap: var(--mx-s2); padding: var(--mx-s1) var(--mx-s2); }
+.mx-root .mx-menu-group { display: grid; gap: var(--mx-s1); border-block-start: 1px solid var(--mx-border); padding-block-start: var(--mx-s2); }
+.mx-root .mx-menu-h { margin: 0; padding: 0 var(--mx-s2); font-size: var(--mx-fs-secondary); color: var(--mx-ink-2); }
+@media (max-width: 48rem) {
+  .mx-root .mx-topbar .mx-sections, .mx-root .mx-src > span:not(.mx-env) { display: none; }
+  .mx-root .mx-topbar { gap: var(--mx-s2); }
+  .mx-root .mx-launcher { padding-inline: var(--mx-s2); }
+}
