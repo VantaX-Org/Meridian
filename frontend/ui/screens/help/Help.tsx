@@ -9,8 +9,11 @@ import { loadHelp, videoUrl, type HelpChapter } from "@/lib/v2/help";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { overallWord, statusWord } from "@/lib/v2/status";
 import { statusOf } from "@/lib/v2/status-vocab";
-import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, Skeleton, Timeline, useAletheiaScope } from "@/ui/kit";
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Input, ShortcutSheet, Skeleton, Timeline, useAletheiaScope } from "@/ui/kit";
 import { SetupHead } from "@/ui/screens/setup/SetupHead";
+import { glossaryBatchLookup } from "@/lib/api/v2/object-records";
+import { readPrefs } from "@/lib/preferences";
+import { DiagnosticsPanel } from "@/ui/screens/admin/AdminPanels";
 import { v2Download } from "@/lib/api/v2/download";
 
 const matches = (c: HelpChapter, q: string) => {
@@ -55,7 +58,13 @@ export function Help() {
   return (
     <>
       <SetupHead at="help" crumb={t("Help and training")} headline={brief} lead={t("Guides, recorded walkthroughs and what changed in this release.")} />
-      <Card title={t("Is the platform working")} sub={t("Read from the status page.")} action={<Button href="/status">{t("Open the status page")}</Button>}>
+      <Lessons chapters={h.chapters} />
+      <Glossary />
+      <Card title={t("Shortcuts")} sub={t("Press ? on any screen.")}>
+        <ShortcutSheet triggerLabel={t("Show shortcuts")} items={[{ keys: "?", label: t("Show these shortcuts") }, { keys: "Ctrl K", label: t("Search and jump anywhere") }]} />
+      </Card>
+      <DiagnosticsPanel />
+      <Card title={t("Is the platform working")} sub={t("Read from the status page.")} action={<Button href="/status" title={t("Open the full status page")}>{t("Open the status page")}</Button>}>
         {status.isError ? <ErrorState heading={t("The status could not be read")} retryLabel={t("Try again")} onRetry={() => void status.refetch()} /> : !s ? <Skeleton lines={2} label={t("Loading the status")} /> : (
           <ul className="mx-chips" aria-label={t("Services")}>
             <li><Badge tone={statusOf(s.status === "operational" ? "ok" : s.status).tone}>{overallWord(s.status)}</Badge></li>
@@ -93,5 +102,42 @@ export function Help() {
         )}
       </Card>
     </>
+  );
+}
+
+/** The recorded lessons in order, ticked when the video was played to the end (preferences.tours_done). */
+function Lessons({ chapters }: { chapters: HelpChapter[] }) {
+  const done = readPrefs().tours_done ?? [];
+  const rec = chapters.filter((c) => c.video);
+  const n = rec.filter((c) => c.video && done.includes(c.video)).length;
+  return (
+    <Card title={t("Lesson track")} sub={t("{n} of {total} lessons watched", { n, total: rec.length })}>
+      {rec.length === 0 ? <EmptyState heading={t("No recorded lessons yet")} /> : (
+        <ul className="mx-chips" aria-label={t("Lesson track")}>
+          {rec.map((c) => <li key={c.id}><Badge tone={c.video && done.includes(c.video) ? "good" : "neutral"}>{c.video && done.includes(c.video) ? t("Watched") : t("To watch")}</Badge> {c.title}</li>)}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+// SAP fields the platform shows most; each is looked up in the glossary, so the words come from the glossary and not from here.
+const SAMPLE = ["MARA.MATNR", "MARA.MTART", "KNA1.KUNNR", "LFA1.LIFNR", "T001W.WERKS"];
+
+/** Glossary: business words for SAP field codes, from POST /glossary/batch-lookup. Each code shows its words beside it. */
+function Glossary() {
+  const [find, setFind] = useState(SAMPLE.join(", "));
+  const codes = find.split(/[\s,]+/).map((c) => c.trim().toUpperCase()).filter(Boolean).slice(0, 25);
+  const q = useQuery({ queryKey: ["help", "glossary", codes.join(",")], queryFn: () => glossaryBatchLookup(codes), enabled: codes.length > 0, retry: false });
+  const look = q.data?.lookup ?? {};
+  return (
+    <Card title={t("Glossary")} sub={t("Type SAP field codes, separated by commas.")}>
+      <Field label={t("Field codes")}><Input value={find} onChange={(e) => setFind(e.target.value)} placeholder={SAMPLE[0]} /></Field>
+      {q.isError ? <ErrorState heading={t("The glossary could not be read")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} /> : (
+        <ul className="mx-chips" aria-label={t("Glossary")}>
+          {codes.map((c) => <li key={c}><code>{c}</code> {look[c] ? `${look[c].business_name}${look[c].business_definition ? `. ${look[c].business_definition}` : ""}` : t("No term in the glossary")}</li>)}
+        </ul>
+      )}
+    </Card>
   );
 }
