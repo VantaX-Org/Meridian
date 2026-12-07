@@ -30,6 +30,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.services import compare_sets
 from api.services.current_state import pairs_clause, run_ids
 from api.services.insights_owners import CLOSED_STATUSES, OWNER_JOIN, OWNER_NAME
 from api.services.record_issues import DIFF_SQL
@@ -498,6 +499,10 @@ _NO_RULES = {"newly_failing": [], "recovered": [], "newly_failing_total": 0, "re
 _SEVERITY_ORDER = ("critical", "high", "medium", "low")
 
 
+async def _diff_rows(db: AsyncSession, v1: str, v2: str) -> list:
+    return (await db.execute(text(DIFF_SQL), {"v1": v1, "v2": v2})).fetchall()
+
+
 async def run_change(db: AsyncSession, tenant_id: Any, version_id: str | None, module: str | None,
                      baseline_id: str | None = None) -> dict:
     """New, fixed and still failing records per object, and the rules that flipped, between a run and
@@ -515,7 +520,7 @@ async def run_change(db: AsyncSession, tenant_id: Any, version_id: str | None, m
         prev = (await db.execute(text(_PREVIOUS_SQL), t)).fetchone()
     if not prev:
         return empty
-    rows = (await db.execute(text(DIFF_SQL), {"v1": prev.id, "v2": version_id})).fetchall()
+    rows = await compare_sets.once(("diff", str(prev.id), str(version_id)), lambda: _diff_rows(db, prev.id, version_id))
     flips = _rule_flips((await db.execute(text(_RULE_FLIP_SQL), {"v1": prev.id, "v2": version_id, "t": t["t"]})).fetchall(),
                         module)
     objects: dict[str, dict] = {}
