@@ -34,7 +34,7 @@ export function CourseOverview({ code }: { code: string }) {
   const minutes = Math.round(c.modules.reduce((n, m) => n + m.duration_s, 0) / 60);
   const cooling = !!c.exam.retry_at && new Date(c.exam.retry_at).getTime() > Date.now();
   const canStart = c.exam.unlocked && !cooling;
-  const why = !c.exam.unlocked ? t("Finish every module to unlock the final assessment") : cooling ? t("You can retake this at {time}", { time: formatDate(c.exam.retry_at as string, "datetime") }) : t("Start the final assessment");
+  const why = !c.exam.unlocked ? t("Finish every module to open the final assessment") : cooling ? t("You can retake this at {time}", { time: formatDate(c.exam.retry_at as string, "datetime") }) : t("Start the final assessment");
   const start = async () => {
     setBusy(true);
     try {

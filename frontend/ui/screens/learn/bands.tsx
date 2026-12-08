@@ -55,7 +55,8 @@ export function LearnWelcome() {
   const [open, setOpen] = useState(true);
   const lapsed = useSyncExternalStore(() => () => {}, () => { const u = readPrefs().academy_snooze_until; return !u || new Date(u).getTime() <= Date.now(); }, () => false);
   const p = me.data?.path;
-  const show = open && lapsed && !!p && p.required_total > 0 && p.required_passed < p.required_total;
+  // Fixture (demo and e2e) sessions skip the prompt: a modal on home would block every scripted journey.
+  const show = !fx && open && lapsed && !!p && p.required_total > 0 && p.required_passed < p.required_total;
   const snooze = (days: number) => { setPreferences({ academy_snooze_until: new Date(Date.now() + days * DAY).toISOString() }); setOpen(false); };
   return (
     <Sheet open={show} onClose={() => snooze(3)} label={t("Start your training")} closeLabel={t("Close")}>
