@@ -191,7 +191,11 @@ export function academyRead(path: string): unknown {
     const s = W().attempts[m[1]] ?? fail(404, "attempt_not_found");
     return s.result ?? payload(m[1], s);
   }
-  if (/^\/academy\/certificates\/[^/]+\/pdf$/.test(path)) fail(501, "pdf_not_built", { serial: "MER-2026-000101" });
+  m = /^\/academy\/verify\/([^/]+)$/.exec(path);
+  if (m) {
+    const c = W().certs.find((x) => x.serial === decodeURIComponent(m[1]).toUpperCase()) ?? fail(404, "certificate_not_found");
+    return { valid: c.status === "valid", status: c.status, serial: c.serial, learner: "Demo Learner", title: c.title, code: c.code, version: 1, score_pct: c.score_pct, issued_at: c.issued_at, expires_at: c.expires_at, tenant: "Demo Company" };
+  }
   return NONE_ACADEMY;
 }
 

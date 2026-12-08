@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Badge, Button, Code, Confirm, DataTable, EmptyState, Field, Input, Sheet, TabPanel, Tabs, type Column } from "@/ui/kit";
 import { useAcademyAttempt, useAcademyUser } from "@/lib/v2/academy-admin-queries";
+import { certificatePdfUrl } from "@/lib/api/v2/academy";
 import { createAssignment, revokeCertificate, sendReminders, unlockEnrollment, type UserAttempts } from "@/lib/api/academy-admin";
 import { formatDate } from "@/lib/format";
 import { roleText } from "@/lib/v2/labels";
@@ -82,6 +83,8 @@ export function UserSheet({ userId, onClose, canWrite }: { userId: string | null
                   <Code code={c.code ?? ""} description={c.title ?? ""} />
                   <Badge tone={(c.status === "valid" ? "go" : "stop") as Tone}>{c.status === "valid" ? t("Valid") : t("Revoked")}</Badge>
                   <span className="mx-muted">{t("Issued {date}", { date: day(c.issued_at) })}</span>
+                  <Button variant="ghost" onClick={() => window.open(certificatePdfUrl(c.id), "_blank", "noopener")} title={t("Download this certificate as a PDF")}>{t("Download PDF")}</Button>
+                  <Button variant="ghost" href={`/certificate/${encodeURIComponent(c.serial)}`} title={t("Open the page that checks this certificate")}>{t("Learner preview")}</Button>
                   {canWrite && c.status === "valid" && <Button title={t("Revoke this certificate and say why")} onClick={() => setRevoke({ id: c.id, reason: "" })}>{t("Revoke")}</Button>}
                 </li>
               ))}</ul>

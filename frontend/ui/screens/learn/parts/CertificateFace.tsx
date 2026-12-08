@@ -5,7 +5,7 @@ import { t } from "@/lib/v2/i18n";
 import { Badge, Button } from "@/ui/kit";
 import { certificateBadge } from "@/lib/v2/academy-status";
 
-export interface FaceData { title: string; serial: string; score_pct: number | null; issued_at: string; expires_at: string | null; status: "valid" | "expired" | "revoked" }
+export interface FaceData { title: string; serial: string; score_pct: number | null; issued_at: string; expires_at: string | null; status: "valid" | "superseded" | "expired" | "revoked" }
 
 /** The certificate as a card: what was passed, the serial, when, and the two actions. */
 export function CertificateFace({ cert, onDownload, onCopy }: { cert: FaceData; onDownload: () => void; onCopy: () => void }) {

@@ -136,7 +136,7 @@ export function academyAdminRead(path: string, params: Record<string, unknown>):
   if (path === "/audit" && String(params.action ?? "").startsWith("academy.reminder")) return { entries: S.log, total: S.log.length, limit: 50, offset: 0 };
   if (!path.startsWith("/academy/admin/")) return NONE_ACADEMY;
   const p = path.slice("/academy/admin".length);
-  if (p === "/catalogue") return { courses: COURSES.map((c): CatalogueCourse => ({ code: c[0], title: c[1], kind: c[2], summary: `${c[1]}, ${c[3]} modules.`, retired_at: null, version: 1, pass_mark: 80, questions_per_attempt: c[4], time_limit_min: c[4] > 10 ? 30 : 20, published_at: iso(-90), modules: c[3], exam_questions: c[4] * 2 })) };
+  if (p === "/catalogue") return { courses: COURSES.map((c): CatalogueCourse => ({ code: c[0], title: c[1], kind: c[2], summary: `${c[1]}, ${c[3]} modules.`, retired_at: null, version: 1, pass_mark: 80, questions_per_attempt: c[4], time_limit_min: c[4] > 10 ? 30 : 20, published_at: iso(-90), modules: c[3], exam_questions: c[4] * 2, module_list: Array.from({ length: c[3] }, (_, i) => ({ position: i + 1, title: `${c[1]}, part ${i + 1}`, kind: "lesson" })), stats: { enrolled: 12, completed: 7 } })) };
   if (p === "/assignments") return { assignments: S.assignments.filter((a) => !a.revoked_at) };
   if (p === "/matrix") return matrix(params);
   const u = /^\/users\/([^/]+)\/attempts$/.exec(p);
@@ -161,7 +161,14 @@ export function academyAdminWrite(method: string, path: string, body: unknown): 
   if (method === "DELETE" && d) {
     const a = S.assignments.find((x) => x.id === decodeURIComponent(d[1]));
     if (a) a.revoked_at = new Date().toISOString();
-    return { id: d[1], revoked: true };
+    return { id: d[1], revoked: true, users_affected: a ? affected({ course_code: a.code, target_kind: a.target_kind, role_key: a.role_key ?? undefined, user_id: a.user_id ?? undefined, required: a.required }).length : 0 };
+  }
+  if (method === "PATCH" && d) {
+    const a = S.assignments.find((x) => x.id === decodeURIComponent(d[1]) && !x.revoked_at);
+    if (!a) throw new Error("assignment_not_found");
+    const b = body as { due_at?: string; due_days?: number };
+    a.due_at = b.due_at ?? null; a.due_days = b.due_days ?? null;
+    return { id: d[1], users_affected: affected({ course_code: a.code, target_kind: a.target_kind, role_key: a.role_key ?? undefined, user_id: a.user_id ?? undefined, required: a.required }).length };
   }
   if (method === "POST" && p === "/reminders") {
     const b = body as ReminderRequest;
@@ -175,7 +182,7 @@ export function academyAdminWrite(method: string, path: string, body: unknown): 
   const un = /^\/enrollments\/([^/]+)\/unlock$/.exec(p);
   if (method === "POST" && un) { S.locked.delete(decodeURIComponent(un[1])); return { id: un[1], unlocked: true }; }
   const rv = /^\/certificates\/([^/]+)\/revoke$/.exec(p);
-  if (method === "POST" && rv) { S.revokedCerts.add(decodeURIComponent(rv[1])); return { id: rv[1], revoked: true }; }
+  if (method === "POST" && rv) { S.revokedCerts.add(decodeURIComponent(rv[1])); return { id: rv[1], status: "revoked" }; }
   return NONE_ACADEMY;
 }
 

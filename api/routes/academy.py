@@ -190,7 +190,37 @@ async def certificate_pdf(cert_id: uuid.UUID, request: Request, tenant: Tenant =
     privileged = has_permission(role, "manage_training") or has_permission(role, "view_audit")
     if not c or (str(c["user_id"]) != uid and not privileged):
         raise HTTPException(404, detail={"code": "certificate_not_found"})
-    raise HTTPException(501, detail={"code": "pdf_not_built", "serial": c["serial"]})
+    return await _certificate_pdf_response(db, tenant, c)
+
+
+async def _certificate_pdf_response(db: AsyncSession, tenant: Tenant, c: dict) -> Response:
+    """Render once (first download), keep it in report history, serve the stored bytes after that."""
+    import asyncio
+
+    from api.services import pdf_reports
+    from api.services.branded_xlsx import content_disposition
+    from api.services.report_history import read_report_file, store_report_file
+    from workers.tasks.send_user_invitation import _resolve_app_base_url
+
+    data = None
+    if c["report_file_id"]:
+        row = (await db.execute(text("SELECT storage_key, content FROM report_files WHERE id = :f"),
+                                {"f": str(c["report_file_id"])})).fetchone()
+        if row:
+            data = await asyncio.to_thread(read_report_file, row[0], row[1])
+    if not data:
+        data = await asyncio.to_thread(pdf_reports.render, "academy_certificate.html",
+                                       av.certificate_pdf_context(c, _resolve_app_base_url().rstrip("/")))
+        fid = await db.run_sync(lambda s: store_report_file(
+            s, str(tenant.id), kind="academy_certificate", data=data, file_name=f"{c['serial']}.pdf",
+            content_type="application/pdf", params={"certificate_id": str(c["id"])},
+            created_by=str(c["user_id"]), name=f"Academy certificate {c['serial']}"))
+        if fid:
+            await db.execute(text("UPDATE academy_certificates SET report_file_id = CAST(:f AS uuid) WHERE id = :i"),
+                             {"f": fid, "i": str(c["id"])})
+        await db.commit()
+    return Response(content=data, media_type="application/pdf",
+                    headers={"Content-Disposition": content_disposition(f"{c['serial']}.pdf")})
 
 
 @router.get("/verify/{serial}")
@@ -198,7 +228,7 @@ async def verify(serial: str, request: Request, tenant: Tenant = Depends(get_ten
                  db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     # Authenticated only. The unauthenticated variant (setting academy.public_verify, default off) is not routed in B1.
     await _ctx(request, tenant, db)
-    return await av.verify(db, serial)
+    return await _run(db, lambda: av.verify(db, serial))
 
 
 # ------------------------------------------------------------------------------------------------ admin
@@ -230,6 +260,19 @@ async def admin_assignment_revoke(assignment_id: uuid.UUID, request: Request, te
                                   db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("manage_training"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: av.revoke_assignment(db, tenant.id, assignment_id, request))
+
+
+class DueBody(Strict):
+    due_at: Optional[datetime] = None
+    due_days: Optional[int] = Field(default=None, ge=1, le=730)
+
+
+@router.patch("/admin/assignments/{assignment_id}")
+async def admin_assignment_update(assignment_id: uuid.UUID, body: DueBody, request: Request,
+                                  tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db),
+                                  _r: str = Depends(require_permission("manage_training"))):
+    await set_rls(db, tenant.id)
+    return await _run(db, lambda: av.update_assignment(db, tenant.id, assignment_id, body.model_dump(), request))
 
 
 @router.get("/admin/matrix")

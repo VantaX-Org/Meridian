@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Badge, Button, Card, Code, DataTable, EmptyState, Field, Input, Select, Sheet, StatTile, Toggle, useToast, type Column } from "@/ui/kit";
+import { Badge, Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, Sheet, StatTile, Toggle, useToast, type Column } from "@/ui/kit";
 import { useAcademyAssignments, useAcademyCatalogue, useAcademyMatrix, useAcademyReminderLog } from "@/lib/v2/academy-admin-queries";
-import { createAssignment, deleteAssignment, sendReminders, type Assignment, type CatalogueCourse, type ReminderOnly } from "@/lib/api/academy-admin";
+import { createAssignment, deleteAssignment, sendReminders, updateAssignment, type Assignment, type CatalogueCourse, type ReminderOnly } from "@/lib/api/academy-admin";
 import { formatDate } from "@/lib/format";
 import { roleText } from "@/lib/v2/labels";
 import { t } from "@/lib/v2/i18n";
@@ -21,6 +21,7 @@ export function AssignmentsTab({ canWrite }: { canWrite: boolean }) {
   const act = useAct();
   const toast = useToast();
   const [open, setOpen] = useState(false);
+  const [dueFor, setDueFor] = useState<{ id: string; code: string; value: string } | null>(null);
   const [f, setF] = useState({ course: "", kind: "role", role: "", user: "", required: true, date: "", days: "" });
   const titles = useMemo(() => new Map((cat.data?.courses ?? []).map((c) => [c.code, c.title])), [cat.data]);
   const roles = useMemo(() => [...new Map((people.data?.rows ?? []).map((r) => [r.role, r.role_label])).entries()], [people.data]);
@@ -32,7 +33,11 @@ export function AssignmentsTab({ canWrite }: { canWrite: boolean }) {
     { key: "due", label: t("Due"), render: (a) => (a.due_at ? day(a.due_at) : a.due_days ? t("{n} days after assignment", { n: a.due_days }) : t("None")), sort: (a) => a.due_at ?? "" },
     { key: "created_by_label", label: t("Assigned by"), render: (a) => a.created_by_label ?? t("None") },
     { key: "created_at", label: t("Created"), render: (a) => day(a.created_at), sort: (a) => a.created_at },
-    ...(canWrite ? [{ key: "remove", label: t("Remove"), render: (a: Assignment) => <Button variant="ghost" title={t("Remove the assignment of {code}", { code: a.code })} disabled={act.busy} onClick={() => void act.run(() => deleteAssignment(a.id), t("Assignment removed"), ["academy"])}>{t("Remove")}</Button> }] : []),
+    ...(canWrite ? [{ key: "remove", label: t("Remove"), render: (a: Assignment) => (
+      <span className="mx-links">
+        <Button variant="ghost" title={t("Change the due date of {code}", { code: a.code })} disabled={act.busy} onClick={() => setDueFor({ id: a.id, code: a.code, value: a.due_at?.slice(0, 10) ?? "" })}>{t("Set due date")}</Button>
+        <Button variant="ghost" title={t("Remove the assignment of {code}", { code: a.code })} disabled={act.busy} onClick={() => void act.run(() => deleteAssignment(a.id), t("Assignment removed"), ["academy"]).then((r) => r && toast(t("{n} people affected", { n: r.users_affected }), "info"))}>{t("Remove")}</Button>
+      </span>) }] : []),
   ];
   const valid = !!f.course && (f.kind === "role" ? !!f.role : !!f.user);
   const submit = async () => {
@@ -41,6 +46,10 @@ export function AssignmentsTab({ canWrite }: { canWrite: boolean }) {
   };
   return (
     <>
+      <Confirm open={!!dueFor} title={t("Set due date")} confirmLabel={t("Set due date")} cancelLabel={t("Cancel")} onCancel={() => setDueFor(null)}
+        onConfirm={() => { const x = dueFor; setDueFor(null); if (x && x.value) void act.run(() => updateAssignment(x.id, { due_at: x.value }), t("Due date set"), ["academy"]).then((r) => r && toast(t("{n} people affected", { n: r.users_affected }), "info")); }}>
+        <Field label={t("Due date")}><Input type="date" value={dueFor?.value ?? ""} onChange={(e) => setDueFor(dueFor && { ...dueFor, value: e.target.value })} /></Field>
+      </Confirm>
       <Card title={t("Default path by role")} sub={t("Every role starts with the first two courses, then its own.")}>
         <ul className="mx-col">{DEFAULT_PATHS.map(([role, codes]) => (
           <li key={role} className="ac-chips"><strong>{roleText(role)}</strong>{codes.map((c) => <Code key={c} code={c} description={titles.get(c) ?? ""} />)}</li>
@@ -90,7 +99,9 @@ export function CatalogueTab() {
             <Facts items={[
               [t("Modules"), open.modules], [t("Assessment questions"), open.exam_questions], [t("Questions per attempt"), open.questions_per_attempt],
               [t("Pass mark"), open.pass_mark], [t("Time limit"), open.time_limit_min ? `${open.time_limit_min} ${t("min")}` : t("None")], [t("Version"), open.version],
+              [t("Enrolled"), open.stats.enrolled], [t("Completed"), open.stats.completed],
             ]} />
+            <ol className="mx-col" aria-label={t("Modules")}>{open.module_list.map((m) => <li key={m.position}>{m.position}. {m.title} <Badge tone="neutral">{m.kind}</Badge></li>)}</ol>
           </div>
         )}
       </Sheet>

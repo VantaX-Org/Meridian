@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ title }}</title>
+<style>
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url("assets/fonts/IBMPlexSans-latin-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; src: url("assets/fonts/IBMPlexSans-latin-600.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("assets/fonts/IBMPlexMono-latin-400.woff2") format("woff2"); }
+@page { size: A4 landscape; margin: 16mm 20mm; }
+html { font-family: "IBM Plex Sans", sans-serif; color: #0E1726; font-size: 11pt; }
+body { margin: 0; }
+.mono { font-family: "IBM Plex Mono", monospace; }
+.head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 4mm; border-bottom: 1.2pt solid #1F4FD8; }
+.brand { display: flex; align-items: center; gap: 3mm; font-weight: 600; font-size: 12pt; }
+.brand img { width: 9mm; height: 9mm; }
+.serial { font-size: 10pt; }
+.label { margin-top: 18mm; font-size: 10pt; letter-spacing: 0.08em; text-transform: uppercase; color: #1F4FD8; font-weight: 600; }
+.name { font-size: 30pt; font-weight: 600; margin: 5mm 0 4mm; line-height: 1.15; }
+.has { font-size: 12pt; color: #3A4658; }
+.course { font-size: 20pt; font-weight: 600; margin: 4mm 0 1mm; line-height: 1.2; }
+.code { font-size: 10pt; color: #3A4658; }
+.facts { display: flex; gap: 22mm; margin-top: 14mm; }
+.facts .k { font-size: 9pt; color: #3A4658; }
+.facts .v { font-size: 14pt; font-weight: 600; margin-top: 1mm; }
+.foot { position: fixed; bottom: 0; left: 0; right: 0; border-top: 0.5pt solid #C5CCD8; padding-top: 3mm; font-size: 8.5pt; color: #3A4658; }
+.foot div + div { margin-top: 1mm; }
+</style>
+</head>
+<body>
+<div class="head">
+  <div class="brand"><img src="assets/brand/mark-light.svg" alt="">NXT Meridian Academy</div>
+  <div class="serial mono">{{ serial }}</div>
+</div>
+<div class="label">Certificate of completion</div>
+<div class="name">{{ learner }}</div>
+<div class="has">has completed</div>
+<div class="course">{{ course_title }}</div>
+<div class="code mono">{{ code }} &middot; version {{ version }}</div>
+<div class="facts">
+  <div><div class="k">Score</div><div class="v">{{ score_pct }} percent</div></div>
+  <div><div class="k">Issued</div><div class="v">{{ issued }}</div></div>
+  <div><div class="k">Valid until</div><div class="v">{{ valid_until }}</div></div>
+</div>
+<div class="foot">
+  <div>Verify: <span class="mono">{{ verify_url }}</span></div>
+  <div><span class="mono">{{ sha12 }}</span> &middot; {{ tenant }}</div>
+</div>
+</body>
+</html>

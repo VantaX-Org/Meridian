@@ -19,7 +19,7 @@ export interface MyCourse {
 export interface Elective { code: string; title: string; modules_total: number; minutes: number }
 export interface MyCertificate {
   id: string; kind: string; title: string; code: string | null; serial: string; score_pct: number | null;
-  issued_at: string; expires_at: string | null; status: "valid" | "expired" | "revoked";
+  issued_at: string; expires_at: string | null; status: "valid" | "superseded" | "expired" | "revoked";
 }
 export interface MyAcademy {
   role: string;
@@ -75,9 +75,13 @@ export const startExam = (code: string): Promise<AttemptPayload> => v2Send("POST
 export const getAttempt = (id: string): Promise<AttemptPayload | AttemptResult> => v2Get(`/academy/attempts/${id}`);
 export const saveAnswers = (id: string, answers: Answers): Promise<{ saved: boolean }> => v2Send("PATCH", `/academy/attempts/${id}`, { answers });
 export const submitAttempt = (id: string, answers: Answers): Promise<AttemptResult> => v2Send("POST", `/academy/attempts/${id}/submit`, { answers });
-/** The PDF download is built in B5; until then the API answers 501 `pdf_not_built`. */
 export const certificatePdfUrl = (id: string): string => `/api/v1/academy/certificates/${id}/pdf`;
-export const pdfProbe = (id: string): Promise<unknown> => v2Get(`/academy/certificates/${id}/pdf`);
+/** What anyone signed in may see of a certificate: no email, role or attempts. */
+export interface CertificateVerification {
+  valid: boolean; status: "valid" | "superseded" | "expired" | "revoked"; serial: string; learner: string; title: string; code: string | null;
+  version: number | null; score_pct: number | null; issued_at: string; expires_at: string | null; tenant: string;
+}
+export const verifyCertificate = (serial: string): Promise<CertificateVerification> => v2Get(`/academy/verify/${encodeURIComponent(serial)}`);
 
 export interface AcademyError { code: string; retry_at?: string }
 /** The `{ code, retry_at }` an Academy failure carries, or null when the failure is something else. */

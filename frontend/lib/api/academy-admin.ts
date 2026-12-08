@@ -12,6 +12,7 @@ export interface CatalogueCourse {
   code: string; title: string; kind: CourseKind; summary: string; retired_at: string | null; version: number;
   pass_mark: number; questions_per_attempt: number; time_limit_min: number | null; published_at: string | null;
   modules: number; exam_questions: number;
+  module_list: { position: number; title: string; kind: string }[]; stats: { enrolled: number; completed: number };
 }
 export interface Assignment {
   id: string; code: string; target_kind: "role" | "user"; role_key: string | null; user_id: string | null; required: boolean;
@@ -53,13 +54,14 @@ const A = "/academy/admin";
 export const getCatalogue = () => v2Get<{ courses: CatalogueCourse[] }>(`${A}/catalogue`);
 export const getAssignments = () => v2Get<{ assignments: Assignment[] }>(`${A}/assignments`);
 export const createAssignment = (b: NewAssignment) => v2Send<{ id: string; users_affected: number }>("POST", `${A}/assignments`, b);
-export const deleteAssignment = (id: string) => v2Send<{ id: string; revoked: boolean }>("DELETE", `${A}/assignments/${encodeURIComponent(id)}`);
+export const deleteAssignment = (id: string) => v2Send<{ id: string; revoked: boolean; users_affected: number }>("DELETE", `${A}/assignments/${encodeURIComponent(id)}`);
+export const updateAssignment = (id: string, b: { due_at?: string; due_days?: number }) => v2Send<{ id: string; users_affected: number }>("PATCH", `${A}/assignments/${encodeURIComponent(id)}`, b);
 export const getMatrix = (q: MatrixQuery = {}) => v2Get<Matrix>(`${A}/matrix`, { ...q });
 export const getUserAttempts = (userId: string) => v2Get<UserAttempts>(`${A}/users/${encodeURIComponent(userId)}/attempts`);
 export const getAttempt = (id: string) => v2Get<AttemptDetail>(`${A}/attempts/${encodeURIComponent(id)}`);
 export const sendReminders = (b: ReminderRequest) => v2Send<ReminderResult>("POST", `${A}/reminders`, b);
 export const unlockEnrollment = (id: string) => v2Send<{ id: string; unlocked: boolean }>("POST", `${A}/enrollments/${encodeURIComponent(id)}/unlock`);
-export const revokeCertificate = (id: string, reason: string) => v2Send<{ id: string; revoked: boolean }>("POST", `${A}/certificates/${encodeURIComponent(id)}/revoke`, { reason });
+export const revokeCertificate = (id: string, reason: string) => v2Send<{ id: string; status: "revoked" }>("POST", `${A}/certificates/${encodeURIComponent(id)}/revoke`, { reason });
 /** The reminder log is the audit trail of `academy.reminder.send`. */
 export const getReminderLog = () => v2Get<AuditListResponse>("/audit", { action: "academy.reminder.send", limit: 50 });
 
