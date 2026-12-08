@@ -178,3 +178,13 @@ def test_one_workbook_has_instructions_template_records_and_fingerprint_sheet():
     assert rec.protect and {c.header for c in rec.columns if not c.editable} >= {"Rule", "Record key", "Current value"}
     assert {c.header for c in rec.columns if c.editable} == {"Corrected value", "Owner", "Status", "Comment"}
     assert any(c.header == "Rule" for c in rec.columns) and any(c.header == "Rule text" for c in rec.columns)
+
+
+def test_catalogue_lists_every_sheet_in_order():
+    """The reports catalogue is where the screens read the sheet list from, so it must match the built workbook."""
+    from api.routes.reports import _CATALOGUE
+
+    sections = next(e[4] for e in _CATALOGUE if e[0] == "cleaning_workbook")
+    sheets, _ = cw.cleaning_context(_data(RECS), RULES)
+    titles = [s.title for s in sheets]
+    assert [x for x in sections if x != "Fix batches"] == titles  # Fix batches only when Aletheia plans batches

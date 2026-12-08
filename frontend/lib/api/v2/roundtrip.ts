@@ -13,6 +13,7 @@ import { v2Download } from "./download";
 import { tableCsv } from "@/lib/v2/grid-export";
 import { matchColumns, type MatchResponse } from "@/lib/api/upload";
 import { readHead } from "@/lib/api/next/upload";
+import canned from "./fixtures/upload-checks.json";
 
 /** GET /reports/{run}/cleaning/{module}.xlsx: the cleaning workbook for one object of one run, ready to edit and upload back. */
 export const downloadCleaningWorkbook = (runId: string, module: string) =>
@@ -88,6 +89,19 @@ const REJECTED_COLUMNS = [
 /** The rejected rows as CSV, for the person to download and fix. */
 export const rejectedCsv = (rows: RejectedRow[]): string => tableCsv(REJECTED_COLUMNS, rows.map((r) => ({ ...r, row: r.row || null })));
 
+const FLAGGED_COLUMNS = [
+  { key: "table", header: "Table" },
+  { key: "key", header: "Record key" },
+  { key: "field", header: "Field" },
+  { key: "description", header: "Field description" },
+  { key: "reason", header: "Reason" },
+];
+
+/** The flagged cells of an upload check as CSV: only the rows to fix, never the whole workbook. `reason` maps the
+ * reason code to the sentence the screen shows (flagReason), so the file reads the same as the screen. */
+export const flaggedCsv = (cells: readonly FlaggedCell[], reason: (code: string) => string = (r) => r): string =>
+  tableCsv(FLAGGED_COLUMNS, cells.map((c) => ({ ...c, description: c.description ?? "", reason: reason(c.reason) })));
+
 export type CheckStatus = "pass" | "warn" | "fail";
 export type CheckId = "fingerprint" | "run" | "template" | "columns" | "rows" | "keys" | "values" | "formulas";
 /** One upload check. `detail` is a sentence with ids and counts only, never a cell value. */
@@ -103,12 +117,13 @@ export function checksOf(err: unknown): { error: string; checks: UploadCheck[] }
 }
 
 const FIXTURE_IDS: CheckId[] = ["fingerprint", "run", "template", "columns", "rows", "keys", "values", "formulas"];
-/** Fixture mode: every check passes, except a file named "warn" (one warning) or "bad" (one failure). */
+/** Fixture mode: a file named "warn" warns on the template, "bad" fails on the columns; any other file is the canned
+ * clean answer of fixtures/upload-checks.json, which leaves a few flagged cells out so the rejection path shows. */
 export function fixtureChecks(name: string, parent: string): UploadChecks {
   const at = name.includes("bad") ? "columns" : name.includes("warn") ? "template" : "";
+  if (!at) return { ...(canned.clean as UploadChecks), parent_version_id: parent, latest_version_id: parent };
   const checks = FIXTURE_IDS.map((id): UploadCheck => ({ id, status: id !== at ? "pass" : name.includes("bad") ? "fail" : "warn", detail: "" }));
-  const verdict: CheckStatus = at ? checks.find((c) => c.id === at)!.status : "pass";
-  return { verdict, checks, parent_version_id: parent, latest_version_id: parent, edits: 42 };
+  return { verdict: checks.find((c) => c.id === at)!.status, checks, parent_version_id: parent, latest_version_id: parent, edits: 42 };
 }
 
 /** POST /upload/roundtrip/check: run every check on the file and change nothing. */

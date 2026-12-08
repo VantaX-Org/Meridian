@@ -70,7 +70,7 @@ export function Ownership({ module }: { module: string }) {
           aria-label={t("Choose the {role}", { role: r.role })}
           options={[{ value: "", label: t("Choose") }, ...(people.data ?? []).map((p) => ({ value: p.id, label: p.name }))]}
         />
-        <Button variant="secondary" disabled={!pick[slot] || save.isPending} onClick={() => save.mutate(slot)}>{t("Assign")}</Button>
+        <Button variant="secondary" title={save.isPending ? t("Working on it, wait for it to finish.") : !pick[slot] ? t("Pick a person first.") : t("Assign this person to the role.")} disabled={!pick[slot] || save.isPending} onClick={() => save.mutate(slot)}>{t("Assign")}</Button>
       </span>
     );
   };
