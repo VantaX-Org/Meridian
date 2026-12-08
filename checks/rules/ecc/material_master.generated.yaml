@@ -705,23 +705,6 @@ rules:
     __other__: MARC.OTYPE '{invalid_value}' is not defined in the check table T778O.OTYPE. Correct it there or add the missing
       entry.
   record_fix_template: MARC.OTYPE points at a check table T778O.OTYPE entry that does not exist.
-- id: DXRe2f833a3
-  enabled: true
-  field: MARC.HERKR
-  check_class: referential_check
-  severity: high
-  dimension: consistency
-  message: Region of origin of material (non-preferential origin) must exist in the check table T005S.BLAND
-  why_it_matters: HERKR (Region of origin of material (non-preferential origin)) is defined in the SAP Data Dictionary with
-    check table T005S.BLAND on domain REGIO. A value outside that table is not a value SAP recognises, so the record is inconsistent
-    with the configuration it depends on.
-  rule_authority: sap_hard_constraint
-  sap_impact: Processes that read HERKR resolve it through check table T005S.BLAND; an unknown value leaves the record unclassified
-    and can block posting, pricing or reporting.
-  fix_map:
-    __other__: MARC.HERKR '{invalid_value}' is not defined in the check table T005S.BLAND. Correct it there or add the missing
-      entry.
-  record_fix_template: MARC.HERKR points at a check table T005S.BLAND entry that does not exist.
 - id: DXV56c31b2d
   enabled: true
   field: MARC.PREFE
