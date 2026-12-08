@@ -74,9 +74,9 @@ const byEffect = (r: Reason) => [...r.deterministic.risks].sort((a, b) => Math.a
 
 const metricText = (labels: Record<string, string>, m: string) => labels[m] ?? (m.startsWith("dimension:") ? m.slice(10) : m);
 
-function AnomalyTable({ rows, labels, label }: { rows: Anomaly[]; labels: Record<string, string>; label: string }) {
+function AnomalyTable({ rows, labels, label, id }: { rows: Anomaly[]; labels: Record<string, string>; label: string; id: string }) {
   return (
-    <Tbl label={label} rows={rows} rowKey={(r) => `${r.metric}/${r.version_id}`} cols={[
+    <Tbl id={id} label={label} rows={rows} rowKey={(r) => `${r.metric}/${r.version_id}`} cols={[
       { key: "m", label: t("Measure"), render: (r) => (r.metric.startsWith("dimension:") || labels[r.metric] ? labelText(metricText(labels, r.metric)) : <FieldChip code={r.metric} description={metricText(labels, r.metric)} />) },
       { key: "r", label: t("Run"), render: (r) => `${r.label ?? r.version_id ?? t("n/a")} (${day(r.run_at)})` },
       { key: "e", label: t("Expected"), end: true, render: (r) => n1(r.expected) },
@@ -109,7 +109,7 @@ function ForesightCard({ q }: { q: ReturnType<typeof useQ<Foresight>> }) {
             <EvidenceNote ev={p.evidence} testId="foresight-evidence" />
             <h3 className="mx-card-t">{t("Runs the engine did not expect")}</h3>
             {f.engine.available
-              ? (f.engine.surprises.length ? <AnomalyTable label={t("Runs the engine did not expect")} rows={f.engine.surprises} labels={f.labels} /> : <p className="mx-muted">{t("Every run was in line with the ones before it.")}</p>)
+              ? (f.engine.surprises.length ? <AnomalyTable id="engine-surprises" label={t("Runs the engine did not expect")} rows={f.engine.surprises} labels={f.labels} /> : <p className="mx-muted">{t("Every run was in line with the ones before it.")}</p>)
               : <p className="mx-muted">{offText(f.engine.reason)}</p>}
             {f.engine.available ? <EvidenceNote ev={f.engine.evidence} testId="foresight-engine-evidence" /> : null}
           </div>
@@ -131,7 +131,7 @@ function ReasonCard({ q }: { q: ReturnType<typeof useQ<Reason>> }) {
             <BarList label={t("Risks by effect on the score")} items={risks.map((x) => ({ id: `${x.kind}/${x.driver}`, label: x.kind === "rule" ? `${x.driver} ${x.name}` : metricText(r.labels, `dimension:${x.driver}`), value: Math.abs(x.effect ?? 0), display: t("{n} points", { n: n1(x.effect) }) }))} />
             <EvidenceNote ev={d.risk_evidence} testId="reason-risk-evidence" />
             <h3 className="mx-card-t">{t("{count, plural, one {# unusual run} other {# unusual runs}}", { count: d.anomalies.length })}</h3>
-            {d.anomalies.length ? <AnomalyTable label={t("Unusual runs")} rows={d.anomalies} labels={r.labels} /> : null}
+            {d.anomalies.length ? <AnomalyTable id="unusual-runs" label={t("Unusual runs")} rows={d.anomalies} labels={r.labels} /> : null}
             <EvidenceNote ev={d.anomaly_evidence} testId="reason-anomaly-evidence" />
           </div>
         ) : null}
@@ -196,7 +196,7 @@ export function Forecast() {
       <PlanCard />
       <Card title={t("Early warnings")} sub={t("Signals that an object may soon cross its threshold")}>
         <Gate q={pred} empty={warnings.length === 0} emptyHeading={t("No early warnings")} emptyBody={pred.data?.reason ?? t("No object is heading toward its threshold.")}>
-          <Tbl label={t("Early warnings")} rows={warnings} rowKey={(r) => `${r.module_id}/${r.signal}`} cols={[
+          <Tbl id="early-warnings" label={t("Early warnings")} rows={warnings} rowKey={(r) => `${r.module_id}/${r.signal}`} cols={[
             { key: "m", label: t("Object"), render: (r) => <Mod code={r.module_id} /> },
             { key: "s", label: t("Signal"), render: (r) => labelText(r.signal) },
             { key: "r", label: t("Reason"), render: (r) => labelText(r.reason) },

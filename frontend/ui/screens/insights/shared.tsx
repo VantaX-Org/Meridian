@@ -60,15 +60,15 @@ export interface Col<T> { key: string; label: string; render: (r: T) => ReactNod
 /**
  * A plain small table. Kit DataTable is for long lists; these are short and need no scroll box.
  * With two or more rows it offers "Export view": the workbook holds the cell text exactly as shown, so a code keeps the
- * description beside it. `active` marks one row (a chart point the reader picked).
+ * description beside it. `id` is a stable id (never translated text) that names the export file. `active` marks one row (a chart point the reader picked).
  */
-export function Tbl<T>({ cols, rows, rowKey, label, active }: { cols: Col<T>[]; rows: T[]; rowKey: (r: T) => string; label: string; active?: string | null }) {
+export function Tbl<T>({ id, cols, rows, rowKey, label, active }: { id: string; cols: Col<T>[]; rows: T[]; rowKey: (r: T) => string; label: string; active?: string | null }) {
   const ref = useRef<HTMLTableElement>(null);
   const exportView = () => {
     const keys = cols.map((c) => c.key);
     const body = [...(ref.current?.tBodies[0]?.rows ?? [])].map((tr) => Object.fromEntries(keys.map((k, i) => [k, (tr.cells[i]?.textContent ?? "").trim()])));
     return exportGrid({
-      title: label.slice(0, 80), route: `insights-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`.slice(0, 64),
+      title: label.slice(0, 80), route: `insights-${id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "view"}`.slice(0, 64),
       columns: cols.map((c) => ({ key: c.key, header: c.label.slice(0, 120) })), rows: body, total: rows.length,
     });
   };

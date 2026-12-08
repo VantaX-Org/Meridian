@@ -44,7 +44,7 @@ export function Value() {
               <BarList label={t("Annual risk by category")} items={v.impacts.map((i) => ({ id: i.category, label: labelText(i.category), value: i.annual_risk, display: money(i.annual_risk, i.currency) }))} />
             </Card>
             <Card title={t("How each figure is worked out")}>
-              <Tbl label={t("Value calculation")} rows={v.impacts} rowKey={(r) => r.category} cols={[
+              <Tbl id="value-calculation" label={t("Value calculation")} rows={v.impacts} rowKey={(r) => r.category} cols={[
                 { key: "c", label: t("Category"), render: (r) => labelText(r.category) },
                 { key: "r", label: t("Annual risk"), end: true, render: (r) => money(r.annual_risk, r.currency) },
                 { key: "m", label: t("Mitigated"), end: true, render: (r) => money(r.mitigated, r.currency) },
@@ -57,7 +57,7 @@ export function Value() {
       </Gate>
       <Card title={t("Impact portfolio")}>
         <Gate q={port} empty={rows.length === 0} emptyHeading={t("No impact portfolio yet")}>
-          <Tbl label={t("Impact portfolio")} rows={rows} rowKey={(r) => r.category} cols={[
+          <Tbl id="impact-portfolio" label={t("Impact portfolio")} rows={rows} rowKey={(r) => r.category} cols={[
             { key: "c", label: t("Category"), render: (r) => labelText(r.category) },
             { key: "r", label: t("Annual risk"), end: true, render: (r) => money(r.annual_risk, r.currency) },
             { key: "m", label: t("Mitigated"), end: true, render: (r) => money(r.mitigated, r.currency) },

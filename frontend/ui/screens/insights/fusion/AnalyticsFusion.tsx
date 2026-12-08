@@ -157,14 +157,14 @@ export function AnalyticsFusion() {
               <tbody>
                 {rules.map((r) => {
                   const x = fbBy.get(r.check_id)!;
-                  const real = x.flagged > 0 ? Math.round((x.real / x.flagged) * 100) : 0;
+                  const real = x.flagged > 0 ? Math.round((x.real / x.flagged) * 100) : null;
                   const fp = x.false_positive_rate == null ? null : Math.round(x.false_positive_rate * 100);
                   const tune = fp != null && fp >= 20;
                   return (
                     <tr key={r.check_id}>
                       <td><FieldChip code={r.check_id} description={text(r.check_id) || r.name} /></td>
                       <td className="fx-end">{n0(x.flagged)}</td>
-                      <td><ul className="fx-bars"><li><span className="fx-track"><i className="fx-fill" style={{ width: `${real}%` }} /></span><span className="fx-val">{real}%</span></li></ul></td>
+                      <td><ul className="fx-bars"><li><span className="fx-track"><i className="fx-fill" style={{ width: `${real ?? 0}%` }} /></span><span className="fx-val">{real == null ? t("n/a") : `${real}%`}</span></li></ul></td>
                       <td className="fx-end">{fp == null ? t("n/a") : `${fp}%`}</td>
                       <td><Button variant="ghost" href={href(`/r/${encodeURIComponent(r.check_id)}${tune ? "?tab=fix" : ""}`/* i18n-ignore */)} title={tune ? t("Open the rule and review its tuned version") : t("Open the rule and its evidence")}>{tune ? t("Tune rule") : t("Open rule")}</Button></td>
                     </tr>

@@ -54,7 +54,7 @@ function Feed() {
         </div>
         {groups.map((g) => (
           <Card key={g.version_id} title={`${g.label ?? g.version_id}`} sub={t("{new} new, {reg} regressed, {res} resolved, {at}", { new: n0(g.newCount), reg: n0(g.regressedCount), res: n0(g.resolvedCount), at: day(g.detected_at) })}>
-            <Tbl label={t("Findings in {run}", { run: g.version_id })} rows={g.findings} rowKey={(r) => `${r.check_id}/${r.change}`} cols={[
+            <Tbl id={`findings-${g.version_id}`} label={t("Findings in {run}", { run: g.version_id })} rows={g.findings} rowKey={(r) => `${r.check_id}/${r.change}`} cols={[
               { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
               { key: "c", label: t("Change"), render: (r) => (r.change === "new" ? t("New") : t("Regressed")) },
               { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={r.reason} /> },
@@ -91,7 +91,7 @@ function ObjectDetail({ modules }: { modules: string[] }) {
                 <StatTile label={t("Recovered")} value={n0(d.drift.recovered_rule_count)} />
               </dl>
               {d.drift.newly_failing_rules.length > 0 ? (
-                <Tbl label={t("Rules that started failing")} rows={d.drift.newly_failing_rules} rowKey={(r) => r.check_id} cols={[
+                <Tbl id="rules-that-started-failing" label={t("Rules that started failing")} rows={d.drift.newly_failing_rules} rowKey={(r) => r.check_id} cols={[
                   { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={t("Rule")} /> },
                   { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
                   { key: "n", label: t("New failures"), end: true, render: (r) => n0(r.new) },
@@ -115,7 +115,7 @@ function Objects() {
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No objects watched yet")} emptyBody={t("An object appears here after its first run.")}>
       <ObjectDetail modules={rows.map((r) => r.module)} />
       <Lanes label={t("Freshness")} lanes={monitorLanes(rows, (p) => withFixture(p, fx))} emptyLane={t("Nothing here")} />
-      <Tbl label={t("Object cadence, freshness and drift")} rows={rows} rowKey={(r) => `${r.system_id}/${r.module}`} cols={[
+      <Tbl id="object-cadence-freshness-and-drift" label={t("Object cadence, freshness and drift")} rows={rows} rowKey={(r) => `${r.system_id}/${r.module}`} cols={[
         { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
         { key: "f", label: t("Freshness"), render: (r) => r.freshness },
         { key: "last", label: t("Last run"), render: (r) => day(r.last_run_at) },
@@ -147,7 +147,7 @@ function SinceClean() {
                 <StatTile label={t("New failing records")} value={i.monitor ? n0(i.monitor.new_records) : "-"} note={t("Passed before the clean, fail now")} />
               </dl>
               {i.monitor && i.monitor.regressed_checks.length > 0 ? (
-                <Tbl label={t("Rules that got worse")} rows={i.monitor.regressed_checks} rowKey={(r) => r.check_id} cols={[
+                <Tbl id="rules-that-got-worse" label={t("Rules that got worse")} rows={i.monitor.regressed_checks} rowKey={(r) => r.check_id} cols={[
                   { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={r.name ?? t("Rule")} /> },
                   { key: "o", label: t("Object"), render: (r) => <Mod code={r.module} /> },
                   { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
@@ -176,7 +176,7 @@ function CameBack() {
           <TrendArea label={t("Records that came back, by week")} emptyLabel={t("No weeks yet")} points={d.weeks.map((w) => ({ axis: w.week, title: w.week, value: w.back }))} />
           <div className="b8-grid">
             <Card title={t("By rule")}>
-              <Tbl label={t("Rules that came back")} rows={d.rules} rowKey={(r) => r.check_id} cols={[
+              <Tbl id="rules-that-came-back" label={t("Rules that came back")} rows={d.rules} rowKey={(r) => r.check_id} cols={[
                 { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={r.message ?? t("Rule")} /> },
                 { key: "f", label: t("Fixed"), end: true, render: (r) => n0(r.fixed) },
                 { key: "b", label: t("Came back"), end: true, render: (r) => n0(r.back) },
@@ -184,7 +184,7 @@ function CameBack() {
               ]} />
             </Card>
             <Card title={t("By clean")}>
-              <Tbl label={t("Cleans")} rows={d.batches} rowKey={(r) => String(r.id)} cols={[
+              <Tbl id="cleans" label={t("Cleans")} rows={d.batches} rowKey={(r) => String(r.id)} cols={[
                 { key: "i", label: t("Clean"), render: (r) => String(r.id) },
                 { key: "a", label: t("Date"), render: (r) => day(r.created_at) },
                 { key: "f", label: t("Fixed"), end: true, render: (r) => n0(r.fixed) },
@@ -213,7 +213,7 @@ function Learned() {
       {d ? (
         <div className="b8-stack">
           <Card title={t("Coverage")} sub={t("An object is watched once it has {n} runs of history", { n: n0(d.min_runs) })}>
-            <Tbl label={t("Learned monitor coverage")} rows={d.coverage} rowKey={(r) => r.module} cols={[
+            <Tbl id="learned-monitor-coverage" label={t("Learned monitor coverage")} rows={d.coverage} rowKey={(r) => r.module} cols={[
               { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
               { key: "s", label: t("State"), render: (r) => (r.state === "active" ? t("Active") : t("Learning")) },
               { key: "b", label: t("Runs seen"), end: true, render: (r) => `${n0(r.baseline_runs)} / ${n0(r.min_runs)}` },
@@ -222,7 +222,7 @@ function Learned() {
           </Card>
           <Card title={t("Breaks")}>
             {d.breaks.length === 0 ? <EmptyState heading={t("No breaks")} body={t("Every watched value sits inside its learned range.")} /> : (
-              <Tbl label={t("Learned breaks")} rows={d.breaks} rowKey={(r) => r.id} cols={[
+              <Tbl id="learned-breaks" label={t("Learned breaks")} rows={d.breaks} rowKey={(r) => r.id} cols={[
                 { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
                 { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
                 { key: "w", label: t("What broke"), render: (r) => (r.subject_code ? <FieldChip code={r.subject_code} description={r.subject_description ?? r.metric} /> : r.metric) },
@@ -255,7 +255,7 @@ function Shifts() {
   const rows = q.data ?? [];
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No field shifts")} emptyBody={t("A shift is a field that suddenly goes blank or takes a code it never had.")}>
-      <Tbl label={t("Field shifts")} rows={rows} rowKey={(r) => r.id} cols={[
+      <Tbl id="field-shifts" label={t("Field shifts")} rows={rows} rowKey={(r) => r.id} cols={[
         { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
         { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
         { key: "f", label: t("Field"), render: (r) => <FieldChip code={r.field} description={r.field_description ?? describeField(r.field) ?? ""} /> },
@@ -274,7 +274,7 @@ function Config() {
   const rows = q.data?.alerts ?? [];
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No configuration drift")} emptyBody={t("Changes to the system's customising show up here.")}>
-      <Tbl label={t("Configuration drift")} rows={rows} rowKey={(r) => r.id} cols={[
+      <Tbl id="configuration-drift" label={t("Configuration drift")} rows={rows} rowKey={(r) => r.id} cols={[
         { key: "d", label: t("Detected"), render: (r) => day(r.created_at) },
         { key: "s", label: t("System"), render: (r) => r.system_name ?? r.system_id },
         { key: "a", label: t("Areas changed"), render: (r) => r.areas.map((a) => t("{area}: {added} added, {removed} removed, {changed} changed", { area: a.area, added: a.added, removed: a.removed, changed: a.changed })).join(", ") },
@@ -297,7 +297,7 @@ function Contracts() {
       {codes.length ? <div className="b8-bar"><Select aria-label={t("Object")} value={mod ?? ""} onChange={(e) => setPicked(e.target.value)} options={codes.map((m) => ({ value: m, label: m }))} /></div> : null}
       {mod ? (
         <Gate q={q} empty={cs.length === 0} emptyHeading={t("No contracts for this object")} emptyBody={t("A contract states what a consumer needs from this object's data.")}>
-          <Tbl label={t("Data contracts")} rows={cs} rowKey={(r) => r.contract_id} cols={[
+          <Tbl id="data-contracts" label={t("Data contracts")} rows={cs} rowKey={(r) => r.contract_id} cols={[
             { key: "n", label: t("Contract"), render: (r) => r.name },
             { key: "p", label: t("Producer"), render: (r) => r.producer },
             { key: "c", label: t("Consumer"), render: (r) => r.consumer },
@@ -328,7 +328,7 @@ function Gatev() {
               <BarList label={t("Top blocking rules")} items={f.top_rules.map((r) => ({ id: r.rule_id, label: `${r.rule_id}, ${r.description}`, value: r.blocked, display: n0(r.blocked) }))} />
             </Card>
             <Card title={t("By object")}>
-              <Tbl label={t("Gate by object")} rows={f.by_module} rowKey={(r) => r.module} cols={[
+              <Tbl id="gate-by-object" label={t("Gate by object")} rows={f.by_module} rowKey={(r) => r.module} cols={[
                 { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
                 { key: "c", label: t("Checked"), end: true, render: (r) => n0(r.checked) },
                 { key: "b", label: t("Blocked"), end: true, render: (r) => n0(r.blocked) },
@@ -374,7 +374,7 @@ function TryRecord({ modules }: { modules: string[] }) {
           <>
             <p>{out.verdict === "pass" ? t("The gate lets this record through.") : t("The gate stops this record.")} {t("{n} rules ran.", { n: n0(out.rules_run) })}</p>
             {fails.length > 0 ? (
-              <Tbl label={t("Why the gate stops it")} rows={fails} rowKey={(r) => `${r.rule_id}-${r.field}`} cols={[
+              <Tbl id="why-the-gate-stops-it" label={t("Why the gate stops it")} rows={fails} rowKey={(r) => `${r.rule_id}-${r.field}`} cols={[
                 { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.rule_id} description={r.description} /> },
                 { key: "f", label: t("Field"), render: (r) => <FieldChip code={r.field} description={r.field_description ?? describeField(r.field) ?? undefined} /> },
                 { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
@@ -394,7 +394,7 @@ function Schedule() {
   return (
     <div className="b8-stack">
       <Gate q={q} empty={rows.length === 0} emptyHeading={t("No scheduled runs")} emptyBody={t("Add a schedule so runs happen without anyone starting them.")}>
-        <Tbl label={t("Run schedules")} rows={rows} rowKey={(r) => r.id} cols={[
+        <Tbl id="run-schedules" label={t("Run schedules")} rows={rows} rowKey={(r) => r.id} cols={[
           { key: "n", label: t("Schedule"), render: (r) => r.name },
           { key: "s", label: t("System"), render: (r) => r.system_name ?? r.system_id },
           { key: "m", label: t("Objects"), render: (r) => (r.modules ?? []).map((m) => <Mod key={m} code={m} />) },

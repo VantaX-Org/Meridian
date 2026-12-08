@@ -16,7 +16,7 @@ afterEach(() => undo());
 
 describe("Tbl export", () => {
   it("sends the cell text as shown, with the code and its description", async () => {
-    renderWithQuery(<ToastHost><Tbl label="Rule list" rows={[{ id: "a", n: 1 }, { id: "b", n: 2 }]} rowKey={(r) => r.id}
+    renderWithQuery(<ToastHost><Tbl id="rule-list" label="Rule list" rows={[{ id: "a", n: 1 }, { id: "b", n: 2 }]} rowKey={(r) => r.id}
       cols={[{ key: "r", label: "Rule", render: (r) => <span>{`MM0${r.n} Base unit is mandatory`}</span> }]} /></ToastHost>);
     fireEvent.click(screen.getByRole("button", { name: "Export view" }));
     fireEvent.click(await screen.findByRole("button", { name: "Export 2 rows" }));
@@ -26,8 +26,15 @@ describe("Tbl export", () => {
     expect(body.route).toBe("insights-rule-list");
     expect(body.columns[0].header).toBe("Rule");
   });
+  it("names the export from the stable id even when the label is Japanese", async () => {
+    renderWithQuery(<ToastHost><Tbl id="rule-list" label="ルール一覧" rows={[{ id: "a" }, { id: "b" }]} rowKey={(r) => r.id} cols={[{ key: "k", label: "K", render: () => "v" }]} /></ToastHost>);
+    fireEvent.click(screen.getByRole("button", { name: /./, hidden: false }));
+    fireEvent.click(await screen.findByRole("button", { name: /2/ }));
+    await vi.waitFor(() => expect(exportGrid).toHaveBeenCalled());
+    expect((exportGrid.mock.calls[0][0] as { route: string }).route).toBe("insights-rule-list");
+  });
   it("offers no export for a single row", () => {
-    renderWithQuery(<Tbl label="One" rows={[{ id: "a" }]} rowKey={(r) => r.id} cols={[{ key: "k", label: "K", render: () => "v" }]} />);
+    renderWithQuery(<Tbl id="x" label="One" rows={[{ id: "a" }]} rowKey={(r) => r.id} cols={[{ key: "k", label: "K", render: () => "v" }]} />);
     expect(screen.queryByRole("button", { name: "Export view" })).toBeNull();
   });
 });

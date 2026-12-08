@@ -28,7 +28,7 @@ export function MoneyCard() {
             </dl>
             {d.ranking.waves.length ? <BarList label={t("Value unblocked per month by wave")} items={d.ranking.waves.map((w) => ({ id: w.id, label: w.name, value: w.value_unblocked_per_month ?? 0, display: money(w.value_unblocked_per_month, cur), title: w.features.join(", ") }))} /> : null}
             {d.ranking.objects.length ? <BarList label={t("Value unblocked per month by object")} items={d.ranking.objects.map((o) => ({ id: o.id, label: o.name, value: o.value_unblocked_per_month ?? 0, display: money(o.value_unblocked_per_month, cur), title: o.features.join(", ") }))} /> : null}
-            <Tbl label={t("Blocked features and their cost")} rows={d.features} rowKey={(f) => `${f.system_id ?? ""}/${f.feature}`} cols={[
+            <Tbl id="blocked-features-and-their-cost" label={t("Blocked features and their cost")} rows={d.features} rowKey={(f) => `${f.system_id ?? ""}/${f.feature}`} cols={[
               { key: "f", label: t("Feature"), render: (f) => f.feature },
               { key: "sys", label: t("System"), render: (f) => f.system ?? t("n/a") },
               { key: "s", label: t("Status"), render: (f) => (f.status === "blocked" ? t("Blocked") : t("Degraded")) },
