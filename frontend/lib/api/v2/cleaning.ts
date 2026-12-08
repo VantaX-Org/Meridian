@@ -96,6 +96,8 @@ export interface CleaningGroup {
   records: number;
   avg_confidence: number;
   confident: number;
+  /** The object's auto-accept threshold (cleansing_modes); `confident` counts against it. */
+  threshold?: number;
   run_label: string | null;
   run_at: string | null;
 }
@@ -112,8 +114,8 @@ export interface Proposal extends CleaningItem {
 }
 
 export const WAITING = "detected,recommended";
-/** The confidence the groups count as confident, as the route does (0.85). */
-export const CONFIDENT = 0.85;
+/** The auto-accept threshold when no object or rule sets one (api/services/cleansing_mode.py DEFAULT_THRESHOLD). */
+export const DEFAULT_THRESHOLD = 0.9;
 
 /** One after-value of a waiting proposal, checked against the target system's ABAP Dictionary. */
 export interface SafetyItem {
@@ -173,15 +175,25 @@ export const getDedupCandidates = () => v2Get<{ items: DedupCandidate[]; total: 
 export const previewDedup = (c: Pick<DedupCandidate, "record_key_a" | "record_key_b" | "object_type">) =>
   v2Send<{ merge_preview: MergePreview }>("POST", "/dedup/preview", { record_key_a: c.record_key_a, record_key_b: c.record_key_b, object_type: c.object_type });
 export const mergeDedup = (candidate_id: string, survivor_key: string, reason: string) =>
-  v2Send<{ status: string }>("POST", "/dedup/merge", { candidate_id, survivor_key, reason });
+  v2Send<{ status: string; handover?: MergeHandover | null }>("POST", "/dedup/merge", { candidate_id, survivor_key, reason });
+/** What a merge did to the loser: its open issues closed, its fixes carried to the survivor as a draft batch. */
+export interface MergeHandover { issues_closed: number; fixes_carried: number; batch_id: string | null }
 export const dismissDedup = (candidate_id: string, reason: string) =>
   v2Send<{ status: string }>("POST", "/dedup/dismiss", { candidate_id, reason });
 
 export type CleanModeValue = "manual" | "auto";
-export interface CleanModeRow { module: string; rule_id: string | null; mode: CleanModeValue; set_at?: string | null; set_by?: string | null }
-export interface CleanModes { default: CleanModeValue; modes: CleanModeRow[] }
+export interface CleanModeRow { module: string; rule_id: string | null; mode: CleanModeValue; threshold?: number | null; set_at?: string | null; set_by?: string | null }
+export interface CleanModes { default: CleanModeValue; default_threshold?: number; modes: CleanModeRow[] }
 export const getCleanModes = (): Promise<CleanModes> => v2Get("/cleansing/modes");
-export const putCleanMode = (module: string, mode: CleanModeValue, ruleId?: string): Promise<CleanModeRow> =>
-  v2Send("PUT", "/cleansing/modes", { module, mode, ...(ruleId ? { rule_id: ruleId } : {}) });
+/** Set a mode; `threshold` is the auto-accept confidence (0 to 1), left out for the default. */
+export const putCleanMode = (module: string, mode: CleanModeValue, ruleId?: string, threshold?: number | null): Promise<CleanModeRow> =>
+  v2Send("PUT", "/cleansing/modes", { module, mode, ...(ruleId ? { rule_id: ruleId } : {}), ...(threshold != null ? { threshold } : {}) });
+/** The threshold a row runs at: its own, else the object row's, else the tenant default. */
+export const thresholdOf = (m: CleanModes | undefined, module: string, ruleId?: string | null): number =>
+  (ruleId ? m?.modes.find((r) => r.module === module && r.rule_id === ruleId)?.threshold : null)
+  ?? m?.modes.find((r) => r.module === module && !r.rule_id)?.threshold ?? m?.default_threshold ?? DEFAULT_THRESHOLD;
+/** GET /cleansing/threshold-suggestion: the threshold the tenant's own steward decisions support (fix_calibration). */
+export interface ThresholdSuggestion { threshold: number; calibrated: boolean; n: number; kept: number | null; low: number | null; reason: string }
+export const getThresholdSuggestion = (): Promise<ThresholdSuggestion> => v2Get("/cleansing/threshold-suggestion");
 /** The object-level mode: the row with no rule id, else the default. */
 export const objectMode = (m: CleanModes | undefined, module: string): CleanModeValue => m?.modes.find((r) => r.module === module && !r.rule_id)?.mode ?? m?.default ?? "manual";

@@ -3,10 +3,12 @@
 Each object (module), and optionally each rule inside it, runs in Manual or Auto mode (cleansing_modes,
 migration 188). A rule row overrides its module row; with neither, the mode is manual.
 
-Auto accepts only the proposals that are already auto-approvable (remediation.auto_approvable: a rule
-proposal with high confidence and a value). Everything else is held and routed to the steward for its data
-type. Auto never approves a batch, exports it or loads it: those stay with people, and Meridian never posts
-to SAP.
+Auto accepts only rule proposals with a value whose confidence score (high 0.9, medium 0.6, low 0.3, the scores
+fix_calibration fits) reaches the threshold set for the rule or object (cleansing_modes.threshold, migration 193;
+empty = 0.9, a high rating). The accepted items move to a batch of their own that Meridian made (created_by empty,
+AUTO_LABEL), so a single steward approves it in one click; everything else stays in the drafted batch, held and
+routed to the steward for its data type. Auto never approves a batch, exports it or loads it: those stay with people,
+and Meridian never posts to SAP.
 
 A steward can allocate held fixes to the people who report to them (users.manager_id, any depth), and only
 to them. A manager above the current holder can re-allocate too.
@@ -54,13 +56,45 @@ STEWARD_OF = """(SELECT s.u FROM (
     ) s JOIN users u ON u.id = s.u AND u.is_active
   ORDER BY s.o LIMIT 1)"""
 
+DEFAULT_THRESHOLD = 0.9
+
+# Confidence score of an item, on the scale fix_calibration fits (SCORE there).
+SCORE_OF = "(CASE {t}.confidence WHEN 'high' THEN 0.9 WHEN 'medium' THEN 0.6 WHEN 'low' THEN 0.3 ELSE 0 END)"
+
+# Auto-accept bar for an item: its rule row's threshold, then its module row's, else 0.9 (a high rating).
+THRESHOLD_OF = """COALESCE(
+    (SELECT cm.threshold FROM cleansing_modes cm WHERE cm.tenant_id = {t}.tenant_id AND cm.module = {t}.module
+        AND cm.rule_id = {t}.check_id),
+    (SELECT cm.threshold FROM cleansing_modes cm WHERE cm.tenant_id = {t}.tenant_id AND cm.module = {t}.module
+        AND cm.rule_id IS NULL),
+    0.9)"""
+
 AUTO_ACCEPT_SQL = f"""
     UPDATE remediation_items it SET accepted = true, updated_at = now()
      WHERE it.batch_id = CAST(:bid AS uuid) AND NOT it.accepted
-       AND it.proposal_source = 'rule' AND it.confidence = 'high'
+       AND it.proposal_source = 'rule'
+       AND {SCORE_OF.format(t="it")} >= {THRESHOLD_OF.format(t="it")}
        AND {has_value_sql("it.proposed_value")}
        AND {MODE_OF.format(t="it")} = 'auto'
     RETURNING it.id"""
+
+# The auto batch: the accepted items leave the drafted batch for one Meridian made, so the person who drafted the
+# batch is not its maker and one steward approves it. filter.drafted_by keeps that person out of the approval.
+AUTO_BATCH_SQL = """
+    INSERT INTO remediation_batches (tenant_id, name, filter, created_by, created_by_label)
+    SELECT b.tenant_id, b.name || ' (auto)',
+           COALESCE(b.filter, '{}'::jsonb) || jsonb_build_object('auto_from', b.id::text,
+                                                                 'drafted_by', b.created_by::text),
+           NULL, :label
+      FROM remediation_batches b WHERE b.id = CAST(:bid AS uuid)
+    RETURNING id"""
+MOVE_ITEMS_SQL = "UPDATE remediation_items SET batch_id = CAST(:to AS uuid) WHERE id = ANY(CAST(:ids AS uuid[]))"
+MOVE_EVENTS_SQL = "UPDATE remediation_events SET batch_id = CAST(:to AS uuid) WHERE item_id = ANY(CAST(:ids AS uuid[]))"
+# Every item accepted: the drafted batch itself becomes the auto batch.
+WHOLE_AUTO_SQL = """
+    UPDATE remediation_batches SET created_by = NULL, created_by_label = :label,
+           filter = COALESCE(filter, '{}'::jsonb) || jsonb_build_object('drafted_by', created_by::text)
+     WHERE id = CAST(:bid AS uuid) AND created_by IS NOT NULL"""
 
 ROUTE_HELD_SQL = f"""
     UPDATE remediation_items it SET assigned_to = {STEWARD_OF.format(t="it")}, assigned_at = now()
@@ -103,7 +137,7 @@ TARGET_OK_SQL = TEAM_CTE + """
 # passes every test now but was not accepted (auto acceptance undone, or the mode switched on after the batch).
 HELD_REASON_OF = f"""CASE WHEN {MODE_OF.format(t="it")} <> 'auto' THEN 'manual_mode'
          WHEN it.proposal_source IS DISTINCT FROM 'rule' THEN 'not_rule_proposal'
-         WHEN it.confidence IS DISTINCT FROM 'high' THEN 'low_confidence'
+         WHEN {SCORE_OF.format(t="it")} < {THRESHOLD_OF.format(t="it")} THEN 'low_confidence'
          WHEN NOT {has_value_sql("it.proposed_value")} THEN 'no_value'
          ELSE 'not_applied' END"""
 
@@ -191,10 +225,10 @@ UNDO_AUTO_SQL = """
     RETURNING it.id"""
 
 UPSERT_MODE_SQL = """
-    INSERT INTO cleansing_modes (tenant_id, module, rule_id, mode, set_by)
-    VALUES (CAST(:tid AS uuid), :module, :rule_id, :mode, CAST(:uid AS uuid))
+    INSERT INTO cleansing_modes (tenant_id, module, rule_id, mode, threshold, set_by)
+    VALUES (CAST(:tid AS uuid), :module, :rule_id, :mode, :threshold, CAST(:uid AS uuid))
     ON CONFLICT (tenant_id, module, COALESCE(rule_id, '')) DO UPDATE
-       SET mode = EXCLUDED.mode, set_by = EXCLUDED.set_by, set_at = now()"""
+       SET mode = EXCLUDED.mode, threshold = EXCLUDED.threshold, set_by = EXCLUDED.set_by, set_at = now()"""
 
 
 def event_sql(with_to: bool = False) -> str:
@@ -204,9 +238,20 @@ def event_sql(with_to: bool = False) -> str:
 def apply_mode(session, tenant_id: str, batch_id: str) -> dict:
     """Auto-accept what Auto mode allows in a new batch, then route every held fix to its steward (sync)."""
     accepted = [str(r[0]) for r in session.execute(text(AUTO_ACCEPT_SQL), {"bid": str(batch_id)})]
+    auto_batch = None
     if accepted:
         session.execute(text(event_sql()), {"uid": None, "label": AUTO_LABEL, "action": "auto_accepted",
                                             "ids": accepted})
+        total = session.execute(text("SELECT COUNT(*) FROM remediation_items WHERE batch_id = CAST(:bid AS uuid)"),
+                                {"bid": str(batch_id)}).scalar() or 0
+        if total == len(accepted):
+            session.execute(text(WHOLE_AUTO_SQL), {"bid": str(batch_id), "label": AUTO_LABEL})
+            auto_batch = str(batch_id)
+        else:
+            auto_batch = str(session.execute(text(AUTO_BATCH_SQL), {"bid": str(batch_id), "label": AUTO_LABEL})
+                             .scalar())
+            session.execute(text(MOVE_ITEMS_SQL), {"to": auto_batch, "ids": accepted})
+            session.execute(text(MOVE_EVENTS_SQL), {"to": auto_batch, "ids": accepted})
     routed = session.execute(text(ROUTE_HELD_SQL), {"bid": str(batch_id)}).all()
     by_user: dict[str, list[str]] = {}
     for iid, uid in routed:
@@ -215,9 +260,29 @@ def apply_mode(session, tenant_id: str, batch_id: str) -> dict:
     for uid, ids in by_user.items():
         session.execute(text(event_sql(True)), {"uid": None, "label": AUTO_LABEL, "action": "routed",
                                                 "ids": ids, "to": uid})
-    return {"auto_accepted": len(accepted), "held": len(routed),
+    return {"auto_accepted": len(accepted), "auto_batch_id": auto_batch, "held": len(routed),
             "routed": sum(len(v) for v in by_user.values()),
             "unrouted": len(routed) - sum(len(v) for v in by_user.values())}
+
+
+def suggest_threshold(curve: Optional[list[dict]], target: float = 0.95, min_n: int = 30) -> dict:
+    """The lowest confidence score whose steward-kept share is at least ``target`` with 95% confidence (the Wilson
+    lower bound of its isotonic block, fix_calibration.fit), so auto mode accepts only what stewards keep. Too few
+    decisions, or no block good enough: the default 0.9 stands and ``reason`` says why."""
+    from api.services.fix_calibration import wilson
+
+    blocks = [b for b in (curve or []) if b["n"] >= min_n]
+    for b in sorted(blocks, key=lambda x: x["lo"]):
+        low = wilson(b["k"], b["n"])[0]
+        if low >= target:
+            return {"threshold": round(b["lo"], 3), "calibrated": True, "n": b["n"], "kept": b["k"],
+                    "low": round(low, 3), "reason": f"stewards kept {b['k']:,} of {b['n']:,} proposals scored "
+                                                    f"{b['lo']:.2f} or more; at least {low:.0%} with 95% confidence"}
+    n = sum(b["n"] for b in curve or [])
+    why = (f"fewer than {min_n} steward decisions in any band ({n} in all)" if not blocks
+           else f"no band of proposals was kept at least {target:.0%} of the time with 95% confidence")
+    return {"threshold": DEFAULT_THRESHOLD, "calibrated": False, "n": n, "kept": None, "low": None,
+            "reason": f"{why}; the default of {DEFAULT_THRESHOLD} (a high rating) stands"}
 
 
 def check_mode(mode: str) -> Optional[str]:

@@ -18,7 +18,8 @@ def test_event_sql_fills_target() -> None:
 
 def test_auto_accepts_only_rule_high_confidence_with_value() -> None:
     s = cm.AUTO_ACCEPT_SQL
-    assert "proposal_source = 'rule'" in s and "confidence = 'high'" in s and "'auto'" in s
+    assert "proposal_source = 'rule'" in s and "'auto'" in s
+    assert cm.SCORE_OF.format(t="it") in s and cm.THRESHOLD_OF.format(t="it") in s
     assert "NOT it.accepted" in s
 
 
@@ -49,7 +50,8 @@ def test_routes() -> None:
                      ("/api/v1/cleansing/queue", "GET"), ("/api/v1/cleansing/team", "GET"),
                      ("/api/v1/cleansing/allocate", "POST"), ("/api/v1/cleansing/gaps", "GET"),
                      ("/api/v1/cleansing/batches/{batch_id}/undo-auto", "POST"),
-                     ("/api/v1/cleansing/auto-batches", "GET")}
+                     ("/api/v1/cleansing/auto-batches", "GET"),
+                     ("/api/v1/cleansing/threshold-suggestion", "GET")}
 
 
 def test_queue_says_why_an_item_is_held() -> None:

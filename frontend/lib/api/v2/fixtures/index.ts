@@ -309,6 +309,12 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
     if (method === "POST" && reassign) return { batch_id: decodeURIComponent(reassign[1]), reassigned: 3, action_id: "fx-reassign" };
     const send = /^\/remediation\/batches\/([^/]+)\/export$/.exec(path);
     if (method === "POST" && send) return wf.sendBatchFixture(decodeURIComponent(send[1]));
+    const rescore = /^\/remediation\/batches\/([^/]+)\/rescore$/.exec(path);
+    if (method === "POST" && rescore) {
+      return { batch_id: decodeURIComponent(rescore[1]), provisional: true, label: "provisional until next extract", modules: [
+        { module: "material_master", run_id: "run-fx-1", before: 71.4, after: 73.2, delta: { score: 1.8 }, resolved: 14, still_failing: 2, rules_run: ["MM003", "MM_DISPO"] },
+      ] };
+    }
     const loaded = /^\/remediation\/batches\/([^/]+)\/loaded$/.exec(path);
     if (method === "POST" && loaded) return wf.loadedBatchFixture(decodeURIComponent(loaded[1]));
     const live = /^\/writeback\/batches\/([^/]+)\/(check|send)$/.exec(path);
@@ -679,6 +685,13 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
     if (diff) return wf.batchDiffFixture(decodeURIComponent(diff[1]));
     const pkgs = /^\/remediation\/batches\/([^/]+)\/packages$/.exec(path);
     if (pkgs) return wf.batchPackagesFixture(decodeURIComponent(pkgs[1]));
+    if (/^\/remediation\/batches\/[^/]+\/propagation$/.test(path)) {
+      return { count: 3, extensions: 2, duplicates: 1, items: [
+        { parent_item_id: "bi-1", record_key: "MATNR=000000000010006120|WERKS=2000", check_id: "MM_DISPO", field: "MARC.DISPO", proposed_value: "001", via: "extension" },
+        { parent_item_id: "bi-1", record_key: "MATNR=000000000010006120|WERKS=3000", check_id: "MM_DISPO", field: "MARC.DISPO", proposed_value: "001", via: "extension" },
+        { parent_item_id: "bi-2", record_key: "MATNR=000000000010006121", check_id: "MM003", field: "MARA.MTART", proposed_value: "FERT", via: "duplicate" },
+      ] };
+    }
     const batchOne = /^\/remediation\/batches\/([^/]+)$/.exec(path);
     if (batchOne) return wf.batchFixtureDetail(decodeURIComponent(batchOne[1]));
     if (path === "/writeback/approvals") return { approvals: fxWritebacks, live_enabled: false };
