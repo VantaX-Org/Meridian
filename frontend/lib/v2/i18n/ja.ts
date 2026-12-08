@@ -16985,6 +16985,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "A weekly pull keeps every run fresh without anyone starting it.": "毎週の取得により、誰も開始しなくても各実行が最新に保たれます。",
   "Pick a system and an object to pull every Sunday at 22:00.": "毎週日曜 22:00 に取得するシステムとオブジェクトを選択してください。",
   "Pull every Sunday at 22:00": "毎週日曜 22:00 に取得",
+  "Pull resumed. Stored tables are not read again.": "取得を再開しました。保存済みのテーブルは再読み込みしません。",
+  "Run the pull again and skip the tables it already stored": "取得を再実行し、保存済みのテーブルをスキップします",
   "Pull started again.": "取得を再開始しました。",
   "Loading the pulls": "取得を読み込み中",
   "The pulls could not be loaded": "取得を読み込めませんでした",

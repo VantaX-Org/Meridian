@@ -933,6 +933,8 @@ def _compute_next_run(cron_expression: str):
 
 REAP_REASON = "interrupted (worker restart or deploy)"
 REAP_STALE_SECONDS = int(os.environ.get("MERIDIAN_REAP_STALE_SECONDS", "3600"))
+# A failed download keeps its staged parquet this long so it can be resumed (POST /connectivity/extract/.../resume).
+RESUME_RETENTION_SECONDS = int(float(os.environ.get("MERIDIAN_RESUME_RETENTION_HOURS", "72")) * 3600)
 # Row tables a Celery task drives through queued/running, each with its task_id column.
 _REAP_TABLES = ("migration_runs", "system_comparisons", "migration_reconciliations")
 
@@ -953,7 +955,7 @@ def _live_task_ids() -> set[str] | None:
 
 def _reap_tenant(session: Session, tid: str, live: set[str]) -> int:
     from api.services import jobs
-    from workers.tasks.run_extraction import EXTRACT_TIME_LIMIT, _release_system_lock, discard_extraction
+    from workers.tasks.run_extraction import EXTRACT_TIME_LIMIT, _release_system_lock, delete_staging
 
     now, reaped = datetime.now(timezone.utc).timestamp(), 0
     for job in jobs.list_jobs(tid, active_only=True, limit=jobs.INDEX_KEEP):
@@ -969,13 +971,22 @@ def _reap_tenant(session: Session, tid: str, live: set[str]) -> int:
         registered = session.execute(text("SELECT 1 FROM analysis_versions WHERE id = CAST(:v AS uuid)"),
                                      {"v": str(vid)}).first()
         if job.get("kind") == "extraction":
-            if registered:
-                _release_system_lock(job.get("system_id"), str(vid))
-            else:
-                discard_extraction(tid, job.get("system_id"), str(vid))
+            # The staged parquet stays for RESUME_RETENTION_SECONDS so the download can be resumed; see below.
+            _release_system_lock(job.get("system_id"), str(vid))
         elif registered:
             session.execute(text("UPDATE analysis_versions SET status = 'failed' "
                                  "WHERE id = CAST(:v AS uuid) AND status IN ('pending', 'running')"), {"v": str(vid)})
+
+    # A failed download past its resume window: its staged parquet goes. delete_prefix of a purged prefix is one
+    # empty listing, so no purged mark is kept. A job record outlives this window (7 days); purge.py takes the rest.
+    for job in jobs.list_jobs(tid, limit=jobs.INDEX_KEEP):
+        vid = job.get("version_id")
+        if job.get("kind") != "extraction" or job.get("status") != "failed" or not vid \
+                or now - float(job.get("finished_at") or now) < RESUME_RETENTION_SECONDS:
+            continue
+        if session.execute(text("SELECT 1 FROM analysis_versions WHERE id = CAST(:v AS uuid)"),
+                           {"v": str(vid)}).first() is None:
+            delete_staging(tid, str(vid))
 
     # Task time limits here are 31 minutes, so a queued or running row older than a full extraction allowance
     # whose task no worker holds is dead.
@@ -993,8 +1004,8 @@ def _reap_tenant(session: Session, tid: str, live: set[str]) -> int:
 
 @celery_app.task(name="workers.scheduler.reap_orphans", soft_time_limit=120, time_limit=180)
 def reap_orphans():
-    """Fail jobs whose worker died (restart, deploy, OOM), free their locks and delete their staged files. A job
-    whose task a worker still holds is never touched."""
+    """Fail jobs whose worker died (restart, deploy, OOM) and free their locks. A failed download keeps its staged
+    files for the resume window, then they are deleted. A job whose task a worker still holds is never touched."""
     live = _live_task_ids()
     if live is None:
         logger.warning("reap_orphans: no worker replied; skipped")

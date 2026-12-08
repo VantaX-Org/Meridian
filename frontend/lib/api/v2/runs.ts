@@ -365,6 +365,12 @@ export async function retryJobById(id: string): Promise<{ job_id?: string | null
   return liveRetryJob(id);
 }
 
+/** POST /connectivity/extract/{system}/resume/{job}: runs a failed pull again, skipping the tables it already stored. */
+export async function resumeExtraction(systemId: string, jobId: string): Promise<{ job_id: string; status: string }> {
+  if (fixtureActive()) return fixtureAction("resume", { id: jobId }) as { job_id: string; status: string };
+  return apiClient.post<{ job_id: string; status: string }>(`/api/v1/connectivity/extract/${encodeURIComponent(systemId)}/resume/${encodeURIComponent(jobId)}`).then((r) => r.data);
+}
+
 // ── Systems ─────────────────────────────────────────────────────────────────
 
 export function getSystemsExtended(): Promise<SAPSystemExtended[]> {
