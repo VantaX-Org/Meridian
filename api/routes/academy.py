@@ -136,21 +136,21 @@ async def post_task_check(key: str, body: EvidenceBody, request: Request, tenant
     return await _run(db, lambda: av.task_check(db, tid, uid, key, body.evidence))
 
 
-@router.post("/modules/{key}/check/attempts")
+@router.post("/modules/{key}/check/attempts", response_model=dict[str, Any])
 async def post_check(key: str, request: Request, tenant: Tenant = Depends(get_tenant),
                      db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: ac.start_check(db, tid, uid, key))
 
 
-@router.post("/courses/{code}/exam/attempts")
+@router.post("/courses/{code}/exam/attempts", response_model=dict[str, Any])
 async def post_exam(code: str, request: Request, tenant: Tenant = Depends(get_tenant),
                     db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: ac.start_exam(db, tid, uid, code, request))
 
 
-@router.patch("/attempts/{attempt_id}")
+@router.patch("/attempts/{attempt_id}", response_model=dict[str, Any])
 async def patch_attempt(attempt_id: uuid.UUID, body: AnswersBody, request: Request,
                         tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     _tid, uid = await _ctx(request, tenant, db)
@@ -168,7 +168,7 @@ async def submit(attempt_id: uuid.UUID, body: AnswersBody, request: Request, ten
     return await _run(db, lambda: ac.submit_attempt(db, tid, uid, attempt_id, body.answers, request))
 
 
-@router.get("/attempts/{attempt_id}")
+@router.get("/attempts/{attempt_id}", response_model=dict[str, Any])
 async def get_attempt(attempt_id: uuid.UUID, request: Request, tenant: Tenant = Depends(get_tenant),
                       db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     _tid, uid = await _ctx(request, tenant, db)
@@ -210,14 +210,14 @@ async def admin_catalogue(tenant: Tenant = Depends(get_tenant), db: AsyncSession
     return {"courses": await av.catalogue(db)}
 
 
-@router.get("/admin/assignments")
+@router.get("/admin/assignments", response_model=dict[str, Any])
 async def admin_assignments(tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db),
                             _r: str = Depends(require_any_permission("manage_training", "view_audit"))):
     await set_rls(db, tenant.id)
     return {"assignments": await av.list_assignments(db)}
 
 
-@router.post("/admin/assignments", status_code=201)
+@router.post("/admin/assignments", response_model=dict[str, Any], status_code=201)
 async def admin_assignment_create(body: AssignmentBody, request: Request, tenant: Tenant = Depends(get_tenant),
                                   db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("manage_training"))):
     await set_rls(db, tenant.id)
@@ -225,14 +225,14 @@ async def admin_assignment_create(body: AssignmentBody, request: Request, tenant
                                                        current_user_id(request), current_user_label()))
 
 
-@router.delete("/admin/assignments/{assignment_id}")
+@router.delete("/admin/assignments/{assignment_id}", response_model=dict[str, Any])
 async def admin_assignment_revoke(assignment_id: uuid.UUID, request: Request, tenant: Tenant = Depends(get_tenant),
                                   db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("manage_training"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: av.revoke_assignment(db, tenant.id, assignment_id, request))
 
 
-@router.get("/admin/matrix")
+@router.get("/admin/matrix", response_model=dict[str, Any])
 async def admin_matrix(role: Optional[str] = Query(None), status: Optional[str] = Query(None),
                        course: Optional[str] = Query(None), q: Optional[str] = Query(None, max_length=100),
                        tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db),
@@ -252,28 +252,28 @@ async def admin_matrix_csv(role: Optional[str] = Query(None), status: Optional[s
                     headers={"Content-Disposition": 'attachment; filename="meridian-academy-matrix.csv"'})
 
 
-@router.get("/admin/users/{user_id}/attempts")
+@router.get("/admin/users/{user_id}/attempts", response_model=dict[str, Any])
 async def admin_user_attempts(user_id: uuid.UUID, tenant: Tenant = Depends(get_tenant),
                               db: AsyncSession = Depends(get_db), _r: str = Depends(require_any_permission("manage_training", "view_audit"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: av.user_attempts(db, user_id))
 
 
-@router.get("/admin/attempts/{attempt_id}")
+@router.get("/admin/attempts/{attempt_id}", response_model=dict[str, Any])
 async def admin_attempt(attempt_id: uuid.UUID, tenant: Tenant = Depends(get_tenant),
                         db: AsyncSession = Depends(get_db), _r: str = Depends(require_any_permission("manage_training", "view_audit"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: av.admin_attempt(db, attempt_id))
 
 
-@router.post("/admin/reminders")
+@router.post("/admin/reminders", response_model=dict[str, Any])
 async def admin_reminders(body: ReminderBody, request: Request, tenant: Tenant = Depends(get_tenant),
                           db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("manage_training"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: av.send_reminders(db, tenant.id, body.model_dump(), request))
 
 
-@router.post("/admin/enrollments/{enrollment_id}/unlock")
+@router.post("/admin/enrollments/{enrollment_id}/unlock", response_model=dict[str, Any])
 async def admin_unlock(enrollment_id: uuid.UUID, request: Request, tenant: Tenant = Depends(get_tenant),
                        db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("manage_training"))):
     await set_rls(db, tenant.id)
