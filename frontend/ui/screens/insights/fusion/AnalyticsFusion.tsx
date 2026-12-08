@@ -17,7 +17,7 @@ import { Button, EmptyState, FieldChip, Select, Skeleton, ScoreLines, heatBand, 
 import { useHref } from "../../load/common";
 import { ForecastChart } from "../ForecastChart";
 import { day, modText, n0, n1, useQ } from "../shared";
-import { FusionHead, FusionPage, FxCard } from "./FusionShell";
+import { FusionHead, FusionPage, FxCard, FxExport } from "./FusionShell";
 
 /** One series per object, one value per run on the axis. Runs come from the composite history, oldest first. */
 export function objectSeries(h: Awaited<ReturnType<typeof getScoreHistory>>, runs: number, only: string): { axis: string[]; series: ScoreSeries[] } {
@@ -116,7 +116,9 @@ export function AnalyticsFusion() {
       </div>
 
       <div className="fx-row" data-cols="2v">
-        <FxCard title={t("Score by quality dimension")} sub={t("Latest run, each object on the six dimensions")}>
+        <FxCard title={t("Score by quality dimension")} sub={t("Latest run, each object on the six dimensions")} action={h ? <FxExport id="score-by-dimension" title={t("Score by quality dimension")}
+          columns={[{ key: "object", header: t("Object") }, ...h.dimensions.map((d) => ({ key: d, header: labelText(d) })), { key: "score", header: t("Score") }]}
+          rows={h.rows.map((r) => ({ object: modText(r.module), ...Object.fromEntries(h.dimensions.map((d) => [d, r.scores[d] == null ? null : Math.round(r.scores[d] as number)])), score: latest(r.module) == null ? null : Math.round(latest(r.module) as number) }))} /> : undefined}>
           {!h || h.rows.length === 0 ? <EmptyState heading={t("No dimension scores yet")} body={t("They appear after the first scored run.")} /> : (
             <table className="mx-heat fx-heat" aria-label={t("Score by quality dimension")}>
               <thead><tr><th scope="col">{t("Object")}</th>{h.dimensions.map((d) => <th key={d} scope="col">{labelText(d)}</th>)}<th scope="col">{t("Score")}</th></tr></thead>
@@ -135,7 +137,9 @@ export function AnalyticsFusion() {
             </table>
           )}
         </FxCard>
-        <FxCard title={t("Where the failures sit")} sub={t("Failing records by slice")}>
+        <FxCard title={t("Where the failures sit")} sub={t("Failing records by slice")} action={<FxExport id="failure-slices" title={t("Where the failures sit")}
+          columns={[{ key: "slice", header: t("Field") }, { key: "value", header: t("Value") }, { key: "records", header: t("Records") }, { key: "share", header: t("Share") }]}
+          rows={dims.flatMap((d) => d.top.map((x) => ({ slice: d.label, value: x.value, records: x.records, share: `${Math.round(x.share_pct)}%` })))} />}>
           {dims.length === 0 ? <EmptyState heading={t("No cause data yet")} body={t("Causes appear here after fixes are decided.")} /> : dims.slice(0, 3).map((d) => (
             <div key={d.field}>
               <p className="fx-group">{d.label}</p>
@@ -150,7 +154,9 @@ export function AnalyticsFusion() {
       </div>
 
       <div className="fx-row" data-cols="2">
-        <FxCard title={t("Rule effectiveness")} sub={t("How often a flag was a real problem")}>
+        <FxCard title={t("Rule effectiveness")} sub={t("How often a flag was a real problem")} action={<FxExport id="rule-effectiveness" title={t("Rule effectiveness")}
+          columns={[{ key: "rule", header: t("Rule") }, { key: "flagged", header: t("Flagged") }, { key: "real", header: t("Real problems") }, { key: "fp", header: t("Marked not an issue") }]}
+          rows={rules.map((r) => { const x = fbBy.get(r.check_id)!; return { rule: `${r.check_id} ${text(r.check_id) || r.name}`, flagged: x.flagged, real: x.flagged > 0 ? `${Math.round((x.real / x.flagged) * 100)}%` : t("n/a"), fp: x.false_positive_rate == null ? t("n/a") : `${Math.round(x.false_positive_rate * 100)}%` }; })} />}>
           {rules.length === 0 ? <EmptyState heading={t("No rule feedback yet")} body={t("It appears after people mark flags as real or not an issue.")} /> : (
             <table className="fx-tbl">
               <thead><tr><th scope="col">{t("Rule")}</th><th scope="col" className="fx-end">{t("Flagged")}</th><th scope="col">{t("Real problems")}</th><th scope="col" className="fx-end">{t("Marked not an issue")}</th><th scope="col"><span className="fx-sr">{t("Next step")}</span></th></tr></thead>
@@ -174,7 +180,9 @@ export function AnalyticsFusion() {
             </table>
           )}
         </FxCard>
-        <FxCard title={t("Steward throughput")} sub={t("Decisions per day")}>
+        <FxCard title={t("Steward throughput")} sub={t("Decisions per day")} action={<FxExport id="steward-throughput" title={t("Steward throughput")}
+          columns={[{ key: "day", header: t("Day") }, { key: "total", header: t("Decisions") }]}
+          rows={days.map((d) => ({ day: day(d.day), total: d.total }))} />}>
           {days.length === 0 ? <EmptyState heading={t("No decisions yet")} body={t("A decision appears here once a person accepts, edits or rejects a fix.")} /> : (
             <>
               <div className="fx-wk" role="img" aria-label={t("Decisions per day")}>

@@ -11,6 +11,7 @@ import { getMdmHistory } from "@/lib/api/v2/mdm-health";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
 import { BarList, Card, FieldChip, Select, StatTile, TrendArea } from "@/ui/kit";
+import { FxExport } from "./fusion/FusionShell";
 import { Gate, Tbl, day, n0, n1, useQ } from "./shared";
 
 const DAYS = [28, 56, 112];
@@ -66,7 +67,12 @@ export function MdmSeriesCard() {
   const last = rows[rows.length - 1];
   return (
     <Card title={t("Master data health over time")} sub={t("One snapshot a day")}
-      action={<Select aria-label={t("Days shown")} value={String(days)} onChange={(e) => setDays(Number(e.target.value))} options={DAYS.map((d) => ({ value: String(d), label: t("{n} days", { n: String(d) }) }))} />}>
+      action={<div className="mb-line">
+        <FxExport id="mdm-health-series" title={t("Master data health over time")}
+          columns={[{ key: "date", header: t("Date") }, { key: "score", header: t("Master data health score") }, { key: "backlog", header: t("Steward backlog") }, { key: "projected", header: t("Projected object score") }]}
+          rows={rows.map((r) => ({ date: r.snapshot_date, score: r.mdm_health_score, backlog: r.backlog_count, projected: r.ai_projected_score }))} />
+        <Select aria-label={t("Days shown")} value={String(days)} onChange={(e) => setDays(Number(e.target.value))} options={DAYS.map((d) => ({ value: String(d), label: t("{n} days", { n: String(d) }) }))} />
+      </div>}>
       <Gate q={s} empty={rows.length === 0} emptyHeading={t("No health snapshots yet")} emptyBody={t("A snapshot is taken each day master data is scored.")}>
         <div className="b8-stack">
           <dl className="mx-tiles">

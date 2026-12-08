@@ -19194,6 +19194,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "{run} scored {score}, {fail} rules failing on {rec} records.": "{run} のスコアは {score}、{rec} 件のレコードで {fail} 件のルールが不合格です。",
   "Select a point on the chart to see the run behind it.": "グラフの点を選ぶと、その実行が表示されます。",
   "Open the run behind this row": "この行の実行を開く",
+  "Open the records of this object that fail": "このオブジェクトの不合格レコードを開く",
   "Only {area}. Select it again to show every area.": "{area} のみ。もう一度選ぶとすべての領域を表示します。",
   "Select an area above to see the measures behind it.": "上の領域を選ぶと、その内訳の指標が表示されます。",
   "No measure in this area": "この領域に指標はありません",

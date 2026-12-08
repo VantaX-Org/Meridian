@@ -6,6 +6,7 @@
  * The Aletheia panel is deterministic: it states the top finding from those same figures.
  */
 import { useState } from "react";
+import Link from "next/link";
 import { getConfigImpact } from "@/lib/api/v2/object";
 import { getCauseClusters, getFindings, getOverview, getProvenCost, type AletheiaFinding } from "@/lib/api/v2/insights";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
@@ -14,7 +15,7 @@ import { Button, EmptyState, FieldChip, Input, Skeleton, useAletheia, useAlethei
 import { useHref } from "../../load/common";
 import { fieldText } from "../../work/shared";
 import { Mod, modText, money, n0, useQ } from "../shared";
-import { FusionHead, FusionPage, FxCard } from "./FusionShell";
+import { FusionHead, FusionPage, FxCard, FxExport } from "./FusionShell";
 
 /** Where the next-step button of a finding leads, and what it says. */
 export function nextStep(f: AletheiaFinding): { to: string; label: string; tip: string } {
@@ -87,7 +88,10 @@ export function InsightsFusion() {
       {loading ? <Skeleton lines={8} label={t("Loading {screen}", { screen: t("Insights") })} /> : (
         <>
           <div className="fx-row" data-cols="2w">
-            <FxCard title={t("Findings, largest effect first")} action={<Button href={href("/reports")} title={t("Open the report library to export these findings")}>{t("Export")}</Button>}>
+            <FxCard title={t("Findings, largest effect first")} action={<span className="fx-actions"><FxExport id="findings" title={t("Findings, largest effect first")}
+              columns={[{ key: "rule", header: t("Finding") }, { key: "field", header: t("Field") }, { key: "module", header: t("Object") }, { key: "records", header: t("Records") }, { key: "blocks", header: t("Blocks") }, { key: "risk", header: t("Value at risk") }]}
+              rows={findings.map((f) => ({ rule: `${f.check_id} ${ruleName(f)}`, field: f.field ? `${f.field} ${fieldText(f.field)}` : "", module: modText(f.module), records: f.affected, blocks: f.money.features[0]?.feature ?? "", risk: f.money.cost_at_risk != null ? money(f.money.cost_at_risk, f.money.currency || cur) : "" }))} />
+              <Button href={href("/reports")} title={t("Open the report library to export these findings")}>{t("Export")}</Button></span>}>
               {findings.length === 0 ? <EmptyState heading={t("No findings")} body={t("The latest run has no failing rule.")} /> : (
                 <table className="fx-tbl">
                   <thead><tr><th>{t("Finding")}</th><th className="fx-end">{t("Records")}</th><th>{t("Last 5 runs")}</th><th>{t("Blocks")}</th><th>{t("Next step")}</th></tr></thead>
@@ -134,14 +138,16 @@ export function InsightsFusion() {
             </FxCard>
           </div>
           <div className="fx-row" data-cols="3c">
-            <FxCard title={t("Cause clusters")} sub={t("The fields that carry the most failing records")}>
+            <FxCard title={t("Cause clusters")} sub={t("The fields that carry the most failing records")} action={<FxExport id="cause-clusters" title={t("Cause clusters")}
+              columns={[{ key: "field", header: t("Field") }, { key: "module", header: t("Object") }, { key: "records", header: t("Records") }, { key: "rules", header: t("Rules") }]}
+              rows={[...cl].sort((a, b) => b.records - a.records).map((c) => ({ field: c.field ? `${c.field} ${fieldText(c.field)}` : t("Not tied to one field"), module: modText(c.module), records: c.records, rules: c.rules.join(", ") }))} />}>
               {cl.length === 0 ? <EmptyState heading={t("No causes")} body={t("No failing records to group.")} /> : (
                 <ul className="fx-bars">
                   {[...cl].sort((a, b) => b.records - a.records).slice(0, 6).map((c) => {
                     const max = Math.max(1, ...cl.map((x) => x.records));
                     return (
                       <li key={c.key}>
-                        <span>{c.field ? <FieldChip code={c.field} description={fieldText(c.field)} /> : t("Not tied to one field")}<small className="fx-note">{modText(c.module)}</small></span>
+                        <span>{c.field ? <FieldChip code={c.field} description={fieldText(c.field)} /> : t("Not tied to one field")}<small className="fx-note"><Link href={href(`/work?module=${encodeURIComponent(c.module)}${c.rules.length === 1 ? `&rule=${encodeURIComponent(c.rules[0])}` : ""}`)} title={t("Open the records of this object that fail")}>{modText(c.module)}</Link></small></span>
                         <span className="fx-track"><i className="fx-fill" style={{ width: `${Math.round((c.records / max) * 100)}%` }} /></span>
                         <span className="fx-val">{n0(c.records)}<small className="fx-note">{t("{n} rules", { n: n0(c.rules.length) })}</small></span>
                       </li>
@@ -150,7 +156,9 @@ export function InsightsFusion() {
                 </ul>
               )}
             </FxCard>
-            <FxCard title={t("Value at risk by business area")} sub={t("Estimated from the cost model")}>
+            <FxCard title={t("Value at risk by business area")} sub={t("Estimated from the cost model")} action={<FxExport id="value-at-risk" title={t("Value at risk by business area")}
+              columns={[{ key: "area", header: t("Business area") }, { key: "value", header: t("Value at risk") }]}
+              rows={(cost.data?.value_at_risk_by_l1 ?? []).map((r) => ({ area: r.l1, value: money(r.value_at_risk, cost.data?.currency) }))} />}>
               {(cost.data?.value_at_risk_by_l1 ?? []).length === 0 ? <EmptyState heading={t("No value at risk")} body={t("The cost model has no estimate for the latest run.")} /> : (
                 <ul className="fx-bars">
                   {[...(cost.data?.value_at_risk_by_l1 ?? [])].sort((a, b) => b.value_at_risk - a.value_at_risk).map((r) => {
@@ -161,7 +169,9 @@ export function InsightsFusion() {
               )}
               <p className="fx-note">{t("Basis: the proven cost of each failing rule from the cost model.")} <Button variant="ghost" href={href("/insights/value")} title={t("Open the cost model and its basis")}>{t("See the cost model")}</Button></p>
             </FxCard>
-            <FxCard title={t("SAP settings behind the findings")} sub={t("What each failing rule blocks in the target system")}>
+            <FxCard title={t("SAP settings behind the findings")} sub={t("What each failing rule blocks in the target system")} action={<FxExport id="sap-settings" title={t("SAP settings behind the findings")}
+              columns={[{ key: "setting", header: t("Setting") }, { key: "system", header: t("System") }, { key: "effect", header: t("Effect") }, { key: "rules", header: t("Behind finding") }]}
+              rows={(impact.data ?? []).map((r) => ({ setting: r.feature, system: r.system, effect: r.status, rules: r.blocking_findings.map((b) => b.check_id).join(", ") }))} />}>
               {(impact.data ?? []).length === 0 ? <EmptyState heading={t("No feature impact mapped")} body={t("Impact shows which features a failing rule blocks.")} /> : (
                 <table className="fx-tbl">
                   <thead><tr><th>{t("Setting")}</th><th>{t("Effect")}</th></tr></thead>
