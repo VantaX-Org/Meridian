@@ -20,7 +20,7 @@ from api.deps import Tenant, get_db, get_tenant
 from api.middleware.licence import licensed_module
 from api.services.branded_xlsx import ColumnSpec, csv_response
 from api.services.migration import instance_move as im
-from api.services.rbac import current_user_id, require_permission, scope_from_path, write_audit
+from api.services.rbac import current_user_id, require_permission, scope_from_path, scope_from_request, write_audit
 
 router = APIRouter(prefix="/api/v1/migration/move", tags=["migration"], dependencies=[Depends(licensed_module())])
 _SYSTEM_COLS = "id, name, system_type, host, client, sysnr, base_url, company_id, migration_target"
@@ -93,7 +93,7 @@ def _plan_out(row: dict) -> dict:
     return out
 
 
-@router.post("/plans", dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_path))])
+@router.post("/plans", dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_request))])
 async def create_plan(body: PlanBody, request: Request, db: AsyncSession = Depends(get_db),
                       tenant: Tenant = Depends(get_tenant)) -> dict:
     await _rls(db, tenant)

@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal, Optional
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response
 
 from api.middleware.licence import licensed_module
-from api.services.rbac import current_user_id, require_permission, scope_from_path
+from api.services.rbac import current_user_id, require_permission, scope_from_path, scope_from_request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -174,7 +174,7 @@ def _version_to_response(v: AnalysisVersion) -> VersionResponse:
     )
 
 
-@router.get("/versions", response_model=VersionListOut, dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+@router.get("/versions", response_model=VersionListOut, dependencies=[Depends(require_permission("view", scope=scope_from_request))])
 async def list_versions(
     # Annotated, so a direct Python call (runs.export_runs) gets plain defaults, not Query() objects.
     limit: Annotated[int, Query(ge=1, le=1000, description="Runs per page (default 20, up to 1000); "

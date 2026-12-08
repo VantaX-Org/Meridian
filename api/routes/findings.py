@@ -22,7 +22,15 @@ from api.services.branded_xlsx import (
     xlsx_filename,
     xlsx_response,
 )
-from api.services.rbac import current_user_id, require_permission, scope_from_path
+from api.services.rbac import (
+    Scope,
+    current_user_id,
+    require_permission,
+    scope_from_path,
+    scope_from_request,
+    scopes_cover,
+    view_scopes,
+)
 from api.services.tenant_seed import rule_catalogue
 from db.schema import Finding, Report
 
@@ -157,7 +165,7 @@ async def _system_config(db: AsyncSession, tid: str, system_id: Optional[str],
     return load, system_type, config
 
 
-@router.get("/findings/config-aware-score", response_model=ConfigAwareScore, dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+@router.get("/findings/config-aware-score", response_model=ConfigAwareScore, dependencies=[Depends(require_permission("view", scope=scope_from_request))])
 async def config_aware_score(
     system_id: Optional[str] = Query(None, description="System whose loaded configuration decides applicability"),
     version_id: Optional[str] = Query(None, description="Default = latest complete run of the system"),
@@ -190,12 +198,13 @@ async def config_aware_score(
             "existing_dqs": composite_dqs(summaries, scoring=await _scoring_raw(db, tenant)), **result}
 
 
-@router.get("/findings/rules/{check_id}/applicability", response_model=RuleApplicability, dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+@router.get("/findings/rules/{check_id}/applicability", response_model=RuleApplicability)
 async def rule_applicability(
     check_id: str,
     module: Optional[str] = Query(None, description="Rule module; default = the shipped rule's module"),
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
+    scopes: list[Scope] = Depends(view_scopes),
 ):
     """Where a rule applies: one row per active system with the applicability judged from that system's
     latest loaded configuration, the reason, and where that configuration is maintained."""
@@ -214,6 +223,8 @@ async def rule_applicability(
         {"tid": tid})).fetchall()
     rows = []
     for sid, name, st in systems:
+        if not scopes_cover(scopes, sid, module):  # a scoped viewer sees only the systems their grants cover
+            continue
         _load, _st, config = await _system_config(db, tid, sid, objs)
         j = judge(module, check_id, config, st)
         rows.append({"system_id": sid, "name": name, "system_type": st, "applicability": j["status"],
@@ -405,11 +416,12 @@ async def aggregate_findings(
     }
 
 
-@router.get("/scores/history", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+@router.get("/scores/history")
 async def score_history(
     limit: int = Query(50, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
+    scopes: list[Scope] = Depends(view_scopes),
 ):
     """Composite DQS per complete run, newest first, twice: under the scoring config in
     force when the run was scored (``metadata.scoring``; runs before it was recorded
@@ -428,7 +440,10 @@ async def score_history(
     then_modules: dict[str, dict[str, float]] = {}
     then_cap: dict[str, dict[str, dict]] = {}  # the stored raw (pre-cap) score and the cap level held, per run and module
     for r in rows:
-        summary = r["dqs_summary"] or {}
+        # A scoped viewer sees only the (system, module) pairs their grants cover; a run with none left is dropped.
+        summary = {m: v for m, v in (r["dqs_summary"] or {}).items() if scopes_cover(scopes, r["system_id"], m)}
+        if not summary:
+            continue
         then_cap[str(r["id"])] = {m: {"raw_score": v.get("raw_score"), "cap_level": cap_level_of(v)}
                                   for m, v in summary.items() if isinstance(v, dict)}
         then_modules[str(r["id"])] = {m: v["composite_score"] for m, v in summary.items()

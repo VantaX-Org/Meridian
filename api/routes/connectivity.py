@@ -6,7 +6,15 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from api.services.rbac import current_user_id, require_permission, scope_from_path
+from api.services.rbac import (
+    Scope,
+    current_user_id,
+    require_permission,
+    scope_from_path,
+    scope_from_request,
+    scopes_cover,
+    view_scopes,
+)
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -132,7 +140,7 @@ async def list_system_modules(
     ]
 
 
-@router.post("/extract", response_model=QueuedJobOut, dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_path))])
+@router.post("/extract", response_model=QueuedJobOut, dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_request))])
 async def extract_modules(
     body: ExtractModuleRequest,
     request: Request,
@@ -161,7 +169,7 @@ async def extract_modules(
     return {"job_id": f"dl-{version_id}", "version_id": version_id, "status": "queued", "modules": body.modules}
 
 
-@router.post("/config-sync", response_model=QueuedJobOut, dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_path))])
+@router.post("/config-sync", response_model=QueuedJobOut, dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_request))])
 async def sync_config(
     body: ConfigSyncRequest,
     request: Request,
@@ -229,7 +237,7 @@ class ConfigLoadRequest(BaseModel):
     system_id: str
 
 
-@router.post("/config-load", dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_path))])
+@router.post("/config-load", dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_request))])
 async def start_config_load(
     body: ConfigLoadRequest,
     db: AsyncSession = Depends(get_db),
@@ -246,10 +254,11 @@ async def start_config_load(
     return out
 
 
-@router.get("/config-load", response_model=LandscapeConfigStatus, dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+@router.get("/config-load", response_model=LandscapeConfigStatus)
 async def list_config_status(
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
+    scopes: list[Scope] = Depends(view_scopes),
 ):
     """Configuration status of every active system (latest source load each): loaded, with_gaps, loading,
     not_loaded, failed, not_available, with areas loaded of total. ``loaded`` of ``total`` counts only systems
@@ -265,6 +274,8 @@ async def list_config_status(
         "ON true WHERE s.tenant_id = :tid AND s.is_active ORDER BY s.name"), {"tid": tid})).fetchall()
     out = []
     for sid, name, st, lid, lstatus, objects, error, finished in rows:
+        if not scopes_cover(scopes, sid, None):  # configuration is system-wide: needs a grant on the whole system
+            continue
         load = {"status": lstatus, "objects": objects or [], "error": error} if lid else None
         job_id = f"cfgload-{lid}" if lid and lstatus in ("running", "queued") else None
         job_areas = (jobs.get_job(tid, job_id) or {}).get("areas") if job_id else None
