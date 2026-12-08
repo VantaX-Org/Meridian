@@ -127,6 +127,11 @@ services:
     container_name: meridian-worker
     command: ["celery", "-A", "workers.celery_app", "worker", "--loglevel=info", "--concurrency=4"]
     env_file: .env
+    environment:
+      # Task metrics from every prefork child, served on :9808 for Prometheus (job meridian-worker).
+      - PROMETHEUS_MULTIPROC_DIR=/tmp/meridian-metrics
+    tmpfs:
+      - /tmp/meridian-metrics
     depends_on:
       db:
         condition: service_healthy

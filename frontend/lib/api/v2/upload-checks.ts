@@ -5,7 +5,8 @@
  * A `fail` blocks the upload; a `warn` needs `confirm_warnings` on POST /upload/roundtrip. The types are the ones of
  * the round-trip client; this file adds what the screens need to read a result: the sentence of every check, the
  * worst status and the sentence of a refusal. Fixture mode answers from fixtures/upload-checks.json: a file whose name
- * holds "bad" fails (the marker), one that holds "warn" warns, anything else passes.
+ * holds "bad" fails (the marker), one that holds "warn" warns, anything else is the clean answer: it warns because
+ * three cells (MARA-MEINS too long, MARA-BRGEW not a number, MAKT-MAKTX too long) are left out, and the rest apply.
  */
 import { uploadApiClient } from "@/lib/api/client";
 import { t } from "@/lib/v2/i18n";

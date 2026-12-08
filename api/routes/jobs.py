@@ -33,7 +33,7 @@ async def list_jobs(active: bool = Query(False, description="Only queued and run
                     limit: int = Query(50, ge=1, le=200), tenant: Tenant = Depends(get_tenant)):
     from api.services.run_prediction import with_queue_positions
 
-    listed = jobs.list_jobs(str(tenant.id), active_only=active, limit=limit)
+    listed = jobs.list_jobs(str(tenant.id), active_only=active, limit=limit, include_history=True)
     # queue_position on every queued job: 1 + the tenant's queued jobs registered before it
     if active or len(listed) < limit:
         return {"jobs": with_queue_positions(listed)}
@@ -142,7 +142,7 @@ async def job_progress(job_id: str, tenant: Tenant = Depends(get_tenant)):
     """One job's progress, also after it finished (completed, failed or cancelled)."""
     from api.services.run_progress import compute_progress
 
-    job = jobs.get_job(str(tenant.id), job_id)
+    job = jobs.get_job_or_history(str(tenant.id), job_id)
     if job is None:
         raise HTTPException(404, "Job not found")
     return compute_progress(job)
@@ -150,7 +150,7 @@ async def job_progress(job_id: str, tenant: Tenant = Depends(get_tenant)):
 
 @router.get("/{job_id}", response_model=JobOut)
 async def get_job(job_id: str, tenant: Tenant = Depends(get_tenant)):
-    job = jobs.get_job(str(tenant.id), job_id)
+    job = jobs.get_job_or_history(str(tenant.id), job_id)
     if job is None:
         raise HTTPException(404, "Job not found")
     if job.get("status") == "queued":

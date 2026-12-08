@@ -41,6 +41,11 @@ celery_app.conf.update(
     broker_transport_options={"visibility_timeout": EXTRACT_TIME_LIMIT + 3600},
 )
 
+# Task counts and runtimes for Prometheus (api/utils/metrics.py), served by the worker on :9808.
+from api.utils.metrics import connect_celery_signals  # noqa: E402
+
+connect_celery_signals()
+
 # Auto-discover tasks in workers/tasks/
 celery_app.autodiscover_tasks(["workers.tasks"])
 
