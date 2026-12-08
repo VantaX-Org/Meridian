@@ -67,8 +67,9 @@ def listed_note(affected: int, listed: int) -> str:
     """Say when the file holds fewer rows than the rule counted, so nobody signs off a partial list."""
     if listed >= affected:
         return ""
-    return (f"{affected - listed:,} of {affected:,} failing records are not listed. The run stores at most "
-            "100,000 records per rule and one row per record key. Fix the listed rows and rerun to see the rest.")
+    return (f"{affected - listed:,} of {affected:,} failing records are not listed: one row per record key, and "
+            "records marked Not an error are left out. A run before full key lists were kept lists at most 100,000 "
+            "per rule. Fix the listed rows and rerun to see the rest.")
 
 
 def _json(v: Any) -> Any:
@@ -117,9 +118,53 @@ def load(s: Session, tid: str, vid: str, module: str) -> Optional[dict]:
         f["value_fix_map"] = _json(f["value_fix_map"]) or {}
         f["record_fixes"] = _json(f["record_fixes"]) or []
     rows = s.execute(text(_RECORDS_SQL), {"t": tid, "v": vid, "m": module}).mappings()
+    rows = _with_full_keys(s, tid, vid, module, rows, findings)
     return {"run": run[0], "module": module, "findings": findings,
             "records": ({**r, "field_values": _json(r["field_values"]) or {}} for r in rows),
             "tenant_name": s.execute(text("SELECT name FROM tenants WHERE id = :t"), {"t": tid}).scalar() or ""}
+
+
+_ACCEPTED_SQL = """
+SELECT record_key FROM record_issues
+ WHERE tenant_id = :t AND module = :m AND check_id = :c AND status = 'accepted'
+   AND scope = (SELECT COALESCE(metadata->>'system_id', 'upload') FROM analysis_versions
+                 WHERE id = CAST(:v AS uuid) AND tenant_id = :t)"""
+
+
+def _with_full_keys(s: Session, tid: str, vid: str, module: str, rows: Iterable[Any],
+                    findings: list[dict]) -> Iterable[Any]:
+    """finding_records rows, followed per rule by the keys past the stored 100,000 from the run's full key file
+    (api/services/failing_keys.py). Those rows carry no field values; accepted records stay out as in _RECORDS_SQL."""
+    from api.services import failing_keys
+    from checks.base import MAX_FAILING_KEYS
+
+    big = {f["check_id"] for f in findings if int(f.get("affected_count") or 0) > MAX_FAILING_KEYS}
+    if not big:
+        yield from rows
+        return
+
+    def tail(cid: str, grain: Any, seen: set) -> Iterable[dict]:
+        keys = failing_keys.read(tid, vid, cid) or []
+        if not keys:
+            return
+        seen |= {r[0] for r in s.execute(text(_ACCEPTED_SQL), {"t": tid, "v": vid, "m": module, "c": cid})}
+        for k in keys:
+            if k not in seen:
+                seen.add(k)
+                yield {"check_id": cid, "grain": grain, "record_key": k, "field_values": None}
+
+    cur, grain, seen = None, None, set()
+    for r in rows:
+        if r["check_id"] != cur:
+            if cur in big:
+                yield from tail(cur, grain, seen)
+            cur, seen = r["check_id"], set()
+        if cur in big:
+            seen.add(r["record_key"])
+            grain = r["grain"]
+        yield r
+    if cur in big:
+        yield from tail(cur, grain, seen)
 
 
 # ── per-record logic (pure) ──────────────────────────────────────────────────

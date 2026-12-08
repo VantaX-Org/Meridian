@@ -9,10 +9,16 @@ Order of work, all deterministic:
 1. Refuse when the version still has open work (stewardship items not resolved,
    cleaning items not finished, write-back requests waiting or approved but not
    applied). Nothing is deleted; the purge_log row records ``blocked_reason``.
-2. In one transaction, delete the version's rows from every version-keyed table,
-   children before parents (``DELETE_ORDER``), unlink the tenant assets that
-   merely point at the version (``UNLINK``), then the version row itself. Write
-   the purge_log row and an audit_log row in the same transaction.
+2. Delete the version's rows from every version-keyed table, children before
+   parents (``DELETE_ORDER``), unlink the tenant assets that merely point at the
+   version (``UNLINK``), then the version row itself, and write the purge_log row
+   and an audit_log row in the same transaction as that last delete. The big
+   tables (``_BATCHED``) go ``BATCH_ROWS`` rows at a time with a commit after each
+   full batch, so one purge never holds millions of row locks; a purge that dies
+   part way leaves the version row in place and running it again finishes the job
+   (every step matches only what is still there). When finding_records is
+   partitioned (api/services/partitions.py) its partition for the version is
+   dropped instead.
 3. After the commit, remove the parquet prefix and the report objects. Storage is
    not transactional: a failure there is written back onto the purge_log row
    (``storage_errors``) instead of failing the request, since the rows are gone.
@@ -40,6 +46,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -47,6 +54,7 @@ from typing import Any, Optional
 from sqlalchemy import text
 
 from api.middleware.cache import mark_work_changed
+from api.services import failing_keys, partitions
 
 logger = logging.getLogger("meridian.purge")
 
@@ -104,6 +112,31 @@ DELETE_ORDER: tuple[tuple[str, str], ...] = (
                       f"OR NOT {_HAS_OTHER_VERSION})"),
     ("reports", "tenant_id = :t AND version_id = :v"),
 )
+
+# Deleted BATCH_ROWS at a time with a commit per full batch: a single purge removed 2.5M record_issues rows.
+BATCH_ROWS = int(os.environ.get("MERIDIAN_PURGE_BATCH_ROWS", "50000"))
+_BATCHED = {"work_records", "finding_records", "record_issues"}
+
+
+def _delete(session: Any, table: str, where: str, p: dict[str, Any]) -> int:
+    if table == "finding_records":
+        dropped = partitions.drop_partition(session, p["v"])
+        if dropped is not None:
+            session.commit()  # release the parent table lock DROP took
+            return dropped
+    if table not in _BATCHED:
+        return session.execute(text(f"DELETE FROM {table} WHERE {where}"), p).rowcount or 0
+    total = 0
+    while True:
+        # the outer WHERE keeps the delete to this tenant's version even if a ctid repeats across partitions
+        n = session.execute(text(f"DELETE FROM {table} WHERE {where} AND ctid = ANY(ARRAY("
+                                 f"SELECT ctid FROM {table} WHERE {where} LIMIT {BATCH_ROWS}))"), p).rowcount or 0
+        total += n
+        if n < BATCH_ROWS:
+            return total
+        session.commit()
+        logger.info("purge %s: %s %d rows deleted so far", p["v"], table, total)
+
 
 # Tenant assets that point at the version: the pointer is cleared, the row stays.
 UNLINK: tuple[tuple[str, str, str], ...] = (
@@ -248,7 +281,8 @@ def _storage_targets(session: Any, tenant_id: str, version_id: str, metadata: Op
     meta = metadata or {}
     uploads, reports = settings.minio_bucket_uploads, settings.minio_bucket_reports
     staging_root, uploads_root = f"staging/{tenant_id}/", f"uploads/{tenant_id}/"
-    prefixes: list[tuple[str, str]] = [(uploads, f"{staging_root}{version_id}/")]
+    prefixes: list[tuple[str, str]] = [(uploads, f"{staging_root}{version_id}/"),
+                                       (uploads, failing_keys.prefix(tenant_id, version_id))]
     objects: list[tuple[str, str]] = []
     skipped: list[str] = []
 
@@ -418,7 +452,7 @@ def purge_version(session: Any, tenant_id: str, version_id: str, *, dry_run: boo
             key = f"{table} (unlinked)"
             result.rows_by_table[key] = result.rows_by_table.get(key, 0) + n
     for table, where in DELETE_ORDER:
-        n = session.execute(text(f"DELETE FROM {table} WHERE {where}"), p).rowcount or 0
+        n = _delete(session, table, where, p)
         if n:
             result.rows_by_table[table] = n
     for table, set_clause, where in UNLINK:
