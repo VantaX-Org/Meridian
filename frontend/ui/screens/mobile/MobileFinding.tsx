@@ -58,7 +58,7 @@ export function MobileFinding({ id }: { id: string }) {
       ) : <p className="mx-muted">{t("This rule has no group fix. Open the findings board to work on single records.")}</p>}
       <div className="mx-m-bar">
         {g && suggested ? <Button variant="primary" size="xl" title={t("Accept the suggested value for every failing record")} onClick={() => setAsk(true)}>{t("Accept the suggestion")}</Button> : null}
-        {g ? <Button variant={suggested ? "secondary" : "primary"} size={suggested ? undefined : "xl"} title={t("Write the value above to every blank failing record")} disabled={!value.trim()} onClick={save}>{t("Save this value")}</Button> : null}
+        {g ? <Button variant={suggested ? "secondary" : "primary"} size={suggested ? undefined : "xl"} title={value.trim() ? t("Write the value above to every blank failing record") : t("Type the value to write first.")} disabled={!value.trim()} onClick={save}>{t("Save this value")}</Button> : null}
         <Button variant="ghost" tone="aletheia" title={t("Ask Aletheia about this finding")} onClick={() => chat.ask(t("Why does {rule} fail?", { rule: f.business_name || f.check_id }))}>{t("Ask Aletheia")}</Button>
       </div>
       <Confirm open={ask} title={t("Accept the suggestion?")} confirmLabel={t("Accept")} cancelLabel={t("Cancel")} onCancel={() => setAsk(false)} onConfirm={accept}>

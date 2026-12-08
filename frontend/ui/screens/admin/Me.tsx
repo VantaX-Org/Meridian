@@ -76,7 +76,7 @@ function Subscriptions() {
     <Card title={t("What you are told about")}>
       {events.length === 0 ? <EmptyState heading={t("No events to choose from.")} /> : events.map((e) => (
         <Row key={e.event}>
-          <Toggle label={e.label} checked={e.enabled} disabled={busy} onChange={(v) => save(e.event, v)} />
+          <Toggle label={e.label} checked={e.enabled} disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined} onChange={(v) => save(e.event, v)} />
         </Row>
       ))}
     </Card>

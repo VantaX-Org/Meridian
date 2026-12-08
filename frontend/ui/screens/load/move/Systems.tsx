@@ -30,12 +30,12 @@ export function Systems({ pick, onPick, onNext }: { pick: Pick; onPick: (p: Pick
           </Field>
           {target ? (
             <>
-              <Toggle label={t("Use {name} as a migration target", { name: target.name })} checked={!!target.migration_target} disabled={flag.isPending} onChange={(v) => flag.mutate({ id: target.id, target: v })} />
+              <Toggle label={t("Use {name} as a migration target", { name: target.name })} checked={!!target.migration_target} disabled={flag.isPending} title={flag.isPending ? t("Wait for the last action to finish.") : undefined} onChange={(v) => flag.mutate({ id: target.id, target: v })} />
               {!target.migration_target ? <p className="mx-muted" role="status">{t("Switch this on. A system must be flagged as a migration target before anything can be written to it.")}</p> : null}
               {flag.isError ? <p className="mx-field-e" role="alert">{t("The flag could not be saved.")} <Button variant="ghost" onClick={() => flag.mutate({ id: target.id, target: !!flag.variables?.target })}>{t("Try again")}</Button></p> : null}
             </>
           ) : null}
-          <div className="mx-actions"><Button variant="primary" disabled={!ready} onClick={onNext}>{t("Continue to scope")}</Button></div>
+          <div className="mx-actions"><Button variant="primary" disabled={!ready} title={ready ? undefined : t("Pick a source and a migration target first.")} onClick={onNext}>{t("Continue to scope")}</Button></div>
         </div>
       </Gate>
     </Card>

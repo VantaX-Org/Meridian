@@ -100,16 +100,16 @@ function RunsView({ onAsk }: { onAsk: (rows: VersionHead[], total: number) => vo
         <Card title={t("Runs")} sub={t("{shown} of {total} runs", { shown: rows.length, total })}>
           <DataTable id="runs" viewMenu selection="multi" selectedKeys={picked} onSelectedKeys={setPicked} bulkBar={compareBar} columns={columns} rows={rows} rowKey={(h) => h.id} label={t("Runs")} height={440} onSelect={(h) => router.push(withFixture(runPath(h.id), fx))} />
           <div className="mx-links">
-            <Button variant="ghost" onClick={() => setOffset(Math.max(0, offset - PAGE))} disabled={offset === 0}>{t("Newer")}</Button>
-            <Button variant="ghost" onClick={() => setOffset(offset + PAGE)} disabled={offset + PAGE >= total}>{t("Older")}</Button>
+            <Button variant="ghost" onClick={() => setOffset(Math.max(0, offset - PAGE))} disabled={offset === 0} title={offset === 0 ? t("This is the first page.") : undefined}>{t("Newer")}</Button>
+            <Button variant="ghost" onClick={() => setOffset(offset + PAGE)} disabled={offset + PAGE >= total} title={offset + PAGE >= total ? t("This is the last page.") : undefined}>{t("Older")}</Button>
           </div>
         </Card>
       )}
       <Card title={t("Keep the list tidy")} sub={t("Export what you see, or move older runs out of the way.")}>
         <div className="mx-links">
-          <ExportMenu disabled={!can("export")} label={t("Export runs")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV") }]} onExport={doExport} />
-          <Button variant="secondary" disabled={!can("analyse")} onClick={() => setConfirm("archive")}>{t("Archive older runs")}</Button>
-          <Button variant="secondary" disabled={!can("analyse")} onClick={() => setConfirm("restore")}>{t("Restore archived runs")}</Button>
+          <ExportMenu disabled={!can("export")} tip={can("export") ? undefined : t("Your role cannot do this.")} label={t("Export runs")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV") }]} onExport={doExport} />
+          <Button variant="secondary" disabled={!can("analyse")} title={can("analyse") ? undefined : t("Your role cannot do this.")} onClick={() => setConfirm("archive")}>{t("Archive older runs")}</Button>
+          <Button variant="secondary" disabled={!can("analyse")} title={can("analyse") ? undefined : t("Your role cannot do this.")} onClick={() => setConfirm("restore")}>{t("Restore archived runs")}</Button>
         </div>
       </Card>
       <Confirm open={confirm === "archive"} title={t("Archive older runs?")} confirmLabel={t("Archive")} cancelLabel={t("Cancel")} onConfirm={() => run("archive")} onCancel={() => setConfirm(null)}>

@@ -113,8 +113,8 @@ export function ConnectionTab({ s }: { s: SAPSystemExtended }) {
         </>
       )}
       {result ? <p role="status">{result.ok ? t("Connected.") : t("Not connected.")} {result.message}</p> : null}
-      <Button variant="secondary" disabled={busy !== null} onClick={() => void test()}>{busy === "test" ? t("Testing") : t("Test these settings")}</Button>
-      <Button variant="primary" disabled={busy !== null} onClick={() => void save()}>{busy === "save" ? t("Saving") : t("Save and test")}</Button>
+      <Button variant="secondary" disabled={busy !== null} title={busy !== null ? t("Wait for the last action to finish.") : undefined} onClick={() => void test()}>{busy === "test" ? t("Testing") : t("Test these settings")}</Button>
+      <Button variant="primary" disabled={busy !== null} title={busy !== null ? t("Wait for the last action to finish.") : undefined} onClick={() => void save()}>{busy === "save" ? t("Saving") : t("Save and test")}</Button>
     </Card>
   );
 }

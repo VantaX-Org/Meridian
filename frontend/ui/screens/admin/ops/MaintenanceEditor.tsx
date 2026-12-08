@@ -42,7 +42,7 @@ export function MaintenanceEditor({ windows }: { windows: MaintenanceWindow[] })
         <Field label={t("To")}><Input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </Row>
       <Field label={t("Detail")} hint={full ? t("The list is full.") : undefined}><Input value={detail} onChange={(e) => setDetail(e.target.value)} /></Field>
-      <Button variant="primary" disabled={!ok || busy} onClick={() => void add()}>{t("Add maintenance window")}</Button>
+      <Button variant="primary" disabled={!ok || busy} title={busy ? t("Saving…") : full ? t("The list is full.") : ok ? undefined : t("Fill in the required fields first.")} onClick={() => void add()}>{t("Add maintenance window")}</Button>
     </>
   );
 }

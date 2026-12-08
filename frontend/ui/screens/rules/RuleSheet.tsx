@@ -28,7 +28,7 @@ export function LibraryRuleSheet({ arg }: { arg: RuleArg }) {
         <StatTile label={t("Pass rate")} value={pct(r.last_pass_rate)} note={t("Records passing at the last run")} />
         <StatTile label={t("Records failing")} value={r.last_affected_count == null ? t("n/a") : compactCount(r.last_affected_count)} note={t("Records that failed at the last run")} />
       </dl>
-      <Toggle label={t("Rule is on")} checked={r.enabled} disabled={toggle.isPending} onChange={(v) => toggle.mutate(v)} />
+      <Toggle label={t("Rule is on")} checked={r.enabled} disabled={toggle.isPending} title={toggle.isPending ? t("Wait for the last action to finish.") : undefined} onChange={(v) => toggle.mutate(v)} />
       <Button variant="primary" href={withFixture(`/r/${encodeURIComponent(ruleCheck(r))}`, fx)}>{t("Open the rule")}</Button>
     </div>
   );

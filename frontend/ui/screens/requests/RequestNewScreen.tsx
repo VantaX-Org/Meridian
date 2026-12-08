@@ -134,7 +134,7 @@ function DerivationSave({ disabled, onSave }: { disabled: boolean; onSave: (a: {
     <>
       <Field label={t("to")}><Select value={mode} onChange={(e) => setMode(e.target.value)} options={[{ value: "value", label: t("this fixed value") }, { value: "source_field", label: t("a copy of this field") }]} /></Field>
       <Field label={mode === "value" ? t("Value") : t("Field")}><Input value={v} onChange={(e) => setV(e.target.value)} /></Field>
-      <Button title={can("manage_workflows") ? undefined : roleReason("manage_workflows")} variant="primary" disabled={disabled || !v || !can("manage_workflows")} onClick={() => onSave(mode === "value" ? { value: v } : { source_field: v })}>{t("Save derivation")}</Button>
+      <Button title={!can("manage_workflows") ? roleReason("manage_workflows") : disabled || !v ? t("Fill in the required fields first.") : undefined} variant="primary" disabled={disabled || !v || !can("manage_workflows")} onClick={() => onSave(mode === "value" ? { value: v } : { source_field: v })}>{t("Save derivation")}</Button>
     </>
   );
 }

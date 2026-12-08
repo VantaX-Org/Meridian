@@ -34,7 +34,7 @@ export function Data() {
           <Field label={t("Keep audit, days")}><Input inputMode="numeric" value={val("a", p?.audit_days)} onChange={(x) => setD({ ...d, a: x.target.value })} /></Field>
           <Field label={t("Latest runs kept per system")}><Input inputMode="numeric" value={d.keep ?? String(p?.keep_latest_per_system ?? 1)} onChange={(x) => setD({ ...d, keep: x.target.value })} /></Field>
           <Toggle label={t("Always keep the baseline run")} checked={d.base ?? p?.keep_baseline ?? true} onChange={(v) => setD({ ...d, base: v })} />
-          <Button variant="primary" disabled={busy} onClick={save}>{t("Save policy")}</Button>
+          <Button variant="primary" disabled={busy} title={busy ? t("Saving…") : undefined} onClick={save}>{t("Save policy")}</Button>
         </Row>
       </Card>
       <Card title={t("Purge log")} sub={t("{n} recent purges", { n: entries.length })}>
@@ -77,7 +77,7 @@ function PurgeTenant() {
           <Field label={t("Type the tenant name to continue")} hint={name ? t("Type {name} exactly.", { name }) : undefined}>
             <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
           </Field>
-          <Button variant="primary" disabled={busy || !match} onClick={() => setAsking(true)}>{t("Request purge")}</Button>
+          <Button variant="primary" disabled={busy || !match} title={busy ? t("Working…") : match ? undefined : t("Type the tenant name exactly first.")} onClick={() => setAsking(true)}>{t("Request purge")}</Button>
         </Row>
       )}
       <Confirm open={asking} danger title={t("Request a purge of all tenant data?")} confirmLabel={t("Request purge")} cancelLabel={t("Cancel")} onConfirm={() => void send()} onCancel={() => setAsking(false)}>

@@ -84,7 +84,7 @@ export function MigrationRuns() {
         <Field label={t("Objects")}>
           <span className="mx-links">{mods.map((m) => <Chip key={m} selected={f.modules.includes(m)} onClick={() => setF({ ...f, modules: f.modules.includes(m) ? f.modules.filter((x) => x !== m) : [...f.modules, m] })}>{`${m} ${humanize(m)}`}</Chip>)}</span>
         </Field>
-        <Button variant="primary" disabled={!ok || start.isPending} onClick={() => start.mutate()}>{t("Start analysis")}</Button>
+        <Button variant="primary" disabled={!ok || start.isPending} title={!ok ? t("Fill in the required fields first.") : start.isPending ? t("Working…") : undefined} onClick={() => start.mutate()}>{t("Start analysis")}</Button>
       </Sheet>
     </>
   );

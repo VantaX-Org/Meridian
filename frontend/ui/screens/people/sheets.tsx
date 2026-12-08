@@ -115,7 +115,7 @@ export function BalanceSheet() {
           <Button title={can("assign") ? undefined : roleReason("assign")} variant="primary" disabled={apply.isPending || !can("assign")} onClick={() => apply.mutate()}>{t("Apply {n} moves", { n: plan.moved })}</Button>
         </>
       )) : null}
-      {undo ? <Button variant="ghost" disabled={back.isPending} onClick={() => back.mutate()}>{t("Undo the last move")}</Button> : null}
+      {undo ? <Button variant="ghost" disabled={back.isPending} title={back.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => back.mutate()}>{t("Undo the last move")}</Button> : null}
     </div>
   );
 }
@@ -140,7 +140,7 @@ export function DelegationsSheet() {
       <Field label={t("From")}><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
       <Field label={t("Until")}><Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></Field>
       <Field label={t("Reason")} hint={t("Optional")}><Input value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
-      <Button variant="primary" disabled={add.isPending || !from || !until} onClick={() => add.mutate()}>{t("Add delegation")}</Button>
+      <Button variant="primary" disabled={add.isPending || !from || !until} title={!from || !until ? t("Pick both dates first.") : add.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => add.mutate()}>{t("Add delegation")}</Button>
       <Gate q={mine} label={t("Loading delegations")}>
         {(d) => (
           <>

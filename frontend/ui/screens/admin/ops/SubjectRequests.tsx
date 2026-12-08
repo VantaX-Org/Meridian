@@ -33,9 +33,9 @@ export function SubjectRequests() {
       <Card title={t("Find a person")} sub={t("The subject is sent in the request body and is never kept in a URL.")}>
         <Row>
           <Field label={t("Name, email or key")}><Input value={subject} onChange={(e) => { setSubject(e.target.value); setFound(null); setDry(null); }} /></Field>
-          <Button variant="primary" disabled={busy || !subject.trim()} onClick={async () => { try { setFound(await searchSubject(subject.trim())); setDry(null); } catch (e) { fail(e); } }}>{t("Search")}</Button>
-          <ExportMenu formats={[{ id: "json", label: t("Subject data"), hint: t("Everything held about this person") }]} personalData disabled={busy || !found} onExport={() => downloadSubjectExport(subject.trim())} />
-          <Button variant="secondary" disabled={busy || !found} onClick={async () => { try { setDry(await dryRunErasure(subject.trim())); } catch (e) { fail(e); } }}>{t("Preview erasure")}</Button>
+          <Button variant="primary" disabled={busy || !subject.trim()} title={busy ? t("Working…") : subject.trim() ? undefined : t("Type a value first")} onClick={async () => { try { setFound(await searchSubject(subject.trim())); setDry(null); } catch (e) { fail(e); } }}>{t("Search")}</Button>
+          <ExportMenu formats={[{ id: "json", label: t("Subject data"), hint: t("Everything held about this person") }]} personalData disabled={busy || !found} tip={busy ? t("Working…") : found ? undefined : t("Find the person first.")} onExport={() => downloadSubjectExport(subject.trim())} />
+          <Button variant="secondary" disabled={busy || !found} title={busy ? t("Working…") : found ? undefined : t("Find the person first.")} onClick={async () => { try { setDry(await dryRunErasure(subject.trim())); } catch (e) { fail(e); } }}>{t("Preview erasure")}</Button>
         </Row>
         {found && (
           <dl className="mx-tiles">
@@ -54,7 +54,7 @@ export function SubjectRequests() {
         {dry && (
           <Row>
             <Field label={t("Reason")} hint={t("Required. Recorded in the ledger.")}><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-            <Button variant="primary" disabled={busy || !reason.trim()} onClick={() => setAsk(true)}>{t("Erase {n} rows", { n: dry.total_rows })}</Button>
+            <Button variant="primary" disabled={busy || !reason.trim()} title={busy ? t("Working…") : reason.trim() ? undefined : t("Enter a reason first.")} onClick={() => setAsk(true)}>{t("Erase {n} rows", { n: dry.total_rows })}</Button>
           </Row>
         )}
       </Card>

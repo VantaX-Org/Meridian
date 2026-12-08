@@ -41,7 +41,7 @@ export function ValueMapping({ id, modules }: { id: string; modules: string[] })
       <div className="mx-links">
         <Field label={t("Object")}><Select value={mdl || modules[0] || ""} onChange={(e) => setMdl(e.target.value)} options={modules.map((m) => ({ value: m, label: `${m} ${humanize(m)}` }))} /></Field>
         <Field label={t("Target field")}><Input placeholder="MARA.MTART" value={field} onChange={(e) => setField(e.target.value)} /></Field>
-        <Button onClick={() => { setAsked(field.trim().toUpperCase()); setDraft({}); }} disabled={!field.trim()}>{t("Find unmapped values")}</Button>
+        <Button onClick={() => { setAsked(field.trim().toUpperCase()); setDraft({}); }} disabled={!field.trim()} title={field.trim() ? undefined : t("Enter a field first.")}>{t("Find unmapped values")}</Button>
       </div>
       {!asked ? <EmptyState heading={t("Choose a target field")} body={t("Enter the target field to see the source values that still need a target value.")} /> : (
         <Gate loading={cands.isLoading} error={cands.isError} retry={() => void cands.refetch()} what={t("the unmapped values")}>
@@ -114,9 +114,9 @@ export function ReconRecords({ id, tables }: { id: string; tables: ReconTable[] 
               ]}
             />
             <div className="mx-actions">
-              <Button onClick={() => setOffset(Math.max(0, offset - PAGE))} disabled={offset === 0}>{t("Previous")}</Button>
+              <Button onClick={() => setOffset(Math.max(0, offset - PAGE))} disabled={offset === 0} title={offset === 0 ? t("This is the first page.") : undefined}>{t("Previous")}</Button>
               <span className="mx-muted">{t("{from} to {to} of {total}", { from: offset + 1, to: Math.min(offset + PAGE, total), total: formatInt(total) })}</span>
-              <Button onClick={() => setOffset(offset + PAGE)} disabled={offset + PAGE >= total}>{t("Next")}</Button>
+              <Button onClick={() => setOffset(offset + PAGE)} disabled={offset + PAGE >= total} title={offset + PAGE >= total ? t("This is the last page.") : undefined}>{t("Next")}</Button>
             </div>
           </>
         ) : <EmptyState heading={t("No records match")} body={t("Change the table or kind to see other records.")} />}
@@ -190,7 +190,7 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
                 { id: "xlsx", label: t("Excel workbook") },
                 { id: "csv", label: t("CSV files"), hint: t("One file per sheet, in a zip") },
               ]}
-              disabled={!!load.why}
+              disabled={!!load.why} tip={load.why || undefined}
               onExport={(f) => exportTargetWorkbook(versionId, file as File, f as WorkbookFormat, report.format.written_as, opts)} />
           </div>
         </>

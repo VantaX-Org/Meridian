@@ -51,14 +51,14 @@ function ScheduleSheet({ systemId, free, edit, names, onClose }: { systemId: str
             <Field label={t("Cron expression")} hint={t("Five fields, for example 0 2 * * 1 for Mondays at 02:00.")}>
               <Input value={cron} onChange={(e) => setCron(e.target.value)} />
             </Field>
-            <Button disabled={!ok} onClick={() => setStep(1)}>{t("Review")}</Button>
+            <Button disabled={!ok} title={ok ? undefined : t("Choose a process and enter a cron expression first.")} onClick={() => setStep(1)}>{t("Review")}</Button>
           </>
         ) : step === 1 ? (
           <>
             <p><Code code={l1} description={names[l1]} /> {cron.trim()}</p>
             <span className="mx-links">
-              <Button disabled={busy} onClick={() => void save()}>{t("Save schedule")}</Button>
-              <Button variant="ghost" disabled={busy} onClick={() => setStep(0)}>{t("Back")}</Button>
+              <Button disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined} onClick={() => void save()}>{t("Save schedule")}</Button>
+              <Button variant="ghost" disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined} onClick={() => setStep(0)}>{t("Back")}</Button>
             </span>
           </>
         ) : (

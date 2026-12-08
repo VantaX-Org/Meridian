@@ -74,7 +74,7 @@ export function DbLoad({ connId, connName, maxRows }: { connId: string; connName
         ) : (
           <Field label={t("Query")}><Textarea value={query} onChange={(e) => setQuery(e.target.value)} rows={3} placeholder={t("SELECT * FROM table_name")} /></Field>
         )}
-        <Button variant="secondary" disabled={!src() || !can || preview.isPending} onClick={() => preview.mutate()}>{preview.isPending ? t("Reading") : t("Preview the first rows")}</Button>
+        <Button variant="secondary" disabled={!src() || !can || preview.isPending} title={blocked ?? (preview.isPending ? t("Working…") : src() ? undefined : t("Fill in the required fields first."))} onClick={() => preview.mutate()}>{preview.isPending ? t("Reading") : t("Preview the first rows")}</Button>
       </Row>
       {preview.isError && <ErrorState heading={t("The preview failed.")} body={errorSentence(preview.error, t("The database refused the request."))} retryLabel={t("Try again")} onRetry={() => preview.mutate()} />}
       {pv && pv.rows.length === 0 && <EmptyState heading={t("The source returned no rows.")} body={t("Choose another table or change the query.")} />}
@@ -94,7 +94,7 @@ export function DbLoad({ connId, connName, maxRows }: { connId: string; connName
               ) },
             ]} />
           <Row>
-            <Button variant="primary" disabled={!moduleId || !can || load.isPending} onClick={() => setAsk(true)}>{t("Review the load")}</Button>
+            <Button variant="primary" disabled={!moduleId || !can || load.isPending} title={blocked ?? (load.isPending ? t("Working…") : moduleId ? undefined : t("Choose an object first."))} onClick={() => setAsk(true)}>{t("Review the load")}</Button>
             {!moduleId && <span className="mx-muted">{t("Choose an object first.")}</span>}
           </Row>
         </>
