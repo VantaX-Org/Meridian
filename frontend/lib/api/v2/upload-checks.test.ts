@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { en } from "@/lib/v2/i18n/en";
 import { de } from "@/lib/v2/i18n/de";
 import { ja } from "@/lib/v2/i18n/ja";
-import { blocks, CHECK_ORDER, CHECK_SENTENCE, fixtureWorkbookChecks, holdReason, worstOf } from "./upload-checks";
+import { blocks, CHECK_ORDER, CHECK_SENTENCE, fixtureWorkbookChecks, holdReason, validationOf, worstOf } from "./upload-checks";
 
 /** The check ids the server can return, read from the service itself so the two cannot drift apart. */
 const serverIds = (): string[] => {
@@ -31,7 +31,12 @@ describe("upload checks client", () => {
     const warn = fixtureWorkbookChecks("warn.xlsx", "r1");
     const bad = fixtureWorkbookChecks("bad.xlsx", "r1");
     expect(clean.checks.map((c) => c.id)).toEqual([...CHECK_ORDER]);
-    expect([worstOf(clean.checks), worstOf(warn.checks), worstOf(bad.checks)]).toEqual(["pass", "warn", "fail"]);
+    expect([worstOf(clean.checks), worstOf(warn.checks), worstOf(bad.checks)]).toEqual(["warn", "warn", "fail"]);
+    expect(blocks(clean.checks)).toBe(false);
+    expect(clean.checks.find((c) => c.status === "warn")?.id).toBe("values");
+    expect(clean.flagged_total).toBe(3);
+    expect(clean.flagged?.map((f) => `${f.table}-${f.field}:${f.reason}`)).toEqual(["MARA-MEINS:long", "MARA-BRGEW:type", "MAKT-MAKTX:long"]);
+    expect(validationOf(clean)).toMatchObject({ ready: 39, rejected: 3 });
     expect(blocks(bad.checks)).toBe(true);
     expect(bad.checks.find((c) => c.status === "fail")?.id).toBe("fingerprint");
   });
