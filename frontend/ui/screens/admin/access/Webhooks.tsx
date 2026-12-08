@@ -75,7 +75,7 @@ export function Webhooks() {
               {events.map((e) => <Chip key={e} selected={chosen.includes(e)} onClick={() => toggle(e)}>{e}</Chip>)}
             </div>
           </Field>
-          <div><Button variant="primary" type="submit" disabled={busy || !url.trim().startsWith("https://") || chosen.length === 0}>{t("Create webhook")}</Button></div>
+          <div><Button variant="primary" type="submit" disabled={busy || !url.trim().startsWith("https://") || chosen.length === 0} title={busy ? t("Working…") : !url.trim().startsWith("https://") ? t("Enter a web address that starts with https first.") : chosen.length === 0 ? t("Choose at least one event first.") : t("Create this webhook")}>{t("Create webhook")}</Button></div>
         </form>
       </Card>
       <Card title={t("Webhooks")} sub={t("{n} webhooks", { n: list.length })}>

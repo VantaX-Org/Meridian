@@ -16,6 +16,7 @@ import { useRuleText } from "@/lib/v2/sys-queries";
 import { BarList, Badge, Button, Card, EmptyState, FieldChip, Input, KpiStrip } from "@/ui/kit";
 import { useHref } from "../load/common";
 import { useCan } from "./common";
+import { roleReason } from "@/lib/permissions";
 import { Gate, money, n0, useQ } from "../insights/shared";
 import { Reports } from "./Reports";
 import { Row, useAct, when } from "./ops/shared";
@@ -67,8 +68,8 @@ export function ReportLibrary() {
                       </div>
                     </div>
                     <Row>
-                      <Button variant="secondary" disabled={busy || !r.url} onClick={() => run(() => buildReport(r), t("Report built."))}>{r.url ? t("Build") : r.requires.includes("run") && !latest ? t("Needs a run first") : t("Pick an object or record below")}</Button>
-                      {last ? <Button variant="ghost" disabled={busy} onClick={() => run(() => downloadReportFile(last.id, last.file_name).then(() => undefined), t("Report opened."))}>{t("Open last")}</Button> : null}
+                      <Button variant="secondary" disabled={busy || !r.url} title={busy ? t("Working…") : !r.url ? (r.requires.includes("run") && !latest ? t("Needs a run first") : t("Pick an object or record below")) : t("Build this report")} onClick={() => run(() => buildReport(r), t("Report built."))}>{r.url ? t("Build") : r.requires.includes("run") && !latest ? t("Needs a run first") : t("Pick an object or record below")}</Button>
+                      {last ? <Button variant="ghost" disabled={busy} title={busy ? t("Working…") : t("Open the last built file")} onClick={() => run(() => downloadReportFile(last.id, last.file_name).then(() => undefined), t("Report opened."))}>{t("Open last")}</Button> : null}
                     </Row>
                   </Card>
                 );
@@ -131,7 +132,7 @@ export function ShareReports() {
   return (
     <Card title={t("Share")} sub={t("A view-only link to this page that works for 7 days.")}>
       <Row>
-        <Button variant="secondary" disabled={busy || !ok} onClick={() => run(async () => { setUrl((await createShareLink("/reports", {}, 7, t("Reports"))).url); }, t("Link created."))}>{t("Create link")}</Button>
+        <Button variant="secondary" disabled={busy || !ok} title={!ok ? roleReason("export") : busy ? t("Working…") : t("Create a link to share the reports")} onClick={() => run(async () => { setUrl((await createShareLink("/reports", {}, 7, t("Reports"))).url); }, t("Link created."))}>{t("Create link")}</Button>
         {url ? <Input readOnly aria-label={t("Share link")} value={url} onFocus={(e) => e.currentTarget.select()} /> : null}
       </Row>
     </Card>

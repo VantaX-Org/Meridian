@@ -65,7 +65,7 @@ export function Roles() {
               <Select value={from} onChange={(e) => setFrom(e.target.value)} options={[{ value: "", label: t("Choose a role") }, ...rows.map((r) => ({ value: r.key, label: tx(r.name) }))]} />
             </Field>
             <Field label={t("Description")} hint={t("Optional.")}><Input value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
-            <div><Button variant="primary" type="submit" disabled={busy || !name.trim() || !from}>{t("Create role")}</Button></div>
+            <div><Button variant="primary" type="submit" disabled={busy || !name.trim() || !from} title={busy ? t("Working…") : !name.trim() ? t("Enter a name first.") : !from ? t("Choose a role to copy first.") : t("Create the role as a copy")}>{t("Create role")}</Button></div>
           </form>
         </Card>
       )}
@@ -113,7 +113,7 @@ function RoleSheet({ role, editable, onClose, onDelete }: { role: Role | null; e
           <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void run(() => updateRole(key, { name: name.trim(), description: desc.trim() }), t("Role saved."), ["roles"]); }}>
             <Field label={t("Name")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <Field label={t("Description")}><Input value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
-            <div><Button variant="secondary" type="submit" disabled={busy || !name.trim()}>{t("Save details")}</Button></div>
+            <div><Button variant="secondary" type="submit" disabled={busy || !name.trim()} title={busy ? t("Working…") : !name.trim() ? t("Enter a name first.") : t("Save the name and description")}>{t("Save details")}</Button></div>
           </form>
         )}
         <Card title={t("Permissions")} sub={custom ? t("Tick what this role may do.") : t("Built-in roles cannot be changed.")}>
@@ -137,8 +137,8 @@ function RoleSheet({ role, editable, onClose, onDelete }: { role: Role | null; e
         </Card>
         {custom && (
           <div className="mx-links">
-            <Button variant="primary" type="button" disabled={busy} onClick={() => void save()}>{t("Save permissions")}</Button>
-            <Button variant="ghost" type="button" disabled={busy || !!role.users} onClick={() => onDelete(role)}>{t("Remove role")}</Button>
+            <Button variant="primary" type="button" disabled={busy} title={busy ? t("Working…") : t("Save the ticked permissions")} onClick={() => void save()}>{t("Save permissions")}</Button>
+            <Button variant="ghost" type="button" disabled={busy || !!role.users} title={busy ? t("Working…") : role.users ? t("Move the people who hold this role first.") : t("Remove this custom role")} onClick={() => onDelete(role)}>{t("Remove role")}</Button>
           </div>
         )}
       </div>

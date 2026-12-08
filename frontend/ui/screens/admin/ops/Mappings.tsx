@@ -38,7 +38,7 @@ export function Mappings() {
               { key: "cust", label: t("Your field"), render: (r) => self ? (
                 <Row>
                   <Input aria-label={t("Your field for {f}", { f: r.standard_field })} value={draft[r.id] ?? r.customer_field ?? ""} onChange={(e) => setDraft({ ...draft, [r.id]: e.target.value })} />
-                  <Button variant="ghost" disabled={draft[r.id] === undefined} onClick={() => run(() => updateFieldMapping(r.id, { customer_field: draft[r.id] }), t("Mapping saved."))}>{t("Save")}</Button>
+                  <Button variant="ghost" disabled={draft[r.id] === undefined} title={draft[r.id] === undefined ? t("Change a value first.") : undefined} onClick={() => run(() => updateFieldMapping(r.id, { customer_field: draft[r.id] }), t("Mapping saved."))}>{t("Save")}</Button>
                 </Row>
               ) : (r.customer_field ?? "") },
               { key: "is_mapped", label: t("Mapped"), render: (r) => r.is_mapped ? t("Yes") : t("No") },
@@ -57,7 +57,8 @@ export function Mappings() {
                 <Select value={add.data_type} onChange={(e) => setAdd({ ...add, data_type: e.target.value })} options={[{ value: "string", label: t("Text") }, { value: "number", label: t("Number") }, { value: "date", label: t("Date") }, { value: "boolean", label: t("Yes or no") }]} />
               </Field>
               <Toggle label={t("Mapped")} checked={add.is_mapped} onChange={(v) => setAdd({ ...add, is_mapped: v })} />
-              <Button variant="primary" type="submit" disabled={busy || !add.module.trim() || !add.standard_field.trim()}>{t("Add mapping")}</Button>
+              <Button variant="primary" type="submit" disabled={busy || !add.module.trim() || !add.standard_field.trim()}
+                title={busy ? t("Working…") : !add.module.trim() || !add.standard_field.trim() ? t("Fill in the required fields first.") : undefined}>{t("Add mapping")}</Button>
             </Row>
           </form>
         </Card>

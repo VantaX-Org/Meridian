@@ -62,8 +62,8 @@ export function Pair({ id }: { id: string }) {
         title={name}
         context={pair ? <>{<FieldChip code={pair.module} description={humanize(pair.module)} />}{cmp ? `, ${t("compared {when}", { when: when(cmp.completed_at ?? cmp.created_at) })}` : ""}</> : null}
         actions={<>
-          <Button variant="primary" onClick={() => run.mutate()} disabled={run.isPending}>{t("Run comparison")}</Button>
-          <ExportMenu label={t("Export differences")} disabled={!cmp} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV") }]} onExport={exp} />
+          <Button variant="primary" onClick={() => run.mutate()} disabled={run.isPending} title={run.isPending ? t("Working…") : undefined}>{t("Run comparison")}</Button>
+          <ExportMenu label={t("Export differences")} disabled={!cmp} tip={cmp ? undefined : t("Run a comparison first.")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV") }]} onExport={exp} />
           <Button variant="secondary" href={href("/load/compare")}>{t("All pairs")}</Button>
         </>}
       />
@@ -244,7 +244,7 @@ function KeySheet({ pairId, keyMap, table, onClose }: { pairId: string; keyMap: 
       <p className="mx-muted">{t("Name the fields that identify one record in each system, separated by commas.")}</p>
       <Field label={t("Key fields in the source")} error={bad}><Input value={src} onChange={(e) => setSrc(e.target.value)} /></Field>
       <Field label={t("Key fields in the target")}><Input value={tgt} onChange={(e) => setTgt(e.target.value)} /></Field>
-      <Button variant="primary" disabled={!!bad || !parse(src).length || parse(src).length !== parse(tgt).length || save.isPending} onClick={() => save.mutate()}>{t("Save keys")}</Button>
+      <Button variant="primary" disabled={!!bad || !parse(src).length || parse(src).length !== parse(tgt).length || save.isPending} title={bad ?? (!parse(src).length || parse(src).length !== parse(tgt).length ? t("Enter the same number of source and target keys.") : save.isPending ? t("Working…") : undefined)} onClick={() => save.mutate()}>{t("Save keys")}</Button>
       </Card>
     </Sheet>
   );

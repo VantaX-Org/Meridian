@@ -1,0 +1,36 @@
+# Celery beat sends the schedule in workers/scheduler.py. Exactly one may run:
+# two beats send every scheduled task twice. Recreate stops the old pod before
+# the new one starts, so a rollout never overlaps.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "meridian.fullname" . }}-beat
+  labels:
+    {{- include "meridian.labels" . | nindent 4 }}
+    app.kubernetes.io/component: beat
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "meridian.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: beat
+  template:
+    metadata:
+      labels:
+        {{- include "meridian.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: beat
+    spec:
+      containers:
+        - name: beat
+          image: {{ .Values.image.api }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["celery", "-A", "workers.celery_app", "beat", "--loglevel=info"]
+          envFrom:
+            - configMapRef:
+                name: {{ include "meridian.fullname" . }}-config
+            - secretRef:
+                name: {{ include "meridian.fullname" . }}-secret
+          resources:
+            {{- toYaml .Values.beat.resources | nindent 12 }}

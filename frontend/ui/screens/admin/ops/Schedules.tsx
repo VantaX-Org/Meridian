@@ -55,8 +55,8 @@ export function Schedules() {
               { key: "last", label: t("Last run"), render: (r) => when(r.last_run_at) },
               { key: "act", label: t("Actions"), render: (r) => (
                 <Row>
-                  <Button variant="secondary" disabled={busy || !may} onClick={() => run(() => (r.active ? pauseRunSchedule(r.id) : resumeRunSchedule(r.id)), r.active ? t("Schedule paused.") : t("Schedule resumed."))}>{r.active ? t("Pause") : t("Resume")}</Button>
-                  <Button variant="ghost" disabled={!may} onClick={() => setEdit(r.id)}>{t("Edit")}</Button>
+                  <Button variant="secondary" disabled={busy || !may} title={!may ? t("You need the manage systems permission.") : busy ? t("Working…") : undefined} onClick={() => run(() => (r.active ? pauseRunSchedule(r.id) : resumeRunSchedule(r.id)), r.active ? t("Schedule paused.") : t("Schedule resumed."))}>{r.active ? t("Pause") : t("Resume")}</Button>
+                  <Button variant="ghost" disabled={!may} title={may ? undefined : t("You need the manage systems permission.")} onClick={() => setEdit(r.id)}>{t("Edit")}</Button>
                   <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy || !may, onClick: () => setDrop(r) }]} />
                 </Row>
               ) },

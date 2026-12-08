@@ -9,6 +9,7 @@ import { t } from "@/lib/v2/i18n";
 import { Button, Confirm, Field, Sheet, Stepper, Textarea, useToast } from "@/ui/kit";
 import { refreshV2 } from "@/ui/screens/people/common";
 import { useCan } from "@/ui/screens/admin/common";
+import { roleReason } from "@/lib/permissions";
 import { compactCount } from "./format";
 
 /** One draft rule: edit it, try it on the data, then publish. Publishing needs the manage_rules permission. */
@@ -43,11 +44,11 @@ function Body({ draft, onClose }: { draft: RuleDraft; onClose: () => void }) {
       <Stepper label={t("Rule steps")} current={step} steps={[{ id: "edit", label: t("Edit") }, { id: "dry", label: t("Dry run") }, { id: "pub", label: t("Publish") }]} />
       <Field label={t("Rule definition")}><Textarea rows={12} value={text} onChange={(e) => { setText(e.target.value); dry.reset(); }} /></Field>
       <div className="mx-rules-row">
-        <Button disabled={!allowed || !dirty || save.isPending} onClick={() => save.mutate()}>{t("Save changes")}</Button>
-        <Button disabled={dry.isPending} onClick={() => dry.mutate()}>{t("Try it on the data")}</Button>
+        <Button disabled={!allowed || !dirty || save.isPending} title={!allowed ? roleReason("manage_rules") : save.isPending ? t("Wait for the last action to finish.") : !dirty ? t("Nothing has changed yet.") : undefined} onClick={() => save.mutate()}>{t("Save changes")}</Button>
+        <Button disabled={dry.isPending} title={dry.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => dry.mutate()}>{t("Try it on the data")}</Button>
       </div>
       {r ? <p role="status">{r.evaluated ? t("{n} of {m} records fail", { n: compactCount(r.hits), m: compactCount(r.population) }) : r.reason}</p> : null}
-      <Button variant="primary" disabled={!!why || pub.isPending} onClick={() => setAsk(true)}>{t("Publish")}</Button>
+      <Button variant="primary" disabled={!!why || pub.isPending} title={why || (pub.isPending ? t("Wait for the last action to finish.") : undefined)} onClick={() => setAsk(true)}>{t("Publish")}</Button>
       {why ? <p className="mx-muted">{why}</p> : null}
       <Confirm
         open={ask}

@@ -38,7 +38,8 @@ export function ComplianceEditor({ families }: { families: RetentionFamily[] }) 
             <Input inputMode="numeric" value={val(f)} onChange={(e) => setDraft({ ...draft, [f.family]: e.target.value })} />
           </Field>
         ))}
-        <Button variant="primary" disabled={busy || Object.keys(picked).length === 0 || rows.some(bad)} onClick={() => (shorter.length ? setAsk(picked) : send(picked))}>{t("Save retention")}</Button>
+        <Button variant="primary" disabled={busy || Object.keys(picked).length === 0 || rows.some(bad)}
+          title={busy ? t("Saving…") : rows.some(bad) ? t("Fix the highlighted values first.") : Object.keys(picked).length === 0 ? t("Nothing to save") : undefined} onClick={() => (shorter.length ? setAsk(picked) : send(picked))}>{t("Save retention")}</Button>
       </Row>
       <Confirm open={!!ask} danger title={t("Keep data for a shorter time?")} confirmLabel={t("Save retention")} cancelLabel={t("Cancel")} onCancel={() => setAsk(null)} onConfirm={() => ask && send(ask)}>
         <p>{t("Older data in these families can be deleted by the nightly task.")}</p>

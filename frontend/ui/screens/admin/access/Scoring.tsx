@@ -126,7 +126,7 @@ export function Scoring({ bare }: { bare?: boolean } = {}) {
               ))}
               {edit && (
                 <div className="mx-links">
-                  <Button variant="primary" type="submit" disabled={busy}>{t("Save")}</Button>
+                  <Button variant="primary" type="submit" disabled={busy} title={busy ? t("Working…") : t("Save these settings")}>{t("Save")}</Button>
                   <Button variant="secondary" type="button" onClick={() => { const { defaults, ...c } = sc.data!; setCfg(c as ScoringConfig); void defaults; }}>{t("Use the defaults")}</Button>
                 </div>
               )}
@@ -146,7 +146,7 @@ export function Scoring({ bare }: { bare?: boolean } = {}) {
                 <Num label={t("Target")} value={bands.target} max={100} onChange={(v) => setBands({ ...bands, target: v })} />
                 <Num label={t("Warning")} value={bands.warning} max={100} onChange={(v) => setBands({ ...bands, warning: v })} />
                 <Num label={t("Critical")} value={bands.critical} max={100} onChange={(v) => setBands({ ...bands, critical: v })} />
-                <div className="mx-links"><Button variant="primary" type="submit" disabled={busy || !dim}>{t("Save bands")}</Button></div>
+                <div className="mx-links"><Button variant="primary" type="submit" disabled={busy || !dim} title={busy ? t("Working…") : !dim ? t("Choose a dimension first.") : t("Save these bands")}>{t("Save bands")}</Button></div>
               </form>
             )}
           </Card>

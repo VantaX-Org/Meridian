@@ -95,7 +95,7 @@ class ExtractionMemoryError(RuntimeError):
     """
 
 
-def available_memory_bytes() -> int | None:
+def _host_available_bytes() -> int | None:
     """MemAvailable from /proc/meminfo, or None where it cannot be read."""
     try:
         with open("/proc/meminfo", encoding="ascii") as f:
@@ -105,6 +105,37 @@ def available_memory_bytes() -> int | None:
     except (OSError, ValueError, IndexError):
         return None
     return None
+
+
+def _read_int(path: str) -> int | None:
+    try:
+        with open(path, encoding="ascii") as f:
+            return int(f.read().strip())
+    except (OSError, ValueError):  # missing file, or "max" (no limit)
+        return None
+
+
+# cgroup v2, then v1: (limit, usage). v1 reports "no limit" as a huge number (~2^63), which never wins the min.
+_CGROUP_FILES = (("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory.current"),
+                 ("/sys/fs/cgroup/memory/memory.limit_in_bytes", "/sys/fs/cgroup/memory/memory.usage_in_bytes"))
+
+
+def _cgroup_available_bytes() -> int | None:
+    """Headroom left under the container's memory limit, or None when no limit is set.
+
+    /proc/meminfo shows the host: a worker capped at 8 GB on a 30 GB box sees ~25 GB "available" and the
+    guard lets through a read the kernel then OOM-kills inside the cgroup."""
+    for limit_path, usage_path in _CGROUP_FILES:
+        limit = _read_int(limit_path)
+        if limit is not None:
+            return max(0, limit - (_read_int(usage_path) or 0))
+    return None
+
+
+def available_memory_bytes() -> int | None:
+    """The smaller of the host's MemAvailable and the container's cgroup headroom; None where neither is known."""
+    known = [v for v in (_host_available_bytes(), _cgroup_available_bytes()) if v is not None]
+    return min(known) if known else None
 
 
 def require_memory(needed: int, what: str, fraction: float | None = None) -> None:

@@ -123,7 +123,7 @@ function Comments({ d, id, onDone }: { d: RequestDetail; id: string; onDone: () 
   return (
     <Card title={t("Comments")}>
       <Field label={t("Add a comment")}><Input value={body} onChange={(e) => setBody(e.target.value)} /></Field>
-      <Button variant="primary" disabled={!body.trim()} onClick={() => void send()}>{t("Post comment")}</Button>
+      <Button variant="primary" title={body.trim() ? undefined : t("Type a comment first.")} disabled={!body.trim()} onClick={() => void send()}>{t("Post comment")}</Button>
       {d.comments.length ? d.comments.map((c) => <p key={c.id}><strong>{c.author_label ?? t("n/a")}</strong> {when(c.created_at)} {c.body}</p>) : <Empty heading={t("No comments yet")} />}
     </Card>
   );

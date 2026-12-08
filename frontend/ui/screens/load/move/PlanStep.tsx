@@ -110,7 +110,7 @@ export function PlanStep({ planId, onBack, onNext }: { planId: string; onBack: (
         </Card>
         <div className="mx-actions">
           <Button onClick={onBack}>{t("Back")}</Button>
-          <Button variant="primary" disabled={!rows.length} onClick={onNext}>{t("Check before loading")}</Button>
+          <Button variant="primary" disabled={!rows.length} title={rows.length ? undefined : t("No objects to plan")} onClick={onNext}>{t("Check before loading")}</Button>
         </div>
       </div>
     </Gate>

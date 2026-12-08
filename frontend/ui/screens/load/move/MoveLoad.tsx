@@ -86,11 +86,11 @@ export function MoveLoad({ planId, runId, onRun, onBack, onNext }: { planId: str
             </>
           ) : null}
           <div className="mx-actions">
-            <Button onClick={onBack} disabled={live}>{t("Back")}</Button>
-            {!r || (done && !realOk && !dryOk) ? <Button variant="primary" disabled={start.isPending} onClick={() => start.mutate(true)}>{t("Run a dry run")}</Button> : null}
-            {live ? <Button disabled={stopping || act.isPending} onClick={() => act.mutate("stop")}>{stopping ? t("Stopping after this batch") : t("Stop")}</Button> : null}
-            {done && r?.status !== "completed" ? <Button disabled={act.isPending} onClick={() => act.mutate("resume")}>{t("Resume")}</Button> : null}
-            {done && failed > 0 ? <Button disabled={act.isPending} onClick={() => act.mutate("retry-failed")}>{t("Retry failed")}</Button> : null}
+            <Button onClick={onBack} disabled={live} title={live ? t("Wait for the load to finish, or stop it first.") : undefined}>{t("Back")}</Button>
+            {!r || (done && !realOk && !dryOk) ? <Button variant="primary" disabled={start.isPending} title={start.isPending ? t("Working…") : undefined} onClick={() => start.mutate(true)}>{t("Run a dry run")}</Button> : null}
+            {live ? <Button disabled={stopping || act.isPending} title={stopping ? t("Stopping after this batch") : act.isPending ? t("Working…") : undefined} onClick={() => act.mutate("stop")}>{stopping ? t("Stopping after this batch") : t("Stop")}</Button> : null}
+            {done && r?.status !== "completed" ? <Button disabled={act.isPending} title={act.isPending ? t("Working…") : undefined} onClick={() => act.mutate("resume")}>{t("Resume")}</Button> : null}
+            {done && failed > 0 ? <Button disabled={act.isPending} title={act.isPending ? t("Working…") : undefined} onClick={() => act.mutate("retry-failed")}>{t("Retry failed")}</Button> : null}
             {runId && plan?.mode === "cleansed" ? <ExportMenu label={t("Download cleansing log")} formats={[{ id: "csv", label: t("CSV") }]} onExport={() => downloadCleansingLog(runId)} /> : null}
             {failed > 0 && runId ? <ExportMenu label={t("Download errors")} formats={[{ id: "csv", label: t("CSV") }]} onExport={() => downloadErrors(runId)} /> : null}
             {realOk ? <Button variant="primary" onClick={onNext}>{t("Reconcile")}</Button> : null}
@@ -102,7 +102,7 @@ export function MoveLoad({ planId, runId, onRun, onBack, onNext }: { planId: str
       {r?.cleansing ? <RunCleansingCard c={r.cleansing} /> : null}
       {dryOk ? (
         <Card title={t("Dry run passed")} sub={t("Nothing has been written yet. The next button writes real data.")}>
-          <div className="mx-actions"><Button variant="primary" disabled={start.isPending} onClick={() => setAsk(true)}>{t("Load into {name}", { name })}</Button></div>
+          <div className="mx-actions"><Button variant="primary" disabled={start.isPending} title={start.isPending ? t("Working…") : undefined} onClick={() => setAsk(true)}>{t("Load into {name}", { name })}</Button></div>
         </Card>
       ) : null}
       <Confirm

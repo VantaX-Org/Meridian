@@ -73,7 +73,7 @@ export function SystemNew() {
             <div className="mx-links">{packQ.data.packs.map((p) => <Chip key={p.id} selected={packs.includes(p.id) || p.applied} onClick={() => setPacks((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))}>{p.name}</Chip>)}</div>
           )}
           <div className="mx-links">
-            <Button variant="primary" disabled={busy !== null} onClick={() => void run("packs", async () => { for (const id of packs) await applyPolicyPack(id); next("packs"); })}>{packs.length ? t("Apply and continue") : t("Continue")}</Button>
+            <Button variant="primary" disabled={busy !== null} title={busy !== null ? t("Wait for the last action to finish.") : undefined} onClick={() => void run("packs", async () => { for (const id of packs) await applyPolicyPack(id); next("packs"); })}>{packs.length ? t("Apply and continue") : t("Continue")}</Button>
             <Button variant="secondary" onClick={() => next("packs")}>{t("Skip")}</Button>
           </div>
         </Card>
@@ -99,7 +99,7 @@ export function SystemNew() {
             <Field label={t("Email")}><Input type="email" value={email} placeholder={EMAIL_EG} onChange={(e) => setEmail(e.target.value)} /></Field>
             <Field label={t("Role")}><Select value={role} options={VIEW_AS_ROLES.map((r) => ({ value: r, label: roleWord(r) }))} onChange={(e) => setRole(e.target.value)} /></Field>
             <div className="mx-links">
-              <Button variant="primary" disabled={busy !== null || !email.includes("@")} onClick={() => void run("invite", async () => { await inviteUser({ email: email.trim(), grants: [{ role_key: role, system_id: created?.id ?? null }] }); toast(t("Invitation sent."), "good"); setEmail(""); })}>{t("Send invitation")}</Button>
+              <Button variant="primary" disabled={busy !== null || !email.includes("@")} title={!email.includes("@") ? t("Enter a valid email address.") : busy !== null ? t("Wait for the last action to finish.") : undefined} onClick={() => void run("invite", async () => { await inviteUser({ email: email.trim(), grants: [{ role_key: role, system_id: created?.id ?? null }] }); toast(t("Invitation sent."), "good"); setEmail(""); })}>{t("Send invitation")}</Button>
               <Button variant="secondary" onClick={finish}>{t("Open the system")}</Button>
             </div>
           </div>

@@ -47,7 +47,7 @@ export function Scope({ pick, scope, onScope, onBack, onPlan }: { pick: Pick; sc
         {make.isError ? <p className="mx-field-e" role="alert">{apiDetail(make.error) ?? t("The plan could not be made.")}</p> : null}
         <div className="mx-actions">
           <Button onClick={onBack}>{t("Back")}</Button>
-          <Button variant="primary" disabled={!chosen.length || make.isPending} onClick={() => make.mutate()}>{make.isPending ? t("Making the plan") : t("Make the plan")}</Button>
+          <Button variant="primary" disabled={!chosen.length || make.isPending} title={!chosen.length ? t("Pick at least one object first.") : make.isPending ? t("Working…") : undefined} onClick={() => make.mutate()}>{make.isPending ? t("Making the plan") : t("Make the plan")}</Button>
           <span className="mx-muted"><FieldChip code={String(chosen.length)} description={t("objects chosen")} /></span>
         </div>
       </div>

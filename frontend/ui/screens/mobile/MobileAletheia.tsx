@@ -29,7 +29,7 @@ export function MobileAletheia({ label, thread, suggestions, onAsk }: { label: s
       </div>
       <form className="mx-m-compose" onSubmit={submit}>
         <Input aria-label={t("Your question")} title={t("Write a question for Aletheia")} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={suggestions[0]} />
-        <Button type="submit" variant="primary" tone="aletheia" title={t("Send the question to Aletheia")} disabled={!draft.trim()}>{t("Ask")}</Button>
+        <Button type="submit" variant="primary" tone="aletheia" title={draft.trim() ? t("Send the question to Aletheia") : t("Type a question first.")} disabled={!draft.trim()}>{t("Ask")}</Button>
       </form>
     </div>
   );

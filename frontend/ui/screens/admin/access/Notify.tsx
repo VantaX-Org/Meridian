@@ -80,7 +80,7 @@ export function Notify() {
               <Field label={t("Target")} hint={kind === "email" ? t("An email address.") : t("A web address that starts with https.")}><Input value={target} onChange={(e) => setTarget(e.target.value)} /></Field>
               <Field label={t("Digest")}><Select value={digest} onChange={(e) => setDigest(e.target.value as (typeof DIGESTS)[number])} options={DIGESTS.map((d) => ({ value: d, label: tx(d) }))} /></Field>
               <Toggle label={t("Send critical findings at once")} checked={crit} onChange={setCrit} />
-              <div><Button variant="primary" type="submit" disabled={busy || !target.trim()}>{t("Add channel")}</Button></div>
+              <div><Button variant="primary" type="submit" disabled={busy || !target.trim()} title={busy ? t("Working…") : !target.trim() ? t("Enter a target first.") : t("Add this alert channel")}>{t("Add channel")}</Button></div>
             </form>
           </Card>
           <Card title={t("Default digest for new users")}>
@@ -90,7 +90,7 @@ export function Notify() {
               <Toggle label={t("Daily digest")} checked={mail.daily_digest} onChange={(v: boolean) => setMail({ ...mail, daily_digest: v })} />
               <Toggle label={t("Weekly summary")} checked={mail.weekly_summary} onChange={(v: boolean) => setMail({ ...mail, weekly_summary: v })} />
               <Toggle label={t("Monthly report")} checked={mail.monthly_report} onChange={(v: boolean) => setMail({ ...mail, monthly_report: v })} />
-              <div><Button variant="primary" type="submit" disabled={busy}>{t("Save")}</Button></div>
+              <div><Button variant="primary" type="submit" disabled={busy} title={busy ? t("Working…") : t("Save these settings")}>{t("Save")}</Button></div>
             </form>
           </Card>
           <AlertSettings />

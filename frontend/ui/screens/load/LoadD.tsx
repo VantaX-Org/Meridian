@@ -65,7 +65,7 @@ export function LoadD({ scope }: { scope: string }) {
                 <li key={r.k}><span>{r.label}</span><span className="mx-ld-bar" data-k={r.k}><i style={{ inlineSize: `${(r.n / max) * 100}%` }} /></span><span className="mx-num">{compactCount(r.n)}</span></li>
               ))}
             </ul>
-            <ExportMenu label={t("Reconciliation .xlsx")} disabled={!cmp} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={async () => { if (cmp) await exportComparison(cmp.id, "xlsx", {}); }} />
+            <ExportMenu label={t("Reconciliation .xlsx")} disabled={!cmp} tip={cmp ? undefined : t("Run a comparison first.")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={async () => { if (cmp) await exportComparison(cmp.id, "xlsx", {}); }} />
           </>
         )}
       </Card>

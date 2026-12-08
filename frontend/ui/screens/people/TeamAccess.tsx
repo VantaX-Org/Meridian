@@ -73,7 +73,7 @@ export function TeamAccessSheet() {
             <Field label={t("Role")}>
               <Select value={pick ?? ""} onChange={(e) => setRole(e.target.value as TeamRole)} options={roles.map((r) => ({ value: r, label: roleWord(r) }))} />
             </Field>
-            <Button variant="primary" disabled={add.isPending || !person || !mod || !pick} onClick={() => add.mutate()}>{t("Add to team")}</Button>
+            <Button variant="primary" disabled={add.isPending || !person || !mod || !pick} title={!person || !mod || !pick ? t("Pick a person, an object and a role first.") : add.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => add.mutate()}>{t("Add to team")}</Button>
           </>
         )}
       </Gate>

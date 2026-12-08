@@ -30,7 +30,7 @@ function Settings({ g, onDone }: { g: WaveGate; onDone: () => void }) {
       <Field label={t("Minimum score")} hint={t("A score from 0 to 100. Leave it empty for no minimum.")} error={bad ? t("Enter a score from 0 to 100") : undefined}><Input inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} /></Field>
       <Toggle label={t("No failing critical rule")} checked={zero} onChange={setZero} />
       <Toggle label={t("Contracts met")} checked={con} onChange={setCon} />
-      <div className="mx-actions"><Button variant="secondary" disabled={bad || save.isPending} onClick={() => save.mutate()}>{t("Save gate")}</Button></div>
+      <div className="mx-actions"><Button variant="secondary" disabled={bad || save.isPending} title={bad ? t("Enter a number from 0 to 100.") : save.isPending ? t("Working…") : undefined} onClick={() => save.mutate()}>{t("Save gate")}</Button></div>
     </div>
   );
 }
@@ -53,7 +53,7 @@ function Certificates({ g }: { g: WaveGate }) {
   const vs = q.data?.versions ?? [];
   return (
     <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the certificates")}>
-      <div className="mx-actions"><Button variant="primary" disabled={issue.isPending} onClick={() => issue.mutate()}>{t("Issue certificate")}</Button></div>
+      <div className="mx-actions"><Button variant="primary" disabled={issue.isPending} title={issue.isPending ? t("Working…") : undefined} onClick={() => issue.mutate()}>{t("Issue certificate")}</Button></div>
       {refusal ? (
         <div role="alert">
           <p>{refusal.detail}</p>
@@ -73,7 +73,7 @@ function Certificates({ g }: { g: WaveGate }) {
             { key: "sig", label: t("Signed by"), render: (v) => v.signatures.map((s) => s.user ?? s.user_id).join(", ") || t("Nobody yet") },
             { key: "act", label: t("Actions"), render: (v) => (
               <span className="mx-links">
-                {v.status === "issued" ? <Button variant="secondary" disabled={sign.isPending} onClick={() => sign.mutate(v.id)}>{t("Sign")}</Button> : null}
+                {v.status === "issued" ? <Button variant="secondary" disabled={sign.isPending} title={sign.isPending ? t("Working…") : undefined} onClick={() => sign.mutate(v.id)}>{t("Sign")}</Button> : null}
                 <ExportMenu label={t("Download certificate")} formats={[{ id: "pdf", label: t("PDF certificate") }]} onExport={() => downloadCertificate(g.wave_id, v.id, v.version)} />
               </span>
             ) },

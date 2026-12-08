@@ -66,12 +66,12 @@ export function SandboxPanel() {
             </dl>
             {s.sandbox ? (
               <div className="mx-row">
-                <Button variant="secondary" disabled={!!block} onClick={() => setAsk("exit")}>{t("Review switching it off")}</Button>
+                <Button variant="secondary" disabled={!!block} title={block ?? t("Review what switching sandbox mode off does")} onClick={() => setAsk("exit")}>{t("Review switching it off")}</Button>
               </div>
             ) : (
               <div className="mx-row">
                 <Toggle label={t("Copy the latest finished run into the sandbox")} checked={copy} onChange={setCopy} />
-                <Button variant="secondary" disabled={!!block} onClick={() => setAsk("enter")}>{t("Review switching it on")}</Button>
+                <Button variant="secondary" disabled={!!block} title={block ?? t("Review what switching sandbox mode on does")} onClick={() => setAsk("enter")}>{t("Review switching it on")}</Button>
               </div>
             )}
             {block ? <p className="mx-muted">{block}</p> : null}

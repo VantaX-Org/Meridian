@@ -80,7 +80,7 @@ function Objects() {
     { key: "o", label: t("Object"), sort: (m) => m.module_id, render: (m) => <FieldChip code={m.module_id} description={m.label || moduleText(m.module_id)} /> },
     { key: "s", label: t("Status"), render: (m) => <Badge tone={statusTone(m.status)}>{statusLabel(m.status)}</Badge> },
     { key: "l", label: t("Last pull"), sort: (m) => m.last_run_at ?? "", render: (m) => when(m.last_run_at) },
-    { key: "a", label: "", align: "end", render: (m) => <Button variant="ghost" disabled={!run || m.status === "running"} onClick={() => void go(m)}>{t("Check again")}</Button> },
+    { key: "a", label: "", align: "end", render: (m) => <Button variant="ghost" disabled={!run || m.status === "running"} title={!run ? t("Your role cannot start a run.") : m.status === "running" ? t("This object is being checked now.") : undefined} onClick={() => void go(m)}>{t("Check again")}</Button> },
   ];
   if (q.isLoading) return <Skeleton lines={4} label={t("Loading the objects")} />;
   if (q.isError) return <ErrorState heading={t("The objects could not be loaded")} body={t("The object list did not answer. Try again in a moment.")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
@@ -114,7 +114,7 @@ function Schedules() {
     { key: "m", label: t("Objects"), render: (s) => <span className="rn-chips">{s.modules.map((m) => <FieldChip key={m} code={m} description={moduleText(m)} />)}</span> },
     { key: "c", label: t("When"), render: (s) => describeCron(s.schedule_cron ?? s.cadence.cron) },
     { key: "x", label: t("Next run"), sort: (s) => s.next_run_at ?? "", render: (s) => when(s.next_run_at) },
-    { key: "a", label: "", align: "end", render: (s) => <Button variant="ghost" disabled={!manage} onClick={() => void toggle(s)}>{s.active ? t("Pause") : t("Resume")}</Button> },
+    { key: "a", label: "", align: "end", render: (s) => <Button variant="ghost" disabled={!manage} title={manage ? undefined : t("Your role cannot manage system settings.")} onClick={() => void toggle(s)}>{s.active ? t("Pause") : t("Resume")}</Button> },
   // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [manage]);
   if (sched.isLoading) return <Skeleton lines={3} label={t("Loading the schedules")} />;

@@ -70,7 +70,7 @@ export function Pairs() {
                 { key: "at", label: t("Last compared"), sort: (p) => p.last?.at ?? "", render: (p) => (
                   <span className="mx-row-end"><span>{p.last ? when(p.last.at) : t("Never")}</span>
                     <span className="mx-row-acts">
-                      <Button variant="secondary" disabled={run.isPending} onClick={(e) => { e.stopPropagation(); run.mutate(p.id); }}>{t("Run comparison")}</Button>
+                      <Button variant="secondary" disabled={run.isPending} title={run.isPending ? t("Working…") : undefined} onClick={(e) => { e.stopPropagation(); run.mutate(p.id); }}>{t("Run comparison")}</Button>
                       <span onClick={(e) => e.stopPropagation()}><ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, onClick: () => setDrop(p) }]} /></span>
                     </span>
                   </span>
@@ -85,7 +85,7 @@ export function Pairs() {
         <Field label={t("Object")}><Select value={form.module} onChange={(e) => setForm({ ...form, module: e.target.value })} options={[{ value: "", label: t("Choose an object") }, ...mods.map((m) => ({ value: m, label: `${m} ${humanize(m)}` }))]} /></Field>
         <Field label={t("Source system")}><Select value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} options={[{ value: "", label: t("Choose a system") }, ...sys.map((s) => ({ value: s.id, label: s.name }))]} /></Field>
         <Field label={t("Target system")} error={form.source && form.source === form.target ? t("Source and target must differ") : undefined}><Select value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} options={[{ value: "", label: t("Choose a system") }, ...sys.map((s) => ({ value: s.id, label: s.name }))]} /></Field>
-        <Button variant="primary" disabled={!ok || add.isPending} onClick={() => add.mutate()}>{t("Create pair")}</Button>
+        <Button variant="primary" disabled={!ok || add.isPending} title={!ok ? t("Pick an object and two different systems first.") : add.isPending ? t("Working…") : undefined} onClick={() => add.mutate()}>{t("Create pair")}</Button>
       </Sheet>
       <Confirm open={drop !== null} title={t("Remove this pair?")} confirmLabel={t("Remove")} cancelLabel={t("Cancel")} danger onConfirm={() => drop && del.mutate(drop.id)} onCancel={() => setDrop(null)}>
         {t("The pair and its comparison history are removed. The systems stay.")}
