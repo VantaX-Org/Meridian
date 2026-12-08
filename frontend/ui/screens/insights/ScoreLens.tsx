@@ -28,7 +28,7 @@ export function ScoreLens() {
         <Gate q={hist} empty={runs.length === 0} emptyHeading={t("No scored runs yet")} emptyBody={t("The history fills after the first scored run.")}>
           <div className="b8-stack">
             <TrendArea label={t("Score by run")} emptyLabel={t("No score history")} points={runs.map((r) => ({ axis: day(r.run_at), title: r.version_id, value: r.under_current.composite }))} />
-            <Tbl label={t("Score history")} rows={runs} rowKey={(r) => r.version_id} cols={[
+            <Tbl id="score-history" label={t("Score history")} rows={runs} rowKey={(r) => r.version_id} cols={[
               { key: "run", label: t("Run"), render: (r) => r.version_id },
               { key: "at", label: t("Date"), render: (r) => day(r.run_at) },
               { key: "then", label: t("At the time"), end: true, render: (r) => n1(r.at_the_time?.composite) },
@@ -50,7 +50,7 @@ export function ScoreLens() {
               </dl>
               <div className="b8-grid">
                 <Card title={t("By object")}>
-                  <Tbl label={t("Configured score by object")} rows={c.modules} rowKey={(r) => r.module} cols={[
+                  <Tbl id="configured-score-by-object" label={t("Configured score by object")} rows={c.modules} rowKey={(r) => r.module} cols={[
                     { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
                     { key: "s", label: t("Score"), end: true, render: (r) => n1(r.score) },
                     { key: "a", label: t("Applicable"), end: true, render: (r) => n0(r.applicable) },
@@ -58,14 +58,14 @@ export function ScoreLens() {
                   ]} />
                 </Card>
                 <Card title={t("Why rules do not apply")}>
-                  <Tbl label={t("Reasons")} rows={c.config_aware.not_applicable_reasons} rowKey={(r) => r.reason ?? ""} cols={[
+                  <Tbl id="reasons" label={t("Reasons")} rows={c.config_aware.not_applicable_reasons} rowKey={(r) => r.reason ?? ""} cols={[
                     { key: "r", label: t("Reason"), render: (r) => r.reason },
                     { key: "c", label: t("Rules"), end: true, render: (r) => n0(r.count) },
                   ]} />
                 </Card>
               </div>
               <Card title={t("Top failing rules")}>
-                <Tbl label={t("Top failing rules")} rows={c.config_aware.top_failing} rowKey={(r) => r.check_id} cols={[
+                <Tbl id="top-failing-rules" label={t("Top failing rules")} rows={c.config_aware.top_failing} rowKey={(r) => r.check_id} cols={[
                   { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.check_id} description={r.title ?? undefined} /> },
                   { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
                   { key: "sev", label: t("Severity"), render: (r) => sevLabel(sevOf(r.severity)) },

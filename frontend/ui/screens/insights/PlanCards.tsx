@@ -25,7 +25,7 @@ function Impact({ id, onClose }: { id: string; onClose: () => void }) {
       <Gate q={q} empty={rows.length === 0} emptyHeading={t("No cost recorded")} emptyBody={t("The cost model prices no category for this finding.")}>
         <div className="b8-stack">
           <BarList label={t("Annual risk by category")} items={rows.map((i) => ({ id: i.category, label: labelText(i.category), value: i.annual_risk, display: money(i.annual_risk, i.currency) }))} />
-          <Tbl label={t("Finding cost calculation")} rows={rows} rowKey={(r) => r.category} cols={[
+          <Tbl id="finding-cost-calculation" label={t("Finding cost calculation")} rows={rows} rowKey={(r) => r.category} cols={[
             { key: "c", label: t("Category"), render: (r) => <FieldChip code={r.category} description={labelText(r.category)} /> },
             { key: "r", label: t("Annual risk"), end: true, render: (r) => money(r.annual_risk, r.currency) },
             { key: "m", label: t("Mitigated"), end: true, render: (r) => money(r.mitigated, r.currency) },
@@ -59,7 +59,7 @@ export function PlanCard() {
               <StatTile label={t("Exceptions")} value={n0(basis?.exceptions)} note={t("Open exceptions in the plan")} />
             </dl>
             <BarList label={t("Records fixed per hour")} items={actions.map((a) => ({ id: a.id, label: a.title, value: a.value_per_hour, display: n1(a.value_per_hour), sev: sevOf(a.severity) }))} />
-            <Tbl label={t("Ranked actions")} rows={actions} rowKey={(r) => `${r.type}/${r.id}`} cols={[
+            <Tbl id="ranked-actions" label={t("Ranked actions")} rows={actions} rowKey={(r) => `${r.type}/${r.id}`} cols={[
               { key: "a", label: t("Action"), render: (r) => <FieldChip code={codeOf(r)} description={r.title} /> },
               { key: "s", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
               { key: "n", label: t("Records"), end: true, render: (r) => t("{a} of {b}", { a: n0(r.affected_count), b: n0(r.total_count) }) },
@@ -80,7 +80,7 @@ export function PlanCard() {
           <div className="b8-stack">
             <TrendArea label={t("Projected score after each sprint")} emptyLabel={t("No projection")}
               points={sp.filter((s) => s.dqs_projected !== null).map((s) => ({ axis: t("Sprint {n}", { n: String(s.sprint_number) }), title: t("Sprint {n}", { n: String(s.sprint_number) }), value: s.dqs_projected ?? 0 }))} />
-            <Tbl label={t("Sprint plan")} rows={sp} rowKey={(r) => String(r.sprint_number)} cols={[
+            <Tbl id="sprint-plan" label={t("Sprint plan")} rows={sp} rowKey={(r) => String(r.sprint_number)} cols={[
               { key: "s", label: t("Sprint"), render: (r) => String(r.sprint_number) },
               { key: "a", label: t("Actions"), end: true, render: (r) => n0(r.actions.length) },
               { key: "h", label: t("Hours"), end: true, render: (r) => n1(r.total_effort_hours) },

@@ -61,7 +61,7 @@ function Rules({ filter }: { filter?: (f: AletheiaFinding) => boolean }) {
   const cur = q.data?.currency;
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={filter ? t("No duplicate work found") : t("No failing rules")} emptyBody={filter ? t("Aletheia found no object with duplicates to merge.") : t("Every measured rule passes on the current run.")}>
-      <Tbl label={filter ? t("Duplicate findings") : t("Aletheia findings")} rows={rows} rowKey={(r) => r.id} cols={[
+      <Tbl id={filter ? "duplicate-findings" : "aletheia-findings"} label={filter ? t("Duplicate findings") : t("Aletheia findings")} rows={rows} rowKey={(r) => r.id} cols={[
         { key: "sev", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
         { key: "rule", label: t("Rule"), render: (r) => <><FieldChip code={r.check_id} description={r.name} /> <Mod code={r.module} /></> },
         { key: "field", label: t("Field"), render: (r) => fieldChip(r.field) },
@@ -80,7 +80,7 @@ function Causes() {
   const rows = q.data?.clusters ?? [];
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No root causes found")} emptyBody={t("Causes group failing rules that share a field and a likely origin.")}>
-      <Tbl label={t("Root cause clusters")} rows={rows} rowKey={(r) => r.key} cols={[
+      <Tbl id="root-cause-clusters" label={t("Root cause clusters")} rows={rows} rowKey={(r) => r.key} cols={[
         { key: "sev", label: t("Severity"), render: (r) => <SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /> },
         { key: "mod", label: t("Object"), render: (r) => <Mod code={r.module} /> },
         { key: "field", label: t("Field"), render: (r) => fieldChip(r.table && r.field ? `${r.table}.${r.field}` : r.field) },
@@ -109,7 +109,7 @@ function Trends() {
             <Button variant="ghost" href={`/run/${encodeURIComponent(picked.version_id)}`}>{t("Open the run")}</Button>
           </p>
         ) : <p className="mx-muted">{t("Select a point on the chart to see the run behind it.")}</p>}
-        <Tbl label={t("Runs")} rows={runs} rowKey={(r) => r.version_id} active={pick} cols={[
+        <Tbl id="runs" label={t("Runs")} rows={runs} rowKey={(r) => r.version_id} active={pick} cols={[
           { key: "run", label: t("Run"), render: (r) => <Link className="mx-link" href={`/run/${encodeURIComponent(r.version_id)}`} title={t("Open the run behind this row")}>{r.label ?? day(r.run_at)}</Link> },
           { key: "at", label: t("Date"), render: (r) => day(r.run_at) },
           { key: "score", label: t("Score"), end: true, render: (r) => n1(r.composite) },
@@ -134,7 +134,7 @@ function Cleansing() {
         <div className="b8-grid">
           <Card title={t("From failing to fixed")}><BarList label={t("Cleansing steps")} items={c.steps.map((s) => ({ id: s.key, label: s.label, value: s.records, display: n0(s.records) }))} /></Card>
           <Card title={t("By object")}>
-            <Tbl label={t("Cleansing by object")} rows={c.by_module} rowKey={(r) => r.module} cols={[
+            <Tbl id="cleansing-by-object" label={t("Cleansing by object")} rows={c.by_module} rowKey={(r) => r.module} cols={[
               { key: "m", label: t("Object"), render: (r) => <Mod code={r.module} /> },
               { key: "f", label: t("Failing"), end: true, render: (r) => n0(r.failing) },
               { key: "p", label: t("Proposed"), end: true, render: (r) => n0(r.proposed) },
@@ -142,7 +142,7 @@ function Cleansing() {
             ]} />
           </Card>
           <Card title={t("By rule")}>
-            <Tbl label={t("Cleansing by rule")} rows={c.by_rule} rowKey={(r) => r.check_id} cols={[
+            <Tbl id="cleansing-by-rule" label={t("Cleansing by rule")} rows={c.by_rule} rowKey={(r) => r.check_id} cols={[
               { key: "r", label: t("Rule"), render: (r) => <RuleFixLink id={r.check_id} text={ruleText(r.check_id)} /> },
               { key: "p", label: t("Proposed"), end: true, render: (r) => n0(r.proposed) },
               { key: "h", label: t("High confidence"), end: true, render: (r) => n0(r.high) },
@@ -184,7 +184,7 @@ function Impact() {
             .filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
             .map(([l1, v]) => ({ id: l1, label: l1 ? labelText(l1) : t("Unassigned"), value: v, display: money(v, cur) }))} />
       </Card>
-      <Tbl label={t("Feature impact")} rows={rows} rowKey={(r) => `${r.l1}/${r.feature}`} cols={[
+      <Tbl id="feature-impact" label={t("Feature impact")} rows={rows} rowKey={(r) => `${r.l1}/${r.feature}`} cols={[
         { key: "f", label: t("Feature"), render: (r) => r.feature },
         { key: "l1", label: t("Area"), render: (r) => labelText(r.l1) },
         { key: "s", label: t("Status"), render: (r) => <Badge {...statusBadge(r.status)} /> },
@@ -214,14 +214,16 @@ function Cost() {
           <Card title={t("Proven cost by area")}><BarList label={t("Cost by area")} onSelect={pickArea} selected={area} items={p.cost_by_l1.map((r) => ({ id: r.l1, label: r.l1, value: r.amount, display: money(r.amount, p.currency) }))} /></Card>
           <Card title={t("Value at risk by area")}><BarList label={t("Value at risk by area")} onSelect={pickArea} selected={area} items={p.value_at_risk_by_l1.map((r) => ({ id: r.l1, label: r.l1, value: r.value_at_risk, display: money(r.value_at_risk, p.currency) }))} /></Card>
           <Card title={t("What the cost is made of")} sub={area ? t("Only {area}. Select it again to show every area.", { area }) : t("Select an area above to see the measures behind it.")}>
-            {rows.length === 0 ? <EmptyState heading={t("No measure in this area")} body={t("The cost for this area comes from no recorded measure.")} /> : null}
-            <Tbl label={t("Proven cost")} rows={rows} rowKey={(r) => r.metric} cols={[
-              { key: "m", label: t("Measure"), render: (r) => r.label },
-              { key: "l1", label: t("Area"), render: (r) => r.l1 ?? t("No area recorded") },
-              { key: "d", label: t("Documents"), end: true, render: (r) => n0(r.documents) },
-              { key: "a", label: t("Amount"), end: true, render: (r) => money(r.amount, r.currency) },
-              { key: "c", label: t("Rules"), render: (r) => r.check_ids.map((c) => <RuleFixLink key={c} id={c} text={ruleText(c)} />) },
-            ]} />
+            {rows.length === 0 ? <EmptyState heading={t("No measure in this area")} body={t("The cost for this area comes from no recorded measure.")} />
+              : (
+              <Tbl id="proven-cost" label={t("Proven cost")} rows={rows} rowKey={(r) => r.metric} cols={[
+                { key: "m", label: t("Measure"), render: (r) => r.label },
+                { key: "l1", label: t("Area"), render: (r) => r.l1 ?? t("No area recorded") },
+                { key: "d", label: t("Documents"), end: true, render: (r) => n0(r.documents) },
+                { key: "a", label: t("Amount"), end: true, render: (r) => money(r.amount, r.currency) },
+                { key: "c", label: t("Rules"), render: (r) => r.check_ids.map((c) => <RuleFixLink key={c} id={c} text={ruleText(c)} />) },
+              ]} />
+              )}
           </Card>
         </div>
         </div>
@@ -252,7 +254,7 @@ function Owners() {
   const rows = q.data?.owners ?? [];
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No owners assigned")} emptyBody={t("Owners appear once findings are assigned to people.")}>
-      <Tbl label={t("Owners")} rows={rows} rowKey={(r) => r.owner} cols={[
+      <Tbl id="owners" label={t("Owners")} rows={rows} rowKey={(r) => r.owner} cols={[
         { key: "o", label: t("Owner"), render: (r) => r.owner },
         { key: "s", label: t("Score"), end: true, render: (r) => n1(r.score) },
         { key: "d", label: t("Change"), end: true, render: (r) => n1(r.delta) },

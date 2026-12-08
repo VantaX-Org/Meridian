@@ -32,7 +32,7 @@ function Body({ id }: { id: string }) {
           </Card>
           {e.runs.length ? (
             <Card title={t("Baseline runs")}>
-              <Tbl label={t("Baseline runs")} rows={e.runs} rowKey={(r) => r.run_id} cols={[
+              <Tbl id="baseline-runs" label={t("Baseline runs")} rows={e.runs} rowKey={(r) => r.run_id} cols={[
                 { key: "r", label: t("Run"), render: (r) => (r.run_number == null ? r.run_id : `#${r.run_number}`) },
                 { key: "d", label: t("Date"), render: (r) => day(r.run_at) },
                 { key: "v", label: t("Value"), end: true, render: (r) => n1(r.value) },
@@ -47,7 +47,7 @@ function Body({ id }: { id: string }) {
           ) : null}
           {e.values && (e.values.appeared.length || e.values.vanished.length) ? (
             <Card title={t("Values that moved")} sub={t("Against {n} baseline runs", { n: e.values.baseline_runs })}>
-              <Tbl label={t("Values that moved")} rows={[...e.values.appeared.map((v) => ({ ...v, w: "in" })), ...e.values.vanished.map((v) => ({ ...v, w: "out" }))]} rowKey={(v) => `${v.w}-${v.value}`} cols={[
+              <Tbl id="values-that-moved" label={t("Values that moved")} rows={[...e.values.appeared.map((v) => ({ ...v, w: "in" })), ...e.values.vanished.map((v) => ({ ...v, w: "out" }))]} rowKey={(v) => `${v.w}-${v.value}`} cols={[
                 { key: "c", label: t("Code"), render: (v) => <FieldChip code={v.value} description={v.text ?? ""} /> },
                 { key: "w", label: t("Change"), render: (v) => (v.w === "in" ? t("Appeared") : t("Left the top values")) },
                 { key: "k", label: t("In the check table"), render: (v) => (v.in_check_table == null ? t("n/a") : v.in_check_table ? t("Yes") : t("No")) },

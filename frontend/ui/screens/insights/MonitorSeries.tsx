@@ -27,7 +27,7 @@ export function QueueCards() {
         <Gate q={b} empty={stages.length === 0} emptyHeading={t("No stage is stuck")} emptyBody={t("Every queue stage is small and young.")}>
           <div className="b8-stack">
             <BarList label={t("Items per stage")} items={stages.map((s) => ({ id: s.stage, label: labelText(s.stage), value: s.count, display: n0(s.count) }))} />
-            <Tbl label={t("Queue bottlenecks")} rows={stages} rowKey={(r) => r.stage} cols={[
+            <Tbl id="queue-bottlenecks" label={t("Queue bottlenecks")} rows={stages} rowKey={(r) => r.stage} cols={[
               { key: "s", label: t("Stage"), render: (r) => <FieldChip code={r.stage} description={labelText(r.stage)} /> },
               { key: "n", label: t("Items"), end: true, render: (r) => n0(r.count) },
               { key: "a", label: t("Average age in hours"), end: true, render: (r) => n1(r.avg_age_hours) },
