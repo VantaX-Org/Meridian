@@ -683,12 +683,12 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     # with a target design loaded (workbook fields on any of the object's tables) only its fields, the
     # rule-planned fields and keys are read; without one the object's tables are read with every column
     for m in modules:
-        obj_tables = [ot for t in OBJECT_TABLES.get(m, ()) if (ot := dictionary.table(t)) is not None]
-        has_target = any(f.provenance == "workbook" for ot in obj_tables for f in ot.fields.values())
-        for ot in obj_tables:
-            add(ot.name, set(), m)
-            if ot.name in plans and not has_target:
-                plans[ot.name].object_fields |= set(ot.fields)
+        obj_tables = [otab for t in OBJECT_TABLES.get(m, ()) if (otab := dictionary.table(t)) is not None]
+        has_target = any(f.provenance == "workbook" for otab in obj_tables for f in otab.fields.values())
+        for otab in obj_tables:
+            add(otab.name, set(), m)
+            if otab.name in plans and not has_target:
+                plans[otab.name].object_fields |= set(otab.fields)
 
     # keys, join fields, filters
     for t, p in plans.items():
