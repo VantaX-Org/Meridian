@@ -512,18 +512,22 @@ def scope_from_request(request: Request) -> Scope:
 
 def _declared(request: Request) -> tuple[set[str], set[str]]:
     """Query param names and top-level body keys the matched route declares (empty when unknown)."""
-    from fastapi.dependencies.utils import get_flat_dependant
-
     route = request.scope.get("route") if hasattr(request, "scope") else None
     if route is None or not hasattr(route, "dependant"):
         return set(), set()
-    flat = get_flat_dependant(route.dependant)
+    # Walk the dependant tree ourselves: fastapi.dependencies.utils.get_flat_dependant is private and was removed.
+    query: set[str] = set()
     body: set[str] = set()
-    for p in flat.body_params:
-        body.add(p.alias)
-        fields = getattr(p.field_info.annotation, "model_fields", None) or {}
-        body |= {f.alias or n for n, f in fields.items()}
-    return {p.alias for p in flat.query_params}, body
+    todo = [route.dependant]
+    while todo:
+        d = todo.pop()
+        query |= {p.alias for p in d.query_params}
+        for p in d.body_params:
+            body.add(p.alias)
+            fields = getattr(p.field_info.annotation, "model_fields", None) or {}
+            body |= {f.alias or n for n, f in fields.items()}
+        todo += d.dependencies
+    return query, body
 
 
 _SPAN_KEYS = ("source_system_id", "target_system_id")  # a request that moves data between two systems
