@@ -19,6 +19,8 @@ vi.mock("./queries", () => ({
   usePacks: () => s.packs,
   useFixDrafts: () => s.fixes,
   useFixCoverage: () => ok({ modules: [] }),
+  useFixQuality: () => ok({ modules: [], min_n: 0 }),
+  useRuleNames: () => ({}),
   useAct: (fn: (a: unknown) => unknown) => ({ mutate: (a: unknown) => fn(a), isPending: false }),
 }));
 

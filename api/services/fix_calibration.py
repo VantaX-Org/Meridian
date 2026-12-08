@@ -24,9 +24,8 @@ from sqlalchemy.orm import Session
 MIN_N = 30
 SCORE = {"high": 0.9, "medium": 0.6, "low": 0.3}
 
-DECISIONS_SQL = """
-    SELECT it.origin_source AS source, it.origin_confidence AS label,
-           (it.proposal_source = it.origin_source) AS kept
+# The decided proposals: FROM and WHERE shared with the fix-quality read (api/routes/fix_quality.py).
+DECIDED = """
       FROM remediation_items it JOIN remediation_batches b ON b.id = it.batch_id
      WHERE it.tenant_id = CAST(:t AS uuid)
        AND it.origin_source IN ('rule', 'cleaning', 'simulation')
@@ -36,6 +35,10 @@ DECISIONS_SQL = """
                 AND (b.status IN ('approved', 'awaiting_load', 'exported')
                      OR EXISTS (SELECT 1 FROM remediation_events e
                                  WHERE e.item_id = it.id AND e.action = 'accepted'))))"""
+
+DECISIONS_SQL = """
+    SELECT it.origin_source AS source, it.origin_confidence AS label,
+           (it.proposal_source = it.origin_source) AS kept""" + DECIDED
 
 
 def label(p: float) -> str:

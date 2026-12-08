@@ -7,7 +7,7 @@ import { useToast } from "@/ui/kit";
 import { getRuleList, getRulesSummary, getModuleRules, getSuppressions, getAllDrafts, getMigrationScenarios, getRuleVersionDiff } from "@/lib/api/v2/rulelib";
 import { getRuleAccuracy, getRuleTuning } from "@/lib/api/v2/pilot";
 import { getLearnedFor } from "@/lib/api/v2/object";
-import { getFixCoverage, getFixDrafts } from "@/lib/api/v2/fix-drafts";
+import { getFixCoverage, getFixDrafts, getFixQuality } from "@/lib/api/v2/fix-drafts";
 import { listPolicyPacks } from "@/lib/api/v2/step10";
 import { listProposedRules, PROPOSED_KEY } from "@/lib/api/v2/match-rules";
 import { getRuleFeedback } from "@/lib/api/v2/work-analytics";
@@ -31,6 +31,7 @@ export function useScenarios(scenario?: Parameters<typeof getMigrationScenarios>
 export function usePacks() { const fx = useFixture(); return useQuery({ queryKey: key("packs", fx), queryFn: listPolicyPacks, ...opts }); }
 export function useProposed() { const fx = useFixture(); return useQuery({ queryKey: [...PROPOSED_KEY, fx], queryFn: listProposedRules, ...opts }); }
 export function useFixDrafts() { const fx = useFixture(); return useQuery({ queryKey: key("fix-drafts", fx), queryFn: getFixDrafts, ...opts }); }
+export function useFixQuality() { const fx = useFixture(); return useQuery({ queryKey: key("fix-quality", fx), queryFn: getFixQuality, ...opts }); }
 export function useFixCoverage() { const fx = useFixture(); return useQuery({ queryKey: key("fix-coverage", fx), queryFn: getFixCoverage, ...opts }); }
 export function useTuning() { const fx = useFixture(); return useQuery({ queryKey: key("tuning", fx), queryFn: getRuleTuning, ...opts }); }
 export function useFeedback(id?: string) { const fx = useFixture(); return useQuery({ queryKey: key("feedback", fx, id ?? ""), queryFn: () => getRuleFeedback(id), ...opts }); }

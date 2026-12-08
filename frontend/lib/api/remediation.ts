@@ -46,6 +46,8 @@ export interface Batch {
 /** One row of GET /batches: the batch plus its counts. */
 export interface BatchSummary extends Batch {
   items: number;
+  /** The objects of the batch's items. */
+  modules?: string[];
   with_proposal: number;
   auto_approvable: number;
   fixed: number;

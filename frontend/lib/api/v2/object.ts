@@ -262,6 +262,9 @@ export interface RootCauseOrigin {
   tcode: string;
   records: number;
   share: number;
+  /** SAP YYYYMMDD of the earliest and latest change behind this origin, when change documents exist. */
+  first_date?: string;
+  last_date?: string;
 }
 export interface RootCause {
   version_id: string;

@@ -163,13 +163,19 @@ def _sentence(fld: str, o: dict[str, str | int | float]) -> str:
 def aggregate(fld: str, attributions: list[Attribution], population: Optional[int] = None
               ) -> tuple[list[dict[str, str | int | float]], str]:
     """Top origins (origin, user, transaction) by record count. Ties are broken by key, so the result is deterministic.
+    Each origin with change documents carries first_date and last_date (SAP YYYYMMDD) of the changes behind it.
     When the attributions are a sample of a larger population, each origin also carries share_low and share_high (95%
     Wilson interval, percent), sample_size, population and estimated_records (its share of the population)."""
     n = len(attributions)
     counts = Counter((a.origin, a.username, a.tcode) for a in attributions)
     top = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:TOP]
+    dates: dict[tuple[str, str, str], list[str]] = {}
+    for a in attributions:
+        if a.udate:
+            dates.setdefault((a.origin, a.username, a.tcode), []).append(a.udate)
     origins: list[dict[str, str | int | float]] = [
-        {"origin": o, "username": u, "tcode": t, "records": c, "share": round(100 * c / n, 1)}
+        {"origin": o, "username": u, "tcode": t, "records": c, "share": round(100 * c / n, 1),
+         **({"first_date": min(d), "last_date": max(d)} if (d := dates.get((o, u, t))) else {})}
         for (o, u, t), c in top]
     if population is not None and population > n:
         for o in origins:

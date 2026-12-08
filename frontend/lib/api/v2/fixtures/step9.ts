@@ -57,6 +57,7 @@ import { adminFixtureResponse } from "./admin";
 import { FEATURES } from "./object";
 import { rolesContracts } from "./roles";
 import { FIXTURE_RUNS, fixtureRunId } from "@/lib/api/next/runs-fixture";
+import { batchFixtureDetail } from "./work-fixture";
 
 export const NONE_STEP9 = Symbol("no-step9-fixture");
 
@@ -332,6 +333,10 @@ export function simulateFixture(body: SimulateBody): SimulateResult {
     if (ref.module !== body.module) continue;
     const item = workItems.find((w) => w.module === ref.module && w.record_key === ref.record_key);
     for (const id of item?.checks ?? []) resolved.set(id, (resolved.get(id) ?? 0) + 1);
+  }
+  // Fix batches count as their items fixed, as api/services/simulate_fix.batch_selection.
+  for (const id of body.batches ?? []) {
+    for (const it of batchFixtureDetail(id).items) if (it.module === body.module) resolved.set(it.check_id, (resolved.get(it.check_id) ?? 0) + 1);
   }
   const before = new Map(rules.map((r) => [r.check_id, r.failing]));
   const after = new Map(rules.map((r) => [r.check_id, whole.has(r.check_id) ? 0 : Math.max(0, r.failing - (resolved.get(r.check_id) ?? 0))]));

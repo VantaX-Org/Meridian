@@ -67,3 +67,10 @@ export const draftFix = (module: string, ruleId: string, useLlm = true): Promise
   v2Send("POST", "/aletheia/fix-drafts", { module, rule_id: ruleId, use_llm: useLlm });
 export const approveFix = (ruleId: string, note?: string): Promise<FixDraft> => v2Send("POST", `/aletheia/fix-drafts/${ruleId}/approve`, { note });
 export const rejectFix = (ruleId: string, note?: string): Promise<FixDraft> => v2Send("POST", `/aletheia/fix-drafts/${ruleId}/reject`, { note });
+
+/** GET /fix-quality (api/routes/fix_quality.py): per-issue fix coverage, steward acceptance and band calibration. */
+export interface FixBand { band: string; promised: number; decided: number; kept: number; share?: number | null; low?: number | null; high?: number | null }
+export interface FixRuleQuality { check_id: string; open: number; with_fix: number; coverage?: number | null; decided: number; kept: number; acceptance?: number | null }
+export interface FixObjectQuality extends FixRuleQuality { module: string; bands: FixBand[]; rules: FixRuleQuality[] }
+export interface FixQuality { min_n: number; modules: FixObjectQuality[] }
+export const getFixQuality = (): Promise<FixQuality> => v2Get("/fix-quality");
