@@ -138,7 +138,11 @@ export interface ReceiptDimension {
   points: number | null;
   rules_measured: number | null;
   records_checked: number | null;
+  /** Coverage confidence 0..1 from the rules behind the dimension; null on runs scored before it existed. */
   coverage: number | null;
+  fields_measured?: number | null;
+  /** Too few rules or fields for this dimension's score to be trusted. */
+  low_coverage?: boolean;
 }
 
 export interface ReceiptBreach {
@@ -184,6 +188,10 @@ export interface Receipt {
   /** Step 10: applied policy-pack classes with a failing critical rule of the object in this run. */
   policy_breaches?: number;
   policy_breach_classes?: { pack_id: string; class_id: string; label: string; authority: string; rules: string[] }[];
+  /** Lifecycle and freshness on their own; reported only, they already count inside timeliness. */
+  sub_scores?: Partial<Record<"lifecycle" | "freshness", number | null>>;
+  /** The run was scored with the tenant's coverage-weighted opt-in. */
+  coverage_weighted?: boolean;
 }
 
 export type CommandKind = "record" | "rule" | "object" | "run" | "person" | "action";

@@ -20722,3 +20722,32 @@ rules:
   fix_map:
     __other__: Align the termination job record start date with the employment end date (Take Action > Terminate, or correct the termination record in Employment Details).
   record_fix_template: 'Employee {EMPJOBHIST.USERID}: termination job record starts {EMPJOBHIST.START_DATE}, employment ended {EMPEMPLOYMENT.END_DATE}.'
+- id: EC1315
+  field: EMPEMPLOYMENT.LOCATION
+  check_class: cross_field_check
+  fail_when: '`FOLOCATION.LEGAL_ENTITY`.notna() & (`FOLOCATION.LEGAL_ENTITY` != `EMPEMPLOYMENT.COMPANY`)'
+  require_populated: true
+  severity: medium
+  dimension: accuracy
+  message: Location belongs to a different legal entity than the employee
+  why_it_matters: The location foundation object names its parent legal entity (FOLocation.companyFlx), which is the reference for the job record. An employee whose location belongs to another legal entity has a job record that disagrees with the organisation structure, usually after a transfer that changed the company but not the location.
+  rule_authority: sap_hard_constraint
+  sap_impact: Where the job information location field is filtered by legal entity, the record cannot be saved again without a change. Work schedules, holiday calendars and time zone follow a location of another company.
+  fix_map:
+    __other__: Choose a location of the employee's legal entity, or correct the legal entity of the location in Manage Organization, Pay and Job Structures.
+  record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: location {EMPEMPLOYMENT.LOCATION} belongs to {FOLOCATION.LEGAL_ENTITY}, not to {EMPEMPLOYMENT.COMPANY}.'
+- id: EC1316
+  field: PAYMENTINFO.JOB_COUNTRY
+  check_class: cross_field_check
+  grain: PAYMENTINFO
+  fail_when: '`EMPEMPLOYMENT.COUNTRY_OF_COMPANY`.notna() & (`PAYMENTINFO.JOB_COUNTRY` != `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`)'
+  require_populated: true
+  severity: medium
+  dimension: accuracy
+  message: Payment info job country differs from the country of the employee's legal entity
+  why_it_matters: The job country on payment information selects the country version of the bank details. The reference is the country of company on the current job record. A different value means the payment record was kept after a transfer to another country, or was entered against the wrong country.
+  rule_authority: best_practice
+  sap_impact: Country-specific bank fields are validated for the wrong country, and replication to Employee Central Payroll writes bank details (infotype 0009) for a country the employee is not paid in.
+  fix_map:
+    __other__: Set the job country to the country of the employee's legal entity, or end the payment record of the old country.
+  record_fix_template: 'Employee {PAYMENTINFO.USERID}: payment info job country {PAYMENTINFO.JOB_COUNTRY}, legal entity country {EMPEMPLOYMENT.COUNTRY_OF_COMPANY}.'

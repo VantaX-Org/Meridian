@@ -20,6 +20,8 @@ DEFAULT_WEIGHTS = {
 # (age of the data); both are timeliness. Without this they matched none of the six and never
 # counted. The six weights are unchanged: these rules join timeliness's population.
 DIMENSION_ALIASES = {"lifecycle": "timeliness", "freshness": "timeliness"}
+# The aliases are also reported on their own as sub-scores (DQSResult.sub_scores): shown, never weighted.
+SUB_DIMENSIONS = tuple(sorted(DIMENSION_ALIASES))
 
 
 def scoring_dimension(dimension: Optional[str]) -> str:
@@ -43,6 +45,13 @@ DEFAULT_SEVERITY_MULTIPLIERS = {"critical": 5.0, "high": 2.0, "medium": 1.0, "lo
 # C3: a failing critical rule caps the score only at or above this failing share or row count.
 DEFAULT_CRITICAL_TOLERANCE = {"pct": 0.1, "rows": 25}
 LOW_CONFIDENCE_COVERAGE = 0.70
+# Coverage confidence per dimension: a dimension backed by fewer than LOW_COVERAGE_RULES rules or
+# LOW_COVERAGE_FIELDS distinct fields is flagged low coverage. Its confidence is
+# rules / FULL_COVERAGE_RULES (at most 1); the opt-in ``coverage_weighted`` scoring multiplies each
+# dimension weight by it, so a dimension measured by one rule no longer carries its full weight.
+LOW_COVERAGE_RULES = 5
+LOW_COVERAGE_FIELDS = 3
+FULL_COVERAGE_RULES = 10
 # Impact ranking weight per severity: one source for the reports and the Insights endpoints.
 SEV_WEIGHT = {"critical": 8, "high": 4, "medium": 2, "low": 1}
 # ponytail: clean-record key sets are held in memory; past this many failing driving-object
@@ -57,6 +66,11 @@ class DQSResult(BaseModel):
     raw_score: Optional[float] = None  # the weighted dimension average before the critical cap
     dimension_scores: dict  # {dimension: score} for all 6 dimensions
     dimension_coverage: dict = {}  # {dimension: n_checks backing the score}
+    # {dimension: {rules, fields, confidence, low}}: how well each dimension score is backed
+    dimension_confidence: dict = {}
+    # lifecycle and freshness scored on their own; reported only, they weigh nothing (they score in timeliness)
+    sub_scores: dict = {}
+    coverage_weighted: bool = False  # the tenant opted in: dimension weights x coverage confidence
     critical_count: int
     high_count: int
     medium_count: int
@@ -124,7 +138,31 @@ def scoring_config(raw: dict | None) -> dict:
         # a multiplier below 1 would shrink a failing share and inflate the score
         "severity_multipliers": _numbers(DEFAULT_SEVERITY_MULTIPLIERS, raw.get("severity_multipliers"), 1.0),
         "critical_tolerance": _numbers(DEFAULT_CRITICAL_TOLERANCE, raw.get("critical_tolerance")),
+        # opt-in: weight each dimension by its coverage confidence (default off: the weights stand)
+        "coverage_weighted": raw.get("coverage_weighted") is True,
     }
+
+
+def coverage_confidence(rules: int) -> float:
+    """0 to 1: how fully ``rules`` rules back a dimension (1 from FULL_COVERAGE_RULES rules)."""
+    return round(min(1.0, max(0, rules) / FULL_COVERAGE_RULES), 4)
+
+
+def coverage_weights(weights: dict, dimension_coverage: dict) -> dict:
+    """``weights`` scaled by each dimension's coverage confidence (the opt-in coverage-weighted mode)."""
+    return {d: w * coverage_confidence(int(dimension_coverage.get(d) or 0)) for d, w in weights.items()}
+
+
+def dimension_confidence(findings: list[CheckResult]) -> dict:
+    """{dimension: {rules, fields, confidence, low}} over the executed findings. ``low`` is set only on a
+    measured dimension: one with no rule is not measured, which the score already says."""
+    out = {}
+    for dim in DEFAULT_WEIGHTS:
+        rows = [f for f in findings if scoring_dimension(f.dimension) == dim]
+        fields = len({f.field for f in rows if f.field})
+        out[dim] = {"rules": len(rows), "fields": fields, "confidence": coverage_confidence(len(rows)),
+                    "low": bool(rows) and (len(rows) < LOW_COVERAGE_RULES or fields < LOW_COVERAGE_FIELDS)}
+    return out
 
 
 def tier(score: float | None, thresholds: dict | None = None) -> str | None:
@@ -241,13 +279,16 @@ def rescore(summary: dict, raw_config: dict | None) -> dict:
     breaches = summary.get("critical_breaches")
     if breaches is None:  # stored before tolerance-gated caps: every failing critical caps
         breaches = ["critical failure"] * int(summary.get("critical_count") or 0)
+    cov = summary.get("dimension_coverage") or {}
+    weighted_by_coverage = scoring_config(raw_config)["coverage_weighted"]
+    weights = effective_weights(raw_config)
+    if weighted_by_coverage:
+        weights = coverage_weights(weights, cov)
     composite, capped, cap_reason, w = _composite(
-        summary.get("dimension_scores") or {}, summary.get("dimension_coverage") or {},
-        breaches, effective_weights(raw_config))
-    raw = _raw_composite(summary.get("dimension_scores") or {}, summary.get("dimension_coverage") or {},
-                         effective_weights(raw_config))
+        summary.get("dimension_scores") or {}, cov, breaches, weights)
+    raw = _raw_composite(summary.get("dimension_scores") or {}, cov, weights)
     return {**summary, "raw_score": _round(raw), "composite_score": _round(composite),
-            "capped": capped, "cap_reason": cap_reason,
+            "capped": capped, "cap_reason": cap_reason, "coverage_weighted": weighted_by_coverage,
             "weights": w, "tier": tier(composite, scoring_config(raw_config)["thresholds"])}
 
 
@@ -299,6 +340,18 @@ def _legacy(findings: list[CheckResult], weights: dict, thresholds: dict, critic
             "capped": capped, "cap_reason": cap_reason, "tier": tier(composite, thresholds)}
 
 
+def _dimension_score(rows: list[CheckResult], cfg: dict, rule_scores: dict) -> float:
+    """C1 + C2: severity-weighted mean of the severity-scaled rule scores; records each scaled score
+    that differs from the pass rate in ``rule_scores``."""
+    num = den = 0.0
+    for f in rows:
+        w, r = rule_weight(f, cfg["severity_weights"]), scaled_rate(f, cfg["severity_multipliers"])
+        num, den = num + w * r, den + w
+        if r != f.pass_rate:
+            rule_scores[f.check_id] = round(r, 2)
+    return num / den if den else 100.0
+
+
 def score_module(findings: list[CheckResult], tenant_config: dict, *, module: str = "",
                  skipped: int = 0, not_applicable: int = 0) -> DQSResult:
     """Calculate DQS score for a single module from its check results.
@@ -335,17 +388,16 @@ def score_module(findings: list[CheckResult], tenant_config: dict, *, module: st
             # average. None says "not measured" in the data itself, which cannot be misread.
             dimension_scores[dim] = None
             continue
-        num = den = 0.0
-        for f in dim_list:
-            w, r = rule_weight(f, cfg["severity_weights"]), scaled_rate(f, cfg["severity_multipliers"])
-            num, den = num + w * r, den + w
-            if r != f.pass_rate:
-                rule_scores[f.check_id] = round(r, 2)
-        dimension_scores[dim] = num / den if den else 100.0
+        dimension_scores[dim] = _dimension_score(dim_list, cfg, rule_scores)
+    # report-only: the aliased dimensions on their own (they already count inside timeliness)
+    sub_scores = {sub: _round(_dimension_score(rows, cfg, rule_scores)) if rows else None
+                  for sub in SUB_DIMENSIONS
+                  for rows in [[f for f in findings if (f.dimension or "").strip().lower() == sub]]}
 
+    scored = coverage_weights(weights, dimension_coverage) if cfg["coverage_weighted"] else weights
     composite, capped, cap_reason, measured_weights = _composite(
-        dimension_scores, dimension_coverage, breaches, weights)
-    raw = _raw_composite(dimension_scores, dimension_coverage, weights)
+        dimension_scores, dimension_coverage, breaches, scored)
+    raw = _raw_composite(dimension_scores, dimension_coverage, scored)
 
     return DQSResult(
         module=module,
@@ -353,6 +405,9 @@ def score_module(findings: list[CheckResult], tenant_config: dict, *, module: st
         raw_score=_round(raw),
         dimension_scores={k: (None if v is None else round(v, 2)) for k, v in dimension_scores.items()},
         dimension_coverage=dimension_coverage,
+        dimension_confidence=dimension_confidence(findings),
+        sub_scores=sub_scores,
+        coverage_weighted=cfg["coverage_weighted"],
         critical_count=severity_counts["critical"],
         high_count=severity_counts["high"],
         medium_count=severity_counts["medium"],

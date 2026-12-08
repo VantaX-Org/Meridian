@@ -28,6 +28,7 @@ import { objectPath } from "../object-tabs/TabFrame";
 export function ScoreReceipt({ receipt }: { receipt: Receipt | undefined }) {
   if (!receipt) return null;
   const sw = receipt.severity_weights;
+  const subs = receipt.sub_scores;
   return (
     <details className="mx-receipt" data-testid="score-receipt">
       <summary>{t("How {score} is made", { score: f1(receipt.score) })}</summary>
@@ -45,11 +46,22 @@ export function ScoreReceipt({ receipt }: { receipt: Receipt | undefined }) {
         columns={[
           { key: "label", label: t("Dimension") },
           { key: "weight", label: t("Weight"), align: "end", render: (d) => pct1(d.weight) },
-          { key: "score", label: t("Score"), align: "end", render: (d) => f1(d.score) },
+          {
+            key: "score", label: t("Score"), align: "end",
+            render: (d) => <>{f1(d.score)}{d.low_coverage ? <> <Badge tone="watch">{t("Low coverage")}</Badge></> : null}</>,
+          },
           { key: "points", label: t("Points"), align: "end", render: (d) => f1(d.points) },
           { key: "rules_measured", label: t("Rules measured"), align: "end", render: (d) => int(d.rules_measured) },
+          { key: "fields_measured", label: t("Fields measured"), align: "end", render: (d) => int(d.fields_measured ?? null) },
         ]}
       />
+      {receipt.coverage_weighted ? <p className="mx-muted">{t("Scored with coverage weighting: dimensions backed by few rules weigh less.")}</p> : null}
+      {subs && (subs.lifecycle != null || subs.freshness != null) ? (
+        <p className="mx-muted" data-testid="receipt-sub-scores">
+          {t("Lifecycle {lifecycle}, freshness {freshness}. Shown only: both already count inside timeliness.",
+            { lifecycle: f1(subs.lifecycle ?? null), freshness: f1(subs.freshness ?? null) })}
+        </p>
+      ) : null}
       <p className="mx-muted">
         {t("Severity weights: critical {c}, high {h}, medium {m}, low {l}.", { c: sw.critical, h: sw.high, m: sw.medium, l: sw.low })} {receipt.cap_rule}
       </p>
