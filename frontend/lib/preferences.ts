@@ -35,6 +35,8 @@ export interface Preferences {
   notifications?: NotificationPrefs;
   /** Legacy switch for the old interface. Off unless the person turns it on. */
   ui_next?: boolean;
+  /** ISO time until which the first-sign-in Learning prompt stays hidden ("Later" sets it to now plus 3 days). */
+  academy_snooze_until?: string;
 }
 
 /** A JSON merge patch: objects merge key by key, null removes a key, arrays and scalars replace. */
@@ -48,6 +50,7 @@ export interface PreferencesPatch {
   tours_done_at?: Record<string, string | null> | null;
   seen_version?: string | null;
   ui_next?: boolean | null;
+  academy_snooze_until?: string | null;
   notifications?: {
     digest?: DigestFrequency | null;
     immediate_critical?: boolean | null;

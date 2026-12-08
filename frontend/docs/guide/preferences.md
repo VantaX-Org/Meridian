@@ -12,6 +12,16 @@ Preferences is how Meridian looks and reads for you, where it starts, and what i
 - **What you hear about**: the events that reach your inbox, such as run finished, score drop, new critical breach, batch waiting and mentions, each on or off.
 - **Out of office**: set from People, Out of office, or `?open=away`.
 
+## Learning
+
+Learning is the Academy: the courses for your role, the electives you can add, and the certificates you have earned. Open it from **More**, **Learning**, from the palette with "Open learning", or from **Certificates** on your preferences page.
+
+- **Courses**: each course has modules. A module has a short video, a transcript to read, a hands-on task in the product and a three-question knowledge check. Pass the check to finish the module. The check can be retaken as often as you like.
+- **Hands-on tasks**: some tasks ask you to open a screen. While one is open a band shows what to do and Meridian notices when you get there. Others ask you to confirm what you did.
+- **Final assessment**: open once every module is done. It has 15 questions (10 for short courses), a time limit of two minutes a question, and an 80 percent pass mark. Your answers are saved as you go. After a failed attempt you wait one hour to retake it, and 24 hours after a third fail.
+- **Certificates**: a pass issues a certificate with a serial number. The PDF may not be ready yet; copy the link instead. Passing every required course completes your learning path.
+- **Reminders**: a sheet on Home offers the path when required courses are unfinished. **Later** hides it for three days.
+
 ## The numbers and where they come from
 
 Nothing here changes a number. The locale changes how numbers and dates are written; the time zone changes the times shown; scores and counts stay the same.

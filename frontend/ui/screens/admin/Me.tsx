@@ -31,6 +31,7 @@ export function Me() {
       facts={[t("{n} notifications were sent to you lately.", { n: rows.length })]}
       actions={<Button variant="secondary" href="/me/inbox" title={t("Open your inbox")}>{t("Inbox")}</Button>}>
       <Card title={t("Preferences")}><PrefsForm /></Card>
+      <Card title={t("Certificates")} action={<Button variant="secondary" href="/learn" title={t("Open your learning and certificates")}>{t("Open learning")}</Button>}><p className="mx-muted">{t("Your courses, certificates and the learning path for your role.")}</p></Card>
       <Subscriptions />
       <FollowingPanel />
       <DelegationPanel />

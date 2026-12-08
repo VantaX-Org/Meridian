@@ -18,7 +18,7 @@ import * as wf from "./work-fixture";
 import * as ap from "./approvals";
 import { NOT_MINE, resetSys6b, sys6bRead, sys6bWrite, withSystems } from "./sys6b";
 import { NONE_ROLES, resetRolesFixture, rolesFixtureResponse, rolesFixtureWrite } from "./roles";
-import { academyAdminRead, academyAdminWrite, NONE_ACADEMY } from "./academy-admin";
+import { academyAdminRead, academyAdminWrite, NONE_ACADEMY as NONE_ACADEMY_ADMIN } from "./academy-admin";
 import { adminFixtureResponse, adminFixtureWrite, fixtureDownload as adminFixtureDownload, NONE_ADMIN } from "./admin";
 import { subjectRead, subjectWrite, NONE_SUBJECT } from "./subject-requests";
 import { b8Read, NONE_B8 } from "./b8";
@@ -56,6 +56,7 @@ import { NONE_TRIAGE, resetTriageFixture, triageRead, triageWrite } from "./tria
 import { NONE_STEWARD, resetStewardFixture, stewardRead, stewardWrite } from "./stewardship";
 import { automationRead, NONE_AUTOMATION } from "./automation";
 import { NONE_MAINTENANCE, maintenanceRead, maintenanceWrite, resetMaintenanceFixture } from "./maintenance";
+import { NONE_ACADEMY, academyRead, academyWrite, resetAcademyFixture } from "./academy";
 import { NONE_LLM, llmRead, llmWrite, resetLlmFixture } from "./llm";
 import { NONE_PROFILE, profileRead, profileWrite, resetProfileFixture } from "./profile";
 import { NONE_SOURCE_CONFIG, sourceConfigRead } from "./source-config";
@@ -277,6 +278,8 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
   if (tw !== NONE_TRIAGE) return tw as T;
   const swq = stewardWrite(method, path, body);
   if (swq !== NONE_STEWARD) return swq as T;
+  const acw = academyWrite(method, path, body);
+  if (acw !== NONE_ACADEMY) return acw as T;
   const mw = maintenanceWrite(method, path, body);
   if (mw !== NONE_MAINTENANCE) return mw as T;
   const lw = llmWrite(method, path, body);
@@ -343,7 +346,7 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
     const sbw = subjectWrite(method, path, body);
     if (sbw !== NONE_SUBJECT) return sbw;
     const acw = academyAdminWrite(method, path, body);
-    if (acw !== NONE_ACADEMY) return acw;
+    if (acw !== NONE_ACADEMY_ADMIN) return acw;
     const admin = adminFixtureWrite(method, path, body, params);
     if (admin !== NONE_ADMIN) return admin;
     void params;
@@ -374,6 +377,7 @@ export const resetWorkFixture = (): void => {
   resetTriageFixture();
   resetStewardFixture();
   resetMaintenanceFixture();
+  resetAcademyFixture();
   resetLlmFixture();
   resetProfileFixture();
   resetSyncTriggerFixture();
@@ -616,6 +620,8 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (stw !== NONE_STEWARD) return live(stw) as T;
   const aut = automationRead(path);
   if (aut !== NONE_AUTOMATION) return live(aut) as T;
+  const acd = academyRead(path);
+  if (acd !== NONE_ACADEMY) return live(acd) as T;
   const mnt = maintenanceRead(path);
   if (mnt !== NONE_MAINTENANCE) return live(mnt) as T;
   const llm = llmRead(path);
@@ -647,7 +653,7 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   const sbr = subjectRead(path);
   if (sbr !== NONE_SUBJECT) return sbr as T;
   const acr = academyAdminRead(path, params);
-  if (acr !== NONE_ACADEMY) return live(acr) as T;
+  if (acr !== NONE_ACADEMY_ADMIN) return live(acr) as T;
   const adminStep = adminFixtureResponse(path, params);
   if (adminStep !== NONE_ADMIN) return live(adminStep) as T;
   const s6 = sys6bRead(path, params);

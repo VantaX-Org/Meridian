@@ -221,6 +221,12 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/me": "v2:preferences",
   "/me/notifications": "v2:preferences",
   "/me/inbox": "v2:preferences",
+  "/learn": "v2:preferences",
+  "/learn/[course]": "v2:preferences",
+  "/learn/[course]/[module]": "v2:preferences",
+  "/learn/[course]/exam": "v2:preferences",
+  "/learn/[course]/result/[attempt]": "v2:preferences",
+  "/learn/certificates/[id]": "v2:preferences",
   "/reports": "v2:schedules",
   "/admin": "v2:administration",
   "/admin/[section]": "v2:administration",
@@ -278,6 +284,7 @@ export function routeOf(pathname: string): string | null {
   if (a === "work" && b === "clean" && c) return "/work/clean/[object]";
   if (a === "work" && b === "findings" && c) return "/work/findings/[id]";
   if (a === "approvals" && b) return "/approvals/[batch]";
+  if (a === "learn" && b) return b === "certificates" ? (c ? "/learn/certificates/[id]" : "/learn") : c === "exam" ? "/learn/[course]/exam" : c === "result" ? "/learn/[course]/result/[attempt]" : c ? "/learn/[course]/[module]" : "/learn/[course]";
   if (a === "admin") return b ? "/admin/[section]" : "/admin";
   return b && ROUTE_CHAPTERS[`/${a}/${b}`] ? `/${a}/${b}` : `/${a}`;
 }
