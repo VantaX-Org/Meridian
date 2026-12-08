@@ -26,5 +26,4 @@
 .mx-root .mx-table .b8-tbl td[data-end], .mx-root .mx-table .b8-tbl th[data-end] { white-space: nowrap; }
 .mx-root .mx-table .b8-tbl td .mx-fieldchip { max-inline-size: 20rem; }
 .mx-root .b8-tbl-foot { display: flex; justify-content: flex-end; padding-block-start: var(--mx-s2); }
-.mx-root .b8-tbl tr[data-active] td { background: var(--mx-surface-2, var(--mx-bg-2)); }
-.mx-root .b8-tbl tr[data-active] td:first-child { box-shadow: inset 3px 0 0 var(--mx-accent); }
+.mx-root .b8-tbl tr[data-active] td { background: var(--mx-accent-soft, var(--mx-surface-2, var(--mx-bg-2))); font-weight: 600; }
