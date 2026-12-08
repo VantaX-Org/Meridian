@@ -6,14 +6,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t } from "@/lib/v2/i18n";
 import { useFixture } from "@/lib/api/v2/fixture";
 import {
-  checkTargetWorkbook, exportTargetWorkbook, getReconciliationRecords, getValueCandidates, getValueMap, saveValueMap,
-  type ReconKind, type ReconRecord, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
+  checkTargetWorkbook, exportTargetWorkbook, getReconciliationRecords, getStagingDryRun, startStagingLoad, getValueCandidates, getValueMap, saveValueMap,
+  type ReconKind, type ReconRecord, type StagingCheck, type StagingReport, type StagingResult, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
 import { Button, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
 import { useCan } from "@/ui/screens/admin/common";
 import { Gate, humanize } from "./common";
-import { invalidateLoad } from "./hooks";
+import { invalidateLoad, useRecon } from "./hooks";
 import { LoadMode, useLoadMode } from "./LoadMode";
 
 /** Source values of one target field that have no target value yet, and the proposals that fill them. */
@@ -195,6 +195,90 @@ export function TargetWorkbook({ versionId }: { versionId: string | null }) {
           </div>
         </>
       ) : null}
+    </>
+  );
+}
+
+const issues = (c: StagingCheck): string[] => [
+  ...c.missing_keys.map((k) => t("Key column {k} is missing", { k })),
+  ...Object.entries(c.blank_keys).map(([k, n]) => t("{n} rows have no value in key {k}", { n, k })),
+  ...Object.entries(c.too_long).map(([k, n]) => t("{n} values are too long for {k}", { n, k })),
+  ...(c.tab_or_newline_values ? [t("{n} values hold a tab or a line break", { n: c.tab_or_newline_values })] : []),
+  ...(c.rows_over_512 ? [t("{n} rows are wider than 512 characters", { n: c.rows_over_512 })] : []),
+];
+
+/** Staging load into the target's Migration Cockpit tables: dry-run checks, test run, confirmed load, row counts, reconciliation. */
+export function StagingLoad({ id }: { id: string }) {
+  const fx = useFixture();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const can = useCan()("apply");
+  const [ask, setAsk] = useState(false);
+  const [last, setLast] = useState<StagingReport | null>(null);
+  const dry = useQuery({ queryKey: ["load", fx, "staging", id], queryFn: () => getStagingDryRun(id), retry: false });
+  const recon = useRecon(id);
+  const bad = (e: unknown) => toast(errorSentence(e, t("The staging load failed")), "bad");
+  const go = useMutation({
+    mutationFn: (testrun: boolean) => startStagingLoad(id, { testrun }),
+    onSuccess: (r, testrun) => { setLast(r); setAsk(false); toast(testrun ? t("Test run finished") : t("Staging load finished"), "info"); void qc.invalidateQueries({ queryKey: ["load", fx, "staging", id] }); invalidateLoad(qc); },
+    onError: (e) => { setAsk(false); bad(e); },
+  });
+  const rep = last ?? dry.data;
+  const results: StagingResult[] = last?.results ?? [];
+  const why = can ? undefined : t("Your role cannot load into the staging tables.");
+  const blocked = !rep?.ok;
+  const r = recon.data;
+  const written = results.filter((x) => x.status === "written").reduce((n, x) => n + (x.rows ?? 0), 0);
+  return (
+    <>
+      <div className="mx-links">
+        <span title={why ?? (blocked ? t("Fix the checks below first.") : undefined)}>
+          <Button onClick={() => go.mutate(true)} disabled={!can || blocked || go.isPending}>{t("Test run")}</Button>
+        </span>
+        <span title={why ?? (blocked ? t("Fix the checks below first.") : t("Needs the run's load approval."))}>
+          <Button variant="primary" onClick={() => setAsk(true)} disabled={!can || blocked || go.isPending}>{t("Load into staging")}</Button>
+        </span>
+      </div>
+      <Gate loading={dry.isLoading} error={dry.isError} retry={() => void dry.refetch()} what={t("the staging checks")}>
+        {rep ? (
+          <>
+            <dl className="mx-tiles">
+              <StatTile label={t("Tables checked")} value={formatInt(rep.checks.length)} note={`${t("Ready")}: ${formatInt(rep.checks.filter((c) => c.ok).length)}`} />
+              <StatTile label={t("Rows written")} value={formatInt(written)} note={results.length ? `${t("Tables")}: ${formatInt(results.length)}` : t("Nothing loaded yet")} />
+              <StatTile label={t("Reconciliation")} value={r?.status === "done" ? formatInt(r.summary.missing ?? 0) : t("n/a")} note={r?.status === "done" ? t("Missing in the target") : t("Run it on the Reconciliation tab")} />
+            </dl>
+            <DataTable<StagingCheck>
+              label={t("Staging checks")}
+              rows={rep.checks}
+              rowKey={(c) => c.table}
+              columns={[
+                { key: "t", label: t("Table"), render: (c) => <FieldChip code={c.table} /> },
+                { key: "s", label: t("Staging table"), render: (c) => <FieldChip code={c.staging_table} /> },
+                { key: "r", label: t("Rows"), align: "end", sort: (c) => c.rows, render: (c) => formatInt(c.rows) },
+                { key: "o", label: t("Check"), render: (c) => (c.ok ? t("Ready") : issues(c).join("; ") || t("Not ready")) },
+              ]}
+            />
+            {results.length ? (
+              <DataTable<StagingResult>
+                label={t("Load results")}
+                rows={results}
+                rowKey={(x) => x.table}
+                columns={[
+                  { key: "t", label: t("Staging table"), render: (x) => <FieldChip code={x.table} /> },
+                  { key: "s", label: t("Status"), render: (x) => humanize(x.status) },
+                  { key: "r", label: t("Rows"), align: "end", render: (x) => formatInt(x.rows ?? 0) },
+                  { key: "m", label: t("Messages"), render: (x) => (x.messages ?? []).map((m) => m.message).filter(Boolean).slice(0, 3).join("; ") || (x.reason ? humanize(x.reason) : "") },
+                ]}
+              />
+            ) : null}
+            {rep.status === "skipped" ? <EmptyState heading={t("Held back by the sandbox")} body={t("Nothing was written to the target.")} /> : null}
+          </>
+        ) : null}
+      </Gate>
+      <Confirm open={ask} title={t("Load into staging?")}
+        confirmLabel={t("Load into staging")} cancelLabel={t("Cancel")} onConfirm={() => go.mutate(false)} onCancel={() => setAsk(false)}>
+        {t("Writes every checked table into the target's staging tables after a test run. It needs the load approval.")}
+      </Confirm>
     </>
   );
 }

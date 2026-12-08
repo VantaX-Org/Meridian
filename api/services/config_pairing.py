@@ -19,6 +19,7 @@ from sqlalchemy import RowMapping, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
+from api.services.cleansing_mode import MATCH_THRESHOLD
 from sap.config_snapshot import NOT_AVAILABLE, ConfigItem, ConfigSnapshot
 
 logger = logging.getLogger(__name__)
@@ -29,7 +30,6 @@ BASELINE_DETAIL = "SAP standard baseline; no configuration API"
 BASELINE_LABEL = "baseline target"
 BASELINE_TYPE = "s4hana_cloud"
 DESC_MATCH_MAX = 2000
-DESC_CUTOFF = 0.85
 STALE_MINUTES = 30
 ITEM_CAP = 20000
 STATUSES = ("exists", "key_match", "desc_match", "missing")
@@ -87,7 +87,8 @@ class MatchRow:
         return {**asdict(self), "proposable": self.proposable}
 
 
-def compare_object(obj: str, source: list[ConfigItem], target: list[ConfigItem]) -> list[MatchRow]:
+def compare_object(obj: str, source: list[ConfigItem], target: list[ConfigItem],
+                   cutoff: float = MATCH_THRESHOLD) -> list[MatchRow]:
     """Classify each source key: exists, key_match (normalised key), desc_match (difflib), missing."""
     exact = {t.key for t in target}
     by_norm = {normalise_key(t.key): t.key for t in target}
@@ -106,7 +107,7 @@ def compare_object(obj: str, source: list[ConfigItem], target: list[ConfigItem])
             continue
         tk, status, score = by_norm.get(normalise_key(it.key)), "key_match", 1.0
         if tk is None and by_desc and desc:
-            hit = difflib.get_close_matches(desc.upper(), list(by_desc), n=1, cutoff=DESC_CUTOFF)
+            hit = difflib.get_close_matches(desc.upper(), list(by_desc), n=1, cutoff=cutoff)
             if hit:
                 tk, status = by_desc[hit[0]], "desc_match"
                 score = round(difflib.SequenceMatcher(None, desc.upper(), hit[0]).ratio(), 3)

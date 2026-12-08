@@ -124,8 +124,12 @@ def test_auto_mode_routing_allocation_and_undo(owner: Engine, monkeypatch: pytes
         s.execute(__import__("sqlalchemy").text("SELECT set_config('app.tenant_id', :t, false)"), {"t": tid})
         out = apply_mode(s, tid, bid)
         s.commit()
+    ab = out.pop("auto_batch_id")
+    assert ab and ab != bid  # the auto-accepted fix leaves for its own batch, which one steward approves
     assert out == {"auto_accepted": 1, "held": 3, "routed": 3, "unrouted": 0}
-    acc = dict(_sql(owner, "SELECT id::text, accepted FROM remediation_items WHERE batch_id = :b", b=bid))
+    assert [r[0] for r in _sql(owner, "SELECT id::text FROM remediation_items WHERE batch_id = :b", b=ab)] == [ids["ok"]]
+    assert _sql(owner, "SELECT created_by FROM remediation_batches WHERE id = :b", b=ab)[0][0] is None
+    acc = dict(_sql(owner, "SELECT id::text, accepted FROM remediation_items WHERE tenant_id = :t", t=tid))
     assert acc[ids["ok"]] and not acc[ids["medium"]] and not acc[ids["blank"]] and not acc[ids["manual_rule"]]
     held = {r[0] for r in _sql(owner, "SELECT id::text FROM remediation_items WHERE assigned_to = :l", l=u["lead"])}
     assert held == {ids["medium"], ids["blank"], ids["manual_rule"]}
@@ -164,14 +168,14 @@ def test_auto_mode_routing_allocation_and_undo(owner: Engine, monkeypatch: pytes
 
         admin = {"x-test-uid": u["admin"]}
         b = (await c.get("/api/v1/cleansing/auto-batches?module=employee_central", headers=admin)).json()["batches"]
-        assert [(x["id"], x["items"], x["auto_accepted"], x["held"], x["unrouted"]) for x in b] == [(bid, 4, 1, 3, 0)]
+        assert [(x["id"], x["items"], x["auto_accepted"], x["held"], x["unrouted"]) for x in b] == [(ab, 1, 1, 0, 0)]
         assert (await c.get("/api/v1/cleansing/auto-batches?module=material_master", headers=admin)).json() == {"batches": []}
-        r = await c.post(f"/api/v1/cleansing/batches/{bid}/undo-auto", headers=admin)
+        r = await c.post(f"/api/v1/cleansing/batches/{ab}/undo-auto", headers=admin)
         assert r.status_code == 200 and r.json()["undone"] == 1
         assert (await c.post(f"/api/v1/cleansing/batches/{uuid.uuid4()}/undo-auto",
                              headers=admin)).status_code == 404
 
     _serve(owner, monkeypatch, tid, delegate)
     assert not _sql(owner, "SELECT accepted FROM remediation_items WHERE id = :i", i=ids["ok"])[0][0]
-    acts = {r[0] for r in _sql(owner, "SELECT action FROM remediation_events WHERE batch_id = :b", b=bid)}
+    acts = {r[0] for r in _sql(owner, "SELECT action FROM remediation_events WHERE batch_id IN (:b, :a)", b=bid, a=ab)}
     assert {"auto_accepted", "routed", "allocated", "auto_undone"} <= acts

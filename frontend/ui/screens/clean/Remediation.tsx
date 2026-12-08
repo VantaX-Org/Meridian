@@ -8,9 +8,10 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import {
-  approveProposal, getAppliedCleaning, getCleanModes, getCleaningAudit, getCleaningSafety, getDedupCandidates, getProposals,
-  objectMode, putCleanMode, rejectProposal, WAITING, type CleanModeValue, type Proposal,
+  approveProposal, DEFAULT_THRESHOLD, getAppliedCleaning, getCleanModes, getCleaningAudit, getCleaningSafety, getDedupCandidates, getProposals,
+  getThresholdSuggestion, objectMode, putCleanMode, rejectProposal, thresholdOf, WAITING, type CleanModes, type CleanModeValue, type Proposal,
 } from "@/lib/api/v2/cleaning";
+import { getBatchPropagation, rescoreBatch, type BatchPropagation, type BatchRescore } from "@/lib/api/v2/batches";
 import { getAutoBatches, getStewardGaps, getStewardTeam, postAllocate, postUndoAuto, type AutoBatch } from "@/lib/api/v2/steward-queue";
 import { createBatchFromSimulation, errorText, getBatchDiff, listBatches, patchItem, type BatchSummary, type DiffRecord } from "@/lib/api/remediation";
 import { postUndo } from "@/lib/api/v2/work";
@@ -21,11 +22,12 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText, moduleText } from "@/lib/v2/labels";
 import { useRuleText } from "@/lib/v2/sys-queries";
 import {
-  AletheiaInline, BarList, Button, Card, Confirm, DataTable, DeniedState, EmptyState, FieldChip, FieldChips, Input, ModeSwitch, PageHeader,
+  AletheiaInline, BarList, Button, Card, Confirm, DataTable, deltaOf, DeniedState, EmptyState, FieldChip, FieldChips, Input, ModeSwitch, PageHeader,
   ProposalChip, Select, StatTile, TabPanel, Tabs, UndoToast, useAletheia, useToast, type ModeLabels, type RejectReason,
 } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
 import { Gate, refreshV2, useQ } from "@/ui/screens/people/common";
+import { AlsoApplies } from "./AlsoApplies";
 import { changedFields } from "@/ui/screens/work/CleaningQueue";
 import { day } from "@/ui/screens/work/shared";
 import { ApproveImpact } from "@/ui/screens/work/ApproveImpact";
@@ -46,6 +48,9 @@ const reasons = (): RejectReason[] => [
   { id: "person", label: t("A person must check this") },
   { id: "other", label: t("Another reason") },
 ];
+/** The threshold stored on the row itself (null when it inherits), re-sent on a mode change so the upsert keeps it. */
+const ownThreshold = (m: CleanModes | undefined, module: string, ruleId?: string | null): number | null =>
+  m?.modes.find((r) => r.module === module && (r.rule_id ?? null) === (ruleId ?? null))?.threshold ?? null;
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? null : t("{n} out of 100", { n: Math.round(n * 100) }));
 
 export function Remediation() {
@@ -64,11 +69,15 @@ export function Remediation() {
   const [diff, setDiff] = useState<{ id: string; name: string; records: DiffRecord[]; batch: BatchSummary } | null>(null);
   const [undo, setUndo] = useState<{ id: string; name: string; n: number } | null>(null);
   const [toastUndo, setToastUndo] = useState<{ message: string; run: () => void } | null>(null);
+  const [also, setAlso] = useState<{ name: string; p: BatchPropagation } | null>(null);
+  const [rescored, setRescored] = useState<{ name: string; r: BatchRescore } | null>(null);
+  const [typedTh, setTypedTh] = useState<Record<string, string>>({});
 
   const props = useQ(["rem-proposals"], () => getProposals({ status: WAITING }));
   const safety = useQ(["rem-safety"], getCleaningSafety);
   const dedup = useQ(["rem-dedup"], getDedupCandidates);
-  const modes = useQ(["rem-modes"], getCleanModes, tab === "modes");
+  const modes = useQ(["rem-modes"], getCleanModes);
+  const suggestion = useQ(["rem-threshold-suggestion"], getThresholdSuggestion, tab === "modes");
   const batches = useQ(["rem-batches"], listBatches, tab === "batches");
   const auto = useQ(["rem-auto"], () => getAutoBatches(), tab === "batches");
   const gaps = useQ(["rem-gaps"], getStewardGaps, tab === "team");
@@ -95,10 +104,17 @@ export function Remediation() {
     onSuccess: (n) => { setAsk(false); done(t("{n} suggestions accepted.", { n })); }, onError: fail,
   });
   const setMode = useMutation({
-    mutationFn: (v: { module: string; mode: CleanModeValue; prev: CleanModeValue }) => putCleanMode(v.module, v.mode),
-    onSuccess: (_r, v) => { done(t("{object} is now {mode}", { object: labelText(v.module), mode: v.mode === "auto" ? t("Auto") : t("Manual") })); setToastUndo({ message: t("Mode changed"), run: () => void putCleanMode(v.module, v.prev).then(() => refreshV2(qc)) }); },
+    mutationFn: (v: { module: string; mode: CleanModeValue; prev: CleanModeValue }) => putCleanMode(v.module, v.mode, undefined, ownThreshold(modes.data, v.module)),
+    onSuccess: (_r, v) => { done(t("{object} is now {mode}", { object: labelText(v.module), mode: v.mode === "auto" ? t("Auto") : t("Manual") })); setToastUndo({ message: t("Mode changed"), run: () => void putCleanMode(v.module, v.prev, undefined, ownThreshold(modes.data, v.module)).then(() => refreshV2(qc)) }); },
     onError: fail,
   });
+  const setThreshold = useMutation({
+    mutationFn: (v: { module: string; rule: string | null; mode: CleanModeValue; value: number }) => putCleanMode(v.module, v.mode, v.rule ?? undefined, v.value),
+    onSuccess: (_r, v) => { setTypedTh((s) => { const n = { ...s }; delete n[`${v.module}|${v.rule ?? ""}`]; return n; }); done(t("Auto-accept threshold set to {n} out of 100", { n: Math.round(v.value * 100) })); },
+    onError: fail,
+  });
+  const showAlso = useMutation({ mutationFn: (b: BatchSummary) => getBatchPropagation(b.id).then((p) => ({ name: b.name, p })), onSuccess: setAlso, onError: fail });
+  const rescore = useMutation({ mutationFn: (b: BatchSummary) => rescoreBatch(b.id).then((r) => ({ name: b.name, r })), onSuccess: (v) => { setRescored(v); void refreshV2(qc); }, onError: fail });
   const alloc = useMutation({ mutationFn: (v: { ids: string[]; to: string }) => postAllocate(v.ids, v.to), onSuccess: (r) => done(t("{n} fixes allocated", { n: r.allocated })), onError: fail });
   const undoAuto = useMutation({ mutationFn: (id: string) => postUndoAuto(id), onSuccess: (r) => { setUndo(null); done(t("{n} fixes put back", { n: r.undone })); }, onError: (e) => { setUndo(null); fail(e); } });
   const openDiff = useMutation({ mutationFn: (b: BatchSummary) => getBatchDiff(b.id).then((d) => ({ id: b.id, name: b.name, records: d.records, batch: b })), onSuccess: setDiff, onError: fail });
@@ -114,7 +130,7 @@ export function Remediation() {
   const items = props.data?.items ?? [];
   const tot = safety.data?.totals;
   const safeN = tot?.safe ?? 0, blockedN = tot?.reject ?? 0, stewardN = Math.max(0, items.length - safeN - blockedN);
-  const confident = items.filter((p) => (p.confidence ?? 0) >= 0.85).length;
+  const confident = items.filter((p) => (p.confidence ?? 0) >= thresholdOf(modes.data, p.object_type, p.rule_id)).length;
 
   return (
     <div className="mx-clean">
@@ -204,10 +220,35 @@ export function Remediation() {
                     { key: "n", label: t("Batch"), render: (b) => b.name },
                     { key: "s", label: t("Status"), render: (b) => b.status },
                     { key: "i", label: t("Fixes"), align: "end", render: (b) => whole(b.with_proposal) },
-                    { key: "a", label: "", render: (b) => <Button title={t("Show every record this batch would change")} onClick={() => openDiff.mutate(b)}>{t("Review diff")}</Button> },
+                    { key: "a", label: "", render: (b) => (
+                      <span className="mx-chips">
+                        <Button title={t("Show every record this batch would change")} onClick={() => openDiff.mutate(b)}>{t("Review diff")}</Button>
+                        <Button variant="ghost" disabled={showAlso.isPending} title={t("Show the other extensions and confirmed duplicates with the same defect")} onClick={() => showAlso.mutate(b)}>{t("Also applies")}</Button>
+                        <Button variant="ghost" disabled={b.status === "draft" || !can("apply") || rescore.isPending}
+                          title={!can("apply") ? roleReason("apply") : b.status === "draft" ? t("Approve the batch first") : t("Score only the changed records again with the rules their fixes touch")}
+                          onClick={() => rescore.mutate(b)}>{t("Re-score")}</Button>
+                      </span>
+                    ) },
                   ]} />
               )}
             </Gate>
+            {also ? (
+              <AlsoApplies name={also.name} data={also.p} onClose={() => setAlso(null)} />
+            ) : null}
+            {rescored ? (
+              <Card title={t("Re-score of {name}", { name: rescored.name })} sub={t("Provisional until next extract")}
+                action={<Button variant="ghost" title={t("Close the re-score")} onClick={() => setRescored(null)}>{t("Close")}</Button>}>
+                <div className="mx-tiles" data-testid="rescore">
+                  {rescored.r.modules.map((m) => m.unscored ? (
+                    <StatTile key={m.module} label={moduleText(m.module)} value={t("Not scored yet")} />
+                  ) : (
+                    <StatTile key={m.module} label={moduleText(m.module)} value={m.after == null ? t("Blank") : m.after.toFixed(1)}
+                      delta={m.delta?.score == null ? null : deltaOf(m.delta.score, t("{d} points from {b}", { d: m.delta.score.toFixed(1), b: m.before == null ? t("Blank") : m.before.toFixed(1) }))}
+                      note={t("{r} resolved, {s} still failing, {n} rules run", { r: whole(m.resolved), s: whole(m.still_failing ?? 0), n: whole(m.rules_run.length) })} />
+                  ))}
+                </div>
+              </Card>
+            ) : null}
             {diff ? (
               <Card title={t("Diff of {name}", { name: diff.name })} action={<Button variant="ghost" title={t("Close the diff")} onClick={() => setDiff(null)}>{t("Close")}</Button>}>
                 <DataTable<DiffRecord> label={t("Batch diff")} rows={diff.records} rowKey={(r) => `${r.table}|${r.record_key}`}
@@ -241,6 +282,14 @@ export function Remediation() {
         {tab === "modes" ? (
           <Gate q={modes} label={t("Loading modes")}>
             {(m) => (
+              <div className="mx-col">
+              {suggestion.data ? (
+                <p className="mx-muted" data-testid="threshold-suggestion">
+                  {suggestion.data.calibrated
+                    ? t("Suggested auto-accept threshold: {n} out of 100, from {k} of {total} steward decisions kept.", { n: Math.round(suggestion.data.threshold * 100), k: whole(suggestion.data.kept ?? 0), total: whole(suggestion.data.n) })
+                    : t("Suggested auto-accept threshold: {n} out of 100. Too few steward decisions to calibrate yet, so this is the default.", { n: Math.round(suggestion.data.threshold * 100) })}
+                </p>
+              ) : null}
               <DataTable<{ module: string; rule: string | null }> label={t("Cleaning mode by object and rule")}
                 rows={[...new Set([...m.modes.map((r) => r.module), "material_master", "business_partner", "sd_customer_master"])].flatMap((module) => [
                   { module, rule: null as string | null }, ...m.modes.filter((r) => r.module === module && r.rule_id).map((r) => ({ module, rule: r.rule_id })),
@@ -252,9 +301,32 @@ export function Remediation() {
                   { key: "m", label: t("Mode"), render: (r) => {
                     const cur = r.rule ? (m.modes.find((x) => x.module === r.module && x.rule_id === r.rule)?.mode ?? objectMode(m, r.module)) : objectMode(m, r.module);
                     return <ModeSwitch object={r.rule ?? labelText(r.module)} mode={cur} labels={modeLabels()}
-                      onChange={(next) => (r.rule ? void putCleanMode(r.module, next, r.rule).then(() => done(t("{rule} is now {mode}", { rule: r.rule!, mode: next === "auto" ? t("Auto") : t("Manual") }))).catch(fail) : setMode.mutate({ module: r.module, mode: next, prev: cur }))} />;
+                      onChange={(next) => (r.rule ? void putCleanMode(r.module, next, r.rule, ownThreshold(m, r.module, r.rule)).then(() => done(t("{rule} is now {mode}", { rule: r.rule!, mode: next === "auto" ? t("Auto") : t("Manual") }))).catch(fail) : setMode.mutate({ module: r.module, mode: next, prev: cur }))} />;
+                  } },
+                  { key: "t", label: t("Auto-accept threshold"), render: (r) => {
+                    const k = `${r.module}|${r.rule ?? ""}`;
+                    const cur = r.rule ? (m.modes.find((x) => x.module === r.module && x.rule_id === r.rule)?.mode ?? objectMode(m, r.module)) : objectMode(m, r.module);
+                    const eff = Math.round(thresholdOf(m, r.module, r.rule) * 100);
+                    const typed = typedTh[k] ?? String(eff);
+                    const n = Number(typed);
+                    const bad = typed.trim() === "" || !Number.isFinite(n) || n < 50 || n > 100;
+                    const sug = suggestion.data?.threshold;
+                    const off = !can("manage_settings") || setThreshold.isPending;
+                    return (
+                      <span className="mx-chips">
+                        <Input aria-label={t("Auto-accept threshold for {object}", { object: r.rule ?? labelText(r.module) })} inputMode="numeric" value={typed}
+                          placeholder={String(Math.round(DEFAULT_THRESHOLD * 100))} onChange={(e) => setTypedTh((s) => ({ ...s, [k]: e.target.value }))} />
+                        <Button variant="ghost" disabled={off || bad || n === eff} title={off ? roleReason("manage_settings") : bad ? t("Give a number from 50 to 100") : t("Fixes at or above this confidence go into the auto batch")}
+                          onClick={() => setThreshold.mutate({ module: r.module, rule: r.rule, mode: cur, value: n / 100 })}>{t("Save")}</Button>
+                        {sug != null && Math.round(sug * 100) !== eff ? (
+                          <Button variant="ghost" disabled={off} title={off ? roleReason("manage_settings") : t("Use the threshold the steward decisions support")}
+                            onClick={() => setThreshold.mutate({ module: r.module, rule: r.rule, mode: cur, value: sug })}>{t("Use suggested")}</Button>
+                        ) : null}
+                      </span>
+                    );
                   } },
                 ]} />
+              </div>
             )}
           </Gate>
         ) : null}

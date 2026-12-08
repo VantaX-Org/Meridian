@@ -4,11 +4,43 @@ import { useState } from "react";
 import { ActionMenu, Button, Card, Chip, Code, Confirm, DataTable, EmptyState, Field, Input, Badge, Toggle, type Column } from "@/ui/kit";
 import { statusOf } from "@/lib/v2/status-vocab";
 import { Frame, day, useAct, useSectionChat } from "../common";
-import { useDeliveries, useWebhookEvents, useWebhooks } from "@/lib/v2/step9-queries";
-import { createWebhook, deleteWebhook, testWebhook, updateWebhook, type Webhook, type WebhookDelivery, type WebhookEvent } from "@/lib/api/v2/step9";
+import { useDeliveries, useOpenLineage, useWebhookEvents, useWebhooks } from "@/lib/v2/step9-queries";
+import { createWebhook, deleteWebhook, putOpenLineage, testOpenLineage, testWebhook, updateWebhook, type Webhook, type WebhookDelivery, type WebhookEvent } from "@/lib/api/v2/step9";
 import { t, tx } from "@/lib/v2/i18n";
 
 const FILTERS: (WebhookDelivery["status"] | null)[] = [null, "delivered", "retrying", "failed"];
+
+/** OpenLineage endpoint for extraction and scoring run events. The key is sealed and never read back. */
+function Lineage() {
+  const q = useOpenLineage();
+  const { run, busy } = useAct();
+  const [url, setUrl] = useState<string | null>(null);
+  const [key, setKey] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const shown = url ?? q.data?.url ?? "";
+  const save = async (apiKey?: string) => {
+    const r = await run(() => putOpenLineage({ url: shown.trim(), api_key: apiKey }), t("Lineage endpoint saved."));
+    if (r) { setUrl(null); setKey(""); void q.refetch(); }
+  };
+  const test = async () => {
+    const r = await run(() => testOpenLineage(), t("Test event sent."));
+    if (r) setMsg(r.status === "sent" ? t("Delivered with code {code}.", { code: String(r.code ?? "") }) : t("Not delivered: {reason}", { reason: tx(r.error ?? r.reason ?? (r.code ? String(r.code) : r.status)) }));
+  };
+  return (
+    <Card title={t("OpenLineage")} sub={t("Extraction and scoring runs send START, COMPLETE and FAIL events here. Off while the address is empty.")}>
+      <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void save(key ? key : undefined); }}>
+        <Field label={t("Address")} hint={t("For example https://marquez.example/api/v1/lineage")}><Input value={shown} onChange={(e) => setUrl(e.target.value)} /></Field>
+        <Field label={t("API key")} hint={q.data?.api_key_set ? t("A key is stored. Leave blank to keep it.") : t("Optional. Sent as a bearer token.")}><Input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /></Field>
+        <span className="mx-links">
+          <Button variant="primary" type="submit" disabled={busy}>{t("Save")}</Button>
+          {q.data?.api_key_set && <Button variant="ghost" type="button" disabled={busy} onClick={() => void save("")}>{t("Remove key")}</Button>}
+          <Button variant="ghost" type="button" disabled={busy || !q.data?.url} onClick={() => void test()}>{t("Send test event")}</Button>
+        </span>
+      </form>
+      {msg && <p role="status" className="mx-muted">{msg}</p>}
+    </Card>
+  );
+}
 
 export function Webhooks() {
   const hooks = useWebhooks();
@@ -90,6 +122,7 @@ export function Webhooks() {
           {(dl.data?.deliveries.length ?? 0) === 0 ? <EmptyState heading={t("No deliveries yet")} body={t("A delivery appears here after the webhook fires.")} /> : <DataTable columns={dcols} rows={dl.data?.deliveries ?? []} rowKey={(d) => d.id} label={t("Deliveries")} />}
         </Card>
       )}
+      <Lineage />
       <Confirm open={!!ask} danger title={t("Delete this webhook?")} confirmLabel={t("Delete")} cancelLabel={t("Cancel")} onCancel={() => setAsk(null)}
         onConfirm={() => { const w = ask; setAsk(null); if (w) void run(() => deleteWebhook(w.id), t("Webhook deleted."), ["webhooks"]); }}>
         <p>{t("Events stop going to {url}.", { url: ask?.url ?? "" })}</p>

@@ -18,7 +18,7 @@ describe("batch history", () => {
   it("lists who changed which value, from what to what", async () => {
     renderWithQuery(<BatchHistory batchId="B-241" />);
     const list = within(await screen.findByRole("list", { name: "History" }));
-    expect(list.getAllByText(/^A\. Naidoo changed /).length).toBeGreaterThan(0);
+    expect(list.getAllByText(/^Demo steward changed /).length).toBeGreaterThan(0);
     expect(list.getAllByText(/changed/).length).toBeGreaterThan(0);
     expect(list.getAllByText(/^From .+ to .+$/).length).toBeGreaterThan(0);
   });

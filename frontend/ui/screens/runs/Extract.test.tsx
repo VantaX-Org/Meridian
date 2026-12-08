@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider } from "@/ui/kit";
@@ -37,5 +37,20 @@ describe("D-Extract", () => {
     view();
     const stop = await screen.findAllByRole("button", { name: /Stop the pull|Cancel/ }).catch(() => []);
     if (stop.length) { fireEvent.click(stop[0]); expect(await screen.findByRole("dialog")).toBeTruthy(); }
+  });
+
+  it("resumes a failed pull with a checkpoint after a confirm, and disables Resume when nothing was stored", async () => {
+    view();
+    await screen.findByRole("heading", { name: "Pull history" });
+    const row = (name: string) => screen.findAllByText(name).then((cs) => cs.map((c) => c.closest("tr")).find((r) => r && within(r).queryByText(/Failed/)) as HTMLElement);
+    const ok = within(await row("Material master")).getByRole("button", { name: "Resume" }) as HTMLButtonElement;
+    const none = within(await row("Employee Central")).getByRole("button", { name: "Resume" }) as HTMLButtonElement;
+    expect(ok.disabled).toBe(false);
+    expect(none.disabled).toBe(true);
+    expect(none.parentElement?.getAttribute("title")).toMatch(/nothing to resume/i);
+    fireEvent.click(ok);
+    const dlg = await screen.findByRole("alertdialog", { name: "Resume this pull?" });
+    fireEvent.click(within(dlg).getByRole("button", { name: "Resume the pull" }));
+    expect((await screen.findByTestId("pull-progress")).textContent).toBe("38%");
   });
 });

@@ -241,7 +241,7 @@ export function compareRows(sort: SortKey): (a: WorkRow, b: WorkRow) => number {
 
 export const ownerLabel = (r: Pick<WorkRow, "assignee_email" | "assigned_to">): string | null => r.assignee_email ?? null;
 
-/** Two letters for a person: "a.naidoo@example.com" is AN, "Demo user" is DU. */
+/** Two letters for a person: "demo.steward@example.com" is DS, "Demo user" is DU. */
 export function initials(label: string | null | undefined): string | null {
   if (!label) return null;
   const local = label.includes("@") ? label.split("@")[0] : label;

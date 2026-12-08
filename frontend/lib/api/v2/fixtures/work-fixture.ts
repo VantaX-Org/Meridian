@@ -130,8 +130,8 @@ const SF_PEOPLE = ["Demo steward", "Johan van Wyk", "Neo Seretse", "Ana Machava"
 
 const SIGN_OFF: { by: string; note: [string, string] }[] = [
   { by: "Demo approver", note: ["Legacy material, blocked for use; the value is correct for the old plant", "Replaced by the new plant in wave 2; the risk is accepted until then"] },
-  { by: "R. Govender", note: ["Service item: no unit of measure applies", "Migration cut-over is first; fix after go-live"] },
-  { by: "P. Khumalo", note: ["Sample material, never procured", "Supplier will correct the master data in Q1"] },
+  { by: "Demo author", note: ["Service item: no unit of measure applies", "Migration cut-over is first; fix after go-live"] },
+  { by: "Demo capturer", note: ["Sample material, never procured", "Supplier will correct the master data in Q1"] },
 ];
 const NAMES = ["Hex bolt M8 zinc", "Hydraulic hose 3/8 in", "Gasket flange DN50", "Relay 24 V DC 2 CO", "Grease EP2 18 kg", "Circuit breaker 3P 32A", "Pump seal kit KSB 80", "Ball bearing 6204-2RS", "Cable gland M20", "Filter cartridge 10 micron"];
 const PLANTS = ["1000", "2000", "3000", "4000"];
@@ -193,7 +193,7 @@ function buildRows(): Row[] {
         status: "to_fix",
         due_at: i % 11 === 0 ? "2026-07-25T00:00:00Z" : null,
         assigned_to: i % 5 === 0 ? "u-an" : null,
-        assignee_email: i % 5 === 0 ? "a.naidoo@example.com" : null,
+        assignee_email: i % 5 === 0 ? "demo.steward@example.com" : null,
         top_message: m.message,
         top_field: m.field,
         first_seen_at: i % 4 === 0 ? "2026-07-17T05:11:00Z" : "2026-05-29T05:11:00Z",
@@ -398,11 +398,11 @@ function buildBatches(): FxBatch[] {
   });
   const created = (name: string, at: string) => ({ action: "created", user_label: name, at, note: null });
   return [
-    b({ id: "B-241", name: "Unit of measure and material type", status: "draft", created_by: "u-rg", created_by_label: "R. Govender", steward_label: "A. Naidoo", created_at: "2026-07-29T08:10:00Z", items: 328, value_at_risk: 412600, due_at: "2026-08-07T00:00:00Z", events: [created("R. Govender", "2026-07-29T08:10:00Z"), { action: "proposed", user_label: "A. Naidoo", at: "2026-07-29T15:42:00Z", note: null }] }),
-    b({ id: "B-238", name: "Purchasing and MRP data", status: "draft", blank: 3, created_by: "u-an", created_by_label: "A. Naidoo", steward_label: "A. Naidoo", created_at: "2026-07-28T10:30:00Z", items: 272, value_at_risk: 233400, due_at: "2026-08-12T00:00:00Z", events: [created("A. Naidoo", "2026-07-28T10:30:00Z")] }),
+    b({ id: "B-241", name: "Unit of measure and material type", status: "draft", created_by: "u-rg", created_by_label: "Demo author", steward_label: "Demo steward", created_at: "2026-07-29T08:10:00Z", items: 328, value_at_risk: 412600, due_at: "2026-08-07T00:00:00Z", events: [created("Demo author", "2026-07-29T08:10:00Z"), { action: "proposed", user_label: "Demo steward", at: "2026-07-29T15:42:00Z", note: null }] }),
+    b({ id: "B-238", name: "Purchasing and MRP data", status: "draft", blank: 3, created_by: "u-an", created_by_label: "Demo steward", steward_label: "Demo steward", created_at: "2026-07-28T10:30:00Z", items: 272, value_at_risk: 233400, due_at: "2026-08-12T00:00:00Z", events: [created("Demo steward", "2026-07-28T10:30:00Z")] }),
     b({ id: "B-244", name: "Fixes by Demo user", status: "draft", created_by: "u-me", created_by_label: "Demo user", steward_label: "Demo user", created_at: "2026-07-31T08:02:00Z", items: 12, value_at_risk: 9800, due_at: null, events: [created("Demo user", "2026-07-31T08:02:00Z")] }),
-    b({ id: "B-236", name: "Material groups", status: "approved", created_by: "u-an", created_by_label: "A. Naidoo", steward_label: "A. Naidoo", created_at: "2026-07-24T09:00:00Z", approved_by: "u-tm", approved_by_label: "Demo approver", approved_at: "2026-07-30T11:05:00Z", items: 180, value_at_risk: 121300, due_at: "2026-08-14T00:00:00Z", events: [created("A. Naidoo", "2026-07-24T09:00:00Z"), { action: "approved", user_label: "Demo approver", at: "2026-07-30T11:05:00Z", note: null }] }),
-    b({ id: "B-229", name: "Valuation classes", status: "exported", created_by: "u-rg", created_by_label: "R. Govender", steward_label: "R. Govender", created_at: "2026-07-17T09:00:00Z", approved_by: "u-tm", approved_by_label: "Demo approver", approved_at: "2026-07-23T10:00:00Z", exported_at: "2026-07-24T13:20:00Z", items: 96, value_at_risk: 64200, due_at: "2026-07-24T00:00:00Z", events: [created("R. Govender", "2026-07-17T09:00:00Z"), { action: "approved", user_label: "Demo approver", at: "2026-07-23T10:00:00Z", note: null }, { action: "exported", user_label: "R. Govender", at: "2026-07-24T13:20:00Z", note: "cockpit_xlsx" }], verification: { version_id: VERSION, run_at: "2026-07-27T06:00:00Z", records: 96, fixed: 88, still_failing: 8, verified_at: "2026-07-27T06:20:00Z", sentence: "Verified on run 12 Oct 2026: 88 fixed, 8 still failing." } }),
+    b({ id: "B-236", name: "Material groups", status: "approved", created_by: "u-an", created_by_label: "Demo steward", steward_label: "Demo steward", created_at: "2026-07-24T09:00:00Z", approved_by: "u-tm", approved_by_label: "Demo approver", approved_at: "2026-07-30T11:05:00Z", items: 180, value_at_risk: 121300, due_at: "2026-08-14T00:00:00Z", events: [created("Demo steward", "2026-07-24T09:00:00Z"), { action: "approved", user_label: "Demo approver", at: "2026-07-30T11:05:00Z", note: null }] }),
+    b({ id: "B-229", name: "Valuation classes", status: "exported", created_by: "u-rg", created_by_label: "Demo author", steward_label: "Demo author", created_at: "2026-07-17T09:00:00Z", approved_by: "u-tm", approved_by_label: "Demo approver", approved_at: "2026-07-23T10:00:00Z", exported_at: "2026-07-24T13:20:00Z", items: 96, value_at_risk: 64200, due_at: "2026-07-24T00:00:00Z", events: [created("Demo author", "2026-07-17T09:00:00Z"), { action: "approved", user_label: "Demo approver", at: "2026-07-23T10:00:00Z", note: null }, { action: "exported", user_label: "Demo author", at: "2026-07-24T13:20:00Z", note: "cockpit_xlsx" }], verification: { version_id: VERSION, run_at: "2026-07-27T06:00:00Z", records: 96, fixed: 88, still_failing: 8, verified_at: "2026-07-27T06:20:00Z", sentence: "Verified on run 12 Oct 2026: 88 fixed, 8 still failing." } }),
   ];
 }
 
@@ -804,7 +804,7 @@ export function recordLinks(module: string, key: string): RecordLinks {
     provenance: isSf(module)
       ? { source_tables: [...tables].map(([table, fields]) => ({ table, fields })), run_id: SF_RUN_ID, run_at: "2026-07-29T05:10:00Z", system_id: SF_SYSTEM_ID, system_name: "SuccessFactors", extracted_at: "2026-07-29T04:40:00Z", record_hash: hash(key).toString(16).padStart(8, "0").slice(0, 8) }
       : { source_tables: [...tables].map(([table, fields]) => ({ table, fields })), run_id: VERSION, run_at: "2026-07-31T05:17:00Z", system_id: "ecc-prd", system_name: "ECC production", extracted_at: "2026-07-31T04:41:00Z", record_hash: hash(key).toString(16).padStart(8, "0").slice(0, 8) },
-    history: [...(state.history.get(rowKey(module, key)) ?? []), { check_id: ids[0], action: "assign", from_value: null, to_value: "A. Naidoo", note: null, user: "R. Govender", at: "2026-07-14T08:00:00Z" }],
+    history: [...(state.history.get(rowKey(module, key)) ?? []), { check_id: ids[0], action: "assign", from_value: null, to_value: "Demo steward", note: null, user: "Demo author", at: "2026-07-14T08:00:00Z" }],
   };
 }
 

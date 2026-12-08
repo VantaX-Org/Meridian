@@ -17,7 +17,7 @@ import { gapText, labelText } from "@/lib/v2/labels";
 import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
 import { useCan } from "@/ui/screens/admin/common";
 import { invalidateLoad, useRecon, useRecords, useRun } from "./hooks";
-import { ReconRecords, TargetWorkbook, ValueMapping } from "./RunExtras";
+import { ReconRecords, StagingLoad, TargetWorkbook, ValueMapping } from "./RunExtras";
 import { modeLabel } from "./MigrationRuns";
 import { displayKey } from "@/lib/v2/work";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
@@ -89,6 +89,7 @@ export function MigrationRun({ id }: { id: string }) {
           { id: "records", label: t("Records") },
           { id: "approval", label: t("Approval") },
           { id: "files", label: t("Load files") },
+          { id: "stage", label: t("Staging load") },
           { id: "workbook", label: t("Target workbook") },
         ]} />
         <div id={`mx-run-panel-${tab}`} role="tabpanel">
@@ -100,6 +101,7 @@ export function MigrationRun({ id }: { id: string }) {
           {tab === "records" ? <Records id={id} /> : null}
           {tab === "approval" ? <Approval id={id} /> : null}
           {tab === "files" ? <Files id={id} dry={!!dry} /> : null}
+          {tab === "stage" ? <StagingLoad id={id} /> : null}
           {tab === "workbook" ? <TargetWorkbook versionId={run?.source_version_id ?? null} /> : null}
         </div>
       </Card>

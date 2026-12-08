@@ -19,6 +19,7 @@ import type { Job } from "@/types/jobs";
 import { Badge, Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Select, Skeleton, useToast, type Column } from "@/ui/kit";
 import { PullProgress } from "@/ui/kit/DStates";
 import { statusLabel, statusTone, when } from "./util";
+import { useCan } from "@/ui/screens/admin/common";
 import { PullMode, usePullMode } from "./PullMode";
 
 /** Sundays at 22:00 UTC, the weekly pull the spec asks for. */
@@ -139,12 +140,14 @@ function Schedules() {
 /** Every pull so far, with retry for a failed one and a confirmed stop for a live one. */
 function History() {
   const fx = useFixture();
+  const can = useCan();
   const toast = useToast();
   const qc = useQueryClient();
   const [stop, setStop] = useState<Job | null>(null);
+  const [again, setAgain] = useState<Job | null>(null);
   const q = useQuery({ queryKey: ["next", "runs", "jobs", fx], queryFn: () => getJobsList(100), refetchInterval: 15_000 });
   const done = async (j: Job, kind: "retry" | "resume" | "cancel") => {
-    setStop(null);
+    setStop(null); setAgain(null);
     try {
       await (kind === "retry" ? retryJobById(j.id) : kind === "resume" ? resumeExtraction(j.system_id ?? "", j.id) : cancelJob(j.id));
       toast(kind === "retry" ? t("Pull started again.") : kind === "resume" ? t("Pull resumed. Stored tables are not read again.") : t("Pull stopped."), "good"); void qc.invalidateQueries({ queryKey: ["next", "runs", "jobs"] }); } catch (e) { toast(cause(e), "bad"); }
@@ -152,11 +155,16 @@ function History() {
   const list = (q.data ?? []).filter((j) => j.kind === "extraction");
   const columns: Column<Job>[] = [
     { key: "l", label: t("Pull"), render: (j) => j.label },
-    { key: "s", label: t("Status"), render: (j) => <Badge tone={statusTone(j.status)}>{statusLabel(j.status)}</Badge> },
+    { key: "s", label: t("Status"), render: (j) => <span className="mx-row-acts"><Badge tone={statusTone(j.status)}>{statusLabel(j.status)}</Badge>{ACTIVE.has(j.status) ? <span className="mx-muted" data-testid="pull-progress">{Math.round(j.percent ?? 0)}%</span> : null}</span> },
     { key: "t", label: t("Started"), sort: (j) => j.started_at ?? 0, render: (j) => when(j.started_at ? j.started_at * 1000 : null) },
     { key: "a", label: "", align: "end", render: (j) => (
       <span className="mx-row-acts">
-        {j.status === "failed" && j.system_id && j.checkpoint && Object.keys(j.checkpoint).length ? <Button variant="ghost" title={t("Run the pull again and skip the tables it already stored")} onClick={() => void done(j, "resume")}>{t("Resume")}</Button> : null}
+        {j.status === "failed" || j.status === "cancelled" ? (() => {
+          const tables = Object.keys(j.checkpoint ?? {}).length;
+          const why = !can("analyse") ? t("Your role cannot resume a pull.") : !j.system_id ? t("This pull has no system to resume against.") : !tables ? t("Nothing was stored before it failed, so there is nothing to resume. Use Retry.") : t("Run the pull again and skip the {n, plural, one {# table} other {# tables}} it already stored", { n: tables });
+          const ok = can("analyse") && !!j.system_id && tables > 0;
+          return <span title={why}><Button variant="ghost" disabled={!ok} onClick={() => setAgain(j)}>{t("Resume")}</Button></span>;
+        })() : null}
         {j.status === "failed" || j.status === "cancelled" ? <Button variant="ghost" onClick={() => void done(j, "retry")}>{t("Retry")}</Button> : null}
         {ACTIVE.has(j.status) ? <Button variant="ghost" onClick={() => setStop(j)}>{t("Cancel")}</Button> : null}
       </span>
@@ -168,6 +176,9 @@ function History() {
   return (
     <Card title={t("Pull history")} sub={t("{n, plural, one {# pull} other {# pulls}}", { n: list.length })}>
       <DataTable id="extract-history" viewMenu columns={columns} rows={list} rowKey={(j) => j.id} label={t("Pull history")} height={360} />
+      <Confirm open={!!again} title={t("Resume this pull?")} confirmLabel={t("Resume the pull")} cancelLabel={t("Keep it")} onConfirm={() => again && void done(again, "resume")} onCancel={() => setAgain(null)}>
+        {t("Tables already stored are not read again. The pull continues with the rest.")}
+      </Confirm>
       <Confirm open={!!stop} title={t("Cancel this pull?")} confirmLabel={t("Cancel the pull")} cancelLabel={t("Keep it")} danger onConfirm={() => stop && void done(stop, "cancel")} onCancel={() => setStop(null)}>
         {t("Rows already pulled are kept.")}
       </Confirm>

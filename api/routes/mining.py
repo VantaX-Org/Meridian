@@ -30,6 +30,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
+from api.services.cleansing_mode import MATCH_THRESHOLD, object_threshold
 from api.services.current_state import current_pairs
 from api.services.rbac import require_permission
 from sap.data_dictionary import DATA_DICTIONARY
@@ -408,11 +409,11 @@ class MiningPatternsResponse(BaseModel):
 _SEVERITY_BY_RANK = {4: "critical", 3: "high", 2: "medium", 1: "low"}
 
 
-def _severity_from_score(score: float) -> str:
-    """Map a 0-1 duplicate match score to a severity band."""
-    if score >= 0.95:
+def _severity_from_score(score: float, high: float = MATCH_THRESHOLD) -> str:
+    """Map a 0-1 duplicate match score to a severity band; high starts at the object's threshold."""
+    if score >= max(0.95, high):
         return "critical"
-    if score >= 0.85:
+    if score >= high:
         return "high"
     if score >= 0.60:
         return "medium"
@@ -589,13 +590,14 @@ async def mining_patterns(
         ).fetchall()
         for r in rows:
             score = float(r[4] or 0.0)
+            high = await object_threshold(db, str(tenant.id), r[0] or "")
             patterns.append(
                 MiningPattern(
                     id=f"duplicate:{r[0]}",
                     name=f"Duplicate records in {r[0]}",
                     module=r[0] or "unknown",
                     pattern_type="duplicate",
-                    severity=_severity_from_score(score),
+                    severity=_severity_from_score(score, high),
                     occurrences=int(r[1]),
                     first_seen=r[2] or "",
                     last_seen=r[3] or "",

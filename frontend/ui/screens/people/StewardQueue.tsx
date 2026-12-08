@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { assignStewardItem, bulkApproveSteward, escalateStewardItem, listStewardQueue, resolveStewardItem, STEWARD_STATUSES, type StewardItem } from "@/lib/api/v2/stewardship";
+import { getCleanModes, matchThreshold } from "@/lib/api/v2/cleaning";
 import { useAssignable } from "@/lib/v2/approvals-queries";
 import { relTime } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
@@ -26,6 +27,7 @@ export function StewardQueue({ status: ext, onStatus }: { status?: string | null
   const status = ext ?? own;
   const setStatus = (s: string) => { setOwn(s); onStatus?.(s); };
   const [sel, setSel] = useState<StewardItem | null>(null);
+  const modes = useQ(["clean-modes"], getCleanModes);
   const q = useQ(["steward-queue", status], () => listStewardQueue({ status }));
   const done = (msg: string) => { toast(msg, "good"); setSel(null); void refreshV2(qc); };
   const fail = () => toast(t("The change was not saved."), "bad");
@@ -42,7 +44,7 @@ export function StewardQueue({ status: ext, onStatus }: { status?: string | null
         </div>
         <Gate q={q} label={t("Loading the queue")}>
           {(d) => {
-            const sure = d.items.filter((i) => i.ai_recommendation === "approve" && (i.ai_confidence ?? 0) >= 0.85).map((i) => i.id);
+            const sure = d.items.filter((i) => i.ai_recommendation === "approve" && (i.ai_confidence ?? 0) >= matchThreshold(modes.data, i.domain)).map((i) => i.id);
             return d.items.length === 0 ? <EmptyState heading={t("No items")} body={t("Nothing waits here. Choose another view.")} /> : (
               <>
                 {status === "open" && sure.length > 0 ? (

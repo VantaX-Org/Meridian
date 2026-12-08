@@ -10,7 +10,7 @@
  *   GET /workflows/definitions, /workflows/definitions/{id}, /workflows/facts, /workflows/tasks; POST /workflows/definitions, /workflows/definitions/validate,
  *   /workflows/definitions/{id}/versions, /activate, /workflows/tasks/{id}/decide
  *
- * The demo user (u-me) requested CR-1002 to CR-1004; R. Govender's CR-1001 waits for the demo user's approval, and so
+ * The demo user (u-me) requested CR-1002 to CR-1004; Demo author's CR-1001 waits for the demo user's approval, and so
  * does the first step of batch B-241. Writes change the state until the fixture is reset.
  */
 import type { ChangeRequest, CriticalField, Derivation, DryRun, EntryDefault, Facts, FieldChange, Precheck, RequestDetail, TaskRow, WorkflowDefinition, WorkflowEvent } from "../requests";
@@ -89,7 +89,7 @@ function massPreview(keys: string[], payload: Record<string, string>): { counts:
 
 function initial(): State {
   const cr1 = req({
-    id: "CR-1001", kind: "create", object: "material", status: "in_approval", title: "New spare part: hydraulic seal kit", requester_id: "u-rg", requester_label: "R. Govender",
+    id: "CR-1001", kind: "create", object: "material", status: "in_approval", title: "New spare part: hydraulic seal kit", requester_id: "u-rg", requester_label: "Demo author",
     payload: { "MARA.MTART": "ERSA", "MARA.MBRSH": "M", "MARA.MEINS": "EA", "MAKT.MAKTX": "Hydraulic seal kit 80 mm", "MAKT.SPRAS": "EN", "MARC.WERKS": "1000" },
     critical_fields: ["MARA.MTART"], workflow_instance_id: "WI-1001", precheck: precheck([{ check_id: "MM022", severity: "high", dimension: "completeness", field: "MARA.MATKL", message: "Material group is blank." }], [{ master_record_id: "MR-88120", domain: "material", sap_object_key: "MATNR=100-4471", score: 0.91, band: "likely", attributes: [{ field: "MAKT.MAKTX", similarity: 0.93, value: "Hydraulic seal kit 80mm" }] }]),
     validated_at: "2026-08-02T09:00:00Z", submitted_at: "2026-08-02T09:05:00Z", created_at: "2026-08-02T08:40:00Z", updated_at: "2026-08-02T09:05:00Z",
@@ -111,7 +111,7 @@ function initial(): State {
     id, instance_id: inst, step_index: 0, step_name: "Four-eyes approval", status: "pending", quorum: "any", assigned_users: [ME], assignee_note: "Anyone holding approve", due_at: "2026-08-06T09:05:00Z",
     escalation_level: 0, activated_at: at, object_kind: kind, object_id: obj, title, requester_label: by, may_decide: true, on_behalf_of: null,
   });
-  const t1 = task("T-1001", "WI-1001", "change_request", "CR-1001", cr1.title ?? "", "R. Govender", "2026-08-02T09:05:00Z");
+  const t1 = task("T-1001", "WI-1001", "change_request", "CR-1001", cr1.title ?? "", "Demo author", "2026-08-02T09:05:00Z");
   const decided = (inst: string, who: string, at: string) => ({ ...t1, id: `${inst}-0`, instance_id: inst, status: "approved", decided_by_label: who, decision: "approve", comment: null, decided_at: at });
   const fc = (id: string, field: string, action: FieldChange["action"], old_value: string | null, new_value: string | null, who: string | null, at: string): FieldChange => ({ id, field, action, old_value, new_value, actor_label: who, created_at: at });
   return {
@@ -122,10 +122,10 @@ function initial(): State {
     criticalFields: [{ id: "C-1", object: "material", field: "MARA.MTART", updated_at: "2026-07-17T09:00:00Z" }],
     fields: {
       "CR-1001": [
-        fc("F-1", "MARA.MTART", "set", null, "ERSA", "R. Govender", "2026-08-02T08:40:00Z"),
-        fc("F-2", "MARA.MEINS", "defaulted", null, "EA", "R. Govender", "2026-08-02T08:40:00Z"),
-        fc("F-3", "MAKT.MAKTX", "set", null, "Hydraulic seal kit 80mm", "R. Govender", "2026-08-02T08:40:00Z"),
-        fc("F-4", "MAKT.MAKTX", "changed", "Hydraulic seal kit 80mm", "Hydraulic seal kit 80 mm", "R. Govender", "2026-08-02T08:55:00Z"),
+        fc("F-1", "MARA.MTART", "set", null, "ERSA", "Demo author", "2026-08-02T08:40:00Z"),
+        fc("F-2", "MARA.MEINS", "defaulted", null, "EA", "Demo author", "2026-08-02T08:40:00Z"),
+        fc("F-3", "MAKT.MAKTX", "set", null, "Hydraulic seal kit 80mm", "Demo author", "2026-08-02T08:40:00Z"),
+        fc("F-4", "MAKT.MAKTX", "changed", "Hydraulic seal kit 80mm", "Hydraulic seal kit 80 mm", "Demo author", "2026-08-02T08:55:00Z"),
       ],
     },
     defs: [
@@ -133,26 +133,26 @@ function initial(): State {
       def("WD-2", "default-change-request", "Change request approval", "change_request", 1, false, four, "2026-06-16T00:00:00Z"),
       def("WD-3", "default-change-request", "Change request approval", "change_request", 2, true, twoStep, "2026-07-17T11:00:00Z"),
     ],
-    tasks: [t1, task("T-2041", "WI-B241", "fix_batch", "B-241", "Unit of measure and material type", "R. Govender", "2026-07-29T15:42:00Z")],
+    tasks: [t1, task("T-2041", "WI-B241", "fix_batch", "B-241", "Unit of measure and material type", "Demo author", "2026-07-29T15:42:00Z")],
     details: [
       {
         request: cr1,
         workflow: { id: "WI-1001", definition_key: "default-change-request", definition_version: 2, status: "in_progress", started_at: "2026-08-02T09:05:00Z", completed_at: null, tasks: [t1] },
-        history: [ev("H-1", "started", "R. Govender", "2026-08-02T09:05:00Z", "in_progress"), ev("H-2", "step_skipped", null, "2026-08-02T09:05:00Z", null, { step: "Finance sign-off", reason: "value_at_risk is below 100000" })],
-        comments: [{ id: "C-1", author_label: "R. Govender", body: "Needed for the overhaul on line 3 next week.", created_at: "2026-08-02T09:06:00Z" }],
-        attachments: [{ id: "A-1", filename: "seal-kit-datasheet.pdf", content_type: "application/pdf", size_bytes: 184320, uploaded_by_label: "R. Govender", created_at: "2026-08-02T08:45:00Z" }],
+        history: [ev("H-1", "started", "Demo author", "2026-08-02T09:05:00Z", "in_progress"), ev("H-2", "step_skipped", null, "2026-08-02T09:05:00Z", null, { step: "Finance sign-off", reason: "value_at_risk is below 100000" })],
+        comments: [{ id: "C-1", author_label: "Demo author", body: "Needed for the overhaul on line 3 next week.", created_at: "2026-08-02T09:06:00Z" }],
+        attachments: [{ id: "A-1", filename: "seal-kit-datasheet.pdf", content_type: "application/pdf", size_bytes: 184320, uploaded_by_label: "Demo author", created_at: "2026-08-02T08:45:00Z" }],
       },
       {
         request: cr2,
-        workflow: { id: "WI-1002", definition_key: "default-change-request", definition_version: 1, status: "approved", started_at: "2026-07-31T10:02:00Z", completed_at: "2026-08-01T07:30:00Z", tasks: [decided("WI-1002", "R. Govender", "2026-08-01T07:30:00Z")] },
-        history: [ev("H-3", "started", ME_LABEL, "2026-07-31T10:02:00Z", "in_progress"), ev("H-4", "approved", "R. Govender", "2026-08-01T07:30:00Z", "approved")],
+        workflow: { id: "WI-1002", definition_key: "default-change-request", definition_version: 1, status: "approved", started_at: "2026-07-31T10:02:00Z", completed_at: "2026-08-01T07:30:00Z", tasks: [decided("WI-1002", "Demo author", "2026-08-01T07:30:00Z")] },
+        history: [ev("H-3", "started", ME_LABEL, "2026-07-31T10:02:00Z", "in_progress"), ev("H-4", "approved", "Demo author", "2026-08-01T07:30:00Z", "approved")],
         comments: [],
         attachments: [],
       },
       {
         request: cr3,
-        workflow: { id: "WI-1003", definition_key: "default-change-request", definition_version: 1, status: "approved", started_at: "2026-07-30T08:01:00Z", completed_at: "2026-07-30T12:00:00Z", tasks: [decided("WI-1003", "A. Naidoo", "2026-07-30T12:00:00Z")] },
-        history: [ev("H-5", "started", ME_LABEL, "2026-07-30T08:01:00Z", "in_progress"), ev("H-6", "approved", "A. Naidoo", "2026-07-30T12:00:00Z", "approved")],
+        workflow: { id: "WI-1003", definition_key: "default-change-request", definition_version: 1, status: "approved", started_at: "2026-07-30T08:01:00Z", completed_at: "2026-07-30T12:00:00Z", tasks: [decided("WI-1003", "Demo steward", "2026-07-30T12:00:00Z")] },
+        history: [ev("H-5", "started", ME_LABEL, "2026-07-30T08:01:00Z", "in_progress"), ev("H-6", "approved", "Demo steward", "2026-07-30T12:00:00Z", "approved")],
         comments: [],
         attachments: [],
       },
@@ -233,7 +233,7 @@ function dryRun(body: { definition?: { steps?: { name?: string; quorum?: string;
     facts: body.facts ?? {},
     steps: steps.map((s, i) => {
       const miss = (s.when ?? []).find((c) => !test(c));
-      return { index: i, name: s.name ?? "", applies: !miss, reason: miss ? `${miss.fact} ${miss.op} ${String(miss.value)} is false` : null, quorum: s.quorum ?? "any", sla_hours: s.sla_hours ?? null, requester_may_approve: !!s.requester_may_approve, assignee_note: null, assignees: [{ id: "u-rg", name: "R. Govender" }] };
+      return { index: i, name: s.name ?? "", applies: !miss, reason: miss ? `${miss.fact} ${miss.op} ${String(miss.value)} is false` : null, quorum: s.quorum ?? "any", sla_hours: s.sla_hours ?? null, requester_may_approve: !!s.requester_may_approve, assignee_note: null, assignees: [{ id: "u-rg", name: "Demo author" }] };
     }),
   };
 }

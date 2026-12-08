@@ -12,6 +12,7 @@ export const s9Keys = {
   money: (f: boolean, scope: string, id: string | null) => ["v2", "s9", "money", f, scope, id] as const,
   webhooks: (f: boolean) => ["v2", "s9", "webhooks", f] as const,
   events: (f: boolean) => ["v2", "s9", "webhook-events", f] as const,
+  lineage: (f: boolean) => ["v2", "s9", "openlineage", f] as const,
   deliveries: (f: boolean, id: string, status: string | null) => ["v2", "s9", "deliveries", f, id, status] as const,
   automation: (f: boolean) => ["v2", "s9", "automation", f] as const,
   chat: (f: boolean) => ["v2", "s9", "automation", "chat", f] as const,
@@ -47,6 +48,11 @@ export function useMoney(scope: s9.Money["scope"], id: string | null, enabled = 
 export function useWebhooks(enabled = true) {
   const f = useFixture();
   return useQuery({ queryKey: s9Keys.webhooks(f), queryFn: s9.listWebhooks, staleTime: 15_000, enabled });
+}
+
+export function useOpenLineage(enabled = true) {
+  const f = useFixture();
+  return useQuery({ queryKey: s9Keys.lineage(f), queryFn: s9.getOpenLineage, staleTime: 60_000, enabled });
 }
 
 export function useWebhookEvents(enabled = true) {

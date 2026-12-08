@@ -7,7 +7,7 @@
  *   GET, POST /migration/waves/{id}/certificate, POST .../{cert}/sign, the .../{cert}/pdf download
  *   GET /impact/money
  *   /webhooks (GET, POST), /webhooks/events, /webhooks/{id} (PATCH, DELETE), /webhooks/{id}/test, /webhooks/{id}/deliveries
- *   GET, PUT /settings/automation
+ *   GET, PUT /settings/automation, GET, PUT /settings/openlineage, POST /settings/openlineage/test
  *   GET /config/drift/alerts
  *   GET /objects/{module}/contracts, PUT /contracts/{id}/enforcement, GET /contracts/{id}/breaches
  *   GET /versions/{id}/changes, GET /versions/{id}/semantic-types, PUT /versions/{id}/semantic-types/{column}
@@ -87,7 +87,7 @@ const CURRENT_RUN = runs[0].id;
 const DAYS_PER_MONTH = 30.44;
 /** The gate minimum of each wave, as the roles fixture's wave gates hold them; 80 for a wave without one. */
 const GATE_MIN: Record<string, number> = { "w-1": 85, "w-2": 80 };
-const NAMES: Record<string, string> = { "u-me": "Demo user", "u-rg": "R. Govender", "u-tm": "Demo approver", "u-pk": "P. Khumalo", "u-an": "A. Naidoo" };
+const NAMES: Record<string, string> = { "u-me": "Demo user", "u-rg": "Demo author", "u-tm": "Demo approver", "u-pk": "Demo capturer", "u-an": "Demo steward" };
 /** The data owners the certificate needs: the roles fixture's owners, plus Customer master, which it leaves unowned. */
 const OWNERS: Record<string, string> = { material_master: "u-rg", business_partner: "u-tm", asset_accounting: "u-pk", accounts_receivable: ME };
 
@@ -200,14 +200,14 @@ function build(): State {
           status: "issued",
           sha256: "6f1d0c2a9be47e35c3a1b0f8d92e4c7718a65b3e0d4f2c9a8e7b6d5c4f3a2b1e",
           report_file_id: "rf-cert-1",
-          issued_by: "R. Govender",
+          issued_by: "Demo author",
           issued_at: "2026-07-17T09:30:00Z",
           measured_on: [
             { module: "material_master", run_id: runs[2].id, run_at: runs[2].run_at },
             { module: "business_partner", run_id: runs[2].id, run_at: runs[2].run_at },
             { module: "accounts_receivable", run_id: runs[2].id, run_at: runs[2].run_at },
           ],
-          signatures: [{ user_id: "u-rg", user: "R. Govender", statement: "Ready for mock load 1.", signed_at: "2026-07-17T11:05:00Z" }],
+          signatures: [{ user_id: "u-rg", user: "Demo author", statement: "Ready for mock load 1.", signed_at: "2026-07-17T11:05:00Z" }],
         },
       ],
     },
@@ -729,6 +729,8 @@ function changesFixture(versionId: string): VersionChanges {
 
 // ── routing ──────────────────────────────────────────────────────────────────
 
+let lineage = { url: "", api_key_set: false };
+
 /** A step 9 read, or NONE_STEP9 for a path this file does not own. */
 export function step9Read(path: string, params: Params): unknown {
   if (path === "/simulate/fix/top") return topFixture(params);
@@ -746,6 +748,7 @@ export function step9Read(path: string, params: Params): unknown {
     return { deliveries: clone(all.slice(0, Number(params.limit ?? 50))), total: all.length };
   }
   if (path === "/settings/automation") return clone(st().automation);
+  if (path === "/settings/openlineage") return { ...lineage };
   if (path === "/settings/chat-alerts") return clone(st().chat);
   if (path === "/contact-verification") return clone(st().contact);
   if (path === "/config/drift/alerts") return { alerts: clone(ALERTS.slice(0, Number(params.limit ?? 50))) };
@@ -815,6 +818,14 @@ export function step9Write(method: string, path: string, body: unknown): unknown
   if (method === "POST" && path === "/settings/chat-alerts/test") {
     const c = st().chat.channels;
     return { channels: { slack: { configured: c.slack, delivered: c.slack, error: null }, teams: { configured: c.teams, delivered: false, error: null } } };
+  }
+  if (method === "PUT" && path === "/settings/openlineage") {
+    lineage = { url: String(b.url ?? ""), api_key_set: b.api_key === undefined || b.api_key === null ? lineage.api_key_set : Boolean(b.api_key) };
+    return { ...lineage };
+  }
+  if (method === "POST" && path === "/settings/openlineage/test") {
+    if (!lineage.url) throw new Refused(400, "No OpenLineage endpoint is set.");
+    return { status: "sent", code: 201 };
   }
   if (method === "PUT" && path === "/settings/automation") {
     const a = st().automation;

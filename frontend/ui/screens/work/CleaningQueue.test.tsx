@@ -43,6 +43,6 @@ describe("CleaningQueue", () => {
     mount();
     fireEvent.click(await screen.findByText("Fix the base unit"));
     fireEvent.click(await screen.findByRole("button", { name: "Approve the confident ones" }));
-    await waitFor(() => expect(m.approveGroup).toHaveBeenCalledWith(group, 0.85));
+    await waitFor(() => expect(m.approveGroup).toHaveBeenCalledWith(group, 0.9));
   });
 });

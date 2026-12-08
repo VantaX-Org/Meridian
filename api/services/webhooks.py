@@ -259,6 +259,8 @@ def run_events(session, tenant_id: str, version_id: str) -> dict[str, int]:
     out = {"run.finished": len(emit_safe(session, tenant_id, "run.finished", {
         "run_id": run["id"], "label": run["label"], "status": run["status"], "run_at": run["run_at"].isoformat(),
         **system, "objects": objects}))}
+    from api.services import openlineage
+    openlineage.emit_run(session, tenant_id, version_id)  # off unless an endpoint is set
     prev = session.execute(text(f"""
         SELECT id::text, dqs_summary FROM analysis_versions
          WHERE tenant_id = :t AND {finished_sql()} AND id <> CAST(:v AS uuid) AND run_at < :at
@@ -302,6 +304,8 @@ def run_failed(session, tenant_id: str, version_id: str) -> int:
         "WHERE id = CAST(:v AS uuid) AND tenant_id = :t"), {"v": version_id, "t": str(tenant_id)}).mappings().first()
     if row is None:
         return 0
+    from api.services import openlineage
+    openlineage.emit_run(session, tenant_id, version_id, failed=True)  # off unless an endpoint is set
     return len(emit_safe(session, tenant_id, "run.failed", {
         "run_id": row["id"], "label": row["label"], "status": row["status"], "system_id": row["sid"],
         "system_name": _system_name(session, row["sid"])}))

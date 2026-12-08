@@ -52,7 +52,7 @@ describe("Webhooks", () => {
     const create = screen.getByRole("button", { name: "Create webhook" }) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
     expect(create.title).toBe("Enter a web address that starts with https first.");
-    fireEvent.change(screen.getByLabelText(/^Address/), { target: { value: "https://demo.example/hook" } });
+    fireEvent.change(screen.getAllByLabelText(/^Address/)[0] as HTMLElement, { target: { value: "https://demo.example/hook" } });
     expect(create.disabled).toBe(false);
     fireEvent.click(create);
     expect(await screen.findByText("Webhook created.")).toBeTruthy();

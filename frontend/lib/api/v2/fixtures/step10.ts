@@ -211,11 +211,11 @@ function build(): State {
   return {
     seq: 0,
     applied: {
-      sox: { applied: true, applied_at: "2026-07-20T09:12:00Z", applied_by: "R. Govender", unapplied_at: null },
+      sox: { applied: true, applied_at: "2026-07-20T09:12:00Z", applied_by: "Demo author", unapplied_at: null },
       gxp: { applied: true, applied_at: "2026-07-27T14:40:00Z", applied_by: "Demo user", unapplied_at: null },
-      gdpr: { applied: false, applied_at: "2026-06-16T08:00:00Z", applied_by: "R. Govender", unapplied_at: "2026-07-05T10:30:00Z" },
+      gdpr: { applied: false, applied_at: "2026-06-16T08:00:00Z", applied_by: "Demo author", unapplied_at: "2026-07-05T10:30:00Z" },
     },
-    gates: { "sox:vendor_bank": { min_severity: "critical", set_by: "R. Govender", set_at: "2026-07-21T08:00:00Z" } },
+    gates: { "sox:vendor_bank": { min_severity: "critical", set_by: "Demo author", set_at: "2026-07-21T08:00:00Z" } },
     digests: [
       { id: "dg-1", name: "Monday leadership digest", audience: "role", role: "programme_lead", wave_id: null, cron: "0 7 * * 1", timezone: "Africa/Johannesburg", channel: "email", recipients: ["steering@demo-corp.example"], recipient_user_ids: ["u-2"], alert_channel_id: null, attach_pdf: true, enabled: true, last_sent_at: "2026-08-03T05:00:04Z", next_run_at: "2026-08-10T05:00:00Z", created_by: "u-me", created_at: "2026-06-17T08:00:00Z", updated_at: "2026-07-16T09:00:00Z" },
       { id: "dg-2", name: "Wave 2 readiness, Friday", audience: "wave", role: null, wave_id: "w-2", cron: "30 6 * * 5", timezone: "Europe/Berlin", channel: "alert_channel", recipients: [], recipient_user_ids: [], alert_channel_id: "ch-2", attach_pdf: false, enabled: true, last_sent_at: "2026-08-01T04:30:02Z", next_run_at: "2026-08-08T04:30:00Z", created_by: "u-2", created_at: "2026-06-30T08:00:00Z", updated_at: "2026-06-30T08:00:00Z" },

@@ -18,6 +18,7 @@ from api.middleware.cache import cached_json, mark_work_changed
 from api.services.branded_xlsx import content_disposition
 from api.routes.dq_firewall import DdicEvidence
 from api.services import undo
+from api.services.cleansing_mode import DEFAULT_THRESHOLD
 from api.services.rbac import current_user_id, current_user_label, require_permission, scope_from_path
 
 logger = logging.getLogger("meridian.cleaning")
@@ -320,26 +321,33 @@ async def list_cleaning_groups(
 async def _cleaning_groups(db: AsyncSession, tid: str) -> dict:
     # Aggregate first, then join the ~dozens of groups: joining before the GROUP BY hashed every open row
     # (millions, ~850 bytes each) to disk and took 44 s on 3.2M rows.
+    # "Confident" is the object's auto-accept threshold (cleansing_modes.threshold, set on the Remediation screen
+    # from fix_calibration), else the default 0.9.
     rows = (await db.execute(text(f"""
-        WITH g AS (
-            SELECT version_id, object_type, {KIND_SQL} AS kind, COUNT(*) AS records, AVG({CONF_SQL}) AS avg_confidence,
-                   COUNT(*) FILTER (WHERE {CONF_SQL} >= 0.85) AS confident
-              FROM cleaning_queue
-             WHERE tenant_id = :tid AND status IN ('detected', 'recommended')
+        WITH t AS (
+            SELECT module, threshold FROM cleansing_modes
+             WHERE tenant_id = :tid AND rule_id IS NULL AND threshold IS NOT NULL
+        ), g AS (
+            SELECT q.version_id, q.object_type, {KIND_SQL} AS kind, COUNT(*) AS records,
+                   AVG({CONF_SQL}) AS avg_confidence,
+                   COUNT(*) FILTER (WHERE {CONF_SQL} >= COALESCE(t.threshold, :dflt) - 1e-9) AS confident,
+                   MAX(COALESCE(t.threshold, :dflt)) AS threshold
+              FROM cleaning_queue q LEFT JOIN t ON t.module = q.object_type
+             WHERE q.tenant_id = :tid AND q.status IN ('detected', 'recommended')
              GROUP BY 1, 2, 3
         )
-        SELECT g.version_id, g.object_type, g.kind, g.records, g.avg_confidence, g.confident,
+        SELECT g.version_id, g.object_type, g.kind, g.records, g.avg_confidence, g.confident, g.threshold,
                r.name AS rule_name, v.label AS run_label, v.run_at AS run_at
           FROM g
           LEFT JOIN analysis_versions v ON v.id = g.version_id AND v.tenant_id = :tid
           LEFT JOIN cleaning_rules r ON r.id::text = g.kind AND r.tenant_id = :tid
          ORDER BY g.records DESC, g.avg_confidence DESC
-    """), {"tid": tid})).mappings().all()
+    """), {"tid": tid, "dflt": DEFAULT_THRESHOLD})).mappings().all()
     groups = [{
         "version_id": str(r["version_id"]) if r["version_id"] else None, "object_type": r["object_type"], "kind": r["kind"],
         "rule_name": r["rule_name"],
         "records": int(r["records"]), "avg_confidence": float(r["avg_confidence"] or 0),
-        "confident": int(r["confident"]), "run_label": r["run_label"],
+        "confident": int(r["confident"]), "threshold": float(r["threshold"]), "run_label": r["run_label"],
         "run_at": r["run_at"].isoformat() if r["run_at"] else None,
     } for r in rows]
     return {
@@ -475,6 +483,22 @@ async def cleaning_queue_safety(
 
 
 # ── GET /api/v1/cleaning/queue/{id} ──────────────────────────────────────────
+
+
+@router.get("/cleaning/queue/{item_id}/propagation", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def get_cleaning_propagation(
+    item_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+) -> dict:
+    """Other extensions and merged duplicates with the same open defect: the fixes this proposal also applies to."""
+    from api.services import fix_propagation
+
+    await _set_rls(db, tenant.id)
+    out = await db.run_sync(lambda s: fix_propagation.preview_cleaning(s, str(tenant.id), str(item_id)))
+    if out is None:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return out
 
 
 @router.get("/cleaning/queue/{item_id}", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
@@ -1410,12 +1434,19 @@ async def dedup_merge(
                       "reason": reason},
         )
 
+    # The loser's open issues close; its pending fixes move to the survivor as a linked draft batch.
+    from api.services.fix_propagation import merge_handover
+    ot, uid, label = row.get("object_type", ""), current_user_id(), current_user_label()
+    handover = await db.run_sync(lambda s: merge_handover(s, str(tenant.id), ot, body.survivor_key, str(merged_key),
+                                                          uid, label))
+
     mark_work_changed(db, tenant.id)
     await db.commit()
 
     return {
         "id": body.candidate_id,
         "status": "merged",
+        "handover": handover,
         "survivor_key": body.survivor_key,
         "merged_at": now.isoformat(),
         "merge_reason": reason,

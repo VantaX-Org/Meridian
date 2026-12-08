@@ -62,4 +62,18 @@ describe("triage configuration", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Save" }).at(-1)!);
     await waitFor(async () => expect((await getTriageSettings()).fallback_user_id).toBe("u-an"));
   });
+
+  it("disables the rule switch with a reason for a role that cannot edit triage", async () => {
+    window.history.replaceState(null, "", "/admin?fixture=1&role=viewer");
+    mount();
+    const sw = (await screen.findAllByRole("switch", { name: /^Rule .* is on$/ }))[0] as HTMLInputElement;
+    expect(sw.disabled).toBe(true);
+    expect(sw.closest("span[title]")?.getAttribute("title")).toBe("Your role cannot change triage rules.");
+  });
+
+  it("keeps the rule switch live for a role that can edit triage", async () => {
+    mount();
+    const sw = (await screen.findAllByRole("switch", { name: /^Rule .* is on$/ }))[0] as HTMLInputElement;
+    expect(sw.disabled).toBe(false);
+  });
 });

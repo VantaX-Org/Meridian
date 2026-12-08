@@ -6,6 +6,8 @@
  *   GET    /migration/runs/{id}                 (one analysis with its gaps grouped by object, kind and severity)
  *   GET    /migration/runs/{id}/records         (records that will or will not load, with the reasons)
  *   GET    /migration/runs/{id}/findings        (the field-level gaps, filtered and paged)
+ *   GET    /migration/runs/{id}/staging         (dry run of the staging load: checks per table, nothing written)
+ *   POST   /migration/runs/{id}/staging/load    (test run or load into the target's Migration Cockpit staging tables)
  *   POST   /migration/runs/{id}/reconcile       (queue the post-load reconciliation against the target system)
  *   GET    /migration/runs/{id}/reconciliation  (its latest result: counts per table, three scores, stale flag)
  *   GET    /migration/runs/{id}/reconciliation/records  (missing, differing and unexpected records, paged)
@@ -460,6 +462,19 @@ export const decideLoad = (id: string, decision: "approved" | "rejected", commen
   v2Send<LoadApproval>("POST", `${run(id)}/load-approval`, { decision, comment: comment ?? null });
 export const acceptReconciliation = (id: string) => v2Send<Reconciliation>("POST", `${run(id)}/reconciliation/accept`);
 export const startReconciliation = (id: string) => v2Send<{ reconciliation_id: string; task_id: string | null; status: string }>("POST", `${run(id)}/reconcile`);
+
+export interface StagingCheck {
+  table: string; staging_table: string; rows: number; ok: boolean; columns: string[]; unknown_columns: string[]; missing_keys: string[];
+  blank_keys: Record<string, number>; too_long: Record<string, number>; tab_or_newline_values: number; rows_over_512: number;
+}
+export interface StagingResult {
+  table: string; status: "written" | "checked" | "error" | "refused" | "skipped"; reason?: string; rows?: number; messages?: { type: string | null; message: string | null }[];
+}
+export interface StagingReport { checks: StagingCheck[]; unmatched: string[]; ok: boolean; function: string | null; results: StagingResult[]; status?: string; reason?: string }
+/** Dry run: what the staging tables would refuse. Writes nothing. */
+export const getStagingDryRun = (id: string, migrationObject?: string) => v2Get<StagingReport>(`${run(id)}/staging`, migrationObject ? { migration_object: migrationObject } : {});
+/** Test run (testrun true) or the real load into the target's staging tables. */
+export const startStagingLoad = (id: string, body: { testrun: boolean; migration_object?: string; tables?: Record<string, string> }) => v2Send<StagingReport>("POST", `${run(id)}/staging/load`, body);
 export const getReconciliationRecords = (id: string, q: { table?: string; kind?: ReconKind; offset?: number; limit?: number; real_only?: boolean }) =>
   v2Get<ReconRecordsPage>(`${run(id)}/reconciliation/records`, { ...q, real_only: q.real_only ? "true" : undefined });
 export const exportReconciliation = (id: string) =>

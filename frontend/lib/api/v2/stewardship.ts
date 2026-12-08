@@ -57,5 +57,6 @@ export const assignStewardItem = (id: string, userId: string | null) =>
 export const resolveStewardItem = (id: string, action: "approve" | "reject", notes?: string) =>
   v2Send<{ id: string; status: string; action: string }>("PUT", `/stewardship/${enc(id)}/resolve`, { action, notes: notes || undefined });
 export const escalateStewardItem = (id: string) => v2Send<{ id: string; status: string }>("PUT", `/stewardship/${enc(id)}/escalate`, {});
-export const bulkApproveSteward = (ids: string[], minConfidence = 0.85) =>
+/** Without minConfidence the server applies each item's own object threshold. */
+export const bulkApproveSteward = (ids: string[], minConfidence?: number) =>
   v2Send<{ approved: number; history_rows_created: number }>("POST", "/stewardship/bulk-approve", { item_ids: ids, min_confidence: minConfidence });

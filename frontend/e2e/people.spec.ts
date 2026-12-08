@@ -61,10 +61,10 @@ test("an admin names an owner and steward for an object, previews the template a
 test("a lead sees each person's workload and hands work from one member to another", async ({ page }) => {
   await page.goto("/people/team?fixture=1", NAV);
   await expect(page.getByRole("heading", { level: 1, name: "My team" })).toBeVisible(NAV);
-  await expect(page.getByRole("group", { name: "People on the team" }).getByText("A. Naidoo")).toBeVisible(NAV);
+  await expect(page.getByRole("group", { name: "People on the team" }).getByText("Demo steward")).toBeVisible(NAV);
   await page.getByRole("checkbox", { name: "Pick iss-101" }).check();
   await page.getByRole("combobox", { name: "Give to" }).selectOption("u-pk");
   await page.getByRole("button", { name: "Hand over 1 items" }).click();
-  await expect(page.getByLabel("Hand over").getByText("1 items assigned to P. Khumalo.")).toBeVisible(NAV);
+  await expect(page.getByLabel("Hand over").getByText("1 items assigned to Demo capturer.")).toBeVisible(NAV);
   await expect(page.getByRole("checkbox", { name: "Pick iss-101" })).toHaveCount(0);
 });
