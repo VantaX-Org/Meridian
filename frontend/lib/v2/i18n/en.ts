@@ -16984,6 +16984,8 @@ export const en = {
   "A weekly pull keeps every run fresh without anyone starting it.": "A weekly pull keeps every run fresh without anyone starting it.",
   "Pick a system and an object to pull every Sunday at 22:00.": "Pick a system and an object to pull every Sunday at 22:00.",
   "Pull every Sunday at 22:00": "Pull every Sunday at 22:00",
+  "Pull resumed. Stored tables are not read again.": "Pull resumed. Stored tables are not read again.",
+  "Run the pull again and skip the tables it already stored": "Run the pull again and skip the tables it already stored",
   "Pull started again.": "Pull started again.",
   "Loading the pulls": "Loading the pulls",
   "The pulls could not be loaded": "The pulls could not be loaded",

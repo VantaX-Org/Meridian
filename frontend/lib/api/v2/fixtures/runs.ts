@@ -816,6 +816,11 @@ export function fixtureAction(name: string, args: Record<string, unknown>): unkn
       state.started.unshift(startedJob("extraction", next, "Employee Central", SF.id, ["employee_central"]));
       return { job_id: next, status: "queued" };
     }
+    case "resume": {
+      const id = String(args.id);
+      state.retried.add(id);
+      return { job_id: id, status: "queued" };
+    }
     case "test": {
       const id = String(args.id);
       state.tested[id] = true;

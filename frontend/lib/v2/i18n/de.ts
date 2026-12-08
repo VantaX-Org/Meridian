@@ -16985,6 +16985,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "A weekly pull keeps every run fresh without anyone starting it.": "Ein wöchentlicher Abruf hält jeden Lauf aktuell, ohne dass ihn jemand startet.",
   "Pick a system and an object to pull every Sunday at 22:00.": "Wählen Sie ein System und ein Objekt für den Abruf jeden Sonntag um 22:00 Uhr.",
   "Pull every Sunday at 22:00": "Jeden Sonntag um 22:00 Uhr abrufen",
+  "Pull resumed. Stored tables are not read again.": "Abruf fortgesetzt. Bereits gespeicherte Tabellen werden nicht erneut gelesen.",
+  "Run the pull again and skip the tables it already stored": "Abruf erneut ausführen und bereits gespeicherte Tabellen überspringen",
   "Pull started again.": "Abruf erneut gestartet.",
   "Loading the pulls": "Abrufe werden geladen",
   "The pulls could not be loaded": "Die Abrufe konnten nicht geladen werden",

@@ -242,9 +242,10 @@ def _aged(monkeypatch, seconds):
     monkeypatch.setattr(jobs, "_now", lambda: time.time() - seconds)
 
 
-def test_reaper_fails_a_stale_orphan_and_discards_its_download(redis, monkeypatch):  # noqa: F811
-    discarded = []
-    monkeypatch.setattr(rx, "discard_extraction", lambda *a: discarded.append(a))
+def test_reaper_fails_a_stale_orphan_and_keeps_its_download_for_resume(redis, monkeypatch):  # noqa: F811
+    released, deleted = [], []
+    monkeypatch.setattr(rx, "_release_system_lock", lambda *a: released.append(a))
+    monkeypatch.setattr(rx, "delete_staging", lambda *a: deleted.append(a))
     with monkeypatch.context() as m:
         _aged(m, scheduler.REAP_STALE_SECONDS + 60)
         jobs.start_job("t1", "dl-v1", "extraction", "Download", system_id="s1", version_id="v1", task_ids=["dead"])
@@ -257,7 +258,8 @@ def test_reaper_fails_a_stale_orphan_and_discards_its_download(redis, monkeypatc
     assert jobs.get_job("t1", "dl-v1")["error"] == scheduler.REAP_REASON
     assert jobs.get_job("t1", "dl-v2")["status"] == "running", "a job whose task is live is never touched"
     assert jobs.get_job("t1", "dl-v3")["status"] == "running", "a fresh job is never touched"
-    assert discarded == [("t1", "s1", "v1")]
+    assert released == [("s1", "v1")]
+    assert deleted == [], "the staged parquet stays for the resume window"
     assert sum("UPDATE migration_runs" in s or "UPDATE system_comparisons" in s
                or "UPDATE migration_reconciliations" in s for s in session.sql) == 3
 
