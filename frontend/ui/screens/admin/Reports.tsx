@@ -80,7 +80,7 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
             { key: "about", label: t("About"), render: (r) => r.about },
             { key: "last", label: t("Last built"), render: (r) => (r.last_built_at ? when(r.last_built_at) : t("Never")) },
             { key: "act", label: t("Actions"), render: (r) => (r.url
-              ? <Button variant="secondary" disabled={busy} onClick={() => run(() => buildReport(r), t("Report built."))}>{t("Build")}</Button>
+              ? <Button variant="secondary" disabled={busy} title={busy ? t("Working…") : t("Build this report")} onClick={() => run(() => buildReport(r), t("Report built."))}>{t("Build")}</Button>
               : <span className="mx-muted">{needs(r.requires)}</span>) },
           ]} />
       </Card>
@@ -95,8 +95,8 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
               { key: "at", label: t("Built"), render: (r) => when(r.created_at) },
               { key: "act", label: t("Actions"), render: (r) => (
                 <Row>
-                  <ExportMenu label={t("Download")} disabled={busy} formats={[{ id: "file", label: r.file_name }]} onExport={() => downloadReportFile(r.id, r.file_name)} />
-                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop({ kind: "file", id: r.id, name: r.file_name }) }]} />
+                  <ExportMenu label={t("Download")} disabled={busy} tip={busy ? t("Working…") : t("Download this file")} formats={[{ id: "file", label: r.file_name }]} onExport={() => downloadReportFile(r.id, r.file_name)} />
+                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setDrop({ kind: "file", id: r.id, name: r.file_name }) }]} />
                 </Row>
               ) },
             ]} />
@@ -112,9 +112,9 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
               { key: "last", label: t("Last run"), render: (r) => (r.last_run_at ? `${when(r.last_run_at)} ${r.last_status ?? ""}` : t("Never")) },
               { key: "act", label: t("Actions"), render: (r) => (
                 <Row>
-                  <Button variant="secondary" disabled={busy} onClick={() => run(() => runScheduleNow(r.id), t("Queued to run now."))}>{t("Run now")}</Button>
+                  <Button variant="secondary" disabled={busy} title={busy ? t("Working…") : t("Run this schedule now")} onClick={() => run(() => runScheduleNow(r.id), t("Queued to run now."))}>{t("Run now")}</Button>
                   {r.can_edit && <Button variant="ghost" onClick={() => setEdit(r.id)}>{t("Edit")}</Button>}
-                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop({ kind: "schedule", id: r.id, name: r.name }) }]} />
+                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setDrop({ kind: "schedule", id: r.id, name: r.name }) }]} />
                 </Row>
               ) },
             ]} />
@@ -124,7 +124,7 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
           <Field label={t("Report")}><Select value={k} onChange={(e) => setKind(e.target.value)} options={types.map((x) => ({ value: x.id, label: x.name }))} /></Field>
           <Field label={t("Runs")}><Select value={cadence} onChange={(e) => setCadence(e.target.value as ScheduleCadence)} options={[{ value: "daily", label: t("Daily") }, { value: "weekly", label: t("Weekly") }, { value: "monthly", label: t("Monthly") }]} /></Field>
           <Field label={t("Time")}><Input value={time} onChange={(e) => setTime(e.target.value)} /></Field>
-          <Button variant="primary" disabled={busy || !name.trim() || !k}
+          <Button variant="primary" disabled={busy || !name.trim() || !k} title={busy ? t("Working…") : !name.trim() ? t("Enter a name first.") : !k ? t("Choose a report first.") : t("Add this schedule")}
             onClick={() => run(async () => { await createSchedule({ name: name.trim(), kind: k, params: { scope: "latest" }, cadence, time_of_day: time, recipient_user_ids: [], recipient_channel_ids: [], enabled: true }); setName(""); }, t("Schedule added."))}>{t("Add schedule")}</Button>
         </Row>
       </Card></div>
@@ -132,7 +132,7 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
         <Row>
           <Field label={t("Dataset")}><Select value={ds} onChange={(e) => setDataset(e.target.value)} options={sets.map((x) => ({ value: x.id, label: x.name }))} /></Field>
           <Field label={t("Format")}><Select value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)} options={[{ value: "xlsx", label: "XLSX" }, { value: "csv", label: "CSV" }, { value: "json", label: "JSON" }, { value: "pdf", label: "PDF" }]} /></Field>
-          <Button variant="primary" disabled={busy || !ds}
+          <Button variant="primary" disabled={busy || !ds} title={busy ? t("Working…") : !ds ? t("Choose a dataset first.") : t("Start the export")}
             onClick={() => run(() => startExport(exportRequest({ dataset: ds, format, columns: [], system: "", module: "", run: "latest", severity: [], split: "none" })), t("Export queued. The file appears under Built files when it is ready."))}>{t("Start export")}</Button>
         </Row>
       </Card>
@@ -164,7 +164,7 @@ export function EditSchedule({ s, onDone }: { s: ReportSchedule; onDone: () => v
       <Field label={t("Runs")}><Select value={cadence} onChange={(e) => setCadence(e.target.value as ScheduleCadence)} options={[{ value: "daily", label: t("Daily") }, { value: "weekly", label: t("Weekly") }, { value: "monthly", label: t("Monthly") }]} /></Field>
       <Field label={t("Time")} hint={t("HH:MM in {zone}.", { zone: s.timezone })}><Input value={time} onChange={(e) => setTime(e.target.value)} /></Field>
       <Toggle label={t("Schedule is on")} checked={on} onChange={setOn} />
-      <div><Button variant="primary" type="submit" disabled={busy || !name.trim() || !/^\d{2}:\d{2}$/.test(time)}>{t("Save schedule")}</Button></div>
+      <div><Button variant="primary" type="submit" disabled={busy || !name.trim() || !/^\d{2}:\d{2}$/.test(time)} title={busy ? t("Working…") : !name.trim() ? t("Enter a name first.") : !/^\d{2}:\d{2}$/.test(time) ? t("Enter the time as HH:MM.") : t("Save this schedule")}>{t("Save schedule")}</Button></div>
     </form>
   );
 }

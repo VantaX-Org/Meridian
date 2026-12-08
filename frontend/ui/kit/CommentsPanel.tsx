@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { t } from "@/lib/v2/i18n";
 import { Button } from "./Button";
 import { Input } from "./Field";
 
@@ -28,7 +29,7 @@ export function CommentsPanel({ items, listLabel, deleteLabel, empty, composer }
       {composer ? (
         <form className="mx-links" onSubmit={async (e) => { e.preventDefault(); const v = text.trim(); if (!v) return; await composer.onSubmit(v); setText(""); }}>
           <Input aria-label={composer.label} value={text} onChange={(e) => setText(e.target.value)} placeholder={composer.placeholder} />
-          <Button type="submit" variant="secondary" disabled={!text.trim() || composer.disabled}>{composer.submitLabel}</Button>
+          <Button type="submit" variant="secondary" disabled={!text.trim() || composer.disabled} title={!text.trim() ? t("Write a comment first.") : composer.disabled ? t("Your role cannot do this.") : undefined}>{composer.submitLabel}</Button>
         </form>
       ) : null}
     </div>

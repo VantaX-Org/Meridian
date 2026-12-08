@@ -151,7 +151,7 @@ export function ProveTab({ id, scope }: { id: string; scope: RuleScope }) {
         : <ProvePack p={q.data} />}
       {can("export") ? (
         <div className="mx-links">
-          <Button variant="secondary" onClick={download} disabled={busy}>{t("Download the reconciliation workbook")}</Button>
+          <Button variant="secondary" onClick={download} disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined}>{t("Download the reconciliation workbook")}</Button>
         </div>
       ) : null}
       <p className="mx-muted">{t("The workbook leads with the rules you opened here, then the ten rules with the most failing records in this run, with empty SE16 count and match columns for your team.")}</p>

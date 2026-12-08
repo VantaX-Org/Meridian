@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
           <AuthField label={t("Work email")} error={error ?? undefined}>
             {(p) => <input {...p} type="email" required autoComplete="email" autoFocus value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} />}
           </AuthField>
-          <button type="submit" className="mx-btn" data-variant="primary" data-wide="" disabled={submitting}>
+          <button type="submit" className="mx-btn" data-variant="primary" data-wide="" disabled={submitting} title={submitting ? t("Wait for the last action to finish.") : undefined}>
             {submitting ? t("Sending…") : t("Send link")}
           </button>
         </form>

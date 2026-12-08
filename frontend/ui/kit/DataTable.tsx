@@ -443,7 +443,7 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
                     const on = !prefs.hidden.includes(k);
                     return (
                       <div key={k} className="mx-dt-col" onKeyDown={(e) => { if (e.altKey && e.key === "ArrowUp") { e.preventDefault(); move2(k, -1); } else if (e.altKey && e.key === "ArrowDown") { e.preventDefault(); move2(k, 1); } }}>
-                        <label><input type="checkbox" checked={on} disabled={c.hideable === false} onChange={() => patch({ hidden: on ? [...prefs.hidden, k] : prefs.hidden.filter((x) => x !== k) })} /> {c.label}</label>
+                        <label><input type="checkbox" checked={on} disabled={c.hideable === false} title={c.hideable === false ? t("This column always shows.") : undefined} onChange={() => patch({ hidden: on ? [...prefs.hidden, k] : prefs.hidden.filter((x) => x !== k) })} /> {c.label}</label>
                         <button type="button" className="mx-btn" data-variant="ghost" aria-label={t("Move {name} earlier", { name: c.label })} onClick={() => move2(k, -1)}>{"\u2191"}</button>
                         <button type="button" className="mx-btn" data-variant="ghost" aria-label={t("Move {name} later", { name: c.label })} onClick={() => move2(k, 1)}>{"\u2193"}</button>
                       </div>
@@ -490,7 +490,7 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
                     const on = !prefs.hidden.includes(k);
                     return (
                       <div key={k} className="mx-dt-col" onKeyDown={(e) => { if (e.altKey && e.key === "ArrowUp") { e.preventDefault(); move2(k, -1); } else if (e.altKey && e.key === "ArrowDown") { e.preventDefault(); move2(k, 1); } }}>
-                        <label><input type="checkbox" checked={on} disabled={c.hideable === false} onChange={() => patch({ hidden: on ? [...prefs.hidden, k] : prefs.hidden.filter((x) => x !== k) })} /> {c.label}</label>
+                        <label><input type="checkbox" checked={on} disabled={c.hideable === false} title={c.hideable === false ? t("This column always shows.") : undefined} onChange={() => patch({ hidden: on ? [...prefs.hidden, k] : prefs.hidden.filter((x) => x !== k) })} /> {c.label}</label>
                         <button type="button" className="mx-btn" data-variant="ghost" aria-label={t("Move {name} earlier", { name: c.label })} onClick={() => move2(k, -1)}>{"\u2191"}</button>
                         <button type="button" className="mx-btn" data-variant="ghost" aria-label={t("Move {name} later", { name: c.label })} onClick={() => move2(k, 1)}>{"\u2193"}</button>
                       </div>
@@ -527,9 +527,9 @@ export function DataTable<T>({ columns: allColumns, rows, rowKey, label, selecte
             <>
               <span>{paging.total === 0 ? t("{n} rows", { n: "0" }) : t("{a} to {b} of {total}", { a: whole(from), b: whole(Math.min(paging.total, from + paging.pageSize - 1)), total: whole(paging.total) })}</span>
               <label>{t("Rows per page")} <select value={paging.pageSize} onChange={(e) => paging.onPageSize(Number(e.target.value))}>{PAGE_SIZES.map((z) => <option key={z} value={z}>{z}</option>)}</select></label>
-              <button type="button" className="mx-btn" aria-label={t("Previous page")} disabled={paging.page <= 1} onClick={() => paging.onPage(paging.page - 1)}>{"\u2039"}</button>
+              <button type="button" className="mx-btn" aria-label={t("Previous page")} disabled={paging.page <= 1} title={paging.page <= 1 ? t("You are on the first page.") : undefined} onClick={() => paging.onPage(paging.page - 1)}>{"\u2039"}</button>
               <span>{t("Page {p} of {n}", { p: whole(paging.page), n: whole(pages) })}</span>
-              <button type="button" className="mx-btn" aria-label={t("Next page")} disabled={paging.page >= pages} onClick={() => paging.onPage(paging.page + 1)}>{"\u203A"}</button>
+              <button type="button" className="mx-btn" aria-label={t("Next page")} disabled={paging.page >= pages} title={paging.page >= pages ? t("You are on the last page.") : undefined} onClick={() => paging.onPage(paging.page + 1)}>{"\u203A"}</button>
             </>
           ) : <span>{t("{n} rows", { n: whole(sorted.length) })}</span>}
         </div>

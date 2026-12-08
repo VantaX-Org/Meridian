@@ -160,7 +160,7 @@ export function LoadBoard() {
           )}
           {sc?.migration_run_id ? <Failures runId={sc.migration_run_id} tables={tables} /> : null}
           <Card title={t("Reconciliation")} sub={cmp?.summary ? t("{n, plural, one {# record} other {# records}} in the target", { n: cmp.summary.in_target }) : undefined}
-            action={<span className="lb-actions"><Button variant="secondary" href={href(`/load/compare/${pair.id}`)}>{t("Open missing records")}</Button><ExportMenu label={t("Export reconciliation")} disabled={!cmp} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={exportRecon} /></span>}>
+            action={<span className="lb-actions"><Button variant="secondary" href={href(`/load/compare/${pair.id}`)}>{t("Open missing records")}</Button><ExportMenu label={t("Export reconciliation")} disabled={!cmp} tip={cmp ? undefined : t("Run a comparison first.")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={exportRecon} /></span>}>
             {tables.length ? (
               <DataTable id="loadboard-3" viewMenu
                 label={t("Records missing in the target")}

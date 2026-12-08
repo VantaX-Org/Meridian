@@ -424,8 +424,13 @@ class ConnectivityManager:
                 progress: Optional[Callable[[dict], None]] = None,
                 sink: Optional[Callable[[str, pd.DataFrame, dict], None]] = None,
                 delta: Optional[DeltaRequest] = None,
-                history: Optional[str] = None) -> tuple[dict[str, pd.DataFrame], list[dict]]:
+                history: Optional[str] = None,
+                skip: Optional[dict[str, dict]] = None) -> tuple[dict[str, pd.DataFrame], list[dict]]:
         """Extract everything the rules of ``modules`` need from one system.
+
+        ``skip`` maps a data table already staged by an earlier, failed run of the same version to its coverage
+        entry (ABAP only, with a ``sink``). The table is not read again: its entry is recorded with ``resumed``
+        set. A table a later read filters by (needed_raw) is always read again, since its frame must be in memory.
 
         ``history="full"`` reads every record ever held, for loading into a new system: SF effective-dated
         entities from 1900-01-01 to 9999-12-31 keyed on their $metadata date key, the Foundation objects
@@ -568,6 +573,11 @@ class ConnectivityManager:
                     done_weight = sum(weight[x] for x in order[:i])
                     report(table)
                     plan = plans[table]
+                    if skip and table in skip and sink is not None and plan.purpose == "data" \
+                            and table not in needed_raw:
+                        coverage.append({**skip[table], "table": table, "resumed": True})
+                        logger.info(f"extract {system_id}: {table} already staged, not read again")
+                        continue
                     t = dictionary.table(table)
                     cols = [c for c in plan.columns() if t is not None and c in t.fields]
                     cols, trimmed = wide_columns(cols, plan.object_fields, t, counts.get(table))

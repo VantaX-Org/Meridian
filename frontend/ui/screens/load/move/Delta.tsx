@@ -43,8 +43,8 @@ export function Delta({ planId, onBack }: { planId: string; onBack: () => void }
         {go.isError ? <p className="mx-field-e" role="alert">{apiDetail(go.error) ?? t("The delta could not start.")}</p> : null}
         <div className="mx-actions">
           <Button onClick={onBack}>{t("Back")}</Button>
-          <Button variant={dryOk ? undefined : "primary"} disabled={!since || go.isPending} onClick={() => go.mutate(true)}>{t("Dry run the delta")}</Button>
-          <Button variant="primary" disabled={!dryOk || go.isPending} onClick={() => go.mutate(false)}>{t("Send the delta")}</Button>
+          <Button variant={dryOk ? undefined : "primary"} disabled={!since || go.isPending} title={!since ? t("Pick a date first.") : go.isPending ? t("Working…") : undefined} onClick={() => go.mutate(true)}>{t("Dry run the delta")}</Button>
+          <Button variant="primary" disabled={!dryOk || go.isPending} title={!dryOk ? t("Run a dry run of the delta first.") : go.isPending ? t("Working…") : undefined} onClick={() => go.mutate(false)}>{t("Send the delta")}</Button>
         </div>
       </div>
     </Card>

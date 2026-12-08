@@ -305,7 +305,7 @@ export function CleanFlow({ system, module }: { system: string; module: string }
       <Card
         title={t("With the business in Excel")}
         sub={t("Records that need a person, by owner.")}
-        action={<ExportMenu label={t("Cleaning workbook")} disabled={!d.download} summary={d.download ? t("The cleaning workbook for this object in this run, every failing record with its fix columns.") : t("No run yet")}
+        action={<ExportMenu label={t("Cleaning workbook")} disabled={!d.download} tip={!d.download ? t("No run yet") : undefined} summary={d.download ? t("The cleaning workbook for this object in this run, every failing record with its fix columns.") : t("No run yet")}
           formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => (d.download ? d.download() : Promise.reject(new Error(t("No run yet"))))} />}
       >
         {rows.isLoading ? <Skeleton lines={4} label={t("Loading the fixes")} />

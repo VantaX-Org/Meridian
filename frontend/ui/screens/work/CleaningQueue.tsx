@@ -197,7 +197,7 @@ export function CleaningQueue() {
       <div className="mx-links">
 
         {(opts.data?.statuses ?? [{ value: "approved", count: 0 }]).map((s) => (
-          <ExportMenu key={s.value} label={t("Export {status} ({n})", { status: s.value, n: s.count })} formats={EXPORT_FORMATS.map((f) => ({ id: f, label: f.toUpperCase() }))} disabled={!can("export")} onExport={(f) => exportCleaning(f as ExportFormat, s.value)} />
+          <ExportMenu key={s.value} label={t("Export {status} ({n})", { status: s.value, n: s.count })} formats={EXPORT_FORMATS.map((f) => ({ id: f, label: f.toUpperCase() }))} disabled={!can("export")} tip={can("export") ? undefined : roleReason("export")} onExport={(f) => exportCleaning(f as ExportFormat, s.value)} />
         ))}
       </div>
     );

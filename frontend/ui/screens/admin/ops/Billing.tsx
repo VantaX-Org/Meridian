@@ -4,7 +4,7 @@ import { useState } from "react";
 import { formatMoney } from "@/lib/format";
 import { useBilling } from "@/lib/v2/admin-queries";
 import { t } from "@/lib/v2/i18n";
-import { Card, DataTable, Field, Input, StatTile } from "@/ui/kit";
+import { Card, DataTable, EmptyState, Field, Input, StatTile } from "@/ui/kit";
 import { Row, Sec } from "./shared";
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
@@ -41,7 +41,7 @@ export function Billing() {
               ]} />
           </Card>
         </>
-      ) : null}
+      ) : <EmptyState heading={t("No billing for this period")} body={/^\d{4}-\d{2}$/.test(period) ? t("No billing figures for this month. Try an earlier month, or check back after the next billing run.") : t("Month as YYYY-MM")} />}
     </Sec>
   );
 }

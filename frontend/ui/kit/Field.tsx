@@ -25,9 +25,9 @@ export function Select({ options, ...rest }: { options: { value: string; label: 
 }
 
 /** An on/off switch with its label. `hideLabel` keeps the label for screen readers only, for a switch under a column header. */
-export function Toggle({ label, checked, onChange, disabled, hideLabel }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; hideLabel?: boolean }) {
+export function Toggle({ label, checked, onChange, disabled, hideLabel, title }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; hideLabel?: boolean; title?: string }) {
   return (
-    <label className="mx-toggle">
+    <label className="mx-toggle" title={title}>
       <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className={hideLabel ? "mx-sr" : undefined}>{label}</span>
     </label>

@@ -75,11 +75,11 @@ function SystemCard({ s, onRemove }: { s: SAPSystemExtended; onRemove: (s: SAPSy
       </dl>
       {result ? <p role="status" className={result.ok ? undefined : "mx-error"}>{result.ok ? t("{name} answered.", { name: s.name }) : t("{name} did not answer: {why}", { name: s.name, why: result.message })}</p> : null}
       {s.health_message && !result && s.health_status !== "healthy" ? <p className="mx-muted">{s.health_message}</p> : null}
-      {manage ? <div className="mx-col"><Toggle label={t("Target of a paired move")} checked={!!s.migration_target} disabled={busy !== null} onChange={(on) => void pair(on)} /><p className="mx-muted">{t("Turn this on when the system receives the data of a paired move. Runs then compare source and target.")}</p></div> : null}
+      {manage ? <div className="mx-col"><Toggle label={t("Target of a paired move")} checked={!!s.migration_target} disabled={busy !== null} title={busy !== null ? t("Wait for the last action to finish.") : undefined} onChange={(on) => void pair(on)} /><p className="mx-muted">{t("Turn this on when the system receives the data of a paired move. Runs then compare source and target.")}</p></div> : null}
       <footer>
-        {run ? <Button variant="secondary" disabled={busy !== null} onClick={() => void sync()}>{busy === "sync" ? t("Starting") : t("Sync now")}</Button> : null}
+        {run ? <Button variant="secondary" disabled={busy !== null} title={busy !== null ? t("Wait for the last action to finish.") : undefined} onClick={() => void sync()}>{busy === "sync" ? t("Starting") : t("Sync now")}</Button> : null}
         <ActionMenu label={t("More actions")} items={[
-          { id: "test", label: busy === "test" ? t("Testing") : t("Test connection"), disabled: busy !== null, onClick: () => void test() },
+          { id: "test", label: busy === "test" ? t("Testing") : t("Test connection"), disabled: busy !== null, title: busy !== null ? t("Wait for the last action to finish.") : undefined, onClick: () => void test() },
           { id: "mods", label: t("Modules and runs"), onClick: () => setOpen(true) },
           ...(manage ? [{ id: "del", label: t("Delete"), danger: true, onClick: () => onRemove(s) }] : []),
         ]} />
@@ -123,8 +123,8 @@ function SystemSheet({ s, onClose }: { s: SAPSystemExtended; onClose: () => void
       <h2>{s.name}</h2>
       {run ? (
         <p className="mx-links">
-          <Button variant="secondary" disabled={busy !== null} onClick={() => void act("hc", () => healthCheck(s.id), t("Health check queued."))}>{busy === "hc" ? t("Starting") : t("Run health check")}</Button>
-          <Button variant="secondary" disabled={busy !== null || enabled.length === 0} onClick={() => void act("cs", () => syncConfig(s.id, enabled), t("Configuration sync queued."))}>{busy === "cs" ? t("Starting") : t("Sync configuration")}</Button>
+          <Button variant="secondary" disabled={busy !== null} title={busy !== null ? t("Wait for the last action to finish.") : undefined} onClick={() => void act("hc", () => healthCheck(s.id), t("Health check queued."))}>{busy === "hc" ? t("Starting") : t("Run health check")}</Button>
+          <Button variant="secondary" disabled={busy !== null || enabled.length === 0} title={busy !== null ? t("Wait for the last action to finish.") : enabled.length === 0 ? t("No module is switched on.") : undefined} onClick={() => void act("cs", () => syncConfig(s.id, enabled), t("Configuration sync queued."))}>{busy === "cs" ? t("Starting") : t("Sync configuration")}</Button>
         </p>
       ) : null}
       <h3>{t("Modules")}</h3>

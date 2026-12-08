@@ -17,6 +17,7 @@ import { Blank, Button, Card, DataTable, EmptyState, ErrorState, KpiStrip, Skele
 import { Health, envLabel, errMsg, typeLabel, when } from "../systems/shared";
 import { Flow } from "@/ui/screens/flow";
 import { day, useCan } from "./common";
+import { roleReason } from "@/lib/permissions";
 import type { SAPSystemExtended } from "@/types/api";
 import "./adminboard.css";
 
@@ -43,7 +44,7 @@ function SystemActions({ s }: { s: SAPSystemExtended }) {
   };
   return (
     <span className="ab-row-actions">
-      <Button variant="secondary" disabled={busy || !can("manage_systems")} onClick={() => void test()}>{busy ? t("Testing") : t("Test connection")}</Button>
+      <Button variant="secondary" disabled={busy || !can("manage_systems")} title={!can("manage_systems") ? roleReason("manage_systems") : busy ? t("Working…") : t("Test the connection")} onClick={() => void test()}>{busy ? t("Testing") : t("Test connection")}</Button>
       <Button variant="ghost" href={withFixture(`/s/${s.id}`, fx)}>{t("Edit")}</Button>
       <Button variant="ghost" href={withFixture(`/s/${s.id}`, fx)}>{t("Extract now")}</Button>
     </span>

@@ -35,7 +35,7 @@ export function PrefsForm() {
       <Field label={t("Density")}><Select value={density} onChange={(e) => setDensity(e.target.value as DensityTier)} options={[{ value: "compact", label: t("Compact") }, { value: "default", label: t("Default") }, { value: "comfortable", label: t("Comfortable") }]} /></Field>
       <Field label={t("Digest")}><Select value={digest} onChange={(e) => setDigest(e.target.value as DigestFrequency)} options={[{ value: "daily", label: t("Daily") }, { value: "weekly", label: t("Weekly") }, { value: "off", label: t("Off") }]} /></Field>
       <Toggle label={t("Tell me at once about critical findings")} checked={crit} onChange={setCrit} />
-      <Button variant="primary" disabled={busy} onClick={save}>{t("Save")}</Button>
+      <Button variant="primary" disabled={busy} title={busy ? t("Working…") : t("Save these settings")} onClick={save}>{t("Save")}</Button>
     </Row>
   );
 }

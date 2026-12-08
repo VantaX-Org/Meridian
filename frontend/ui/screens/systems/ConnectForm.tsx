@@ -113,8 +113,8 @@ export function ConnectForm({ onConnected }: { onConnected: (s: { id: string; na
             )}
             {result ? <p role="status" className="sy-banner" data-tone={result.ok ? "good" : "bad"}>{result.ok ? t("Connected.") : t("Not connected.")} {result.message}</p> : null}
             <div className="mx-links sy-bar">
-              <Button variant="secondary" disabled={busy !== null || !may} onClick={test}>{busy === "test" ? t("Testing") : t("Test connection")}</Button>
-              <Button variant="primary" disabled={busy !== null || !may} onClick={register}>{busy === "register" ? t("Connecting") : t("Connect system")}</Button>
+              <Button variant="secondary" disabled={busy !== null || !may} title={!may ? t("Ask a programme lead for the manage systems permission.") : busy !== null ? t("Wait for the last action to finish.") : undefined} onClick={test}>{busy === "test" ? t("Testing") : t("Test connection")}</Button>
+              <Button variant="primary" disabled={busy !== null || !may} title={!may ? t("Ask a programme lead for the manage systems permission.") : busy !== null ? t("Wait for the last action to finish.") : undefined} onClick={register}>{busy === "register" ? t("Connecting") : t("Connect system")}</Button>
             </div>
           </div>
         </Card>

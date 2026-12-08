@@ -1,5 +1,6 @@
 "use client";
 
+import { roleReason } from "@/lib/permissions";
 import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -63,7 +64,7 @@ export function MigrationRun({ id }: { id: string }) {
         title={t("Run {run}", { run: id })}
         context={run ? `${modeLabel(run.mode)}, ${run.modules.map(humanize).join(", ")}` : ""}
         actions={<>
-          {run?.dest_system_id ? <Button variant="primary" onClick={() => extract.mutate()} disabled={extract.isPending}>{t("Extract the target")}</Button> : null}
+          {run?.dest_system_id ? <Button variant="primary" onClick={() => extract.mutate()} disabled={extract.isPending} title={extract.isPending ? t("Working…") : undefined}>{t("Extract the target")}</Button> : null}
           <ExportMenu label={t("Realignment report")} tip={t("Download the configuration realignment report: unmapped values and applied mappings")}
             formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF report") }]} onExport={(f) => downloadRealignment(id, f as "xlsx" | "pdf")} />
           <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete run"), danger: true, onClick: () => setDel(true) }]} />
@@ -236,9 +237,9 @@ function Recon({ id, q }: { id: string; q: ReturnType<typeof useRecon> }) {
   return (
     <>
       <div className="mx-links">
-        <Button variant="primary" onClick={() => start.mutate()} disabled={start.isPending}>{t("Reconcile against the target")}</Button>
-        {r?.status === "done" ? <Button onClick={() => accept.mutate()} disabled={!ok || !!r.accepted_at || accept.isPending}>{r.accepted_at ? t("Accepted") : t("Accept reconciliation")}</Button> : null}
-        {r?.status === "done" ? <ExportMenu disabled={!can("export")} label={t("Export reconciliation")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportReconciliation(id)} /> : null}
+        <Button variant="primary" onClick={() => start.mutate()} disabled={start.isPending} title={start.isPending ? t("Working…") : undefined}>{t("Reconcile against the target")}</Button>
+        {r?.status === "done" ? <Button onClick={() => accept.mutate()} disabled={!ok || !!r.accepted_at || accept.isPending} title={!ok ? roleReason("approve") : r.accepted_at ? t("This reconciliation is already accepted.") : accept.isPending ? t("Working…") : undefined}>{r.accepted_at ? t("Accepted") : t("Accept reconciliation")}</Button> : null}
+        {r?.status === "done" ? <ExportMenu disabled={!can("export")} tip={can("export") ? undefined : roleReason("export")} label={t("Export reconciliation")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => exportReconciliation(id)} /> : null}
       </div>
       <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the reconciliation")}>
         {r && r.status === "done" ? (
@@ -333,8 +334,8 @@ function Approval({ id }: { id: string }) {
           {!a.second && !a.rejected ? (
             <div className="mx-links">
               <Input aria-label={t("Comment")} placeholder={t("Comment")} value={comment} onChange={(e) => setComment(e.target.value)} />
-              <Button variant="primary" onClick={() => act("approved")} disabled={!ok || decide.isPending}>{t("Approve load")}</Button>
-              <Button variant="secondary" onClick={() => act("rejected")} disabled={!ok || decide.isPending}>{t("Reject load")}</Button>
+              <Button variant="primary" onClick={() => act("approved")} disabled={!ok || decide.isPending} title={!ok ? roleReason("approve") : decide.isPending ? t("Working…") : undefined}>{t("Approve load")}</Button>
+              <Button variant="secondary" onClick={() => act("rejected")} disabled={!ok || decide.isPending} title={!ok ? roleReason("approve") : decide.isPending ? t("Working…") : undefined}>{t("Reject load")}</Button>
             </div>
           ) : null}
         </>

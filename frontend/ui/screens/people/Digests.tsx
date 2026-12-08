@@ -69,7 +69,7 @@ function Form({ initial, id, onDone }: { initial: DigestBody; id?: string; onDon
       <div className="mx-col">
         <Field label={t("Name")}><Input value={b.name} onChange={(e) => set("name", e.target.value)} /></Field>
         <Field label={t("Audience")}>
-          <Select disabled={!!id} value={b.audience} onChange={(e) => set("audience", e.target.value as DigestBody["audience"])} options={[{ value: "role", label: t("A role") }, { value: "wave", label: t("A migration wave") }]} />
+          <Select disabled={!!id} title={id ? t("The audience cannot change once a digest exists.") : undefined} value={b.audience} onChange={(e) => set("audience", e.target.value as DigestBody["audience"])} options={[{ value: "role", label: t("A role") }, { value: "wave", label: t("A migration wave") }]} />
         </Field>
         {b.audience === "role"
           ? <Field label={t("Role")}><RolePick value={b.role ?? ""} onChange={(v) => set("role", v)} /></Field>
@@ -111,7 +111,7 @@ function Detail({ d: listed, onEdit, onGone }: { d: Digest; onEdit: () => void; 
     <div className="mx-col">
       <h2 className="mx-card-t">{d.name}</h2>
       <p className="mx-muted">{describeCron(d.cron)}, {d.channel.replace(/_/g, " ")}, {d.audience === "role" ? (d.role ?? "") : (d.wave_id ?? "")}</p>
-      <Toggle disabled={!(can("manage_settings") || can("manage_digests"))} label={t("Enabled")} checked={d.enabled} onChange={(v) => flip.mutate(v)} />
+      <Toggle disabled={!(can("manage_settings") || can("manage_digests"))} title={(can("manage_settings") || can("manage_digests")) ? undefined : roleReason("manage_digests")} label={t("Enabled")} checked={d.enabled} onChange={(v) => flip.mutate(v)} />
       {one.isError ? <ErrorState heading={t("The latest times could not be read")} body={t("The times below come from the list and may be out of date.")} retryLabel={t("Try again")} onRetry={() => void one.refetch()} /> : null}
       <dl className="mx-tiles" aria-busy={one.isFetching}>
         <StatTile label={t("Last sent")} value={d.last_sent_at ? relTime(d.last_sent_at) : t("Never")} note={t("Latest digest delivered")} />

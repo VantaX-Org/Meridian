@@ -63,9 +63,9 @@ export function Golden() {
               ]}
             />
             <div className="mx-links">
-              <Button variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("Previous page")}</Button>
+              <Button variant="ghost" disabled={page <= 1} title={page <= 1 ? t("This is the first page.") : undefined} onClick={() => setPage(page - 1)}>{t("Previous page")}</Button>
               <span className="mx-muted">{t("Page {page} of {pages}", { page, pages })}</span>
-              <Button variant="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t("Next page")}</Button>
+              <Button variant="ghost" disabled={page >= pages} title={page >= pages ? t("This is the last page.") : undefined} onClick={() => setPage(page + 1)}>{t("Next page")}</Button>
             </div>
           </Card>
         )}

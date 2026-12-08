@@ -323,8 +323,8 @@ function FeedbackBar({ surface, runId }: { surface: string; runId?: string }) {
   return (
     <div className="b8-feedback">
       <span>{t("Was this useful?")}</span>
-      <Button variant="ghost" onClick={() => vote("up")} disabled={sent === surface}>{t("Yes")}</Button>
-      <Button variant="ghost" onClick={() => vote("down")} disabled={sent === surface}>{t("No")}</Button>
+      <Button variant="ghost" onClick={() => vote("up")} disabled={sent === surface} title={sent === surface ? t("Your answer is already sent.") : undefined}>{t("Yes")}</Button>
+      <Button variant="ghost" onClick={() => vote("down")} disabled={sent === surface} title={sent === surface ? t("Your answer is already sent.") : undefined}>{t("No")}</Button>
     </div>
   );
 }

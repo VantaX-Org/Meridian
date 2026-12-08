@@ -91,7 +91,7 @@ export function ViewAsSheet({ open, onClose }: { open: boolean; onClose: () => v
       <Field label={t("Role")} error={error ?? undefined}>
         <Select value={role} onChange={(e) => setRole(e.target.value)} options={VIEW_AS_ROLES.map((r) => ({ value: r, label: ROLE_NAMES[r] ?? r }))} />
       </Field>
-      <Button variant="primary" disabled={busy} onClick={() => void start()}>{t("View as this role")}</Button>
+      <Button variant="primary" disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined} onClick={() => void start()}>{t("View as this role")}</Button>
     </Sheet>
   );
 }

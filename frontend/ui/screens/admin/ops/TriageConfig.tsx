@@ -10,6 +10,7 @@ import { t } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, ErrorState, Field, Input, Select, Sheet, Skeleton, Stepper, Toggle, useToast } from "@/ui/kit";
 import { Row, errText } from "./shared";
 import { useCan } from "../common";
+import { roleReason } from "@/lib/permissions";
 
 /** Any of these edits teams, rules, SLA policies and the escalation chain (api/routes/triage.py _EDIT_TRIAGE). */
 export const TRIAGE_EDIT = ["manage_triage", "manage_settings", "manage_rules"];
@@ -71,7 +72,7 @@ function TeamForm({ team, people, onClose }: { team: Team; people: AssignableUse
             onChange={(v) => setMembers((m) => { const n = new Set(m); if (v) n.add(p.id); else n.delete(p.id); return n; })} />
         ))}
       </fieldset>
-      <Button variant="primary" disabled={busy || !may || !name.trim()} onClick={() => void save()}>{t("Save team")}</Button>
+      <Button variant="primary" disabled={busy || !may || !name.trim()} title={busy ? t("Saving…") : !may ? roleReason("manage_settings") : name.trim() ? undefined : t("Type a team name first.")} onClick={() => void save()}>{t("Save team")}</Button>
     </div>
   );
 }
@@ -135,8 +136,8 @@ function RuleForm({ people, teams, onClose }: { people: AssignableUser[]; teams:
       <Row>
         {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}>{t("Back")}</Button>}
         {step < 2
-          ? <Button variant="primary" disabled={step === 0 ? !name.trim() : !target} onClick={() => setStep(step + 1)}>{t("Next")}</Button>
-          : <Button variant="primary" disabled={busy || !may} onClick={() => void create()}>{t("Add rule")}</Button>}
+          ? <Button variant="primary" disabled={step === 0 ? !name.trim() : !target} title={step === 0 ? (name.trim() ? undefined : t("Type a name first.")) : target ? undefined : t("Choose a target first.")} onClick={() => setStep(step + 1)}>{t("Next")}</Button>
+          : <Button variant="primary" disabled={busy || !may} title={busy ? t("Saving…") : may ? undefined : roleReason("manage_settings")} onClick={() => void create()}>{t("Add rule")}</Button>}
       </Row>
     </div>
   );
@@ -160,7 +161,8 @@ export function CalendarCard({ people }: { people: AssignableUser[] }) {
   const cur = pick ?? s?.fallback_user_id ?? "";
   return (
     <Card title={t("Working calendar")} sub={t("Business-hours clocks only count these days and hours.")}
-      action={<Button variant="primary" disabled={busy || !may || !s || cur === (s.fallback_user_id ?? "")} onClick={() => s && void run(() => putTriageSettings({ ...s, fallback_user_id: cur || null }), t("Calendar saved.")).then((ok) => ok && setPick(null))}>{t("Save")}</Button>}>
+      action={<Button variant="primary" disabled={busy || !may || !s || cur === (s.fallback_user_id ?? "")}
+        title={busy ? t("Saving…") : !may ? roleReason("manage_settings") : !s ? t("Loading…") : cur === (s.fallback_user_id ?? "") ? t("Nothing to save") : undefined} onClick={() => s && void run(() => putTriageSettings({ ...s, fallback_user_id: cur || null }), t("Calendar saved.")).then((ok) => ok && setPick(null))}>{t("Save")}</Button>}>
       {q.isError ? <ErrorState heading={t("The calendar did not load.")} retryLabel={t("Retry")} onRetry={() => void q.refetch()} />
         : !s ? <Skeleton lines={3} label={t("Loading working calendar")} />
         : (
@@ -211,9 +213,9 @@ function ChainForm({ saved, people }: { saved: EscalationStep[]; people: Assigna
         </Row>
       ))}
       <Row>
-        <Button variant="secondary" disabled={steps.length >= MAX_LEVELS} onClick={() => setSteps((s) => [...s, { level: s.length + 1, after_minutes: (s.at(-1)?.after_minutes ?? 0) + 60, target: "team_lead", user_id: null }])}>{t("Add level")}</Button>
-        <Button variant="ghost" disabled={steps.length === 0} onClick={() => setSteps((s) => s.slice(0, -1))}>{t("Remove last level")}</Button>
-        <Button variant="primary" disabled={busy || !may} onClick={() => (steps.length === 0 && saved.length > 0 ? setAsk(true) : void save())}>{t("Save escalation")}</Button>
+        <Button variant="secondary" disabled={steps.length >= MAX_LEVELS} title={steps.length >= MAX_LEVELS ? t("No more levels can be added.") : undefined} onClick={() => setSteps((s) => [...s, { level: s.length + 1, after_minutes: (s.at(-1)?.after_minutes ?? 0) + 60, target: "team_lead", user_id: null }])}>{t("Add level")}</Button>
+        <Button variant="ghost" disabled={steps.length === 0} title={steps.length === 0 ? t("There are no levels to remove.") : undefined} onClick={() => setSteps((s) => s.slice(0, -1))}>{t("Remove last level")}</Button>
+        <Button variant="primary" disabled={busy || !may} title={busy ? t("Saving…") : may ? undefined : roleReason("manage_settings")} onClick={() => (steps.length === 0 && saved.length > 0 ? setAsk(true) : void save())}>{t("Save escalation")}</Button>
       </Row>
       <RemoveConfirm what={ask ? t("the whole escalation chain") : null} body={t("Late items will tell nobody until you add a level again.")} onConfirm={() => { setAsk(false); void save(); }} onCancel={() => setAsk(false)} />
     </div>

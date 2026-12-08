@@ -57,8 +57,8 @@ export function Preflight({ planId, onBack, onNext }: { planId: string; onBack: 
         {start.isError ? <p className="mx-field-e" role="alert">{t("The check could not start.")}</p> : null}
         <div className="mx-actions">
           <Button onClick={onBack}>{t("Back")}</Button>
-          <Button disabled={checking} onClick={() => start.mutate()}>{t("Check again")}</Button>
-          <Button variant="primary" disabled={checking || errors.length > 0} onClick={onNext}>{t("Continue to load")}</Button>
+          <Button disabled={checking} title={checking ? t("The check is still running.") : undefined} onClick={() => start.mutate()}>{t("Check again")}</Button>
+          <Button variant="primary" disabled={checking || errors.length > 0} title={checking ? t("The check is still running.") : errors.length > 0 ? t("Fix the errors, then check again. The load stays locked until there are none.") : undefined} onClick={onNext}>{t("Continue to load")}</Button>
         </div>
       </div>
     </Gate>

@@ -72,7 +72,7 @@ export function MatchRules() {
                 { key: "t", label: t("Comparison"), render: (r) => typeLabel(r.match_type) },
                 { key: "w", label: t("Weight"), align: "end", sort: (r) => r.weight, render: (r) => r.weight },
                 { key: "th", label: t("Threshold"), align: "end", render: (r) => pct(r.threshold) },
-                { key: "a", label: t("Active"), render: (r) => <Toggle disabled={!can("manage_rules")} label={t("Active")} checked={r.active} onChange={(v) => act(() => updateMatchRule(r.id, { active: v }), t("Rule updated"))} /> },
+                { key: "a", label: t("Active"), render: (r) => <Toggle disabled={!can("manage_rules")} title={can("manage_rules") ? undefined : roleReason("manage_rules")} label={t("Active")} checked={r.active} onChange={(v) => act(() => updateMatchRule(r.id, { active: v }), t("Rule updated"))} /> },
                 { key: "x", label: t("Action"), render: (r) => <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="ghost" disabled={busy || !can("manage_rules")} onClick={() => setDel(r)}>{t("Delete")}</Button> },
               ]}
             />

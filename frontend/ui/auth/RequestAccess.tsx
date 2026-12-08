@@ -65,7 +65,7 @@ function RequestForm({ target, onClose }: { target: RequestTarget; onClose: () =
           <button type="button" className="mx-btn" data-variant="primary" onClick={onClose}>{t("Done")}</button>
         ) : (
           <>
-            <button type="submit" className="mx-btn" data-variant="primary" disabled={send.isPending}>
+            <button type="submit" className="mx-btn" data-variant="primary" disabled={send.isPending} title={send.isPending ? t("Wait for the last action to finish.") : undefined}>
               {send.isPending ? t("Sending…") : t("Send request")}
             </button>
             <button type="button" className="mx-btn" data-variant="secondary" onClick={onClose}>{t("Not now")}</button>

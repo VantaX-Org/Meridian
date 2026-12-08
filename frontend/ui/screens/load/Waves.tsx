@@ -93,7 +93,7 @@ export function Waves() {
         <Field label={t("Minimum readiness")}><Input inputMode="decimal" value={f.min} onChange={(e) => setF({ ...f, min: e.target.value })} /></Field>
         <Field label={t("Source system")}><Select value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} options={[{ value: "", label: t("Choose a system") }, ...sys.map((s) => ({ value: s.id, label: s.name }))]} /></Field>
         <Field label={t("Target system")}><Select value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} options={[{ value: "", label: t("Choose a system") }, ...sys.map((s) => ({ value: s.id, label: s.name }))]} /></Field>
-        <div className="mx-actions"><Button variant="primary" disabled={!ok || add.isPending} onClick={() => add.mutate()}>{t("Create wave")}</Button></div>
+        <div className="mx-actions"><Button variant="primary" disabled={!ok || add.isPending} title={!ok ? t("Fill in the required fields first.") : add.isPending ? t("Working…") : undefined} onClick={() => add.mutate()}>{t("Create wave")}</Button></div>
       </Sheet>
     </>
   );

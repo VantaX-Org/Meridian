@@ -50,7 +50,7 @@ export function PilotTab({ id }: { id: string }) {
         </Gate>
       </Card>
       <Card title={t("Known issues")} sub={t("Upload a CSV of problems you already know, to measure recall.")}>
-        <Button variant="secondary" disabled={!me.can("manage_systems")} onClick={() => setImporting(true)}>{t("Upload known issues")}</Button>
+        <Button variant="secondary" disabled={!me.can("manage_systems")} title={me.can("manage_systems") ? undefined : t("Ask a programme lead for the manage systems permission.")} onClick={() => setImporting(true)}>{t("Upload known issues")}</Button>
         <ImportDialog open={importing} onClose={() => setImporting(false)} label={t("Upload known issues")} closeLabel={t("Close")}
           accept=".csv,text/csv" fileLabel={t("Known issues file")} hint={t("Drop a CSV of the problems you already know.")} target={t("PROD")}
           apply={async (f) => {

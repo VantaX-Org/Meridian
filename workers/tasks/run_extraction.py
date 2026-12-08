@@ -275,6 +275,11 @@ def discard_extraction(tenant_id: str, system_id: Optional[str], version_id: str
     Call only when no analysis_versions row exists for ``version_id``: once registered, the prefix is the version's
     dataset."""
     _release_system_lock(system_id, version_id)
+    delete_staging(tenant_id, version_id)
+
+
+def delete_staging(tenant_id: str, version_id: str) -> None:
+    """Delete the staged parquet of a download that was never registered as a version."""
     try:
         from api.config import settings
         from api.services.storage import delete_prefix
@@ -372,9 +377,13 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
         config_basis = "loaded"
     version_id = version_id or str(uuid.uuid4())
     job_id = f"dl-{version_id}"
-    if jobs.get_job(tenant_id, job_id) is None:
+    prior_job = jobs.get_job(tenant_id, job_id)
+    if prior_job is None:
         jobs.start_job(tenant_id, job_id, "extraction", label or ", ".join(modules), system_id=system_id,
                        modules=modules, version_id=version_id)
+    # A resumed run (POST /connectivity/extract/{system}/resume/{job}) carries the tables an earlier run staged.
+    # A job without one (every run before this change) reads everything, as before.
+    checkpoint: dict[str, dict] = dict((prior_job or {}).get("checkpoint") or {})
     jobs.update_job(tenant_id, job_id, stage="connect", message="Connecting to the system")
     # the system page's download bar reads this per-system key; the Runs tab reads the job
     started = {"job_id": job_id, "label": label, "objects": modules,
@@ -469,6 +478,10 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
             def _after_store(table: str, df, entry: dict) -> None:
                 # ponytail: delta row_hashes decodes the key columns of the whole table (capped by HASH_ROW_LIMIT)
                 stored_rows[table] = len(df)
+                # the checkpoint a resume skips by: the parquet is uploaded, so the table need not be read again
+                checkpoint[table] = {"rows": len(df), "path": f"{prefix}{parquet_name(table)}",
+                                     "entry": {k: v for k, v in entry.items() if k != "resumed"}}
+                jobs.update_job(tenant_id, job_id, checkpoint=checkpoint)
                 if (d := latest_activity({table: df})) is not None:
                     activity.append(d)
                 if not purpose:
@@ -495,8 +508,21 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
             dplan = delta_plan(baseline, datetime.now(timezone.utc), DELTA_FULL_DAYS) if delta else None
             request = DeltaRequest(dplan[0], baseline_loader(str(baseline["dataset_path"])), by_change_date=compare) \
                 if dplan and baseline else None
+            # a delta run records per-table changes as it reads, so it is never resumed part-way
+            skip = {} if delta else staged_tables(checkpoint, settings.minio_bucket_uploads)
+            if skip:
+                logger.info("extraction %s resumes: %d tables already staged", version_id, len(skip))
+                jobs.update_job(tenant_id, job_id, message=f"Resuming: {len(skip)} tables already stored")
             frames, coverage = manager.extract(system_id, modules, scope=scope, progress=_progress, sink=store,
-                                               delta=request, **({"history": history} if history else {}))
+                                               delta=request, **({"history": history} if history else {}),
+                                               **({"skip": skip} if skip else {}))
+            # tables staged by the earlier run: profile and count them from their parquet, as if just read
+            from api.services.storage import download_file
+            from checks.frames import ParquetTable
+            for c in coverage:
+                if c.get("resumed"):
+                    _after_store(c["table"], ParquetTable(download_file(settings.minio_bucket_uploads,
+                                                                        checkpoint[c["table"]]["path"])), c)
             fell_back = request is None or any(c["table"] == "CDHDR:delta" and c["status"] == "delta_fallback"
                                                for c in coverage)
             delta_meta = {"full_at": started["started_at"]} if fell_back else \
@@ -631,6 +657,27 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
         progress({"status": "failed", "error": str(e)[:300]}, 3600)
         jobs.finish_job(tenant_id, job_id, "failed", error=str(e) or e.__class__.__name__)
         raise
+
+
+def staged_tables(checkpoint: dict[str, dict], bucket: str) -> dict[str, dict]:
+    """The checkpoint entries whose parquet is still in storage, as ``{TABLE: coverage entry}``.
+
+    A missing or empty object (purged after the resume window, or never finished) is read again."""
+    from api.services.storage import object_size
+
+    out: dict[str, dict] = {}
+    for table, cp in (checkpoint or {}).items():
+        path, entry = cp.get("path"), cp.get("entry")
+        if not path or not isinstance(entry, dict):
+            continue
+        try:
+            size = object_size(bucket, path)
+        except Exception as e:  # noqa: BLE001 - storage unreadable: read the table again rather than trust it
+            logger.warning("checkpoint of %s not verified, reading it again: %s", table, e)
+            continue
+        if size:
+            out[table] = entry
+    return out
 
 
 def scope_is_empty(coverage: list[dict]) -> bool:

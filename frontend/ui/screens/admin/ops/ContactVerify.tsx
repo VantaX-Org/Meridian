@@ -8,6 +8,7 @@ import { t } from "@/lib/v2/i18n";
 import { Card, Code, DataTable, StatTile, Toggle, useToast, EmptyState } from "@/ui/kit";
 import { Sec, errText } from "./shared";
 import { useCan } from "../common";
+import { roleReason } from "@/lib/permissions";
 
 export function ContactVerify() {
   const q = useContactVerification();
@@ -28,7 +29,7 @@ export function ContactVerify() {
         <StatTile label={t("Failing values")} value={bad} note={t("Contact values that fail a check")} />
       </dl>
       <Card title={t("Mail server lookup")} sub={t("When on, an email domain is also checked for a mail server. Only the domain is looked up, never the address.")}>
-        <Toggle label={t("Check the mail server of each email domain")} checked={mx} onChange={save} disabled={!may} />
+        <Toggle label={t("Check the mail server of each email domain")} checked={mx} onChange={save} disabled={!may} title={may ? undefined : roleReason("manage_settings")} />
       </Card>
       <Card title={t("Contact rules")}>
         {rules.length === 0 ? <EmptyState heading={t("No contact rules apply.")} body={t("Choose another object, or add a contact rule.")} /> : (

@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { getApprovalSetting, getSurvivorship as getPicks, getSurvivorshipAccuracy, postSurvivorshipBulkApprove, postSurvivorshipDecision, putApprovalSetting, type SurvivorshipPick } from "@/lib/api/v2/aletheia-survivorship";
 import { putSurvivorship } from "@/lib/api/v2/designer";
-import { RoleNote, useCan } from "@/lib/permissions";
+import { RoleNote, roleReason, useCan } from "@/lib/permissions";
 import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useSurvivorship } from "@/lib/v2/mdm-queries";
@@ -34,6 +34,7 @@ export function Survivorship() {
   const mayWrite = can("mdm.write");
   const may = can("approve");
   const maySet = can("manage_settings");
+  const gate = (ok: boolean, action: string) => (busy ? t("Wait for the last action to finish.") : ok ? undefined : roleReason(action));
   const [domain, setDomain] = useState(DEFAULT_DOMAIN);
   const [tab, setTab] = useState<Tab>("rules");
   const [edit, setEdit] = useState<{ d: string; list: DraftRule[] } | null>(null);
@@ -106,8 +107,8 @@ export function Survivorship() {
               sub={t("Rules run top to bottom. The first rule with a value wins for its field.")}
               action={<span className="mx-links">
                 <RoleNote may={mayWrite} action="mdm.write" />
-                <Button variant="ghost" disabled={!mayWrite} onClick={() => setDraft([...list, { key: `n${nextKey()}`, field: "", rule_type: "most_recent", trusted_sources: [], weight: "50", active: true }])}>{t("Add rule")}</Button>
-                <Button variant="primary" disabled={busy || !mayWrite} onClick={() => { setTried(true); if (!bad) setCheck(true); }}>{t("Save rules")}</Button>
+                <Button variant="ghost" disabled={!mayWrite} title={mayWrite ? undefined : roleReason("mdm.write")} onClick={() => setDraft([...list, { key: `n${nextKey()}`, field: "", rule_type: "most_recent", trusted_sources: [], weight: "50", active: true }])}>{t("Add rule")}</Button>
+                <Button variant="primary" disabled={busy || !mayWrite} title={gate(mayWrite, "mdm.write")} onClick={() => { setTried(true); if (!bad) setCheck(true); }}>{t("Save rules")}</Button>
               </span>}
             >
               {list.length === 0 ? <EmptyState heading={t("No survivorship rules")} body={t("Without a rule the most recent value wins.")} /> : (
@@ -130,8 +131,8 @@ export function Survivorship() {
                       </Field></div>
                       <span className="mx-rulerow-end"><Toggle label={t("Active")} checked={r.active} onChange={(v) => patch(r.key, { active: v })} />
                       {r.ai_inferred ? <Badge tone="aletheia">{t("Inferred by Aletheia")}</Badge> : null}
-                      <Button variant="ghost" disabled={i === 0} onClick={() => setDraft(moveBy(list, i, -1))}>{t("Move up")}</Button>
-                      <Button variant="ghost" disabled={i === list.length - 1} onClick={() => setDraft(moveBy(list, i, 1))}>{t("Move down")}</Button>
+                      <Button variant="ghost" disabled={i === 0} title={i === 0 ? t("This rule is already first.") : undefined} onClick={() => setDraft(moveBy(list, i, -1))}>{t("Move up")}</Button>
+                      <Button variant="ghost" disabled={i === list.length - 1} title={i === list.length - 1 ? t("This rule is already last.") : undefined} onClick={() => setDraft(moveBy(list, i, 1))}>{t("Move down")}</Button>
                       <Button variant="ghost" onClick={() => setDraft(list.filter((x) => x.key !== r.key))}>{t("Remove")}</Button></span>
                     </li>
                   ))}
@@ -151,12 +152,12 @@ export function Survivorship() {
             </dl>
             <Card title={t("Approval setting")} sub={t("When on, a proved Aletheia pick waits for a steward before it is applied.")}>
               <RoleNote may={maySet} action="manage_settings" />
-              <Toggle label={t("A steward approves every pick")} disabled={!maySet} checked={appr.data?.required ?? true} onChange={(v) => act(() => putApprovalSetting({ required: v }), t("Setting saved"))} />
+              <Toggle label={t("A steward approves every pick")} disabled={!maySet} title={maySet ? undefined : roleReason("manage_settings")} checked={appr.data?.required ?? true} onChange={(v) => act(() => putApprovalSetting({ required: v }), t("Setting saved"))} />
             </Card>
             <Card
               title={t("Picks by Aletheia")}
               sub={t("Aletheia sees only the shape of each value. A pick shows only when the server proved it.")}
-              action={<Button variant="secondary" disabled={busy || !may || waiting.length === 0} onClick={() => act(() => postSurvivorshipBulkApprove(waiting.map((p) => ({ domain: p.domain, sap_object_key: p.sap_object_key, field: p.field }))), (r) => t("{n} picks approved", { n: r.approved }))}>{t("Approve all waiting")}</Button>}
+              action={<Button variant="secondary" disabled={busy || !may || waiting.length === 0} title={gate(may, "approve") ?? (waiting.length === 0 ? t("No picks are waiting.") : undefined)} onClick={() => act(() => postSurvivorshipBulkApprove(waiting.map((p) => ({ domain: p.domain, sap_object_key: p.sap_object_key, field: p.field }))), (r) => t("{n} picks approved", { n: r.approved }))}>{t("Approve all waiting")}</Button>}
             >
               <RoleNote may={may} action="approve" />
               {picks.isLoading ? <Skeleton lines={5} label={t("Loading Aletheia picks")} /> : picks.isError ? <ErrorState heading={t("Aletheia picks could not be loaded")} retryLabel={t("Try again")} onRetry={() => void picks.refetch()} /> : mine.length === 0 ? (
@@ -176,9 +177,9 @@ export function Survivorship() {
                     {
                       key: "x", label: t("Decision"), render: (p) => p.state !== "pending" ? "" : (
                         <span className="mx-links">
-                          <Button variant="primary" disabled={busy || !may} onClick={() => act(() => postSurvivorshipDecision({ domain: p.domain, sap_object_key: p.sap_object_key, field: p.field, decision: "accept" }), t("Pick accepted"))}>{t("Accept")}</Button>
-                          <Button variant="ghost" disabled={busy || !may} onClick={() => { setSel(p); setSrc(p.candidates.find((c) => !c.picked)?.source_system ?? ""); setMode("override"); }}>{t("Override")}</Button>
-                          <Button variant="ghost" disabled={busy || !may} onClick={() => { setSel(p); setMode("reject"); }}>{t("Reject")}</Button>
+                          <Button variant="primary" disabled={busy || !may} title={gate(may, "approve")} onClick={() => act(() => postSurvivorshipDecision({ domain: p.domain, sap_object_key: p.sap_object_key, field: p.field, decision: "accept" }), t("Pick accepted"))}>{t("Accept")}</Button>
+                          <Button variant="ghost" disabled={busy || !may} title={gate(may, "approve")} onClick={() => { setSel(p); setSrc(p.candidates.find((c) => !c.picked)?.source_system ?? ""); setMode("override"); }}>{t("Override")}</Button>
+                          <Button variant="ghost" disabled={busy || !may} title={gate(may, "approve")} onClick={() => { setSel(p); setMode("reject"); }}>{t("Reject")}</Button>
                         </span>
                       ),
                     },

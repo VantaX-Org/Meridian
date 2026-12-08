@@ -1,5 +1,6 @@
 "use client";
 
+import { roleReason } from "@/lib/permissions";
 import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -58,11 +59,11 @@ export function Wave({ id }: { id: string }) {
         title={c?.wave.name ?? t("Wave")}
         context={t("Readiness of every object in the wave against the target system.")}
         actions={<>
-          <Button variant="primary" disabled={!can("analyse") || run.isPending} onClick={() => run.mutate()}>{t("Run wave analysis")}</Button>
-          <Button variant="secondary" disabled={!can("approve") || sign.isPending || c?.verdict !== "go"} onClick={() => sign.mutate()}>{t("Sign off")}</Button>
+          <Button variant="primary" disabled={!can("analyse") || run.isPending} title={!can("analyse") ? t("Your role cannot start a run.") : run.isPending ? t("Working…") : undefined} onClick={() => run.mutate()}>{t("Run wave analysis")}</Button>
+          <Button variant="secondary" disabled={!can("approve") || sign.isPending || c?.verdict !== "go"} title={!can("approve") ? roleReason("approve") : sign.isPending ? t("Working…") : c?.verdict !== "go" ? t("The wave can be signed off once its verdict is go.") : undefined} onClick={() => sign.mutate()}>{t("Sign off")}</Button>
           <ExportMenu disabled={!can("export")} label={t("Export report")} tip={t("Download the wave readiness report as Excel or PDF")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF report") }]} onExport={(f) => downloadWaveReport(id, f as "xlsx" | "pdf")} />
           <ActionMenu label={t("More actions")} items={[
-            { id: "del", label: t("Delete wave"), onClick: () => setConfirm(true), disabled: !can("approve") },
+            { id: "del", label: t("Delete wave"), onClick: () => setConfirm(true), disabled: !can("approve"), title: !can("approve") ? roleReason("approve") : undefined },
           ]} />
         </>}
       />
@@ -108,14 +109,14 @@ export function Wave({ id }: { id: string }) {
                     { key: "f", label: t("Field"), render: (b) => <FieldChip code={b.field ?? "-"} description={humanize(gapText(b.gap_type))} /> },
                     { key: "sv", label: t("Severity"), render: (b) => humanize(b.severity) },
                     { key: "r", label: t("Records"), align: "end", sort: (b) => b.records, render: (b) => formatInt(b.records) },
-                    { key: "x", label: t("Fix"), render: (b) => <Button variant="ghost" disabled={fix.isPending} onClick={() => fix.mutate(b)}>{t("Draft fix batch")}</Button> },
+                    { key: "x", label: t("Fix"), render: (b) => <Button variant="ghost" disabled={fix.isPending} title={fix.isPending ? t("Working…") : undefined} onClick={() => fix.mutate(b)}>{t("Draft fix batch")}</Button> },
                   ]}
                 />
               ) : <EmptyState heading={t("No blockers")} body={t("Nothing blocks this wave. Continue to the next step.")} />}
             </Card>
             <Card title={t("Wave settings")}>
               <Field label={t("Minimum readiness")}><Input inputMode="decimal" value={min} placeholder={String(c.threshold)} onChange={(e) => setMin(e.target.value)} /></Field>
-              <div className="mx-actions"><Button variant="secondary" disabled={patch.isPending || !(Number(min) >= 0 && Number(min) <= 100 && min !== "")} onClick={() => patch.mutate()}>{t("Save threshold")}</Button></div>
+              <div className="mx-actions"><Button variant="secondary" disabled={patch.isPending || !(Number(min) >= 0 && Number(min) <= 100 && min !== "")} title={patch.isPending ? t("Working…") : !(Number(min) >= 0 && Number(min) <= 100 && min !== "") ? t("Enter a number from 0 to 100.") : undefined} onClick={() => patch.mutate()}>{t("Save threshold")}</Button></div>
             </Card>
           </div>
         ) : null}

@@ -161,6 +161,54 @@ async def extract_modules(
     return {"job_id": f"dl-{version_id}", "version_id": version_id, "status": "queued", "modules": body.modules}
 
 
+@router.post("/extract/{system_id}/resume/{job_id}", response_model=QueuedJobOut,
+             dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_path))])
+async def resume_extraction(
+    system_id: str,
+    job_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+):
+    """Resume a failed download into the same version: tables its earlier run staged (the job's checkpoint) are
+    not read again. The staged files are kept for the resume window after a failure (workers/scheduler.py)."""
+    from api.middleware.licence import enforce_licensed_modules
+    from workers.tasks.run_extraction import run_extraction
+
+    tid = str(tenant.id)
+    job = jobs.get_job(tid, job_id)
+    if not job or job.get("kind") != "extraction" or str(job.get("system_id")) != system_id \
+            or not job.get("version_id"):
+        raise HTTPException(404, "Download not found")
+    if job.get("status") != "failed":
+        raise HTTPException(409, "Only a failed download can be resumed")
+    body_raw = (job.get("retry") or {}).get("body")
+    if (job.get("retry") or {}).get("via") != "extract" or not body_raw:
+        raise HTTPException(409, "This download was not started from the extract screen; start it again")
+    if not job.get("checkpoint"):
+        raise HTTPException(409, "No table of this download was stored; start it again")
+    body = ExtractModuleRequest(**body_raw)
+    if body.delta:
+        raise HTTPException(409, "A changes-only download cannot be resumed; start it again")
+    version_id = str(job["version_id"])
+    registered = (await db.execute(text("SELECT 1 FROM analysis_versions WHERE id = CAST(:v AS uuid)"),
+                                   {"v": version_id})).first()
+    if registered:
+        raise HTTPException(409, "This download was already stored as a version")
+    enforce_licensed_modules(request, body.modules)
+    jobs.ensure_no_extraction(tid, system_id)
+    target = job.get("extract_target")
+    # the same job id, so the worker finds the checkpoint on it (no new task argument: an older worker reads all)
+    jobs.start_job(tid, job_id, "extraction", job.get("label") or ", ".join(body.modules), status="queued",
+                   system_id=system_id, modules=body.modules, version_id=version_id, extract_target=target,
+                   retry=job["retry"], checkpoint=job["checkpoint"], resumed_from=job.get("error"),
+                   started_by=current_user_id(request))
+    task = run_extraction.delay(tid, system_id, body.modules, body.include_config, body.sync_type,
+                                None, True, None, version_id, **({"extract_target": target} if target else {}))
+    jobs.set_task_ids(tid, job_id, [str(getattr(task, "id", ""))])
+    return {"job_id": job_id, "version_id": version_id, "status": "queued", "modules": body.modules}
+
+
 @router.post("/config-sync", response_model=QueuedJobOut, dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_path))])
 async def sync_config(
     body: ConfigSyncRequest,

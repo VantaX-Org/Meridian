@@ -60,7 +60,7 @@ function InstanceLookup() {
   return (
     <>
       <Field label={t("Instance id")}><Input value={id} onChange={(e) => setId(e.target.value)} placeholder="WI-1001" /></Field>
-      <Button variant="secondary" disabled={!id} onClick={() => setGo(id)}>{t("Open instance")}</Button>
+      <Button variant="secondary" title={id ? undefined : t("Enter an instance id first.")} disabled={!id} onClick={() => setGo(id)}>{t("Open instance")}</Button>
       {go ? (
         <Async q={q}>
           {(d) => (

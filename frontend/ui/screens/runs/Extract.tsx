@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { createRunSchedule, pauseRunSchedule, resumeRunSchedule, type RunSchedule } from "@/lib/api/v2/admin";
 import { cancelJob } from "@/lib/api/v2/run-ops";
-import { getJobsList, retryJobById } from "@/lib/api/v2/runs";
+import { getJobsList, resumeExtraction, retryJobById } from "@/lib/api/v2/runs";
 import { getTriggerModules, triggerModules, type ModuleStatus } from "@/lib/api/v2/syncTrigger";
 import { useLiveRuns, type LivePart, type RunProgress } from "@/lib/api/next/live-runs";
 import { useRunSchedules } from "@/lib/v2/admin-queries";
@@ -80,7 +80,7 @@ function Objects() {
     { key: "o", label: t("Object"), sort: (m) => m.module_id, render: (m) => <FieldChip code={m.module_id} description={m.label || moduleText(m.module_id)} /> },
     { key: "s", label: t("Status"), render: (m) => <Badge tone={statusTone(m.status)}>{statusLabel(m.status)}</Badge> },
     { key: "l", label: t("Last pull"), sort: (m) => m.last_run_at ?? "", render: (m) => when(m.last_run_at) },
-    { key: "a", label: "", align: "end", render: (m) => <Button variant="ghost" disabled={!run || m.status === "running"} onClick={() => void go(m)}>{t("Check again")}</Button> },
+    { key: "a", label: "", align: "end", render: (m) => <Button variant="ghost" disabled={!run || m.status === "running"} title={!run ? t("Your role cannot start a run.") : m.status === "running" ? t("This object is being checked now.") : undefined} onClick={() => void go(m)}>{t("Check again")}</Button> },
   ];
   if (q.isLoading) return <Skeleton lines={4} label={t("Loading the objects")} />;
   if (q.isError) return <ErrorState heading={t("The objects could not be loaded")} body={t("The object list did not answer. Try again in a moment.")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
@@ -114,7 +114,7 @@ function Schedules() {
     { key: "m", label: t("Objects"), render: (s) => <span className="rn-chips">{s.modules.map((m) => <FieldChip key={m} code={m} description={moduleText(m)} />)}</span> },
     { key: "c", label: t("When"), render: (s) => describeCron(s.schedule_cron ?? s.cadence.cron) },
     { key: "x", label: t("Next run"), sort: (s) => s.next_run_at ?? "", render: (s) => when(s.next_run_at) },
-    { key: "a", label: "", align: "end", render: (s) => <Button variant="ghost" disabled={!manage} onClick={() => void toggle(s)}>{s.active ? t("Pause") : t("Resume")}</Button> },
+    { key: "a", label: "", align: "end", render: (s) => <Button variant="ghost" disabled={!manage} title={manage ? undefined : t("Your role cannot manage system settings.")} onClick={() => void toggle(s)}>{s.active ? t("Pause") : t("Resume")}</Button> },
   // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [manage]);
   if (sched.isLoading) return <Skeleton lines={3} label={t("Loading the schedules")} />;
@@ -143,9 +143,11 @@ function History() {
   const qc = useQueryClient();
   const [stop, setStop] = useState<Job | null>(null);
   const q = useQuery({ queryKey: ["next", "runs", "jobs", fx], queryFn: () => getJobsList(100), refetchInterval: 15_000 });
-  const done = async (j: Job, kind: "retry" | "cancel") => {
+  const done = async (j: Job, kind: "retry" | "resume" | "cancel") => {
     setStop(null);
-    try { await (kind === "retry" ? retryJobById(j.id) : cancelJob(j.id)); toast(kind === "retry" ? t("Pull started again.") : t("Pull stopped."), "good"); void qc.invalidateQueries({ queryKey: ["next", "runs", "jobs"] }); } catch (e) { toast(cause(e), "bad"); }
+    try {
+      await (kind === "retry" ? retryJobById(j.id) : kind === "resume" ? resumeExtraction(j.system_id ?? "", j.id) : cancelJob(j.id));
+      toast(kind === "retry" ? t("Pull started again.") : kind === "resume" ? t("Pull resumed. Stored tables are not read again.") : t("Pull stopped."), "good"); void qc.invalidateQueries({ queryKey: ["next", "runs", "jobs"] }); } catch (e) { toast(cause(e), "bad"); }
   };
   const list = (q.data ?? []).filter((j) => j.kind === "extraction");
   const columns: Column<Job>[] = [
@@ -154,6 +156,7 @@ function History() {
     { key: "t", label: t("Started"), sort: (j) => j.started_at ?? 0, render: (j) => when(j.started_at ? j.started_at * 1000 : null) },
     { key: "a", label: "", align: "end", render: (j) => (
       <span className="mx-row-acts">
+        {j.status === "failed" && j.system_id && j.checkpoint && Object.keys(j.checkpoint).length ? <Button variant="ghost" title={t("Run the pull again and skip the tables it already stored")} onClick={() => void done(j, "resume")}>{t("Resume")}</Button> : null}
         {j.status === "failed" || j.status === "cancelled" ? <Button variant="ghost" onClick={() => void done(j, "retry")}>{t("Retry")}</Button> : null}
         {ACTIVE.has(j.status) ? <Button variant="ghost" onClick={() => setStop(j)}>{t("Cancel")}</Button> : null}
       </span>

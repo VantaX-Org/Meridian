@@ -39,7 +39,7 @@ export function Audit() {
       <TabPanel idBase="audit" value={tab} className="mx-col">
       {tab === "llm" ? <LlmCalls /> : (<>
       <Card title={t("Tamper check")} sub={t("Each audit entry is chained to the one before it. The check walks the chain and reports the first break.")}
-        action={<Button variant="secondary" disabled={verify.isFetching} onClick={() => void verify.refetch()}>{t("Check again")}</Button>}>
+        action={<Button variant="secondary" disabled={verify.isFetching} title={verify.isFetching ? t("Checking…") : undefined} onClick={() => void verify.refetch()}>{t("Check again")}</Button>}>
         {verify.isError ? <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => void verify.refetch()} />
           : !verify.data ? <Skeleton lines={2} label={t("Loading {screen}", { screen: t("Tamper check") })} />
           : (
@@ -83,8 +83,8 @@ export function Audit() {
             ]} />
         )}
         <Row>
-          <Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>{t("Previous")}</Button>
-          <Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>{t("Next")}</Button>
+          <Button variant="ghost" disabled={offset === 0} title={offset === 0 ? t("This is the first page.") : undefined} onClick={() => setOffset(Math.max(0, offset - PAGE))}>{t("Previous")}</Button>
+          <Button variant="ghost" disabled={offset + PAGE >= total} title={offset + PAGE >= total ? t("This is the last page.") : undefined} onClick={() => setOffset(offset + PAGE)}>{t("Next")}</Button>
         </Row>
       </Card>
       {open ? <AuditChange entry={open} onClose={() => setOpen(null)} /> : null}
@@ -133,8 +133,8 @@ function LlmCalls() {
             ]} />
         )}
         <Row>
-          <Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>{t("Previous")}</Button>
-          <Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>{t("Next")}</Button>
+          <Button variant="ghost" disabled={offset === 0} title={offset === 0 ? t("This is the first page.") : undefined} onClick={() => setOffset(Math.max(0, offset - PAGE))}>{t("Previous")}</Button>
+          <Button variant="ghost" disabled={offset + PAGE >= total} title={offset + PAGE >= total ? t("This is the last page.") : undefined} onClick={() => setOffset(offset + PAGE)}>{t("Next")}</Button>
         </Row>
       </Card>
       {cache.length > 0 && (

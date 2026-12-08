@@ -116,7 +116,7 @@ export function MonitorBoard({ lead }: { lead?: ReactNode }) {
             action={<span className="mb-actions">
               <Button variant="primary" href={href(mod ? `/work?module=${encodeURIComponent(mod)}` : "/work")}>{t("Clean what broke")}</Button>
               <ActionMenu label={t("More")} items={[
-                { id: "ack", label: t("Acknowledge all low"), disabled: lows.length === 0, onClick: () => void ack(lows.map((b) => b.id)) },
+                { id: "ack", label: t("Acknowledge all low"), disabled: lows.length === 0, title: lows.length === 0 ? t("No low alerts are waiting.") : undefined, onClick: () => void ack(lows.map((b) => b.id)) },
                 { id: "controls", label: t("Open the controls"), onClick: () => { router.push(href("/monitor/controls")); } },
                 { id: "thresholds", label: t("Set alert thresholds in admin"), onClick: () => { router.push(href("/admin/settings")); } },
               ]} />
