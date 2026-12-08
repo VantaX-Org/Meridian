@@ -460,7 +460,7 @@ class ConnectivityManager:
         import os
 
         from api.services.source_design import dictionary_for
-        from sap.extraction_plan import (ABAP_SYSTEM_TYPES, PROCESS_EVENT_CLOUD_MODULES, choose_read_paths, pe_edges, wide_columns,
+        from sap.extraction_plan import (ABAP_SYSTEM_TYPES, PROCESS_EVENT_CLOUD_MODULES, choose_read_paths, column_has_data, pe_edges, wide_columns,
                                          plan_modules, read_order, resolve_extraction_path, via_filters)
 
         system_row = self._load_system(system_id)
@@ -580,7 +580,8 @@ class ConnectivityManager:
                         continue
                     t = dictionary.table(table)
                     cols = [c for c in plan.columns() if t is not None and c in t.fields]
-                    cols, trimmed = wide_columns(cols, plan.object_fields, t, counts.get(table))
+                    cols, trimmed = wide_columns(cols, plan.object_fields, t, counts.get(table),
+                                                 has_data=lambda f, t=t, table=table: column_has_data(connector.read_table, table, t.fields[f]))
                     if t is None or not cols:
                         coverage.append({"table": table, "status": "not_in_system", "purpose": plan.purpose})
                         continue
