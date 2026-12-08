@@ -125,7 +125,7 @@ function RoleSheet({ role, editable, onClose, onDelete }: { role: Role | null; e
                   <span className="mx-links">
                     {Object.keys(acts).map((a) => (
                       <label key={a} className="mx-links">
-                        <input type="checkbox" disabled={!custom} checked={on.has(`${res}\u0000${a}`)} onChange={() => flip(`${res}\u0000${a}`)} />
+                        <input type="checkbox" disabled={!custom} title={!custom ? t("Built-in roles cannot change. Copy the role to edit it.") : undefined} checked={on.has(`${res}\u0000${a}`)} onChange={() => flip(`${res}\u0000${a}`)} />
                         <span>{labelText(a)}</span>
                       </label>
                     ))}

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { bulkTriage, getAssignable, getTriageMetrics, getTriageQueue, type BulkAction, type QueueItem } from "@/lib/api/v2/triage";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { roleReason } from "@/lib/permissions";
 import { useWorkGroups } from "@/lib/v2/work-queries";
 import { useRuleText } from "@/lib/v2/sys-queries";
 import { Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheiaScope } from "@/ui/kit";
@@ -145,7 +146,7 @@ export function Triage({ inSheet = false }: { inSheet?: boolean } = {}) {
           </>
         ) : null}
         {action === "priority" ? <Field label={t("Priority (1 is highest)")}><Input type="number" min={1} max={5} value={prio} onChange={(e) => setPrio(e.target.value)} /></Field> : null}
-        <Button variant="primary" disabled={!chosen.length || need || !may} onClick={() => setAsk(true)}>{t("Apply to {n} items", { n: chosen.length })}</Button>
+        <Button variant="primary" disabled={!chosen.length || need || !may} title={!may ? roleReason("assign") : !chosen.length ? t("Tick at least one item first.") : need ? t("Fill in the missing choice first.") : undefined} onClick={() => setAsk(true)}>{t("Apply to {n} items", { n: chosen.length })}</Button>
         {why ? <span role="status" className="mx-muted"> {why}</span> : null}
         {said ? <p role="status" aria-live="polite">{said}</p> : null}
       </Card>

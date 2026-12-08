@@ -157,7 +157,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         title={t("Clean cycle")}
         context={head ? t("Run {n}, pulled {date}", { n: runNo ?? "", date: day(head.run_at) }) : ""}
         actions={<>
-          {chk || !head ? <Button variant="primary" disabled={!head} onClick={() => setImporting(true)}>{t("Upload cleaned file")}</Button>
+          {chk || !head ? <Button variant="primary" disabled={!head} title={!head ? t("No run yet") : undefined} onClick={() => setImporting(true)}>{t("Upload cleaned file")}</Button>
             : dlMenu(t("Download workbook"))}
           <Button href={withFixture("/approvals", fx)}>{t("Approvals")}</Button>
         </>}
@@ -230,7 +230,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
 
       <Card title={t("Upload check")} sub={file ? file.name : t("No file yet")}
         action={<>
-          <Button disabled={!head} onClick={() => setImporting(true)}>{file ? t("Replace file") : t("Choose file")}</Button>
+          <Button disabled={!head} title={!head ? t("No run yet") : undefined} onClick={() => setImporting(true)}>{file ? t("Replace file") : t("Choose file")}</Button>
           <Button disabled={!head || batching} onClick={() => many.current?.click()}
             title={t("Upload up to 20 cleaned workbooks at once. Each file is applied on its own; one bad file does not stop the others.")}>
             {batching ? t("Uploading") : t("Upload several files")}
@@ -295,7 +295,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
                 ))}
               </ul>
               <div className="mx-links">
-                <Button variant="secondary" disabled={approving} onClick={() => setAskAll(true)}>{t("Approve all {n}", { n: compactCount(proposedTotal) })}</Button>
+                <Button variant="secondary" disabled={approving} title={approving ? t("Wait for the last action to finish.") : undefined} onClick={() => setAskAll(true)}>{t("Approve all {n}", { n: compactCount(proposedTotal) })}</Button>
                 <span className="mx-clean-sub">{t("Every fix is logged and can be rolled back.")}</span>
               </div>
             </>

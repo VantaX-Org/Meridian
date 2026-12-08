@@ -99,7 +99,7 @@ function WhatIf() {
   return (
     <>
       <p className="mx-muted">{t("Try every proposed fix on a copy. Nothing changes in SAP.")}</p>
-      <Button variant="primary" disabled={!version} onClick={() => void start()}>{t("Run the simulation")}</Button>
+      <Button variant="primary" disabled={!version} title={!version ? t("No run yet") : undefined} onClick={() => void start()}>{t("Run the simulation")}</Button>
       {failed || (sim && sim.status === "failed") ? <p>{t("The simulation did not finish. Try again.")}</p> : null}
       {id && !sim && !failed ? <Skeleton lines={3} label={t("Running the simulation")} /> : null}
       {sim && isDone(sim) ? (

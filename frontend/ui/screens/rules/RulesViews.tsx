@@ -4,6 +4,7 @@ import "./rules.css";
 import { useState } from "react";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
+import { roleReason } from "@/lib/permissions";
 import { formatModuleName } from "@/lib/format";
 import { describeField } from "@/lib/v2/sap-fields";
 import { approveLearned, dryRunDraft, mineFixes, publishDraft, rejectLearned, type RuleDraft } from "@/lib/api/v2/object";
@@ -59,8 +60,8 @@ export function DraftsView() {
       <span className="mx-rules-row">
         <Button variant="ghost" onClick={() => setShown(shown === d.id ? null : d.id)}>{t("Show rule")}</Button>
         <Button variant="ghost" onClick={() => setReview(d)}>{t("Review")}</Button>
-        <Button variant="ghost" disabled={!author || dry.isPending} onClick={() => dry.mutate(d)}>{t("Try it on the data")}</Button>
-        <Button variant="secondary" disabled={!author || pub.isPending} onClick={() => pub.mutate(d.id)}>{t("Publish")}</Button>
+        <Button variant="ghost" disabled={!author || dry.isPending} title={dry.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : undefined} onClick={() => dry.mutate(d)}>{t("Try it on the data")}</Button>
+        <Button variant="secondary" disabled={!author || pub.isPending} title={pub.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : undefined} onClick={() => pub.mutate(d.id)}>{t("Publish")}</Button>
         <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, disabled: !author || del.isPending, onClick: () => setGone(d) }]} />
       </span>
     ) },
@@ -110,8 +111,8 @@ export function LearnedView({ modules }: { modules: string[] }) {
     { key: "act", label: t("Actions"), render: (p) => (
       <span className="mx-rules-row">
         <Button variant="ghost" onClick={() => setRev({ id: p.id, module: p.module })}>{t("Review")}</Button>
-        <Button variant="secondary" disabled={!canLearn || ok.isPending} onClick={() => ok.mutate({ id: p.id, s: "medium" })}>{t("Approve as a rule")}</Button>
-        <Button variant="ghost" disabled={!(canLearn || canMine) || no.isPending} onClick={() => no.mutate(p.id)}>{t("Reject")}</Button>
+        <Button variant="secondary" disabled={!canLearn || ok.isPending} title={ok.isPending ? t("Wait for the last action to finish.") : !canLearn ? roleReason("review_ai_rules") : undefined} onClick={() => ok.mutate({ id: p.id, s: "medium" })}>{t("Approve as a rule")}</Button>
+        <Button variant="ghost" disabled={!(canLearn || canMine) || no.isPending} title={no.isPending ? t("Wait for the last action to finish.") : !(canLearn || canMine) ? roleReason("review_ai_rules") : undefined} onClick={() => no.mutate(p.id)}>{t("Reject")}</Button>
       </span>
     ) },
   ];
@@ -136,8 +137,8 @@ export function LearnedView({ modules }: { modules: string[] }) {
                 { key: "n", label: t("Corrections backing it"), render: (r) => compactCount(r.supporting_correction_count), align: "end" },
                 { key: "act", label: t("Actions"), render: (r) => (
                   <span className="mx-rules-row">
-                    <Button variant="secondary" disabled={!canReview || pOk.isPending} onClick={() => pOk.mutate(r.id)}>{t("Approve")}</Button>
-                    <Button variant="ghost" disabled={!canReview || pNo.isPending} onClick={() => pNo.mutate(r.id)}>{t("Reject")}</Button>
+                    <Button variant="secondary" disabled={!canReview || pOk.isPending} title={pOk.isPending ? t("Wait for the last action to finish.") : !canReview ? roleReason("review_ai_rules") : undefined} onClick={() => pOk.mutate(r.id)}>{t("Approve")}</Button>
+                    <Button variant="ghost" disabled={!canReview || pNo.isPending} title={pNo.isPending ? t("Wait for the last action to finish.") : !canReview ? roleReason("review_ai_rules") : undefined} onClick={() => pNo.mutate(r.id)}>{t("Reject")}</Button>
                   </span>
                 ) },
               ]}
@@ -333,8 +334,7 @@ export function PacksView() {
     { key: "f", label: t("Fields"), render: (c) => <span className="mx-rules-row">{c.fields.map((f) => <span key={f}>{field(f)}</span>)}</span> },
     { key: "p", label: t("Pass rate"), render: (c) => pct(c.pass_rate), sort: (c) => c.pass_rate ?? -1 },
     { key: "g", label: t("Change requests"), render: (c) => (
-      <Select aria-label={t("Submit gate for {label}", { label: c.label })} disabled={!applied || gate.isPending}
-        title={applied ? undefined : t("Apply the pack before a class can block submit")}
+      <Select aria-label={t("Submit gate for {label}", { label: c.label })} disabled={!applied || gate.isPending} title={gate.isPending ? t("Wait for the last action to finish.") : !applied ? t("Apply the pack first.") : undefined}
         value={c.gate?.min_severity ?? ""} options={gateOptions}
         onChange={(e) => gate.mutate({ pack: packId, cls: c.id, min: e.target.value as PolicySeverity | "" })} />
     ) },
@@ -401,8 +401,8 @@ export function FixDraftsView({ fixture }: { fixture: boolean }) {
               { key: "a", label: t("Actions"), render: (d) => (
                 <span className="mx-rules-row">
                   <Button variant="ghost" href={withFixture(`/r/${encodeURIComponent(d.rule_id)}`, fixture)}>{t("Open the rule")}</Button>
-                  <Button variant="secondary" disabled={!author || d.status === "approved" || ok.isPending} onClick={() => ok.mutate(d.rule_id)}>{t("Approve")}</Button>
-                  <Button variant="ghost" disabled={!author || d.status === "rejected" || no.isPending} onClick={() => no.mutate(d.rule_id)}>{t("Reject")}</Button>
+                  <Button variant="secondary" disabled={!author || d.status === "approved" || ok.isPending} title={ok.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : d.status === "approved" ? t("Already approved.") : undefined} onClick={() => ok.mutate(d.rule_id)}>{t("Approve")}</Button>
+                  <Button variant="ghost" disabled={!author || d.status === "rejected" || no.isPending} title={no.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : d.status === "rejected" ? t("Already rejected.") : undefined} onClick={() => no.mutate(d.rule_id)}>{t("Reject")}</Button>
                 </span>
               ) },
             ]}

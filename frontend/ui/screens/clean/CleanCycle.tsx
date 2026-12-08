@@ -90,7 +90,7 @@ export function CleanCycle({ object }: { object: string }) {
   }).filter((c): c is typeof c & { v: number } => c.v !== null);
 
   const download = () => { if (!head) throw new Error(t("Pick a run and an object first")); return downloadCleaningWorkbook(head.id, mod); };
-  const dlMenu = (label: string) => <ExportMenu label={label} disabled={!head} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={download} />;
+  const dlMenu = (label: string) => <ExportMenu label={label} disabled={!head} tip={!head ? t("No run yet") : undefined} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={download} />;
 
   const readMapping = async (f: File) => {
     setMapping(null);

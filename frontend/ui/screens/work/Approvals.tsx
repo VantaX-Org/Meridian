@@ -10,6 +10,7 @@ import { approveBlock, BATCH_STATUS_LABEL, sentLine, trailOf, type BatchRow } fr
 import { useAssignable, useBatchEvents, useBatches } from "@/lib/v2/approvals-queries";
 import { whole } from "@/lib/v2/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { roleReason } from "@/lib/permissions";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, useAletheiaScope, useStacked } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { ExportPanel, RunRecords } from "./BatchSend";
@@ -117,13 +118,13 @@ export function BatchDetail({ b }: { b: BatchRow }) {
         {b.verification ? <p>{t("After the load: {a} fixed, {b} still failing", { a: whole(b.verification.fixed), b: whole(b.verification.stillFailing) })}</p> : null}
         {block ? <p className="mx-muted">{block}</p> : null}
         <div className="mx-row">
-          <Button variant="primary" disabled={b.status !== "draft" || !can("approve")} onClick={() => setAsk("approve")}>{t("Approve")}</Button>
-          <Button variant="secondary" disabled={b.status !== "draft" || !can("approve")} onClick={() => setAsk("back")}>{t("Send back")}</Button>
+          <Button variant="primary" disabled={b.status !== "draft" || !can("approve")} title={!can("approve") ? roleReason("approve") : b.status !== "draft" ? t("Only a draft batch can be approved.") : undefined} onClick={() => setAsk("approve")}>{t("Approve")}</Button>
+          <Button variant="secondary" disabled={b.status !== "draft" || !can("approve")} title={!can("approve") ? roleReason("approve") : b.status !== "draft" ? t("Only a draft batch can be sent back.") : undefined} onClick={() => setAsk("back")}>{t("Send back")}</Button>
         </div>
         <Field label={t("Hand over to")}>
           <Select value={who} onChange={(e) => setWho(e.target.value)} options={[{ value: "", label: t("Pick a person") }, ...(people.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />
         </Field>
-        <Button variant="ghost" disabled={!who || !can("assign")} onClick={() => void run(() => reassignBatch(b.id, who), () => t("The batch is handed over."))}>{t("Hand over")}</Button>
+        <Button variant="ghost" disabled={!who || !can("assign")} title={!can("assign") ? roleReason("assign") : !who ? t("Choose a person first.") : undefined} onClick={() => void run(() => reassignBatch(b.id, who), () => t("The batch is handed over."))}>{t("Hand over")}</Button>
         {can("export") ? (
           <Button variant="secondary" onClick={() => void run(async () => downloadBatchSheet(b.name, (await getBatch(b.id)).items), (name) => t("Saved {name}.", { name }))}>{t("Download the batch sheet")}</Button>
         ) : null}
@@ -193,9 +194,9 @@ function RunPanel({ id }: { id: string }) {
       {r.pause_reason ? <p>{r.pause_reason}</p> : null}
       {r.errors.map((e) => <p key={e} className="mx-muted">{e}</p>)}
       <div className="mx-row">
-        <Button variant="secondary" disabled={!open || !ok} onClick={() => void run(() => resumeBatchRun(id), () => t("The run resumes."))}>{t("Resume")}</Button>
-        <Button variant="secondary" disabled={!open || !ok} onClick={() => void run(() => cancelBatchRun(id), () => t("The run is cancelled."))}>{t("Cancel run")}</Button>
-        <Button variant="secondary" disabled={open || r.counts.failed === 0 || !ok} onClick={() => void run(() => retryFailedBatchRun(id), () => t("Failed records go again."))}>{t("Retry failed")}</Button>
+        <Button variant="secondary" disabled={!open || !ok} title={!ok ? roleReason("approve") : !open ? t("The run is not open.") : undefined} onClick={() => void run(() => resumeBatchRun(id), () => t("The run resumes."))}>{t("Resume")}</Button>
+        <Button variant="secondary" disabled={!open || !ok} title={!ok ? roleReason("approve") : !open ? t("The run is not open.") : undefined} onClick={() => void run(() => cancelBatchRun(id), () => t("The run is cancelled."))}>{t("Cancel run")}</Button>
+        <Button variant="secondary" disabled={open || r.counts.failed === 0 || !ok} title={!ok ? roleReason("approve") : open ? t("Wait for the run to stop first.") : r.counts.failed === 0 ? t("No record failed.") : undefined} onClick={() => void run(() => retryFailedBatchRun(id), () => t("Failed records go again."))}>{t("Retry failed")}</Button>
       </div>
       <RunRecords id={id} />
     </>
@@ -211,7 +212,7 @@ function SendDetail({ b, live }: { b: BatchRow; live: boolean }) {
       {!live ? <p className="mx-muted">{t("Live write-back is off. The batch goes out as an export for the SAP load.")}</p> : null}
       <div className="mx-row">
         <Button variant="secondary" onClick={() => void run(() => checkBatchWriteback(b.id), (x) => t("Check done, {n} records can be sent.", { n: whole(x.bapi) })).then((x) => setChk(x))}>{t("Check with SAP")}</Button>
-        <Button variant="primary" disabled={!live || b.status !== "approved" || !ok} onClick={() => void run(() => sendBatchWriteback(b.id), () => t("The send has started."))}>{t("Send to SAP")}</Button>
+        <Button variant="primary" disabled={!live || b.status !== "approved" || !ok} title={!ok ? roleReason("approve") : !live ? t("Sending to SAP is not switched on.") : b.status !== "approved" ? t("Approve the batch first.") : undefined} onClick={() => void run(() => sendBatchWriteback(b.id), () => t("The send has started."))}>{t("Send to SAP")}</Button>
       </div>
       {chk ? (
         <DataTable label={t("Fields in this batch")} rows={chk.fields} rowKey={(f) => `${f.record_key}-${f.field}`} height={240}
@@ -254,7 +255,7 @@ function Send() {
                 { key: "n", label: t("Records"), render: (p) => whole(p.records_updated), align: "end" },
                 { key: "u", label: t("Asked by"), value: (p) => p.requested_by_name ?? "", render: (p) => (
                   <span className="mx-row-end"><span>{p.requested_by_name ?? ""}</span>
-                    <span className="mx-row-acts"><Button variant="secondary" disabled={busy === p.id || !ok} onClick={(e) => { e.stopPropagation(); setBusy(p.id); void run(() => approveWriteback(p.id), writebackOutcome).finally(() => setBusy(null)); }}>{t("Approve")}</Button></span>
+                    <span className="mx-row-acts"><Button variant="secondary" disabled={busy === p.id || !ok} title={!ok ? roleReason("approve") : busy === p.id ? t("Wait for the last action to finish.") : undefined} onClick={(e) => { e.stopPropagation(); setBusy(p.id); void run(() => approveWriteback(p.id), writebackOutcome).finally(() => setBusy(null)); }}>{t("Approve")}</Button></span>
                   </span>) },
               ]} />
           )}

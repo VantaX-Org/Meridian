@@ -68,7 +68,7 @@ function Detail({ id }: { id: string }) {
       <Card title={t("Comments")}>
         {e.comments.length ? <ul className="mx-list">{e.comments.map((c) => <li key={c.id}>{c.user_name ?? t("Someone")} {day(c.created_at ?? "")}: {c.text}</li>)}</ul> : <p className="mx-muted">{t("No comments yet.")}</p>}
         <Field label={t("Add a comment")}><Input value={cmt} onChange={(x) => setCmt(x.target.value)} /></Field>
-        <Button variant="ghost" disabled={!cmt.trim()} onClick={() => void run(() => commentException(id, cmt.trim(), author), () => t("Comment added.")).then((r) => { if (r) setCmt(""); })}>{t("Add comment")}</Button>
+        <Button variant="ghost" disabled={!cmt.trim()} title={!cmt.trim() ? t("Write a comment first.") : undefined} onClick={() => void run(() => commentException(id, cmt.trim(), author), () => t("Comment added.")).then((r) => { if (r) setCmt(""); })}>{t("Add comment")}</Button>
       </Card>
     </>
   );
@@ -82,7 +82,7 @@ function Raise() {
       <Field label={t("Title")}><Input value={f.title} onChange={(x) => setF({ ...f, title: x.target.value })} /></Field>
       <Field label={t("What happened")}><Input value={f.description} onChange={(x) => setF({ ...f, description: x.target.value })} /></Field>
       <Field label={t("Severity")}><Select value={f.severity} onChange={(x) => setF({ ...f, severity: x.target.value })} options={SEVS.slice(1).map((s) => ({ value: s, label: sevLabel(s) }))} /></Field>
-      <Button variant="primary" disabled={!f.title.trim() || !f.description.trim()} onClick={() => void run(() => raiseException(f), () => t("Exception raised.")).then((r) => { if (r) setF({ ...f, title: "", description: "" }); })}>{t("Raise exception")}</Button>
+      <Button variant="primary" disabled={!f.title.trim() || !f.description.trim()} title={!f.title.trim() ? t("Enter a title first.") : !f.description.trim() ? t("Describe the exception first.") : undefined} onClick={() => void run(() => raiseException(f), () => t("Exception raised.")).then((r) => { if (r) setF({ ...f, title: "", description: "" }); })}>{t("Raise exception")}</Button>
     </Card>
   );
 }
@@ -112,7 +112,7 @@ function Rules() {
         <Field label={t("Object")}><Input value={f.object_type} onChange={(x) => setF({ ...f, object_type: x.target.value })} /></Field>
         <Field label={t("Condition")}><Input value={f.condition} onChange={(x) => setF({ ...f, condition: x.target.value })} /></Field>
         <Field label={t("Severity")}><Select value={f.severity} onChange={(x) => setF({ ...f, severity: x.target.value })} options={SEVS.slice(1).map((s) => ({ value: s, label: sevLabel(s) }))} /></Field>
-        <Button variant="primary" disabled={!f.name.trim() || !f.condition.trim()} onClick={() => void run(() => createExceptionRule(f), () => t("Rule added.")).then((r) => { if (r) setF({ ...f, name: "", description: "", condition: "" }); })}>{t("Add rule")}</Button>
+        <Button variant="primary" disabled={!f.name.trim() || !f.condition.trim()} title={!f.name.trim() ? t("Enter a name first.") : !f.condition.trim() ? t("Enter a condition first.") : undefined} onClick={() => void run(() => createExceptionRule(f), () => t("Rule added.")).then((r) => { if (r) setF({ ...f, name: "", description: "", condition: "" }); })}>{t("Add rule")}</Button>
       </Card>
     </>
   );
@@ -218,8 +218,8 @@ export function Exceptions() {
                     ]} />
                 )}
                 <div className="mx-row">
-                  <Button variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("Previous")}</Button>
-                  <Button variant="ghost" disabled={(list.data?.total ?? 0) <= page * EXCEPTION_PAGE} onClick={() => setPage(page + 1)}>{t("Next")}</Button>
+                  <Button variant="ghost" disabled={page <= 1} title={page <= 1 ? t("You are on the first page.") : undefined} onClick={() => setPage(page - 1)}>{t("Previous")}</Button>
+                  <Button variant="ghost" disabled={(list.data?.total ?? 0) <= page * EXCEPTION_PAGE} title={(list.data?.total ?? 0) <= page * EXCEPTION_PAGE ? t("You are on the last page.") : undefined} onClick={() => setPage(page + 1)}>{t("Next")}</Button>
                 </div>
               </Card>
               <Raise />

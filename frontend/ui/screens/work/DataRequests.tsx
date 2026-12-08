@@ -95,7 +95,7 @@ function Create({ onDone }: { onDone: () => void }) {
       <Field label={t("Ask")}><Select value={owner} onChange={(e) => setOwner(e.target.value)} options={[{ value: "", label: t("Pick a person") }, ...(people.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} /></Field>
       <Field label={t("Due")}><Input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
       <Field label={t("Note")}><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-      <Button variant="primary" disabled={!module || !owner || !due || !picked.size}
+      <Button variant="primary" disabled={!module || !owner || !due || !picked.size} title={!module ? t("Choose an object first.") : !picked.size ? t("Tick at least one check first.") : !owner ? t("Pick a person first.") : !due ? t("Set a due date first.") : undefined}
         onClick={() => void run(() => createDataRequest({ module, check_ids: [...picked], owner_id: owner, due_date: due, note }), () => t("Request sent.")).then((r) => { if (r) onDone(); })}>{t("Send request")}</Button>
     </Card>
   );

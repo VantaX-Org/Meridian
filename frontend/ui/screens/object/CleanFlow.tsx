@@ -239,8 +239,8 @@ export function CleanFlow({ system, module }: { system: string; module: string }
                   : <EmptyState heading={t("Nothing needs a person")} body={t("Every open record has a proposed value.")} />}
             </TabPanel>
             <div className="mx-links">
-              <Button variant="primary" disabled={!autoGroups.length || busy || !o.runId} onClick={() => setConfirm(true)}>{t("Apply auto-clean")}</Button>
-              <Button variant="secondary" disabled={!autoRows.length} onClick={() => setReview(true)}>{t("Review changes first")}</Button>
+              <Button variant="primary" disabled={!autoGroups.length || busy || !o.runId} title={busy ? t("Wait for the last action to finish.") : !o.runId ? t("No run yet") : !autoGroups.length ? t("No safe automatic fixes are waiting.") : undefined} onClick={() => setConfirm(true)}>{t("Apply auto-clean")}</Button>
+              <Button variant="secondary" disabled={!autoRows.length} title={!autoRows.length ? t("No safe automatic fixes are waiting.") : undefined} onClick={() => setReview(true)}>{t("Review changes first")}</Button>
             </div>
           </Card>
 

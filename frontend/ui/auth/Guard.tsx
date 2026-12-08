@@ -103,7 +103,7 @@ export function ForcePasswordChange() {
         <PasswordField label={t("New password")} value={newPassword} onChange={setNewPassword} autoComplete="new-password" hint={t("At least {min} characters.", { min: MIN_PASSWORD_LENGTH })} />
         <PasswordField label={t("Confirm new password")} value={confirm} onChange={setConfirm} autoComplete="new-password" />
         <div className="mx-auth-row">
-          <button type="submit" className="mx-btn" data-variant="primary" disabled={submitting}>
+          <button type="submit" className="mx-btn" data-variant="primary" disabled={submitting} title={submitting ? t("Wait for the last action to finish.") : undefined}>
             {submitting ? t("Saving…") : t("Change password")}
           </button>
           <button type="button" className="mx-btn" data-variant="secondary" onClick={logout}>

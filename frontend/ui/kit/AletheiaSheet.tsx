@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { t } from "@/lib/v2/i18n";
 import { Message } from "./aletheia/Message";
 import { AletheiaMarkImg } from "./Evidence";
 
@@ -78,7 +79,7 @@ export function AletheiaSheet({ open, onClose, labels, thread, suggestions, onAs
         </div>
         <form className="mx-compose" onSubmit={submit}>
           <input className="mx-input" aria-label={labels.inputLabel} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={labels.inputLabel} />
-          <button type="submit" className="mx-btn" data-variant="primary" data-tone="aletheia" disabled={!draft.trim()}>{labels.send}</button>
+          <button type="submit" className="mx-btn" data-variant="primary" data-tone="aletheia" disabled={!draft.trim()} title={!draft.trim() ? t("Write a message first.") : undefined}>{labels.send}</button>
         </form>
       </aside>
     </div>

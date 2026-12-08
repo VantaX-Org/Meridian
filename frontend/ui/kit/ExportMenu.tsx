@@ -58,7 +58,7 @@ export function ExportMenu({ formats, onExport, count, summary, size, personalDa
           {personalData ? <p className="mx-muted">{t("This file holds personal data. The export is recorded in the audit log.")}</p> : null}
           {allowed ? null : <p className="mx-muted">{t("Your role does not allow exports.")}</p>}
           {error ? <p className="mx-field-e" role="alert">{error}</p> : null}
-          <button type="button" className="mx-btn" data-variant="primary" disabled={disabled || !allowed || busy || !fmt} onClick={() => void go(close)}>
+          <button type="button" className="mx-btn" data-variant="primary" disabled={disabled || !allowed || busy || !fmt} title={busy ? t("Wait for the last action to finish.") : !allowed ? t("Your role does not allow exports.") : !fmt ? t("Choose a format first.") : disabled ? (tip ?? undefined) : undefined} onClick={() => void go(close)}>
             {error ? t("Retry") : count === undefined ? t("Export") : t("Export {n} rows", { n: count })}
           </button>
         </div>
