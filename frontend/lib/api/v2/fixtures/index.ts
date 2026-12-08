@@ -18,6 +18,7 @@ import * as wf from "./work-fixture";
 import * as ap from "./approvals";
 import { NOT_MINE, resetSys6b, sys6bRead, sys6bWrite, withSystems } from "./sys6b";
 import { NONE_ROLES, resetRolesFixture, rolesFixtureResponse, rolesFixtureWrite } from "./roles";
+import { academyAdminRead, academyAdminWrite, NONE_ACADEMY } from "./academy-admin";
 import { adminFixtureResponse, adminFixtureWrite, fixtureDownload as adminFixtureDownload, NONE_ADMIN } from "./admin";
 import { subjectRead, subjectWrite, NONE_SUBJECT } from "./subject-requests";
 import { b8Read, NONE_B8 } from "./b8";
@@ -341,6 +342,8 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
     if (dqw !== NONE_DQ_FIREWALL) return dqw;
     const sbw = subjectWrite(method, path, body);
     if (sbw !== NONE_SUBJECT) return sbw;
+    const acw = academyAdminWrite(method, path, body);
+    if (acw !== NONE_ACADEMY) return acw;
     const admin = adminFixtureWrite(method, path, body, params);
     if (admin !== NONE_ADMIN) return admin;
     void params;
@@ -643,6 +646,8 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (dqr !== NONE_DQ_FIREWALL) return dqr as T;
   const sbr = subjectRead(path);
   if (sbr !== NONE_SUBJECT) return sbr as T;
+  const acr = academyAdminRead(path, params);
+  if (acr !== NONE_ACADEMY) return live(acr) as T;
   const adminStep = adminFixtureResponse(path, params);
   if (adminStep !== NONE_ADMIN) return live(adminStep) as T;
   const s6 = sys6bRead(path, params);

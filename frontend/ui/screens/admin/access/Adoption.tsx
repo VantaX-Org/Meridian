@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/format";
 import { roleText } from "@/lib/v2/labels";
 import { downloadCsv, tableCsv } from "@/lib/v2/grid-export";
 import { t } from "@/lib/v2/i18n";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { Facts, Frame, useSectionChat } from "../common";
 
 const STATUSES: AdoptionStatus[] = ["never", "pending", "done"];
@@ -69,6 +70,7 @@ export function Adoption() {
     })),
   ));
 
+  const fx = useFixture();
   return (
     <Frame
       slug="adoption"
@@ -76,7 +78,7 @@ export function Adoption() {
       lead={t("Who signs in, and who has done the help lessons.")}
       loading={q.isLoading}
       error={q.isError}
-      actions={<Button variant="secondary" type="button" title={t("Download the rows shown as a CSV file")} onClick={exportCsv} disabled={rows.length === 0}>{t("Export CSV")}</Button>}
+      actions={<><Button variant="secondary" href={withFixture("/admin/academy", fx)} title={t("Go to Academy, course completion and certificates")}>{t("Course completion")}</Button><Button variant="secondary" type="button" title={t("Download the rows shown as a CSV file")} onClick={exportCsv} disabled={rows.length === 0}>{t("Export CSV")}</Button></>}
     >
       <dl className="mx-tiles">
         {STATUSES.map((s) => (
