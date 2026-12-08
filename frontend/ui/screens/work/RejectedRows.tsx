@@ -2,7 +2,8 @@
 
 import { t } from "@/lib/v2/i18n";
 import { describeField, describeTable } from "@/lib/v2/sap-fields";
-import { rejectedCsv, type RejectedRow } from "@/lib/api/v2/roundtrip";
+import { flaggedCsv, rejectedCsv, type FlaggedCell, type RejectedRow } from "@/lib/api/v2/roundtrip";
+import { flagReason } from "@/lib/api/v2/upload-checks";
 import { saveBlob } from "@/lib/api/v2/work";
 import { Button, DataTable, FieldChip } from "@/ui/kit";
 
@@ -28,10 +29,27 @@ export function RejectedRows({ rows, fix }: { rows: readonly RejectedRow[]; fix?
             ]}
           />
           <div className="mx-links">
-            <Button onClick={() => saveBlob(new Blob([rejectedCsv([...rows])], { type: "text/csv" }), "rejected_rows.csv")}>{t("Download the rejected rows")}</Button>
+            <Button title={t("Only the rows that matched nothing, with the reason for each, as CSV")}
+              onClick={() => saveBlob(new Blob([rejectedCsv([...rows])], { type: "text/csv" }), "rejected_rows.csv")}>{t("Download the rejected rows")}</Button>
           </div>
         </>
       ) : null}
     </div>
+  );
+}
+
+/** Only the cells an upload check flagged (table, key, field with its description, reason) as CSV: the rows to fix,
+ * not the whole workbook again. The check lists at most 200 cells; the tooltip says so when more were flagged. */
+export function FlaggedDownload({ cells, total, name }: { cells: readonly FlaggedCell[]; total?: number; name: string }) {
+  const n = Math.max(total ?? 0, cells.length);
+  if (!n) return null;
+  return (
+    <Button disabled={!cells.length}
+      title={!cells.length ? t("The check did not list the flagged cells. Check the file again.")
+        : n > cells.length ? t("The file holds the first {n} of {total} flagged cells. Fix them and check the file again to see the rest.", { n: cells.length, total: n })
+        : t("Only the flagged cells, with the field and why each was rejected, as CSV")}
+      onClick={() => saveBlob(new Blob([flaggedCsv(cells, flagReason)], { type: "text/csv" }), `${name}_rows_to_fix.csv`)}>
+      {t("Download {n} to fix", { n })}
+    </Button>
   );
 }

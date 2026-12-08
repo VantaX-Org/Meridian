@@ -1,31 +1,119 @@
 {
   "clean": {
-    "verdict": "pass",
+    "verdict": "warn",
     "checks": [
-      { "id": "fingerprint", "status": "pass", "detail": "" },
-      { "id": "run", "status": "pass", "detail": "" },
-      { "id": "template", "status": "pass", "detail": "" },
-      { "id": "columns", "status": "pass", "detail": "" },
-      { "id": "rows", "status": "pass", "detail": "" },
-      { "id": "keys", "status": "pass", "detail": "" },
-      { "id": "values", "status": "pass", "detail": "" },
-      { "id": "formulas", "status": "pass", "detail": "" }
+      {
+        "id": "fingerprint",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "run",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "template",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "columns",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "rows",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "keys",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "values",
+        "status": "warn",
+        "detail": "3 flagged value(s) are left out; the rest fit the field definitions."
+      },
+      {
+        "id": "formulas",
+        "status": "pass",
+        "detail": ""
+      }
     ],
     "parent_version_id": "",
     "latest_version_id": "",
-    "edits": 42
+    "edits": 39,
+    "flagged": [
+      {
+        "table": "MARA",
+        "key": "000000000010042",
+        "field": "MEINS",
+        "description": "Base Unit of Measure",
+        "reason": "long"
+      },
+      {
+        "table": "MARA",
+        "key": "000000000010057",
+        "field": "BRGEW",
+        "description": "Gross Weight",
+        "reason": "type"
+      },
+      {
+        "table": "MAKT",
+        "key": "000000000010063",
+        "field": "MAKTX",
+        "description": "Material Description",
+        "reason": "long"
+      }
+    ],
+    "flagged_total": 3
   },
   "bad": {
     "verdict": "fail",
     "checks": [
-      { "id": "fingerprint", "status": "fail", "detail": "The hidden marker sheet is missing or was changed." },
-      { "id": "run", "status": "pass", "detail": "" },
-      { "id": "template", "status": "pass", "detail": "" },
-      { "id": "columns", "status": "pass", "detail": "" },
-      { "id": "rows", "status": "pass", "detail": "" },
-      { "id": "keys", "status": "pass", "detail": "" },
-      { "id": "values", "status": "pass", "detail": "" },
-      { "id": "formulas", "status": "pass", "detail": "" }
+      {
+        "id": "fingerprint",
+        "status": "fail",
+        "detail": "The hidden marker sheet is missing or was changed."
+      },
+      {
+        "id": "run",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "template",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "columns",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "rows",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "keys",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "values",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "formulas",
+        "status": "pass",
+        "detail": ""
+      }
     ],
     "parent_version_id": "",
     "latest_version_id": "",
@@ -34,14 +122,46 @@
   "warn": {
     "verdict": "warn",
     "checks": [
-      { "id": "fingerprint", "status": "pass", "detail": "" },
-      { "id": "run", "status": "pass", "detail": "" },
-      { "id": "template", "status": "warn", "detail": "The workbook is one template version behind." },
-      { "id": "columns", "status": "pass", "detail": "" },
-      { "id": "rows", "status": "pass", "detail": "" },
-      { "id": "keys", "status": "pass", "detail": "" },
-      { "id": "values", "status": "pass", "detail": "" },
-      { "id": "formulas", "status": "pass", "detail": "" }
+      {
+        "id": "fingerprint",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "run",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "template",
+        "status": "warn",
+        "detail": "The workbook is one template version behind."
+      },
+      {
+        "id": "columns",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "rows",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "keys",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "values",
+        "status": "pass",
+        "detail": ""
+      },
+      {
+        "id": "formulas",
+        "status": "pass",
+        "detail": ""
+      }
     ],
     "parent_version_id": "",
     "latest_version_id": "",

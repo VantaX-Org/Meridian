@@ -60,7 +60,7 @@ function PlanTab({ plans }: { plans: Parameters<typeof Panel<MovePlan[]>>[0]["q"
         {(rows) => (
           <DataTable id="load-plans" viewMenu label={t("Move plans")} rows={rows} rowKey={(p) => p.id}
             columns={[
-              { key: "p", label: t("Plan"), render: (p) => <a href={href(`/load/move/plan/${p.id}`)} title={t("Open this plan")}>{p.source} {"->"} {p.target}</a> },
+              { key: "p", label: t("Plan"), render: (p) => <a href={href(`/load/move?plan=${encodeURIComponent(p.id)}`)} title={t("Open this plan")}>{p.source} {"->"} {p.target}</a> },
               { key: "m", label: t("Objects"), render: (p) => p.modules.map((m) => <FieldChip key={m} code={m} description={humanize(m)} />) },
               { key: "w", label: t("Waves"), align: "end", sort: (p) => p.waves.length, render: (p) => p.waves.length },
               { key: "mode", label: t("Mode"), render: (p) => (p.mode === "cleansed" ? t("Cleansed") : t("As is")) },
