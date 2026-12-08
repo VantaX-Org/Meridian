@@ -31,7 +31,15 @@ from api.services.branded_xlsx import (
 )
 from api.routes import sync_trigger
 from api.routes.sync_trigger import module_label
-from api.services.rbac import Scope, export_scopes, require_permission, scope_from_path, scopes_cover
+from api.services.rbac import (
+    Scope,
+    export_scopes,
+    require_permission,
+    scope_from_path,
+    scope_from_request,
+    scopes_cover,
+    view_scopes,
+)
 from api.services.scoring import (DEFAULT_THRESHOLDS, critical_over_tolerance, effective_weights,
                                   resolve_thresholds, scoring_config, tier, with_bands)
 from api.services.version_status import FINISHED
@@ -336,12 +344,14 @@ class ObjectsMonitorOut(BaseModel):
     objects: list[ObjectMonitorOut]
 
 
-@router.get("/monitor", response_model=ObjectsMonitorOut,
-            dependencies=[Depends(require_permission("view", scope=scope_from_path))])
-async def monitor_objects(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
-    """Cadence, freshness, trigger, baseline and drift of every object of the current state, one row each."""
+@router.get("/monitor", response_model=ObjectsMonitorOut)
+async def monitor_objects(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
+                          scopes: list[Scope] = Depends(view_scopes)):
+    """Cadence, freshness, trigger, baseline and drift of every object of the current state, one row each; a
+    scoped viewer sees only the objects their grants cover."""
     await _rls(db, tenant)
-    return {"objects": await object_monitor.for_current_state(db, tenant.id)}
+    return {"objects": [r for r in await object_monitor.for_current_state(db, tenant.id)
+                        if scopes_cover(scopes, r.get("system_id"), r["module"])]}
 
 
 class PortfolioRowOut(BaseModel):
@@ -386,7 +396,7 @@ _PORTFOLIO_RUNS_SQL = ("SELECT id::text AS id, run_at, run_number, dqs_summary, 
 
 
 @router.get("/portfolio", response_model=PortfolioOut,
-            dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+            dependencies=[Depends(require_permission("view", scope=scope_from_request))])
 async def portfolio(sort: str = Query("module", description="module, measured_score, composite_score, run_at, step, system_id, new_issues, "
                                       "regressed or resolved; "
                                       "a leading - sorts descending"),

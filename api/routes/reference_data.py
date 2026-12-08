@@ -21,7 +21,7 @@ from api.middleware.licence import enforce_licensed_modules
 from api.routes.config_pairing import _system
 from api.services import config_pairing as cp
 from api.services import reference_data as rd
-from api.services.rbac import current_user_id, require_permission, scope_from_path, write_audit
+from api.services.rbac import current_user_id, require_permission, scope_from_request, write_audit
 
 router = APIRouter(prefix="/api/v1/reference-data", tags=["reference-data"])
 
@@ -270,7 +270,7 @@ class UsageOut(BaseModel):
 @router.get("/lists/{list_id}/usage", response_model=UsageOut)
 async def get_usage(list_id: str, system_id: str, request: Request, tenant: Tenant = Depends(get_tenant),
                     db: AsyncSession = Depends(get_db),
-                    _role: str = Depends(require_permission("view", scope=scope_from_path))) -> UsageOut:
+                    _role: str = Depends(require_permission("view", scope=scope_from_request))) -> UsageOut:
     """Which of the list's codes the records hold, read from the field profiles of the newest analysis run of the
     system that profiled a target field: orphan values (in records, not in the check table), codes never used, and
     the share of filled records whose value is a valid code."""

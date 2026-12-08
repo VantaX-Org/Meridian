@@ -500,23 +500,99 @@ def scope_from_path(request: Request) -> Scope:
     return Scope(_as_uuid(pp.get("system_id")), str(module) if module else None)
 
 
+def scope_from_request(request: Request) -> Scope:
+    """scope_from_path, plus the query string and JSON body of routes whose handler acts on those values.
+
+    Opt in per route: only a handler that really scopes its work by a query or body system_id / version_id /
+    module may use it, or a caller could name one system and act on another. Only parameters the route
+    declares are read. require_permission resolves the values (_resolve_scope)."""
+    request.state.scope_from_request = True
+    return scope_from_path(request)
+
+
+def _declared(request: Request) -> tuple[set[str], set[str]]:
+    """Query param names and top-level body keys the matched route declares (empty when unknown)."""
+    from fastapi.dependencies.utils import get_flat_dependant
+
+    route = request.scope.get("route") if hasattr(request, "scope") else None
+    if route is None or not hasattr(route, "dependant"):
+        return set(), set()
+    flat = get_flat_dependant(route.dependant)
+    body: set[str] = set()
+    for p in flat.body_params:
+        body.add(p.alias)
+        fields = getattr(p.field_info.annotation, "model_fields", None) or {}
+        body |= {f.alias or n for n, f in fields.items()}
+    return {p.alias for p in flat.query_params}, body
+
+
+_SPAN_KEYS = ("source_system_id", "target_system_id")  # a request that moves data between two systems
+_MODULE_KEYS = ("module", "object_type")
+
+
+async def _request_values(request: Request) -> Optional[tuple[list[Optional[str]], list[str], list[str],
+                                                            Optional[str]]]:
+    """(system ids, span system ids, modules, version id) named by the declared query params and JSON body.
+
+    None when a value is malformed, so the caller fails closed."""
+    qnames, bkeys = _declared(request)
+    qp = request.query_params
+    sids: list[Optional[str]] = [v for v in qp.getlist("system_id") if v] if "system_id" in qnames else []
+    mods = [v for k in _MODULE_KEYS if k in qnames for v in qp.getlist(k) if v]
+    versions = [v for v in qp.getlist("version_id") if v] if "version_id" in qnames else []
+    span: list[str] = []
+    if bkeys and request.method in ("POST", "PUT", "PATCH"):
+        try:
+            body = await request.json()
+        except ValueError:
+            return None
+        if not isinstance(body, dict):
+            return None
+        if "system_id" in bkeys and body.get("system_id"):
+            sids.append(body["system_id"])
+        span += [body[k] for k in _SPAN_KEYS if k in bkeys and body.get(k)]
+        mods += [body[k] for k in _MODULE_KEYS if k in bkeys and body.get(k)]
+        if "modules" in bkeys and body.get("modules") is not None:
+            if not isinstance(body["modules"], list):
+                return None
+            mods += body["modules"]
+    if len(set(versions)) > 1 or not all(isinstance(m, str) for m in mods):
+        return None
+    return sids, span, mods, versions[0] if versions else None
+
+
 async def _row(db: AsyncSession, sql: str, item: str, tenant_id: uuid.UUID) -> Optional[Row]:
     await db.execute(text(f"SET LOCAL app.tenant_id = '{str(tenant_id)}'"))
     return (await db.execute(text(sql), {"i": item, "t": str(tenant_id)})).fetchone()
 
 
-async def _resolve_scope(request: Request, db: AsyncSession, tenant_id: uuid.UUID, base: Scope) -> Scope:
-    """Refine the path scope from the resource the handler acts on, read from the database.
+async def _resolve_scope(request: Request, db: AsyncSession, tenant_id: uuid.UUID, base: Scope) -> list[Scope]:
+    """Refine the path scope from the resource the handler acts on, read from the database. Every scope
+    returned must be covered for the request to pass.
 
-    Never trusts the caller: a path version/item id is looked up (tenant-filtered); a connectivity body
-    system_id is the value the handler uses. When two sources disagree, or the target spans two systems,
-    the result is Scope() so only tenant-wide grants pass. Unknown resources also stay at Scope()."""
+    Never trusts the caller: a path version/item/plan id is looked up (tenant-filtered); a query or body value
+    is read only for routes using scope_from_request, whose handler acts on that same value. When two sources
+    of the one system disagree, the system is None so only system-wide grants pass. A request spanning two
+    systems (an instance move) or naming several modules needs every (system, module) covered. Unknown
+    resources fail closed the same way."""
     pp, path = request.path_params, request.url.path
     system, module = base.system_id, base.module
-    vid = _as_uuid(request.state.scope_version_id) if getattr(request.state, "scope_version_id", None) else None
-    if getattr(request.state, "scope_version_id", None) and not vid:
-        return Scope()
     sids: list[Optional[uuid.UUID]] = []
+    span: list[Optional[uuid.UUID]] = []
+    mods: list[str] = [module] if module else []
+    vraw = getattr(request.state, "scope_version_id", None)
+    if getattr(request.state, "scope_from_request", False):
+        got = await _request_values(request)
+        if got is None:
+            return [Scope()]
+        q_sids, q_span, q_mods, q_version = got
+        sids += [_as_uuid(v) for v in q_sids]
+        span += [_as_uuid(v) for v in q_span]
+        mods += q_mods
+        vraw = vraw or q_version
+    vid = _as_uuid(vraw) if vraw else None
+    if vraw and not vid:
+        return [Scope()]
     # metadata.system_id is stamped server-side by the extraction worker ('upload' for files) and no
     # route writes it from client input (pinned by test_version_metadata_system_id_not_client_writable).
     vsql = "SELECT metadata->>'system_id' FROM analysis_versions WHERE id = :i AND tenant_id = :t"
@@ -528,38 +604,52 @@ async def _resolve_scope(request: Request, db: AsyncSession, tenant_id: uuid.UUI
         r = await _row(db, "SELECT object_type, version_id FROM cleaning_queue WHERE id = :i AND tenant_id = :t",
                        str(item), tenant_id)
         if not r:
-            return Scope()
-        module = module or r[0]
+            return [Scope()]
+        mods = mods or [r[0]]
         if r[1]:
             v = await _row(db, vsql, str(r[1]), tenant_id)
             sids.append(_as_uuid(v[0]) if v else None)
+    elif "/migration/move/" in path and (pp.get("plan_id") or pp.get("run_id")):
+        # An instance move reads the source and writes the target: both systems, every planned module.
+        pid = _as_uuid(pp.get("plan_id"))
+        if pp.get("run_id"):
+            rid = _as_uuid(pp.get("run_id"))
+            r = await _row(db, "SELECT plan_id FROM move_runs WHERE id = :i AND tenant_id = :t",
+                           str(rid), tenant_id) if rid else None
+            pid = r[0] if r else None
+        r = await _row(db, "SELECT source_system_id, target_system_id, modules FROM move_plans "
+                           "WHERE id = :i AND tenant_id = :t", str(pid), tenant_id) if pid else None
+        if not r:
+            return [Scope()]
+        span += [_as_uuid(r[0]), _as_uuid(r[1])]
+        mods += list(r[2] or [])
     elif "/migration/" in path and (pp.get("wave_id") or pp.get("run_id")):
         sql = ("SELECT source_system_id, target_system_id FROM migration_waves WHERE id = :i AND tenant_id = :t"
                if pp.get("wave_id") else
                "SELECT source_system_id, dest_system_id FROM migration_runs WHERE id = :i AND tenant_id = :t")
         rid = _as_uuid(pp.get("wave_id") or pp.get("run_id"))
         if not rid:  # the route's own validation answers 422
-            return Scope()
+            return [Scope()]
         r = await _row(db, sql, str(rid), tenant_id)
         if not r or not r[0] or (r[1] and r[1] != r[0]):
-            return Scope()
+            return [Scope()]
         sids.append(r[0])
     elif "/process-discovery/runs/" in path and pp.get("run_id"):
         rid = _as_uuid(pp.get("run_id"))
         if not rid:  # the route's own validation answers 422
-            return Scope()
+            return [Scope()]
         r = await _row(db, "SELECT system_id FROM process_discovery_runs WHERE id = :i AND tenant_id = :t",
                        str(rid), tenant_id)
         sids.append(r[0] if r else None)
-    elif "/connectivity/" in path and request.method == "POST" and not system:
-        try:
-            body = await request.json()
-        except ValueError:
-            return Scope()
-        sids.append(_as_uuid(body.get("system_id")) if isinstance(body, dict) else None)
     if any(x is None for x in sids) or len(set(sids + ([system] if system else []))) > 1:
-        return Scope(None, module)
-    return Scope(sids[0] if sids else system, module)
+        one: Optional[uuid.UUID] = None
+        span = []  # a conflicting system: only system-wide grants pass
+    else:
+        one = sids[0] if sids else system
+    systems: list[Optional[uuid.UUID]] = list(dict.fromkeys(([one] if one or not span else []) + span))
+    if any(x is None for x in systems):
+        systems = [None]
+    return [Scope(s, m) for s in systems for m in (list(dict.fromkeys(mods)) or [None])]
 
 
 async def _grants_allow(grants: list[Grant], action: str, scope: Scope,
@@ -590,38 +680,53 @@ async def require_scope(request: Request, db: AsyncSession, tenant: Tenant, acti
                                                      "request_access": True})
 
 
+async def held_scopes(request: Request, tenant: Tenant, db: AsyncSession, action: str) -> list[Scope]:
+    """The scopes at which the caller holds `action`; [Scope()] means tenant-wide.
+
+    users.role or an unscoped grant gives [Scope()]. A caller whose grants for `action` are all scoped gets
+    those scopes, and the route filters its rows to them. A caller who holds `action` nowhere gets 403. Dev
+    header, view-as and auth-off resolve tenant-wide, as require_scope does."""
+    request.state.tenant_id = tenant.id
+    role = await _get_user_role(tenant, db, request)
+    uid = getattr(request.state, "local_user_id", None)
+    if dev_role_override(request) is not None or viewing_as(request) or not uid:
+        scopes = [Scope()] if has_permission(role, action) else []
+    else:
+        scopes = [s for r, s in await user_grants(db, tenant.id, uid, role)
+                  if action in await actions_for(r, tenant.id, db)]
+    if not scopes:
+        raise HTTPException(status_code=403, detail={"detail": "forbidden", "resource": None, "action": action,
+                                                     "request_access": True})
+    scopes = [Scope()] if Scope() in scopes else scopes
+    objects = getattr(request.state, "object_scope", None)
+    if objects is not None:
+        # A steward or analyst sees only their assigned objects (api/services/object_access.py).
+        scopes = [Scope(system_id=s.system_id, module=m) for s in scopes
+                  for m in sorted(objects) if s.module is None or s.module == m]
+        if not scopes:
+            raise HTTPException(status_code=403, detail={
+                "detail": "forbidden", "resource": None, "action": action, "request_access": True})
+    return scopes
+
+
 async def export_scopes(
     request: Request,
     tenant: Tenant = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ) -> list[Scope]:
-    """Dependency for cross-object exports: the scopes at which the caller holds `export`.
-
-    [Scope()] means tenant-wide (users.role or an unscoped grant), so the export is unchanged. A caller whose
-    export grants are all scoped gets those scopes, and the route filters its rows to them. A caller who holds
-    export nowhere keeps the 403. Dev header, view-as and auth-off resolve tenant-wide, as require_scope does."""
-    request.state.tenant_id = tenant.id
-    role = await _get_user_role(tenant, db, request)
-    uid = getattr(request.state, "local_user_id", None)
-    if dev_role_override(request) is not None or viewing_as(request) or not uid:
-        scopes = [Scope()] if has_permission(role, "export") else []
-    else:
-        scopes = [s for r, s in await user_grants(db, tenant.id, uid, role)
-                  if "export" in await actions_for(r, tenant.id, db)]
-    if not scopes:
-        raise HTTPException(status_code=403, detail={"detail": "forbidden", "resource": None, "action": "export",
-                                                     "request_access": True})
-    scopes = [Scope()] if Scope() in scopes else scopes
-    objects = getattr(request.state, "object_scope", None)
-    if objects is not None:
-        # A steward or analyst exports only their assigned objects (api/services/object_access.py).
-        scopes = [Scope(system_id=s.system_id, module=m) for s in scopes
-                  for m in sorted(objects) if s.module is None or s.module == m]
-        if not scopes:
-            raise HTTPException(status_code=403, detail={
-                "detail": "forbidden", "resource": None, "action": "export", "request_access": True})
+    """Dependency for cross-object exports: held_scopes for `export`; the route filters its rows to them."""
+    scopes = await held_scopes(request, tenant, db, "export")
     request.state.export_scoped = True
     return scopes
+
+
+async def view_scopes(
+    request: Request,
+    tenant: Tenant = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+) -> list[Scope]:
+    """Dependency for cross-system views: held_scopes for `view`; the route drops rows outside them."""
+    return await held_scopes(request, tenant, db, "view")
 
 
 def scopes_cover(scopes: list[Scope], system_id: object, module: object) -> bool:
@@ -683,11 +788,13 @@ def require_permission(
         uid = getattr(request.state, "local_user_id", None)
         dev = dev_role_override(request) is not None or viewing_as(request) is not None
         req_scope = scope(request) if scope else None
-        if scope is scope_from_path and not dev and uid:  # the only resolver that reads a request
-            req_scope = await _resolve_scope(request, db, tenant.id, req_scope)
+        scopes = [req_scope] if req_scope else []
+        if scope in (scope_from_path, scope_from_request) and not dev and uid:  # the resolvers that read a request
+            scopes = await _resolve_scope(request, db, tenant.id, req_scope)
         from api.services.object_access import require_writable
 
-        require_writable(request, action, req_scope.module if req_scope else None)
+        for s in scopes or [Scope()]:
+            require_writable(request, action, s.module)
 
         if req_scope is None:
             if has_permission(role, action):
@@ -705,8 +812,8 @@ def require_permission(
         else:
             # users.role always counts tenant-wide, exactly as the unscoped check; grants narrow nothing
             # and widen only at the scopes they cover.
-            if await _grants_allow(await user_grants(db, tenant.id, uid, role), action, req_scope,
-                                   tenant.id, db):
+            grants = await user_grants(db, tenant.id, uid, role)
+            if all([await _grants_allow(grants, action, s, tenant.id, db) for s in scopes]):
                 return role
 
         if resource is None and req_scope is None:
