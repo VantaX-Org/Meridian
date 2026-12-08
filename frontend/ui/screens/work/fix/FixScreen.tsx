@@ -160,8 +160,8 @@ export function FixScreen({ scope }: { scope?: string }) {
         }} />
       <ActionMenu label={t("More tools")} items={[
         { id: "whatif", label: t("What if"), onClick: () => sheets.open("whatif", { module: state.module }) },
-        { id: "simulate", label: t("Simulate fixing"), disabled: !all.length, onClick: () => setSim(true) },
-        ...(sel ? [{ id: "acceptrule", label: t("Accept every proposed value"), disabled: busy, onClick: () => setAskAll(true) }] : []),
+        { id: "simulate", label: t("Simulate fixing"), disabled: !all.length, title: !all.length ? t("There is nothing to simulate yet.") : undefined, onClick: () => setSim(true) },
+        ...(sel ? [{ id: "acceptrule", label: t("Accept every proposed value"), disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setAskAll(true) }] : []),
         { id: "save", label: t("Save this view"), onClick: () => setNaming(true) },
         ...vs.map((v) => ({ id: `view-${v.id}`, label: t("Saved view: {name}", { name: v.name }), onClick: () => setState(readState(new URLSearchParams(), v)) })),
         ...TOOLS.map((k) => ({ id: k, label: TOOL_LABEL[k](), onClick: () => setTool(k) })),

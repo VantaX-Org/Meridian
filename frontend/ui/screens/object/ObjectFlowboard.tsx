@@ -189,7 +189,7 @@ export function ObjectFlowboard({ system, module }: { system: string; module: st
       <Card
         title={t("Fields holding this object back")}
         sub={t("Failing records are added up across the rules of a field.")}
-        action={<ExportMenu label={t("Export to Excel")} disabled={!d.download} summary={d.download ? t("The cleaning workbook for this object in this run, every failing record with its fix columns.") : t("No run yet")}
+        action={<ExportMenu label={t("Export to Excel")} disabled={!d.download} tip={!d.download ? t("No run yet") : undefined} summary={d.download ? t("The cleaning workbook for this object in this run, every failing record with its fix columns.") : t("No run yet")}
           formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => (d.download ? d.download() : Promise.reject(new Error(t("No run yet"))))} />}
       >
         {fields.length

@@ -19404,6 +19404,13 @@ export const en = {
   "You are on the first page.": "You are on the first page.",
   "You are on the last page.": "You are on the last page.",
   "Your answer is already sent.": "Your answer is already sent.",
+  "Write a reason first.": "Write a reason first.",
+  "Fill in the notes and root cause first.": "Fill in the notes and root cause first.",
+  "Fill in the rule first.": "Fill in the rule first.",
+  "Wait for the export to finish.": "Wait for the export to finish.",
+  "Choose a run and a module first.": "Choose a run and a module first.",
+  "No low alerts are waiting.": "No low alerts are waiting.",
+  "There is nothing to simulate yet.": "There is nothing to simulate yet.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

@@ -45,8 +45,8 @@ export function Settings() {
         <>
           <Card title={t("Tenant")}>
             <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void run(() => patchTenant({ name, currency }), t("Tenant saved."), ["settings"]); }}>
-              <Field label={t("Name")}><Input value={name} disabled={!edit} onChange={(e) => setName(e.target.value)} /></Field>
-              <Field label={t("Currency")} hint={t("A three letter code such as ZAR or EUR.")}><Input value={currency} maxLength={3} disabled={!edit} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></Field>
+              <Field label={t("Name")}><Input value={name} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} onChange={(e) => setName(e.target.value)} /></Field>
+              <Field label={t("Currency")} hint={t("A three letter code such as ZAR or EUR.")}><Input value={currency} maxLength={3} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></Field>
               {edit && <div className="mx-links"><Button variant="primary" type="submit" disabled={busy} title={busy ? t("Working…") : t("Save these settings")}>{t("Save")}</Button></div>}
             </form>
           </Card>

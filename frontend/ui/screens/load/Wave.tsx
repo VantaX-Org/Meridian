@@ -63,7 +63,7 @@ export function Wave({ id }: { id: string }) {
           <Button variant="secondary" disabled={!can("approve") || sign.isPending || c?.verdict !== "go"} title={!can("approve") ? roleReason("approve") : sign.isPending ? t("Working…") : c?.verdict !== "go" ? t("The wave can be signed off once its verdict is go.") : undefined} onClick={() => sign.mutate()}>{t("Sign off")}</Button>
           <ExportMenu disabled={!can("export")} label={t("Export report")} tip={t("Download the wave readiness report as Excel or PDF")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF report") }]} onExport={(f) => downloadWaveReport(id, f as "xlsx" | "pdf")} />
           <ActionMenu label={t("More actions")} items={[
-            { id: "del", label: t("Delete wave"), onClick: () => setConfirm(true), disabled: !can("approve") },
+            { id: "del", label: t("Delete wave"), onClick: () => setConfirm(true), disabled: !can("approve"), title: !can("approve") ? roleReason("approve") : undefined },
           ]} />
         </>}
       />

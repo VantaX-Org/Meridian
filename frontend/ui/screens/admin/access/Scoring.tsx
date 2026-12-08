@@ -60,7 +60,7 @@ export function Scoring({ bare }: { bare?: boolean } = {}) {
     { key: "act", label: t("Action"), render: (r) => edit ? (
       <span className="mx-links">
         <Button variant="ghost" onClick={() => { setMod(r.module); setDim(r.dimension); setBands({ target: r.target, warning: r.warning, critical: r.critical }); }}>{t("Edit")}</Button>
-        {r.module !== "*" && <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop(r) }]} />}
+        {r.module !== "*" && <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setDrop(r) }]} />}
       </span>
     ) : null },
   ];

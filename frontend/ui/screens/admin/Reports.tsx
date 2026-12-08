@@ -96,7 +96,7 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
               { key: "act", label: t("Actions"), render: (r) => (
                 <Row>
                   <ExportMenu label={t("Download")} disabled={busy} tip={busy ? t("Working…") : t("Download this file")} formats={[{ id: "file", label: r.file_name }]} onExport={() => downloadReportFile(r.id, r.file_name)} />
-                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop({ kind: "file", id: r.id, name: r.file_name }) }]} />
+                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setDrop({ kind: "file", id: r.id, name: r.file_name }) }]} />
                 </Row>
               ) },
             ]} />
@@ -114,7 +114,7 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
                 <Row>
                   <Button variant="secondary" disabled={busy} title={busy ? t("Working…") : t("Run this schedule now")} onClick={() => run(() => runScheduleNow(r.id), t("Queued to run now."))}>{t("Run now")}</Button>
                   {r.can_edit && <Button variant="ghost" onClick={() => setEdit(r.id)}>{t("Edit")}</Button>}
-                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop({ kind: "schedule", id: r.id, name: r.name }) }]} />
+                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setDrop({ kind: "schedule", id: r.id, name: r.name }) }]} />
                 </Row>
               ) },
             ]} />

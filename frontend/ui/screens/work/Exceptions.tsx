@@ -53,17 +53,17 @@ function Detail({ id }: { id: string }) {
       {e.linked_finding ? <p><FieldChip code={e.linked_finding.check_id} description={moduleText(e.linked_finding.module)} /></p> : null}
       <Card title={t("Assign")}>
         <Field label={t("Owner")}><Select value={owner} onChange={(x) => setOwner(x.target.value)} options={[{ value: "", label: t("Pick a person") }, ...(people.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} /></Field>
-        <Button variant="secondary" disabled={!owner} onClick={() => void run(() => assignException(id, owner, people.data?.find((p) => p.id === owner)?.name ?? owner), () => t("Assigned."))}>{t("Assign")}</Button>
+        <Button variant="secondary" disabled={!owner} title={!owner ? t("Choose a person first.") : undefined} onClick={() => void run(() => assignException(id, owner, people.data?.find((p) => p.id === owner)?.name ?? owner), () => t("Assigned."))}>{t("Assign")}</Button>
       </Card>
       <Card title={t("Escalate")}>
         <Field label={t("Reason")}><Input value={why} onChange={(x) => setWhy(x.target.value)} /></Field>
-        <Button variant="secondary" disabled={!why.trim()} onClick={() => void run(() => escalateException(id, why.trim()), () => t("Escalated."))}>{t("Escalate")}</Button>
+        <Button variant="secondary" disabled={!why.trim()} title={!why.trim() ? t("Write a reason first.") : undefined} onClick={() => void run(() => escalateException(id, why.trim()), () => t("Escalated."))}>{t("Escalate")}</Button>
       </Card>
       <Card title={t("Resolve")}>
         <Field label={t("How it was resolved")}><Select value={kind} onChange={(x) => setKind(x.target.value)} options={RESOLUTION_TYPES.map((r) => ({ value: r, label: r.replace(/_/g, " ") }))} /></Field>
         <Field label={t("Root cause")}><Input value={cause} onChange={(x) => setCause(x.target.value)} /></Field>
         <Field label={t("Notes")}><Input value={note} onChange={(x) => setNote(x.target.value)} /></Field>
-        <Button variant="primary" disabled={!note.trim() || !cause.trim()} onClick={() => void run(() => resolveException(id, { resolution_type: kind, resolution_notes: note.trim(), root_cause_category: cause.trim() }), () => t("Resolved."))}>{t("Resolve")}</Button>
+        <Button variant="primary" disabled={!note.trim() || !cause.trim()} title={!note.trim() || !cause.trim() ? t("Fill in the notes and root cause first.") : undefined} onClick={() => void run(() => resolveException(id, { resolution_type: kind, resolution_notes: note.trim(), root_cause_category: cause.trim() }), () => t("Resolved."))}>{t("Resolve")}</Button>
       </Card>
       <Card title={t("Comments")}>
         {e.comments.length ? <ul className="mx-list">{e.comments.map((c) => <li key={c.id}>{c.user_name ?? t("Someone")} {day(c.created_at ?? "")}: {c.text}</li>)}</ul> : <p className="mx-muted">{t("No comments yet.")}</p>}

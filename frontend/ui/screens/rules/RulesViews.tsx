@@ -62,7 +62,7 @@ export function DraftsView() {
         <Button variant="ghost" onClick={() => setReview(d)}>{t("Review")}</Button>
         <Button variant="ghost" disabled={!author || dry.isPending} title={dry.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : undefined} onClick={() => dry.mutate(d)}>{t("Try it on the data")}</Button>
         <Button variant="secondary" disabled={!author || pub.isPending} title={pub.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : undefined} onClick={() => pub.mutate(d.id)}>{t("Publish")}</Button>
-        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, disabled: !author || del.isPending, onClick: () => setGone(d) }]} />
+        <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, disabled: !author || del.isPending, title: del.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : undefined, onClick: () => setGone(d) }]} />
       </span>
     ) },
   ];
@@ -349,7 +349,7 @@ export function PacksView() {
               title={p.name}
               sub={p.authority}
               action={p.applied
-                ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove the pack"), danger: true, disabled: !author || off.isPending, onClick: () => setGone({ id: p.id, name: p.name, authority: p.authority }) }]} />
+                ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove the pack"), danger: true, disabled: !author || off.isPending, title: off.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : undefined, onClick: () => setGone({ id: p.id, name: p.name, authority: p.authority }) }]} />
                 : <Button variant="secondary" title={t("Apply {name}: its classes count as policy breaches from now on", { name: p.name })} disabled={!author || on.isPending} onClick={() => on.mutate(p.id)}>{t("Apply the pack")}</Button>}
             >
               <p className="mx-muted">{p.description}</p>

@@ -42,7 +42,7 @@ export function ExportMenu({ formats, onExport, count, summary, size, personalDa
       trigger={<>{triggerLabel ?? title}</>}>
       {(close) => (
         <div className="mx-export-body">
-          <fieldset className="mx-export-fmt" disabled={busy}>
+          <fieldset className="mx-export-fmt" disabled={busy} title={busy ? t("Wait for the export to finish.") : undefined}>
             <legend className="mx-field-l">{t("Format")}</legend>
             {formats.map((f) => (
               <label key={f.id} className="mx-export-opt">

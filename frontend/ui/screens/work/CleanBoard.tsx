@@ -105,7 +105,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   });
 
   const download = () => { if (!head || !mod) throw new Error(t("Pick a run and an object first")); return downloadCleaningWorkbook(head.id, mod); };
-  const dlMenu = (label: string) => <ExportMenu label={label} disabled={!head || !mod} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={download} />;
+  const dlMenu = (label: string) => <ExportMenu label={label} disabled={!head || !mod} tip={!head || !mod ? t("Choose a run and a module first.") : undefined} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={download} />;
   /** Accepts every proposed rule, one at a time. A failed rule is counted, not hidden, and the rest still run. */
   const approveAll = () => {
     if (approving) return;

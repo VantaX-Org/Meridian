@@ -19405,4 +19405,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "You are on the first page.": "Sie sind auf der ersten Seite.",
   "You are on the last page.": "Sie sind auf der letzten Seite.",
   "Your answer is already sent.": "Ihre Antwort wurde bereits gesendet.",
+  "Write a reason first.": "Schreiben Sie zuerst einen Grund.",
+  "Fill in the notes and root cause first.": "Füllen Sie zuerst Notizen und Ursache aus.",
+  "Fill in the rule first.": "Füllen Sie zuerst die Regel aus.",
+  "Wait for the export to finish.": "Warten Sie, bis der Export fertig ist.",
+  "Choose a run and a module first.": "Wählen Sie zuerst einen Lauf und ein Modul.",
+  "No low alerts are waiting.": "Es warten keine Warnungen niedriger Stufe.",
+  "There is nothing to simulate yet.": "Es gibt noch nichts zu simulieren.",
 };

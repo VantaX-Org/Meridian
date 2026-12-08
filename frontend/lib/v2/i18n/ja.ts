@@ -19405,4 +19405,11 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "You are on the first page.": "最初のページです。",
   "You are on the last page.": "最後のページです。",
   "Your answer is already sent.": "回答は送信済みです。",
+  "Write a reason first.": "先に理由を入力してください。",
+  "Fill in the notes and root cause first.": "先にメモと根本原因を入力してください。",
+  "Fill in the rule first.": "先にルールを入力してください。",
+  "Wait for the export to finish.": "エクスポートが終わるまでお待ちください。",
+  "Choose a run and a module first.": "先に実行とモジュールを選んでください。",
+  "No low alerts are waiting.": "待機中の低レベルアラートはありません。",
+  "There is nothing to simulate yet.": "シミュレーションできるものはまだありません。",
 };
