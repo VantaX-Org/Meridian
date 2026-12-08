@@ -55,6 +55,7 @@ import { NONE_TRIAGE, resetTriageFixture, triageRead, triageWrite } from "./tria
 import { NONE_STEWARD, resetStewardFixture, stewardRead, stewardWrite } from "./stewardship";
 import { automationRead, NONE_AUTOMATION } from "./automation";
 import { NONE_MAINTENANCE, maintenanceRead, maintenanceWrite, resetMaintenanceFixture } from "./maintenance";
+import { NONE_ACADEMY, academyRead, academyWrite, resetAcademyFixture } from "./academy";
 import { NONE_LLM, llmRead, llmWrite, resetLlmFixture } from "./llm";
 import { NONE_PROFILE, profileRead, profileWrite, resetProfileFixture } from "./profile";
 import { NONE_SOURCE_CONFIG, sourceConfigRead } from "./source-config";
@@ -276,6 +277,8 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
   if (tw !== NONE_TRIAGE) return tw as T;
   const swq = stewardWrite(method, path, body);
   if (swq !== NONE_STEWARD) return swq as T;
+  const acw = academyWrite(method, path, body);
+  if (acw !== NONE_ACADEMY) return acw as T;
   const mw = maintenanceWrite(method, path, body);
   if (mw !== NONE_MAINTENANCE) return mw as T;
   const lw = llmWrite(method, path, body);
@@ -371,6 +374,7 @@ export const resetWorkFixture = (): void => {
   resetTriageFixture();
   resetStewardFixture();
   resetMaintenanceFixture();
+  resetAcademyFixture();
   resetLlmFixture();
   resetProfileFixture();
   resetSyncTriggerFixture();
@@ -613,6 +617,8 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (stw !== NONE_STEWARD) return live(stw) as T;
   const aut = automationRead(path);
   if (aut !== NONE_AUTOMATION) return live(aut) as T;
+  const acd = academyRead(path);
+  if (acd !== NONE_ACADEMY) return live(acd) as T;
   const mnt = maintenanceRead(path);
   if (mnt !== NONE_MAINTENANCE) return live(mnt) as T;
   const llm = llmRead(path);

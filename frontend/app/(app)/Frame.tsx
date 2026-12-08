@@ -17,6 +17,7 @@ import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, phoneTabs, Sh
 import { SHEETS } from "@/ui/sheets";
 import { Banners, FailedJobLine, HealthWord, usePaletteSearch, ViewAsSheet } from "@/ui/shell/parts";
 import { CHORD_MAP, envOf, useShellMeta, LocaleClock, MentionsBadge, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
+import { AcademyBands, LearnWelcome } from "@/ui/screens/learn/bands";
 import { useV2Session } from "@/lib/v2/hooks";
 import { useCounts } from "@/lib/v2/queries";
 import { useUnreadMentions } from "@/lib/v2/roles-queries";
@@ -104,6 +105,7 @@ function Shell({ children }: { children: ReactNode }) {
     // Approvals only for those who may decide; the screen itself refuses the rest.
     ...(session.can("approve") ? [{ id: "approvals", label: t("Approvals"), href: "/approvals" }] : []),
     { id: "reports", label: t("Reports"), href: "/reports" },
+    { id: "learn", label: t("Learning"), href: "/learn" },
   ].map((m) => ({ ...m, href: link(m.href) }));
   const counts = useCounts().data;
   const mentions = useUnreadMentions().data?.count ?? 0;
@@ -129,6 +131,7 @@ function Shell({ children }: { children: ReactNode }) {
   ];
   const commands = [
     ...[...sections, ...moreItems].map((s) => ({ id: s.id, label: t("Go to {place}", { place: s.label }), group: t("Go to"), run: () => router.push(s.href) })),
+    { id: "act-learn", label: t("Open learning"), group: t("Actions"), run: () => router.push(link("/learn")) },
     { id: "act-keys", label: t("Keyboard shortcuts"), group: t("Actions"), run: () => setKeys(true) },
     { id: "act-status", label: t("Platform status"), group: t("Actions"), run: () => router.push("/status") },
   ];
@@ -163,7 +166,7 @@ function Shell({ children }: { children: ReactNode }) {
           onAsk={(q) => { chat.setOpen(true); chat.ask(q); }}
         />
       )}
-      banner={<><Banners /><FailedJobLine /></>}
+      banner={<><Banners /><FailedJobLine /><AcademyBands /></>}
       actions={<><HealthWord /><MentionsBadge /><NotificationsBell /></>}
       launcher={{ label: t("Ask Aletheia"), onOpen: () => chat.setOpen(true) }}
       aside={chat.open ? (
@@ -196,6 +199,7 @@ function Shell({ children }: { children: ReactNode }) {
     <Sheet open={keys} onClose={() => setKeys(false)} label={t("Keyboard shortcuts")} closeLabel={t("Close")}>
       <dl className="mx-keys">{chords.map(([k, l]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{l}</dd></div>)}</dl>
     </Sheet>
+    {path === "/" ? <LearnWelcome /> : null}
     <ViewAsSheet open={viewAs} onClose={() => setViewAs(false)} />
     </>
   );
