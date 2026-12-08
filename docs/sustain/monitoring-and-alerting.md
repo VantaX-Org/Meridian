@@ -34,7 +34,7 @@ docker compose \
 
 | Component | Port | Notes |
 |---|---|---|
-| Prometheus | 9090, internal only | Scrapes `api:8000/metrics` every 15 seconds, keeps 30 days |
+| Prometheus | 9090, internal only | Scrapes `api:8000/metrics` and the worker's Celery task metrics on `worker:9808` every 15 seconds, keeps 30 days |
 | Alertmanager | 9093, internal only | Routes alerts to Slack, PagerDuty or email, depending on which receiver variables are set |
 | Grafana | `GRAFANA_PORT` on the host (default 3001) | Provisioned "Meridian Overview" dashboard. Admin password from `GRAFANA_ADMIN_PASSWORD`; external address from `GRAFANA_ROOT_URL` |
 
@@ -62,14 +62,18 @@ Severity mapping to the support model is proposed, to agree (see [support-model.
 | AuditBacklog | `meridian_audit_pending > 100` for 5 minutes | warning | S3 | Check db health and api logs; escalate to L3 if it keeps growing |
 | LlmUnreachable | Language model error rate over 50% for 10 minutes | warning | S3 | Check `/health/llm`, the ollama container if used, or the external provider settings in [docs/llm-configuration.md](../llm-configuration.md) |
 | LicenceValidationFailing | Non-2xx on `/api/v1/licence` over 0.1 per second for 15 minutes | critical | S2, S1 if cut off | [Runbook 6](runbooks.md#6-check-or-renew-the-meridian-licence) |
+| WorkerDown | `up{job="meridian-worker"} == 0` for 5 minutes | critical | S2 | Check worker logs and whether it was OOM-killed (`docker inspect --format '{{.State.OOMKilled}}'` on the worker); raise `MERIDIAN_WORKER_MEM_LIMIT` if so, then `docker compose up -d worker` |
+| BeatDown | The 5-minute health sample has not run for 20 minutes while the worker is up | critical | S3 | Check beat logs; `docker compose up -d beat`. Scheduled syncs and health checks are not running until it is back |
+| CeleryQueueBacklog | `meridian_celery_queue_depth` over 100 on a queue for 15 minutes | warning | S3 | Check what the worker is running on Runs, Jobs and its logs; a long extraction holds the queue |
+| StuckJobs | `meridian_jobs_stale > 0` for 15 minutes (running or queued jobs without progress for 30 minutes) | warning | S3 | Open Runs, Jobs; check worker logs; cancel and re-run the job |
 
 ## What is not monitored by these rules
 
-The alert rules watch the api only. The items below have no alert rule in the repository. The checks are proposed, to agree.
+The alert rules watch the api, the worker, beat, the Celery queues and stuck jobs. The items below have no alert rule in the repository. The checks are proposed, to agree.
 
 | Item | Proposed check | Owner |
 |---|---|---|
-| Worker and beat running | Daily look at `docker compose ps` (worker shows `healthy`) and Runs, Jobs; failed or stuck jobs | Meridian administrator |
+| Failed jobs | Daily look at Runs, Jobs | Meridian administrator |
 | Worker memory | `docker stats` or host monitoring. The worker has a memory cap (default 8 GB, `MERIDIAN_WORKER_MEM_LIMIT` in `docker/.env`; reservation `MERIDIAN_WORKER_MEM_RESERVATION`, default 1 GB). A job that goes over it is killed inside the worker container, which restarts, instead of the host killing PostgreSQL. Repeated restarts (`docker inspect --format '{{.State.OOMKilled}}'` on the worker) mean the cap is too low for the data: raise it, leaving room for db, api and the operating system, then `docker compose up -d worker`. | Customer infrastructure or hosting team |
 | Host disk space | Host monitoring; `update.sh` needs 10 GB free | Customer infrastructure or hosting team |
 | Backups succeeded and left the host | `systemctl list-timers meridian-backup.timer` and `journalctl -u meridian-backup` daily | Customer infrastructure or hosting team |
