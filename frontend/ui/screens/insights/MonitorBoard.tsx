@@ -19,6 +19,7 @@ import { statusBadge } from "@/lib/v2/status-vocab";
 import { describeField } from "@/lib/v2/sap-fields";
 import { BarList, Badge, ActionMenu, Button, Card, DataTable, EmptyState, FieldChip, KpiStrip, ScoreRuler, Select, SeverityPill, Skeleton, TrendArea, useToast } from "@/ui/kit";
 import { ForecastChart } from "./ForecastChart";
+import { FxExport } from "./fusion/FusionShell";
 import { compactCount, score } from "../object/format";
 import { MdmSeriesCard, QueueCards } from "./MonitorSeries";
 import { day, sevLabel, sevOf, useQ } from "./shared";
@@ -164,13 +165,16 @@ export function MonitorBoard({ lead }: { lead?: ReactNode }) {
                 </div>
               ) : <EmptyState heading={t("Not enough runs yet")} body={t("Run the object at least twice to see how it changes.")} />}
             </Card>
-            <Card title={t("New findings per run")} sub={t("Rule findings that appeared or got worse")}>
+            <Card title={t("New findings per run")} sub={t("Rule findings that appeared or got worse")}
+              action={<FxExport id="new-findings-per-run" title={t("New findings per run")}
+                columns={[{ key: "run", header: t("Run") }, { key: "new", header: t("New") }, { key: "regressed", header: t("Regressed") }, { key: "worst", header: t("Worst severity") }]}
+                rows={perRun.map((g) => ({ run: g.label || g.version_id, new: g.newCount, regressed: g.regressedCount, worst: SEV.find((s) => g.findings.some((x) => x.severity === s)) ?? null }))} />}>
               {perRun.length === 0 ? <EmptyState heading={t("Nothing new since the last run")} body={t("New findings appear here after the next run.")} /> : (
                 <BarList label={t("New findings per run")} items={perRun.map((g) => {
                   const n = g.newCount + g.regressedCount;
                   const worst = SEV.find((s) => g.findings.some((x) => x.severity === s));
                   return { id: g.version_id, label: g.label || g.version_id, value: n, display: String(n), sev: worst ? sevOf(worst) : undefined };
-                })} />
+                })} onSelect={(id) => router.push(href(`/run/${encodeURIComponent(id)}`))} />
               )}
             </Card>
           </div>

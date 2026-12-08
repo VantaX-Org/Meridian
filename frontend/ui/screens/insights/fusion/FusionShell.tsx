@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { exportGrid } from "@/lib/api/v2/roles";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { ExportMenu } from "@/ui/kit";
 import { useHref } from "../../load/common";
 import "./fusion.css";
 
@@ -38,6 +40,13 @@ export function FusionHead({ eyebrow, title, lead }: { eyebrow: string; title: s
 
 export function FusionPage({ children }: { children: ReactNode }) {
   return <div className="fx-page"><FusionNav />{children}</div>;
+}
+
+/** Export view for a card that draws its rows as bars or tiles: the cell text exactly as shown, through the same exportGrid as Tbl. `id` is a stable id, never translated text. */
+export function FxExport({ id, title, columns, rows }: { id: string; title: string; columns: { key: string; header: string }[]; rows: Record<string, string | number | null>[] }) {
+  if (rows.length < 2) return null;
+  return <ExportMenu label={t("Export view")} formats={[{ id: "xlsx", label: "XLSX" }]} count={rows.length}
+    onExport={() => exportGrid({ title: title.slice(0, 80), route: `insights-${id}`, columns, rows, total: rows.length })} />;
 }
 
 /** A titled card with an optional action in the title row and a one-line sub title. */
