@@ -9,6 +9,7 @@ import { Settings } from "./access/Settings";
 import { SignIn } from "./access/SignIn";
 import { Users } from "./access/Users";
 import { Adoption } from "./access/Adoption";
+import { Academy } from "./access/Academy";
 import { Webhooks } from "./access/Webhooks";
 import { OPS_SECTIONS } from "./ops";
 import { t } from "@/lib/v2/i18n";
@@ -33,6 +34,7 @@ const comply = () => t("Compliance");
 export const SECTIONS: Record<string, AdminSection> = {
   // 11a
   users: { slug: "users", label: () => t("Users"), group: people, lead: () => t("Who can sign in, with which roles, and where each invitation stands."), needs: ["manage_users"], Screen: Users },
+  academy: { slug: "academy", label: () => t("Academy"), group: people, lead: () => t("Courses, assignments, completion and certificates."), needs: ["manage_training", "view_audit"], Screen: Academy },
   adoption: { slug: "adoption", label: () => t("Adoption"), group: people, lead: () => t("Who signs in, and who has done the help lessons."), needs: ["view_audit", "manage_users"], Screen: Adoption },
   roles: { slug: "roles", label: () => t("Roles and permissions"), group: people, lead: () => t("What each role may do. Built-in roles are fixed; copy one to change it."), needs: ["manage_users"], Screen: Roles },
   apikeys: { slug: "apikeys", label: () => t("API keys"), group: people, lead: () => t("Keys for scripts and other systems, each with its own roles."), needs: ["manage_users"], Screen: ApiKeys },
