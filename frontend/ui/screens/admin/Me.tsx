@@ -9,6 +9,8 @@ import { rolesKeys, useSubscriptions } from "@/lib/v2/roles-queries";
 import { Button, Card, DataTable, Badge, EmptyState, Toggle, useSheet } from "@/ui/kit";
 import { statusOf } from "@/lib/v2/status-vocab";
 import { PrefsForm } from "./PrefsForm";
+import { ApiKeysPanel } from "./AdminPanels";
+import { DelegationPanel, FollowingPanel, ShareLinksPanel, ShortcutsCard } from "./MePanels";
 import { Row, Sec, useAct, when } from "./ops/shared";
 
 // Delivery codes from api/services/user_notifications.py, shown as words.
@@ -25,12 +27,17 @@ export function Me() {
   const { run, busy } = useAct("me");
   const rows = d.data?.items ?? [];
   return (
-    <Sec title={t("Me")} scope="me" q={[d]} context={t("Your settings and notifications")}
+    <Sec title={t("Me")} scope="me" q={[d]} stage lead={t("Your settings, what you follow and how you are told.")} context={t("Your settings and notifications")}
       facts={[t("{n} notifications were sent to you lately.", { n: rows.length })]}
-      actions={<Button variant="secondary" href="/me/notifications">{t("Inbox")}</Button>}>
+      actions={<Button variant="secondary" href="/me/inbox" title={t("Open your inbox")}>{t("Inbox")}</Button>}>
       <Card title={t("Preferences")}><PrefsForm /></Card>
       <Subscriptions />
-      <Card title={t("Notification log")} action={<Button variant="ghost" disabled={busy} onClick={() => run(() => sendTestNotification(), t("Test notification sent."))}>{t("Send a test")}</Button>}>
+      <FollowingPanel />
+      <DelegationPanel />
+      <ShareLinksPanel />
+      <ApiKeysPanel />
+      <ShortcutsCard />
+      <Card title={t("Notification log")} action={<Button variant="ghost" disabled={busy} title={t("Send yourself a test notification")} onClick={() => run(() => sendTestNotification(), t("Test notification sent."))}>{t("Send a test")}</Button>}>
         {rows.length === 0 ? <EmptyState heading={t("Nothing has been sent to you yet.")} /> : (
           <DataTable label={t("Notification log")} rows={rows} rowKey={(r) => r.id} height={280}
             columns={[
@@ -43,10 +50,10 @@ export function Me() {
       </Card>
       <Card title={t("More")}>
         <Row>
-          <Button variant="secondary" onClick={() => sheet.open("licence")}>{t("Licence")}</Button>
-          <Button variant="secondary" onClick={() => sheet.open("update")}>{t("Version")}</Button>
-          <Button variant="secondary" onClick={() => sheet.open("help")}>{t("Help")}</Button>
-          <Button variant="secondary" onClick={() => sheet.open("notify")}>{t("Notification settings")}</Button>
+          <Button variant="secondary" title={t("Show your licence")} onClick={() => sheet.open("licence")}>{t("Licence")}</Button>
+          <Button variant="secondary" title={t("Show the installed version")} onClick={() => sheet.open("update")}>{t("Version")}</Button>
+          <Button variant="secondary" title={t("Open help")} onClick={() => sheet.open("help")}>{t("Help")}</Button>
+          <Button variant="secondary" title={t("Open notification settings")} onClick={() => sheet.open("notify")}>{t("Notification settings")}</Button>
         </Row>
       </Card>
     </Sec>

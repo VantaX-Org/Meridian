@@ -6,11 +6,12 @@ import { formatPct } from "@/lib/format";
 import { fixed, v2Locale, whole } from "@/lib/v2/format";
 
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { exportGrid } from "@/lib/api/v2/roles";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { t } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
-import { EmptyState, ErrorState, FieldChip, Skeleton, type Severity } from "@/ui/kit";
+import { EmptyState, ErrorState, ExportMenu, FieldChip, Skeleton, type Severity } from "@/ui/kit";
 import { formatDate } from "@/lib/format";
 
 /** One read, keyed with the fixture flag so ?fixture=1 never shares a cache with live data. */
@@ -56,14 +57,31 @@ export function Gate({ q, empty, emptyHeading, emptyBody, children }: {
 
 export interface Col<T> { key: string; label: string; render: (r: T) => ReactNode; end?: boolean }
 
-/** A plain small table. Kit DataTable is for long lists; these are short and need no scroll box. */
-export function Tbl<T>({ cols, rows, rowKey, label }: { cols: Col<T>[]; rows: T[]; rowKey: (r: T) => string; label: string }) {
+/**
+ * A plain small table. Kit DataTable is for long lists; these are short and need no scroll box.
+ * With two or more rows it offers "Export view": the workbook holds the cell text exactly as shown, so a code keeps the
+ * description beside it. `active` marks one row (a chart point the reader picked).
+ */
+export function Tbl<T>({ cols, rows, rowKey, label, active }: { cols: Col<T>[]; rows: T[]; rowKey: (r: T) => string; label: string; active?: string | null }) {
+  const ref = useRef<HTMLTableElement>(null);
+  const exportView = () => {
+    const keys = cols.map((c) => c.key);
+    const body = [...(ref.current?.tBodies[0]?.rows ?? [])].map((tr) => Object.fromEntries(keys.map((k, i) => [k, (tr.cells[i]?.textContent ?? "").trim()])));
+    return exportGrid({
+      title: label.slice(0, 80), route: `insights-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`.slice(0, 64),
+      columns: cols.map((c) => ({ key: c.key, header: c.label.slice(0, 120) })), rows: body, total: rows.length,
+    });
+  };
   return (
     <div className="mx-table">
-      <table className="b8-tbl" aria-label={label}>
+      <table ref={ref} className="b8-tbl" aria-label={label}>
         <thead><tr>{cols.map((c) => <th key={c.key} scope="col" data-end={c.end ? "" : undefined}>{c.label}</th>)}</tr></thead>
-        <tbody>{rows.map((r) => <tr key={rowKey(r)}>{cols.map((c) => <td key={c.key} data-end={c.end ? "" : undefined}>{c.render(r)}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map((r) => {
+          const k = rowKey(r);
+          return <tr key={k} data-active={active === k ? "true" : undefined} aria-current={active === k ? "true" : undefined}>{cols.map((c) => <td key={c.key} data-end={c.end ? "" : undefined}>{c.render(r)}</td>)}</tr>;
+        })}</tbody>
       </table>
+      {rows.length > 1 ? <div className="b8-tbl-foot"><ExportMenu label={t("Export view")} formats={[{ id: "xlsx", label: "XLSX" }]} count={rows.length} onExport={exportView} /></div> : null}
     </div>
   );
 }

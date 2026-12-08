@@ -1333,25 +1333,24 @@ export function patchBatchItemFixture(id: string, itemId: string, proposed: stri
   return { id: itemId, proposed_value: proposed };
 }
 
-/** GET /remediation/batches/{id}/diff: each record's changes, before and after, from the batch's items with a value. */
-export function batchDiffFixture(id: string): { records: { record_key: string; table: string; changes: { field: string; before: string | null; after: string; rule: string }[] }[] } {
-  const by = new Map<string, { record_key: string; table: string; changes: { field: string; before: string | null; after: string; rule: string }[] }>();
-  for (const i of batchFixtureDetail(id).items) {
-    if (!i.field || i.proposed_value == null) continue;
-    const [table, field] = i.field.includes(".") ? i.field.split(".", 2) : ["MARA", i.field];
-    const rec = by.get(i.record_key) ?? { record_key: i.record_key, table, changes: [] };
-    rec.changes.push({ field, before: i.current_value, after: i.proposed_value, rule: i.check_id });
-    by.set(i.record_key, rec);
-  }
-  return { records: [...by.values()] };
-}
-
 /** POST /remediation/batches/from-cleaning and /from-simulation: a new draft batch. */
 export function draftBatchFixture(name: string, items: number): { id: string; status: "draft"; items: number; with_proposal: number; auto_approvable: number } {
   const id = `B-${250 + state.batches.length}`;
   const at = new Date().toISOString();
   state.batches = [{ id, name, status: "draft", created_by: "u-me", created_by_label: "Demo user", steward_label: "Demo user", created_at: at, approved_by: null, approved_by_label: null, approved_at: null, exported_at: null, items, value_at_risk: 0, due_at: null, returned: null, events: [{ action: "created", user_label: "Demo user", at, note: null }] }, ...state.batches];
   return { id, status: "draft", items, with_proposal: items, auto_approvable: 0 };
+}
+
+/** GET /remediation/batches/{id}/diff: the batch's items grouped by record, each change with its rule text. */
+export function batchDiffFixture(id: string): { records: { record_key: string; table: string; changes: { field: string; before: string | null; after: string; rule: string }[] }[] } {
+  const byRecord = new Map<string, { record_key: string; table: string; changes: { field: string; before: string | null; after: string; rule: string }[] }>();
+  for (const it of batchFixtureDetail(id).items) {
+    if (it.proposed_value === null) continue;
+    const rec = byRecord.get(it.record_key) ?? { record_key: it.record_key, table: (it.field ?? "").split(".")[0] || it.module, changes: [] };
+    rec.changes.push({ field: it.field ?? "", before: it.current_value ?? null, after: String(it.proposed_value), rule: RULES[it.check_id]?.message ?? it.check_id });
+    byRecord.set(it.record_key, rec);
+  }
+  return { records: [...byRecord.values()] };
 }
 
 export function batchEventsFixture(id: string): { items: (Omit<BatchEvent, "action"> & { action: string })[] } {

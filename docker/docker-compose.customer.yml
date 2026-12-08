@@ -72,6 +72,7 @@ services:
         condition: service_healthy
     networks:
       - meridian-net
+      - meridian-llm
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
@@ -108,6 +109,7 @@ services:
         condition: service_healthy
     networks:
       - meridian-net
+      - meridian-llm
     # A runaway job is OOM-killed inside this limit instead of the host killing Postgres.
     # Size it in .env (MERIDIAN_WORKER_MEM_LIMIT, e.g. 12g) to leave room for db, api and the OS.
     mem_limit: ${MERIDIAN_WORKER_MEM_LIMIT:-8g}
@@ -160,6 +162,8 @@ services:
   db:
     logging: *default-logging
     image: postgres:16-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+    # Docker's 64 MB /dev/shm is too small for parallel hash joins over finding_records (DiskFullError).
+    shm_size: 1g
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
@@ -250,3 +254,10 @@ volumes:
 networks:
   meridian-net:
     driver: bridge
+  # Air-gapped network for the bundled Tier-2 Ollama: internal: true gives it no
+  # NAT/egress, so the model can never reach the internet and the deployment cannot
+  # be fingerprinted by outbound traffic. Only api and worker (the LLM callers) are
+  # dual-homed onto it; Ollama sits here alone (see docker-compose.customer.ollama.yml).
+  meridian-llm:
+    driver: bridge
+    internal: true

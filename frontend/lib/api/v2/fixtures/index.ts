@@ -675,10 +675,10 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
     if (path === "/work/back-after-clean") return wf.backAfterCleanFixture();
     const events = /^\/remediation\/batches\/([^/]+)\/events$/.exec(path);
     if (events) return wf.batchEventsFixture(decodeURIComponent(events[1]));
-    const pkgs = /^\/remediation\/batches\/([^/]+)\/packages$/.exec(path);
-    if (pkgs) return wf.batchPackagesFixture(decodeURIComponent(pkgs[1]));
     const diff = /^\/remediation\/batches\/([^/]+)\/diff$/.exec(path);
     if (diff) return wf.batchDiffFixture(decodeURIComponent(diff[1]));
+    const pkgs = /^\/remediation\/batches\/([^/]+)\/packages$/.exec(path);
+    if (pkgs) return wf.batchPackagesFixture(decodeURIComponent(pkgs[1]));
     const batchOne = /^\/remediation\/batches\/([^/]+)$/.exec(path);
     if (batchOne) return wf.batchFixtureDetail(decodeURIComponent(batchOne[1]));
     if (path === "/writeback/approvals") return { approvals: fxWritebacks, live_enabled: false };

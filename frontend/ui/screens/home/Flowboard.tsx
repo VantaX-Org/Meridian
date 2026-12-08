@@ -8,9 +8,10 @@ import { usePortfolio } from "@/lib/api/next/portfolio";
 import { useLandscape } from "@/lib/v2/queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { int } from "@/lib/v2/score";
-import { AletheiaInline, Button, EmptyState, ErrorState, HfAletheia, PageHeader, StageScore, HfBriefing, HfCycle, HfGates, HfKpis, Skeleton, useAletheia, useAletheiaScope, type HfAction, type HfTone } from "@/ui/kit";
+import { AletheiaInline, Button, EmptyState, ErrorState, HfAletheia, PageHeader, StageScore, HfBriefing, HfCycle, HfGates, HfKpis, Skeleton, usePhone, useAletheia, useAletheiaScope, type HfAction, type HfTone } from "@/ui/kit";
 import { BOARD_COLS, boardCol, boardStatus, type BoardCol, type BoardStatus } from "./board";
 import { objectPath } from "./links";
+import { MobileHome } from "../mobile/MobileHome";
 
 const colName = (c: BoardCol): string => ({ pull: t("Pull"), export: t("Export to Excel"), fix: t("Fix"), import: t("Import"), rescore: t("Re-score"), load: t("Load") })[c];
 const colAction = (c: BoardCol): string => ({ pull: t("Pull data"), export: t("Export workbook"), fix: t("Open fixes"), import: t("Import workbook"), rescore: t("Re-score"), load: t("Load to target") })[c];
@@ -27,6 +28,7 @@ export function Flowboard() {
   const pf = usePortfolio({}, true);
   const att = useQuery({ queryKey: ["next", "home-attention", fx], queryFn: () => getAttention({}), staleTime: 30_000 });
   const aletheia = useAletheia();
+  const phone = usePhone();
   const href = (p: string) => withFixture(p, fx);
   const rows = pf.data?.objects ?? [];
 
@@ -92,6 +94,15 @@ export function Flowboard() {
     id: r.module + (r.system_id ?? ""), label: `${fmt(r)}: ${r.composite_score === null ? t("Not scored yet") : Math.round(r.composite_score)}`,
     tone: (r.composite_score === null ? "none" : toneOf(r.composite_score) === "go" ? "go" : toneOf(r.composite_score) === "watch" ? "watch" : "stop") as "go" | "watch" | "stop" | "none", href: href(objectPath(r, systems)),
   }));
+
+  if (phone) {
+    const title = scored ? t("{r} of {n} objects are ready to load. {h} are held under 85.", { r: ready, n: rows.length, h: held }) : t("No object has a score yet. Pull one to start.");
+    const worst = [...rows].sort((a, b) => (a.composite_score ?? 101) - (b.composite_score ?? 101)).slice(0, 8).map((r) => ({
+      id: r.module + (r.system_id ?? ""), name: fmt(r), score: r.composite_score,
+      tone: (r.composite_score === null ? "none" : toneOf(r.composite_score)) as "go" | "watch" | "stop" | "none", href: href(objectPath(r, systems)),
+    }));
+    return <MobileHome title={title} mean={mean} scored={scoredRows.length} field={field} objects={worst} lead={lead ? { title: lead.title, sub: lead.sub ?? "", cta: lead.cta, href: lead.href, tip: lead.tip ?? lead.cta } : null} />;
+  }
 
   return (
     <div className="mx-hf mx-home">

@@ -10,12 +10,15 @@ Deterministic SQL and Python; every query is tenant-filtered and runs after the 
 """
 from __future__ import annotations
 
+import json
+import logging
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.middleware.cache import _build_cache_key, get_redis
 from api.services import cadence
 from api.services.current_state import current_pairs, run_ids
 from api.services.monitor import PINNED_BASELINE_SQL
@@ -48,14 +51,50 @@ async def tenant_timezone(db: AsyncSession, tenant_id: Any) -> str:
     return tz or "UTC"
 
 
+logger = logging.getLogger(__name__)
+
+# A finished run's record diff against a given baseline never changes, and on a large tenant it costs seconds
+# per run (a FULL JOIN over millions of finding_records), so Home would time out recomputing it on every load.
+DRIFT_TTL_S = 6 * 3600
+_NO_BASELINE: tuple[dict[str, Any], dict[str, Any]] = ({"kind": None, "version_id": None, "run_at": None}, {})
+
+
 async def _drift(db: AsyncSession, tenant_id: Any, version_id: str) -> tuple[dict, dict[str, dict]]:
-    """(baseline, {module: drift}) for one run: against its lineage's pinned baseline, else the run before it."""
+    """``_compute_drift``, cached in Redis per (run, pinned baseline). A failed diff is logged and shown as no
+    drift, inside a savepoint, so one bad run cannot fail the whole portfolio."""
     pin = (await db.execute(text(PINNED_BASELINE_SQL), {"v": version_id})).fetchone()
-    change = await run_change(db, tenant_id, version_id, None, baseline_id=str(pin[0]) if pin else None)
+    pin_id = str(pin[0]) if pin else None
+    key = _build_cache_key(str(tenant_id), "drift", version_id, pin_id or "prev")
+    r = get_redis()
+    try:
+        hit = r.get(key) if r is not None else None
+        if hit:
+            baseline, by_module = json.loads(cast(str, hit))
+            return baseline, by_module
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("drift cache read failed: %s", exc)
+    try:
+        async with db.begin_nested():
+            result = await _compute_drift(db, tenant_id, version_id, pin_id)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("drift of run %s failed: %s", version_id, exc)
+        return _NO_BASELINE
+    try:
+        if r is not None:
+            r.setex(key, DRIFT_TTL_S, json.dumps(result, default=str))
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("drift cache write failed: %s", exc)
+    return result
+
+
+async def _compute_drift(db: AsyncSession, tenant_id: Any, version_id: str,
+                         pin_id: Optional[str]) -> tuple[dict, dict[str, dict]]:
+    """(baseline, {module: drift}) for one run: against its lineage's pinned baseline, else the run before it."""
+    change = await run_change(db, tenant_id, version_id, None, baseline_id=pin_id)
     prev = change["previous"]
     if not prev:
-        return {"kind": None, "version_id": None, "run_at": None}, {}
-    baseline = {"kind": "pinned" if pin else "previous", "version_id": prev["version_id"], "run_at": prev["run_at"]}
+        return _NO_BASELINE
+    baseline = {"kind": "pinned" if pin_id else "previous", "version_id": prev["version_id"], "run_at": prev["run_at"]}
     by_module = {}
     for o in change["objects"]:
         rules = o["rules"]
