@@ -147,7 +147,9 @@ def offers(session: Session, tenant_id: str, parents: list[dict]) -> list[dict]:
             partner.setdefault(_bare(ka), set()).add(_bare(kb))
             partner.setdefault(_bare(kb), set()).add(_bare(ka))
         for p, a in keyed:
-            for other in sorted(partner.get(a[1], ())) if a else ():
+            if not a:
+                continue
+            for other in sorted(partner.get(a[1], ())):
                 targets.append({"id": p["id"], "module": module, "check_id": p["check_id"],
                                 "record_key": swap(p["record_key"], a[0], other)})
     if targets:

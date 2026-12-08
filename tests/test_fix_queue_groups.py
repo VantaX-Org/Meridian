@@ -24,7 +24,7 @@ HEADERS = {"X-User-Role": "admin", "Authorization": "Bearer test-token"}
 @pytest.fixture
 def seeded():
     """One tenant, one run, as run_cleaning writes it (no rule, no batch, confidence 0..100):
-    5 open MARA.MEINS fixes (3 at >= 85%), 1 open MARA.MATKL fix, 1 approved MARA.MEINS fix and
+    5 open MARA.MEINS fixes (2 at >= 90%), 1 open MARA.MATKL fix, 1 approved MARA.MEINS fix and
     1 open duplicate merge; plus 3 duplicate pairs."""
     engine = create_engine(os.environ["MERIDIAN_TEST_DB_URL"])
     tid, vid = str(uuid.uuid4()), str(uuid.uuid4())
@@ -97,7 +97,7 @@ async def test_groups_cover_proposals_without_a_batch(seeded, monkeypatch):
     # The match engine's pairs carry no run: they are listed, not dropped.
     assert (by_kind["match"]["version_id"], by_kind["match"]["records"], by_kind["match"]["confident"]) == (None, 2, 1)
     meins = by_kind["MARA.MEINS"]
-    assert (meins["version_id"], meins["records"], meins["confident"], meins["run_label"]) == (vid, 5, 3, "mm_run")
+    assert (meins["version_id"], meins["records"], meins["confident"], meins["run_label"]) == (vid, 5, 2, "mm_run")
     assert meins["avg_confidence"] == pytest.approx(0.76)  # read as 0..1 though stored 0..100
     assert body["groups"][0]["kind"] == "MARA.MEINS"  # ranked by records
 

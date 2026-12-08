@@ -84,7 +84,9 @@ def run_payloads(tenant_id: str, run: dict, fields_by_table: dict[str, list[str]
         events.append(run_event("COMPLETE" if done else "FAIL", rid, job, done, inputs, outputs, ns))
         if not done:
             return events
-    summary = run.get("dqs_summary") if isinstance(run.get("dqs_summary"), dict) else {}
+    summary = run.get("dqs_summary")
+    if not isinstance(summary, dict):
+        summary = {}
     scored = [dataset(ns, f"{system}.dqs.{m}", None,
                       meridian_dqs=_facet(DQS_FACET, composite_score=s.get("composite_score")))
               for m, s in sorted(summary.items()) if isinstance(s, dict)]
@@ -110,7 +112,7 @@ def load_sync(session, tenant_id: str) -> Optional[dict]:
 
 def send(url: str, api_key: Optional[str], events: list[dict], post: Optional[Callable[..., Any]] = None) -> list[dict]:
     """POST each event; one result per event (``status`` sent/failed, ``code`` or ``error``). Never raises."""
-    import requests
+    import requests  # type: ignore[import-untyped]
 
     post = post or requests.post
     headers = {"Content-Type": "application/json", **({"Authorization": f"Bearer {api_key}"} if api_key else {})}

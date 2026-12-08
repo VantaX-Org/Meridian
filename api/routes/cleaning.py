@@ -330,7 +330,7 @@ async def _cleaning_groups(db: AsyncSession, tid: str) -> dict:
         ), g AS (
             SELECT q.version_id, q.object_type, {KIND_SQL} AS kind, COUNT(*) AS records,
                    AVG({CONF_SQL}) AS avg_confidence,
-                   COUNT(*) FILTER (WHERE {CONF_SQL} >= COALESCE(t.threshold, :dflt)) AS confident,
+                   COUNT(*) FILTER (WHERE {CONF_SQL} >= COALESCE(t.threshold, :dflt) - 1e-9) AS confident,
                    MAX(COALESCE(t.threshold, :dflt)) AS threshold
               FROM cleaning_queue q LEFT JOIN t ON t.module = q.object_type
              WHERE q.tenant_id = :tid AND q.status IN ('detected', 'recommended')
@@ -1437,7 +1437,7 @@ async def dedup_merge(
     # The loser's open issues close; its pending fixes move to the survivor as a linked draft batch.
     from api.services.fix_propagation import merge_handover
     ot, uid, label = row.get("object_type", ""), current_user_id(), current_user_label()
-    handover = await db.run_sync(lambda s: merge_handover(s, str(tenant.id), ot, body.survivor_key, merged_key,
+    handover = await db.run_sync(lambda s: merge_handover(s, str(tenant.id), ot, body.survivor_key, str(merged_key),
                                                           uid, label))
 
     mark_work_changed(db, tenant.id)

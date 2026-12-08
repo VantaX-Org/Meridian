@@ -84,7 +84,7 @@ async def rescore_batch(db: AsyncSession, tenant_id: str, batch_id: str, user_id
 
     p = {"tid": tenant_id, "bid": batch_id}
     items = [dict(r) for r in (await db.execute(text(ITEMS_SQL), p)).mappings().all()]
-    out = []
+    out: list[dict] = []
     for module, fixes in fixes_of(items).items():
         run = await load_object_run(db, tenant_id, module, None, None)
         if run is None:
