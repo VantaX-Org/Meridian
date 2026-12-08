@@ -12,6 +12,9 @@ PUT    /api/v1/settings/automation
 GET    /api/v1/settings/chat-alerts             Slack/Teams configured or not (env only) and the events sent to chat
 PUT    /api/v1/settings/chat-alerts
 POST   /api/v1/settings/chat-alerts/test        one test message to each configured channel
+GET    /api/v1/settings/openlineage             the OpenLineage endpoint and whether an API key is stored
+PUT    /api/v1/settings/openlineage             set or clear it (api/services/openlineage.py)
+POST   /api/v1/settings/openlineage/test        send one test event now
 
 Everything here needs ``manage_settings`` and is audited (audit_log). See api/services/webhooks.py for the signature.
 """
@@ -300,3 +303,70 @@ async def test_chat_alerts(request: Request, db: AsyncSession = Depends(get_db),
                       {k: v["delivered"] for k, v in out.items()})
     await db.commit()
     return {"channels": out}
+
+
+class OpenLineageIn(BaseModel):
+    url: str = Field("", max_length=2048)  # empty turns lineage off
+    api_key: str | None = Field(None, max_length=1024)  # None keeps the stored key, "" removes it
+
+    @field_validator("url")
+    @classmethod
+    def _url(cls, v: str) -> str:
+        v = v.strip()
+        if v and not v.startswith(("https://", "http://")):
+            raise ValueError("url must be an http:// or https:// URL")
+        return v
+
+
+async def _lineage_view(db, tid: str) -> dict:
+    from api.services.openlineage import SETTING_KEY
+    from api.services.tenant_settings import get_setting
+
+    cfg = await get_setting(db, tid, SETTING_KEY) or {}
+    return {"url": cfg.get("url") or "", "api_key_set": bool(cfg.get("api_key"))}
+
+
+@router.get("/settings/openlineage", dependencies=[Depends(require_permission("manage_settings"))])
+async def get_openlineage(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    """The lineage endpoint and whether an API key is stored (the key itself is never returned)."""
+    await _rls(db, tenant)
+    return await _lineage_view(db, str(tenant.id))
+
+
+@router.put("/settings/openlineage", dependencies=[Depends(require_permission("manage_settings"))])
+async def put_openlineage(body: OpenLineageIn, request: Request, db: AsyncSession = Depends(get_db),
+                          tenant: Tenant = Depends(get_tenant)) -> dict:
+    from api.services.openlineage import SETTING_KEY
+    from api.services.tenant_settings import get_setting, put_setting
+
+    await _rls(db, tenant)
+    t = str(tenant.id)
+    stored = await get_setting(db, t, SETTING_KEY) or {}
+    key = stored.get("api_key") if body.api_key is None else (webhooks.seal(t, body.api_key) if body.api_key else None)
+    before = await _lineage_view(db, t)
+    await put_setting(db, tenant.id, SETTING_KEY, {"url": body.url, "api_key": key}, current_user_id(request))
+    await write_audit(db, tenant.id, request, "openlineage_settings", "tenant_settings", SETTING_KEY, before,
+                      {"url": body.url, "api_key_set": bool(key)})
+    await db.commit()
+    return await _lineage_view(db, t)
+
+
+@router.post("/settings/openlineage/test", dependencies=[Depends(require_permission("manage_settings"))])
+async def test_openlineage(request: Request, db: AsyncSession = Depends(get_db),
+                           tenant: Tenant = Depends(get_tenant)) -> dict:
+    """Send one COMPLETE event for job ``meridian.test`` to the endpoint now and report the answer."""
+    from api.services import openlineage
+    from api.services.sandbox import held_back
+
+    await _rls(db, tenant)
+    t = str(tenant.id)
+    cfg = await db.run_sync(lambda s: openlineage.load_sync(s, t))
+    if cfg is None:
+        raise HTTPException(status_code=400, detail="Set the lineage endpoint first")
+    if await held_back(db, tenant.id, "openlineage", "test"):
+        await db.commit()
+        return {"status": "skipped", "reason": "sandbox"}
+    out = (await asyncio.to_thread(openlineage.send, cfg["url"], cfg["api_key"], [openlineage.sample_event(t)]))[0]
+    await write_audit(db, tenant.id, request, "openlineage_test", "tenant_settings", openlineage.SETTING_KEY, None, out)
+    await db.commit()
+    return out

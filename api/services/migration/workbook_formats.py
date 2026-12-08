@@ -7,6 +7,9 @@ of any of these. Everything here is about the container. What the sheets mean is
 Writing keeps the upload's own layout. Cockpit XML and delimited files are written in their own format. The binary
 and macro Excel formats, and OpenDocument, come back as .xlsx, because a load tool can read it and no writer for the
 others is installed. The upload itself is never saved through a library that would lose parts of it.
+
+Files are not the only way in: staging_load.py writes the same records straight into the Migration Cockpit's
+staging tables of the target, behind the live write-back flag and a four-eyes approval.
 """
 
 from __future__ import annotations

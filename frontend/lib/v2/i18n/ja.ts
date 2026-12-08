@@ -19342,4 +19342,12 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Apply the action to the selected items.": "選択した項目に操作を適用します。",
   "Pick a run first.": "まず実行を選択してください。",
   "Simulate every rule fix on this run.": "この実行ですべてのルール修正をシミュレーションします。",
+  "Lineage endpoint saved.": "リネージのエンドポイントを保存しました。",
+  "OpenLineage": "OpenLineage",
+  "Extraction and scoring runs send START, COMPLETE and FAIL events here. Off while the address is empty.": "抽出とスコアリングの実行は START、COMPLETE、FAIL のイベントをここに送信します。アドレスが空の間はオフです。",
+  "For example https://marquez.example/api/v1/lineage": "例: https://marquez.example/api/v1/lineage",
+  "A key is stored. Leave blank to keep it.": "キーが保存されています。保持する場合は空欄のままにしてください。",
+  "Optional. Sent as a bearer token.": "任意。ベアラートークンとして送信されます。",
+  "Remove key": "キーを削除",
+  "Send test event": "テストイベントを送信",
 };
