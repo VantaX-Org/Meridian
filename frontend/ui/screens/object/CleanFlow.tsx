@@ -4,11 +4,15 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { exportFixSheet, postAcceptAll, postDecide } from "@/lib/api/v2/work";
+import { draftBatchFromCleaning } from "@/lib/api/v2/batches";
+import { useCan } from "@/lib/permissions";
+import { errorSentence } from "@/lib/api/v2/client";
 import { ExportOptions, useExportOptions } from "@/ui/screens/work/ExportOptions";
 import type { WorkRow } from "@/lib/api/v2/types";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { DASH, int } from "@/lib/v2/score";
 import { formatDate } from "@/lib/format";
+import { countryLabel } from "@/lib/v2/country";
 import { usePortfolio } from "@/lib/api/next/portfolio";
 import { useCountryStack } from "@/lib/api/next/depth";
 import { useSimulation } from "@/lib/v2/step9-queries";
@@ -50,9 +54,10 @@ export function CleanFlow({ system, module }: { system: string; module: string }
   const [tab, setTab] = useState("auto");
   const [review, setReview] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [draft, setDraft] = useState(false);
+  const can = useCan();
   const [busy, setBusy] = useState(false);
   const xo = useExportOptions();
-  const [held, setHeld] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[] | null>(null);
   const stack = useCountryStack(o.module, o.runId);
   const pf = usePortfolio({}, true);
@@ -77,10 +82,11 @@ export function CleanFlow({ system, module }: { system: string; module: string }
     return [...m.values()].sort((a, b) => b.rows - a.rows);
   }, [personRows]);
 
-  // The proposals table: every auto-clean row is picked until the user changes the pick; held rows stay out of the apply.
+  // The proposals table: every auto-clean row is picked until the user changes the pick; held rows (held_until, kept by
+  // the server) stay out of the apply.
   const rowId = (r: WorkRow) => `${r.record_key}|${r.top_field ?? ""}`;
-  const heldSet = useMemo(() => new Set(held), [held]);
-  const open = useMemo(() => autoRows.filter((r) => !heldSet.has(rowId(r))), [autoRows, heldSet]);
+  const held = useMemo(() => autoRows.filter((r) => !!r.held_until), [autoRows]);
+  const open = useMemo(() => autoRows.filter((r) => !r.held_until), [autoRows]);
   const chosen = useMemo(() => (picked === null ? open : open.filter((r) => picked.includes(rowId(r)))), [picked, open]);
   const chosenRules = useMemo(() => {
     const auto = new Set(autoGroups.map((g) => g.check_id));
@@ -139,7 +145,21 @@ export function CleanFlow({ system, module }: { system: string; module: string }
     }
   };
 
-  const holdChosen = () => { setHeld((h) => [...h, ...chosen.map(rowId)]); setPicked(null); };
+  // Hold and release are kept by the server (POST /work/decide), so a held fix stays held on the next visit.
+  const setHold = async (list: WorkRow[], action: "hold" | "release") => {
+    setBusy(true);
+    try {
+      const res = await postDecide(list.map((r) => ({ module: r.module, record_key: r.record_key, check_id: r.checks[0], action })), o.runId ?? undefined);
+      toast(action === "hold" ? t("Held {n} fixes", { n: res.updated }) : t("Released {n} fixes", { n: res.updated }), "good");
+      setPicked(null);
+    } catch {
+      toast(t("The hold could not be saved. Try again."), "bad");
+    } finally {
+      setBusy(false);
+      void qc.invalidateQueries({ queryKey: ["v2"] });
+    }
+  };
+  const holdChosen = () => void setHold(chosen, "hold");
 
   const failing = d.open;
   const headline = failing > 0
@@ -151,7 +171,20 @@ export function CleanFlow({ system, module }: { system: string; module: string }
   const marks = d.now === null ? [] : [{ id: "object", label: o.label, shown: d.now, measured: null, projected }];
   const objectHref = href(`/o/${system}/${module}`);
   const cycle = pf.data?.objects.find((r) => r.version_id === o.runId)?.cycle ?? null;
-  const cycleLine = cycle ? [t("Cycle {n}", { n: cycle.number }), cycle.since ? t("since {date}", { date: formatDate(cycle.since, "date") }) : null, cycle.downloaded_at ? t("workbook downloaded {date}", { date: formatDate(cycle.downloaded_at, "date") }) : null].filter(Boolean).join(", ") : null;
+  const draftName = t("{object} cleaning fixes", { object: o.label });
+  const draftBatch = async () => {
+    setDraft(false);
+    if (!o.runId) return;
+    setBusy(true);
+    try {
+      const r = await draftBatchFromCleaning(draftName, o.runId);
+      await qc.invalidateQueries({ queryKey: ["v2"] });
+      toast(t("Draft batch {id} holds {n} fixes.", { id: r.id, n: r.items }), "good");
+    } catch (e) {
+      toast(errorSentence(e, t("The batch could not be drafted. Try again.")), "bad");
+    } finally { setBusy(false); }
+  };
+  const cycleLine = cycle ? [t("Cycle {n}", { n: cycle.number }), cycle.since ? t("since {date}", { date: formatDate(cycle.since, "date") }) : null, cycle.downloaded_at ? t("workbook downloaded {date}", { date: formatDate(cycle.downloaded_at, "date") }) : null, cycle.imported_at ? t("workbook imported {date}", { date: formatDate(cycle.imported_at, "date") }) : null].filter(Boolean).join(", ") : null;
 
   const reviewCols: Column<WorkRow>[] = [
     { key: "record", label: t("Record"), width: 160, value: (r) => r.record_key, render: (r) => <span className="mx-num">{r.record_key}</span> },
@@ -171,7 +204,7 @@ export function CleanFlow({ system, module }: { system: string; module: string }
         <div className="mx-links">
           <ExportMenu label={t("Workbook")} summary={t("The fix workbook with the records held by {owner}.", { owner: w.name })} formats={[{ id: "xlsx", label: t("Excel workbook") }]}
             options={<ExportOptions o={xo} />} onExport={() => exportFixSheet({ module: o.module, assigned: w.id, ...xo.query })} />
-          <Button variant="ghost" onClick={() => chat.ask(reminder(w))}>{t("Remind")}</Button>
+          <Button variant="ghost" title={t("Ask Aletheia to draft a reminder mail to this owner.")} onClick={() => chat.ask(reminder(w))}>{t("Remind")}</Button>
         </div>
       ),
     },
@@ -248,7 +281,7 @@ export function CleanFlow({ system, module }: { system: string; module: string }
           {stack.isLoading ? <Skeleton lines={3} label={t("Loading the countries")} />
             : stack.data && stack.data.countries.length
               ? <StackBars label={t("Fixes by country")} autoLabel={t("Meridian, by rule")} manualLabel={t("The business, in Excel")}
-                items={stack.data.countries.map((c) => ({ id: c.country, label: c.country, auto: c.auto, manual: c.manual }))} />
+                items={stack.data.countries.map((c) => ({ id: c.country, label: countryLabel(c.country), auto: c.auto, manual: c.manual }))} />
               : <EmptyState heading={t("No country split")} body={stack.data?.reason ?? t("The country split could not be loaded for this run.")} />}
         </Card>
         <Card title={t("Where Version {n} would land", { n: next })} sub={t("The projected score if the ticked fixes are applied.")}>
@@ -260,8 +293,8 @@ export function CleanFlow({ system, module }: { system: string; module: string }
 
       <Card title={t("Proposed fixes")} sub={t("Tick the fixes to apply. Held fixes stay out until you bring them back.")}
         action={<div className="mx-links">
-          <Button variant="secondary" disabled={!chosen.length || busy} title={t("Keep the ticked fixes out of this apply. They stay open in the ledger.")} onClick={holdChosen}>{t("Hold selected")}</Button>
-          {held.length ? <Button variant="ghost" title={t("Bring every held fix back into the table.")} onClick={() => setHeld([])}>{t("Restore held")}</Button> : null}
+          <Button variant="secondary" disabled={!chosen.length || busy} title={t("Hold the ticked fixes out of this apply for 30 days. The hold is saved, so it stays on your next visit.")} onClick={holdChosen}>{t("Hold selected")}</Button>
+          {held.length ? <Button variant="ghost" disabled={busy} title={t("Bring every held fix back into the table.")} onClick={() => void setHold(held, "release")}>{t("Restore held")}</Button> : null}
           <Button variant="primary" disabled={!chosen.length || busy || !o.runId} title={t("Accept the ticked values. They go into your draft fix batch for approval.")} onClick={() => void applyChosen()}>{t("Apply {n} fixes", { n: int(chosen.length) })}</Button>
         </div>}>
         {rows.isLoading ? <Skeleton lines={4} label={t("Loading the fixes")} />
@@ -279,15 +312,19 @@ export function CleanFlow({ system, module }: { system: string; module: string }
           : owners.length ? <DataTable columns={ownerCols} rows={owners} rowKey={(w) => w.id} label={t("With the business in Excel")} height={280} />
             : <EmptyState heading={t("Nothing needs a person")} body={t("Every open record has a proposed value.")} />}
         <p className="mx-muted" data-testid="owner-gap">
-          {t("Owners are the assignees in the ledger. Country owners and whether a workbook came back are not reported yet.")}
+          {t("Owners are the assignees in the ledger. The cycle line shows when a cleaned workbook came back; workbooks are per object, so return by country is not tracked.")}
           {rows.hasNextPage ? ` ${t("Counted from the first {n} records.", { n: int(all.length) })}` : ""}
         </p>
       </Card>
 
       <div className="mx-links">
-        <Button variant="ghost" href={objectHref}>{t("Back: {object}", { object: o.label })}</Button>
-        <Button variant="primary" disabled={!o.runId} onClick={() => sheet.open("upload", { run: o.runId, module: o.module })}>{t("Next: Import workbooks")}</Button>
+        <Button variant="ghost" href={objectHref} title={t("Go back to the object page.")}>{t("Back: {object}", { object: o.label })}</Button>
+        <Button variant="secondary" disabled={!o.runId || busy || !can("apply")} title={t("Put every approved fix of this run in one draft batch for approval. Nothing changes in SAP.")} onClick={() => setDraft(true)}>{t("Draft a batch from approved fixes")}</Button>
+        <Button variant="primary" disabled={!o.runId} title={t("Import the cleaned workbooks the business sent back.")} onClick={() => sheet.open("upload", { run: o.runId, module: o.module })}>{t("Next: Import workbooks")}</Button>
       </div>
+      <Confirm open={draft} title={t("Draft a batch from approved fixes?")} confirmLabel={t("Draft the batch")} cancelLabel={t("Cancel")} onConfirm={() => void draftBatch()} onCancel={() => setDraft(false)}>
+        <p>{t("Every approved fix of this run that changes a value goes into a draft batch named {name}. It still needs approval before anything is sent.", { name: draftName })}</p>
+      </Confirm>
 
       <Confirm open={confirm} title={t("Apply auto-clean?")} confirmLabel={t("Apply auto-clean")} cancelLabel={t("Cancel")} onConfirm={() => void apply()} onCancel={() => setConfirm(false)}>
         <p>{t("Meridian accepts every proposed value for {n} rules. The values go into your draft fix batch for approval.", { n: autoGroups.length })}</p>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider, ToastHost } from "@/ui/kit";
@@ -55,5 +55,22 @@ describe("CleanFlow", () => {
     expect(apply.getAttribute("title")).toBeTruthy();
     const hold = screen.getByRole("button", { name: "Hold selected" });
     expect(hold.getAttribute("title")).toBeTruthy();
+  });
+
+  it("drafts a batch from the run's approved fixes behind a confirm", async () => {
+    renderWithQuery(<AletheiaProvider><ToastHost><CleanFlow system="ecc-production" module="material-master" /></ToastHost></AletheiaProvider>);
+    const draft = await screen.findByRole("button", { name: "Draft a batch from approved fixes" });
+    expect(draft.getAttribute("title")).toBeTruthy();
+    await waitFor(() => expect((draft as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(draft);
+    const dlg = await screen.findByRole("alertdialog", { name: "Draft a batch from approved fixes?" });
+    fireEvent.click(within(dlg).getByRole("button", { name: "Draft the batch" }));
+    expect(await screen.findByText(/^Draft batch B-\d+ holds \d+ fixes\.$/)).toBeTruthy();
+  });
+
+  it("keeps the draft button off for a role without the apply right", async () => {
+    window.history.replaceState(null, "", "/o/ecc-production/material-master/clean?fixture=1&role=viewer");
+    renderWithQuery(<AletheiaProvider><ToastHost><CleanFlow system="ecc-production" module="material-master" /></ToastHost></AletheiaProvider>);
+    expect(((await screen.findByRole("button", { name: "Draft a batch from approved fixes" })) as HTMLButtonElement).disabled).toBe(true);
   });
 });

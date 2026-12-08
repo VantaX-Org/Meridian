@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { postApproveBatch, postSendBack } from "@/lib/api/v2/work";
-import { approveWriteback, cancelBatchRun, checkBatchWriteback, downloadBatchSheet, getBatch, getBatchRun, getPendingWritebacks, OPEN_RUN, reassignBatch, resumeBatchRun, retryFailedBatchRun, sendBatchWriteback, type BatchWritebackCheck, type PendingWriteback, type WritebackRun } from "@/lib/api/v2/batches";
+import { approveWriteback, cancelBatchRun, checkBatchWriteback, downloadBatchSheet, getBatch, getBatchDiff, getBatchRun, patchBatchItem, getPendingWritebacks, OPEN_RUN, reassignBatch, resumeBatchRun, retryFailedBatchRun, sendBatchWriteback, type BatchWritebackCheck, type PendingWriteback, type WritebackRun } from "@/lib/api/v2/batches";
 import { approveBlock, BATCH_STATUS_LABEL, sentLine, trailOf, type BatchRow } from "@/lib/v2/batches";
 import { useAssignable, useBatchEvents, useBatches } from "@/lib/v2/approvals-queries";
 import { whole } from "@/lib/v2/format";
@@ -19,6 +19,8 @@ import { useCrumbs, Flow } from "@/ui/screens/flow";
 import { policyBlocks, type PolicyBlock } from "@/lib/api/v2/step10";
 import { PolicyBlocked } from "@/ui/screens/requests/RequestScreen";
 import { useCan } from "@/ui/screens/admin/common";
+import { describeField } from "@/lib/v2/sap-fields";
+import { useRuleText } from "@/lib/v2/sys-queries";
 
 function Trail({ id }: { id: string }) {
   const q = useBatchEvents(id);
@@ -33,6 +35,62 @@ function Trail({ id }: { id: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** One proposed value of a draft batch, edited in place; blank sends the item back to manual. */
+function ItemValue({ batch, id, value, editable }: { batch: string; id: string; value: string | null; editable: boolean }) {
+  const run = useDo();
+  const [v, setV] = useState(value ?? "");
+  if (!editable) return <span>{value ?? t("No value yet")}</span>;
+  const changed = v.trim() !== (value ?? "");
+  return (
+    <span className="mx-row">
+      <Input aria-label={t("Proposed value")} value={v} placeholder={value ?? t("No value yet")} onChange={(e) => setV(e.target.value)} />
+      <Button variant="ghost" disabled={!changed} title={t("Save this proposed value on the draft batch. Leave it blank to send the item back to manual.")}
+        onClick={() => void run(() => patchBatchItem(batch, id, v.trim() || null), () => t("The proposed value is saved."))}>{t("Save")}</Button>
+    </span>
+  );
+}
+
+/** The batch's items (proposed values, editable while draft) and its before-and-after diff per record. */
+function BatchContent({ b }: { b: BatchRow }) {
+  const fx = useFixture();
+  const can = useCan();
+  const [tab, setTab] = useState("items");
+  const editable = b.status === "draft" && can("apply");
+  const rule = useRuleText();
+  const items = useQuery({ queryKey: ["v2", "batch", fx, b.id], queryFn: () => getBatch(b.id) });
+  const diff = useQuery({ queryKey: ["v2", "batch-diff", fx, b.id], queryFn: () => getBatchDiff(b.id), enabled: tab === "diff" });
+  const changes = (diff.data?.records ?? []).flatMap((r) => r.changes.map((c) => ({ ...c, key: `${r.record_key}:${r.table}.${c.field}`, record: r.record_key, table: r.table })));
+  return (
+    <Card title={t("Changes in this batch")} sub={editable ? t("Edit a proposed value while the batch is a draft.") : undefined}>
+      <Tabs idBase={`batch-${b.id}`} label={t("Changes in this batch")} value={tab} onChange={setTab}
+        items={[{ id: "items", label: t("Items") }, { id: "diff", label: t("Before and after") }]} />
+      <div role="tabpanel" id={`batch-${b.id}-panel-${tab}`} aria-labelledby={`batch-${b.id}-tab-${tab}`}>
+        {tab === "items" ? (
+          items.isLoading ? <Skeleton lines={4} label={t("Loading the items")} /> : items.isError ? <ErrorState heading={t("The items could not be loaded")} retryLabel={t("Try again")} onRetry={() => void items.refetch()} /> : (
+            <DataTable id="batch-items" label={t("Items")} rows={items.data?.items ?? []} rowKey={(i) => i.id}
+              columns={[
+                { key: "k", label: t("Record"), render: (i) => <span className="mx-code">{displayKey(i.record_key)}</span>, sort: (i) => i.record_key },
+                { key: "f", label: t("Field"), render: (i) => i.field ? <FieldChip code={i.field} description={describeField(i.field) ?? undefined} /> : null },
+                { key: "r", label: t("Rule"), render: (i) => <FieldChip code={i.check_id} description={rule(i.check_id)} /> },
+                { key: "c", label: t("Current value"), render: (i) => i.current_value ?? "" },
+                { key: "p", label: t("Proposed value"), render: (i) => <ItemValue key={`${i.id}:${i.proposed_value ?? ""}`} batch={b.id} id={i.id} value={i.proposed_value} editable={editable} /> },
+              ]} />
+          )
+        ) : diff.isLoading ? <Skeleton lines={4} label={t("Loading the changes")} /> : diff.isError ? <ErrorState heading={t("The changes could not be loaded")} retryLabel={t("Try again")} onRetry={() => void diff.refetch()} /> : !changes.length ? <EmptyState heading={t("No value changes yet")} body={t("Items without a proposed value change nothing.")} /> : (
+          <DataTable id="batch-diff" label={t("Before and after")} rows={changes} rowKey={(c) => c.key}
+            columns={[
+              { key: "k", label: t("Record"), render: (c) => <span className="mx-code">{displayKey(c.record)}</span>, sort: (c) => c.record },
+              { key: "f", label: t("Field"), render: (c) => <FieldChip code={`${c.table}.${c.field}`} description={describeField(`${c.table}.${c.field}`) ?? undefined} /> },
+              { key: "b", label: t("Before"), render: (c) => c.before ?? "" },
+              { key: "a", label: t("After"), render: (c) => <strong>{c.after}</strong> },
+              { key: "r", label: t("Rule"), render: (c) => <FieldChip code={c.rule} description={rule(c.rule)} /> },
+            ]} />
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -71,6 +129,7 @@ export function BatchDetail({ b }: { b: BatchRow }) {
         ) : null}
       </Card>
       {blocked.length ? <PolicyBlocked blocks={blocked} sub={t("Fix the failing rules, then approve again.")} /> : null}
+      <BatchContent b={b} />
       <Card title={t("Trail")}><Trail id={b.id} /></Card>
       <Confirm open={ask === "approve"} title={t("Approve this batch?")} confirmLabel={t("Approve")} cancelLabel={t("Cancel")} onCancel={() => setAsk(null)}
         onConfirm={() => { setAsk(null); void run(approve, () => t("The batch is approved.")); }}>

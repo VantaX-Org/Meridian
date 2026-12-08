@@ -22,6 +22,8 @@ export interface PortfolioCycle {
   parent_run: string | null;
   downloaded_at: string | null;
   downloaded_by: string | null;
+  /** When a cleaned workbook came back (the newest run has a parent); null before any import. */
+  imported_at?: string | null;
 }
 
 export interface PortfolioRow {

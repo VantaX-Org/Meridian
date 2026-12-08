@@ -10,7 +10,8 @@ import { Gate, humanize, when, useBack } from "./common";
 /** Where a mapping came from, in words: the engine writes identity, sap_standard or steward. */
 export const originLabel = (o: string | null | undefined): string =>
   o === "identity" ? t("Same field") : o === "sap_standard" ? t("SAP standard") : o === "steward" ? t("Steward") : o ? humanize(o) : "";
-import { invalidateLoad, useFieldMap, useLoadPlan, useValueMap } from "./hooks";
+import { invalidateLoad, useCustomerFields, useFieldMap, useLoadPlan, useValueMap } from "./hooks";
+import type { FieldMapping as CustomerField } from "@/lib/api/field-mappings";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
 
 const DEST = [{ value: "s4hana", label: "S/4HANA" }, { value: "ecc", label: "ECC" }];
@@ -32,6 +33,8 @@ export function Maps() {
   const [vadd, setVadd] = useState({ source: "", target: "", note: "" });
   const fm = useFieldMap(mod, dest);
   const vm = useValueMap(mod, vf);
+  const cf = useCustomerFields(mod);
+  const custom = cf.data?.mappings ?? [];
   const bad = () => toast(t("The action failed"), "bad");
   const done = (msg: string) => () => { toast(msg, "good"); invalidateLoad(qc); };
   const confirm = useMutation({ mutationFn: (x: { id: string; on: boolean }) => updateFieldMapping(x.id, { is_confirmed: x.on }), onSuccess: () => invalidateLoad(qc), onError: bad });
@@ -72,9 +75,26 @@ export function Maps() {
         </dl>
       ) : null}
       <Card title={t("Maps")}>
-        <Tabs idBase="mx-maps" label={t("Map type")} value={tab} onChange={setTab} items={[{ id: "fields", label: t("Field map"), badge: String(maps.length) }, { id: "values", label: t("Value map"), badge: String(values.length) }]} />
+        <Tabs idBase="mx-maps" label={t("Map type")} value={tab} onChange={setTab} items={[{ id: "fields", label: t("Field map"), badge: String(maps.length) }, { id: "values", label: t("Value map"), badge: String(values.length) }, { id: "customer", label: t("Customer fields"), badge: String(custom.length) }]} />
         <div id={`mx-maps-panel-${tab}`} role="tabpanel">
-          {tab === "fields" ? (
+          {tab === "customer" ? (
+            <Gate loading={cf.isLoading} error={cf.isError} retry={() => void cf.refetch()} what={t("the customer fields")}>
+              {custom.length ? (
+                <DataTable<CustomerField>
+                  label={t("Customer fields")}
+                  rows={custom}
+                  rowKey={(m) => m.id}
+                  columns={[
+                    { key: "s", label: t("Standard field"), sort: (m) => m.standard_field, render: (m) => <FieldChip code={m.standard_field} description={m.standard_label ?? undefined} /> },
+                    { key: "c", label: t("Customer field"), sort: (m) => m.customer_field ?? "", render: (m) => (m.customer_field ? <FieldChip code={m.customer_field} description={m.customer_label ?? undefined} /> : t("Not mapped")) },
+                    { key: "t", label: t("Data type"), render: (m) => m.data_type },
+                    { key: "m", label: t("Mapped"), render: (m) => (m.is_mapped ? t("Yes") : t("No")) },
+                    { key: "n", label: t("Note"), render: (m) => m.notes ?? "" },
+                  ]}
+                />
+              ) : <EmptyState heading={t("No customer fields for this object")} body={t("Customer field names are kept under Admin, field mappings.")} />}
+            </Gate>
+          ) : tab === "fields" ? (
             <Gate loading={fm.isLoading} error={fm.isError} retry={() => void fm.refetch()} what={t("the field map")}>
               {maps.length ? (
                 <DataTable<FieldMapping>

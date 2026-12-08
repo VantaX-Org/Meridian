@@ -5,7 +5,7 @@ export const NONE_STEWARDQ = Symbol("not a steward queue path");
 
 const ME = "u-me";
 const MEMBERS: TeamMember[] = [
-  { id: ME, name: "Thandi Mokoena", email: "thandi@example.test", manager_id: null, is_active: true, open_fixes: 0 },
+  { id: ME, name: "Demo steward", email: "steward@example.test", manager_id: null, is_active: true, open_fixes: 0 },
   { id: "u-2", name: "Pieter Naidoo", email: "pieter@example.test", manager_id: ME, is_active: true, open_fixes: 0 },
   { id: "u-3", name: "Aisha Dlamini", email: "aisha@example.test", manager_id: ME, is_active: true, open_fixes: 0 },
 ];

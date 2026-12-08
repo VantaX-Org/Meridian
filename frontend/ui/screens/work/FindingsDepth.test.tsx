@@ -17,7 +17,7 @@ describe("by-country card", () => {
   it("lists countries per rule and counts unknown separately", async () => {
     d.rules = { MM021: { total: 7, unknown: 2, countries: [{ country: "ZA", rows: 5 }] } };
     renderWithQuery(<AletheiaProvider><ByCountryCard /></AletheiaProvider>);
-    expect(await screen.findByText("ZA 5")).toBeTruthy();
+    expect(await screen.findByText("ZA South Africa 5")).toBeTruthy();
     expect(screen.getByText("Unknown 2")).toBeTruthy();
   });
 

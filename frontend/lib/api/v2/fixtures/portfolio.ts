@@ -56,7 +56,7 @@ function build(): PortfolioRow[] {
       capped: Boolean(cell.capped),
       readiness: score >= 85 ? "pass" : score >= 70 ? "warn" : "fail",
       step,
-      cycle: { number: 1 + (i % 4), step, since: new Date(NOW - (i % 9) * DAY).toISOString(), parent_run: step === "pull" ? null : `f0000000-0000-4000-8001-${hex(i, 12)}`, downloaded_at: o?.downloaded ? new Date(NOW - 2 * DAY).toISOString() : null, downloaded_by: null },
+      cycle: { number: 1 + (i % 4), step, since: new Date(NOW - (i % 9) * DAY).toISOString(), parent_run: step === "pull" ? null : `f0000000-0000-4000-8001-${hex(i, 12)}`, downloaded_at: o?.downloaded ? new Date(NOW - 2 * DAY).toISOString() : null, downloaded_by: null, imported_at: step === "compare" ? new Date(NOW - DAY).toISOString() : null },
       run_number: 5,
       owner: OWNERS[i % OWNERS.length],
       trend,

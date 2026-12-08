@@ -120,8 +120,8 @@ function scope(id: string): RuleScope {
   const versions: RuleScope["versions"] =
     id === "MM142"
       ? [
-          { version: 4, state: "active", created_at: "2026-06-24T08:12:00Z", author: "K. Mokoena", approved_by: "T. van der Merwe", note: "Domain list refreshed from the SAP check table" },
-          { version: 3, state: "retired", created_at: "2026-03-17T09:40:00Z", author: "K. Mokoena", approved_by: "T. van der Merwe", note: "Tolerance set to 25 rows" },
+          { version: 4, state: "active", created_at: "2026-06-24T08:12:00Z", author: "Demo author", approved_by: "T. van der Merwe", note: "Domain list refreshed from the SAP check table" },
+          { version: 3, state: "retired", created_at: "2026-03-17T09:40:00Z", author: "Demo author", approved_by: "T. van der Merwe", note: "Tolerance set to 25 rows" },
           { version: 1, state: "retired", created_at: "2025-12-16T07:30:00Z", author: "House-rule miner", approved_by: "T. van der Merwe", note: "Generated from the SAP data dictionary" },
         ]
       : [];
@@ -327,7 +327,7 @@ export const DRAFTS: RuleDraft[] = [
 
 const STEWARDS: Steward[] = [
   { id: "u-naidoo", name: "A. Naidoo", email: "a.naidoo@example.test", role: "data_steward" },
-  { id: "u-mokoena", name: "K. Mokoena", email: "k.mokoena@example.test", role: "data_steward" },
+  { id: "u-author", name: "Demo author", email: "demo.author@example.test", role: "data_steward" },
 ];
 
 /** Material numbers of the demo extract, stored as SAP holds them (MATN1, 18 digits). */

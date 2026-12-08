@@ -26,6 +26,12 @@ describe("Maps", () => {
     expect(await screen.findByText("Fields confirmed")).toBeTruthy();
     expect(screen.getByText("Values waiting for approval")).toBeTruthy();
   });
+  it("shows the customer's field names for the object on the Customer fields tab", async () => {
+    renderScreen(<Maps />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Customer fields/ }));
+    expect(await screen.findByRole("columnheader", { name: "Customer field" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "Standard field" })).toBeTruthy();
+  });
   it("asks before deleting a mapping from the row menu", async () => {
     renderScreen(<Maps />);
     const more = await screen.findAllByRole("button", { name: "More actions" });

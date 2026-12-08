@@ -53,7 +53,7 @@ const timeToFix = {
 
 function throughput() {
   const n = 28;
-  const people = ["Thandi Mokoena", "Pieter van Wyk", "Aiko Tanaka"];
+  const people = ["Demo steward", "Pieter van Wyk", "Aiko Tanaka"];
   const days = Array.from({ length: n }, (_, i) => {
     const weekend = new Date(END - (n - 1 - i) * 86_400_000).getUTCDay() % 6 === 0;
     const by = weekend ? {} : Object.fromEntries(people.map((p, k) => [p, Math.round(18 + 12 * Math.abs(Math.sin(i + k)))]));
@@ -71,7 +71,7 @@ function throughput() {
       return { person: p, user_id: `u-${k + 1}`, total, accept, edit, not_an_issue, accept_risk: total - accept - edit - not_an_issue - approve, approve };
     }).sort((a, b) => b.total - a.total),
     workload: [
-      { assignee_id: "u-1", name: "Thandi Mokoena", email: "thandi@example.com", open: 412, critical: 38, overdue: 21 },
+      { assignee_id: "u-1", name: "Demo steward", email: "steward@example.com", open: 412, critical: 38, overdue: 21 },
       { assignee_id: "u-2", name: "Pieter van Wyk", email: "pieter@example.com", open: 287, critical: 12, overdue: 64 },
       { assignee_id: "u-3", name: "Aiko Tanaka", email: "aiko@example.com", open: 140, critical: 3, overdue: 0 },
     ],
