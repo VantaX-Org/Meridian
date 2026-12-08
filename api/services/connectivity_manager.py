@@ -580,8 +580,9 @@ class ConnectivityManager:
                         continue
                     t = dictionary.table(table)
                     cols = [c for c in plan.columns() if t is not None and c in t.fields]
-                    cols, trimmed = wide_columns(cols, plan.object_fields, t, counts.get(table),
-                                                 has_data=lambda f, t=t, table=table: column_has_data(connector.read_table, table, t.fields[f]))
+                    def has_data(f: str, t: Any = t, table: str = table) -> bool:
+                        return column_has_data(connector.read_table, table, t.fields[f])
+                    cols, trimmed = wide_columns(cols, plan.object_fields, t, counts.get(table), has_data=has_data)
                     if t is None or not cols:
                         coverage.append({"table": table, "status": "not_in_system", "purpose": plan.purpose})
                         continue
