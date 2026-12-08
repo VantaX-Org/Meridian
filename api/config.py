@@ -176,6 +176,9 @@ class Settings(BaseSettings):
     # e.g. "Sun 02:00-04:00" or "02:00-04:00" (daily). Empty = any time.
     update_window: str = Field(default="", validation_alias="MERIDIAN_UPDATE_WINDOW")
     live_writeback_enabled: bool = Field(default=False, validation_alias="MERIDIAN_LIVE_WRITEBACK_ENABLED")
+    # Remote-enabled function module in the target that inserts rows into a Migration Cockpit staging table
+    # (api/services/migration/staging_load.py states its interface). SAP ships none; empty = staging load off.
+    staging_load_function: str = Field(default="", validation_alias="MERIDIAN_STAGING_LOAD_FUNCTION")
     # Batch write-back runs (workers/tasks/run_batch_writeback.py): records per SAP connection and database commit,
     # seconds a worker slice runs before it re-enqueues itself (well inside the task soft limit), pause between
     # chunks (0 = none), consecutive connection failures that pause a run, seconds without a heartbeat before a

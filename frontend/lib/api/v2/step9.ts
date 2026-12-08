@@ -9,7 +9,7 @@
  *   GET, POST /migration/waves/{id}/certificate, POST .../{cert}/sign, GET .../{cert}/pdf
  *   GET /impact/money
  *   GET, POST /webhooks, PATCH, DELETE /webhooks/{id}, POST /webhooks/{id}/test, GET /webhooks/{id}/deliveries,
- *   GET /webhooks/events, GET, PUT /settings/automation
+ *   GET /webhooks/events, GET, PUT /settings/automation, GET, PUT /settings/openlineage, POST /settings/openlineage/test
  *   GET /config/drift/alerts
  *   GET /objects/{module}/contracts, PUT /contracts/{id}/enforcement, GET /contracts/{id}/breaches
  *   GET /versions/{id}/changes, GET /versions/{id}/semantic-types, PUT /versions/{id}/semantic-types/{column}
@@ -282,6 +282,13 @@ export const testWebhook = (id: string): Promise<WebhookTest> => v2Send("POST", 
 /** The newest 100 deliveries; `total` counts every delivery the log holds for this filter. */
 export const listDeliveries = (id: string, status?: WebhookDelivery["status"]): Promise<{ deliveries: WebhookDelivery[]; total: number }> =>
   v2Get(`/webhooks/${encodeURIComponent(id)}/deliveries`, { status, limit: 100 });
+/** OpenLineage endpoint for run events; the API key is sealed on the server and never read back. */
+export interface OpenLineageSettings { url: string; api_key_set: boolean }
+export interface OpenLineageTest { status: "sent" | "failed" | "skipped"; code?: number; error?: string; reason?: string }
+export const getOpenLineage = (): Promise<OpenLineageSettings> => v2Get("/settings/openlineage");
+/** api_key: undefined keeps the stored key, "" removes it. */
+export const putOpenLineage = (body: { url: string; api_key?: string }): Promise<OpenLineageSettings> => v2Send("PUT", "/settings/openlineage", body);
+export const testOpenLineage = (): Promise<OpenLineageTest> => v2Send("POST", "/settings/openlineage/test");
 export const getAutomation = (): Promise<AutomationSettings> => v2Get("/settings/automation");
 export const putAutomation = (body: Partial<AutomationSettings>): Promise<AutomationSettings> => v2Send("PUT", "/settings/automation", body);
 

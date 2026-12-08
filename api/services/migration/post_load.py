@@ -5,8 +5,11 @@ exists (``snapshot.py``), else a rebuild from the current mappings by ``export.b
 mapping changed after export shows up as a difference. Both carry target tables, target field names, values after value
 mapping and SOURCE_RECORD. The found side is the target system's latest extraction. Records are
 matched on the target table's DDIC key, with ALPHA / MATN1 keys padded to their internal form on both sides
-(``checks.frames.internal_format``) and values trimmed. Nothing else is normalised before the comparison: a value that
-differs only in number format or case is reported as different, and the classifier below says why.
+(``checks.frames.internal_format``) and values trimmed. The key values are then normalised for matching only
+(``normalise_key``): leading zeros dropped from all-digit ALPHA / MATN1 / NUMC values, upper case unless the dictionary
+marks the field lowercase, and numeric keys written in one number format. So "000123" and "123", "abc" and "ABC", or
+"1.000,50" and "1000.5" find the same record. Non-key values are not normalised: a value that differs only in number
+format or case is reported as different, and the classifier below says why.
 
 Claims are limited to the loaded key set. A target record that is not in the load is not "unexpected"; only a record
 whose key matches a record the blocking gaps held back is, because that one was meant to stay out. A table is reported
@@ -129,6 +132,31 @@ def _prepare(df: pd.DataFrame, table: str, fields: list[str], dictionary: Dictio
     return out
 
 
+def normalise_key(value: str, field: Optional[Field]) -> str:
+    """One key value in the form both sides are matched on: ALPHA conversion, case and number format removed.
+
+    A field the dictionary does not know is treated as ALPHA and uppercased."""
+    v = (value or "").strip()
+    if field is None or not field.lowercase:
+        v = v.upper()
+    # ponytail: an unknown field is treated as ALPHA, so a CHAR key where "01" and "1" are distinct would collide;
+    # the dictionary knows every key of a loaded table, so this only matters when the DDIC read failed.
+    alpha = field is None or field.conversion_exit in ("ALPHA", "MATN1") or field.type == "NUMC"
+    if alpha and v.isdigit():
+        return v.lstrip("0") or "0"
+    if field is not None and field.type in NUMERIC_TYPES:
+        n = _number(v)
+        if n is not None:
+            return f"{n:.{field.decimals or 0}f}"
+    return v
+
+
+def _match_keys(df: pd.DataFrame, table: str, keys: list[str], dictionary: Dictionary) -> list[str]:
+    """The record key of each row after ``normalise_key``, as ``record_keys`` writes it."""
+    norm = pd.DataFrame({k: [normalise_key(v, dictionary.field(table, k)) for v in df[k]] for k in keys}, index=df.index)
+    return list(record_keys(norm, keys).values)
+
+
 def _comparison(table: str, exp: pd.DataFrame, held: Optional[pd.DataFrame], target: TableFrames,
                 dictionary: Dictionary, cap: int, value_maps: Optional[dict[str, dict[str, str]]] = None) -> dict:
     t = dictionary.table(table)
@@ -168,12 +196,14 @@ def _comparison(table: str, exp: pd.DataFrame, held: Optional[pd.DataFrame], tar
     fields = [c for c in exp.columns if c != "SOURCE_RECORD"]
     e = _prepare(exp, table, fields, dictionary)
     e["SOURCE_RECORD"] = exp["SOURCE_RECORD"].values
-    e["_key"] = record_keys(e, keys).values
+    e["_shown"] = record_keys(e, keys).values  # reported as the record reads; matched on _key
+    e["_key"] = _match_keys(e, table, keys, dictionary)
     out["duplicate_expected"] = int(e["_key"].duplicated().sum())
     e = e.drop_duplicates("_key").reset_index(drop=True)
     in_target = [f for f in fields if f"{table}.{f}" in frame.columns]
     g = _prepare(frame, table, in_target + [k for k in keys if k not in in_target], dictionary)
-    g["_key"] = record_keys(g, keys).values
+    g["_shown"] = record_keys(g, keys).values
+    g["_key"] = _match_keys(g, table, keys, dictionary)
     out["duplicate_found"] = int(g["_key"].duplicated().sum())
     g = g.drop_duplicates("_key").set_index("_key")
 
@@ -191,7 +221,7 @@ def _comparison(table: str, exp: pd.DataFrame, held: Optional[pd.DataFrame], tar
         else:
             out["capped"] = True
 
-    for key, src in zip(e.loc[~present, "_key"], e.loc[~present, "SOURCE_RECORD"]):
+    for key, src in zip(e.loc[~present, "_shown"], e.loc[~present, "SOURCE_RECORD"]):
         add("missing", {"key": key, "source_record": src, "field": None, "expected": None, "found": None})
 
     hit = e[present].reset_index(drop=True)
@@ -217,7 +247,7 @@ def _comparison(table: str, exp: pd.DataFrame, held: Optional[pd.DataFrame], tar
                 info[side] += 1
                 out[side] += 1
                 out["causes"][cause] = out["causes"].get(cause, 0) + 1
-                add("differing", {"key": hit.at[i, "_key"], "source_record": hit.at[i, "SOURCE_RECORD"], "field": f,
+                add("differing", {"key": hit.at[i, "_shown"], "source_record": hit.at[i, "SOURCE_RECORD"], "field": f,
                                   "expected": None if personal else hit.at[i, f],
                                   "found": None if personal else landed.at[i, f], "withheld": personal,
                                   "cause": cause, "ddic": info["ddic"]})
@@ -225,10 +255,10 @@ def _comparison(table: str, exp: pd.DataFrame, held: Optional[pd.DataFrame], tar
 
     if held is not None and not held.empty and all(k in held.columns for k in keys):
         h = _prepare(held, table, keys, dictionary)
-        h["_key"] = record_keys(h, keys).values
+        h["_key"] = _match_keys(h, table, keys, dictionary)
         h["SOURCE_RECORD"] = held["SOURCE_RECORD"].values
         h = h[h["_key"].isin(g.index) & ~h["_key"].isin(e["_key"])].drop_duplicates("_key")
-        for key, src in zip(h["_key"], h["SOURCE_RECORD"]):
+        for key, src in zip(g.loc[h["_key"], "_shown"], h["SOURCE_RECORD"]):
             add("unexpected", {"key": key, "source_record": src, "field": None, "expected": None, "found": None})
     out["unexpected"] = out["records_total"]["unexpected"]
     out["records"] = [r for k in KINDS for r in rows[k]]
