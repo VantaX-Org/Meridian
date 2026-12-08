@@ -97,6 +97,70 @@ groups:
             worker engine may be overloaded — check worker CPU + DB
             connection count.
 
+  - name: meridian-workers
+    rules:
+      # The worker serves task metrics on :9808 (job meridian-worker).
+      - alert: WorkerDown
+        expr: up{job="meridian-worker"} == 0
+        for: 5m
+        labels:
+          severity: critical
+          runbook: worker-down
+        annotations:
+          runbook_url: docs/sustain/monitoring-and-alerting.md#alert-rules-and-first-response
+          summary: "Celery worker is unreachable"
+          description: |
+            Prometheus has been unable to scrape worker:9808 for 5 minutes.
+            No extraction, analysis or scheduled task is running. Check:
+              docker compose logs worker --tail=100
+
+      # Beat sends workers.tasks.health_samples.sample_health every 5 minutes.
+      # None ran in 20 minutes while the worker is up means beat is not sending.
+      - alert: BeatDown
+        expr: |
+          (sum(increase(meridian_celery_tasks_total{task="workers.tasks.health_samples.sample_health"}[20m])) or vector(0)) == 0
+          and on() up{job="meridian-worker"} == 1
+        for: 10m
+        labels:
+          severity: critical
+          runbook: beat-down
+        annotations:
+          runbook_url: docs/sustain/monitoring-and-alerting.md#alert-rules-and-first-response
+          summary: "Celery beat is not scheduling tasks"
+          description: |
+            The 5-minute health sample has not run for 20 minutes although
+            the worker is up. Scheduled syncs, health checks and pruning have
+            stopped. Check: docker compose logs beat --tail=100
+
+      - alert: CeleryQueueBacklog
+        expr: max by (queue) (meridian_celery_queue_depth) > 100
+        for: 15m
+        labels:
+          severity: warning
+          runbook: queue-backlog
+        annotations:
+          runbook_url: docs/sustain/monitoring-and-alerting.md#alert-rules-and-first-response
+          summary: "Celery queue {{ $labels.queue }} has over 100 waiting tasks"
+          description: |
+            {{ $value }} tasks have waited in queue {{ $labels.queue }} for
+            15 minutes. Workers are busy, stuck or too few.
+
+      # meridian_jobs_stale: running or queued jobs whose last update is older
+      # than MERIDIAN_JOB_STALE_SECONDS (default 1800). -1 means Redis was unreadable.
+      - alert: StuckJobs
+        expr: max(meridian_jobs_stale) > 0
+        for: 15m
+        labels:
+          severity: warning
+          runbook: stuck-jobs
+        annotations:
+          runbook_url: docs/sustain/monitoring-and-alerting.md#alert-rules-and-first-response
+          summary: "{{ $value }} jobs have not moved for 30 minutes"
+          description: |
+            Running or queued jobs on Runs, Jobs have had no progress update
+            for over 30 minutes. The worker may have died mid-task. Check the
+            worker logs and the Jobs screen; cancel and re-run the job.
+
   - name: meridian-llm
     rules:
       # ── LLM unreachable for 10+ minutes ──────────────────────────────

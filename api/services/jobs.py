@@ -7,6 +7,9 @@ one live stream, instead of a poll per task type. Redis holds the state —
 published on ``events:{tenant}:jobs`` for the SSE route. Postgres stays the
 record of what the job produced (analysis_versions, config_snapshots); the
 registry is progress only, so every failure here is logged and swallowed.
+A job that finishes (or is cancelled) is also copied to Postgres ``job_history``
+(migration 193), so ``GET /jobs`` and ``GET /jobs/{id}`` still show it after the
+7-day Redis TTL and the 200-per-tenant index cap.
 
 Shape of a job::
 
@@ -29,6 +32,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -38,6 +42,8 @@ logger = logging.getLogger("meridian.jobs")
 
 JOB_TTL_SECONDS = 7 * 24 * 3600
 INDEX_KEEP = 200          # most recent jobs kept per tenant
+HISTORY_KEEP_DAYS = 90    # finished jobs kept in Postgres (job_history) once Redis has let them go
+STALE_SECONDS = 1800      # a queued or running job with no progress write for this long counts as stale
 ACTIVE = ("queued", "running")
 CANCELLED = "cancelled"
 
@@ -201,6 +207,7 @@ def finish_job(tenant_id: str, job_id: str, status: str = "completed", *, error:
     except Exception as exc:
         logger.warning("finish_job %s failed: %s", job_id, exc)
         return
+    _persist(tenant_id, job)
     if was_active and status in ("completed", "failed") and job["kind"] in ("extraction", "analysis"):
         from api.services import app_links
         from api.services.notifications import notify_run_finished
@@ -242,10 +249,94 @@ def mark_cancelled(tenant_id: str, job_id: str, *, by: Optional[str], by_label: 
                     "cancelled_at": datetime.fromtimestamp(now, tz=timezone.utc).isoformat()})
         job["stages"] = [{**s, "status": "done" if s["status"] == "done" else "skipped"} for s in job.get("stages", [])]
         _save(client, tenant_id, job)
-        return job
     except Exception as exc:
         logger.warning("mark_cancelled %s failed: %s", job_id, exc)
         return None
+    _persist(tenant_id, job)
+    return job
+
+
+def _db_session(tenant_id: str):  # type: ignore[no-untyped-def]
+    from workers.db import get_sync_engine, tenant_session
+    return tenant_session(get_sync_engine(), tenant_id)
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        uuid.UUID(str(value))
+        return True
+    except ValueError:
+        return False
+
+
+def _persist(tenant_id: str, job: dict) -> None:
+    """Copy a finished job to Postgres (job_history), so its history outlives the Redis TTL and index cap.
+    Upserts by job id (a retried job finishes again) and prunes the tenant's rows past HISTORY_KEEP_DAYS.
+    Logged and swallowed like every registry write."""
+    if not _is_uuid(tenant_id):
+        return
+    from sqlalchemy import text
+    try:
+        with _db_session(tenant_id) as session, session.begin():
+            session.execute(text(
+                "INSERT INTO job_history (tenant_id, job_id, kind, status, job, finished_at) "
+                "VALUES (CAST(:tid AS uuid), :job_id, :kind, :status, CAST(:job AS jsonb), to_timestamp(:finished)) "
+                "ON CONFLICT (tenant_id, job_id) DO UPDATE SET kind = EXCLUDED.kind, status = EXCLUDED.status, "
+                "job = EXCLUDED.job, finished_at = EXCLUDED.finished_at, updated_at = now()"),
+                {"tid": tenant_id, "job_id": job["id"], "kind": job.get("kind") or "", "status": job["status"],
+                 "job": json.dumps(job), "finished": job.get("finished_at") or _now()})
+            session.execute(text(
+                "DELETE FROM job_history WHERE tenant_id = CAST(:tid AS uuid) "
+                "AND finished_at < now() - make_interval(days => :days)"),
+                {"tid": tenant_id, "days": HISTORY_KEEP_DAYS})
+    except Exception as exc:
+        logger.warning("job history write %s failed: %s", job.get("id"), exc)
+
+
+def history(tenant_id: str, *, limit: int = 50, job_id: Optional[str] = None) -> list[dict]:
+    """Finished jobs from Postgres, most recently finished first (one job when ``job_id`` is given).
+    Empty when the database cannot say."""
+    if not _is_uuid(tenant_id):
+        return []
+    from sqlalchemy import text
+    try:
+        with _db_session(tenant_id) as session, session.begin():
+            rows = session.execute(text(
+                "SELECT job FROM job_history WHERE tenant_id = CAST(:tid AS uuid) "
+                "AND (CAST(:job_id AS text) IS NULL OR job_id = :job_id) "
+                "ORDER BY finished_at DESC LIMIT :limit"),
+                {"tid": tenant_id, "job_id": job_id, "limit": limit}).all()
+        return [r[0] if isinstance(r[0], dict) else json.loads(r[0]) for r in rows]
+    except Exception as exc:
+        logger.warning("job history read failed: %s", exc)
+        return []
+
+
+def get_job_or_history(tenant_id: str, job_id: str) -> Optional[dict]:
+    """The live registry entry, else the job's finished record in Postgres (after Redis let it go)."""
+    job = get_job(tenant_id, job_id)
+    if job is not None:
+        return job
+    found = history(tenant_id, limit=1, job_id=job_id)
+    return found[0] if found else None
+
+
+def stale_job_count(max_age: float = STALE_SECONDS) -> int:
+    """Queued or running jobs, across tenants, whose last progress write is older than ``max_age`` seconds.
+    Raises when Redis is unreachable, so a caller can tell "none" from "cannot say"."""
+    client = _redis_client()
+    if client is None:
+        raise RuntimeError("job registry unavailable")
+    cutoff, stale = _now() - max_age, 0
+    for index in client.scan_iter(match="jobs:*", count=500):
+        index = index.decode() if isinstance(index, bytes) else index
+        tenant_id = index.split(":", 1)[1]
+        ids = client.zrangebyscore(index, "-inf", cutoff)
+        if not ids:
+            continue
+        raws = client.mget([_key(tenant_id, i.decode() if isinstance(i, bytes) else i) for i in ids])
+        stale += sum(1 for r in raws if r and json.loads(r).get("status") in ACTIVE)
+    return stale
 
 
 def stage_percent(job: dict) -> int:
@@ -272,28 +363,33 @@ def get_job(tenant_id: str, job_id: str) -> Optional[dict]:
         return None
 
 
-def list_jobs(tenant_id: str, *, active_only: bool = False, limit: int = 50, strict: bool = False) -> list[dict]:
+def list_jobs(tenant_id: str, *, active_only: bool = False, limit: int = 50, strict: bool = False,
+              include_history: bool = False) -> list[dict]:
     """Most recently updated first. With ``strict`` an unreadable registry raises rather than reading as empty,
-    for callers that must not take "cannot tell" for "nothing is running"."""
+    for callers that must not take "cannot tell" for "nothing is running". With ``include_history`` (and not
+    ``active_only``) a list shorter than ``limit`` is topped up from Postgres job_history, so jobs older than the
+    Redis TTL or index cap still show; the Redis copy of a job wins over its history row."""
     client = _redis_client()
+    jobs: list[dict] = []
     if client is None:
         if strict:
             raise RuntimeError("job registry unavailable")
-        return []
-    try:
-        ids = client.zrevrange(_index(tenant_id), 0, INDEX_KEEP - 1)
-        if not ids:
-            return []
-        raws = client.mget([_key(tenant_id, i.decode() if isinstance(i, bytes) else i) for i in ids])
-        jobs = [json.loads(r) for r in raws if r]
-        if active_only:
-            jobs = [j for j in jobs if j["status"] in ACTIVE]
-        return jobs[:limit]
-    except Exception as exc:
-        logger.warning("list_jobs failed: %s", exc)
-        if strict:
-            raise
-        return []
+    else:
+        try:
+            ids = client.zrevrange(_index(tenant_id), 0, INDEX_KEEP - 1)
+            raws = client.mget([_key(tenant_id, i.decode() if isinstance(i, bytes) else i) for i in ids]) if ids else []
+            jobs = [json.loads(r) for r in raws if r]
+            if active_only:
+                jobs = [j for j in jobs if j["status"] in ACTIVE]
+        except Exception as exc:
+            logger.warning("list_jobs failed: %s", exc)
+            if strict:
+                raise
+    if include_history and not active_only and len(jobs) < limit:
+        seen = {j["id"] for j in jobs}
+        jobs += [j for j in history(tenant_id, limit=limit) if j.get("id") not in seen]
+        jobs.sort(key=lambda j: j.get("updated_at") or 0, reverse=True)
+    return jobs[:limit]
 
 
 def ensure_no_extraction(tenant_id: str, system_id: str) -> None:
