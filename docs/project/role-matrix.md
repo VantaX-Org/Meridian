@@ -447,6 +447,7 @@ An admin section opens when the role holds any one of the listed actions; the ot
 | Section | Needs any of | `platform_admin` | `programme_lead` | `data_steward` | `data_owner` | `analyst` | `sap_basis` | `auditor` | `viewer` | `process_analyst` | `data_enhancer` | `data_capturer` | `admin` | `manager` | `steward` | `approver` | `ai_reviewer` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Users | `manage_users` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
+| Academy | `manage_training`, `view_audit` | yes | yes | - | - | - | - | yes | - | - | - | - | yes | yes | - | - | - |
 | Adoption | `view_audit`, `manage_users` | yes | yes | - | - | - | - | yes | - | - | - | - | yes | yes | - | - | - |
 | Roles and permissions | `manage_users` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
 | API keys | `manage_users` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
