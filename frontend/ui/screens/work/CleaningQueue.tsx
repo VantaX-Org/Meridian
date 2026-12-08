@@ -6,7 +6,7 @@ import { displayKey } from "@/lib/v2/work";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import {
-  applyProposal, approveGroup, approveProposal, CONFIDENT, EXPORT_FORMATS, exportCleaning, getAppliedCleaning, getCleaningAudit, getCleaningGroups,
+  applyProposal, approveGroup, approveProposal, DEFAULT_THRESHOLD, EXPORT_FORMATS, exportCleaning, getAppliedCleaning, getCleaningAudit, getCleaningGroups,
   getCleaningMetrics, getCleaningSafety, getExportOptions, getProposals, rejectGroup, rejectProposal, rollbackCleaning, sendAiFeedback, WAITING,
   type CleaningGroup, type CleaningItem, type ExportFormat,
 } from "@/lib/api/v2/cleaning";
@@ -82,7 +82,7 @@ export function CleaningQueue() {
           {g ? (
             <div className="mx-links">
               <Button variant="ghost" title={t("Back to every group of proposed fixes")} onClick={() => setG(null)}>{t("All groups")}</Button>
-              <Button variant="primary" disabled={!can("approve")} title={can("approve") ? t("Approve every fix in this group with confidence {p} or more", { p: pct(CONFIDENT) }) : roleReason("approve")} onClick={() => void run(() => approveGroup(g, CONFIDENT), (r) => t("{n} fixes approved.", { n: r.approved_count })).then(done)}>{t("Approve the confident ones")}</Button>
+              <Button variant="primary" disabled={!can("approve")} title={can("approve") ? t("Approve every fix in this group with confidence {p} or more", { p: pct(g.threshold ?? DEFAULT_THRESHOLD) }) : roleReason("approve")} onClick={() => void run(() => approveGroup(g, g.threshold ?? DEFAULT_THRESHOLD), (r) => t("{n} fixes approved.", { n: r.approved_count })).then(done)}>{t("Approve the confident ones")}</Button>
               <Button disabled={!can("approve")} title={can("approve") ? t("Reject every fix in this group and give a reason") : roleReason("approve")} onClick={() => setReject({ group: g })}>{t("Reject the group")}</Button>
             </div>
           ) : null}

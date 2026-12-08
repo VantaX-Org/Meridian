@@ -27,6 +27,8 @@ describe("Dedup", () => {
     expect(await screen.findByText(/1 record is merged away/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Merge" }));
     expect(await screen.findByText(/is folded into it/)).toBeTruthy();
+    // The loser's open issues close and its pending fixes pass to the survivor.
+    expect(screen.getByTestId("merge-handover").textContent).toMatch(/3 open issues of .+ closed; 1 fixes carried/);
   });
 });
 

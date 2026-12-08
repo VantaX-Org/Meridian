@@ -292,10 +292,11 @@ def store_batch(session, tenant_id: str, name: str, filter_json: str, items: lis
         session.execute(text("""
             INSERT INTO remediation_items (tenant_id, batch_id, issue_id, scope, module, check_id, record_key,
                                            grain, field, current_value, proposed_value, proposal_source, confidence,
-                                           basis, origin_source, origin_confidence)
+                                           basis, origin_source, origin_confidence, parent_item_id)
             SELECT :tid, :bid, (x->>'issue_id')::uuid, x->>'scope', x->>'module', x->>'check_id', x->>'record_key',
                    x->>'grain', x->>'field', x->>'current_value', x->>'proposed_value', x->>'proposal_source',
-                   x->>'confidence', x->>'basis', x->>'proposal_source', x->>'confidence'
+                   x->>'confidence', x->>'basis', x->>'proposal_source', x->>'confidence',
+                   (x->>'parent_item_id')::uuid
               FROM jsonb_array_elements(CAST(:items AS jsonb)) x
             ON CONFLICT DO NOTHING
         """), {"tid": tenant_id, "bid": batch_id, "items": json.dumps(items[chunk:chunk + 1000], default=str)})

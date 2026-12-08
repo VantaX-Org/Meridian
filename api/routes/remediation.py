@@ -22,7 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.routes.record_issues import _row, _rls, _where
-from api.services import attention, handoff_notices, policy_packs, remediation, undo, webhooks, workflow, worklist
+from api.services import (attention, fix_propagation, handoff_notices, policy_packs, remediation, rescore, undo,
+                          webhooks, workflow, worklist)
 from api.services.rbac import (current_user_id, current_user_label, require_any_permission, require_permission,
                                scope_from_path, write_audit)
 
@@ -474,6 +475,12 @@ async def approve_batch(
             "AND user_id = CAST(:uid AS uuid) LIMIT 1"), {"bid": batch_id, "uid": uid})).first():
         # a monitor-drafted batch has no human creator: whoever accepted its proposals is the first pair of eyes
         raise HTTPException(status_code=403, detail="You accepted this batch's proposals; a second person must approve it.")
+    drafted_by = (b.get("filter") or {}).get("drafted_by") if isinstance(b.get("filter"), dict) else None
+    if not b["created_by"] and uid and drafted_by and str(drafted_by) == str(uid):
+        # an auto batch (cleansing_mode.apply_mode): Meridian is its maker, but whoever drafted the run that fed it
+        # is not the second pair of eyes either
+        raise HTTPException(status_code=403, detail="You drafted the batch these automatic fixes came from; a second "
+                                                    "person must approve it.")
     # F12: changes without a new value are never approved unseen: refused with the records, or held out on request
     items = await _items(db, batch_id)
     blank = remediation.blank_items(items)
@@ -519,13 +526,51 @@ async def approve_batch(
     await db.run_sync(lambda s: worklist.refresh_batch(s, str(tenant.id), batch_id))
     action_id = await rec.save(db, tenant, request, "approve_batch", {"batch_id": str(batch_id), "name": b["name"]})
     await db.run_sync(lambda s: webhooks.batch_event(s, str(tenant.id), str(batch_id), "batch.approved"))
+    # the same fix for the key's other extensions and merged duplicates: a linked draft, the approver its maker
+    also = await db.run_sync(lambda s: fix_propagation.draft(s, str(tenant.id), str(batch_id), b["name"], uid,
+                                                             current_user_label()))
     mails = await db.run_sync(lambda s: handoff_notices.batch_decided(
         s, str(tenant.id), str(batch_id), "approved", uid, current_user_label(), comment, res["instance"]["id"]))
     await db.commit()
     handoff_notices.dispatch(mails)
     attention.invalidate(tenant.id)
     return {"id": str(batch_id), "status": "approved", "approved_by": current_user_label(), "action_id": action_id,
-            "workflow": _workflow_summary(res["instance"])}
+            "workflow": _workflow_summary(res["instance"]),
+            "propagated": {"batch_id": also["id"], "items": also["items"]} if also else None}
+
+
+@router.get("/batches/{batch_id}/propagation")
+async def batch_propagation(
+    batch_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _perm: str = Depends(require_any_permission("view_findings", "apply")),
+):
+    """The other extensions and merged duplicates with the same open defect, offered as linked fixes on approval."""
+    await _rls(db, tenant)
+    await _batch(db, tenant, batch_id)
+    return await db.run_sync(lambda s: fix_propagation.preview(s, str(tenant.id), str(batch_id)))
+
+
+@router.post("/batches/{batch_id}/rescore")
+async def batch_rescore(
+    batch_id: uuid.UUID,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _perm: str = Depends(require_permission("apply", scope=scope_from_path)),
+):
+    """Targeted re-score: the batch's records with its fixes laid over their stored values, only the rules that read
+    the changed fields. Records that now pass are resolved; the object's DQS comes back marked provisional."""
+    await _rls(db, tenant)
+    b = await _batch(db, tenant, batch_id)
+    if b["status"] == "draft":
+        raise HTTPException(status_code=409, detail="Approve the batch first; a draft's fixes are not applied yet.")
+    out = await rescore.rescore_batch(db, str(tenant.id), str(batch_id), current_user_id(request),
+                                      current_user_label())
+    await db.commit()
+    attention.invalidate(tenant.id)
+    return out
 
 
 async def policy_gate(db: AsyncSession, tenant: Tenant, request: Request, b: dict, items: list[dict]) -> None:
