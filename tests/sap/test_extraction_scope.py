@@ -50,12 +50,12 @@ def test_default_window_has_a_wider_fallback():
     assert plan_modules(["fi_gl"], D, dated)["BKPF"].wide_where is None  # the user's range is never widened
 
 
-def test_exclude_deleted_filters_plant_level_children_not_header():
+def test_exclude_deleted_filters_header_and_plant_level_children():
     scope = normalise_scope({"exclude_deleted": True})
     plans = plan_modules(["material_master"], D, scope)
     assert plans["MARD"].where == "LVORM = ''" and plans["MARD"].partial
     assert plans["MARC"].where == "LVORM = ''"
-    assert plans["MARA"].where is None and not plans["MARA"].partial  # header: read in full
+    assert plans["MARA"].where == "LVORM = ''" and plans["MARA"].partial  # active records only
 
 
 def test_exclude_deleted_off_by_default_adds_nothing():
@@ -64,11 +64,11 @@ def test_exclude_deleted_off_by_default_adds_nothing():
     assert plans["MARC"].where is None
 
 
-def test_exclude_deleted_uses_loevm_for_customer_children_not_header():
+def test_exclude_deleted_uses_loevm_for_customer_tables():
     scope = normalise_scope({"exclude_deleted": True})
     plans = plan_modules(["sd_customer_master"], D, scope)
     assert plans["KNB1"].where == "LOEVM = ''"
-    assert plans["KNA1"].where is None  # header: read in full
+    assert plans["KNA1"].where == "LOEVM = ''"
 
 
 def test_exclude_deleted_combines_with_org_scope_in_the_where_clause():

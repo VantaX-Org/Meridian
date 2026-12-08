@@ -74,7 +74,8 @@ ORG_CONTEXT: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 # a licensed object's own master tables, read with every column: a field populated in the source
 # but read by no enabled rule (the DDIC-derived rules ship disabled) must still reach the cleaning
-# sheet and the load file, and a field the S/4 load format carries must be extractable
+# sheet and the load file, and a field the S/4 load format carries must be extractable; once the object's
+# target design (workbook) is loaded only its fields are read
 # ...but only while rows x columns stays under WIDE_READ_CELLS (SAP's own row count): MARC read with
 # all 239 fields (18.5M rows) was killed at 64 GiB; with its planned fields it reads and stores
 WIDE_READ_CELLS = 1_000_000_000
@@ -372,19 +373,15 @@ def _scope_filters(table: str, dictionary: Dictionary, scope: dict) -> list[str]
     return out
 
 
-# Deletion-flag fields: material child tables use LVORM, customer/vendor
-# company- and sales-area children use LOEVM. A module's root/header table
-# (MARA, KNA1, LFA1, BUT000, ...) is keyed on the master object alone
-# (one DDIC key field); every plant/org/storage-level child adds a
-# segmenting key field (WERKS, BUKRS, VKORG, LGNUM, ...). Header tables are
-# excluded from this filter and always read in full — inactive header data
-# is itself a DQ finding, only the bulky per-segment child tables get filtered.
+# Deletion-flag fields: material tables use LVORM, customer/vendor tables
+# use LOEVM. With exclude_deleted ("active records only") every table that
+# carries one, header included (MARA, KNA1), is read without flagged rows.
 _DELETION_FLAGS = ("LVORM", "LOEVM")
 
 
 def _deletion_filters(table: str, dictionary: Dictionary, scope: dict, keys: list[str]) -> list[str]:
-    if not scope.get("exclude_deleted") or len(keys) <= 1:
-        return []  # single-key table: the module's root/header, stays complete
+    if not scope.get("exclude_deleted"):
+        return []
     for flag in _DELETION_FLAGS:
         if dictionary.field(table, flag) is not None:
             return [f"{flag} = ''"]
@@ -673,12 +670,15 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
             for m in modules:
                 add(t, wb, m)
 
+    # with a target design loaded (workbook fields on any of the object's tables) only its fields, the
+    # rule-planned fields and keys are read; without one the object's tables are read with every column
     for m in modules:
-        for t in OBJECT_TABLES.get(m, ()):
-            if (tbl := dictionary.table(t)) is not None:
-                add(t, set(), m)
-                if t in plans:
-                    plans[t].object_fields |= set(tbl.fields)
+        own = [tbl for t in OBJECT_TABLES.get(m, ()) if (tbl := dictionary.table(t)) is not None]
+        target = any(f.provenance == "workbook" for tbl in own for f in tbl.fields.values())
+        for tbl in own:
+            add(tbl.name, set(), m)
+            if tbl.name in plans and not target:
+                plans[tbl.name].object_fields |= set(tbl.fields)
 
     # keys, join fields, filters
     for t, p in plans.items():
