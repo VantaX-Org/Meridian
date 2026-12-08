@@ -39,7 +39,7 @@ export function DesignTab({ id }: { id: string }) {
   ];
   return (
     <div className="mx-col">
-      <Card title={t("Source design")} sub={t("What this system holds beyond the SAP standard.")} action={me.can("trigger_sync") ? <Button variant="secondary" onClick={() => void discover()} disabled={busy}>{t("Read source design")}</Button> : undefined}>
+      <Card title={t("Source design")} sub={t("What this system holds beyond the SAP standard.")} action={me.can("trigger_sync") ? <Button variant="secondary" onClick={() => void discover()} disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined}>{t("Read source design")}</Button> : undefined}>
         <Gate q={summary} empty={{ heading: t("No source design yet"), body: t("Read the source design to list tables, customer fields and configuration.") }}>
           {(d) => (
             <dl className="mx-tiles">

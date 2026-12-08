@@ -31,7 +31,7 @@ function AutomationForm({ a }: { a: AutomationSettings }) {
         <Field label={t("Records a fix must repeat in before a rule is proposed")}><Input inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} /></Field>
         <Field label={t("Score drop: alert below")} hint={t("Empty switches it off.")}><Input inputMode="decimal" value={below} onChange={(e) => setBelow(e.target.value)} /></Field>
         <Field label={t("Score drop: alert after a fall of points")}><Input inputMode="decimal" value={pts} onChange={(e) => setPts(e.target.value)} /></Field>
-        <Button variant="primary" disabled={busy || bad} onClick={() => void run(() => putAutomation({ drift_alerts: { enabled: on }, rule_mining: { min_records: Number(min) }, score_drop: { below: num(below), points: num(pts) } }), t("Automation saved"))}>{t("Save automation")}</Button>
+        <Button variant="primary" disabled={busy || bad} title={busy ? t("Saving…") : bad ? t("Fix the highlighted values first.") : undefined} onClick={() => void run(() => putAutomation({ drift_alerts: { enabled: on }, rule_mining: { min_records: Number(min) }, score_drop: { below: num(below), points: num(pts) } }), t("Automation saved"))}>{t("Save automation")}</Button>
       </Row>
     </>
   );
@@ -48,8 +48,8 @@ function ChatForm({ c }: { c: ChatAlerts }) {
       <p className="mx-muted">{kinds.length ? t("Sending to {channels}.", { channels: kinds.map((k) => tx(k)).join(", ") }) : t("No chat channel is configured on the server, so nothing is sent.")}</p>
       {c.available.map((e) => <Toggle key={e} label={tx(e)} checked={events.includes(e)} onChange={(v: boolean) => flip(e, v)} />)}
       <Row>
-        <Button variant="primary" disabled={busy} onClick={() => void run(() => putChatAlerts(c.available.filter((e) => events.includes(e))), t("Chat alerts saved"))}>{t("Save chat alerts")}</Button>
-        <Button variant="secondary" disabled={busy || kinds.length === 0} onClick={() => void run(testChatAlerts, t("Test message sent")).then((r) => r && setResult(r))}>{t("Send a test message")}</Button>
+        <Button variant="primary" disabled={busy} title={busy ? t("Saving…") : undefined} onClick={() => void run(() => putChatAlerts(c.available.filter((e) => events.includes(e))), t("Chat alerts saved"))}>{t("Save chat alerts")}</Button>
+        <Button variant="secondary" disabled={busy || kinds.length === 0} title={busy ? t("Working…") : kinds.length === 0 ? t("No chat channel is configured on the server, so nothing is sent.") : undefined} onClick={() => void run(testChatAlerts, t("Test message sent")).then((r) => r && setResult(r))}>{t("Send a test message")}</Button>
       </Row>
       {result ? <ul>{kinds.map((k) => <li key={k}>{tx(k)}: {result.channels[k].delivered ? t("Delivered") : (result.channels[k].error ?? t("Not delivered"))}</li>)}</ul> : null}
     </>

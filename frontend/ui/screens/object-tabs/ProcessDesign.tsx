@@ -59,13 +59,14 @@ export function Editor({ data, module, onChanged }: { data: ModelWithDocument; m
     { key: "f", label: t("Fields"), align: "end", render: (r) => <span className="mx-num">{r.act.fields.length}</span> },
     { key: "x", label: "", render: (r) => <Button variant="ghost" onClick={() => setDoc(deleteActivity(doc, r.act.id))} aria-label={t("Delete activity {name}", { name: r.act.name })}>{t("Delete")}</Button> },
   ];
+  const why = !dirty ? t("There are no unsaved changes.") : busy ? t("Saving the new version.") : undefined;
   return (
     <Card title={data.model.name} sub={t("Version {version_no}", { version_no: data.version_no }) + (dirty ? t(", unsaved changes") : "")}>
       {rows.length ? <DataTable label={t("Activities in {name}", { name: data.model.name })} rows={rows} rowKey={(r) => r.act.id} columns={cols} height={Math.min(420, 60 + 40 * rows.length)} /> : <EmptyState heading={t("This model has no activity for this object.")} body={t("Choose another process model, or add this object to an activity.")} />}
       <Field label={t("Change note")}><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("Edited in the designer")} /></Field>
       <div className="mx-head-actions">
-        <Button variant="primary" disabled={!dirty || busy} onClick={() => void save()}>{t("Save new version")}</Button>
-        <Button disabled={!dirty || busy} onClick={() => { setDoc(data.document); setProblems([]); }}>{t("Discard changes")}</Button>
+        <Button variant="primary" title={why} disabled={!dirty || busy} onClick={() => void save()}>{t("Save new version")}</Button>
+        <Button title={why} disabled={!dirty || busy} onClick={() => { setDoc(data.document); setProblems([]); }}>{t("Discard changes")}</Button>
       </div>
       {msg ? <p role="status">{msg}</p> : null}
       {problems.length ? <ul aria-label={t("Problems")}>{problems.map((p) => <li key={p}>{p}</li>)}</ul> : null}
@@ -103,7 +104,7 @@ export function Variants({ model, runId, onChanged }: { model: ModelWithDocument
     { key: "d", label: t("Documents"), align: "end", sort: (v) => v.doc_count, render: (v) => <span className="mx-num">{v.doc_count}</span> },
     { key: "s", label: t("Share of cases"), align: "end", sort: (v) => v.doc_count, render: (v) => <span className="mx-num">{variantShare(v, rows)}%</span> },
     { key: "c", label: t("Status"), render: (v) => v.classification.replace(/_/g, " ") },
-    { key: "a", label: "", render: (v) => <Button disabled={!v.id || !v.l4_id} onClick={() => setAdopting(v)} aria-label={t("Adopt variant {value}", { value: v.value })}>{t("Adopt")}</Button> },
+    { key: "a", label: "", render: (v) => <Button title={v.id && v.l4_id ? undefined : t("This variant has no process step to adopt into.")} disabled={!v.id || !v.l4_id} onClick={() => setAdopting(v)} aria-label={t("Adopt variant {value}", { value: v.value })}>{t("Adopt")}</Button> },
   ];
   return (
     <>

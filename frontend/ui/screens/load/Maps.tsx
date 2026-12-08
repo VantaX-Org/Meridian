@@ -60,7 +60,7 @@ export function Maps() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("load", t("Field and value maps"))} stepper={<Flow label={t("Load journey")} at={2} steps={LOAD_STEPS()} />} back={back} title={t("Field and value maps")} context={t("How source fields and values become target fields and values")} actions={<Button onClick={() => seed.mutate()} disabled={seed.isPending}>{t("Propose from the dictionary")}</Button>} />
+      <PageHeader crumbs={crumbs("load", t("Field and value maps"))} stepper={<Flow label={t("Load journey")} at={2} steps={LOAD_STEPS()} />} back={back} title={t("Field and value maps")} context={t("How source fields and values become target fields and values")} actions={<Button onClick={() => seed.mutate()} disabled={seed.isPending} title={seed.isPending ? t("Working…") : undefined}>{t("Propose from the dictionary")}</Button>} />
       <div className="mx-col">
       <div className="mx-links">
         <Field label={t("Object")}><Select value={mod} onChange={(e) => setPick(e.target.value)} options={(mods.length ? mods : [mod]).map((m) => ({ value: m, label: `${m} ${humanize(m)}` }))} /></Field>
@@ -115,7 +115,7 @@ export function Maps() {
                 <Input aria-label={t("Source field")} placeholder="MARA.MTART" value={add.source} onChange={(e) => setAdd({ ...add, source: e.target.value })} />
                 <Input aria-label={t("Target table")} placeholder="MARA" value={add.table} onChange={(e) => setAdd({ ...add, table: e.target.value })} />
                 <Input aria-label={t("Target field")} placeholder="MTART" value={add.field} onChange={(e) => setAdd({ ...add, field: e.target.value })} />
-                <Button variant="primary" onClick={() => create.mutate()} disabled={!add.source || !add.table || !add.field || create.isPending}>{t("Add mapping")}</Button>
+                <Button variant="primary" onClick={() => create.mutate()} disabled={!add.source || !add.table || !add.field || create.isPending} title={create.isPending ? t("Working…") : !add.source || !add.table || !add.field ? t("Pick a source, a table and a field first.") : undefined}>{t("Add mapping")}</Button>
               </div>
             </Gate>
           ) : (
@@ -146,7 +146,7 @@ export function Maps() {
                 <Input aria-label={t("Source value")} value={vadd.source} onChange={(e) => setVadd({ ...vadd, source: e.target.value })} />
                 <Input aria-label={t("Target value")} value={vadd.target} onChange={(e) => setVadd({ ...vadd, target: e.target.value })} />
                 <Input aria-label={t("Note")} value={vadd.note} onChange={(e) => setVadd({ ...vadd, note: e.target.value })} />
-                <Button variant="primary" onClick={() => addV.mutate()} disabled={!vadd.source || !vadd.target || addV.isPending}>{t("Add value mapping")}</Button>
+                <Button variant="primary" onClick={() => addV.mutate()} disabled={!vadd.source || !vadd.target || addV.isPending} title={addV.isPending ? t("Working…") : !vadd.source || !vadd.target ? t("Enter a source and a target value first.") : undefined}>{t("Add value mapping")}</Button>
               </div>
             </Gate>
           )}

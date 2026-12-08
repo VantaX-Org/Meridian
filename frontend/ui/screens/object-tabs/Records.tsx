@@ -128,7 +128,7 @@ export function Records({ o, system, module }: { o: ObjectRun; system: string; m
               onSelect={(r) => router.push(withFixture(o.hrefWith(recordPath(system, module, r.record_key)), fx))}
             />
           )}
-          {rowsQ.hasNextPage ? <div className="mx-links"><Button variant="secondary" onClick={() => void rowsQ.fetchNextPage()} disabled={rowsQ.isFetchingNextPage}>{t("Load more records")}</Button></div> : null}
+          {rowsQ.hasNextPage ? <div className="mx-links"><Button variant="secondary" onClick={() => void rowsQ.fetchNextPage()} disabled={rowsQ.isFetchingNextPage} title={rowsQ.isFetchingNextPage ? t("More records are loading.") : undefined}>{t("Load more records")}</Button></div> : null}
         </Card>
       </div>
     </TabFrame>

@@ -1,5 +1,6 @@
 "use client";
 
+import { roleReason } from "@/lib/permissions";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -123,8 +124,8 @@ function Approvals({ runId }: { runId: string }) {
           </p>
           {a?.first?.at && !a.second && !a.rejected ? (
             <div className="mx-actions">
-              <Button variant="primary" disabled={!ok} onClick={() => setAsk("approved")}>{t("Approve the load")}</Button>
-              <Button disabled={!ok} onClick={() => setAsk("rejected")}>{t("Reject the load")}</Button>
+              <Button variant="primary" disabled={!ok} title={ok ? undefined : roleReason("approve")} onClick={() => setAsk("approved")}>{t("Approve the load")}</Button>
+              <Button disabled={!ok} title={ok ? undefined : roleReason("approve")} onClick={() => setAsk("rejected")}>{t("Reject the load")}</Button>
             </div>
           ) : null}
         </Gate>
@@ -139,8 +140,8 @@ function Approvals({ runId }: { runId: string }) {
               { key: "by", label: t("Requested by"), render: (r) => r.requested_by_name ?? "" },
               { key: "act", label: t("Decision"), render: (r) => (
                 <span className="mx-actions">
-                  <Button disabled={!ok} onClick={() => setWbAsk({ id: r.id, kind: "approve" })}>{t("Approve")}</Button>
-                  <Button disabled={!ok} onClick={() => setWbAsk({ id: r.id, kind: "reject" })}>{t("Reject")}</Button>
+                  <Button disabled={!ok} title={ok ? undefined : roleReason("approve")} onClick={() => setWbAsk({ id: r.id, kind: "approve" })}>{t("Approve")}</Button>
+                  <Button disabled={!ok} title={ok ? undefined : roleReason("approve")} onClick={() => setWbAsk({ id: r.id, kind: "reject" })}>{t("Reject")}</Button>
                 </span>
               ) },
             ]} />
@@ -189,7 +190,7 @@ function Batches() {
               { key: "act", label: t("Actions"), render: (b) => (
                 <span className="mx-actions">
                   <Button onClick={() => setPick(b.id)}>{t("Load files")}</Button>
-                  {b.status === "draft" && b.auto_approvable > 0 ? <Button disabled={!ok} onClick={() => setAsk(b.id)}>{t("Accept high confidence")}</Button> : null}
+                  {b.status === "draft" && b.auto_approvable > 0 ? <Button disabled={!ok} title={ok ? undefined : roleReason("approve")} onClick={() => setAsk(b.id)}>{t("Accept high confidence")}</Button> : null}
                 </span>
               ) },
             ]} />

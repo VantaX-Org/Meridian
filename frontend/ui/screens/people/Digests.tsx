@@ -111,7 +111,7 @@ function Detail({ d: listed, onEdit, onGone }: { d: Digest; onEdit: () => void; 
     <div className="mx-col">
       <h2 className="mx-card-t">{d.name}</h2>
       <p className="mx-muted">{describeCron(d.cron)}, {d.channel.replace(/_/g, " ")}, {d.audience === "role" ? (d.role ?? "") : (d.wave_id ?? "")}</p>
-      <Toggle disabled={!(can("manage_settings") || can("manage_digests"))} label={t("Enabled")} checked={d.enabled} onChange={(v) => flip.mutate(v)} />
+      <Toggle disabled={!(can("manage_settings") || can("manage_digests"))} title={(can("manage_settings") || can("manage_digests")) ? undefined : roleReason("manage_digests")} label={t("Enabled")} checked={d.enabled} onChange={(v) => flip.mutate(v)} />
       {one.isError ? <ErrorState heading={t("The latest times could not be read")} body={t("The times below come from the list and may be out of date.")} retryLabel={t("Try again")} onRetry={() => void one.refetch()} /> : null}
       <dl className="mx-tiles" aria-busy={one.isFetching}>
         <StatTile label={t("Last sent")} value={d.last_sent_at ? relTime(d.last_sent_at) : t("Never")} note={t("Latest digest delivered")} />

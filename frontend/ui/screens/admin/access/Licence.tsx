@@ -29,7 +29,7 @@ export function Licence() {
       lead={t("What this deployment is licensed for: modules, seats and validity.")}
       loading={q.isLoading}
       error={q.isError}
-      actions={<Button variant="secondary" type="button" disabled={busy || !can("manage_system")} onClick={() => run(() => validateLicence(), t("Licence checked."), ["licence"])}>{t("Check licence now")}</Button>}
+      actions={<Button variant="secondary" type="button" disabled={busy || !can("manage_system")} title={!can("manage_system") ? t("Your role cannot manage system settings.") : busy ? t("Working…") : t("Check the licence with the licence service")} onClick={() => run(() => validateLicence(), t("Licence checked."), ["licence"])}>{t("Check licence now")}</Button>}
     >
       {!l ? <EmptyState heading={t("No licence information")} body={t("The licence service returned nothing.")} /> : (
         <>

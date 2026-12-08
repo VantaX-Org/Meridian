@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { promoteGolden, createWritebackRequest, decideWriteback, submitWritebackRequest } from "@/lib/api/v2/golden-writeback";
 import { splitGolden } from "@/lib/api/v2/mdm";
 import { revertMergeEvent, setStewardOverrides, undoLastMerge } from "@/lib/api/v2/mdm-extra";
-import { RoleNote, useCan } from "@/lib/permissions";
+import { RoleNote, roleReason, useCan } from "@/lib/permissions";
 import { describeField } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useGoldenEvents, useGoldenExplain, useGoldenHistory, useGoldenRecord, useWritebackPreview, useWritebackRequests } from "@/lib/v2/mdm-queries";
@@ -26,6 +26,7 @@ export function GoldenRecord({ id }: { id: string }) {
   const can = useCan();
   const may = can("approve");
   const mayApply = can("apply");
+  const gate = (ok: boolean, action: string) => (busy ? t("Wait for the last action to finish.") : ok ? undefined : roleReason(action));
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>("fields");
   const [pending, setPending] = useState<Pending>(null);
@@ -97,7 +98,7 @@ export function GoldenRecord({ id }: { id: string }) {
 
   return (
     <>
-      {header(r.status !== "golden" ? <><RoleNote may={may} action="approve" /><Button variant="primary" disabled={busy || !may} onClick={() => setPending({ kind: "promote" })}>{t("Promote")}</Button></> : null)}
+      {header(r.status !== "golden" ? <><RoleNote may={may} action="approve" /><Button variant="primary" disabled={busy || !may} title={gate(may, "approve")} onClick={() => setPending({ kind: "promote" })}>{t("Promote")}</Button></> : null)}
       <div className="mx-col">
         <dl className="mx-tiles">
           <div className="mx-stat"><dt>{t("Confidence")}</dt><dd className="mx-num">{pct(r.overall_confidence)}</dd></div>
@@ -139,7 +140,7 @@ export function GoldenRecord({ id }: { id: string }) {
             <div className="mx-links">
               <Field label={t("Field to override")}><Input value={field} onChange={(e) => setField(e.target.value)} /></Field>
               <Field label={t("Value to keep")}><Input value={value} onChange={(e) => setValue(e.target.value)} /></Field>
-              <Button variant="secondary" disabled={busy || !may || !field.trim() || !value.trim()} onClick={async () => { await act(() => setStewardOverrides(id, { [field.trim()]: value.trim() }), t("Override saved")); setField(""); setValue(""); refresh(); }}>{t("Save override")}</Button>
+              <Button variant="secondary" disabled={busy || !may || !field.trim() || !value.trim()} title={gate(may, "approve") ?? (!field.trim() || !value.trim() ? t("Enter a field and a value first.") : undefined)} onClick={async () => { await act(() => setStewardOverrides(id, { [field.trim()]: value.trim() }), t("Override saved")); setField(""); setValue(""); refresh(); }}>{t("Save override")}</Button>
               <RoleNote may={may} action="approve" />
             </div>
           </Card>
@@ -153,7 +154,7 @@ export function GoldenRecord({ id }: { id: string }) {
                 rowKey={(x) => x.m}
                 columns={[
                   { key: "m", label: t("Record"), render: (x) => <FieldChip code={x.m} /> },
-                  { key: "a", label: t("Action"), render: (x) => <Button variant="ghost" disabled={busy || !may || members.length < 2} onClick={() => setPending({ kind: "split", arg: x.m })}>{t("Split out")}</Button> },
+                  { key: "a", label: t("Action"), render: (x) => <Button variant="ghost" disabled={busy || !may || members.length < 2} title={gate(may, "approve") ?? (members.length < 2 ? t("A record with one member cannot be split.") : undefined)} onClick={() => setPending({ kind: "split", arg: x.m })}>{t("Split out")}</Button> },
                 ]}
               />
             )}
@@ -196,7 +197,7 @@ export function GoldenRecord({ id }: { id: string }) {
             <Card
               title={t("Write-back plan")}
               sub={preview.data?.message}
-              action={<Button variant="secondary" disabled={busy || !mayApply || !preview.data?.writeback_supported} onClick={async () => { await act(() => createWritebackRequest(id), t("Write-back simulation started")); refresh(); }}>{t("Plan and simulate")}</Button>}
+              action={<Button variant="secondary" disabled={busy || !mayApply || !preview.data?.writeback_supported} title={gate(mayApply, "apply") ?? (!preview.data?.writeback_supported ? t("Write-back is not supported for this object.") : undefined)} onClick={async () => { await act(() => createWritebackRequest(id), t("Write-back simulation started")); refresh(); }}>{t("Plan and simulate")}</Button>}
             >
               <RoleNote may={mayApply} action="apply" />
               {preview.isLoading ? <Skeleton lines={4} label={t("Loading the write-back plan")} /> : preview.isError ? <ErrorState heading={t("The write-back plan could not be loaded")} retryLabel={t("Try again")} onRetry={() => void preview.refetch()} /> : (preview.data?.targets ?? []).length === 0 ? <EmptyState heading={t("No write-back targets")} body={t("No connected system can take this record back.")} /> : (
@@ -227,9 +228,9 @@ export function GoldenRecord({ id }: { id: string }) {
                     { key: "at", label: t("Created"), render: (x) => day(x.created_at) },
                     {
                       key: "a", label: t("Action"), render: (x) => x.status === "simulated"
-                        ? <Button variant="secondary" disabled={busy || !mayApply} onClick={async () => { await act(() => submitWritebackRequest(id, x.id), t("Sent for approval")); refresh(); }}>{t("Send for approval")}</Button>
+                        ? <Button variant="secondary" disabled={busy || !mayApply} title={gate(mayApply, "apply")} onClick={async () => { await act(() => submitWritebackRequest(id, x.id), t("Sent for approval")); refresh(); }}>{t("Send for approval")}</Button>
                         : x.status === "pending_approval"
-                          ? <span className="mx-links"><Button variant="primary" disabled={busy || !may} onClick={() => setPending({ kind: "approve" })}>{t("Approve")}</Button><Button variant="ghost" disabled={busy || !may} onClick={() => setPending({ kind: "reject" })}>{t("Reject")}</Button></span>
+                          ? <span className="mx-links"><Button variant="primary" disabled={busy || !may} title={gate(may, "approve")} onClick={() => setPending({ kind: "approve" })}>{t("Approve")}</Button><Button variant="ghost" disabled={busy || !may} title={gate(may, "approve")} onClick={() => setPending({ kind: "reject" })}>{t("Reject")}</Button></span>
                           : "",
                     },
                   ]}
@@ -239,7 +240,7 @@ export function GoldenRecord({ id }: { id: string }) {
           </>
         )}
         {tab === "events" && (
-          <Card title={t("Merge events")} sub={t("Merges, splits and overrides. Undo the last merge or revert one event.")} action={<Button variant="ghost" disabled={busy || !may} onClick={() => setPending({ kind: "undo" })}>{t("Undo last merge")}</Button>}>
+          <Card title={t("Merge events")} sub={t("Merges, splits and overrides. Undo the last merge or revert one event.")} action={<Button variant="ghost" disabled={busy || !may} title={gate(may, "approve")} onClick={() => setPending({ kind: "undo" })}>{t("Undo last merge")}</Button>}>
             <RoleNote may={may} action="approve" />
             {(events.data ?? []).length === 0 ? <EmptyState heading={t("No merge events yet")} body={t("A merge appears here once records are merged into this golden record.")} /> : (
               <DataTable
@@ -252,7 +253,7 @@ export function GoldenRecord({ id }: { id: string }) {
                   { key: "k", label: t("Records"), render: (x) => x.member_keys.join(", ") },
                   { key: "by", label: t("By"), render: (x) => x.actor ?? t("system") },
                   { key: "r", label: t("Reason"), render: (x) => x.reason ?? "" },
-                  { key: "a", label: t("Action"), render: (x) => (x.reversed ? t("Reverted") : <Button variant="ghost" disabled={busy || !may} onClick={() => setPending({ kind: "revert", arg: x.id })}>{t("Revert")}</Button>) },
+                  { key: "a", label: t("Action"), render: (x) => (x.reversed ? t("Reverted") : <Button variant="ghost" disabled={busy || !may} title={gate(may, "approve")} onClick={() => setPending({ kind: "revert", arg: x.id })}>{t("Revert")}</Button>) },
                 ]}
               />
             )}

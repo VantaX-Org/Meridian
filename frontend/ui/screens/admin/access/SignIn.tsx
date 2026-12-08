@@ -61,7 +61,7 @@ export function SignIn() {
           <Toggle label={t("Require single sign-on")} checked={f.enforce} onChange={(v: boolean) => setF({ ...f, enforce: v })} />
           {c && <Facts items={[[t("Redirect address"), <Code key="r" wrap code={c.redirect_uri} description={t("Register this with your identity provider")} />], [t("New people get the role"), roleText(c.default_role)]]} />}
           <div className="mx-links">
-            {edit && <Button variant="primary" type="submit" disabled={busy}>{t("Save")}</Button>}
+            {edit && <Button variant="primary" type="submit" disabled={busy} title={busy ? t("Working…") : t("Save these settings")}>{t("Save")}</Button>}
             <Button variant="secondary" type="button" onClick={runTest}>{t("Test the connection")}</Button>
             {edit && c?.configured && <Button variant="ghost" type="button" onClick={() => setAsk("sso")}>{t("Remove")}</Button>}
           </div>
@@ -107,7 +107,7 @@ export function SignIn() {
           {edit && (
             <div className="mx-links">
               <Button variant="secondary" type="button" onClick={() => setMaps([...maps, { group: "", role: roleOptions[0]?.value ?? "viewer" }])}>{t("Add a group")}</Button>
-              <Button variant="primary" type="submit" disabled={busy}>{t("Save")}</Button>
+              <Button variant="primary" type="submit" disabled={busy} title={busy ? t("Working…") : t("Save these settings")}>{t("Save")}</Button>
             </div>
           )}
         </form>

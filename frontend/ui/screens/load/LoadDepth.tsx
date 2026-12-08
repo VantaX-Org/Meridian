@@ -101,7 +101,7 @@ export function LoadDepth() {
           <>
             <div className="mx-ld-actions">
               <ExportMenu label={t("Build and download")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV files in a zip") }]} onExport={(f) => exportLoadFiles(id, f as "xlsx" | "csv")} />
-              <ExportMenu label={t("Dry-run report")} disabled={!dry} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF") }]} onExport={(f) => exportDryRunReport(id, f as "xlsx" | "pdf")} />
+              <ExportMenu label={t("Dry-run report")} disabled={!dry} tip={dry ? undefined : t("Run the dry run first.")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "pdf", label: t("PDF") }]} onExport={(f) => exportDryRunReport(id, f as "xlsx" | "pdf")} />
               {!dry ? <span className="mx-muted">{t("The dry-run report exists only for an S/4 dry run.")}</span> : null}
             </div>
             {(events.data?.items ?? []).length === 0 ? <EmptyState heading={t("Nothing built yet")} body={t("Each file you build is listed here with who built it.")} /> : (

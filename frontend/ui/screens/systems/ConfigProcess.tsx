@@ -96,8 +96,8 @@ export function RediscoverCard() {
           <p className="mx-muted">{t("Queued on run {id}. The lists refresh when it finishes.", { id: run ?? "" })}</p>
         ) : step === 1 ? (
           <span className="mx-links">
-            <Button disabled={busy} onClick={() => void go()}>{t("Queue the rerun")}</Button>
-            <Button variant="ghost" disabled={busy} onClick={() => setStep(0)}>{t("Cancel")}</Button>
+            <Button disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined} onClick={() => void go()}>{t("Queue the rerun")}</Button>
+            <Button variant="ghost" disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined} onClick={() => setStep(0)}>{t("Cancel")}</Button>
           </span>
         ) : <Button variant="secondary" onClick={() => setStep(1)}>{t("Rediscover")}</Button>}
       </div>

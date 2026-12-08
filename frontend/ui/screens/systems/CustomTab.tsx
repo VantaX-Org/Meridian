@@ -34,7 +34,7 @@ export function CustomTab({ id }: { id: string }) {
   };
   return (
     <div className="mx-col">
-      <Card title={t("Custom objects")} sub={t("Z objects found in this landscape. The lists cover every system.")} action={me.can("trigger_sync") ? <Button variant="secondary" disabled={busy} onClick={() => void detect()}>{t("Detect custom objects")}</Button> : undefined}>
+      <Card title={t("Custom objects")} sub={t("Z objects found in this landscape. The lists cover every system.")} action={me.can("trigger_sync") ? <Button variant="secondary" disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined} onClick={() => void detect()}>{t("Detect custom objects")}</Button> : undefined}>
         <Gate q={reg} empty={{ heading: t("No custom objects found yet"), body: t("Run detection to list them.") }}>
           {(d) => d.entries.length === 0 ? <EmptyState heading={t("No custom objects found yet.")} body={t("Run an extraction to find the custom objects.")} /> : (
             <DataTable columns={[
@@ -60,8 +60,8 @@ export function CustomTab({ id }: { id: string }) {
               { key: "status", label: t("Status"), render: (r) => r.status },
               ...(me.can("ai_feedback") ? [{ key: "verdict", label: t("Verdict"), render: (r: ZAnomaly) => r.id && r.status === "active" ? (
                 <span className="mx-row">
-                  <Button variant="secondary" disabled={busy} onClick={() => void verdict(r.id ?? "", "confirmed")}>{t("Confirm {name}", { name: r.object_name })}</Button>
-                  <Button variant="secondary" disabled={busy} onClick={() => void verdict(r.id ?? "", "dismissed")}>{t("Dismiss {name}", { name: r.object_name })}</Button>
+                  <Button variant="secondary" disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined} onClick={() => void verdict(r.id ?? "", "confirmed")}>{t("Confirm {name}", { name: r.object_name })}</Button>
+                  <Button variant="secondary" disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined} onClick={() => void verdict(r.id ?? "", "dismissed")}>{t("Dismiss {name}", { name: r.object_name })}</Button>
                 </span>
               ) : null }] : []),
             ]} rows={d.anomalies} rowKey={(r) => String(r.id)} label={t("Custom object anomalies")} height={240} />
@@ -142,7 +142,7 @@ function EntryForm({ e, onDone }: { e: ZRegistryEntry; onDone: () => void }) {
       <Field label={t("Standard equivalent")}><Input value={std} onChange={(ev) => setStd(ev.target.value)} /></Field>
       <Field label={t("Status")}><Select value={status} onChange={(ev) => setStatus(ev.target.value as ZRegistryStatus)} options={[{ value: "active", label: t("Active") }, { value: "dormant", label: t("Dormant") }, { value: "deprecated", label: t("Deprecated") }, { value: "under_review", label: t("Under review") }]} /></Field>
       <Field label={t("Notes")}><Textarea value={notes} onChange={(ev) => setNotes(ev.target.value)} /></Field>
-      <div><Button variant="primary" type="submit" disabled={busy || Object.keys(patch).length === 0}>{t("Save custom object")}</Button></div>
+      <div><Button variant="primary" type="submit" disabled={busy || Object.keys(patch).length === 0} title={busy ? t("Wait for the last action to finish.") : Object.keys(patch).length === 0 ? t("Nothing to save") : undefined}>{t("Save custom object")}</Button></div>
     </form>
   );
 }

@@ -153,7 +153,7 @@ export function FactGraphCards() {
         <form onSubmit={(e) => { e.preventDefault(); setAsked(q.trim()); }}>
           <Row>
             <Field label={t("Question")}><Input value={q} maxLength={500} onChange={(e) => setQ(e.target.value)} /></Field>
-            <div><Button variant="primary" type="submit" disabled={q.trim() === ""}>{t("Ask")}</Button></div>
+            <div><Button variant="primary" type="submit" disabled={q.trim() === ""} title={q.trim() === "" ? t("Type a question first.") : undefined}>{t("Ask")}</Button></div>
           </Row>
         </form>
         <Note r={chat.data} />
@@ -199,7 +199,7 @@ export function FactGraphCards() {
             <Row>
               <Field label={t("Term")}><Input value={term} maxLength={80} onChange={(e) => setTerm(e.target.value)} /></Field>
               <Field label={t("Attribute it means")} hint={t("A field the engine holds, such as MARC.WERKS.")}><Input value={attr} maxLength={120} onChange={(e) => setAttr(e.target.value)} /></Field>
-              <div><Button variant="primary" type="submit" disabled={busy || !term.trim() || !attr.trim()}>{t("Teach")}</Button></div>
+              <div><Button variant="primary" type="submit" disabled={busy || !term.trim() || !attr.trim()} title={busy ? t("Working…") : !term.trim() || !attr.trim() ? t("Type a term and the attribute it means first.") : undefined}>{t("Teach")}</Button></div>
             </Row>
           </form>
         )}

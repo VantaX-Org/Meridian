@@ -74,7 +74,7 @@ export function Llm() {
               <Field label={t("Most tokens in an answer")}><Input type="number" min={1} value={form.max_tokens} onChange={(e) => set("max_tokens", Number(e.target.value))} /></Field>
               <Field label={t("Request timeout in seconds")}><Input type="number" min={1} value={form.request_timeout} onChange={(e) => set("request_timeout", Number(e.target.value))} /></Field>
               <div className="mx-links">
-                <Button variant="primary" type="submit" disabled={busy}>{t("Save")}</Button>
+                <Button variant="primary" type="submit" disabled={busy} title={busy ? t("Working…") : t("Save these settings")}>{t("Save")}</Button>
                 <Button variant="secondary" type="button" onClick={runTest}>{t("Test the connection")}</Button>
               </div>
               {test && <p role="status" className="mx-muted">{test}</p>}

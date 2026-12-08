@@ -73,6 +73,7 @@ export function ExternalDb() {
             <Select value={form.ssl_mode} onChange={set("ssl_mode")} options={[{ value: "require", label: t("Required") }, { value: "verify-full", label: t("Verify certificate") }, { value: "verify-ca", label: t("Verify authority") }, { value: "disable", label: t("Off") }]} />
           </Field>
           <Button variant="primary" disabled={!form.name || !form.host || !form.database || !form.username || !form.password}
+            title={!form.name || !form.host || !form.database || !form.username || !form.password ? t("Fill in the required fields first.") : undefined}
             onClick={() => act(async () => { await createDbConnection({ ...form, port: Number(form.port) || 5432 }); setForm(BLANK); }, t("Connection added."))}>{t("Add")}</Button>
         </Row>
       </Card>

@@ -23,8 +23,8 @@ export function Access() {
               { key: "reason", label: t("Reason"), render: (r) => r.reason ?? "" },
               { key: "act", label: t("Decision"), render: (r) => (
                 <Row>
-                  <Button variant="primary" disabled={busy} onClick={() => run(() => decideAccessRequest(r.id, { decision: "granted" }), t("Access granted."))}>{t("Grant")}</Button>
-                  <Button variant="ghost" disabled={busy} onClick={() => run(() => decideAccessRequest(r.id, { decision: "declined" }), t("Request declined."))}>{t("Decline")}</Button>
+                  <Button variant="primary" disabled={busy} title={busy ? t("Working…") : undefined} onClick={() => run(() => decideAccessRequest(r.id, { decision: "granted" }), t("Access granted."))}>{t("Grant")}</Button>
+                  <Button variant="ghost" disabled={busy} title={busy ? t("Working…") : undefined} onClick={() => run(() => decideAccessRequest(r.id, { decision: "declined" }), t("Request declined."))}>{t("Decline")}</Button>
                 </Row>
               ) },
             ]} />
