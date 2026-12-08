@@ -25009,3 +25009,98 @@ rules:
   fix_map:
     __other__: Align the capacity usage in MM02 > Warehouse Management 1 for each warehouse number.
   record_fix_template: 'Material {MLGN.MATNR}, warehouse {MLGN.LGNUM}: capacity usage {actual_value} differs from other warehouses for unit {MLGN.BEZME}.'
+- id: MM1547
+  field: MARA.GEWEI
+  check_class: exists_check
+  fields:
+  - MARA.GEWEI
+  target_table: T006
+  target_fields:
+  - MSEHI
+  grain: MARA
+  severity: medium
+  dimension: accuracy
+  message: Weight unit (MARA.GEWEI) is not a unit of measure defined in T006
+  why_it_matters: Gross and net weight are stored in this unit. A unit with no T006 entry has no dimension and no conversion factor, so delivery weights, shipping and freight calculation cannot convert the weight and the value does not reflect a real unit.
+  rule_authority: sap_hard_constraint
+  sap_impact: Deliveries and shipments cannot total or convert the material's weight; freight and loading planning use a wrong or empty weight.
+  fix_map:
+    __other__: Correct the weight unit of the material in MM02 > Basic data 1 to a unit defined in T006, or create the unit in CUNI if it is genuinely needed.
+  record_fix_template: 'Material {MARA.MATNR}: weight unit ''{MARA.GEWEI}'' is not defined in T006.'
+- id: MM1548
+  field: MARA.VOLEH
+  check_class: exists_check
+  fields:
+  - MARA.VOLEH
+  target_table: T006
+  target_fields:
+  - MSEHI
+  grain: MARA
+  severity: medium
+  dimension: accuracy
+  message: Volume unit (MARA.VOLEH) is not a unit of measure defined in T006
+  why_it_matters: The volume is stored in this unit. A unit with no T006 entry has no dimension and no conversion factor, so warehouse capacity checks and shipment volume cannot use the value.
+  rule_authority: sap_hard_constraint
+  sap_impact: Warehouse capacity checks and shipment volume calculation cannot convert the material's volume.
+  fix_map:
+    __other__: Correct the volume unit of the material in MM02 > Basic data 1 to a unit defined in T006, or create the unit in CUNI if it is genuinely needed.
+  record_fix_template: 'Material {MARA.MATNR}: volume unit ''{MARA.VOLEH}'' is not defined in T006.'
+- id: MM1549
+  field: MARM.GEWEI
+  check_class: exists_check
+  fields:
+  - MARM.GEWEI
+  target_table: T006
+  target_fields:
+  - MSEHI
+  grain: MARM
+  severity: medium
+  dimension: accuracy
+  message: Weight unit (MARM.GEWEI) is not a unit of measure defined in T006
+  why_it_matters: The gross weight of the alternative unit is stored in this unit. A unit with no T006 entry cannot be converted, so the packed weight of cartons and pallets in deliveries is wrong.
+  rule_authority: sap_hard_constraint
+  sap_impact: Delivery and handling unit weights for this unit of measure cannot be converted or totalled.
+  fix_map:
+    __other__: Correct the weight unit of an alternative unit of measure in MM02 > Additional data > Units of measure to a unit defined in T006, or create the unit in CUNI if it is genuinely needed.
+  record_fix_template: 'Material {MARM.MATNR} unit {MARM.MEINH}: weight unit ''{MARM.GEWEI}'' is not defined in T006.'
+- id: MM1550
+  field: MARM.VOLEH
+  check_class: exists_check
+  fields:
+  - MARM.VOLEH
+  target_table: T006
+  target_fields:
+  - MSEHI
+  grain: MARM
+  severity: medium
+  dimension: accuracy
+  message: Volume unit (MARM.VOLEH) is not a unit of measure defined in T006
+  why_it_matters: The volume of the alternative unit is stored in this unit. A unit with no T006 entry cannot be converted, so carton and pallet volumes in deliveries and warehouse capacity checks are wrong.
+  rule_authority: sap_hard_constraint
+  sap_impact: Delivery and warehouse capacity calculations for this unit of measure cannot convert its volume.
+  fix_map:
+    __other__: Correct the volume unit of an alternative unit of measure in MM02 > Additional data > Units of measure to a unit defined in T006, or create the unit in CUNI if it is genuinely needed.
+  record_fix_template: 'Material {MARM.MATNR} unit {MARM.MEINH}: volume unit ''{MARM.VOLEH}'' is not defined in T006.'
+- id: MM1551
+  field: MARC.HERKR
+  check_class: exists_check
+  fields:
+  - MARC.HERKL
+  - MARC.HERKR
+  target_table: T005S
+  target_fields:
+  - LAND1
+  - BLAND
+  grain: MARC
+  severity: medium
+  dimension: accuracy
+  message: Region of origin is not a region of the country of origin
+  why_it_matters: Regions are defined per country in T005S. The DDIC check on MARC.HERKR only tests the region key, so a
+    region that belongs to another country passes it. Origin data feeds customs declarations, preference calculation and
+    Intrastat, so a region outside the country of origin states a wrong origin.
+  rule_authority: sap_hard_constraint
+  sap_impact: Customs and Intrastat declarations print a region of origin that does not lie in the country of origin.
+  fix_map:
+    __other__: Correct the region or country of origin in MM02 > Foreign trade import, or define the region for the
+      country in OX88.
+  record_fix_template: 'Material {MARC.MATNR} plant {MARC.WERKS}: region of origin {MARC.HERKR} is not defined for country {MARC.HERKL}.'

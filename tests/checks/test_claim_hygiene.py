@@ -73,15 +73,15 @@ def test_readme_quotes_the_live_rule_total(numbers):
     txt = (ROOT / "README.md").read_text()
     assert f"**{numbers['rules']:,} validation rules**" in txt, \
         f"README:3 must carry the live count ({numbers['rules']:,})"
-    assert f"— {numbers['enabled']:,} hand-authored plus {numbers['disabled']:,} derived" in txt, \
-        "README:10 must carry the live enabled/derived split"
+    assert f"— {numbers['enabled']:,} enabled plus {numbers['disabled']:,} disabled" in txt, \
+        "README:10 must carry the live enabled/disabled split"
 
 
 def test_market_positioning_table_quotes_live_numbers(numbers):
     txt = (ROOT / "docs/market-positioning.md").read_text()
     checks = [
-        rf"\*\*{numbers['rules']:,} validation rules\*\*.*\({numbers['enabled']:,} hand-authored \+ {numbers['disabled']:,}",
-        rf"{numbers['enabled']:,} hand-authored \+ {numbers['disabled']:,} DDIC-derived",
+        rf"\*\*{numbers['rules']:,} validation rules\*\*.*\({numbers['enabled']:,} enabled \+ {numbers['disabled']:,} disabled",
+        rf"{numbers['enabled']:,} enabled \+ {numbers['disabled']:,} disabled \|",
         rf"\*\*{numbers['classes']} check classes\*\*",
         rf"test_rule_proofs\.py` — {numbers['proofs']:,} cases",
         rf"test_rule_integrity\.py` — {numbers['integrity']:,} cases",

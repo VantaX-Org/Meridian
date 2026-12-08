@@ -95,6 +95,7 @@ class ScoringOut(BaseModel):
     severity_weights: dict[str, Any]
     severity_multipliers: dict[str, Any]
     critical_tolerance: dict[str, Any]
+    coverage_weighted: bool = False
     defaults: dict[str, Any]
 
 
@@ -291,6 +292,8 @@ class ScoringConfig(BaseModel):
     severity_weights: dict[str, Annotated[float, Field(gt=0)]] = {}  # 0 would leave a dimension with no denominator
     severity_multipliers: dict[str, Annotated[float, Field(ge=1)]] = {}
     critical_tolerance: dict[str, Annotated[float, Field(ge=0)]] = {}
+    # opt-in: scale each dimension weight by its rule coverage (api/services/scoring.py coverage_weights)
+    coverage_weighted: bool = False
 
 
 @router.get("/scoring", response_model=ScoringOut, dependencies=[Depends(require_permission("view"))])
@@ -321,7 +324,7 @@ async def put_scoring(body: ScoringConfig, db: AsyncSession = Depends(get_db),
         {"w": json.dumps({**w, "module_weights": body.module_weights,
                           "thresholds": t.model_dump(),
                           **body.model_dump(include={"severity_weights", "severity_multipliers",
-                                                     "critical_tolerance"})}), "tid": str(tenant.id)},
+                                                     "critical_tolerance", "coverage_weighted"})}), "tid": str(tenant.id)},
     )
     await db.commit()
     return {"status": "ok"}

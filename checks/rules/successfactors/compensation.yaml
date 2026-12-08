@@ -649,6 +649,7 @@ rules:
   - id: COMP036
     # same key as COMP016 once COMP016 reads the component start date: one duplicate is flagged once, by COMP016
     enabled: false
+    disabled_reason: "same key as COMP016 once COMP016 reads the component start date: one duplicate is flagged once, by COMP016"
     field: COMPINFO.USERID
     check_class: uniqueness_check
     fields:

@@ -719,7 +719,9 @@ class ReceiptDimensionOut(BaseModel):
     points: Optional[float] = None            # score x weight, one decimal
     rules_measured: Optional[int] = None      # rules that backed the dimension's score (dqs_summary dimension_coverage)
     records_checked: Optional[int] = None     # the largest rule population among the dimension's rules in the run
-    coverage: Optional[float] = None          # not stored per dimension: always null
+    coverage: Optional[float] = None          # coverage confidence 0..1 (dqs_summary dimension_confidence); null on older runs
+    fields_measured: Optional[int] = None     # distinct fields the dimension's rules checked
+    low_coverage: bool = False                # too few rules or fields for the score to be trusted
 
 
 class ReceiptBreachOut(BaseModel):
@@ -788,6 +790,9 @@ class ObjectReceiptOut(BaseModel):
     contract_breaches: list[ReceiptContractBreachOut] = []
     # applied policy-pack classes with a failing critical rule of this object in this run (api/services/policy_packs.py)
     policy_breaches: int = 0
+    # lifecycle and freshness on their own; report-only, they already count inside timeliness
+    sub_scores: dict[str, Optional[float]] = {}
+    coverage_weighted: bool = False           # the run was scored with the tenant's coverage-weighted opt-in
     policy_breach_classes: list[ReceiptPolicyBreachOut] = []
 
 
@@ -844,6 +849,7 @@ async def get_object_receipt(module: str, run: Optional[uuid.UUID] = Query(None,
     measured_dims = _measured_dimensions(mod_summary)
     shares, weighted, measured, reproduced = reweigh(mod_summary, configured)
     coverage_n = mod_summary.get("dimension_coverage") or {}
+    confidence = mod_summary.get("dimension_confidence") or {}
     dimensions = [{
         "key": d, "dimension_id": d, "label": d.capitalize(),
         "weight": round(shares[d], 4) if reproduced else None,
@@ -851,7 +857,9 @@ async def get_object_receipt(module: str, run: Optional[uuid.UUID] = Query(None,
         "points": round(measured_dims[d] * shares[d], 1) if reproduced else None,
         "rules_measured": coverage_n.get(d) if isinstance(coverage_n.get(d), int) else None,
         "records_checked": population.get(d),
-        "coverage": None,
+        "coverage": (confidence.get(d) or {}).get("confidence"),
+        "fields_measured": (confidence.get(d) or {}).get("fields"),
+        "low_coverage": bool((confidence.get(d) or {}).get("low")),
     } for d in _DIMENSION_ORDER if d in measured_dims]
 
     ids = breach_ids(mod_summary)
@@ -913,6 +921,8 @@ async def get_object_receipt(module: str, run: Optional[uuid.UUID] = Query(None,
         "features_blocked": sum(1 for r in impact if r[0] == "blocked" and _touches(r[1])),
         "features_degraded": sum(1 for r in impact if r[0] == "degraded" and _touches(r[1])),
         "open_work": int(open_work) if open_work is not None else None,
+        "sub_scores": mod_summary.get("sub_scores") or {},
+        "coverage_weighted": bool(mod_summary.get("coverage_weighted")),
         "contract_breaches": contract_breaches,
         "policy_breaches": len(policy), "policy_breach_classes": policy,
     }

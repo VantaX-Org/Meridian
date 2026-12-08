@@ -19251,6 +19251,10 @@ export const en = {
   "Select an area above to see the measures behind it.": "Select an area above to see the measures behind it.",
   "No measure in this area": "No measure in this area",
   "The cost for this area comes from no recorded measure.": "The cost for this area comes from no recorded measure.",
+  "Low coverage": "Low coverage",
+  "Fields measured": "Fields measured",
+  "Lifecycle {lifecycle}, freshness {freshness}. Shown only: both already count inside timeliness.": "Lifecycle {lifecycle}, freshness {freshness}. Shown only: both already count inside timeliness.",
+  "Scored with coverage weighting: dimensions backed by few rules weigh less.": "Scored with coverage weighting: dimensions backed by few rules weigh less.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

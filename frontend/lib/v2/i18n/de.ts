@@ -19252,4 +19252,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Select an area above to see the measures behind it.": "Wählen Sie oben einen Bereich, um die zugrunde liegenden Kennzahlen zu sehen.",
   "No measure in this area": "Keine Kennzahl in diesem Bereich",
   "The cost for this area comes from no recorded measure.": "Die Kosten dieses Bereichs stammen aus keiner erfassten Kennzahl.",
+  "Low coverage": "Geringe Abdeckung",
+  "Fields measured": "Gemessene Felder",
+  "Lifecycle {lifecycle}, freshness {freshness}. Shown only: both already count inside timeliness.": "Lebenszyklus {lifecycle}, Aktualität {freshness}. Nur zur Anzeige: beide zählen bereits in der Zeitnähe.",
+  "Scored with coverage weighting: dimensions backed by few rules weigh less.": "Mit Abdeckungsgewichtung bewertet: Dimensionen mit wenigen Regeln zählen weniger.",
 };

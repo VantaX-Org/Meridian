@@ -2005,6 +2005,7 @@ rules:
   - id: SDCM246
     # a KNVD row whose customer is flagged for deletion is already left out by the KNA1.LOEVM population gate on KNVD, so this rule can never fire; it would also blame the child for the parent's flag
     enabled: false
+    disabled_reason: "a KNVD row whose customer is flagged for deletion is already left out by the KNA1.LOEVM population gate on KNVD, so this rule can never fire; it would also blame the child for the parent's flag"
     field: KNVD.KUNNR
     check_class: exists_check
     target_table: KNA1
@@ -10798,6 +10799,7 @@ rules:
   - id: SDCM411
     # same null check on ADR6.SMTP_ADDR as SDCM007: one missing e-mail address is flagged once, by SDCM007
     enabled: false
+    disabled_reason: "same null check on ADR6.SMTP_ADDR as SDCM007: one missing e-mail address is flagged once, by SDCM007"
     field: ADR6.SMTP_ADDR
     check_class: null_check
     grain: ADR6
@@ -12741,6 +12743,7 @@ rules:
   - id: SDCM854
     # same KNVP-to-KNVV sales-area existence check as SDCM730: one orphan partner row is flagged once, by SDCM730
     enabled: false
+    disabled_reason: "same KNVP-to-KNVV sales-area existence check as SDCM730: one orphan partner row is flagged once, by SDCM730"
     fields:
     - KNVP.KUNNR
     - KNVP.VKORG
@@ -21168,3 +21171,117 @@ rules:
     fix_map:
       __other__: Decide which setting is right, set it in XD02 for the sales area, and reassign the node in VDH1N so the hierarchy takes it over.
     record_fix_template: 'Customer {KNVH.KUNNR} ({KNVH.VKORG}/{KNVH.VTWEG}/{KNVH.SPART}): hierarchy node rebate relevance ''{KNVH.BOKRE}'' differs from sales area value ''{KNVV.BOKRE}''.'
+  - id: SDCM1317
+    field: KNA1.LAND1
+    check_class: cross_field_check
+    fail_when: '`KNA1.LAND1` != `ADRC.COUNTRY`'
+    require_populated: true
+    grain: KNA1
+    severity: high
+    dimension: accuracy
+    message: Customer country differs from the country in the central address
+    why_it_matters: The central address (ADRC) is the reference record for the customer's address, and KNA1.LAND1 is the
+      copy Business Address Services writes on every save. When the two disagree, one side was changed by a direct table
+      update or a load. Tax determination, export control and the BP conversion, which takes ADRC, then work with a
+      different country from reports and interfaces that read KNA1.
+    rule_authority: sap_hard_constraint
+    sap_impact: Output tax and export checks use KNA1.LAND1, while the business partner created by CVI takes ADRC.COUNTRY,
+      so the migrated customer can change country.
+    fix_map:
+      __other__: Confirm the right country, correct it in XD02 > Address and save, so Business Address Services rewrites
+        both KNA1 and ADRC.
+    record_fix_template: 'Customer {KNA1.KUNNR}: country {KNA1.LAND1} differs from central address country {ADRC.COUNTRY}.'
+  - id: SDCM1318
+    field: KNA1.ORT01
+    check_class: cross_field_check
+    fail_when: '`KNA1.ORT01` != `ADRC.CITY1`.str.slice(0, 35)'
+    require_populated: true
+    grain: KNA1
+    severity: medium
+    dimension: accuracy
+    message: Customer city differs from the city in the central address
+    why_it_matters: KNA1.ORT01 is ADRC.CITY1 cut to 35 characters. A difference means the customer master and its reference
+      address no longer describe the same place, so documents that print from KNA1 and the BP created from ADRC show
+      different cities.
+    rule_authority: sap_hard_constraint
+    sap_impact: Delivery notes, invoices and tax jurisdiction lookups can use a city that differs from the migrated
+      business partner address.
+    fix_map:
+      __other__: Correct the city in XD02 > Address and save, so Business Address Services rewrites the KNA1 copy.
+    record_fix_template: 'Customer {KNA1.KUNNR}: city differs from the central address (ADRC) city. Align KNA1.ORT01 with ADRC.CITY1.'
+  - id: SDCM1319
+    field: KNA1.PSTLZ
+    check_class: cross_field_check
+    fail_when: '`KNA1.PSTLZ` != `ADRC.POST_CODE1`'
+    require_populated: true
+    grain: KNA1
+    severity: medium
+    dimension: accuracy
+    message: Customer postal code differs from the postal code in the central address
+    why_it_matters: KNA1.PSTLZ is the copy of ADRC.POST_CODE1. A difference means one side was changed outside the address
+      dialog. Postal code drives transportation zone, tax jurisdiction and the region checks, so the two sides can lead to
+      different routes and taxes for the same customer.
+    rule_authority: sap_hard_constraint
+    sap_impact: Route and tax jurisdiction determination differ between programs that read KNA1 and the migrated business
+      partner, which takes ADRC.
+    fix_map:
+      __other__: Correct the postal code in XD02 > Address and save, so Business Address Services rewrites the KNA1 copy.
+    record_fix_template: 'Customer {KNA1.KUNNR}: postal code differs from the central address (ADRC) postal code. Align KNA1.PSTLZ with ADRC.POST_CODE1.'
+  - id: SDCM1320
+    field: KNA1.REGIO
+    check_class: cross_field_check
+    fail_when: '`KNA1.REGIO` != `ADRC.REGION`'
+    require_populated: true
+    grain: KNA1
+    severity: medium
+    dimension: accuracy
+    message: Customer region differs from the region in the central address
+    why_it_matters: KNA1.REGIO is the copy of ADRC.REGION. Region drives US and Canadian sales tax, Indian GST and regional
+      reporting. A difference means the customer master and its reference address disagree on the state or province.
+    rule_authority: sap_hard_constraint
+    sap_impact: Tax determination by region can differ between KNA1-based processing and the migrated business partner.
+    fix_map:
+      __other__: Correct the region in XD02 > Address and save, so Business Address Services rewrites the KNA1 copy.
+    record_fix_template: 'Customer {KNA1.KUNNR}: region {KNA1.REGIO} differs from central address region {ADRC.REGION}.'
+  - id: SDCM1321
+    field: KNA1.REGIO
+    check_class: exists_check
+    fields:
+    - KNA1.LAND1
+    - KNA1.REGIO
+    target_table: T005S
+    target_fields:
+    - LAND1
+    - BLAND
+    grain: KNA1
+    severity: medium
+    dimension: accuracy
+    message: Customer region is not defined for the customer country
+    why_it_matters: Regions are defined per country in T005S. A region key that exists only for another country, or not at
+      all, is not a real state or province of the customer's country, so tax and regional analyses use a wrong value.
+    rule_authority: sap_hard_constraint
+    sap_impact: Regional tax determination fails or uses a region that does not belong to the country.
+    fix_map:
+      __other__: Correct the region in XD02 > Address, or define it for the country in the region table (OX88).
+    record_fix_template: 'Customer {KNA1.KUNNR}: region {KNA1.REGIO} is not defined for country {KNA1.LAND1}.'
+  - id: SDCM1322
+    field: KNKK.KKBER
+    check_class: exists_check
+    fields:
+    - KNKK.KKBER
+    target_table: T014
+    target_fields:
+    - KKBER
+    grain: KNKK
+    severity: high
+    dimension: accuracy
+    message: Customer credit data refers to an undefined credit control area
+    why_it_matters: Each KNKK record holds the customer's credit limit for one credit control area defined in T014. A
+      record for an area that is not defined is credit data no sales order can reach, so the limit is never checked and
+      the credit exposure is never reported.
+    rule_authority: sap_hard_constraint
+    sap_impact: Credit checks and FD32/UKM credit exposure skip the record; the migration to SAP Credit Management fails
+      for it.
+    fix_map:
+      __other__: Move the credit data to a defined credit control area in FD32, or define the area in OB45.
+    record_fix_template: 'Customer {KNKK.KUNNR}: credit control area {KNKK.KKBER} is not defined.'
