@@ -19191,4 +19191,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Nothing is failing right now.": "Im Moment schlägt nichts fehl.",
   "Failing rules, worst first": "Fehlschlagende Regeln, schlimmste zuerst",
   "Open this finding": "Diesen Befund öffnen",
+  "{run} scored {score}, {fail} rules failing on {rec} records.": "{run} erreichte {score}, {fail} Regeln schlagen bei {rec} Datensätzen fehl.",
+  "Select a point on the chart to see the run behind it.": "Wählen Sie einen Punkt im Diagramm, um den dahinterliegenden Lauf zu sehen.",
+  "Open the run behind this row": "Den Lauf hinter dieser Zeile öffnen",
+  "Only {area}. Select it again to show every area.": "Nur {area}. Erneut wählen, um alle Bereiche zu zeigen.",
+  "Select an area above to see the measures behind it.": "Wählen Sie oben einen Bereich, um die zugrunde liegenden Kennzahlen zu sehen.",
+  "No measure in this area": "Keine Kennzahl in diesem Bereich",
+  "The cost for this area comes from no recorded measure.": "Die Kosten dieses Bereichs stammen aus keiner erfassten Kennzahl.",
 };

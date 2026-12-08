@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   getCauseClusters, getCleansing, getExec, getFindings, getImpact, getOverview, getOwners, getProvenCost, getTrends,
@@ -10,7 +11,7 @@ import { describeField } from "@/lib/v2/sap-fields";
 import { labelText } from "@/lib/v2/labels";
 import { statusBadge } from "@/lib/v2/status-vocab";
 import { useRuleText } from "@/lib/v2/sys-queries";
-import { Badge, BarList, Button, Card, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, deltaOf, TrendArea, Waterfall, useAletheiaScope, useToast } from "@/ui/kit";
+import { Badge, BarList, Button, Card, EmptyState, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, deltaOf, TrendArea, Waterfall, useAletheiaScope, useToast } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
 import { signed } from "../object/format";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
@@ -95,12 +96,21 @@ function Causes() {
 function Trends() {
   const q = useQ("trends", getTrends);
   const runs = q.data?.runs ?? [];
+  const [pick, setPick] = useState<string | null>(null);
+  const picked = runs.find((r) => r.version_id === pick);
   return (
     <Gate q={q} empty={runs.length === 0} emptyHeading={t("No runs to compare")} emptyBody={t("Trends need at least two measured runs.")}>
       <div className="b8-stack">
-        <TrendArea label={t("Score by run")} emptyLabel={t("No score history")} points={runs.map((r) => ({ axis: day(r.run_at), title: r.label ?? "", value: r.composite }))} />
-        <Tbl label={t("Runs")} rows={runs} rowKey={(r) => r.version_id} cols={[
-          { key: "run", label: t("Run"), render: (r) => r.label },
+        <TrendArea label={t("Score by run")} emptyLabel={t("No score history")} points={runs.map((r) => ({ axis: day(r.run_at), title: r.label ?? "", value: r.composite }))}
+          onSelect={(p) => setPick(runs.find((r) => day(r.run_at) === p.axis && (r.label ?? "") === p.title)?.version_id ?? null)} />
+        {picked ? (
+          <p className="mx-muted" data-testid="trend-pick">
+            {t("{run} scored {score}, {fail} rules failing on {rec} records.", { run: picked.label ?? day(picked.run_at), score: n1(picked.composite), fail: n0(picked.failing_rules), rec: n0(picked.affected_records) })}{" "}
+            <Button variant="ghost" href={`/run/${encodeURIComponent(picked.version_id)}`}>{t("Open the run")}</Button>
+          </p>
+        ) : <p className="mx-muted">{t("Select a point on the chart to see the run behind it.")}</p>}
+        <Tbl label={t("Runs")} rows={runs} rowKey={(r) => r.version_id} active={pick} cols={[
+          { key: "run", label: t("Run"), render: (r) => <Link className="mx-link" href={`/run/${encodeURIComponent(r.version_id)}`} title={t("Open the run behind this row")}>{r.label ?? day(r.run_at)}</Link> },
           { key: "at", label: t("Date"), render: (r) => day(r.run_at) },
           { key: "score", label: t("Score"), end: true, render: (r) => n1(r.composite) },
           { key: "chg", label: t("Change"), end: true, render: (r) => n1(r.change) },
@@ -192,16 +202,20 @@ function Cost() {
   const q = useQ("cost", getProvenCost);
   const ruleText = useRuleText();
   const p = q.data;
+  const [area, setArea] = useState<string | null>(null);
+  const pickArea = (id: string) => setArea((a) => (a === id ? null : id));
+  const rows = (p?.rows ?? []).filter((r) => area === null || r.l1 === area);
   return (
     <Gate q={q} empty={!p || p.rows.length === 0} emptyHeading={t("No proven cost yet")} emptyBody={t("Proven cost counts only documents that cost money because of bad data.")}>
       {p ? (
         <div className="b8-stack">
         <CostTiles p={p} />
         <div className="b8-grid">
-          <Card title={t("Proven cost by area")}><BarList label={t("Cost by area")} items={p.cost_by_l1.map((r) => ({ id: r.l1, label: r.l1, value: r.amount, display: money(r.amount, p.currency) }))} /></Card>
-          <Card title={t("Value at risk by area")}><BarList label={t("Value at risk by area")} items={p.value_at_risk_by_l1.map((r) => ({ id: r.l1, label: r.l1, value: r.value_at_risk, display: money(r.value_at_risk, p.currency) }))} /></Card>
-          <Card title={t("What the cost is made of")}>
-            <Tbl label={t("Proven cost")} rows={p.rows} rowKey={(r) => r.metric} cols={[
+          <Card title={t("Proven cost by area")}><BarList label={t("Cost by area")} onSelect={pickArea} selected={area} items={p.cost_by_l1.map((r) => ({ id: r.l1, label: r.l1, value: r.amount, display: money(r.amount, p.currency) }))} /></Card>
+          <Card title={t("Value at risk by area")}><BarList label={t("Value at risk by area")} onSelect={pickArea} selected={area} items={p.value_at_risk_by_l1.map((r) => ({ id: r.l1, label: r.l1, value: r.value_at_risk, display: money(r.value_at_risk, p.currency) }))} /></Card>
+          <Card title={t("What the cost is made of")} sub={area ? t("Only {area}. Select it again to show every area.", { area }) : t("Select an area above to see the measures behind it.")}>
+            {rows.length === 0 ? <EmptyState heading={t("No measure in this area")} body={t("The cost for this area comes from no recorded measure.")} /> : null}
+            <Tbl label={t("Proven cost")} rows={rows} rowKey={(r) => r.metric} cols={[
               { key: "m", label: t("Measure"), render: (r) => r.label },
               { key: "l1", label: t("Area"), render: (r) => r.l1 ?? t("No area recorded") },
               { key: "d", label: t("Documents"), end: true, render: (r) => n0(r.documents) },
