@@ -18,8 +18,8 @@ from collections.abc import Sequence
 from alembic import op
 from sqlalchemy import create_engine
 
-revision: str = "193"
-down_revision: str | None = "192"
+revision: str = "195"
+down_revision: str | None = "194"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
