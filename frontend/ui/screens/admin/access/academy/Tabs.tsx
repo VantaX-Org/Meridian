@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { Badge, Button, Card, Code, DataTable, EmptyState, Field, Input, Select, Sheet, StatTile, Toggle, useToast, type Column } from "@/ui/kit";
-import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { useAcademyAssignments, useAcademyCatalogue, useAcademyMatrix, useAcademyReminderLog } from "@/lib/v2/academy-admin-queries";
 import { createAssignment, deleteAssignment, sendReminders, type Assignment, type CatalogueCourse, type ReminderOnly } from "@/lib/api/academy-admin";
 import { formatDate } from "@/lib/format";
@@ -70,7 +69,6 @@ export function AssignmentsTab({ canWrite }: { canWrite: boolean }) {
 
 /** Every course: what it is, how long, how it is marked. Opens a sheet. */
 export function CatalogueTab() {
-  const fx = useFixture();
   const q = useAcademyCatalogue();
   const [open, setOpen] = useState<CatalogueCourse | null>(null);
   const cols: Column<CatalogueCourse>[] = [
@@ -93,7 +91,6 @@ export function CatalogueTab() {
               [t("Modules"), open.modules], [t("Assessment questions"), open.exam_questions], [t("Questions per attempt"), open.questions_per_attempt],
               [t("Pass mark"), open.pass_mark], [t("Time limit"), open.time_limit_min ? `${open.time_limit_min} ${t("min")}` : t("None")], [t("Version"), open.version],
             ]} />
-            <Button variant="secondary" href={withFixture(`/learn/${open.code.toLowerCase()}`, fx)} title={t("Open this course as a learner sees it")}>{t("Preview course")}</Button>
           </div>
         )}
       </Sheet>

@@ -53,7 +53,7 @@ export function UserSheet({ userId, onClose, canWrite }: { userId: string | null
                   <Badge tone={STATUS_TONE[e.status as keyof typeof STATUS_TONE] ?? "neutral"}>{statusWord(e.status)}</Badge>
                   <span className="mx-muted">{t("Due {date}", { date: day(e.due_at) })}</span>
                   {canWrite && <>
-                    {e.exam_locked_until && <Button variant="secondary" title={t("Let this person retake the final assessment now")} disabled={act.busy} onClick={() => void act.run(() => unlockEnrollment(e.id), t("Assessment unlocked"), ["academy"])}>{t("Unlock assessment")}</Button>}
+                    {e.exam_locked_until && <Button variant="secondary" title={t("Let this person retake the final assessment now")} disabled={act.busy} onClick={() => void act.run(() => unlockEnrollment(e.id), t("Assessment unlocked"), ["academy"])}>{t("Reopen assessment")}</Button>}
                     <Button variant="secondary" title={t("Set a due date for this person")} onClick={() => setDue({ code: e.code, value: "" })}>{t("Set due date")}</Button>
                     <Button variant="secondary" title={t("Send this person a reminder for this course")} disabled={act.busy} onClick={() => void act.run(() => sendReminders({ user_ids: [d.user.id], course_code: e.code, only: "overdue" }), t("Reminder sent"), ["academy"])}>{t("Remind")}</Button>
                   </>}
@@ -82,7 +82,6 @@ export function UserSheet({ userId, onClose, canWrite }: { userId: string | null
                   <Code code={c.code ?? ""} description={c.title ?? ""} />
                   <Badge tone={(c.status === "valid" ? "go" : "stop") as Tone}>{c.status === "valid" ? t("Valid") : t("Revoked")}</Badge>
                   <span className="mx-muted">{t("Issued {date}", { date: day(c.issued_at) })}</span>
-                  <Button variant="secondary" disabled title={t("PDF download arrives with the certificate release")}>{t("Download PDF")}</Button>
                   {canWrite && c.status === "valid" && <Button title={t("Revoke this certificate and say why")} onClick={() => setRevoke({ id: c.id, reason: "" })}>{t("Revoke")}</Button>}
                 </li>
               ))}</ul>
