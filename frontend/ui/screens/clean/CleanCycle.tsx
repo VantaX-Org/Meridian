@@ -26,7 +26,8 @@ import {
   PageHeader, ScoreRing, Skeleton, Stepper, useAletheia, useToast,
 } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
-import { RejectedRows } from "@/ui/screens/work/RejectedRows";
+import { FlaggedDownload, RejectedRows } from "@/ui/screens/work/RejectedRows";
+import { WorkbookSheets, useWorkbookSheets } from "@/ui/screens/work/WorkbookSheets";
 import { day, fieldText } from "@/ui/screens/work/shared";
 import { compactCount, score } from "@/ui/screens/object/format";
 import "@/ui/screens/work/clean.css";
@@ -64,6 +65,7 @@ export function CleanCycle({ object }: { object: string }) {
   const receipt = useReceipt(mod, head?.id ?? null, !!head).data;
   const groups = useWorkGroups({ module: mod }, !!obj).data?.groups ?? [];
   const top = useTopFixes(mod, system?.id ?? null, head?.id ?? null, !!head).data;
+  const sheetList = useWorkbookSheets(head?.id, mod).data;
   const owner = useQuery({ queryKey: ["v2", "clean-cycle-owner", fx], queryFn: () => getOwners("object"), staleTime: 60_000, retry: false })
     .data?.find((o) => o.ref === mod);
 
@@ -90,7 +92,7 @@ export function CleanCycle({ object }: { object: string }) {
   }).filter((c): c is typeof c & { v: number } => c.v !== null);
 
   const download = () => { if (!head) throw new Error(t("Pick a run and an object first")); return downloadCleaningWorkbook(head.id, mod); };
-  const dlMenu = (label: string) => <ExportMenu label={label} disabled={!head} tip={!head ? t("No run yet") : undefined} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={download} />;
+  const dlMenu = (label: string) => <ExportMenu label={label} disabled={!head} tip={head ? t("Download the cleaning workbook of this run") : t("Pull the object first")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={download} />;
 
   const readMapping = async (f: File) => {
     setMapping(null);
@@ -124,11 +126,6 @@ export function CleanCycle({ object }: { object: string }) {
     e.reasons.set(c.reason, (e.reasons.get(c.reason) ?? 0) + 1);
     flagged.set(c.field, e);
   }
-  const sheets = [
-    { id: "1", name: t("Start here"), note: t("What to change, in plain steps, with one worked example"), records: null as number | null, cells: null as number | null },
-    { id: "2", name: t("Fix list"), note: t("One row per open finding: the rule and its description, the value now, a cell for the fix"), records, cells: proposedTotal + (receipt?.breaches.length ?? 0) },
-    { id: "3", name: t("Allowed values"), note: t("Every code with its description, as a dropdown on the fix cell"), records: null, cells: null },
-  ];
 
   return (
     <div className="mx-clean">
@@ -196,16 +193,10 @@ export function CleanCycle({ object }: { object: string }) {
           </div>
         </Card>
 
-        <Card title={t("3 Clean in Excel")} sub={t("{n} sheets", { n: sheets.length })}>
-          <DataTable label={t("Sheets in the workbook")} rows={sheets} rowKey={(s) => s.id}
-            columns={[
-              { key: "name", label: t("Sheet"), render: (s) => <><span className="mx-code">{s.id}</span> <b>{s.name}</b><div className="mx-muted">{s.note}</div></> },
-              { key: "records", label: t("Records"), align: "end", render: (s) => (s.records === null ? "-" : compactCount(s.records)) },
-              { key: "cells", label: t("Cells to fix"), align: "end", render: (s) => (s.cells === null ? "-" : compactCount(s.cells)) },
-              { key: "pre", label: t("Prefilled"), align: "end", render: (s) => (s.id === "2" ? compactCount(proposedTotal) : "-") },
-            ]} />
+        <Card title={t("3 Clean in Excel")} sub={sheetList?.length ? t("{n} sheets", { n: sheetList.length }) : undefined}>
+          <WorkbookSheets versionId={head?.id} mod={mod} records={records} cells={proposedTotal + (receipt?.breaches.length ?? 0)} prefilled={proposedTotal} />
           <div className="mx-links">{dlMenu(t("Export workbook"))}
-            <Button href={withFixture("/work?open=export", fx)} title={t("Export the workbooks of several objects at once")}>{t("Export for several objects")}</Button></div>
+            <Button href={withFixture("/o", fx)} title={t("Open the objects list: Export this list downloads one cleaning workbook per object")}>{t("Export for several objects")}</Button></div>
         </Card>
       </div>
 
@@ -246,7 +237,7 @@ export function CleanCycle({ object }: { object: string }) {
               </ul>
             ) : null}
             <div className="mx-links">
-              {rejected ? dlMenu(t("Download {n} to fix", { n: compactCount(rejected) })) : null}
+              <FlaggedDownload cells={chk.flagged ?? []} total={chk.flagged_total} name={mod} />
               <Button disabled={!head || fixBatch.isPending} title={t("Turn the cleaning proposals of this run into a fix batch for the stewards")} onClick={() => fixBatch.mutate()}>{t("Send as fix batch")}</Button>
             </div>
           </>
@@ -274,7 +265,7 @@ export function CleanCycle({ object }: { object: string }) {
         validate={async (f) => {
           if (!head) throw new Error(t("Pick a run and an object first"));
           setFile(f); setApplied(false); setUnmatched({ rows: [] });
-          const r = await checkWorkbook(f, head.id, mod);
+          const r = await checkWorkbook(f, head.id, mod, true);
           setChk(r);
           return validationOf(r);
         }}

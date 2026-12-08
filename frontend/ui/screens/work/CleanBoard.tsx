@@ -11,13 +11,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { getCleaningMetrics } from "@/lib/api/v2/cleaning";
 import { downloadCleaningWorkbook, uploadCleaned, uploadCleanedBatch, uploadFix, type RoundTripBatchResult, uploadRows, uploadSentence, type RejectedRow } from "@/lib/api/v2/roundtrip";
-import { RejectedRows } from "./RejectedRows";
+import { FlaggedDownload, RejectedRows } from "./RejectedRows";
+import { WorkbookSheets } from "./WorkbookSheets";
 import { checkWorkbook, checkSentence, flagReason, validationOf, type UploadChecks } from "@/lib/api/v2/upload-checks";
 import { postAcceptAll } from "@/lib/api/v2/work";
 import { useRunsInfinite } from "@/lib/api/next/runs";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useLandscape, useReceipt } from "@/lib/v2/queries";
-import { systemForModule } from "@/lib/v2/score";
+import { moduleSlug, systemForModule } from "@/lib/v2/score";
 import { useWorkGroups } from "@/lib/v2/work-queries";
 import { Button, Card, ChartFrame, Chip, Confirm, EmptyState, ErrorState, FieldChip, Lanes, PageHeader, ScoreRuler, Skeleton, Stepper, useAletheiaScope, useToast, ExportMenu, ImportDialog, WeeklyChart, type Week } from "@/ui/kit";
 import { compactCount, score } from "../object/format";
@@ -105,7 +106,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   });
 
   const download = () => { if (!head || !mod) throw new Error(t("Pick a run and an object first")); return downloadCleaningWorkbook(head.id, mod); };
-  const dlMenu = (label: string) => <ExportMenu label={label} disabled={!head || !mod} tip={!head || !mod ? t("Choose a run and a module first.") : undefined} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={download} />;
+  const dlMenu = (label: string) => <ExportMenu label={label} disabled={!head || !mod} tip={head ? t("Download the cleaning workbook of this run") : t("Pull the object first")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={download} />;
   /** Accepts every proposed rule, one at a time. A failed rule is counted, not hidden, and the rest still run. */
   const approveAll = () => {
     if (approving) return;
@@ -132,7 +133,6 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
     return { id: h.id, n: h.run_number ?? null, at: day(h.run_at), measured: s?.raw_score ?? s?.composite_score ?? null };
   }).filter((c): c is typeof c & { measured: number } => c.measured !== null);
 
-  const sheetCount = 3;
   const sub = (a: string, b: string) => <><b>{a}</b> <span className="mx-muted">{b}</span></>;
   const flagged = new Map<string, { description: string; reasons: Map<string, number> }>();
   for (const c of chk?.flagged ?? []) {
@@ -149,7 +149,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
 
   if (landscape.isLoading) return <Skeleton lines={6} label={t("Loading the clean cycle")} />;
   if (landscape.isError) return <ErrorState heading={t("The clean cycle could not be loaded")} retryLabel={t("Try again")} onRetry={() => void landscape.refetch()} />;
-  if (!mod || !object) return <EmptyState heading={t("No object is licensed to clean")} body={t("Ask an administrator to license an object, then pull it.")} action={<Button href={withFixture("/o", fx)}>{t("Open objects")}</Button>} />;
+  if (!mod || !object) return <EmptyState heading={t("No object is licensed to clean")} body={t("Ask an administrator to license an object, then pull it.")} action={<Button href={withFixture("/o", fx)} title={t("Open the objects")}>{t("Open objects")}</Button>} />;
 
   return (
     <div className="mx-clean">
@@ -157,9 +157,10 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         title={t("Clean cycle")}
         context={head ? t("Run {n}, pulled {date}", { n: runNo ?? "", date: day(head.run_at) }) : ""}
         actions={<>
-          {chk || !head ? <Button variant="primary" disabled={!head} title={!head ? t("No run yet") : undefined} onClick={() => setImporting(true)}>{t("Upload cleaned file")}</Button>
+          {chk || !head ? <Button variant="primary" disabled={!head} title={head ? t("Upload the workbook you cleaned in Excel") : t("Pull the object first")} onClick={() => setImporting(true)}>{t("Upload cleaned file")}</Button>
             : dlMenu(t("Download workbook"))}
-          <Button href={withFixture("/approvals", fx)}>{t("Approvals")}</Button>
+          <Button href={withFixture(`/work/clean/${moduleSlug(mod)}`, fx)} title={t("Pull, clean in Excel, upload and re-score this object, step by step")}>{t("Open the clean cycle")}</Button>
+          <Button href={withFixture("/approvals", fx)} title={t("Open the approvals waiting for a decision")}>{t("Approvals")}</Button>
         </>}
         stepper={<Stepper label={t("Clean cycle steps")} current={step} steps={[
           { id: "pull", label: t("Pull") }, { id: "excel", label: t("Clean in Excel") },
@@ -211,7 +212,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         validate={async (f) => {
           if (!head) throw new Error(t("Pick a run and an object first"));
           setFile(f); setApplied(false); setUnmatched({ rows: [] });
-          const r = await checkWorkbook(f, head.id, mod ?? undefined);
+          const r = await checkWorkbook(f, head.id, mod ?? undefined, true);
           setChk(r);
           return validationOf(r);
         }}
@@ -230,9 +231,9 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
 
       <Card title={t("Upload check")} sub={file ? file.name : t("No file yet")}
         action={<>
-          <Button disabled={!head} title={!head ? t("No run yet") : undefined} onClick={() => setImporting(true)}>{file ? t("Replace file") : t("Choose file")}</Button>
+          <Button disabled={!head} title={head ? t("Upload the workbook you cleaned in Excel") : t("Pull the object first")} onClick={() => setImporting(true)}>{file ? t("Replace file") : t("Choose file")}</Button>
           <Button disabled={!head || batching} onClick={() => many.current?.click()}
-            title={t("Upload up to 20 cleaned workbooks at once. Each file is applied on its own; one bad file does not stop the others.")}>
+            title={!head ? t("Pull the object first") : batching ? t("The files are being uploaded") : t("Upload up to 20 cleaned workbooks at once. Each file is applied on its own; one bad file does not stop the others.")}>
             {batching ? t("Uploading") : t("Upload several files")}
           </Button>
           <input ref={many} type="file" multiple accept=".xlsx,.csv" hidden aria-label={t("Cleaned files")} onChange={(e) => void sendMany(e.target.files)} />
@@ -262,7 +263,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
               </>
             ) : null}
             <div className="mx-links">
-              {dlMenu(t("Download {n} to fix", { n: compactCount(rejected) }))}
+              <FlaggedDownload cells={chk.flagged ?? []} total={chk.flagged_total} name={mod} />
             </div>
           </>
         )}
@@ -290,12 +291,12 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
                     <span><span className="mx-code">{g.check_id}</span> {g.message ?? ""}{g.field ? <span className="mx-clean-sub"><FieldChip code={g.field} description={fieldText(g.field)} /></span> : null}</span>
                     <span className="mx-clean-bar" aria-hidden="true"><span style={{ width: `${Math.round((g.proposed / proposed[0].proposed) * 100)}%` }} /></span>
                     <span className="mx-clean-num">{compactCount(g.proposed)}</span>
-                    <Button variant="ghost" onClick={() => onReview?.(g.check_id)}>{t("Review")}</Button>
+                    <Button variant="ghost" disabled={!onReview} title={onReview ? t("Review the proposed fixes of this rule") : t("Reviewing is not available on this screen")} onClick={() => onReview?.(g.check_id)}>{t("Review")}</Button>
                   </li>
                 ))}
               </ul>
               <div className="mx-links">
-                <Button variant="secondary" disabled={approving} title={approving ? t("Wait for the last action to finish.") : undefined} onClick={() => setAskAll(true)}>{t("Approve all {n}", { n: compactCount(proposedTotal) })}</Button>
+                <Button variant="secondary" disabled={approving} title={approving ? t("The fixes are being approved") : t("Approve every proposed fix of this object. Each one is logged and can be rolled back.")} onClick={() => setAskAll(true)}>{t("Approve all {n}", { n: compactCount(proposedTotal) })}</Button>
                 <span className="mx-clean-sub">{t("Every fix is logged and can be rolled back.")}</span>
               </div>
             </>
@@ -320,9 +321,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         </Card>
 
         <Card title={t("The workbook")} sub={head ? t("Built for run {n}", { n: runNo ?? "" }) : undefined}>
-          <div className="mx-clean-sheet"><span className="mx-code">{t("Sheet {n}", { n: 1 })}</span>{sub(t("Start here"), t("what to change, in plain steps, with one worked example"))}</div>
-          <div className="mx-clean-sheet"><span className="mx-code">{t("Sheet {n}", { n: 2 })}</span>{sub(t("Fix list"), t("one row per open finding, the rule and its description, the value now, a cell to type the fix"))}</div>
-          <div className="mx-clean-sheet"><span className="mx-code">{t("Sheet {n}", { n: sheetCount })}</span>{sub(t("Allowed values"), t("every code with its description, as a dropdown on the fix cell"))}</div>
+          <WorkbookSheets versionId={head?.id} mod={mod} records={records} cells={proposedTotal + (receipt?.breaches.length ?? 0)} prefilled={proposedTotal} />
           <div className="mx-links">{dlMenu(t("Download workbook again"))}</div>
         </Card>
       </div>

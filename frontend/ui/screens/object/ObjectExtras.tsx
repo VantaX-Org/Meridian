@@ -262,7 +262,7 @@ function FindingAction({ f, system, queryKey }: { f: AletheiaFinding; system: st
   if (!session.can(ACTION_NEEDS[kind]) || session.shared || session.viewAs) return <span className="mx-muted">{t("Your role cannot do this")}</span>;
   return (
     <>
-      <Button variant="secondary" disabled={act.isPending} title={act.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => act.mutate()}>{ACTION_LABEL[kind]()}</Button>
+      <Button variant="secondary" title={act.isPending ? t("Working on it, wait for it to finish.") : ACTION_LABEL[kind]()} disabled={act.isPending} onClick={() => act.mutate()}>{ACTION_LABEL[kind]()}</Button>
       {act.isError ? <span role="alert" className="mx-muted"> {failureText(act.error)}</span> : null}
     </>
   );
@@ -295,7 +295,7 @@ function AssignAction({ f, queryKey }: { f: AletheiaFinding; queryKey: unknown[]
         aria-label={t("Owner of {id}", { id: f.check_id })}
         options={[{ value: "", label: t("Choose") }, ...(people.data ?? []).map((p) => ({ value: p.id, label: p.name }))]}
       />
-      <Button variant="secondary" disabled={!who || act.isPending} title={act.isPending ? t("Wait for the last action to finish.") : !who ? t("Choose a person first.") : undefined} onClick={() => act.mutate()}>{t("Assign")}</Button>
+      <Button variant="secondary" title={act.isPending ? t("Working on it, wait for it to finish.") : !who ? t("Pick a person first.") : t("Assign this person to the role.")} disabled={!who || act.isPending} onClick={() => act.mutate()}>{t("Assign")}</Button>
       {act.isError ? <span role="alert" className="mx-muted">{failureText(act.error)}</span> : null}
     </span>
   );

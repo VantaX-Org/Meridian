@@ -53,22 +53,22 @@ function Detail({ id }: { id: string }) {
       {e.linked_finding ? <p><FieldChip code={e.linked_finding.check_id} description={moduleText(e.linked_finding.module)} /></p> : null}
       <Card title={t("Assign")}>
         <Field label={t("Owner")}><Select value={owner} onChange={(x) => setOwner(x.target.value)} options={[{ value: "", label: t("Pick a person") }, ...(people.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} /></Field>
-        <Button variant="secondary" disabled={!owner} title={!owner ? t("Choose a person first.") : undefined} onClick={() => void run(() => assignException(id, owner, people.data?.find((p) => p.id === owner)?.name ?? owner), () => t("Assigned."))}>{t("Assign")}</Button>
+        <Button variant="secondary" title={!owner ? t("Pick a person first.") : t("Assign the exception to this person.")} disabled={!owner} onClick={() => void run(() => assignException(id, owner, people.data?.find((p) => p.id === owner)?.name ?? owner), () => t("Assigned."))}>{t("Assign")}</Button>
       </Card>
       <Card title={t("Escalate")}>
         <Field label={t("Reason")}><Input value={why} onChange={(x) => setWhy(x.target.value)} /></Field>
-        <Button variant="secondary" disabled={!why.trim()} title={!why.trim() ? t("Write a reason first.") : undefined} onClick={() => void run(() => escalateException(id, why.trim()), () => t("Escalated."))}>{t("Escalate")}</Button>
+        <Button variant="secondary" title={!why.trim() ? t("Give a reason first.") : t("Escalate the exception.")} disabled={!why.trim()} onClick={() => void run(() => escalateException(id, why.trim()), () => t("Escalated."))}>{t("Escalate")}</Button>
       </Card>
       <Card title={t("Resolve")}>
         <Field label={t("How it was resolved")}><Select value={kind} onChange={(x) => setKind(x.target.value)} options={RESOLUTION_TYPES.map((r) => ({ value: r, label: r.replace(/_/g, " ") }))} /></Field>
         <Field label={t("Root cause")}><Input value={cause} onChange={(x) => setCause(x.target.value)} /></Field>
         <Field label={t("Notes")}><Input value={note} onChange={(x) => setNote(x.target.value)} /></Field>
-        <Button variant="primary" disabled={!note.trim() || !cause.trim()} title={!note.trim() || !cause.trim() ? t("Fill in the notes and root cause first.") : undefined} onClick={() => void run(() => resolveException(id, { resolution_type: kind, resolution_notes: note.trim(), root_cause_category: cause.trim() }), () => t("Resolved."))}>{t("Resolve")}</Button>
+        <Button variant="primary" title={!note.trim() || !cause.trim() ? t("Give the cause and a note first.") : t("Close the exception as resolved.")} disabled={!note.trim() || !cause.trim()} onClick={() => void run(() => resolveException(id, { resolution_type: kind, resolution_notes: note.trim(), root_cause_category: cause.trim() }), () => t("Resolved."))}>{t("Resolve")}</Button>
       </Card>
       <Card title={t("Comments")}>
         {e.comments.length ? <ul className="mx-list">{e.comments.map((c) => <li key={c.id}>{c.user_name ?? t("Someone")} {day(c.created_at ?? "")}: {c.text}</li>)}</ul> : <p className="mx-muted">{t("No comments yet.")}</p>}
         <Field label={t("Add a comment")}><Input value={cmt} onChange={(x) => setCmt(x.target.value)} /></Field>
-        <Button variant="ghost" disabled={!cmt.trim()} title={!cmt.trim() ? t("Write a comment first.") : undefined} onClick={() => void run(() => commentException(id, cmt.trim(), author), () => t("Comment added.")).then((r) => { if (r) setCmt(""); })}>{t("Add comment")}</Button>
+        <Button variant="ghost" title={!cmt.trim() ? t("Write a comment first.") : t("Add the comment.")} disabled={!cmt.trim()} onClick={() => void run(() => commentException(id, cmt.trim(), author), () => t("Comment added.")).then((r) => { if (r) setCmt(""); })}>{t("Add comment")}</Button>
       </Card>
     </>
   );
@@ -82,7 +82,7 @@ function Raise() {
       <Field label={t("Title")}><Input value={f.title} onChange={(x) => setF({ ...f, title: x.target.value })} /></Field>
       <Field label={t("What happened")}><Input value={f.description} onChange={(x) => setF({ ...f, description: x.target.value })} /></Field>
       <Field label={t("Severity")}><Select value={f.severity} onChange={(x) => setF({ ...f, severity: x.target.value })} options={SEVS.slice(1).map((s) => ({ value: s, label: sevLabel(s) }))} /></Field>
-      <Button variant="primary" disabled={!f.title.trim() || !f.description.trim()} title={!f.title.trim() ? t("Enter a title first.") : !f.description.trim() ? t("Describe the exception first.") : undefined} onClick={() => void run(() => raiseException(f), () => t("Exception raised.")).then((r) => { if (r) setF({ ...f, title: "", description: "" }); })}>{t("Raise exception")}</Button>
+      <Button variant="primary" title={!f.title.trim() || !f.description.trim() ? t("Give a title and a description first.") : t("Raise the exception.")} disabled={!f.title.trim() || !f.description.trim()} onClick={() => void run(() => raiseException(f), () => t("Exception raised.")).then((r) => { if (r) setF({ ...f, title: "", description: "" }); })}>{t("Raise exception")}</Button>
     </Card>
   );
 }
@@ -112,7 +112,7 @@ function Rules() {
         <Field label={t("Object")}><Input value={f.object_type} onChange={(x) => setF({ ...f, object_type: x.target.value })} /></Field>
         <Field label={t("Condition")}><Input value={f.condition} onChange={(x) => setF({ ...f, condition: x.target.value })} /></Field>
         <Field label={t("Severity")}><Select value={f.severity} onChange={(x) => setF({ ...f, severity: x.target.value })} options={SEVS.slice(1).map((s) => ({ value: s, label: sevLabel(s) }))} /></Field>
-        <Button variant="primary" disabled={!f.name.trim() || !f.condition.trim()} title={!f.name.trim() ? t("Enter a name first.") : !f.condition.trim() ? t("Enter a condition first.") : undefined} onClick={() => void run(() => createExceptionRule(f), () => t("Rule added.")).then((r) => { if (r) setF({ ...f, name: "", description: "", condition: "" }); })}>{t("Add rule")}</Button>
+        <Button variant="primary" title={!f.name.trim() || !f.condition.trim() ? t("Give a name and a condition first.") : t("Add the rule.")} disabled={!f.name.trim() || !f.condition.trim()} onClick={() => void run(() => createExceptionRule(f), () => t("Rule added.")).then((r) => { if (r) setF({ ...f, name: "", description: "", condition: "" }); })}>{t("Add rule")}</Button>
       </Card>
     </>
   );
@@ -218,8 +218,8 @@ export function Exceptions() {
                     ]} />
                 )}
                 <div className="mx-row">
-                  <Button variant="ghost" disabled={page <= 1} title={page <= 1 ? t("You are on the first page.") : undefined} onClick={() => setPage(page - 1)}>{t("Previous")}</Button>
-                  <Button variant="ghost" disabled={(list.data?.total ?? 0) <= page * EXCEPTION_PAGE} title={(list.data?.total ?? 0) <= page * EXCEPTION_PAGE ? t("You are on the last page.") : undefined} onClick={() => setPage(page + 1)}>{t("Next")}</Button>
+                  <Button variant="ghost" title={page <= 1 ? t("This is the first page.") : t("Show the previous page.")} disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("Previous")}</Button>
+                  <Button variant="ghost" title={(list.data?.total ?? 0) <= page * EXCEPTION_PAGE ? t("This is the last page.") : t("Show the next page.")} disabled={(list.data?.total ?? 0) <= page * EXCEPTION_PAGE} onClick={() => setPage(page + 1)}>{t("Next")}</Button>
                 </div>
               </Card>
               <Raise />

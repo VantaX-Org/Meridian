@@ -31,7 +31,7 @@ describe("Clean board in fixture mode", () => {
   it("lists the workbook sheets and the auto-cleanse safety note", async () => {
     mount();
     expect(await screen.findByText("Start here", {}, { timeout: 5000 })).toBeTruthy();
-    expect(screen.getByText("Fix list")).toBeTruthy();
+    expect(await screen.findByText("Records to clean", {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByText("Allowed values")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Download workbook again" })).toBeTruthy();
     expect(await screen.findByText("Every fix is logged and can be rolled back.", {}, { timeout: 5000 })).toBeTruthy();
