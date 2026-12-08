@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { dismissDedup, getDedupCandidates, getDedupCandidatesFor, mergeDedup, previewDedup, type DedupCandidate } from "@/lib/api/v2/cleaning";
+import { dismissDedup, getDedupCandidates, getDedupCandidatesFor, mergeDedup, previewDedup, type DedupCandidate, type MergeHandover } from "@/lib/api/v2/cleaning";
 import { errorSentence } from "@/lib/api/v2/client";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Select, Skeleton, Stepper, ErrorState, Textarea, useToast } from "@/ui/kit";
@@ -45,12 +45,13 @@ export function Dedup({ objectType, recordKey }: { objectType?: string; recordKe
   const [ask, setAsk] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [kept, setKept] = useState(false);
+  const [handover, setHandover] = useState<MergeHandover | null>(null);
   const [askKeep, setAskKeep] = useState(false);
   const list = useQ(["dedup", objectType ?? "", recordKey ?? ""], () => (objectType && recordKey ? candidatesOf(objectType, recordKey) : getDedupCandidates()));
   const prev = useQ(["dedup-preview", cand?.id], () => previewDedup(cand as DedupCandidate), !!cand);
   const merge = useMutation({
     mutationFn: () => mergeDedup((cand as DedupCandidate).id, survivor, reason.trim()),
-    onSuccess: () => { setAsk(false); setDone(survivor); void refreshV2(qc); },
+    onSuccess: (r) => { setAsk(false); setDone(survivor); setHandover(r.handover ?? null); void refreshV2(qc); },
     onError: (e) => { setAsk(false); toast(errorSentence(e, t("The merge did not work. Try again.")), "bad"); },
   });
   const keep = useMutation({
@@ -59,7 +60,7 @@ export function Dedup({ objectType, recordKey }: { objectType?: string; recordKe
     onError: (e) => { setAskKeep(false); toast(errorSentence(e, t("The decision was not saved. Try again.")), "bad"); },
   });
   const pick = (c: DedupCandidate) => { setCand(c); setSurvivor(c.record_key_a); setReason(suggestedReason(c)); };
-  const reset = () => { setCand(null); setSurvivor(""); setReason(""); setDone(null); setKept(false); };
+  const reset = () => { setCand(null); setSurvivor(""); setReason(""); setDone(null); setKept(false); setHandover(null); };
   const step = done || kept ? 3 : !cand ? 0 : ask ? 2 : 1;
   const other = cand ? (survivor === cand.record_key_a ? cand.record_key_b : cand.record_key_a) : "";
   const rows = Object.entries(prev.data?.merge_preview ?? {});
@@ -79,6 +80,9 @@ export function Dedup({ objectType, recordKey }: { objectType?: string; recordKe
         ) : done ? (
           <>
             <p role="status">{t("Merged. Record {key} is kept and {other} is folded into it.", { key: done, other })}</p>
+            {handover && (handover.issues_closed > 0 || handover.fixes_carried > 0) ? (
+              <p data-testid="merge-handover">{t("{n} open issues of {other} closed; {m} fixes carried to {key} as a draft batch for approval.", { n: handover.issues_closed, m: handover.fixes_carried, other, key: done })}</p>
+            ) : null}
             <Button onClick={reset}>{t("Back to candidates")}</Button>
           </>
         ) : !cand ? (

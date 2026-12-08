@@ -26,6 +26,8 @@ class ModeBody(BaseModel):
     module: str = Field(..., min_length=1, max_length=100)
     rule_id: Optional[str] = Field(None, max_length=200, description="set for one rule; empty for the whole object")
     mode: Literal["manual", "auto"]
+    threshold: Optional[float] = Field(None, ge=0, le=1, description="auto-accept at or above this confidence; "
+                                                                      "empty for the default 0.9")
 
 
 class AllocateBody(BaseModel):
@@ -37,12 +39,14 @@ class ModeRow(BaseModel):
     module: str
     rule_id: Optional[str] = None
     mode: str
+    threshold: Optional[float] = None
     set_at: Optional[str] = None
     set_by: Optional[str] = None
 
 
 class ModesOut(BaseModel):
     default: str
+    default_threshold: float = cm.DEFAULT_THRESHOLD
     modes: list[ModeRow]
 
 
@@ -50,7 +54,17 @@ class ModeSetOut(BaseModel):
     module: str
     rule_id: Optional[str] = None
     mode: str
+    threshold: Optional[float] = None
     set_by: Optional[str] = None
+
+
+class ThresholdSuggestion(BaseModel):
+    threshold: float
+    calibrated: bool
+    n: int
+    kept: Optional[int] = None
+    low: Optional[float] = None
+    reason: str
 
 
 class QueueOut(BaseModel):
@@ -107,7 +121,7 @@ async def list_modes(db: AsyncSession = Depends(get_db), tenant: Tenant = Depend
     """Every mode set, object rows first. Objects and rules not listed run in manual."""
     await _rls(db, tenant)
     rows = (await db.execute(text(
-        "SELECT m.module, m.rule_id, m.mode, m.set_at, u.email AS set_by FROM cleansing_modes m "
+        "SELECT m.module, m.rule_id, m.mode, m.threshold, m.set_at, u.email AS set_by FROM cleansing_modes m "
         "LEFT JOIN users u ON u.id = m.set_by WHERE m.tenant_id = :tid "
         "ORDER BY m.module, m.rule_id NULLS FIRST"), {"tid": str(tenant.id)})).mappings().all()
     return {"default": "manual", "modes": [_row(r) for r in rows]}
@@ -123,10 +137,21 @@ async def set_mode(body: ModeBody, request: Request, db: AsyncSession = Depends(
     await _rls(db, tenant)
     await db.execute(text(cm.UPSERT_MODE_SQL), {"tid": str(tenant.id), "module": body.module,
                                                 "rule_id": body.rule_id or None, "mode": body.mode,
-                                                "uid": current_user_id(request)})
+                                                "threshold": body.threshold, "uid": current_user_id(request)})
     await db.commit()
-    return {"module": body.module, "rule_id": body.rule_id or None, "mode": body.mode,
+    return {"module": body.module, "rule_id": body.rule_id or None, "mode": body.mode, "threshold": body.threshold,
             "set_by": current_user_label()}
+
+
+@router.get("/threshold-suggestion", response_model=ThresholdSuggestion)
+async def threshold_suggestion(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
+                               _perm: str = Depends(require_permission("view"))):
+    """The auto-accept threshold the tenant's own steward decisions support (fix_calibration's rule curve)."""
+    from api.services import fix_calibration
+
+    await _rls(db, tenant)
+    curves = await db.run_sync(lambda s: fix_calibration.load(s, str(tenant.id)))
+    return cm.suggest_threshold(curves.get("rule"))
 
 
 @router.get("/queue", response_model=QueueOut)

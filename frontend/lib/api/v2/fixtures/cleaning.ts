@@ -7,6 +7,8 @@
 import type { CleaningAudit, CleaningGroup, CleaningItem, CleaningMetric, DedupCandidate, MergePreview, Proposal, SafetyReport } from "../cleaning";
 
 export const NONE_CLEANING = Symbol("not a cleaning path");
+/** api/services/cleansing_mode.py DEFAULT_THRESHOLD (a literal: importing ../cleaning here would be circular). */
+const DEFAULT_THRESHOLD = 0.9;
 
 const HOUR = 3_600_000;
 const refuse = (detail: string): never => {
@@ -138,10 +140,10 @@ function groups(): { groups: CleaningGroup[]; records: number; confident: number
   for (const p of open) by.set(`${p[1]}|${p[2]}`, [...(by.get(`${p[1]}|${p[2]}`) ?? []), p]);
   const out = [...by.values()].map((ps): CleaningGroup => ({
     version_id: RUN.version_id, object_type: ps[0][1], kind: ps[0][2], rule_name: ps[0][3], records: ps.length,
-    avg_confidence: ps.reduce((a, p) => a + p[5], 0) / ps.length, confident: ps.filter((p) => p[5] >= 0.85).length,
-    run_label: RUN.run_label, run_at: RUN.run_at,
+    avg_confidence: ps.reduce((a, p) => a + p[5], 0) / ps.length, confident: ps.filter((p) => p[5] >= DEFAULT_THRESHOLD).length,
+    threshold: DEFAULT_THRESHOLD, run_label: RUN.run_label, run_at: RUN.run_at,
   })).sort((a, b) => b.records - a.records);
-  return { groups: out, records: open.length, confident: open.filter((p) => p[5] >= 0.85).length, runs: out.length ? 1 : 0 };
+  return { groups: out, records: open.length, confident: open.filter((p) => p[5] >= DEFAULT_THRESHOLD).length, runs: out.length ? 1 : 0 };
 }
 
 const audit = (action: string, p: (typeof PROPOSALS)[number]) => {
@@ -182,9 +184,13 @@ const SAFETY = {
   truncated: false,
 } satisfies SafetyReport;
 
-let modeRows: { module: string; rule_id: string | null; mode: string }[] = [];
+let modeRows: { module: string; rule_id: string | null; mode: string; threshold: number | null }[] = [];
 export function cleaningRead(path: string, params: Record<string, unknown> = {}): unknown {
-  if (path === "/cleansing/modes") return { default: "manual", modes: modeRows };
+  if (path === "/cleansing/modes") return { default: "manual", default_threshold: DEFAULT_THRESHOLD, modes: modeRows };
+  if (path === "/cleansing/threshold-suggestion") {
+    return { threshold: 0.9, calibrated: true, n: 412, kept: 405, low: 0.965,
+      reason: "Stewards kept 405 of 412 proposals at 0.9 and above (lower bound 96.5%)." };
+  }
   if (path === "/cleaning/metrics") return { metrics: METRICS };
   if (path === "/cleaning/queue/safety") return SAFETY;
   if (path === "/cleaning/queue/groups") return groups();
@@ -223,7 +229,8 @@ export function cleaningRead(path: string, params: Record<string, unknown> = {})
 
 export function cleaningWrite(method: string, path: string, body: Record<string, unknown> = {}): unknown {
   if (method === "PUT" && path === "/cleansing/modes") {
-    const row = { module: String(body.module), rule_id: (body.rule_id as string | undefined) ?? null, mode: String(body.mode) };
+    const row = { module: String(body.module), rule_id: (body.rule_id as string | undefined) ?? null, mode: String(body.mode),
+      threshold: typeof body.threshold === "number" ? body.threshold : null };
     modeRows = [...modeRows.filter((r) => !(r.module === row.module && r.rule_id === row.rule_id)), row];
     return row;
   }
@@ -240,7 +247,7 @@ export function cleaningWrite(method: string, path: string, body: Record<string,
     if (![hit[0].record_key_a, hit[0].record_key_b].includes(String(body.survivor_key))) return refuse("survivor_key must be one of the candidate's two records.");
     if (!String(body.reason ?? "").trim()) return refuse("A reason is required");
     merged.add(hit[0].id);
-    return { status: "merged", survivor_key: body.survivor_key };
+    return { status: "merged", survivor_key: body.survivor_key, handover: { issues_closed: 3, fixes_carried: 1, batch_id: "rb-handover-1" } };
   }
   if (path === "/dedup/dismiss") {
     const hit = DEDUP.find(([c]) => c.id === body.candidate_id);

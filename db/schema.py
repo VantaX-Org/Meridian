@@ -1200,6 +1200,8 @@ class RemediationItem(Base):
     basis = Column(Text, nullable=True)  # evidence behind the proposed value, e.g. a peer imputation (migration 189)
     origin_source = Column(Text, nullable=True)  # proposal_source as drafted; edits leave it (migration 189)
     origin_confidence = Column(Text, nullable=True)  # confidence as drafted; edits leave it (migration 189)
+    # fix offered to a sibling extension or merged duplicate, from this approved item (migration 193)
+    parent_item_id = Column(UUID(as_uuid=True), ForeignKey("remediation_items.id", ondelete="SET NULL"), nullable=True)
 
     __table_args__ = (UniqueConstraint("batch_id", "check_id", "record_key", name="uq_remediation_items"),
                       Index("ix_remediation_items_record", "tenant_id", "module", "record_key"))  # migration 116
@@ -3155,8 +3157,11 @@ class CleansingMode(Base):
     mode = Column(Text, nullable=False)
     set_by = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     set_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    threshold = Column(Numeric(4, 3), nullable=True)  # auto-accept bar, 0-1; empty = 0.9 (migration 193)
 
-    __table_args__ = (CheckConstraint("mode IN ('manual','auto')", name="ck_cleansing_modes_mode"),)
+    __table_args__ = (CheckConstraint("mode IN ('manual','auto')", name="ck_cleansing_modes_mode"),
+                      CheckConstraint("threshold IS NULL OR (threshold >= 0 AND threshold <= 1)",
+                                      name="ck_cleansing_modes_threshold"))
 
 
 # ── Step 9: certificates, drift alerts, webhooks, contract enforcement, delta extraction (migrations 106-111) ──

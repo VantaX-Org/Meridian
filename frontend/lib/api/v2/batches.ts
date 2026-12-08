@@ -43,6 +43,22 @@ export const getBatch = (id: string): Promise<BatchDetail> => v2Get(`/remediatio
 export const reassignBatch = (id: string, assigneeId: string): Promise<{ batch_id: string; reassigned: number; action_id: string }> => v2Send("POST", `/remediation/batches/${enc(id)}/reassign`, { assignee_id: assigneeId });
 export const getBatchEvents = (id: string): Promise<{ items: BatchEvent[] }> => v2Get(`/remediation/batches/${enc(id)}/events`);
 
+/** One fix the batch's approval also offers: the same value for another extension of the key, or a merged duplicate. */
+export interface PropagationItem { parent_item_id: string; record_key: string; check_id: string; field: string | null; proposed_value: string | null; via: "extension" | "duplicate" }
+export interface BatchPropagation { count: number; extensions: number; duplicates: number; items: PropagationItem[] }
+/** GET /remediation/batches/{id}/propagation: approving the batch drafts these as a linked batch (source "propagated"), checked by a second person. */
+export const getBatchPropagation = (id: string): Promise<BatchPropagation> => v2Get(`/remediation/batches/${enc(id)}/propagation`);
+
+/** One object of a targeted re-score: its DQS before and after, provisional until the next extract. */
+/** One module's provisional re-score; `unscored` when the module has no run to re-score against. */
+export interface RescoreModule {
+  module: string; run_id: string | null; before?: number | null; after?: number | null;
+  delta?: { score: number | null } | null; resolved: number; still_failing?: number; rules_run: string[]; unscored?: boolean;
+}
+export interface BatchRescore { batch_id: string; provisional: boolean; label: string; modules: RescoreModule[] }
+/** POST /remediation/batches/{id}/rescore (apply): re-runs only the rules the batch's fixes touch, on those records. 409 for a draft. */
+export const rescoreBatch = (id: string): Promise<BatchRescore> => v2Send("POST", `/remediation/batches/${enc(id)}/rescore`);
+
 /** GET /writeback/approvals carries the deployment's `live_enabled` flag; it needs the approve permission. */
 export const getWritebackMode = (): Promise<{ live_enabled: boolean }> => v2Get("/writeback/approvals");
 
