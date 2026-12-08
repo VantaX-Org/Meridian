@@ -1,0 +1,1333 @@
+{
+ "course": "STW-202",
+ "version": 1,
+ "questions": [
+  {
+   "key": "stw-202-01-c1",
+   "module": "stw-202-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which part of a rule says what the rule wants in plain words?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The id"
+    },
+    {
+     "id": "b",
+     "text": "The description"
+    },
+    {
+     "id": "c",
+     "text": "The tolerance"
+    },
+    {
+     "id": "d",
+     "text": "The run"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The description is the plain text beside the rule id."
+  },
+  {
+   "key": "stw-202-01-c2",
+   "module": "stw-202-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is a finding?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The failure of a rule on records"
+    },
+    {
+     "id": "b",
+     "text": "The check itself"
+    },
+    {
+     "id": "c",
+     "text": "A batch of fixes"
+    },
+    {
+     "id": "d",
+     "text": "A score gate"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The rule is the check. The finding is its failure on records."
+  },
+  {
+   "key": "stw-202-01-c3",
+   "module": "stw-202-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you find the rules of one object?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In the Excel sheet"
+    },
+    {
+     "id": "b",
+     "text": "In the run report"
+    },
+    {
+     "id": "c",
+     "text": "On the approval page"
+    },
+    {
+     "id": "d",
+     "text": "On its Rules tab"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Each object has a Rules tab."
+  },
+  {
+   "key": "stw-202-01-e1",
+   "module": "stw-202-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which are parts of a rule? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "A field"
+    },
+    {
+     "id": "b",
+     "text": "A dimension"
+    },
+    {
+     "id": "c",
+     "text": "A severity"
+    },
+    {
+     "id": "d",
+     "text": "An approver's name"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "A rule has an id, an object, a field, a dimension, a severity and a description."
+  },
+  {
+   "key": "stw-202-01-e2",
+   "module": "stw-202-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which views does the rules library offer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open, Closed and Archived"
+    },
+    {
+     "id": "b",
+     "text": "Daily, Weekly and Monthly"
+    },
+    {
+     "id": "c",
+     "text": "All rules, Drafts and Suppressed"
+    },
+    {
+     "id": "d",
+     "text": "Fixed, Held and Sent"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The library has All rules, Drafts and Suppressed."
+  },
+  {
+   "key": "stw-202-01-e3",
+   "module": "stw-202-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward sees a rule id with no text and wants to know what it checks. Where should the steward look?",
+   "options": [
+    {
+     "id": "a",
+     "text": "At the run number"
+    },
+    {
+     "id": "b",
+     "text": "At the description beside the id"
+    },
+    {
+     "id": "c",
+     "text": "At the batch name"
+    },
+    {
+     "id": "d",
+     "text": "At the approver list"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Every rule id has its description beside it."
+  },
+  {
+   "key": "stw-202-01-e4",
+   "module": "stw-202-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which rules carry a tolerance?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Critical rules"
+    },
+    {
+     "id": "b",
+     "text": "Low rules"
+    },
+    {
+     "id": "c",
+     "text": "Every rule"
+    },
+    {
+     "id": "d",
+     "text": "Suppressed rules"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Only critical rules carry a tolerance."
+  },
+  {
+   "key": "stw-202-01-e5",
+   "module": "stw-202-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A rule shows zero failing records. How should Demo Steward read it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The rule is broken"
+    },
+    {
+     "id": "b",
+     "text": "The rule is a draft"
+    },
+    {
+     "id": "c",
+     "text": "The rule needs a handoff"
+    },
+    {
+     "id": "d",
+     "text": "The rule is healthy on the data"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A rule with no failures simply finds nothing wrong."
+  },
+  {
+   "key": "stw-202-01-e6",
+   "module": "stw-202-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps to read one rule in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the object"
+    },
+    {
+     "id": "b",
+     "text": "Open its Rules tab"
+    },
+    {
+     "id": "c",
+     "text": "Select a rule"
+    },
+    {
+     "id": "d",
+     "text": "Read the inspector"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "You go from the object to its Rules tab, select a rule and read the inspector."
+  },
+  {
+   "key": "stw-202-02-c1",
+   "module": "stw-202-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a dry run change in the findings?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every open finding"
+    },
+    {
+     "id": "b",
+     "text": "Only critical findings"
+    },
+    {
+     "id": "c",
+     "text": "Nothing"
+    },
+    {
+     "id": "d",
+     "text": "Only drafts"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A dry run never calls SAP and writes nothing to the findings."
+  },
+  {
+   "key": "stw-202-02-c2",
+   "module": "stw-202-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which figure shows how often the rule fails on the checked records?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The tolerance"
+    },
+    {
+     "id": "b",
+     "text": "The failure rate"
+    },
+    {
+     "id": "c",
+     "text": "The run number"
+    },
+    {
+     "id": "d",
+     "text": "The gate"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The failure rate is the share of checked records that fail."
+  },
+  {
+   "key": "stw-202-02-c3",
+   "module": "stw-202-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which permission does the dry run need?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Manage rules"
+    },
+    {
+     "id": "b",
+     "text": "Approve batches"
+    },
+    {
+     "id": "c",
+     "text": "Read the trend"
+    },
+    {
+     "id": "d",
+     "text": "Load to SAP"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The page needs the permission to manage rules."
+  },
+  {
+   "key": "stw-202-02-e1",
+   "module": "stw-202-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A new rule in a dry run fails on almost every record. What should Demo Steward conclude?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The data is perfect"
+    },
+    {
+     "id": "b",
+     "text": "The rule is ready to promote"
+    },
+    {
+     "id": "c",
+     "text": "The run is late"
+    },
+    {
+     "id": "d",
+     "text": "The rule is probably too wide"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A very high failure rate means the rule is probably too wide."
+  },
+  {
+   "key": "stw-202-02-e2",
+   "module": "stw-202-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "What does the dry run page show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Records checked and how many fail"
+    },
+    {
+     "id": "b",
+     "text": "The projected score before and after"
+    },
+    {
+     "id": "c",
+     "text": "Failing values grouped by shape"
+    },
+    {
+     "id": "d",
+     "text": "SAP passwords"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "It shows counts, the projected score and failing shapes, never the values."
+  },
+  {
+   "key": "stw-202-02-e3",
+   "module": "stw-202-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "How do you test a brand new rule?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Edit an old rule"
+    },
+    {
+     "id": "b",
+     "text": "Export a sheet"
+    },
+    {
+     "id": "c",
+     "text": "Leave the rule id empty and give the whole draft"
+    },
+    {
+     "id": "d",
+     "text": "Open a comparison"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "For a new rule, leave the rule id empty and give the draft."
+  },
+  {
+   "key": "stw-202-02-e4",
+   "module": "stw-202-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A dry run says the row cap cut the table. What should Demo Steward do with the counts?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Ignore them"
+    },
+    {
+     "id": "b",
+     "text": "Read them as scaled to the full table"
+    },
+    {
+     "id": "c",
+     "text": "Double them again"
+    },
+    {
+     "id": "d",
+     "text": "Delete the run"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "When the cap cut a table, Meridian scales the counts to the full table."
+  },
+  {
+   "key": "stw-202-02-e5",
+   "module": "stw-202-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which data does the dry run use?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The latest stored extraction"
+    },
+    {
+     "id": "b",
+     "text": "A live SAP call"
+    },
+    {
+     "id": "c",
+     "text": "A new Excel sheet"
+    },
+    {
+     "id": "d",
+     "text": "The previous batch"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "It runs on the latest stored extraction and never calls SAP."
+  },
+  {
+   "key": "stw-202-02-e6",
+   "module": "stw-202-02",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps of a dry run in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the dry run page"
+    },
+    {
+     "id": "b",
+     "text": "Name the object and the rule"
+    },
+    {
+     "id": "c",
+     "text": "Give the edit or the draft"
+    },
+    {
+     "id": "d",
+     "text": "Run it"
+    },
+    {
+     "id": "e",
+     "text": "Read the counts and the projected score"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "Name what to test, give the change, run it, then read the result."
+  },
+  {
+   "key": "stw-202-03-c1",
+   "module": "stw-202-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which bucket holds rules with enough evidence?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Skipped"
+    },
+    {
+     "id": "b",
+     "text": "Unused"
+    },
+    {
+     "id": "c",
+     "text": "Needs a value set"
+    },
+    {
+     "id": "d",
+     "text": "Ready to promote"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Ready to promote holds rules with enough evidence."
+  },
+  {
+   "key": "stw-202-03-c2",
+   "module": "stw-202-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Revert do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Deletes the run"
+    },
+    {
+     "id": "b",
+     "text": "Approves a batch"
+    },
+    {
+     "id": "c",
+     "text": "Takes a promotion back"
+    },
+    {
+     "id": "d",
+     "text": "Opens the dry run"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Revert returns a promoted rule to where it was."
+  },
+  {
+   "key": "stw-202-03-c3",
+   "module": "stw-202-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which runs does a promotion change?",
+   "options": [
+    {
+     "id": "a",
+     "text": "All past runs"
+    },
+    {
+     "id": "b",
+     "text": "Only the next run"
+    },
+    {
+     "id": "c",
+     "text": "No runs"
+    },
+    {
+     "id": "d",
+     "text": "Only archived runs"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Finished runs keep their scores, and the next run uses the promoted rule."
+  },
+  {
+   "key": "stw-202-03-e1",
+   "module": "stw-202-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which actions on the promotion page write an audit entry? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Apply"
+    },
+    {
+     "id": "b",
+     "text": "Promote anyway"
+    },
+    {
+     "id": "c",
+     "text": "Revert"
+    },
+    {
+     "id": "d",
+     "text": "Scrolling the page"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Apply, Promote anyway and Revert are all audited."
+  },
+  {
+   "key": "stw-202-03-e2",
+   "module": "stw-202-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward wants to promote a rule from the Needs review bucket without reading it. What is the better step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Read the evidence first"
+    },
+    {
+     "id": "b",
+     "text": "Use Promote anyway at once"
+    },
+    {
+     "id": "c",
+     "text": "Skip the page"
+    },
+    {
+     "id": "d",
+     "text": "Delete the bucket"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Promote anyway skips the evidence check, so read the evidence first."
+  },
+  {
+   "key": "stw-202-03-e3",
+   "module": "stw-202-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Why do finished runs keep their old scores after a promotion?",
+   "options": [
+    {
+     "id": "a",
+     "text": "SAP locks them"
+    },
+    {
+     "id": "b",
+     "text": "Stewards copy them"
+    },
+    {
+     "id": "c",
+     "text": "Runs are archived each day"
+    },
+    {
+     "id": "d",
+     "text": "Meridian never recomputes old runs"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Scores are stored with each run and never recomputed."
+  },
+  {
+   "key": "stw-202-03-e4",
+   "module": "stw-202-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward promoted a rule and the next run floods the queue. What can the steward do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Wait a year"
+    },
+    {
+     "id": "b",
+     "text": "Delete the object"
+    },
+    {
+     "id": "c",
+     "text": "Revert the promotion"
+    },
+    {
+     "id": "d",
+     "text": "Restart SAP"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Revert takes the promotion back."
+  },
+  {
+   "key": "stw-202-03-e5",
+   "module": "stw-202-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which people may promote a rule?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every signed-in user"
+    },
+    {
+     "id": "b",
+     "text": "Those who may manage rules"
+    },
+    {
+     "id": "c",
+     "text": "Only the approver of a batch"
+    },
+    {
+     "id": "d",
+     "text": "Nobody"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Promotion is for people who may manage rules."
+  },
+  {
+   "key": "stw-202-04-c1",
+   "module": "stw-202-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "By how much can one critical rule over tolerance cap an object's score?",
+   "options": [
+    {
+     "id": "a",
+     "text": "At 85"
+    },
+    {
+     "id": "b",
+     "text": "At 50"
+    },
+    {
+     "id": "c",
+     "text": "At 100"
+    },
+    {
+     "id": "d",
+     "text": "At 95"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "One critical rule over tolerance caps the score at 85."
+  },
+  {
+   "key": "stw-202-04-c2",
+   "module": "stw-202-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who changes the severity of a rule?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Any steward"
+    },
+    {
+     "id": "b",
+     "text": "The next run"
+    },
+    {
+     "id": "c",
+     "text": "SAP"
+    },
+    {
+     "id": "d",
+     "text": "A platform administrator"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Stewards ask the maintainer or an administrator."
+  },
+  {
+   "key": "stw-202-04-c3",
+   "module": "stw-202-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which rules carry a tolerance?",
+   "options": [
+    {
+     "id": "a",
+     "text": "All rules"
+    },
+    {
+     "id": "b",
+     "text": "Draft rules only"
+    },
+    {
+     "id": "c",
+     "text": "Critical rules only"
+    },
+    {
+     "id": "d",
+     "text": "Suppressed rules only"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Only critical rules carry a tolerance."
+  },
+  {
+   "key": "stw-202-04-e1",
+   "module": "stw-202-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A rule is set to critical but is wrong for your business, and Demo Steward cannot change severity. What is the right step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Ignore the score"
+    },
+    {
+     "id": "b",
+     "text": "Suppress it with a reason or ask the maintainer"
+    },
+    {
+     "id": "c",
+     "text": "Edit the gate"
+    },
+    {
+     "id": "d",
+     "text": "Delete the object"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Suppress with a reason, or mark records Not an issue, then ask the maintainer or an administrator."
+  },
+  {
+   "key": "stw-202-04-e2",
+   "module": "stw-202-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What caps the score at 70?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Two or more critical rules over tolerance"
+    },
+    {
+     "id": "b",
+     "text": "One low rule"
+    },
+    {
+     "id": "c",
+     "text": "A late run"
+    },
+    {
+     "id": "d",
+     "text": "An empty batch"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Two or more critical rules over tolerance cap the score at 70."
+  },
+  {
+   "key": "stw-202-04-e3",
+   "module": "stw-202-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which are true about a critical rule within tolerance? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "It still lowers its dimension"
+    },
+    {
+     "id": "b",
+     "text": "It never caps the score"
+    },
+    {
+     "id": "c",
+     "text": "It carries a tolerance"
+    },
+    {
+     "id": "d",
+     "text": "It is deleted from the run"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Within tolerance it lowers its dimension but never caps."
+  },
+  {
+   "key": "stw-202-04-e4",
+   "module": "stw-202-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward opens the scoring page and sees a message about access. What does the message ask the steward to do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Run a dry run"
+    },
+    {
+     "id": "b",
+     "text": "Promote a rule"
+    },
+    {
+     "id": "c",
+     "text": "Export a sheet"
+    },
+    {
+     "id": "d",
+     "text": "Ask a tenant administrator"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The page says to ask a tenant administrator for access."
+  },
+  {
+   "key": "stw-202-04-e5",
+   "module": "stw-202-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What happens when an administrator changes a gate or a weight?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Old runs are recomputed"
+    },
+    {
+     "id": "b",
+     "text": "Rules are deleted"
+    },
+    {
+     "id": "c",
+     "text": "Every new score uses it"
+    },
+    {
+     "id": "d",
+     "text": "Batches are cancelled"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "New scores use the change. Finished runs keep their scores."
+  },
+  {
+   "key": "stw-202-04-e6",
+   "module": "stw-202-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A critical rule fails on a few records but under its tolerance. How does Demo Steward read the score?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It caps the score at 70"
+    },
+    {
+     "id": "b",
+     "text": "It lowers its dimension but does not cap"
+    },
+    {
+     "id": "c",
+     "text": "It has no effect at all"
+    },
+    {
+     "id": "d",
+     "text": "It blocks the run"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Within tolerance means no cap, though the dimension still drops."
+  },
+  {
+   "key": "stw-202-04-e7",
+   "module": "stw-202-04",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put these in order from the smallest cap effect to the largest.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Critical rule within tolerance, no cap"
+    },
+    {
+     "id": "b",
+     "text": "One critical rule over tolerance, cap 85"
+    },
+    {
+     "id": "c",
+     "text": "Two or more critical rules over tolerance, cap 70"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "No cap is mildest, a cap of 85 is stronger, and a cap of 70 is the strongest."
+  },
+  {
+   "key": "stw-202-05-c1",
+   "module": "stw-202-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who decides whether a proposed rule is accepted?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A person"
+    },
+    {
+     "id": "b",
+     "text": "Aletheia alone"
+    },
+    {
+     "id": "c",
+     "text": "The next run"
+    },
+    {
+     "id": "d",
+     "text": "SAP"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Aletheia proposes and a person decides."
+  },
+  {
+   "key": "stw-202-05-c2",
+   "module": "stw-202-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where does the list of proposed rules appear?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The Excel sheet"
+    },
+    {
+     "id": "b",
+     "text": "The scoring page"
+    },
+    {
+     "id": "c",
+     "text": "The run report"
+    },
+    {
+     "id": "d",
+     "text": "The Learned list on an object's Rules tab"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The Learned list on the Rules tab holds proposed rules."
+  },
+  {
+   "key": "stw-202-05-c3",
+   "module": "stw-202-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What should you give when you reject a proposed rule?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A new run"
+    },
+    {
+     "id": "b",
+     "text": "A workbook"
+    },
+    {
+     "id": "c",
+     "text": "A reason"
+    },
+    {
+     "id": "d",
+     "text": "A batch name"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A reason helps the next reviewer."
+  },
+  {
+   "key": "stw-202-05-e1",
+   "module": "stw-202-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward is going on leave and an open item needs a colleague. Which action fits?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Delete the item"
+    },
+    {
+     "id": "b",
+     "text": "Hand to a steward with a note"
+    },
+    {
+     "id": "c",
+     "text": "Snooze it for a year"
+    },
+    {
+     "id": "d",
+     "text": "Promote anyway"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Hand to a steward passes the work, and a note helps the new owner."
+  },
+  {
+   "key": "stw-202-05-e2",
+   "module": "stw-202-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "What should Demo Steward check before accepting a proposed rule? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The evidence"
+    },
+    {
+     "id": "b",
+     "text": "The field it checks"
+    },
+    {
+     "id": "c",
+     "text": "The number of records behind it"
+    },
+    {
+     "id": "d",
+     "text": "The colour of the page"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Check the evidence, the field and the number of records."
+  },
+  {
+   "key": "stw-202-05-e3",
+   "module": "stw-202-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Who is accountable for a rule after it is accepted?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The person who accepted it"
+    },
+    {
+     "id": "b",
+     "text": "Aletheia"
+    },
+    {
+     "id": "c",
+     "text": "The first run"
+    },
+    {
+     "id": "d",
+     "text": "SAP"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The person who accepts owns its effect."
+  },
+  {
+   "key": "stw-202-05-e4",
+   "module": "stw-202-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A proposed rule rests on only a handful of records. What is the better choice for Demo Steward?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Approve it at once"
+    },
+    {
+     "id": "b",
+     "text": "Promote anyway"
+    },
+    {
+     "id": "c",
+     "text": "Ignore the list"
+    },
+    {
+     "id": "d",
+     "text": "Reject it with a reason"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A thin base is weak evidence, so reject with a reason or wait for more."
+  },
+  {
+   "key": "stw-202-05-e5",
+   "module": "stw-202-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Aletheia show as evidence?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Private values"
+    },
+    {
+     "id": "b",
+     "text": "Passwords"
+    },
+    {
+     "id": "c",
+     "text": "Counts and shapes"
+    },
+    {
+     "id": "d",
+     "text": "Raw SAP tables"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Aletheia shows counts and shapes, not private values."
+  },
+  {
+   "key": "stw-202-05-e6",
+   "module": "stw-202-05",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the review of a proposed rule in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the object's Rules tab"
+    },
+    {
+     "id": "b",
+     "text": "Open the Learned list"
+    },
+    {
+     "id": "c",
+     "text": "Read the evidence"
+    },
+    {
+     "id": "d",
+     "text": "Approve or reject with a reason"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Open the list, read the evidence, then decide."
+  }
+ ]
+}

@@ -1,0 +1,1537 @@
+{
+ "course": "STW-201",
+ "version": 1,
+ "questions": [
+  {
+   "key": "stw-201-01-c1",
+   "module": "stw-201-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which triage action puts an item aside until a time you choose?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Acknowledge"
+    },
+    {
+     "id": "b",
+     "text": "Snooze"
+    },
+    {
+     "id": "c",
+     "text": "Assign"
+    },
+    {
+     "id": "d",
+     "text": "Release to the pool"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Snooze sets an item aside. It needs a reason and a time, and the item returns when the time ends."
+  },
+  {
+   "key": "stw-201-01-c2",
+   "module": "stw-201-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which action gives an item to a named person?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Assign"
+    },
+    {
+     "id": "b",
+     "text": "Set priority"
+    },
+    {
+     "id": "c",
+     "text": "Wake up"
+    },
+    {
+     "id": "d",
+     "text": "Acknowledge"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Assign hands the item to a person. Release to the pool hands it back to everyone."
+  },
+  {
+   "key": "stw-201-01-c3",
+   "module": "stw-201-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What range does the priority number use?",
+   "options": [
+    {
+     "id": "a",
+     "text": "1 to 3"
+    },
+    {
+     "id": "b",
+     "text": "0 to 10"
+    },
+    {
+     "id": "c",
+     "text": "1 to 100"
+    },
+    {
+     "id": "d",
+     "text": "1 to 5"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Set priority takes a number from 1 to 5."
+  },
+  {
+   "key": "stw-201-01-e1",
+   "module": "stw-201-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which actions does the triage view offer? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Acknowledge"
+    },
+    {
+     "id": "b",
+     "text": "Snooze"
+    },
+    {
+     "id": "c",
+     "text": "Set priority"
+    },
+    {
+     "id": "d",
+     "text": "Approve a batch"
+    },
+    {
+     "id": "e",
+     "text": "Delete a rule"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Triage offers Acknowledge, Assign, Release to the pool, Snooze, Wake up and Set priority. Approval and rules are handled elsewhere."
+  },
+  {
+   "key": "stw-201-01-e2",
+   "module": "stw-201-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward cannot fix a finding until another team sends a file next week. Which action fits best?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Acknowledge it and leave it"
+    },
+    {
+     "id": "b",
+     "text": "Release it to the pool"
+    },
+    {
+     "id": "c",
+     "text": "Snooze it with a reason and a time"
+    },
+    {
+     "id": "d",
+     "text": "Set priority to 5"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Snooze sets it aside with a reason and a time, and it returns when the time ends."
+  },
+  {
+   "key": "stw-201-01-e3",
+   "module": "stw-201-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "How is the Work queue ordered by default?",
+   "options": [
+    {
+     "id": "a",
+     "text": "By record key"
+    },
+    {
+     "id": "b",
+     "text": "By value at risk"
+    },
+    {
+     "id": "c",
+     "text": "By date created"
+    },
+    {
+     "id": "d",
+     "text": "By object name"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Work ranks items by value at risk, so the most important item sits near the top."
+  },
+  {
+   "key": "stw-201-01-e4",
+   "module": "stw-201-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps to snooze an item in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open Work"
+    },
+    {
+     "id": "b",
+     "text": "Open the triage view"
+    },
+    {
+     "id": "c",
+     "text": "Select the item"
+    },
+    {
+     "id": "d",
+     "text": "Choose Snooze"
+    },
+    {
+     "id": "e",
+     "text": "Give a reason and a time"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "You reach triage from Work, pick the item, then Snooze asks for a reason and a time."
+  },
+  {
+   "key": "stw-201-02-c1",
+   "module": "stw-201-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which tab of a record holds the box filled with the suggested value?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Fix"
+    },
+    {
+     "id": "b",
+     "text": "History"
+    },
+    {
+     "id": "c",
+     "text": "Rules"
+    },
+    {
+     "id": "d",
+     "text": "Runs"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The Fix tab shows the suggested value, with a hint that names its basis."
+  },
+  {
+   "key": "stw-201-02-c2",
+   "module": "stw-201-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the button read before you change the value?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Save value"
+    },
+    {
+     "id": "b",
+     "text": "Apply now"
+    },
+    {
+     "id": "c",
+     "text": "Send to SAP"
+    },
+    {
+     "id": "d",
+     "text": "Accept suggestion"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "It reads Accept suggestion until you change the value, then Save value."
+  },
+  {
+   "key": "stw-201-02-c3",
+   "module": "stw-201-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is a finding?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A row of master data"
+    },
+    {
+     "id": "b",
+     "text": "A value you decide"
+    },
+    {
+     "id": "c",
+     "text": "A rule that failed on some records"
+    },
+    {
+     "id": "d",
+     "text": "A batch waiting for approval"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A finding is a failed rule. The record is the row, and the fix is the value you decide."
+  },
+  {
+   "key": "stw-201-02-e1",
+   "module": "stw-201-02",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps to fix one record in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open Work"
+    },
+    {
+     "id": "b",
+     "text": "Press Enter on a row"
+    },
+    {
+     "id": "c",
+     "text": "Open the Fix tab"
+    },
+    {
+     "id": "d",
+     "text": "Read the suggested value"
+    },
+    {
+     "id": "e",
+     "text": "Choose Accept suggestion"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "You go from the list to a record, open its Fix tab, read the value and accept it."
+  },
+  {
+   "key": "stw-201-02-e2",
+   "module": "stw-201-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the hint under the Fix box name?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The person who wrote the rule"
+    },
+    {
+     "id": "b",
+     "text": "The basis of the suggestion"
+    },
+    {
+     "id": "c",
+     "text": "The run number"
+    },
+    {
+     "id": "d",
+     "text": "The approval date"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The hint names the basis: a rule, a value map or the cleaning engine."
+  },
+  {
+   "key": "stw-201-02-e3",
+   "module": "stw-201-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which ways open a single record? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Press Enter on a row in Work"
+    },
+    {
+     "id": "b",
+     "text": "Use the Records tab of an object"
+    },
+    {
+     "id": "c",
+     "text": "Press Enter on a row in the Records tab"
+    },
+    {
+     "id": "d",
+     "text": "Open the scoring setup"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "A record opens from Work or from an object's Records tab. The scoring setup holds no records."
+  },
+  {
+   "key": "stw-201-02-e4",
+   "module": "stw-201-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward typed a new value but now wants the suggested one back. What should the steward use?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Reset to suggestion"
+    },
+    {
+     "id": "b",
+     "text": "Save value"
+    },
+    {
+     "id": "c",
+     "text": "Release to the pool"
+    },
+    {
+     "id": "d",
+     "text": "Snooze"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Reset to suggestion puts the suggested value back in the box."
+  },
+  {
+   "key": "stw-201-03-c1",
+   "module": "stw-201-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which two columns do you fill in the exported sheet?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Key and Rule"
+    },
+    {
+     "id": "b",
+     "text": "Run and Date"
+    },
+    {
+     "id": "c",
+     "text": "Owner and Object"
+    },
+    {
+     "id": "d",
+     "text": "New value and Decision"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "You fill New value and Decision. The key columns stay as they are."
+  },
+  {
+   "key": "stw-201-03-c2",
+   "module": "stw-201-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What happens to a value outside the rule's possible values?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It is saved quietly"
+    },
+    {
+     "id": "b",
+     "text": "It is deleted from SAP"
+    },
+    {
+     "id": "c",
+     "text": "It is refused"
+    },
+    {
+     "id": "d",
+     "text": "It is moved to the pool"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A value outside the possible values is refused and the row is flagged."
+  },
+  {
+   "key": "stw-201-03-c3",
+   "module": "stw-201-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which columns must you leave unchanged?",
+   "options": [
+    {
+     "id": "a",
+     "text": "New value"
+    },
+    {
+     "id": "b",
+     "text": "Key columns"
+    },
+    {
+     "id": "c",
+     "text": "Decision"
+    },
+    {
+     "id": "d",
+     "text": "Reason"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Keys tie each row to its record, so they must not change."
+  },
+  {
+   "key": "stw-201-03-e1",
+   "module": "stw-201-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the round trip in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Export fix sheet"
+    },
+    {
+     "id": "b",
+     "text": "Fill New value and Decision in Excel"
+    },
+    {
+     "id": "c",
+     "text": "Import filled sheet"
+    },
+    {
+     "id": "d",
+     "text": "Read the checks and fix flagged rows"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Export, edit, import, then read the result and correct any flagged rows."
+  },
+  {
+   "key": "stw-201-03-e2",
+   "module": "stw-201-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "What does Meridian check on import? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Keys"
+    },
+    {
+     "id": "b",
+     "text": "SAP fields"
+    },
+    {
+     "id": "c",
+     "text": "Values"
+    },
+    {
+     "id": "d",
+     "text": "Font colour"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Meridian checks keys, SAP fields and values before anything changes."
+  },
+  {
+   "key": "stw-201-03-e3",
+   "module": "stw-201-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward spots a typo in a key column of the sheet and corrects it. What is the likely result?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The row no longer matches its record and is flagged"
+    },
+    {
+     "id": "b",
+     "text": "The row now matches a better record"
+    },
+    {
+     "id": "c",
+     "text": "SAP fixes the key itself"
+    },
+    {
+     "id": "d",
+     "text": "The sheet imports faster"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A changed key breaks the link to the record, so the row is flagged."
+  },
+  {
+   "key": "stw-201-03-e4",
+   "module": "stw-201-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "A sheet has many thousands of rows. What does Meridian do on import?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Cuts it at a fixed limit"
+    },
+    {
+     "id": "b",
+     "text": "Writes only the first page"
+    },
+    {
+     "id": "c",
+     "text": "Asks for a smaller sheet"
+    },
+    {
+     "id": "d",
+     "text": "Writes every row and flags the problems"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Every row is written. Only problems are flagged."
+  },
+  {
+   "key": "stw-201-03-e5",
+   "module": "stw-201-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward marks 40 rows as accept risk but leaves the reason empty. What should happen next?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Meridian accepts them anyway"
+    },
+    {
+     "id": "b",
+     "text": "SAP supplies the reason"
+    },
+    {
+     "id": "c",
+     "text": "The steward adds a reason and imports again"
+    },
+    {
+     "id": "d",
+     "text": "Nothing needs to change"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A sign-off decision needs a reason, so the steward fills it in and imports again."
+  },
+  {
+   "key": "stw-201-04-c1",
+   "module": "stw-201-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the basis of a suggestion tell you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Who approved it"
+    },
+    {
+     "id": "b",
+     "text": "Where the value came from"
+    },
+    {
+     "id": "c",
+     "text": "When SAP last ran"
+    },
+    {
+     "id": "d",
+     "text": "Which run is the baseline"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The basis names the source: a rule, a value map or the cleaning engine."
+  },
+  {
+   "key": "stw-201-04-c2",
+   "module": "stw-201-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where is the mode of auto or manual set?",
+   "options": [
+    {
+     "id": "a",
+     "text": "For each object"
+    },
+    {
+     "id": "b",
+     "text": "For one record only"
+    },
+    {
+     "id": "c",
+     "text": "In the Excel sheet"
+    },
+    {
+     "id": "d",
+     "text": "In the run report"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Each object has its own manual or auto mode."
+  },
+  {
+   "key": "stw-201-04-c3",
+   "module": "stw-201-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "In auto mode, where do items that Meridian cannot decide go?",
+   "options": [
+    {
+     "id": "a",
+     "text": "They are deleted"
+    },
+    {
+     "id": "b",
+     "text": "They go straight to SAP"
+    },
+    {
+     "id": "c",
+     "text": "They return to the source"
+    },
+    {
+     "id": "d",
+     "text": "They are held for a steward"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Held items wait for a steward to decide."
+  },
+  {
+   "key": "stw-201-04-e1",
+   "module": "stw-201-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which are bases for a suggestion? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "A rule"
+    },
+    {
+     "id": "b",
+     "text": "A value map"
+    },
+    {
+     "id": "c",
+     "text": "The cleaning engine"
+    },
+    {
+     "id": "d",
+     "text": "A guess by the approver"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "A suggestion rests on a rule, a value map or the cleaning engine."
+  },
+  {
+   "key": "stw-201-04-e2",
+   "module": "stw-201-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The basis of a suggestion is a value map that Demo Steward knows is out of date. What is the best step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Accept it to save time"
+    },
+    {
+     "id": "b",
+     "text": "Delete the object"
+    },
+    {
+     "id": "c",
+     "text": "Edit the value to the correct one"
+    },
+    {
+     "id": "d",
+     "text": "Switch auto mode on"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Edit the value, because the basis does not fit the business."
+  },
+  {
+   "key": "stw-201-04-e3",
+   "module": "stw-201-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the hint under Set one value for the blanks show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The approver's name"
+    },
+    {
+     "id": "b",
+     "text": "The basis and the share of records it came from"
+    },
+    {
+     "id": "c",
+     "text": "The next run date"
+    },
+    {
+     "id": "d",
+     "text": "The size of the workbook"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The hint names the basis and the share of records the value came from."
+  },
+  {
+   "key": "stw-201-04-e4",
+   "module": "stw-201-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "An object is in auto mode and Meridian is unsure about 12 records. What does Demo Steward expect to find?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The 12 records are held for a steward"
+    },
+    {
+     "id": "b",
+     "text": "The 12 records are sent to SAP"
+    },
+    {
+     "id": "c",
+     "text": "The 12 records are deleted"
+    },
+    {
+     "id": "d",
+     "text": "The object switches to manual mode"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Items Meridian cannot decide are held for a steward."
+  },
+  {
+   "key": "stw-201-05-c1",
+   "module": "stw-201-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who approves a batch that Demo Steward drafted?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Demo Steward"
+    },
+    {
+     "id": "b",
+     "text": "The next run"
+    },
+    {
+     "id": "c",
+     "text": "SAP"
+    },
+    {
+     "id": "d",
+     "text": "A second person, the data owner"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The four-eyes rule needs a second person. The drafter cannot approve."
+  },
+  {
+   "key": "stw-201-05-c2",
+   "module": "stw-201-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which state comes right after Waiting for approval?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Fix proposed"
+    },
+    {
+     "id": "b",
+     "text": "Fixed"
+    },
+    {
+     "id": "c",
+     "text": "Approved"
+    },
+    {
+     "id": "d",
+     "text": "To fix"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The order is To fix, Fix proposed, Waiting for approval, Approved, Sent to SAP, Fixed."
+  },
+  {
+   "key": "stw-201-05-c3",
+   "module": "stw-201-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who loads approved values when live write-back is off?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The steward in Excel"
+    },
+    {
+     "id": "b",
+     "text": "The SAP load team"
+    },
+    {
+     "id": "c",
+     "text": "The scoring engine"
+    },
+    {
+     "id": "d",
+     "text": "Nobody"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The SAP load team loads them outside Meridian."
+  },
+  {
+   "key": "stw-201-05-e1",
+   "module": "stw-201-05",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the record states in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "To fix"
+    },
+    {
+     "id": "b",
+     "text": "Fix proposed"
+    },
+    {
+     "id": "c",
+     "text": "Waiting for approval"
+    },
+    {
+     "id": "d",
+     "text": "Approved"
+    },
+    {
+     "id": "e",
+     "text": "Sent to SAP"
+    },
+    {
+     "id": "f",
+     "text": "Fixed"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f"
+   ],
+   "explanation": "The states run from To fix to Fixed, and Fixed needs the next finished run."
+  },
+  {
+   "key": "stw-201-05-e2",
+   "module": "stw-201-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward drafted a batch and wants to approve it to save time. What happens?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The four-eyes rule stops it and the owner must approve"
+    },
+    {
+     "id": "b",
+     "text": "It works if the steward is an admin"
+    },
+    {
+     "id": "c",
+     "text": "It is approved after one day"
+    },
+    {
+     "id": "d",
+     "text": "SAP approves it"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Whoever drafted a batch cannot approve or send it."
+  },
+  {
+   "key": "stw-201-05-e3",
+   "module": "stw-201-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "What can the drafter of a batch never do? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Approve it"
+    },
+    {
+     "id": "b",
+     "text": "Send it"
+    },
+    {
+     "id": "c",
+     "text": "Read it"
+    },
+    {
+     "id": "d",
+     "text": "Edit a value in the draft"
+    }
+   ],
+   "answer": [
+    "a",
+    "b"
+   ],
+   "explanation": "Four-eyes bars the drafter from approving and from sending."
+  },
+  {
+   "key": "stw-201-05-e4",
+   "module": "stw-201-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "When does a record read Fixed?",
+   "options": [
+    {
+     "id": "a",
+     "text": "After the steward saves it"
+    },
+    {
+     "id": "b",
+     "text": "After approval"
+    },
+    {
+     "id": "c",
+     "text": "After export"
+    },
+    {
+     "id": "d",
+     "text": "After the next finished run confirms it passes"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Fixed appears only after the next run confirms the record passes."
+  },
+  {
+   "key": "stw-201-05-e5",
+   "module": "stw-201-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Approver signs in and wants to find waiting work. Where should the approver look first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The scoring setup"
+    },
+    {
+     "id": "b",
+     "text": "The rule library"
+    },
+    {
+     "id": "c",
+     "text": "The start screen message about batches"
+    },
+    {
+     "id": "d",
+     "text": "The Excel sheet"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The start screen says how many batches wait, and the Waiting for approval chip lists them."
+  },
+  {
+   "key": "stw-201-06-c1",
+   "module": "stw-201-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What do the three figures under the banner show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Cost, time and size"
+    },
+    {
+     "id": "b",
+     "text": "Rules newly failing, objects higher and objects lower"
+    },
+    {
+     "id": "c",
+     "text": "Approvers, stewards and owners"
+    },
+    {
+     "id": "d",
+     "text": "Rows, columns and sheets"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The banner shows Rules newly failing, Objects higher and Objects lower."
+  },
+  {
+   "key": "stw-201-06-c2",
+   "module": "stw-201-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which runs can one comparison cover?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Two runs of one system"
+    },
+    {
+     "id": "b",
+     "text": "Runs of two different systems"
+    },
+    {
+     "id": "c",
+     "text": "Any three runs"
+    },
+    {
+     "id": "d",
+     "text": "A run and a rule"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Compare works on two runs of one system."
+  },
+  {
+   "key": "stw-201-06-c3",
+   "module": "stw-201-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which button opens the records of the object that lost the most?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Pin as baseline"
+    },
+    {
+     "id": "b",
+     "text": "Download report"
+    },
+    {
+     "id": "c",
+     "text": "Archive older runs"
+    },
+    {
+     "id": "d",
+     "text": "Open what got worse"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Open what got worse opens that object's open records."
+  },
+  {
+   "key": "stw-201-06-e1",
+   "module": "stw-201-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward fixed hundreds of records, yet the shown score of the object stayed at 70. What is the likely cause?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The comparison is broken"
+    },
+    {
+     "id": "b",
+     "text": "The fixes were never saved"
+    },
+    {
+     "id": "c",
+     "text": "A critical rule over tolerance caps the score"
+    },
+    {
+     "id": "d",
+     "text": "SAP rejected the sheet"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A critical rule over tolerance holds the shown score at its cap until it is clear."
+  },
+  {
+   "key": "stw-201-06-e2",
+   "module": "stw-201-06",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "When does a rule count as changed in the comparison?",
+   "options": [
+    {
+     "id": "a",
+     "text": "After any single record changes"
+    },
+    {
+     "id": "b",
+     "text": "After a shift of 10 percent and 10 records"
+    },
+    {
+     "id": "c",
+     "text": "After one day"
+    },
+    {
+     "id": "d",
+     "text": "After a steward comment"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The threshold stops noise from counting as change."
+  },
+  {
+   "key": "stw-201-06-e3",
+   "module": "stw-201-06",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which are headline answers a comparison can give? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Data quality improved"
+    },
+    {
+     "id": "b",
+     "text": "Data quality got worse"
+    },
+    {
+     "id": "c",
+     "text": "Data quality is about the same"
+    },
+    {
+     "id": "d",
+     "text": "Data quality is approved"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "The headline reads improved, got worse or about the same."
+  },
+  {
+   "key": "stw-201-06-e4",
+   "module": "stw-201-06",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put these events in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The batch is sent to SAP"
+    },
+    {
+     "id": "b",
+     "text": "The next run finishes"
+    },
+    {
+     "id": "c",
+     "text": "The record is checked again"
+    },
+    {
+     "id": "d",
+     "text": "The record reads Fixed"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "The next run re-checks the record, and then it reads Fixed."
+  },
+  {
+   "key": "stw-201-07-c1",
+   "module": "stw-201-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which decision fits a rule that is wrong for a record?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Not an issue"
+    },
+    {
+     "id": "b",
+     "text": "Accept risk"
+    },
+    {
+     "id": "c",
+     "text": "Snooze"
+    },
+    {
+     "id": "d",
+     "text": "Reopen"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Not an issue says the rule does not apply to the record."
+  },
+  {
+   "key": "stw-201-07-c2",
+   "module": "stw-201-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does every exception need?",
+   "options": [
+    {
+     "id": "a",
+     "text": "An Excel sheet"
+    },
+    {
+     "id": "b",
+     "text": "A new run"
+    },
+    {
+     "id": "c",
+     "text": "A second batch"
+    },
+    {
+     "id": "d",
+     "text": "A reason"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Exceptions need a reason, and Meridian audits them."
+  },
+  {
+   "key": "stw-201-07-c3",
+   "module": "stw-201-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Reopen do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Deletes the record"
+    },
+    {
+     "id": "b",
+     "text": "Approves the batch"
+    },
+    {
+     "id": "c",
+     "text": "Returns the record to the list"
+    },
+    {
+     "id": "d",
+     "text": "Starts a run"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Reopen undoes an exception and returns the record to the list."
+  },
+  {
+   "key": "stw-201-07-e1",
+   "module": "stw-201-07",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward finds 30 records where the rule does not fit the business. Which decision is right?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Accept risk with no reason"
+    },
+    {
+     "id": "b",
+     "text": "Not an issue with a clear reason"
+    },
+    {
+     "id": "c",
+     "text": "Delete the rule"
+    },
+    {
+     "id": "d",
+     "text": "Snooze for ever"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The rule is wrong for these records, so mark them Not an issue and say why."
+  },
+  {
+   "key": "stw-201-07-e2",
+   "module": "stw-201-07",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "How long does an accepted risk stay out of the failing count?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Until the date you set"
+    },
+    {
+     "id": "b",
+     "text": "For one run"
+    },
+    {
+     "id": "c",
+     "text": "For ever"
+    },
+    {
+     "id": "d",
+     "text": "Until the next steward signs in"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The record returns to the failing count at the date you set."
+  },
+  {
+   "key": "stw-201-07-e3",
+   "module": "stw-201-07",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which actions does the exception tool support? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Raise"
+    },
+    {
+     "id": "b",
+     "text": "Escalate"
+    },
+    {
+     "id": "c",
+     "text": "Resolve with a root cause"
+    },
+    {
+     "id": "d",
+     "text": "Erase the audit entry"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "The tool lets you raise, escalate, assign and resolve with a root cause. Audit entries stay."
+  },
+  {
+   "key": "stw-201-07-e4",
+   "module": "stw-201-07",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward accepted a risk last quarter, and the date has passed. What should the steward expect?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The record is deleted"
+    },
+    {
+     "id": "b",
+     "text": "The record reads Fixed"
+    },
+    {
+     "id": "c",
+     "text": "Nothing changes"
+    },
+    {
+     "id": "d",
+     "text": "The record counts as failing again"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "After the date, the record returns to the failing count."
+  }
+ ]
+}

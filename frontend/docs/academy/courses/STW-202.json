@@ -1,0 +1,114 @@
+{
+ "code": "STW-202",
+ "modules": [
+  {
+   "key": "stw-202-01",
+   "title": "Anatomy of a rule",
+   "objectives": [
+    "Name the parts of a rule: id, field, dimension, severity and description.",
+    "Find the rules of one object on its Rules tab.",
+    "Tell a rule from a finding.",
+    "Use the rules library views and filters."
+   ],
+   "video_key": "ac-stw-202-01",
+   "duration_s": 240,
+   "legacy_video": "guide2-rules",
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Rules tab of an object.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/rules$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Every score in Meridian comes from a rule. In this lesson Demo Steward learns to read one.\n\nA rule is a fixed check. It has an id, the object it belongs to, the field it looks at, a dimension such as completeness or validity, a severity, and a plain description that says what the rule wants. Wherever the id shows, its description sits beside it, so you never read a bare code. Some rules also say how they matter for the move to S/4, so you can see which rules block go-live.\n\nOpen Rules from the main menu to see the rules library. The title tells you how many rules there are and how many are enabled. Three views sit on top: All rules, Drafts and Suppressed. Filter by object, dimension, severity, check class and state.\n\nTo see the rules of one object, open the object and go to its Rules tab. The address ends in rules. The list shows each rule with its field and its severity.\n\nSelect a rule and the inspector opens with severity, dimension, field, failing percent and value at risk. Critical rules also show a tolerance, which is the number of failing records the rule can have before it caps the score.\n\nA rule is not a finding. The rule is the check. A finding is what you get when the check fails on records. One rule can produce many findings, and a rule that finds nothing is healthy.\n\nYour task is to open the Rules tab of an object."
+  },
+  {
+   "key": "stw-202-02",
+   "title": "Dry run",
+   "objectives": [
+    "Test a rule against stored data without publishing it.",
+    "Read the records checked, the failure rate and the projected score.",
+    "Tell when a rule is too wide.",
+    "Explain that a dry run writes nothing."
+   ],
+   "video_key": "ac-stw-202-02",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the rule dry run page.",
+    "match": {
+     "path": "^/rules/dry-run$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Before you switch a rule on, edit it or add one, you can ask what it would do. Demo Steward shows the dry run.\n\nOpen Rules and choose Dry run, or use the Dry run button on a rule. You need the permission to manage rules. Name the object and the rule, and say whether it is switched on or off. To test an edit, give the fields to change, for example a new pattern. To test a new rule, leave the rule id empty and give the whole draft.\n\nMeridian runs the rule on the latest stored extraction, on at most the number of rows per table that you choose. It never calls SAP, and it writes nothing to the findings. A dry run changes nothing.\n\nThe page shows how many records were checked and how many fail, the failure rate, and the projected score of the object before and after, using the same scoring a run uses. It also lists the failing values grouped by shape, never as the values themselves. For an edit, it shows how many records start to fail and how many start to pass. When the row cap cut a table, the page says so and scales the counts to the full table.\n\nRead the failure rate with care. A rate near the top means the rule is probably too wide and would flood the queue. A rate near zero may mean the rule checks the wrong field. A strict rule can leave the score unchanged when a critical rule already caps it.\n\nYour task is to open the dry run page."
+  },
+  {
+   "key": "stw-202-03",
+   "title": "Promotion",
+   "objectives": [
+    "Read the buckets on the promotion page.",
+    "Apply a promotion and revert it.",
+    "Explain who may promote a rule.",
+    "Explain what a promotion changes in the next run."
+   ],
+   "video_key": "ac-stw-202-03",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the rule promotion page.",
+    "match": {
+     "path": "^/rules/promotion$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "A rule only counts in your score once it is promoted. Demo Steward walks through the promotion page.\n\nOpen Rules and choose Promotion. The page sorts candidate rules into buckets by how strong the evidence is. Ready to promote holds rules with enough evidence. Needs review holds rules that a person should read first. Needs a value set holds rules that wait for a list of allowed values. Skipped and unused hold rules that Meridian did not pick up.\n\nChoose Apply to promote the rules in a bucket. If you want to promote a rule that is not in the ready bucket, use Promote anyway, and take care, because it skips the evidence check. If a promotion turns out wrong, choose Revert and the rule goes back. Each of these actions writes an audit entry, so the page keeps a record of who did what.\n\nOnly people who may manage rules can promote. If you do not hold that permission, ask the rule maintainer.\n\nA promotion changes the next run, and only the next run. Runs that are already finished keep the scores they had, because Meridian never recomputes old runs when rules change. Use the dry run first to see what a rule would do to the score.\n\nYour task is to open the promotion page."
+  },
+  {
+   "key": "stw-202-04",
+   "title": "Thresholds and severity",
+   "objectives": [
+    "Explain how severity affects the score.",
+    "Read the scoring and gates page.",
+    "Know who changes severity and tolerance.",
+    "Choose the right step for a rule that is wrong for your business."
+   ],
+   "video_key": "ac-stw-202-04",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "attest",
+    "instruction": "Read the scoring and gates setup and the severity of one rule.",
+    "statement": "I can explain how severity affects the score.",
+    "practice": false
+   },
+   "transcript_md": "Severity decides how much a rule can hurt a score. Demo Steward explains the setup.\n\nOpen Setup and then Scoring and gates. The headline reads like this: a score of the target is on target, a lower number is a warning and a still lower number is critical. Under it the dimension weights, such as completeness and validity, add up to one total. Change a weight or a gate and every new score uses it. Your role may only read this page, and without access the page asks you to see a tenant administrator.\n\nEach rule has a severity. A critical rule can cap the score of the whole object. A critical rule is over tolerance when it fails at least the share or the count of records set as its tolerance. One critical rule over tolerance caps the score at 85. Two or more cap it at 70. A critical rule within tolerance still lowers its dimension, but never caps. Only critical rules carry a tolerance.\n\nWho changes what? A platform administrator can enable, disable and change severity. A steward cannot. If a rule is wrong for your business, suppress it with a reason, or mark the affected records Not an issue in Work. Both are audited. Then ask the rule maintainer or your administrator to change the severity or the tolerance.\n\nYour task is to confirm that you can explain how severity affects the score."
+  },
+  {
+   "key": "stw-202-05",
+   "title": "Handoff and proposed rules",
+   "objectives": [
+    "Hand an item to another steward.",
+    "Review a rule that Aletheia proposes, with its evidence.",
+    "Approve or reject a proposed rule with a reason.",
+    "Say who is accountable after acceptance."
+   ],
+   "video_key": "ac-stw-202-05",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "attest",
+    "instruction": "Review one proposed rule and read its evidence.",
+    "statement": "I reviewed one proposed rule and read its evidence.",
+    "practice": false
+   },
+   "transcript_md": "Rules do not have to come from you alone. Demo Steward covers handoff and rules that Aletheia proposes.\n\nFirst, handoff. In a process step you can choose Hand to a steward, so another person takes the work with its notes. You need the permission to hand off. Use a handoff when someone else knows the data better, or when you are away. Add a note, so the new owner does not start from nothing.\n\nSecond, proposed rules. Aletheia studies your data and proposes rules. Open an object, go to its Rules tab and find the Learned list. Each proposed rule comes with evidence, for example how many records agree with it and what the dictionary review found. Aletheia shows counts and shapes, not private values.\n\nRead the evidence before you decide. Ask whether the field is the right one, whether the pattern fits your business, and whether the number of records is large enough. Choose Approve when the evidence holds. Choose Reject when it does not, and give a reason, so the next reviewer sees why.\n\nApproval makes you accountable. The person who accepts a rule owns its effect, and the approval is audited. Aletheia only proposes, and a person always decides.\n\nYour task is to confirm that you reviewed one proposed rule and read its evidence."
+  }
+ ]
+}

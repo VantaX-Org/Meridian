@@ -1,0 +1,170 @@
+{
+ "code": "STW-201",
+ "modules": [
+  {
+   "key": "stw-201-01",
+   "title": "The work queue and triage",
+   "objectives": [
+    "Open the Work screen and read the queue ranked by value at risk.",
+    "Open the triage view and name its actions.",
+    "Decide when to assign, snooze or release an item.",
+    "Set a priority from 1 to 5."
+   ],
+   "video_key": "ac-stw-201-01",
+   "duration_s": 240,
+   "legacy_video": "guide2-work",
+   "task": {
+    "kind": "route",
+    "instruction": "Open the triage view in Work.",
+    "match": {
+     "path": "^/work$",
+     "query": {
+      "open": "triage"
+     }
+    },
+    "practice": false
+   },
+   "transcript_md": "Welcome. In this lesson you work as Demo Steward and learn how the Work screen sorts your day.\n\nOpen Work from the main menu. The screen lists the records to fix across all your objects, ranked by value at risk, so the item that matters most sits near the top. A sentence at the top tells you how many records need a fix and how many already have a suggested value. Chips under it filter the list, for example To fix and Waiting for approval. Work also has a Queues page, where items are grouped by who owns the work.\n\nNow open the triage view. Triage is a view inside Work, reached with the open triage setting, so the address stays on the Work page. It lists items that nobody has picked up yet. Select one and the actions appear.\n\nAcknowledge tells the team you have seen the item and will deal with it. Assign gives the item to a named person. Release to the pool hands an item back, so any steward can take it. Snooze puts an item aside. You must give a reason and a time, and the item comes back when the time ends. Wake up brings a snoozed item back at once. Set priority gives the item a number from 1 to 5, and the queue order follows that number.\n\nA good rule: acknowledge what you will do today, assign what belongs to someone else, snooze what waits on a third party, and release what you cannot take on.\n\nYour task is to open the triage view in Work."
+  },
+  {
+   "key": "stw-201-02",
+   "title": "From finding to fix",
+   "objectives": [
+    "Open the records behind a finding.",
+    "Open one record and read its codes with their descriptions.",
+    "Start a fix from the Fix tab with the suggested value.",
+    "Tell a finding, a record and a fix apart."
+   ],
+   "video_key": "ac-stw-201-02",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open one record from an object.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/records/[^/]+$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Steward follows one finding down to a single record and starts a fix.\n\nStart in Work. Each row is a finding: a rule that failed on some records. Press Enter on a row to open it. You can also open an object, go to its Records tab, and pick a record there. The address of that tab ends in records, and one record ends in its key.\n\nA record is one row of master data, for example one material. Open it and read what failed. Every code on the screen has its description beside it, so you never have to guess what a code means. The rule that failed is listed with its text.\n\nNow open the Fix tab. The box is already filled with the value Meridian suggests, and a hint under it names the basis: a rule, a value map or the cleaning engine. The button reads Accept suggestion. If you change the value, the button changes to Save value. Reset to suggestion puts the suggested value back.\n\nKeep three words apart. A finding is a rule that failed. A record is the row it failed on. A fix is the value you decide for that record.\n\nFor a whole rule at once, use Set one value for the blanks on the Findings board. Your task is to open one record from an object."
+  },
+  {
+   "key": "stw-201-03",
+   "title": "The Excel round trip",
+   "objectives": [
+    "Export the fix sheet for an object.",
+    "Fill New value and Decision without changing any key.",
+    "Import the sheet and read what Meridian checked.",
+    "Explain that every row is written and problems are flagged."
+   ],
+   "video_key": "ac-stw-201-03",
+   "duration_s": 300,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the clean page of an object.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/clean$",
+     "query": {}
+    },
+    "practice": true
+   },
+   "transcript_md": "Some fixes are faster in Excel. This lesson shows the round trip, with Demo Steward as the user.\n\nOpen an object and go to its Clean tab. Choose Export fix sheet. Meridian builds a workbook with one row for each record to fix. The workbook leaves Meridian, so treat it like any file that holds business data.\n\nIn Excel, fill two columns: New value and Decision. The decision says whether you fix the value, mark it not an issue, or accept the risk. A sign-off decision needs a reason. Do not change the key columns. The keys tie each row to its record, and a changed key breaks that link.\n\nWhen you are done, go back to the Clean tab and choose Import filled sheet. Meridian checks keys, SAP fields and values before anything changes. A value outside the possible values of the rule is refused. The result page tells you how many rows passed and lists every row with a problem and its reason.\n\nMeridian never cuts a long sheet short. Every row is written, and rows with problems are flagged so you can fix them and import again. Rows that passed are kept.\n\nYour task is to open the Clean page of an object. This task is practice, so no data changes."
+  },
+  {
+   "key": "stw-201-04",
+   "title": "Suggestions with a basis",
+   "objectives": [
+    "Read a suggested value and its basis.",
+    "Accept, edit or reject a suggestion.",
+    "Use one value for all the blanks of a rule.",
+    "Explain manual and auto mode."
+   ],
+   "video_key": "ac-stw-201-04",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the fixes page of an object.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/fixes$",
+     "query": {}
+    },
+    "practice": true
+   },
+   "transcript_md": "Meridian does not just show a failure. It suggests a value and tells you why. Demo Steward shows how to read that why.\n\nOpen the Fixes page of an object. Each row has a suggested value already filled in. Beside it is the basis. The basis is one of three things: a rule, a value map or the cleaning engine. A rule gives a value when the rule has only one right answer. A value map comes from a table that your team agreed on, for example old unit codes mapped to new ones. The cleaning engine works out a value from the other records.\n\nAletheia can show the evidence behind a suggestion. It shows counts and shapes, such as the share of records that agree, and never the private values of other records.\n\nYou have three choices. Accept the suggestion when the basis fits your business. Edit the value when the basis is close but wrong. Reject it when you cannot trust it, and leave the record for someone who knows the data.\n\nOn the Findings board, Set one value for the blanks is filled in for you. Its hint names the basis and the share of records the value came from.\n\nEach object runs in manual or auto mode. In manual mode you accept each value. In auto mode Meridian applies the fixes it is sure about, and held items wait for a steward.\n\nYour task is to open the Fixes page of an object. This task is practice."
+  },
+  {
+   "key": "stw-201-05",
+   "title": "Submit, approve, apply",
+   "objectives": [
+    "Submit a batch of fixes for approval.",
+    "Explain the four-eyes rule.",
+    "Follow a record through its states to Fixed.",
+    "Say who loads the values when live write-back is off."
+   ],
+   "video_key": "ac-stw-201-05",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the fixes page of an object.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/fixes$",
+     "query": {}
+    },
+    "practice": true
+   },
+   "transcript_md": "Fixes do not go to SAP the moment you save them. This lesson follows a batch from Demo Steward to Demo Approver.\n\nWhen you have decided values, they sit in your draft batch. Submit the batch and its records move to Waiting for approval. You can see them under the Waiting for approval chip in Work.\n\nMeridian applies the four-eyes rule with no bypass. Whoever drafted a batch cannot approve it or send it. A second person, the data owner, must do that. The owner sees a message on their start screen, such as two batches wait for your approval, with a button like Approve batch. They review the values and approve.\n\nA record then moves through these states in order: To fix, Fix proposed, Waiting for approval, Approved, Sent to SAP and Fixed. Fixed appears only after the next finished run confirms that the record now passes.\n\nWhat happens at the Sent to SAP step depends on the system setup. When live write-back is on, Meridian sends the values. When it is off, the SAP load team loads the approved values outside Meridian.\n\nRecords that Meridian holds, for example because the approver rejected them, go back to a steward with the reason.\n\nYour task is to open the Fixes page of an object. The submit confirmation is not a page of its own, so this task is practice."
+  },
+  {
+   "key": "stw-201-06",
+   "title": "Re-score and compare runs",
+   "objectives": [
+    "Wait for the next finished run.",
+    "Open a comparison of two runs of one system.",
+    "Read the headline and the three figures.",
+    "Explain why a shown score may not move."
+   ],
+   "video_key": "ac-stw-201-06",
+   "duration_s": 240,
+   "legacy_video": "guide2-run-compare",
+   "task": {
+    "kind": "route",
+    "instruction": "Open a comparison of two runs.",
+    "match": {
+     "path": "^/run/[^/]+/vs/[^/]+$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "After your fixes are sent, the next run decides whether they worked. Demo Steward walks through the check.\n\nOpen an object's Runs tab, or its Trend tab. Each run has a score. When the next run finishes, records that now pass read Fixed. Records that still fail go back to To fix with their history.\n\nTo compare, choose Compare with previous in the Runs list, or Compare with on the Trend tab. The address has the earlier run, then vs, then the later run. Compare works on two runs of one system. If you pair runs of different systems, the page says so and shows no figures.\n\nThe banner says Compared with the earlier run and gives a headline: Data quality improved, got worse or is about the same. Three figures follow: Rules newly failing, Objects higher and Objects lower. The button Open what got worse takes you to the open records of the object that lost the most.\n\nUnder the banner, a bar chart shows the change in score for each object. A long bar to the left is where to look first. The Why the score moved panel explains one object, rule by rule.\n\nA fix can leave the shown score unchanged. A critical rule over tolerance caps the score, 85 for one rule and 70 for two or more. The cap holds the shown number until the critical rule is clear.\n\nMeridian compares only rules that ran in both runs, and a rule counts as changed after a shift of 10 percent and 10 records.\n\nYour task is to open a comparison of two runs."
+  },
+  {
+   "key": "stw-201-07",
+   "title": "Exceptions and record issues",
+   "objectives": [
+    "Choose between Not an issue and Accept risk.",
+    "Give a reason for every exception.",
+    "Open the exceptions view in Work.",
+    "Explain that exceptions are audited."
+   ],
+   "video_key": "ac-stw-201-07",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the exceptions view in Work.",
+    "match": {
+     "path": "^/work$",
+     "query": {
+      "open": "exceptions"
+     }
+    },
+    "practice": false
+   },
+   "transcript_md": "Not every failing record should be fixed. In this lesson Demo Steward handles the exceptions.\n\nOpen Work and go to the Exceptions view. Two kinds of exception live here.\n\nFirst, the decisions on records. Choose Not an issue when the rule is wrong for this record. Choose Accept risk when the record is wrong but the business will live with it. Both need a reason. An accepted risk stays out of the failing count until the date you set. If you change your mind, choose Reopen and the record returns to the list.\n\nSecond, the exception tool for deadlines. Here you raise an exception when a fix will miss its time limit. You can assign it, escalate it, and resolve it with a root cause.\n\nEvery exception is audited. Meridian records who decided, when, and the reason. That is why the reason must be clear enough for a colleague to read a year later.\n\nWhen an accepted risk reaches its date, the record counts as failing again, and the next run reports it.\n\nUse exceptions with care. If many records share the same cause, ask the rule maintainer or the administrator to change the rule, rather than hiding the records one by one.\n\nYour task is to open the Exceptions view in Work."
+  }
+ ]
+}
