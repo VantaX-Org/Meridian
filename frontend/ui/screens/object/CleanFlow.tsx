@@ -10,7 +10,7 @@ import { errorSentence } from "@/lib/api/v2/client";
 import { ExportOptions, useExportOptions } from "@/ui/screens/work/ExportOptions";
 import type { WorkRow } from "@/lib/api/v2/types";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { DASH, int } from "@/lib/v2/score";
+import { DASH, int, moduleSlug } from "@/lib/v2/score";
 import { formatDate } from "@/lib/format";
 import { countryLabel } from "@/lib/v2/country";
 import { usePortfolio } from "@/lib/api/next/portfolio";
@@ -219,7 +219,7 @@ export function CleanFlow({ system, module }: { system: string; module: string }
         meta={cycleLine ? [cycleLine] : undefined}
         crumbs={[{ label: t("Objects"), href: href("/o") }, { label: o.label, href: objectHref }, { label: t("Fix") }]}
         stepper={<Stepper label={t("Where this object is in the clean cycle")} current={BOARD_COLS.indexOf("fix")} steps={steps} />}
-        actions={<><ObjectModeSwitch module={o.module} label={o.label} /><Button variant="ghost" href={href(d.fixPath("proposed"))}>{t("Full fix screen")}</Button></>}
+        actions={<><ObjectModeSwitch module={o.module} label={o.label} /><Button variant="ghost" href={href(`/work/clean/${moduleSlug(o.module)}`)} title={t("Pull, clean in Excel, upload and re-score this object, step by step")}>{t("Open the clean cycle")}</Button><Button variant="ghost" href={href(d.fixPath("proposed"))} title={t("Every open finding of this object, with filters and bulk actions")}>{t("Full fix screen")}</Button></>}
       />
 
       <div className="mx-split">
@@ -239,8 +239,8 @@ export function CleanFlow({ system, module }: { system: string; module: string }
                   : <EmptyState heading={t("Nothing needs a person")} body={t("Every open record has a proposed value.")} />}
             </TabPanel>
             <div className="mx-links">
-              <Button variant="primary" disabled={!autoGroups.length || busy || !o.runId} onClick={() => setConfirm(true)}>{t("Apply auto-clean")}</Button>
-              <Button variant="secondary" disabled={!autoRows.length} onClick={() => setReview(true)}>{t("Review changes first")}</Button>
+              <Button variant="primary" title={!o.runId ? t("Run a pull first, there is no run to clean.") : !autoGroups.length ? t("No fixes can be applied automatically.") : busy ? t("Working on it, wait for it to finish.") : t("Apply every automatic fix to this run.")} disabled={!autoGroups.length || busy || !o.runId} onClick={() => setConfirm(true)}>{t("Apply auto-clean")}</Button>
+              <Button variant="secondary" title={!autoRows.length ? t("No automatic changes to review.") : t("See each change before you apply it.")} disabled={!autoRows.length} onClick={() => setReview(true)}>{t("Review changes first")}</Button>
             </div>
           </Card>
 

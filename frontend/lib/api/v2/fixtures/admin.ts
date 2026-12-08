@@ -494,6 +494,7 @@ const CATALOGUE: Omit<CatalogueEntry, "url" | "last_built_at">[] = [
   { id: "rules", name: "Rule catalogue", format: "PDF", about: "One object's validation rules, with severity, dimension and SAP field.", sections: ["Rules"], page_estimate: 60, requires: ["module"] },
   { id: "dictionary", name: "Data dictionary", format: "PDF", about: "The SAP tables and fields Meridian reads, by table and object.", sections: ["Fields by table"], page_estimate: 40, requires: [] },
   { id: "object", name: "Object report", format: "PDF", about: "One object's rules and fields for one run.", sections: ["Object"], page_estimate: 6, requires: ["run", "module"] },
+  { id: "cleaning_workbook", name: "Cleaning workbook", format: "XLSX", about: "One object's failing records with the current value, a suggested value, why it failed and how to fix it. Required fields left empty are listed first.", sections: ["Start here", "Allowed values", "Examples", "How to use", "Column guide", "Summary", "Required fields missing", "Instructions", "Fix template", "Fix batches", "Records to clean"], page_estimate: 0, requires: ["run", "module"] },
   { id: "record", name: "Record fix sheet", format: "PDF", about: "One record's fixes.", sections: ["Failing rules by view", "Fixes"], page_estimate: 1, requires: ["run", "record"] },
 ];
 
@@ -504,7 +505,7 @@ function catalogue(params: Record<string, unknown>): CatalogueEntry[] {
   return CATALOGUE.map((c) => {
     const ready = (!c.requires.includes("run") || v) && (!c.requires.includes("module") || m) && (!c.requires.includes("record") || rec);
     const ext = c.format.toLowerCase();
-    const url = !ready ? null : c.id === "board" ? `/api/v1/reports/board/${v}.pdf` : c.id === "workbook" ? `/api/v1/reports/${v}/workbook.xlsx${m ? `?module=${m}` : ""}` : c.id === "object" ? `/api/v1/reports/object/${v}/${m}.pdf` : c.id === "record" ? `/api/v1/reports/record/${v}/${encodeURIComponent(rec)}.pdf` : c.id === "analysis" ? `/api/v1/reports/analysis/${v}.pdf`
+    const url = !ready ? null : c.id === "board" ? `/api/v1/reports/board/${v}.pdf` : c.id === "workbook" ? `/api/v1/reports/${v}/workbook.xlsx${m ? `?module=${m}` : ""}` : c.id === "object" ? `/api/v1/reports/object/${v}/${m}.pdf` : c.id === "cleaning_workbook" ? `/api/v1/reports/${v}/cleaning/${m}.xlsx` : c.id === "record" ? `/api/v1/reports/record/${v}/${encodeURIComponent(rec)}.pdf` : c.id === "analysis" ? `/api/v1/reports/analysis/${v}.pdf`
       : c.id === "owners" ? `/api/v1/reports/owners/${v}.pdf` : c.id === "trend" ? `/api/v1/reports/trend.pdf?version_id=${v}&runs=12`
       : c.id === "rules" ? `/api/v1/reports/rules.pdf?module=${m}` : c.id === "dictionary" ? `/api/v1/reports/dictionary.pdf${m ? `?module=${m}` : ""}` : `/api/v1/reports/${c.id}.${ext}`;
     return { ...c, url, last_built_at: st().history.find((h) => h.kind === c.id)?.created_at ?? null };
