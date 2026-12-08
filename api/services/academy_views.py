@@ -313,7 +313,7 @@ async def matrix(db, *, role: Optional[str] = None, status: Optional[str] = None
             "(SELECT count(*) FROM academy_modules m WHERE m.course_version_id = e.course_version_id) AS mt, "
             "(SELECT count(*) FROM academy_module_progress p WHERE p.enrollment_id = e.id AND p.course_version_id = e.course_version_id "
             "AND p.completed_at IS NOT NULL) AS md FROM academy_enrollments e JOIN academy_courses c ON c.id = e.course_id "
-            "WHERE e.required")).mappings().fetchall()):
+            "WHERE e.required"))).mappings().fetchall():
         enrs.setdefault(str(r["user_id"]), {})[r["code"]] = r
     totals = {"users": 0, "required_cells": 0, "passed": 0, "in_progress": 0, "not_started": 0, "failed": 0, "overdue": 0,
               "fully_certified_users": 0}

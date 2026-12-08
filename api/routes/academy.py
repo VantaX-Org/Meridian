@@ -25,9 +25,6 @@ from api.services.tenant_settings import set_rls
 
 router = APIRouter(prefix="/api/v1/academy", tags=["academy"])
 
-_LEARN = Depends(require_permission("view"))
-_ADMIN_READ = Depends(require_any_permission("manage_training", "view_audit"))
-_ADMIN_WRITE = Depends(require_permission("manage_training"))
 
 
 class Strict(BaseModel):
@@ -92,70 +89,70 @@ async def _run(db: AsyncSession, fn: Callable[[], Awaitable[Any]]) -> Any:
 
 @router.get("/me")
 async def get_me(request: Request, tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db),
-                 _r: str = _LEARN):
+                 _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.me(db, tid, uid))
 
 
 @router.get("/courses/{code}")
 async def get_course(code: str, request: Request, tenant: Tenant = Depends(get_tenant),
-                     db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                     db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.course_detail(db, tid, uid, code))
 
 
 @router.post("/courses/{code}/enrol")
 async def enrol(code: str, request: Request, tenant: Tenant = Depends(get_tenant),
-                db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.enrol_self(db, tid, uid, code, request))
 
 
 @router.post("/modules/{key}/video")
 async def post_video(key: str, body: VideoBody, request: Request, tenant: Tenant = Depends(get_tenant),
-                     db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                     db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.video_progress(db, tid, uid, key, body.watched_s, body.ended))
 
 
 @router.post("/modules/{key}/transcript-read")
 async def post_transcript(key: str, request: Request, tenant: Tenant = Depends(get_tenant),
-                          db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                          db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.transcript_read(db, tid, uid, key))
 
 
 @router.post("/modules/{key}/task/open")
 async def post_task_open(key: str, request: Request, tenant: Tenant = Depends(get_tenant),
-                         db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                         db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.task_open(db, tid, uid, key))
 
 
-@router.post("/modules/{key}/task/check")
+@router.post("/modules/{key}/task/check", response_model=dict[str, Any])
 async def post_task_check(key: str, body: EvidenceBody, request: Request, tenant: Tenant = Depends(get_tenant),
-                          db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                          db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.task_check(db, tid, uid, key, body.evidence))
 
 
 @router.post("/modules/{key}/check/attempts")
 async def post_check(key: str, request: Request, tenant: Tenant = Depends(get_tenant),
-                     db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                     db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: ac.start_check(db, tid, uid, key))
 
 
 @router.post("/courses/{code}/exam/attempts")
 async def post_exam(code: str, request: Request, tenant: Tenant = Depends(get_tenant),
-                    db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                    db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: ac.start_exam(db, tid, uid, code, request))
 
 
 @router.patch("/attempts/{attempt_id}")
 async def patch_attempt(attempt_id: uuid.UUID, body: AnswersBody, request: Request,
-                        tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                        tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     _tid, uid = await _ctx(request, tenant, db)
 
     async def go():
@@ -164,16 +161,16 @@ async def patch_attempt(attempt_id: uuid.UUID, body: AnswersBody, request: Reque
     return await _run(db, go)
 
 
-@router.post("/attempts/{attempt_id}/submit")
+@router.post("/attempts/{attempt_id}/submit", response_model=dict[str, Any])
 async def submit(attempt_id: uuid.UUID, body: AnswersBody, request: Request, tenant: Tenant = Depends(get_tenant),
-                 db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                 db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: ac.submit_attempt(db, tid, uid, attempt_id, body.answers, request))
 
 
 @router.get("/attempts/{attempt_id}")
 async def get_attempt(attempt_id: uuid.UUID, request: Request, tenant: Tenant = Depends(get_tenant),
-                      db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                      db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     _tid, uid = await _ctx(request, tenant, db)
 
     async def go():
@@ -185,9 +182,9 @@ async def get_attempt(attempt_id: uuid.UUID, request: Request, tenant: Tenant = 
     return await _run(db, go)
 
 
-@router.get("/certificates/{cert_id}/pdf")
+@router.get("/certificates/{cert_id}/pdf", response_class=Response)
 async def certificate_pdf(cert_id: uuid.UUID, request: Request, tenant: Tenant = Depends(get_tenant),
-                          db: AsyncSession = Depends(get_db), role: str = _LEARN):
+                          db: AsyncSession = Depends(get_db), role: str = Depends(require_permission("view"))):
     _tid, uid = await _ctx(request, tenant, db)
     c = await av.certificate_for_pdf(db, cert_id)
     privileged = has_permission(role, "manage_training") or has_permission(role, "view_audit")
@@ -198,7 +195,7 @@ async def certificate_pdf(cert_id: uuid.UUID, request: Request, tenant: Tenant =
 
 @router.get("/verify/{serial}")
 async def verify(serial: str, request: Request, tenant: Tenant = Depends(get_tenant),
-                 db: AsyncSession = Depends(get_db), _r: str = _LEARN):
+                 db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     # Authenticated only. The unauthenticated variant (setting academy.public_verify, default off) is not routed in B1.
     await _ctx(request, tenant, db)
     return await av.verify(db, serial)
@@ -206,23 +203,23 @@ async def verify(serial: str, request: Request, tenant: Tenant = Depends(get_ten
 
 # ------------------------------------------------------------------------------------------------ admin
 
-@router.get("/admin/catalogue")
+@router.get("/admin/catalogue", response_model=dict[str, Any])
 async def admin_catalogue(tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db),
-                          _r: str = _ADMIN_READ):
+                          _r: str = Depends(require_any_permission("manage_training", "view_audit"))):
     await set_rls(db, tenant.id)
     return {"courses": await av.catalogue(db)}
 
 
 @router.get("/admin/assignments")
 async def admin_assignments(tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db),
-                            _r: str = _ADMIN_READ):
+                            _r: str = Depends(require_any_permission("manage_training", "view_audit"))):
     await set_rls(db, tenant.id)
     return {"assignments": await av.list_assignments(db)}
 
 
 @router.post("/admin/assignments", status_code=201)
 async def admin_assignment_create(body: AssignmentBody, request: Request, tenant: Tenant = Depends(get_tenant),
-                                  db: AsyncSession = Depends(get_db), _r: str = _ADMIN_WRITE):
+                                  db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("manage_training"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: av.create_assignment(db, tenant.id, body.model_dump(), request,
                                                        current_user_id(request), current_user_label()))
@@ -230,7 +227,7 @@ async def admin_assignment_create(body: AssignmentBody, request: Request, tenant
 
 @router.delete("/admin/assignments/{assignment_id}")
 async def admin_assignment_revoke(assignment_id: uuid.UUID, request: Request, tenant: Tenant = Depends(get_tenant),
-                                  db: AsyncSession = Depends(get_db), _r: str = _ADMIN_WRITE):
+                                  db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("manage_training"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: av.revoke_assignment(db, tenant.id, assignment_id, request))
 
@@ -239,7 +236,7 @@ async def admin_assignment_revoke(assignment_id: uuid.UUID, request: Request, te
 async def admin_matrix(role: Optional[str] = Query(None), status: Optional[str] = Query(None),
                        course: Optional[str] = Query(None), q: Optional[str] = Query(None, max_length=100),
                        tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db),
-                       _r: str = _ADMIN_READ):
+                       _r: str = Depends(require_any_permission("manage_training", "view_audit"))):
     await set_rls(db, tenant.id)
     return await av.matrix(db, role=role, status=status, course=course, q=q)
 
@@ -248,7 +245,7 @@ async def admin_matrix(role: Optional[str] = Query(None), status: Optional[str] 
 async def admin_matrix_csv(role: Optional[str] = Query(None), status: Optional[str] = Query(None),
                            course: Optional[str] = Query(None), q: Optional[str] = Query(None, max_length=100),
                            tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db),
-                           _r: str = _ADMIN_READ):
+                           _r: str = Depends(require_any_permission("manage_training", "view_audit"))):
     await set_rls(db, tenant.id)
     body = av.matrix_csv(await av.matrix(db, role=role, status=status, course=course, q=q))
     return Response(body, media_type="text/csv",
@@ -257,35 +254,35 @@ async def admin_matrix_csv(role: Optional[str] = Query(None), status: Optional[s
 
 @router.get("/admin/users/{user_id}/attempts")
 async def admin_user_attempts(user_id: uuid.UUID, tenant: Tenant = Depends(get_tenant),
-                              db: AsyncSession = Depends(get_db), _r: str = _ADMIN_READ):
+                              db: AsyncSession = Depends(get_db), _r: str = Depends(require_any_permission("manage_training", "view_audit"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: av.user_attempts(db, user_id))
 
 
 @router.get("/admin/attempts/{attempt_id}")
 async def admin_attempt(attempt_id: uuid.UUID, tenant: Tenant = Depends(get_tenant),
-                        db: AsyncSession = Depends(get_db), _r: str = _ADMIN_READ):
+                        db: AsyncSession = Depends(get_db), _r: str = Depends(require_any_permission("manage_training", "view_audit"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: av.admin_attempt(db, attempt_id))
 
 
 @router.post("/admin/reminders")
 async def admin_reminders(body: ReminderBody, request: Request, tenant: Tenant = Depends(get_tenant),
-                          db: AsyncSession = Depends(get_db), _r: str = _ADMIN_WRITE):
+                          db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("manage_training"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: av.send_reminders(db, tenant.id, body.model_dump(), request))
 
 
 @router.post("/admin/enrollments/{enrollment_id}/unlock")
 async def admin_unlock(enrollment_id: uuid.UUID, request: Request, tenant: Tenant = Depends(get_tenant),
-                       db: AsyncSession = Depends(get_db), _r: str = _ADMIN_WRITE):
+                       db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("manage_training"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: av.unlock(db, tenant.id, enrollment_id, request))
 
 
-@router.post("/admin/certificates/{cert_id}/revoke")
+@router.post("/admin/certificates/{cert_id}/revoke", response_model=dict[str, Any])
 async def admin_revoke(cert_id: uuid.UUID, body: RevokeBody, request: Request, tenant: Tenant = Depends(get_tenant),
-                       db: AsyncSession = Depends(get_db), _r: str = _ADMIN_WRITE):
+                       db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("manage_training"))):
     await set_rls(db, tenant.id)
     return await _run(db, lambda: ac.revoke_certificate(db, tenant.id, cert_id, body.reason, request,
                                                         current_user_id(request), current_user_label()))

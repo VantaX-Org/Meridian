@@ -111,7 +111,8 @@ def is_correct(q: dict, given: Any) -> bool:
 
 def score_attempt(questions: list[dict], answers: dict, pass_mark: int) -> dict:
     """Score a draw. ``questions`` carry module_key, kind, answer; returns the totals and the per-question verdicts."""
-    results, per_module = [], {}
+    results: list[dict] = []
+    per_module: dict[str, dict] = {}
     for q in questions:
         ok = is_correct(q, answers.get(q["key"]))
         results.append({"key": q["key"], "correct": ok})
@@ -336,6 +337,7 @@ async def open_module(db: AsyncSession, tenant_id, user_id, module_key: str) -> 
     enr = (await db.execute(text(
         "SELECT e.id, e.course_id, e.course_version_id, e.status, e.exam_fails, e.exam_locked_until, c.code FROM "
         "academy_enrollments e JOIN academy_courses c ON c.id = e.course_id WHERE e.id = :e"), {"e": str(r[0])})).mappings().fetchone()
+    assert enr is not None
     mods = await module_rows(db, enr["course_version_id"])
     progress = await ensure_progress(db, tenant_id, user_id, enr["id"], enr["course_version_id"])
     states = module_state(mods, progress)
@@ -353,9 +355,9 @@ async def questions_by_keys(db: AsyncSession, version_id, keys: list[str]) -> li
 
 
 async def _next_attempt_no(db: AsyncSession, enrollment_id, kind: str, module_key: Optional[str]) -> int:
-    return 1 + (await db.execute(text(
+    return 1 + int((await db.execute(text(
         "SELECT count(*) FROM academy_attempts WHERE enrollment_id = :e AND kind = :k AND module_key IS NOT DISTINCT FROM CAST(:m AS text)"),
-        {"e": str(enrollment_id), "k": kind, "m": module_key})).scalar()
+        {"e": str(enrollment_id), "k": kind, "m": module_key})).scalar() or 0)
 
 
 def attempt_payload(att: dict, questions: list[dict], pass_mark: int) -> dict:
@@ -414,6 +416,7 @@ async def start_exam(db: AsyncSession, tenant_id, user_id, code: str, request) -
             return attempt_payload(att, qs, enr["pass_mark"])
         await finish_exam(db, tenant_id, enr, att, {}, request, late=True)
         enr = await get_enrollment(db, user_id, code)
+    assert enr is not None
     mods = await module_rows(db, enr["course_version_id"])
     progress = await ensure_progress(db, tenant_id, user_id, enr["id"], enr["course_version_id"])
     if not all(progress.get(m["key"], {}).get("completed_at") for m in mods):
@@ -461,8 +464,10 @@ async def submit_attempt(db: AsyncSession, tenant_id, user_id, attempt_id, answe
     enr = (await db.execute(text(
         "SELECT e.id, e.course_id, e.course_version_id, e.exam_fails, c.code FROM academy_enrollments e "
         "JOIN academy_courses c ON c.id = e.course_id WHERE e.id = :e"), {"e": str(att["enrollment_id"])})).mappings().fetchone()
+    assert enr is not None
     code = enr["code"]
     full = await get_enrollment(db, user_id, code)
+    assert full is not None
     await lock(db, f"academy:{enr['id']}")
     att = await own_attempt(db, user_id, attempt_id)  # re-read under the lock
     if att["status"] != "open":
