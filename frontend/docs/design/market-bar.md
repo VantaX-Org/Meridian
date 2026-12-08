@@ -115,7 +115,7 @@ production build, and again against the Komatsu-size run (61,816 material record
 | E1 | Every empty state has one sentence that says why it is empty and one button that is the next step ("No records fail this rule in run 8. See the rule's history") | part: several say only "Nothing here" |
 | E2 | Every error state names what failed in plain words, keeps the rest of the screen working, and offers "Try again" plus one other way forward (open the run log, ask Aletheia) | part: `ErrorState` offers retry only and often replaces the whole screen |
 | E3 | A failed mutation never loses typed input | part |
-| E4 | A permission gap is said as one, with who can do it ("You can propose. Thabo Mokoena approves") | part |
+| E4 | A permission gap is said as one, with who can do it ("You can propose. Demo approver approves") | part |
 
 ## 8. AI in the cell
 

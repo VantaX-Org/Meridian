@@ -54,7 +54,9 @@ def derive(newest: Optional[dict], finished: Optional[dict], download: Optional[
     else:
         step, since = "clean", finished["run_at"]
     return {"number": number, "step": step, "since": since, "parent_run": (finished or {}).get("parent"),
-            "downloaded_at": dl.get("at") if step == "upload" or dl else None, "downloaded_by": dl.get("by")}
+            "downloaded_at": dl.get("at") if step == "upload" or dl else None, "downloaded_by": dl.get("by"),
+            # a cleaned workbook came back: the round trip made a child run (it has a parent)
+            "imported_at": newest["run_at"] if newest and newest.get("parent") else None}
 
 
 async def cycles_for(db: AsyncSession, tenant_id, scope: str) -> dict[str, dict]:

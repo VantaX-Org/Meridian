@@ -13,7 +13,7 @@ import type { LandscapeCell } from "@/lib/api/v2/types";
 import { formatInt } from "@/lib/format";
 import { exportObject, exportObjects } from "@/lib/api/v2/object-records";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { countryName, countryNote } from "@/lib/v2/country";
+import { countryLabel, countryName, countryNote } from "@/lib/v2/country";
 import { ObjectModeSwitch } from "@/ui/screens/object/ObjectModeSwitch";
 import { AletheiaInline, BarList, Button, Card, Chip, Confirm, CountryCell, CycleStepper, DataTable, EmptyState, ErrorState, FieldChip, PageHeader, PrevLatestMap, StageScore, ScoreGateBar, ScreenTabs, Search, Skeleton, TableSpark, useAletheia, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { inZone, zoneCounts, ZONES, type Zone } from "./board";
@@ -174,14 +174,14 @@ export function Objects() {
             question={t("Which country holds my objects back?")} empty={t("No object reports scores by country yet, so there is nothing to compare.")}
             answer={weakLine ? [weakLine] : []}
             evidenceLabel={t("Evidence")}
-            evidence={[...(worstObj ? [{ id: "obj", label: `${worstObj.label} ${worstObj.module}`, href: href(objectPath(worstObj, systems)) }] : []), ...byCountry.slice(0, 3).map((c) => ({ id: c.code, label: `${c.code} ${countryName(c.code)}` }))]}
+            evidence={[...(worstObj ? [{ id: "obj", label: `${worstObj.label} ${worstObj.module}`, href: href(objectPath(worstObj, systems)) }] : []), ...byCountry.slice(0, 3).map((c) => ({ id: c.code, label: countryLabel(c.code) }))]}
             actions={[
               ...(worstObj ? [{ id: "open", label: t("Open {object}", { object: worstObj.label }), href: href(objectPath(worstObj, systems)), title: t("Open the object with the lowest score") }] : []),
               { id: "chat", label: t("Ask Aletheia more"), onClick: () => ai.setOpen(true), title: t("Open the chat scoped to all objects") },
             ]}
             askLabel={t("Ask about all objects")} askPlaceholder={t("Ask about all {n} objects", { n: all.data?.total ?? 0 })} askButton={t("Ask")}
             onAsk={(q) => void ai.ask(q)}>
-            {byCountry.length ? <BarList label={t("Score by country")} items={byCountry.map((c) => ({ id: c.code, label: `${c.code} ${countryName(c.code)}`, value: Math.round(c.score), display: String(Math.round(c.score)), sev: sevOfScore(c.score) }))} max={100} /> : null}
+            {byCountry.length ? <BarList label={t("Score by country")} items={byCountry.map((c) => ({ id: c.code, label: countryLabel(c.code), value: Math.round(c.score), display: String(Math.round(c.score)), sev: sevOfScore(c.score) }))} max={100} /> : null}
           </AletheiaInline>
         </div>
       ) : null}
@@ -221,7 +221,7 @@ export function Objects() {
               { key: "owner", label: t("Steward"), sort: (r) => r.owner ?? "", render: (r) => r.owner ?? t("Not assigned") },
               { key: "score", label: t("Score against the gates"), sort: (r) => r.composite_score ?? -1, render: (r) => <ScoreGateBar score={r.composite_score} empty={t("n/a")} label={r.composite_score === null ? t("n/a") : t("Score {n} against the 70 and 85 gates", { n: Math.round(r.composite_score) })} /> },
               { key: "trend", label: t("Trend"), render: (r) => <TableSpark values={r.trend ?? []} label={t("Score trend over the last runs")} /> },
-              ...COUNTRIES.map((c) => ({ key: `c-${c}`, label: `${c} ${countryName(c)}`, sort: (r: PortfolioRow) => r.by_country?.find((x) => x.country === c)?.score ?? -1, render: (r: PortfolioRow) => { const e = r.by_country?.find((x) => x.country === c); return <CountryCell score={e?.score} empty={t("n/a")} title={e ? (countryNote({ records: e.records, failing: e.failing_records }) ?? "") : t("No records for this country")} />; } })),
+              ...COUNTRIES.map((c) => ({ key: `c-${c}`, label: countryLabel(c), sort: (r: PortfolioRow) => r.by_country?.find((x) => x.country === c)?.score ?? -1, render: (r: PortfolioRow) => { const e = r.by_country?.find((x) => x.country === c); return <CountryCell score={e?.score} empty={t("n/a")} title={e ? (countryNote({ records: e.records, failing: e.failing_records }) ?? "") : t("No records for this country")} />; } })),
               { key: "next", label: t("Next action"), render: (r) => <a href={href(objectPath(r, systems))} onClick={(e) => e.stopPropagation()} title={t("Open {object}", { object: r.label })}>{actionLabel(r)}</a> },
             ]}
           />

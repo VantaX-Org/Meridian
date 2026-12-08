@@ -247,6 +247,8 @@ export interface WorkRow {
   assigned_to?: string | null;
   assignee_email?: string | null;
   first_seen_at?: string | null;
+  /** Set while the row's fix is held (POST /work/decide action "hold"); a held row stays out of apply. */
+  held_until?: string | null;
   /**
    * Not in GET /work/records yet (the ledger asks the backend for them; a row without them shows a dash):
    * the field's current value, the rule's possible values (value and meaning), how many more there are, the field's

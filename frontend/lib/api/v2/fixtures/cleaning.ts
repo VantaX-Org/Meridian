@@ -51,14 +51,14 @@ const APPLIED: [string, string, string, number, Record<string, string>, Record<s
 ];
 
 const AUDIT_SEED: [string, string, string, string, number][] = [
-  ["applied", "Thandi Mokoena", "MATNR 000000000010004711", "material_master", 6],
-  ["approved", "Thandi Mokoena", "MATNR 000000000010004711", "material_master", 7],
+  ["applied", "Demo steward", "MATNR 000000000010004711", "material_master", 6],
+  ["approved", "Demo steward", "MATNR 000000000010004711", "material_master", 7],
   ["applied", "scheduler", "MATNR 000000000010004802", "material_master", 14],
   ["auto_approved", "scheduler", "MATNR 000000000010004802", "material_master", 14],
   ["rejected", "Pieter van Wyk", "PARTNER 0001000377", "business_partner", 22],
   ["applied", "Pieter van Wyk", "MATNR 000000000010005130", "material_master", 30],
   ["applied", "Pieter van Wyk", "PARTNER 0001000412", "business_partner", 41],
-  ["rolled_back", "Thandi Mokoena", "MATNR 000000000010002208", "material_master", 50],
+  ["rolled_back", "Demo steward", "MATNR 000000000010002208", "material_master", 50],
 ];
 
 // Proposals still to decide: id, object, kind, what it does, run, record key, confidence, before, after, status at start

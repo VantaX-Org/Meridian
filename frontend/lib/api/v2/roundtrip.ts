@@ -11,6 +11,8 @@ import { fixtureActive } from "./fixture";
 import { getVersionsPage } from "./runs";
 import { v2Download } from "./download";
 import { tableCsv } from "@/lib/v2/grid-export";
+import { matchColumns, type MatchResponse } from "@/lib/api/upload";
+import { readHead } from "@/lib/api/next/upload";
 
 /** GET /reports/{run}/cleaning/{module}.xlsx: the cleaning workbook for one object of one run, ready to edit and upload back. */
 export const downloadCleaningWorkbook = (runId: string, module: string) =>
@@ -206,3 +208,21 @@ function fixtureAgreement(versionId: string, run?: string): Agreement {
 
 /** True when the API says no run was extracted after the clean file was uploaded. */
 export const noLaterRun = (err: unknown): boolean => (detailOf(err) as Detail | null)?.error === "no_later_run";
+
+/** POST /upload/match (upload): which SAP field each column of the file reads as, deterministic first, AI only for
+ * the rest. Fixture mode answers with a fixed match. Null when the file has no header row to match. */
+export async function matchFileColumns(file: File, module?: string): Promise<MatchResponse | null> {
+  const { headers, rows } = await readHead(file);
+  if (!headers.length) return null;
+  if (fixtureActive()) return fixtureMatch(headers, module);
+  return matchColumns(headers, rows, file.name, module);
+}
+
+export function fixtureMatch(headers: string[], module?: string): MatchResponse {
+  const known: Record<string, string> = { "Record key": "MARA.MATNR", "Corrected value": "MARA.MATKL", Material: "MARA.MATNR", "Material group": "MARA.MATKL", "Base unit": "MARA.MEINS" };
+  return {
+    detected_module: module ?? "material_master", module_confidence: 0.92, module_label: "Material master",
+    mappings: headers.map((h) => ({ source_column: h, target_field: known[h] ?? null, confidence: known[h] ? 1 : 0, is_required: h === "Record key" || h === "Material", match_type: known[h] ? "alias" : "unmatched" })),
+    unmapped_required: headers.includes("Base unit") ? [] : ["MARA.MEINS"], available_modules: [],
+  };
+}

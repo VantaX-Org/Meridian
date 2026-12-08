@@ -31,8 +31,8 @@ class Refused extends Error {
 const NOW = "2026-08-04T08:00:00Z";
 const ME = "u-me";
 const ECC = "a1b2c3d4-0001-4000-8000-000000000001";
-const PEOPLE: Record<string, string> = { "u-me": "Demo user", "u-rg": "R. Govender", "u-an": "A. Naidoo", "u-tm": "T. Mokoena", "u-pk": "P. Khumalo", "u-sd": "S. Dlamini" };
-const HANDLES: Record<string, string> = { "demo.user": "u-me", "r.govender": "u-rg", "a.naidoo": "u-an", "t.mokoena": "u-tm", "p.khumalo": "u-pk", "s.dlamini": "u-sd" };
+const PEOPLE: Record<string, string> = { "u-me": "Demo user", "u-rg": "R. Govender", "u-an": "A. Naidoo", "u-tm": "Demo approver", "u-pk": "P. Khumalo", "u-sd": "S. Dlamini" };
+const HANDLES: Record<string, string> = { "demo.user": "u-me", "r.govender": "u-rg", "a.naidoo": "u-an", "demo.approver": "u-tm", "p.khumalo": "u-pk", "s.dlamini": "u-sd" };
 const EVENTS: [string, string][] = [
   ["mention", "Someone mentions you in a comment"], ["comment", "A comment on something you watch"], ["run_finished", "A run finishes on an object you watch"],
   ["score_dropped", "The score of an object you watch drops"], ["critical_breach", "A new critical breach on an object or rule you watch"],
@@ -80,7 +80,7 @@ function build(): State {
     watches: [{ target_kind: "object", target_id: `${ECC}:material_master`, watching: true, events: [] }],
     subs: {},
     mentions: 2,
-    delegations: [{ id: "dl-1", from_user_id: "u-tm", to_user_id: ME, from_name: "T. Mokoena", to_name: "Demo user", starts_on: "2026-08-03", ends_on: "2026-08-14", reason: "Annual leave", state: "active" }],
+    delegations: [{ id: "dl-1", from_user_id: "u-tm", to_user_id: ME, from_name: "Demo approver", to_name: "Demo user", starts_on: "2026-08-03", ends_on: "2026-08-14", reason: "Annual leave", state: "active" }],
     team: [
       { grant_id: "tg-1", user_id: "u-an", email: "a.naidoo@demo.example", name: "A. Naidoo", role_key: "data_enhancer", system_id: null, module: "material_master", granted_by: ME, expires_at: null },
       { grant_id: "tg-2", user_id: "u-pk", email: "p.khumalo@demo.example", name: "P. Khumalo", role_key: "data_capturer", system_id: null, module: "material_master", granted_by: "u-an", expires_at: null },

@@ -15,7 +15,7 @@ def test_subscriptions_default_on_and_respect_a_choice():
 
 
 def test_mention_tokens_are_handles_not_email_addresses():
-    assert collab.mention_tokens("Ask @a.naidoo and @t.mokoena. Mail me at x@example.com, @a.naidoo again") == ["a.naidoo", "t.mokoena"]
+    assert collab.mention_tokens("Ask @a.naidoo and @demo.approver. Mail me at x@example.com, @a.naidoo again") == ["a.naidoo", "demo.approver"]
 
 
 def test_run_events_finished_dropped_and_new_breach():
@@ -111,7 +111,7 @@ def test_delegation_states():
     assert delegation.active_on(d, date(2026, 10, 20)) and not delegation.active_on(d, date(2026, 11, 1))
     assert delegation.state_of(d, date(2026, 10, 1)) == "scheduled"
     assert delegation.state_of({**d, "revoked_at": "x"}, date(2026, 10, 20)) == "revoked"
-    assert delegation.copy_title("Batch waits", "T. Mokoena") == "For T. Mokoena: Batch waits"
+    assert delegation.copy_title("Batch waits", "Demo approver") == "For Demo approver: Batch waits"
 
 
 def test_relationships_mirror_and_fix_hint():

@@ -51,6 +51,15 @@ def test_cycle_steps():
     assert cycle_state.derive(run(), run(), {"at": T0 - timedelta(hours=1), "by": "x"})["step"] == "clean"
     assert cycle_state.derive(run(parent="p"), run(parent="p"), None, 2)["step"] == "compare"
     assert cycle_state.derive(run(status="running", parent="p"), run(), None)["step"] == "score"
+    assert cycle_state.derive(run(), run(), None)["imported_at"] is None
+    assert cycle_state.derive(run(parent="p"), run(parent="p"), None)["imported_at"] == T0
+
+
+def test_work_decide_accepts_hold_and_release():
+    from api.routes import work
+
+    assert {"hold", "release"} <= set(work.Decision.model_fields["action"].annotation.__args__)
+    assert work._NEEDS["hold"] == work._NEEDS["release"] == "propose" and work.HOLD_DAYS > 0
 
 
 def test_compare_reasons():

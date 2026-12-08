@@ -127,7 +127,7 @@ export interface TrailEntry {
 
 /**
  * The approval trail: the API writes one event per record, so consecutive events of one action by one person are one
- * step ("Approved by T. Mokoena, 328 records"). A send-back carries its reason in `to_value`.
+ * step ("Approved by Demo approver, 328 records"). A send-back carries its reason in `to_value`.
  */
 export function trailOf(events: readonly TrailEvent[]): TrailEntry[] {
   const sorted = [...events].sort((a, b) => a.created_at.localeCompare(b.created_at));

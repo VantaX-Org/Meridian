@@ -60,3 +60,20 @@ describe("uploadCleaned", () => {
     expect(lines[2].startsWith(",,MARC,")).toBe(true);
   });
 });
+
+describe("column match", () => {
+  it("reads the header row of a CSV and matches it in fixture shape", async () => {
+    const { fixtureMatch } = await import("./roundtrip");
+    const { readHead } = await import("@/lib/api/next/upload");
+    const head = await readHead(new File(["Material,Material group,Note\n100,A1,x\n"], "fix.csv"));
+    expect(head.headers).toEqual(["Material", "Material group", "Note"]);
+    const m = fixtureMatch(head.headers, "material_master");
+    expect(m.mappings.map((c) => c.target_field)).toEqual(["MARA.MATNR", "MARA.MATKL", null]);
+    expect(m.unmapped_required).toEqual(["MARA.MEINS"]);
+  });
+
+  it("matches nothing when the file has no header row", async () => {
+    const { matchFileColumns } = await import("./roundtrip");
+    expect(await matchFileColumns(new File([""], "empty.csv"))).toBeNull();
+  });
+});

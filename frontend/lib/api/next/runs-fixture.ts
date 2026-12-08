@@ -174,7 +174,7 @@ export function fixtureSets(q: SetsQuery): CompareSetsPage {
 
 export function fixtureCycles(): Record<string, ObjectCycle> {
   const newest = head(FIXTURE_RUNS);
-  return { [FIXTURE_MODULE]: { number: 4, step: "compare", since: newest.run_at, parent_run: newest.parent_version_id ?? null, downloaded_at: null, downloaded_by: null } };
+  return { [FIXTURE_MODULE]: { number: 4, step: "compare", since: newest.run_at, parent_run: newest.parent_version_id ?? null, downloaded_at: null, downloaded_by: null, imported_at: newest.run_at } };
 }
 
 /** The answer of an upload in fixture mode: the newest fixture run, cleaned from the one before it. */

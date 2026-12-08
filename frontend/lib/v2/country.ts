@@ -10,6 +10,12 @@ export function countryName(code: string): string {
   try { return new Intl.DisplayNames([currentTag()], { type: "region" }).of(ISO2[code] ?? code) ?? code; } catch { return code; }
 }
 
+/** "ZAF South Africa": the code with its name beside it; "No country" alone for unknown. */
+export const countryLabel = (code: string): string => {
+  const name = countryName(code);
+  return code === "unknown" || name === code ? name : `${code} ${name}`;
+};
+
 /** by_country from the API as CountryGates rows; an older API that sent a map, or nothing, gives no rows. */
 export function countryRows(data: CountryScore[] | null | undefined) {
   if (!Array.isArray(data)) return [];
