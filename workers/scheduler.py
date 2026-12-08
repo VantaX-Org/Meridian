@@ -1060,6 +1060,10 @@ celery_app.conf.beat_schedule = {
         "task": "workers.scheduler.sync_profile_scheduler",
         "schedule": crontab(minute="*/5"),  # Check every 5 minutes for due sync profiles
     },
+    "academy-daily": {
+        "task": "workers.tasks.academy.academy_daily",
+        "schedule": crontab(hour=3, minute=20),  # certificate expiry, due-date reminders, lapsed exam attempts
+    },
     "triage-sla-sweep-every-5min": {
         "task": "workers.tasks.triage_sla.sla_sweep",
         "schedule": crontab(minute="*/5"),  # auto-assign, start SLA clocks, at-risk/breach escalation

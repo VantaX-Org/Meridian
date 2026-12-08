@@ -1,0 +1,45 @@
+{
+  "code": "MER-101",
+  "modules": [
+    {
+      "key": "mer-101-01",
+      "title": "The clean cycle and the Home board",
+      "objectives": [
+        "Name the steps of the clean cycle: pull, score, clean, approve, apply, re-score.",
+        "Read an object card on Home.",
+        "Say what the next action on a card means."
+      ],
+      "video_key": "mer-101-01",
+      "duration_s": 180,
+      "legacy_video": "guide2-overview",
+      "task": {
+        "kind": "route",
+        "instruction": "From Home, open any object.",
+        "match": {
+          "path": "^/o/[^/]+/[^/]+$",
+          "query": {}
+        },
+        "practice": false
+      },
+      "transcript_md": "Meridian runs data through a cycle. It pulls records from the source system, scores them, cleans what failed, sends fixes for approval, applies approved fixes and scores again.\n\nHome shows one card per object. Each card shows the current score and one next action. Follow that action to move the object along the cycle.\n"
+    },
+    {
+      "key": "mer-101-02",
+      "title": "Reading the score: the 70 and 85 gates",
+      "objectives": [
+        "Explain what the data quality score measures.",
+        "State what the 70 and 85 gates mean.",
+        "Tell source, projected and target scores apart."
+      ],
+      "video_key": "mer-101-02",
+      "duration_s": 240,
+      "legacy_video": null,
+      "task": {
+        "kind": "attest",
+        "instruction": "Open an object and find its score ruler.",
+        "statement": "I found the score ruler and can point to the 70 and 85 gates."
+      },
+      "transcript_md": "The score is the share of records that pass every rule, shown from 0 to 100. Below 70 the object is not ready to load. From 70 to 85 it is usable with care. At 85 and above it is ready for the target system.\n\nThe source score is what the system holds today. The projected score is what it becomes if pending fixes are applied. The target score is what the destination system sees after load.\n"
+    }
+  ]
+}

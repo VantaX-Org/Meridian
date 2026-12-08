@@ -99,6 +99,7 @@ from api.routes.events import router as events_router
 from api.routes.jobs import router as jobs_router
 from api.routes.schedules import router as schedules_router
 from api.routes.automation_chain import router as automation_chain_router
+from api.routes.academy import router as academy_router
 from api.routes.simulation import router as simulation_router
 from api.routes.simulate import router as simulate_router
 from api.routes.depth import router as depth_router
@@ -596,6 +597,7 @@ from api.routes.auth_oidc import admin_router as sso_admin_router, router as aut
 app.include_router(auth_oidc_router)
 app.include_router(sso_admin_router)
 app.include_router(automation_chain_router)
+app.include_router(academy_router)
 
 from api.openapi_meta import install as _install_openapi
 

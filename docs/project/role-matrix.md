@@ -8,8 +8,8 @@ There are 16 built-in roles, 17 resources and 7 actions, so the grid below holds
 
 | Role | Name | Legacy actions held |
 |---|---|---|
-| `platform_admin` | Platform admin | 29 |
-| `programme_lead` | Programme lead / CIO | 22 |
+| `platform_admin` | Platform admin | 30 |
+| `programme_lead` | Programme lead / CIO | 23 |
 | `data_steward` | Data steward | 19 |
 | `data_owner` | Data owner / approver | 6 |
 | `analyst` | Analyst | 8 |
@@ -19,7 +19,7 @@ There are 16 built-in roles, 17 resources and 7 actions, so the grid below holds
 | `process_analyst` | Process analyst | 6 |
 | `data_enhancer` | Data enhancer | 8 |
 | `data_capturer` | Data capturer | 5 |
-| `admin` | Admin (legacy) | 29 |
+| `admin` | Admin (legacy) | 30 |
 | `manager` | Manager (legacy) | 18 |
 | `steward` | Steward (legacy) | 17 |
 | `approver` | Approver (legacy) | 5 |
@@ -46,7 +46,7 @@ One table per role. `yes` means the role may take that action on that resource; 
 | contracts | yes | yes | yes | - | - | yes | - |
 | reports | yes | - | yes | - | - | yes | yes |
 | llm | yes | - | - | - | - | yes | yes |
-| users | - | - | - | - | - | yes | yes |
+| users | - | - | yes | - | - | yes | yes |
 | licence | - | - | - | - | - | yes | yes |
 | audit | yes | - | - | - | - | yes | - |
 | process | yes | - | - | - | yes | yes | - |
@@ -68,7 +68,7 @@ One table per role. `yes` means the role may take that action on that resource; 
 | contracts | yes | yes | yes | - | - | yes | - |
 | reports | yes | - | yes | - | - | yes | - |
 | llm | yes | - | - | - | - | yes | - |
-| users | - | - | - | - | - | yes | - |
+| users | - | - | yes | - | - | yes | - |
 | licence | - | - | - | - | - | yes | - |
 | audit | yes | - | - | - | - | yes | - |
 | process | yes | - | - | - | yes | yes | - |
@@ -288,7 +288,7 @@ One table per role. `yes` means the role may take that action on that resource; 
 | contracts | yes | yes | yes | - | - | yes | - |
 | reports | yes | - | yes | - | - | yes | yes |
 | llm | yes | - | - | - | - | yes | yes |
-| users | - | - | - | - | - | yes | yes |
+| users | - | - | yes | - | - | yes | yes |
 | licence | - | - | - | - | - | yes | yes |
 | audit | yes | - | - | - | - | yes | - |
 | process | yes | - | - | - | yes | yes | - |
@@ -402,6 +402,7 @@ The strings the API checks. Columns follow the role order above.
 | `manage_settings` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
 | `manage_system` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
 | `manage_systems` | yes | yes | - | - | - | yes | - | - | - | - | - | yes | yes | - | - | - |
+| `manage_training` | yes | yes | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
 | `manage_triage` | yes | yes | yes | - | - | - | - | - | - | - | - | yes | - | - | - | - |
 | `manage_users` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |
 | `manage_workflows` | yes | - | - | - | - | - | - | - | - | - | - | yes | - | - | - | - |

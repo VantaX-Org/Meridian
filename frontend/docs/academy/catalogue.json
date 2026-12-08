@@ -1,0 +1,96 @@
+{
+  "courses": [
+    {
+      "code": "MER-101",
+      "title": "Meridian essentials",
+      "summary": "The clean cycle, the score gates and finding your way around, shown with the demo steward.",
+      "kind": "foundation",
+      "sort": 1,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 10,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    }
+  ],
+  "paths": {
+    "platform_admin": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ],
+    "programme_lead": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ],
+    "data_steward": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ],
+    "data_owner": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ],
+    "analyst": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ],
+    "sap_basis": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ],
+    "auditor": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ],
+    "viewer": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ],
+    "process_analyst": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ],
+    "data_enhancer": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ],
+    "data_capturer": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ],
+    "ai_reviewer": [
+      {
+        "code": "MER-101",
+        "required": true
+      }
+    ]
+  }
+}

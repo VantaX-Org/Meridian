@@ -1,0 +1,557 @@
+{
+  "course": "MER-101",
+  "version": 1,
+  "questions": [
+    {
+      "key": "m1c1",
+      "module": "mer-101-01",
+      "pool": "check",
+      "kind": "single",
+      "prompt": "Which step comes right after a record is scored?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Apply"
+        },
+        {
+          "id": "b",
+          "text": "Clean"
+        },
+        {
+          "id": "c",
+          "text": "Load"
+        },
+        {
+          "id": "d",
+          "text": "Archive"
+        }
+      ],
+      "answer": [
+        "b"
+      ],
+      "explanation": "Pull, score, clean, approve, apply, re-score."
+    },
+    {
+      "key": "m1c2",
+      "module": "mer-101-01",
+      "pool": "check",
+      "kind": "single",
+      "prompt": "What does the single action on an object card tell you?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The next step for that object"
+        },
+        {
+          "id": "b",
+          "text": "The owner's email"
+        },
+        {
+          "id": "c",
+          "text": "The source table name"
+        },
+        {
+          "id": "d",
+          "text": "The release date"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Each card shows one next action."
+    },
+    {
+      "key": "m1c3",
+      "module": "mer-101-01",
+      "pool": "check",
+      "kind": "multi",
+      "prompt": "Which steps belong to the clean cycle?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Pull"
+        },
+        {
+          "id": "b",
+          "text": "Score"
+        },
+        {
+          "id": "c",
+          "text": "Approve"
+        },
+        {
+          "id": "d",
+          "text": "Shop"
+        }
+      ],
+      "answer": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "Pull, score, clean, approve, apply and re-score make the cycle."
+    },
+    {
+      "key": "m1c4",
+      "module": "mer-101-01",
+      "pool": "check",
+      "kind": "order",
+      "prompt": "Put the cycle in order.",
+      "options": [
+        {
+          "id": "a",
+          "text": "Score"
+        },
+        {
+          "id": "b",
+          "text": "Pull"
+        },
+        {
+          "id": "c",
+          "text": "Apply"
+        },
+        {
+          "id": "d",
+          "text": "Approve"
+        }
+      ],
+      "answer": [
+        "b",
+        "a",
+        "d",
+        "c"
+      ],
+      "explanation": "Pull, score, approve, apply."
+    },
+    {
+      "key": "m1e1",
+      "module": "mer-101-01",
+      "pool": "exam",
+      "kind": "single",
+      "prompt": "Where does Meridian pull records from?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The source system"
+        },
+        {
+          "id": "b",
+          "text": "A spreadsheet only"
+        },
+        {
+          "id": "c",
+          "text": "The browser cache"
+        },
+        {
+          "id": "d",
+          "text": "The help centre"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Records come from the source system."
+    },
+    {
+      "key": "m1e2",
+      "module": "mer-101-01",
+      "pool": "exam",
+      "kind": "single",
+      "prompt": "What happens after approved fixes are applied?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The object is scored again"
+        },
+        {
+          "id": "b",
+          "text": "The object is deleted"
+        },
+        {
+          "id": "c",
+          "text": "Nothing"
+        },
+        {
+          "id": "d",
+          "text": "The source is reset"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "The cycle ends with a re-score."
+    },
+    {
+      "key": "m1e3",
+      "module": "mer-101-01",
+      "pool": "exam",
+      "kind": "single",
+      "prompt": "Home shows how many cards per object?",
+      "options": [
+        {
+          "id": "a",
+          "text": "One"
+        },
+        {
+          "id": "b",
+          "text": "Three"
+        },
+        {
+          "id": "c",
+          "text": "None"
+        },
+        {
+          "id": "d",
+          "text": "One per record"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "One card per object."
+    },
+    {
+      "key": "m1e4",
+      "module": "mer-101-01",
+      "pool": "exam",
+      "kind": "multi",
+      "prompt": "Which are steps of the cycle?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Clean"
+        },
+        {
+          "id": "b",
+          "text": "Approve"
+        },
+        {
+          "id": "c",
+          "text": "Re-score"
+        },
+        {
+          "id": "d",
+          "text": "Reboot"
+        }
+      ],
+      "answer": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "Clean, approve and re-score are steps."
+    },
+    {
+      "key": "m1e5",
+      "module": "mer-101-01",
+      "pool": "exam",
+      "kind": "scenario",
+      "prompt": "A card says Approve fixes. What do you do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Open the fixes and approve or reject them"
+        },
+        {
+          "id": "b",
+          "text": "Ignore it"
+        },
+        {
+          "id": "c",
+          "text": "Delete the object"
+        },
+        {
+          "id": "d",
+          "text": "Run a new pull"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Follow the card action."
+    },
+    {
+      "key": "m1e6",
+      "module": "mer-101-01",
+      "pool": "exam",
+      "kind": "order",
+      "prompt": "Order the start of the cycle.",
+      "options": [
+        {
+          "id": "a",
+          "text": "Clean"
+        },
+        {
+          "id": "b",
+          "text": "Score"
+        },
+        {
+          "id": "c",
+          "text": "Pull"
+        }
+      ],
+      "answer": [
+        "c",
+        "b",
+        "a"
+      ],
+      "explanation": "Pull, score, clean."
+    },
+    {
+      "key": "m2c1",
+      "module": "mer-101-02",
+      "pool": "check",
+      "kind": "single",
+      "prompt": "What does the data quality score measure?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Share of records passing every rule"
+        },
+        {
+          "id": "b",
+          "text": "Number of users"
+        },
+        {
+          "id": "c",
+          "text": "Run time"
+        },
+        {
+          "id": "d",
+          "text": "Disk size"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "The score is the share of records that pass."
+    },
+    {
+      "key": "m2c2",
+      "module": "mer-101-02",
+      "pool": "check",
+      "kind": "single",
+      "prompt": "Below which gate is an object not ready to load?",
+      "options": [
+        {
+          "id": "a",
+          "text": "70"
+        },
+        {
+          "id": "b",
+          "text": "85"
+        },
+        {
+          "id": "c",
+          "text": "95"
+        },
+        {
+          "id": "d",
+          "text": "10"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Below 70 is not ready."
+    },
+    {
+      "key": "m2c3",
+      "module": "mer-101-02",
+      "pool": "check",
+      "kind": "single",
+      "prompt": "Which gate marks ready for the target system?",
+      "options": [
+        {
+          "id": "a",
+          "text": "70"
+        },
+        {
+          "id": "b",
+          "text": "85"
+        },
+        {
+          "id": "c",
+          "text": "50"
+        },
+        {
+          "id": "d",
+          "text": "100"
+        }
+      ],
+      "answer": [
+        "b"
+      ],
+      "explanation": "85 and above is ready."
+    },
+    {
+      "key": "m2c4",
+      "module": "mer-101-02",
+      "pool": "check",
+      "kind": "multi",
+      "prompt": "Which are kinds of score?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Source"
+        },
+        {
+          "id": "b",
+          "text": "Projected"
+        },
+        {
+          "id": "c",
+          "text": "Target"
+        },
+        {
+          "id": "d",
+          "text": "Imaginary"
+        }
+      ],
+      "answer": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "Source, projected and target."
+    },
+    {
+      "key": "m2e1",
+      "module": "mer-101-02",
+      "pool": "exam",
+      "kind": "single",
+      "prompt": "What is the projected score?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The score if pending fixes are applied"
+        },
+        {
+          "id": "b",
+          "text": "Yesterday's score"
+        },
+        {
+          "id": "c",
+          "text": "The target after load"
+        },
+        {
+          "id": "d",
+          "text": "A random estimate"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Projected assumes pending fixes."
+    },
+    {
+      "key": "m2e2",
+      "module": "mer-101-02",
+      "pool": "exam",
+      "kind": "single",
+      "prompt": "What is the source score?",
+      "options": [
+        {
+          "id": "a",
+          "text": "What the source system holds today"
+        },
+        {
+          "id": "b",
+          "text": "The goal"
+        },
+        {
+          "id": "c",
+          "text": "A forecast"
+        },
+        {
+          "id": "d",
+          "text": "The rule count"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Source is the current state."
+    },
+    {
+      "key": "m2e3",
+      "module": "mer-101-02",
+      "pool": "exam",
+      "kind": "scenario",
+      "prompt": "An object scores 78. What does that mean?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Usable with care, not yet ready"
+        },
+        {
+          "id": "b",
+          "text": "Ready to load"
+        },
+        {
+          "id": "c",
+          "text": "Failed outright"
+        },
+        {
+          "id": "d",
+          "text": "Not scored"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Between 70 and 85 is usable with care."
+    },
+    {
+      "key": "m2e4",
+      "module": "mer-101-02",
+      "pool": "exam",
+      "kind": "scenario",
+      "prompt": "The score trend falls for three runs. What should you do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Open the latest run and read the failed rules"
+        },
+        {
+          "id": "b",
+          "text": "Wait"
+        },
+        {
+          "id": "c",
+          "text": "Delete the object"
+        },
+        {
+          "id": "d",
+          "text": "Raise the gate"
+        }
+      ],
+      "answer": [
+        "a"
+      ],
+      "explanation": "Read the findings to find the cause."
+    },
+    {
+      "key": "m2e5",
+      "module": "mer-101-02",
+      "pool": "exam",
+      "kind": "order",
+      "prompt": "Order the gates from low to high.",
+      "options": [
+        {
+          "id": "a",
+          "text": "85"
+        },
+        {
+          "id": "b",
+          "text": "70"
+        }
+      ],
+      "answer": [
+        "b",
+        "a"
+      ],
+      "explanation": "70 then 85."
+    }
+  ]
+}
