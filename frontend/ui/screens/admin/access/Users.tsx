@@ -13,6 +13,7 @@ import {
 import { STATUS_LABEL, USER_STATUSES, inviteAttention, seatsFull, seatsNearlyFull, userStatus } from "@/lib/users";
 import { inviteAttentionText, labelText, moduleText, roleText, seatsText, userStatusText } from "@/lib/v2/labels";
 import { t, tx } from "@/lib/v2/i18n";
+import { roleReason } from "@/lib/permissions";
 import { useLandscape } from "@/lib/v2/queries";
 import { writeClipboard } from "@/lib/browser";
 import { MODULE_LABELS } from "@/lib/format";
@@ -241,7 +242,7 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
     { key: "role", label: t("Role"), render: (g) => <Code code={g.role_key} description={roleText(g.role_key)} /> },
     { key: "scope", label: t("Scope"), render: (g) => [g.system_id ?? t("All systems"), g.module ? moduleText(g.module) : t("All objects")].join(", ") },
     { key: "exp", label: t("Expires"), render: (g) => (g.expires_at ? day(g.expires_at) : t("Never")) },
-    { key: "act", label: "", render: (g) => editable ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDropGrant({ id: g.id, role_key: g.role_key }) }]} /> : null },
+    { key: "act", label: "", render: (g) => editable ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setDropGrant({ id: g.id, role_key: g.role_key }) }]} /> : null },
   ];
 
   return (
@@ -275,7 +276,7 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
         <Card title={t("Reports to")} sub={t("The person who approves this person's requests.")}>
           <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void run(() => setUserManager(id, (boss ?? current) || null), t("Manager saved."), ["users"]).then((r) => { if (r) setBoss(undefined); }); }}>
             <Field label={t("Manager")}>
-              <Select disabled={!editable} value={boss ?? current} onChange={(e) => setBoss(e.target.value)} options={[{ value: "", label: t("No manager") }, ...all.filter((u) => u.id !== id).map((u) => ({ value: u.id, label: u.name }))]} />
+              <Select disabled={!editable} title={!editable ? roleReason("manage_users") : undefined} value={boss ?? current} onChange={(e) => setBoss(e.target.value)} options={[{ value: "", label: t("No manager") }, ...all.filter((u) => u.id !== id).map((u) => ({ value: u.id, label: u.name }))]} />
             </Field>
             {editable && <div><Button variant="secondary" type="submit" disabled={busy || boss === undefined} title={busy ? t("Working…") : boss === undefined ? t("Choose a manager first.") : t("Save the manager")}>{t("Save manager")}</Button></div>}
           </form>

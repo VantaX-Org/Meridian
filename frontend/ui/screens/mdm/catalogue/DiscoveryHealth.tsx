@@ -46,7 +46,7 @@ function ScheduleSheet({ systemId, free, edit, names, onClose }: { systemId: str
         {step === 0 ? (
           <>
             <Field label={t("Process")}>
-              <Select aria-label={t("Process")} value={l1} disabled={!!edit} onChange={(e) => setL1(e.target.value)} options={(edit ? [edit.l1] : free).map((id) => ({ value: id, label: `${id} ${names[id] ?? ""}`.trim() }))} />
+              <Select aria-label={t("Process")} value={l1} disabled={!!edit} title={edit ? t("The process cannot change while you edit it.") : undefined} onChange={(e) => setL1(e.target.value)} options={(edit ? [edit.l1] : free).map((id) => ({ value: id, label: `${id} ${names[id] ?? ""}`.trim() }))} />
             </Field>
             <Field label={t("Cron expression")} hint={t("Five fields, for example 0 2 * * 1 for Mondays at 02:00.")}>
               <Input value={cron} onChange={(e) => setCron(e.target.value)} />

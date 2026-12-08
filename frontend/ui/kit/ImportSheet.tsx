@@ -113,7 +113,7 @@ export function ImportSheet({ accept, fileLabel, hint, target, validate, apply, 
       ) : null}
       {stage === "validate" && (v || !validate) && !error ? (
         <div className="mx-actions">
-          <Button variant="primary" disabled={blocked} onClick={() => setStage("review")}>{t("Continue to review")}</Button>
+          <Button variant="primary" disabled={blocked} title={blocked ? t("No row can be applied. Fix the file and choose it again.") : undefined} onClick={() => setStage("review")}>{t("Continue to review")}</Button>
         </div>
       ) : null}
       {stage === "review" || stage === "apply" ? (
@@ -124,8 +124,8 @@ export function ImportSheet({ accept, fileLabel, hint, target, validate, apply, 
           {error ? <ErrorState heading={error} retryLabel={t("Retry")} onRetry={() => void run()} /> : null}
           {stage === "apply" ? <progress aria-label={t("Applying the file")} /> : null}
           <div className="mx-actions">
-            <Button variant="ghost" disabled={stage === "apply"} onClick={() => setStage("validate")}>{t("Back")}</Button>
-            <Button variant="primary" disabled={stage === "apply"} onClick={() => void run()}>{t("Apply to {target}", { target })}</Button>
+            <Button variant="ghost" disabled={stage === "apply"} title={stage === "apply" ? t("Wait for the last action to finish.") : undefined} onClick={() => setStage("validate")}>{t("Back")}</Button>
+            <Button variant="primary" disabled={stage === "apply"} title={stage === "apply" ? t("Wait for the last action to finish.") : undefined} onClick={() => void run()}>{t("Apply to {target}", { target })}</Button>
           </div>
         </section>
       ) : null}

@@ -120,7 +120,7 @@ export default function SignInPage() {
           </AuthField>
           <PasswordField label={t("Password")} value={password} onChange={setPassword} autoComplete="current-password" error={passwordError} readOnly={loading} />
           <Link className="mx-auth-link" href="/forgot-password">{t("Forgot password?")}</Link>
-          <button type="submit" className="mx-btn" data-variant="primary" data-wide="" disabled={loading}>
+          <button type="submit" className="mx-btn" data-variant="primary" data-wide="" disabled={loading} title={loading ? t("Wait for the last action to finish.") : undefined}>
             {loading ? t("Signing in…") : t("Sign in")}
           </button>
         </form>

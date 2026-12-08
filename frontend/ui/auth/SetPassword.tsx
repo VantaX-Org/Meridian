@@ -75,7 +75,7 @@ export function SetPasswordForm({ title, lead, gate, submitLabel, missingToken, 
       <PasswordField label={t("New password")} value={password} onChange={(v) => { setPassword(v); setErrors((x) => ({ ...x, password: undefined })); }} autoComplete="new-password"
         hint={t("At least {min} characters.", { min: MIN_PASSWORD_LENGTH })} error={errors.password} />
       <PasswordField label={t("Confirm password")} value={confirm} onChange={(v) => { setConfirm(v); setErrors((x) => ({ ...x, confirm: undefined })); }} autoComplete="new-password" error={errors.confirm} />
-      <button type="submit" className="mx-btn" data-variant="primary" data-wide disabled={submitting}>
+      <button type="submit" className="mx-btn" data-variant="primary" data-wide disabled={submitting} title={submitting ? t("Wait for the last action to finish.") : undefined}>
         {submitting ? t("Saving…") : submitLabel}
       </button>
     </form>

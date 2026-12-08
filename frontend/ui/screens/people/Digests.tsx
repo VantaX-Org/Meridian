@@ -69,7 +69,7 @@ function Form({ initial, id, onDone }: { initial: DigestBody; id?: string; onDon
       <div className="mx-col">
         <Field label={t("Name")}><Input value={b.name} onChange={(e) => set("name", e.target.value)} /></Field>
         <Field label={t("Audience")}>
-          <Select disabled={!!id} value={b.audience} onChange={(e) => set("audience", e.target.value as DigestBody["audience"])} options={[{ value: "role", label: t("A role") }, { value: "wave", label: t("A migration wave") }]} />
+          <Select disabled={!!id} title={id ? t("The audience cannot change once a digest exists.") : undefined} value={b.audience} onChange={(e) => set("audience", e.target.value as DigestBody["audience"])} options={[{ value: "role", label: t("A role") }, { value: "wave", label: t("A migration wave") }]} />
         </Field>
         {b.audience === "role"
           ? <Field label={t("Role")}><RolePick value={b.role ?? ""} onChange={(v) => set("role", v)} /></Field>

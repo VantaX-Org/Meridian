@@ -79,7 +79,7 @@ function SystemCard({ s, onRemove }: { s: SAPSystemExtended; onRemove: (s: SAPSy
       <footer>
         {run ? <Button variant="secondary" disabled={busy !== null} title={busy !== null ? t("Wait for the last action to finish.") : undefined} onClick={() => void sync()}>{busy === "sync" ? t("Starting") : t("Sync now")}</Button> : null}
         <ActionMenu label={t("More actions")} items={[
-          { id: "test", label: busy === "test" ? t("Testing") : t("Test connection"), disabled: busy !== null, onClick: () => void test() },
+          { id: "test", label: busy === "test" ? t("Testing") : t("Test connection"), disabled: busy !== null, title: busy !== null ? t("Wait for the last action to finish.") : undefined, onClick: () => void test() },
           { id: "mods", label: t("Modules and runs"), onClick: () => setOpen(true) },
           ...(manage ? [{ id: "del", label: t("Delete"), danger: true, onClick: () => onRemove(s) }] : []),
         ]} />

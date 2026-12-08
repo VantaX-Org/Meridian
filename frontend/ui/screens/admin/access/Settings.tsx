@@ -45,8 +45,8 @@ export function Settings() {
         <>
           <Card title={t("Tenant")}>
             <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void run(() => patchTenant({ name, currency }), t("Tenant saved."), ["settings"]); }}>
-              <Field label={t("Name")}><Input value={name} disabled={!edit} onChange={(e) => setName(e.target.value)} /></Field>
-              <Field label={t("Currency")} hint={t("A three letter code such as ZAR or EUR.")}><Input value={currency} maxLength={3} disabled={!edit} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></Field>
+              <Field label={t("Name")}><Input value={name} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} onChange={(e) => setName(e.target.value)} /></Field>
+              <Field label={t("Currency")} hint={t("A three letter code such as ZAR or EUR.")}><Input value={currency} maxLength={3} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></Field>
               {edit && <div className="mx-links"><Button variant="primary" type="submit" disabled={busy} title={busy ? t("Working…") : t("Save these settings")}>{t("Save")}</Button></div>}
             </form>
           </Card>
@@ -77,7 +77,7 @@ export function Settings() {
           <Card title={t("Cost model")} sub={t("What one finding of each severity costs the business.")}>
             {!model ? <EmptyState heading={t("No cost model is available")} body={t("Enter your rates to build the cost model.")} /> : (
               <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void run(() => putCostModel(model), t("Cost model saved."), ["settings"]); }}>
-                <Field label={t("Currency")}><Input value={model.currency} maxLength={3} disabled={!edit} onChange={(e) => setModel({ ...model, currency: e.target.value.toUpperCase() })} /></Field>
+                <Field label={t("Currency")}><Input value={model.currency} maxLength={3} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} onChange={(e) => setModel({ ...model, currency: e.target.value.toUpperCase() })} /></Field>
                 {SEVERITIES.map((sev) => (
                   <Num key={sev} label={t("Cost of one {severity} record", { severity: sevLabel(sev).toLowerCase() })} value={model.severity[sev]?.per_record ?? 0} step={0.5}
                     onChange={(v) => setModel({ ...model, severity: { ...model.severity, [sev]: { ...model.severity[sev], per_record: v } } })} />

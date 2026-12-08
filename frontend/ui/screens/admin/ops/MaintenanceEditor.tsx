@@ -28,7 +28,7 @@ export function MaintenanceEditor({ windows }: { windows: MaintenanceWindow[] })
             { key: "title", label: t("Title"), render: (r) => r.title },
             { key: "from", label: t("From"), render: (r) => when(r.starts_at) },
             { key: "to", label: t("To"), render: (r) => when(r.ends_at) },
-            { key: "rm", label: "", render: (r) => <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop(r) }]} /> },
+            { key: "rm", label: "", render: (r) => <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setDrop(r) }]} /> },
           ]} />
       )}
       <Confirm open={drop !== null} danger title={t("Remove the maintenance window {title}", { title: drop?.title ?? "" })}

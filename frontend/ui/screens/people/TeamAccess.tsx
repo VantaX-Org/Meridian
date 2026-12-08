@@ -86,7 +86,7 @@ export function TeamAccessSheet() {
                 {members.map((x) => (
                   <li key={x.grant_id} className="mx-row-end">
                     <span>{x.name ?? x.email ?? x.user_id} <span className="mx-muted">{roleWord(x.role_key)}{x.expires_at ? `, ${t("until {d}", { d: day(x.expires_at) })}` : ""}</span></span>
-                    <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: drop.isPending, onClick: () => setGone(x) }]} />
+                    <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: drop.isPending, title: drop.isPending ? t("Wait for the last action to finish.") : undefined, onClick: () => setGone(x) }]} />
                   </li>
                 ))}
               </ul>

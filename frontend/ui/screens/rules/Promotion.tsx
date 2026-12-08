@@ -144,7 +144,7 @@ function ThresholdsForm({ th }: { th: PromotionThresholdsRead }) {
       <div className="mx-rules-row" data-testid="promotion-thresholds">
         {TH_KEYS.map((k) => (
           <Field key={k} label={thLabel(k)} hint={t("Default {v}", { v: th.defaults[k] })} error={bad.includes(k) ? t("Out of range") : undefined}>
-            <Input type="number" inputMode="decimal" value={vals[k]} disabled={!allowed} onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))} />
+            <Input type="number" inputMode="decimal" value={vals[k]} disabled={!allowed} title={!allowed ? t("Your role cannot do this.") : undefined} onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))} />
           </Field>
         ))}
         <Button variant="primary" disabled={!allowed || !dirty || bad.length > 0 || save.isPending} title={!allowed ? roleReason("manage_rules") : save.isPending ? t("Wait for the last action to finish.") : bad.length > 0 ? t("Fix the values marked in red first.") : !dirty ? t("Nothing has changed yet.") : undefined}
