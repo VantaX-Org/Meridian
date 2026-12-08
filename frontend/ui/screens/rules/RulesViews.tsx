@@ -21,6 +21,7 @@ import { useCan } from "@/ui/screens/admin/common";
 import { useAccuracy, useAct, useAllDrafts, useCoverage, useFixCoverage, useFixDrafts, useLearnedAll, usePacks, useProposed, useRuleCoverageMatrix, useRuleHitHistory, useRuleNames, useScenarios } from "./queries";
 import { DIMENSIONS } from "@/lib/api/v2/types";
 import { PackEvidence } from "./PackEvidence";
+import { FixQuality } from "./FixQuality";
 import { formatDate } from "@/lib/format";
 import { useVersionsPage } from "@/lib/v2/runs-queries";
 
@@ -389,6 +390,7 @@ export function FixDraftsView({ fixture }: { fixture: boolean }) {
       <dl className="mx-tiles">
         {cov.map((c) => <StatTile key={c.module} label={mod(c.module)} value={`${c.with_fix} / ${c.rules}`} note={t("rules with a drafted fix")} bar={c.rules ? c.with_fix / c.rules : 0} />)}
       </dl>
+      <FixQuality />
       <Load q={q}>
         {rows.length ? (
           <DataTable

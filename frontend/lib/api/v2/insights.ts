@@ -56,6 +56,8 @@ export interface CauseCluster {
   records_estimated: boolean;
   auto_fix_pct: number | null;
   origin?: { status: "computed" | "not_computed"; top: string | null; share: number | null };
+  /** The run the cluster was computed in (current scope). */
+  version_id?: string;
 }
 
 export interface TrendRun {

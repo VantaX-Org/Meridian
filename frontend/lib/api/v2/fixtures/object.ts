@@ -402,8 +402,8 @@ export function objectFixture(path: string, params: Params): unknown {
     if (!n) return { ...base, status: "not_computed", field: null, analysed: 0, total: 0, origins: [], summary: "", detail: "" };
     const field = ruleRow(id)?.field ?? null;
     const origins = [
-      { origin: "interface", username: "RFC_INTERFACE", tcode: "", records: Math.round(n * 0.6), share: 60 },
-      { origin: "dialog", username: "TVDMERWE", tcode: "MM02", records: Math.round(n * 0.3), share: 30 },
+      { origin: "interface", username: "RFC_INTERFACE", tcode: "", records: Math.round(n * 0.6), share: 60, first_date: "20260301", last_date: "20261012" },
+      { origin: "dialog", username: "DEMO_STEWARD", tcode: "MM02", records: Math.round(n * 0.3), share: 30, first_date: "20260915", last_date: "20260915" },
       { origin: "migration", username: "MIGRATION", tcode: "LSMW", records: Math.round(n * 0.1), share: 10 },
     ];
     return { ...base, status: "computed", field, analysed: n, total: n, origins, summary: `60% of failing ${field ?? "field"} values were last set by interface/batch user RFC_INTERFACE.`, detail: "" };

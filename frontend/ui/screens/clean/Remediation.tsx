@@ -30,6 +30,8 @@ import { Gate, refreshV2, useQ } from "@/ui/screens/people/common";
 import { AlsoApplies } from "./AlsoApplies";
 import { changedFields } from "@/ui/screens/work/CleaningQueue";
 import { day } from "@/ui/screens/work/shared";
+import { ApproveImpact } from "@/ui/screens/work/ApproveImpact";
+import { BatchHistory } from "@/ui/screens/work/BatchHistory";
 import "@/ui/screens/work/clean.css";
 
 type Tab = "proposals" | "batches" | "modes" | "team" | "applied" | "audit";
@@ -64,7 +66,7 @@ export function Remediation() {
   const [editing, setEditing] = useState<Record<string, string>>({});
   const [ask, setAsk] = useState(false);
   const [to, setTo] = useState("");
-  const [diff, setDiff] = useState<{ id: string; name: string; records: DiffRecord[] } | null>(null);
+  const [diff, setDiff] = useState<{ id: string; name: string; records: DiffRecord[]; batch: BatchSummary } | null>(null);
   const [undo, setUndo] = useState<{ id: string; name: string; n: number } | null>(null);
   const [toastUndo, setToastUndo] = useState<{ message: string; run: () => void } | null>(null);
   const [also, setAlso] = useState<{ name: string; p: BatchPropagation } | null>(null);
@@ -115,7 +117,7 @@ export function Remediation() {
   const rescore = useMutation({ mutationFn: (b: BatchSummary) => rescoreBatch(b.id).then((r) => ({ name: b.name, r })), onSuccess: (v) => { setRescored(v); void refreshV2(qc); }, onError: fail });
   const alloc = useMutation({ mutationFn: (v: { ids: string[]; to: string }) => postAllocate(v.ids, v.to), onSuccess: (r) => done(t("{n} fixes allocated", { n: r.allocated })), onError: fail });
   const undoAuto = useMutation({ mutationFn: (id: string) => postUndoAuto(id), onSuccess: (r) => { setUndo(null); done(t("{n} fixes put back", { n: r.undone })); }, onError: (e) => { setUndo(null); fail(e); } });
-  const openDiff = useMutation({ mutationFn: (b: BatchSummary) => getBatchDiff(b.id).then((d) => ({ id: b.id, name: b.name, records: d.records })), onSuccess: setDiff, onError: fail });
+  const openDiff = useMutation({ mutationFn: (b: BatchSummary) => getBatchDiff(b.id).then((d) => ({ id: b.id, name: b.name, records: d.records, batch: b })), onSuccess: setDiff, onError: fail });
   const patch = useMutation({ mutationFn: (v: { batch: string; item: string; value: string }) => patchItem(v.batch, v.item, v.value), onSuccess: () => done(t("Value saved.")), onError: fail });
   const rollback = useMutation({ mutationFn: (id: string) => postUndo(id), onSuccess: () => done(t("Put back.")), onError: fail });
   const fromSim = useMutation({
@@ -257,6 +259,8 @@ export function Remediation() {
                     )) },
                     { key: "e", label: "", render: (r) => <Button variant="ghost" disabled={patch.isPending || !r.changes[0]} title={t("Keep the proposed value as it is")} onClick={() => patch.mutate({ batch: diff.id, item: r.record_key, value: r.changes[0].after })}>{t("Confirm value")}</Button> },
                   ]} />
+                {diff.batch.status === "draft" ? <ApproveImpact batchId={diff.id} modules={diff.batch.modules ?? []} records={diff.records.length} /> : null}
+                <BatchHistory batchId={diff.id} />
               </Card>
             ) : null}
             <Gate q={auto} label={t("Loading the auto batches")}>

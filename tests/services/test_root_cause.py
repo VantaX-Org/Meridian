@@ -69,11 +69,12 @@ def test_classify_orders_migration_then_interface_then_dialog():
 def test_root_causes_group_failing_values_by_origin():
     (out,) = rc.root_causes(_reader(_sap()), RECORDS, "20160101", D)
     assert (out.status, out.field, out.analysed, out.total) == ("computed", "MARC.DISMM", 4, 4)
-    assert out.origins == [
+    assert [{k: v for k, v in o.items() if not k.endswith("_date")} for o in out.origins] == [
         {"origin": "interface", "username": "BATCH_IF01", "tcode": "MM02", "records": 2, "share": 50.0},
         {"origin": "dialog", "username": "JDOE", "tcode": "MM02", "records": 1, "share": 25.0},
         {"origin": "migration", "username": "JDOE", "tcode": "MM01", "records": 1, "share": 25.0},
     ]
+    assert (out.origins[0]["first_date"], out.origins[0]["last_date"]) == ("20240301", "20240302")
     assert out.summary == "50% of failing MARC.DISMM values were last set by interface/batch user BATCH_IF01 via MM02."
 
 
@@ -128,7 +129,7 @@ def test_fnames_beyond_the_first_100_are_still_read_from_cdpos(monkeypatch):
     last = out[last_id]
     # Fixed: the 101st FNAME's own change is read, attributing it to the interface user who
     # made it, not to the creator (which would wrongly classify it as "migration").
-    assert last.origins == [{"origin": "interface", "username": "BATCH_IF01", "tcode": "MM02",
+    assert [{k: v for k, v in o.items() if not k.endswith("_date")} for o in last.origins] == [{"origin": "interface", "username": "BATCH_IF01", "tcode": "MM02",
                              "records": 1, "share": 100.0}]
 
 
@@ -174,3 +175,12 @@ def test_wilson_edges() -> None:
     assert rc.wilson(0, 100)[0] == 0.0 and rc.wilson(100, 100)[1] == 1.0
     lo, hi = rc.wilson(50, 100)
     assert 0.40 < lo < 0.41 and 0.59 < hi < 0.60
+
+
+def test_aggregate_carries_the_first_and_last_change_date_per_origin() -> None:
+    a = [rc.Attribution("dialog", "DEMO_STEWARD", "MM02", "20260301"),
+         rc.Attribution("dialog", "DEMO_STEWARD", "MM02", "20260115"),
+         rc.Attribution("unknown", "", "", "")]
+    origins, _ = rc.aggregate("MARC.DISMM", a)
+    assert origins[0]["first_date"] == "20260115" and origins[0]["last_date"] == "20260301"
+    assert "last_date" not in origins[1]

@@ -421,9 +421,12 @@ class WorkFixture {
   history: Map<string, RecordLinks["history"]> = new Map();
   /** Proposed values edited on a draft batch's items (PATCH /remediation/batches/{id}/items/{item_id}). */
   itemEdits = new Map<string, string | null>();
+  /** Each edit of a proposed value, kept for the per-value history. */
+  editLog: { batch: string; item: string; from: string | null; to: string | null; at: string }[] = [];
 
   reset(): void {
     this.itemEdits.clear();
+    this.editLog = [];
     this.rows = buildRows();
     this.batches = buildBatches();
     this.overrides.clear();
@@ -1329,7 +1332,9 @@ export function batchFixtureDetail(id: string): BatchDetail {
 /** PATCH /remediation/batches/{id}/items/{item_id}: draft only (409 otherwise), as the API. */
 export function patchBatchItemFixture(id: string, itemId: string, proposed: string | null): { id: string; proposed_value: string | null } {
   if (findBatch(id).status !== "draft") throw Object.assign(new Error("Only draft batches can be edited."), { response: { status: 409, data: { detail: "Only draft batches can be edited." } } });
+  const before = batchFixtureDetail(id).items.find((i) => i.id === itemId)?.proposed_value ?? null;
   state.itemEdits.set(itemId, proposed);
+  state.editLog.push({ batch: id, item: itemId, from: before, to: proposed, at: new Date().toISOString() });
   return { id: itemId, proposed_value: proposed };
 }
 
@@ -1356,10 +1361,16 @@ export function batchDiffFixture(id: string): { records: { record_key: string; t
 export function batchEventsFixture(id: string): { items: (Omit<BatchEvent, "action"> & { action: string })[] } {
   const b = findBatch(id);
   const items: (Omit<BatchEvent, "action"> & { action: string })[] = [];
+  // A proposed event carries the value change of each item, as remediation_events does.
+  const detail = new Map(batchFixtureDetail(id).items.map((i) => [i.id, i]));
   for (const e of b.events) {
     if (e.action === "sent_back") items.push({ item_id: null as unknown as string, action: e.action, from_value: null, to_value: e.note, user_label: e.user_label, version_id: null, created_at: e.at });
-    else for (let i = 0; i < b.items; i++) items.push({ item_id: `${id}-item-${i + 1}`, action: e.action, from_value: null, to_value: e.note, user_label: e.user_label, version_id: null, created_at: e.at });
+    else for (let i = 0; i < b.items; i++) {
+      const it = e.action === "proposed" ? detail.get(`${id}-item-${i + 1}`) : undefined;
+      items.push({ item_id: `${id}-item-${i + 1}`, action: e.action, from_value: it ? it.current_value ?? null : null, to_value: it ? it.proposed_value : e.note, user_label: e.user_label, version_id: null, created_at: e.at });
+    }
   }
+  for (const x of state.editLog.filter((x) => x.batch === id)) items.push({ item_id: x.item, action: "proposed", from_value: x.from, to_value: x.to, user_label: ME_LABEL, version_id: null, created_at: x.at });
   return { items };
 }
 

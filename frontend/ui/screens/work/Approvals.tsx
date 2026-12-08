@@ -1,5 +1,7 @@
 "use client";
 
+import { ApproveImpact } from "./ApproveImpact";
+import { BatchHistory } from "./BatchHistory";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -116,6 +118,7 @@ export function BatchDetail({ b }: { b: BatchRow }) {
         {b.status === "exported" ? <p>{sentLine(b, day)}</p> : null}
         {b.verification ? <p>{t("After the load: {a} fixed, {b} still failing", { a: whole(b.verification.fixed), b: whole(b.verification.stillFailing) })}</p> : null}
         {block ? <p className="mx-muted">{block}</p> : null}
+        {b.status === "draft" ? <ApproveImpact batchId={b.id} modules={b.modules} records={b.records} /> : null}
         <div className="mx-row">
           <Button variant="primary" title={!can("approve") ? t("Your role cannot approve a batch.") : b.status !== "draft" ? t("Only a draft batch can be approved or sent back.") : t("Approve the batch for loading.")} disabled={b.status !== "draft" || !can("approve")} onClick={() => setAsk("approve")}>{t("Approve")}</Button>
           <Button variant="secondary" title={!can("approve") ? t("Your role cannot approve a batch.") : b.status !== "draft" ? t("Only a draft batch can be approved or sent back.") : t("Send the batch back to its owner.")} disabled={b.status !== "draft" || !can("approve")} onClick={() => setAsk("back")}>{t("Send back")}</Button>
@@ -131,6 +134,7 @@ export function BatchDetail({ b }: { b: BatchRow }) {
       {blocked.length ? <PolicyBlocked blocks={blocked} sub={t("Fix the failing rules, then approve again.")} /> : null}
       <BatchContent b={b} />
       <Card title={t("Trail")}><Trail id={b.id} /></Card>
+      <BatchHistory batchId={b.id} />
       <Confirm open={ask === "approve"} title={t("Approve this batch?")} confirmLabel={t("Approve")} cancelLabel={t("Cancel")} onCancel={() => setAsk(null)}
         onConfirm={() => { setAsk(null); void run(approve, () => t("The batch is approved.")); }}>
         {t("{n} records go to the approved list.", { n: whole(b.records) })}

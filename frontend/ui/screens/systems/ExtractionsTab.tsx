@@ -39,7 +39,7 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
   const trig = useQuery({ queryKey: ["v2", "sync-trigger", fx] as const, queryFn: getTriggerModules });
   const [picked, setPicked] = useState<string[]>([]);
   const [analyse, setAnalyse] = useState(true);
-  const [scope, setScope] = useState<ScopeDraft>(EMPTY_SCOPE);
+  const [scope, setScope] = useState<ScopeDraft>({ ...EMPTY_SCOPE, exclude_deleted: true }); // active records only by default
   const [busy, setBusy] = useState<string | null>(null);
   const [cron, setCron] = useState(PRESETS[1]?.value ?? "0 2 * * *");
   const [domain, setDomain] = useState("");

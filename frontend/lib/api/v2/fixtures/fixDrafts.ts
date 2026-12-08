@@ -2,7 +2,7 @@
  * Verified fixes fixture, shaped like api/routes/aletheia_fix_drafts.py: per-object coverage and two pending drafts.
  * Approve and reject flip the status. Masks are shapes (A upper, a lower, 9 digit), never values; no record names a person.
  */
-import type { FixDraft, FixCoverage } from "../fix-drafts";
+import type { FixDraft, FixCoverage, FixQuality } from "../fix-drafts";
 
 export const NONE_FIX_DRAFTS = Symbol("not a fix drafts path");
 
@@ -38,7 +38,30 @@ const COVERAGE: FixCoverage[] = [
 let state = seed();
 export const resetFixDrafts = () => { state = seed(); };
 
+const band = (b: string, promised: number, decided = 0, kept = 0, low: number | null = null, high: number | null = null) =>
+  ({ band: b, promised, decided, kept, share: decided ? kept / decided : null, low, high });
+const QUALITY: FixQuality = {
+  min_n: 20,
+  modules: [
+    {
+      module: "material_master", check_id: "", open: 1840, with_fix: 612, coverage: 0.3326, decided: 410, kept: 299, acceptance: 0.7293,
+      bands: [band("high", 0.9, 250, 228, 0.8704, 0.9412), band("medium", 0.6, 120, 50, 0.3324, 0.5061), band("low", 0.3, 40, 21, 0.375, 0.6706)],
+      rules: [
+        { check_id: "MM-001", open: 900, with_fix: 540, coverage: 0.6, decided: 300, kept: 262, acceptance: 0.8733 },
+        { check_id: "MM-014", open: 640, with_fix: 72, coverage: 0.1125, decided: 110, kept: 37, acceptance: 0.3364 },
+        { check_id: "MM-142", open: 300, with_fix: 0, coverage: 0, decided: 0, kept: 0, acceptance: null },
+      ],
+    },
+    {
+      module: "sd_customer_master", check_id: "", open: 420, with_fix: 96, coverage: 0.2286, decided: 12, kept: 9, acceptance: 0.75,
+      bands: [band("high", 0.9), band("medium", 0.6, 12, 9, 0.4677, 0.9111), band("low", 0.3)],
+      rules: [{ check_id: "SD-007", open: 420, with_fix: 96, coverage: 0.2286, decided: 12, kept: 9, acceptance: 0.75 }],
+    },
+  ],
+};
+
 export function fixDraftsRead(path: string): unknown {
+  if (path === "/fix-quality") return QUALITY;
   if (path === "/aletheia/fix-drafts/coverage") return { modules: COVERAGE };
   return path === "/aletheia/fix-drafts" ? { drafts: state } : NONE_FIX_DRAFTS;
 }
