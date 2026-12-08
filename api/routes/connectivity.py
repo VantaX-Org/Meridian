@@ -205,7 +205,7 @@ async def resume_extraction(
                    started_by=current_user_id(request))
     task = run_extraction.delay(tid, system_id, body.modules, body.include_config, body.sync_type,
                                 None, True, None, version_id, **({"extract_target": target} if target else {}))
-    jobs.set_task_ids(tid, job_id, [getattr(task, "id", None)])
+    jobs.set_task_ids(tid, job_id, [str(getattr(task, "id", ""))])
     return {"job_id": job_id, "version_id": version_id, "status": "queued", "modules": body.modules}
 
 
