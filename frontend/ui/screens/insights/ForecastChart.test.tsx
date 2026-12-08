@@ -1,14 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { renderWithQuery } from "@/__tests__/render";
+import { screen } from "@testing-library/react";
 import { stubLayout } from "@/ui/testing/layout-stub";
-import { AletheiaProvider } from "@/ui/kit";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 let undo: () => void = () => undefined;
 beforeEach(() => { undo = stubLayout(); window.sessionStorage.clear(); window.history.replaceState(null, "", "/insights?fixture=1"); });
 afterEach(() => { undo(); vi.restoreAllMocks(); });
-const mount = (ui: React.ReactNode) => renderWithQuery(<AletheiaProvider>{ui}</AletheiaProvider>);
 
 import { render } from "@testing-library/react";
 import { ForecastChart } from "./ForecastChart";

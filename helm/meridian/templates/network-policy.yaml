@@ -38,7 +38,7 @@ spec:
         - port: 5432
           protocol: TCP
 ---
-# Redis: only allow ingress from api and worker
+# Redis: only allow ingress from api, worker and beat
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -59,6 +59,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/component: worker
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: beat
       ports:
         - port: 6379
           protocol: TCP
@@ -206,6 +209,35 @@ spec:
               - 192.168.0.0/16
       ports:
         - port: 443
+          protocol: TCP
+    # DNS
+    - to: []
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+# Beat: sends scheduled tasks to redis only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "meridian.fullname" . }}-beat-egress
+  labels:
+    {{- include "meridian.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: beat
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: redis
+      ports:
+        - port: 6379
           protocol: TCP
     # DNS
     - to: []

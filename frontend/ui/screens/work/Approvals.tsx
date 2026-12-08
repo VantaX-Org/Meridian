@@ -10,7 +10,6 @@ import { approveBlock, BATCH_STATUS_LABEL, sentLine, trailOf, type BatchRow } fr
 import { useAssignable, useBatchEvents, useBatches } from "@/lib/v2/approvals-queries";
 import { whole } from "@/lib/v2/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { roleReason } from "@/lib/permissions";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, useAletheiaScope, useStacked } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
 import { ExportPanel, RunRecords } from "./BatchSend";

@@ -470,6 +470,20 @@ else
     log "Compose profiles: (none) — no bundled LLM container"
 fi
 
+# Alertmanager ships with a placeholder webhook (https://example.com/hook) as its
+# default receiver. Alerts routed there reach nobody, so refuse to start the
+# monitoring profile with it and warn loudly otherwise.
+_ALERTMANAGER_CFG="${REPO_ROOT}/docker/monitoring/alertmanager/alertmanager.yml"
+if [[ -f "$_ALERTMANAGER_CFG" ]] && grep -q "example.com/hook" "$_ALERTMANAGER_CFG"; then
+    if [[ ",${COMPOSE_PROFILES:-}," == *",monitoring,"* ]]; then
+        error "Alertmanager still uses the placeholder receiver https://example.com/hook in ${_ALERTMANAGER_CFG}. Set a real receiver before deploying with the monitoring profile."
+    fi
+    warn "################################################################################"
+    warn "Alertmanager default receiver is the placeholder https://example.com/hook."
+    warn "Alerts will reach NOBODY until it is replaced in ${_ALERTMANAGER_CFG}."
+    warn "################################################################################"
+fi
+
 # Self-update sidecar overlay — added unconditionally (independent of LLM
 # tier) so "Update Now" in the app works on every deployment. Holds the
 # Docker socket so api/worker never have to; see docker/Dockerfile.updater.

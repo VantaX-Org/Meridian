@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { bulkTriage, getAssignable, getTriageMetrics, getTriageQueue, type BulkAction, type QueueItem } from "@/lib/api/v2/triage";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { roleReason } from "@/lib/permissions";
 import { useWorkGroups } from "@/lib/v2/work-queries";
 import { useRuleText } from "@/lib/v2/sys-queries";
 import { Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheiaScope } from "@/ui/kit";
