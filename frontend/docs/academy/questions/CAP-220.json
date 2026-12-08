@@ -466,7 +466,7 @@
    "module": "cap-220-02",
    "pool": "exam",
    "kind": "scenario",
-   "prompt": "Demo Capturer wants to create several records of the same kind in one go. Which type fits?",
+   "prompt": "Demo Capturer wants to change the same field on several existing records in one go. Which type fits?",
    "options": [
     {
      "id": "a",

@@ -11,7 +11,7 @@
    "options": [
     {
      "id": "a",
-     "text": "One ledger of everything that needs a person."
+     "text": "Every record that needs a fix, in one list."
     },
     {
      "id": "b",
@@ -29,7 +29,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "Work gathers all open items in one place."
+   "explanation": "Fix records gathers the open fixes in one place."
   },
   {
    "key": "enh-210-01-c2",
@@ -65,7 +65,7 @@
    "module": "enh-210-01",
    "pool": "check",
    "kind": "multi",
-   "prompt": "Which chips filter the work ledger? Select all that apply.",
+   "prompt": "Which chips filter Fix records? Select all that apply.",
    "options": [
     {
      "id": "a",
@@ -77,15 +77,15 @@
     },
     {
      "id": "c",
-     "text": "To fix"
+     "text": "With a proposal"
     },
     {
      "id": "d",
-     "text": "Fix proposed"
+     "text": "Needs a person"
     },
     {
      "id": "e",
-     "text": "Waiting for approval"
+     "text": "Decided"
     }
    ],
    "answer": [
@@ -93,14 +93,14 @@
     "d",
     "e"
    ],
-   "explanation": "The chips are To fix, Fix proposed, Waiting for approval and Exceptions."
+   "explanation": "The chips are All, With a proposal, Needs a person and Decided."
   },
   {
    "key": "enh-210-01-e1",
    "module": "enh-210-01",
    "pool": "exam",
    "kind": "single",
-   "prompt": "Which key saves a row on the ledger?",
+   "prompt": "Which key accepts the proposed value on a row?",
    "options": [
     {
      "id": "a",
@@ -116,20 +116,20 @@
     },
     {
      "id": "d",
-     "text": "Enter"
+     "text": "A"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "Pressing Enter saves the row."
+   "explanation": "A accepts, R rejects, E edits and Enter opens the record."
   },
   {
    "key": "enh-210-01-e2",
    "module": "enh-210-01",
    "pool": "exam",
    "kind": "single",
-   "prompt": "What does Export fix sheet give you?",
+   "prompt": "What does Export workbook give you?",
    "options": [
     {
      "id": "a",
@@ -151,14 +151,14 @@
    "answer": [
     "a"
    ],
-   "explanation": "Import filled sheet brings the answers back."
+   "explanation": "Import workbook brings the answers back."
   },
   {
    "key": "enh-210-01-e3",
    "module": "enh-210-01",
    "pool": "exam",
    "kind": "multi",
-   "prompt": "Which decisions can you record on a row? Select all that apply.",
+   "prompt": "Which actions does each row offer? Select all that apply.",
    "options": [
     {
      "id": "a",
@@ -166,15 +166,15 @@
     },
     {
      "id": "b",
-     "text": "Fix it"
+     "text": "Accept"
     },
     {
      "id": "c",
-     "text": "Not an issue"
+     "text": "Reject"
     },
     {
      "id": "d",
-     "text": "Accept the risk"
+     "text": "Edit"
     }
    ],
    "answer": [
@@ -182,30 +182,30 @@
     "c",
     "d"
    ],
-   "explanation": "The decision is to fix, to mark as not an issue or to accept the risk."
+   "explanation": "Each row can be accepted, rejected or edited."
   },
   {
    "key": "enh-210-01-e4",
    "module": "enh-210-01",
    "pool": "exam",
    "kind": "order",
-   "prompt": "Put the steps of dealing with one ledger row in order.",
+   "prompt": "Put the steps of dealing with one rule in order.",
    "options": [
     {
      "id": "a",
-     "text": "Read the Current value and Suggested value"
+     "text": "Pick a rule in the rule rail"
     },
     {
      "id": "b",
-     "text": "Type a New value or accept the suggestion"
+     "text": "Read the Current value and New value"
     },
     {
      "id": "c",
-     "text": "Choose a Decision"
+     "text": "Accept, reject or edit the row"
     },
     {
      "id": "d",
-     "text": "Press Enter to save"
+     "text": "Wait for a second person to approve the batch"
     }
    ],
    "answer": [
@@ -214,14 +214,14 @@
     "c",
     "d"
    ],
-   "explanation": "Read, enter, decide, save."
+   "explanation": "Pick, read, decide, then wait for approval."
   },
   {
    "key": "enh-210-01-e5",
    "module": "enh-210-01",
    "pool": "exam",
    "kind": "scenario",
-   "prompt": "Demo Enhancer proposed a fix and wants to approve it too. What does Meridian do?",
+   "prompt": "Demo Enhancer prepared a fix batch and wants to approve it too. What does Meridian do?",
    "options": [
     {
      "id": "a",
@@ -233,7 +233,7 @@
     },
     {
      "id": "c",
-     "text": "It says another user must approve it."
+     "text": "It refuses, because a second person must approve the batch."
     },
     {
      "id": "d",
@@ -243,7 +243,7 @@
    "answer": [
     "c"
    ],
-   "explanation": "You proposed this change, so another user must approve it."
+   "explanation": "Nobody approves their own batch."
   },
   {
    "key": "enh-210-01-e6",
@@ -254,25 +254,25 @@
    "options": [
     {
      "id": "a",
-     "text": "The Exceptions chip"
+     "text": "The Exceptions tool"
     },
     {
      "id": "b",
-     "text": "Import filled sheet"
+     "text": "Import workbook"
     },
     {
      "id": "c",
-     "text": "Sort by date"
+     "text": "The Decided chip"
     },
     {
      "id": "d",
-     "text": "The banner count With a suggested value and the Suggested value column"
+     "text": "The With a proposal chip"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "Rows with a suggested value are quick wins to accept."
+   "explanation": "With a proposal shows rows where Meridian already offers a value."
   },
   {
    "key": "enh-210-02-c1",
@@ -535,7 +535,7 @@
     },
     {
      "id": "d",
-     "text": "Export fix sheet"
+     "text": "Export workbook"
     }
    ],
    "answer": [
@@ -577,7 +577,7 @@
    "module": "enh-210-03",
    "pool": "check",
    "kind": "single",
-   "prompt": "What does Apply all proposals do?",
+   "prompt": "What does Accept every proposed value do?",
    "options": [
     {
      "id": "a",
@@ -589,7 +589,7 @@
     },
     {
      "id": "c",
-     "text": "It asks you to accept every proposed value, and each fix is logged."
+     "text": "It asks you to confirm, then gives every record of the rule its proposed value. Each fix is logged."
     },
     {
      "id": "d",
@@ -674,11 +674,11 @@
    "module": "enh-210-03",
    "pool": "exam",
    "kind": "single",
-   "prompt": "What are the three views of the cleaning queue?",
+   "prompt": "Which tools does the More tools menu open?",
    "options": [
     {
      "id": "a",
-     "text": "Approvals, Triage and Exceptions"
+     "text": "Cleaning queue, Approvals, Triage and Exceptions"
     },
     {
      "id": "b",
@@ -696,7 +696,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "Each view serves a different job."
+   "explanation": "Each tool serves a different job."
   },
   {
    "key": "enh-210-03-e3",
@@ -711,7 +711,7 @@
     },
     {
      "id": "b",
-     "text": "The reason helps improve later proposals and is kept in the record."
+     "text": "The reason helps Aletheia propose better values next time."
     },
     {
      "id": "c",
@@ -725,7 +725,7 @@
    "answer": [
     "b"
    ],
-   "explanation": "Reasons are part of the audit trail."
+   "explanation": "An honest reason improves the next proposal."
   },
   {
    "key": "enh-210-03-e4",
@@ -748,7 +748,7 @@
     },
     {
      "id": "d",
-     "text": "Approving needs a reason."
+     "text": "Sending a batch back needs a reason."
     }
    ],
    "answer": [
@@ -862,7 +862,7 @@
     },
     {
      "id": "c",
-     "text": "It drafts a reminder and does not send it."
+     "text": "It asks Aletheia to draft a reminder and sends no mail."
     },
     {
      "id": "d",
@@ -879,23 +879,23 @@
    "module": "enh-210-04",
    "pool": "check",
    "kind": "multi",
-   "prompt": "What does Meridian check before an import changes anything? Select all that apply.",
+   "prompt": "Which sections does the clean flow show? Select all that apply.",
    "options": [
     {
      "id": "a",
-     "text": "SAP fields"
+     "text": "Proposed fixes"
     },
     {
      "id": "b",
-     "text": "Values"
+     "text": "With the business in Excel"
     },
     {
      "id": "c",
-     "text": "Colours"
+     "text": "Login history"
     },
     {
      "id": "d",
-     "text": "Keys"
+     "text": "Fixes by country"
     }
    ],
    "answer": [
@@ -903,22 +903,22 @@
     "b",
     "d"
    ],
-   "explanation": "It reports rows updated, skipped or rejected."
+   "explanation": "It also shows Projected DQS and Who fixes what."
   },
   {
    "key": "enh-210-04-e1",
    "module": "enh-210-04",
    "pool": "exam",
    "kind": "single",
-   "prompt": "What does the Needs Excel label mean?",
+   "prompt": "What does the Needs Excel tab hold?",
    "options": [
     {
      "id": "a",
-     "text": "Only a person can supply the value."
+     "text": "Values only a person can supply."
     },
     {
      "id": "b",
-     "text": "A rule fixed it."
+     "text": "Values a rule decided."
     },
     {
      "id": "c",
@@ -932,30 +932,30 @@
    "answer": [
     "a"
    ],
-   "explanation": "Fixed by Meridian marks values a rule decided."
+   "explanation": "Auto-clean holds what a rule can decide."
   },
   {
    "key": "enh-210-04-e2",
    "module": "enh-210-04",
    "pool": "exam",
    "kind": "order",
-   "prompt": "Put the Excel loop steps in order.",
+   "prompt": "Put these clean flow steps in order.",
    "options": [
     {
      "id": "a",
-     "text": "Get the Workbook"
+     "text": "Export to Excel"
     },
     {
      "id": "b",
-     "text": "Owners fill it in"
+     "text": "Fix"
     },
     {
      "id": "c",
-     "text": "Import the file"
+     "text": "Import"
     },
     {
      "id": "d",
-     "text": "Re-score the object"
+     "text": "Re-score"
     }
    ],
    "answer": [
@@ -964,14 +964,14 @@
     "c",
     "d"
    ],
-   "explanation": "Re-score shows the new quality."
+   "explanation": "The full steps are Pull, Export to Excel, Fix, Import, Re-score and Load."
   },
   {
    "key": "enh-210-04-e3",
    "module": "enh-210-04",
    "pool": "exam",
    "kind": "single",
-   "prompt": "What does the import tell you when it ends?",
+   "prompt": "What does the upload tell you when it ends?",
    "options": [
     {
      "id": "a",
@@ -979,7 +979,7 @@
     },
     {
      "id": "b",
-     "text": "How many rows were updated and how many were skipped."
+     "text": "How many values changed."
     },
     {
      "id": "c",
@@ -993,18 +993,18 @@
    "answer": [
     "b"
    ],
-   "explanation": "It also says how many were rejected and why."
+   "explanation": "If the upload does not work, nothing is changed."
   },
   {
    "key": "enh-210-04-e4",
    "module": "enh-210-04",
    "pool": "exam",
    "kind": "multi",
-   "prompt": "Which labels can the clean flow show? Select all that apply.",
+   "prompt": "Which can you see on the clean flow? Select all that apply.",
    "options": [
     {
      "id": "a",
-     "text": "Needs Excel"
+     "text": "The Needs Excel tab"
     },
     {
      "id": "b",
@@ -1012,11 +1012,11 @@
     },
     {
      "id": "c",
-     "text": "Fixed by Meridian"
+     "text": "The Fixed by Meridian card"
     },
     {
      "id": "d",
-     "text": "Auto-clean"
+     "text": "The Auto-clean tab"
     }
    ],
    "answer": [
@@ -1024,14 +1024,14 @@
     "c",
     "d"
    ],
-   "explanation": "Full fix screen opens the cleaning queue."
+   "explanation": "Full fix screen opens Fix records."
   },
   {
    "key": "enh-210-04-e5",
    "module": "enh-210-04",
    "pool": "exam",
    "kind": "scenario",
-   "prompt": "Demo Enhancer imports a file and some rows are rejected. What should Demo Enhancer do?",
+   "prompt": "Demo Enhancer uploads a workbook and Meridian says the upload did not work. What should Demo Enhancer do?",
    "options": [
     {
      "id": "a",
@@ -1047,13 +1047,13 @@
     },
     {
      "id": "d",
-     "text": "Read why they were rejected, correct them and import again."
+     "text": "Read the message, correct the file and upload it again."
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "Rejected rows show the reason."
+   "explanation": "Nothing was changed, so it is safe to try again."
   },
   {
    "key": "enh-210-04-e6",
@@ -1064,7 +1064,7 @@
    "options": [
     {
      "id": "a",
-     "text": "Press Remind, read the draft and send it."
+     "text": "Press Remind on each owner's row, read the draft and send it."
     },
     {
      "id": "b",
@@ -1082,7 +1082,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "Meridian drafts but does not send."
+   "explanation": "Aletheia drafts the mail. Meridian sends no mail."
   },
   {
    "key": "enh-210-05-c1",
@@ -1140,7 +1140,7 @@
    "answer": [
     "c"
    ],
-   "explanation": "Send answers submits the items for review."
+   "explanation": "Send answers sends the values you typed for approval."
   },
   {
    "key": "enh-210-05-c3",
@@ -1229,7 +1229,7 @@
    "answer": [
     "b"
    ],
-   "explanation": "Read the reason and send a better answer."
+   "explanation": "The answer box opens again on a rejected item."
   },
   {
    "key": "enh-210-05-e3",
@@ -1283,13 +1283,13 @@
     },
     {
      "id": "d",
-     "text": "To the draft fix batch, for a second person to approve."
+     "text": "For approval, before anything changes in the source."
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "Four eyes still applies."
+   "explanation": "Send answers sends the values you typed for approval."
   },
   {
    "key": "enh-210-05-e5",
@@ -1333,7 +1333,7 @@
     },
     {
      "id": "b",
-     "text": "Answer it again after reading the reason."
+     "text": "Answer it again in the Your answer box."
     },
     {
      "id": "c",

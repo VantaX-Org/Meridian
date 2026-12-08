@@ -1239,7 +1239,7 @@
    "module": "mer-101-06",
    "pool": "check",
    "kind": "single",
-   "prompt": "What does the bell at the top right show?",
+   "prompt": "What does the Inbox button at the top right show?",
    "options": [
     {
      "id": "a",
@@ -1261,7 +1261,7 @@
    "answer": [
     "c"
    ],
-   "explanation": "The bell shows the unread count and opens the inbox."
+   "explanation": "The Inbox button shows the unread count and opens a panel with your newest items."
   },
   {
    "key": "mer-101-06-c3",
@@ -1272,7 +1272,7 @@
    "options": [
     {
      "id": "a",
-     "text": "On the My learning page next to each course"
+     "text": "With the course they belong to"
     },
     {
      "id": "b",
@@ -1290,7 +1290,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "Finished courses show their certificate on My learning."
+   "explanation": "A finished course keeps its certificate with it."
   },
   {
    "key": "mer-101-06-e1",
@@ -1367,7 +1367,7 @@
     },
     {
      "id": "c",
-     "text": "In the account menu, next to the time zone"
+     "text": "In the language, time zone and display control on the top bar"
     },
     {
      "id": "d",
@@ -1377,7 +1377,7 @@
    "answer": [
     "c"
    ],
-   "explanation": "Language and time zone sit in the account menu."
+   "explanation": "Language and time zone sit in the top bar control that also sets the theme and density."
   },
   {
    "key": "mer-101-06-e4",

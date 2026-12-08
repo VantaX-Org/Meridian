@@ -94,11 +94,11 @@
    "module": "ana-250-02",
    "pool": "check",
    "kind": "single",
-   "prompt": "What does Group rules by severity show?",
+   "prompt": "What does the card Failing records by severity show?",
    "options": [
     {
      "id": "a",
-     "text": "How the failures split into High, Medium, Low and Info"
+     "text": "How the failing records split into Critical, High, Medium and Low"
     },
     {
      "id": "b",
@@ -116,7 +116,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "Failing records by severity show how serious the failures are."
+   "explanation": "Failing records by severity shows how serious the failures are."
   },
   {
    "key": "ana-250-02-c2",
@@ -156,7 +156,7 @@
    "options": [
     {
      "id": "a",
-     "text": "Failing records of the largest rules, by plant or by country"
+     "text": "Where rules fail, on the object overview"
     },
     {
      "id": "b",
@@ -174,7 +174,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "Darker means more failing records."
+   "explanation": "Where rules fail shows the failing records of the largest rules by plant or by country. Darker means more."
   },
   {
    "key": "ana-250-03-c1",
@@ -261,7 +261,7 @@
    "answer": [
     "b"
    ],
-   "explanation": "Changed rules show which rules were fixed and which fail anew."
+   "explanation": "What changed since the run before shows which rules were fixed and which fail anew."
   },
   {
    "key": "ana-250-04-c1",
@@ -618,7 +618,7 @@
    "module": "ana-250-02",
    "pool": "exam",
    "kind": "single",
-   "prompt": "Which toggle groups the rules by their quality kind?",
+   "prompt": "Which command groups the rules by their quality dimension?",
    "options": [
     {
      "id": "a",
@@ -640,7 +640,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "The two toggles are by dimension and by severity."
+   "explanation": "The command palette offers Group rules by dimension and Group rules by severity."
   },
   {
    "key": "ana-250-02-e2",
@@ -676,7 +676,7 @@
    "module": "ana-250-02",
    "pool": "exam",
    "kind": "single",
-   "prompt": "Failing records are added up across which items on the field chart?",
+   "prompt": "In Fields holding this object back, failing records are added up across which items?",
    "options": [
     {
      "id": "a",
@@ -767,7 +767,7 @@
    "options": [
     {
      "id": "a",
-     "text": "Open the Analysis view"
+     "text": "Open Insights, then Analytics"
     },
     {
      "id": "b",
@@ -788,7 +788,7 @@
     "c",
     "d"
    ],
-   "explanation": "Open the view, choose the slice, read the chart and then drill down."
+   "explanation": "Open the screen, choose the slice, read the chart and then drill down."
   },
   {
    "key": "ana-250-03-e1",
@@ -911,7 +911,7 @@
    "module": "ana-250-03",
    "pool": "exam",
    "kind": "multi",
-   "prompt": "Which marks can a rule carry in changed rules? Select all that apply.",
+   "prompt": "Which marks can a rule carry under What changed since the run before? Select all that apply.",
    "options": [
     {
      "id": "a",
@@ -1110,7 +1110,7 @@
     },
     {
      "id": "d",
-     "text": "Linked rules"
+     "text": "Load wave"
     },
     {
      "id": "e",
@@ -1286,18 +1286,19 @@
     },
     {
      "id": "c",
-     "text": "Never"
+     "text": "Weekly"
     },
     {
      "id": "d",
-     "text": "Hourly on the moon"
+     "text": "Every hour"
     }
    ],
    "answer": [
     "a",
-    "b"
+    "b",
+    "c"
    ],
-   "explanation": "The schedule offers Daily and Monthly."
+   "explanation": "The schedule offers Daily, Weekly and Monthly."
   },
   {
    "key": "ana-250-05-e6",

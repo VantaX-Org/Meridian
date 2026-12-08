@@ -490,7 +490,7 @@
    "options": [
     {
      "id": "a",
-     "text": "Only Excel"
+     "text": "An Excel file"
     },
     {
      "id": "b",
@@ -502,13 +502,13 @@
     },
     {
      "id": "d",
-     "text": "CSV or Excel"
+     "text": "Only a plain text file"
     }
    ],
    "answer": [
-    "d"
+    "a"
    ],
-   "explanation": "The Share and export panel offers CSV and Excel."
+   "explanation": "Export view saves the visible columns and rows as an Excel file."
   },
   {
    "key": "mer-102-03-c2",
@@ -537,7 +537,7 @@
    "answer": [
     "b"
    ],
-   "explanation": "The panel says the link works for seven days."
+   "explanation": "The screen says the link works for 7 days and is view-only."
   },
   {
    "key": "mer-102-03-c3",
@@ -618,13 +618,13 @@
     },
     {
      "id": "d",
-     "text": "An administrator"
+     "text": "The person who made it"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "An administrator can revoke a link, and it stops at once."
+   "explanation": "Your links are listed under Share links on the Me page, and Revoke stops a link."
   },
   {
    "key": "mer-102-03-e3",
@@ -639,7 +639,7 @@
     },
     {
      "id": "b",
-     "text": "Tell an administrator so the link can be revoked"
+     "text": "Revoke the link from the Share links list"
     },
     {
      "id": "c",
@@ -653,7 +653,7 @@
    "answer": [
     "b"
    ],
-   "explanation": "A revoked link stops working at once."
+   "explanation": "A revoked link stops working."
   },
   {
    "key": "mer-102-03-e4",
@@ -699,15 +699,15 @@
    "options": [
     {
      "id": "a",
-     "text": "Open Share and export"
+     "text": "Open the Reports screen"
     },
     {
      "id": "b",
-     "text": "Press Share link"
+     "text": "Press Share a link"
     },
     {
      "id": "c",
-     "text": "Press Copy link"
+     "text": "Copy the link from the box"
     },
     {
      "id": "d",
@@ -720,7 +720,7 @@
     "c",
     "d"
    ],
-   "explanation": "You open the panel, make the link, copy it, then send it inside the company."
+   "explanation": "You open the screen, make the link, copy it, then send it inside the company."
   },
   {
    "key": "mer-102-04-c1",
@@ -797,7 +797,7 @@
     },
     {
      "id": "c",
-     "text": "The approval is not offered, because Demo Steward wrote it"
+     "text": "Nothing is accepted, because Demo Steward built it"
     },
     {
      "id": "d",

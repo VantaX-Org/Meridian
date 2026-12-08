@@ -1308,7 +1308,7 @@
     "b",
     "d"
    ],
-   "explanation": "The columns are Terms, Field, Status, Reviewed and Rules."
+   "explanation": "The columns are Field, Status, Reviewed and Rules."
   },
   {
    "key": "stw-203-05-e5",

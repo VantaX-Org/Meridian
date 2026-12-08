@@ -94,29 +94,29 @@
    "module": "aud-280-02",
    "pool": "check",
    "kind": "single",
-   "prompt": "Which tab of a record lists its audited events?",
+   "prompt": "Which card of a record page lists every proposal, approval and send?",
    "options": [
     {
      "id": "a",
-     "text": "Share"
+     "text": "Where it came from"
     },
     {
      "id": "b",
-     "text": "Rules"
+     "text": "Open findings"
     },
     {
      "id": "c",
-     "text": "Lineage"
+     "text": "Field values"
     },
     {
      "id": "d",
-     "text": "Audit"
+     "text": "Change log"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "The record page has an Audit tab."
+   "explanation": "The Change log card lists every proposal, approval and send."
   },
   {
    "key": "aud-280-02-c2",
@@ -156,25 +156,25 @@
    "options": [
     {
      "id": "a",
-     "text": "Policy gate set"
+     "text": "policy_gate_set"
     },
     {
      "id": "b",
-     "text": "Approve batch"
+     "text": "approve"
     },
     {
      "id": "c",
-     "text": "Send back batch"
+     "text": "send-back"
     },
     {
      "id": "d",
-     "text": "Login"
+     "text": "auth.login"
     }
    ],
    "answer": [
     "c"
    ],
-   "explanation": "Send back batch records a batch returned to its builder."
+   "explanation": "The send-back action records a batch returned to its builder."
   },
   {
    "key": "aud-280-03-c1",
@@ -629,7 +629,7 @@
    "options": [
     {
      "id": "a",
-     "text": "The record page, Audit tab"
+     "text": "The record page, Change log card"
     },
     {
      "id": "b",
@@ -647,7 +647,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "The Audit tab lists the events of one record."
+   "explanation": "The Change log lists the changes of one record."
   },
   {
    "key": "aud-280-02-e8",
@@ -690,25 +690,25 @@
    "options": [
     {
      "id": "a",
-     "text": "Approve batch"
+     "text": "approve"
     },
     {
      "id": "b",
-     "text": "Send back batch"
+     "text": "send-back"
     },
     {
      "id": "c",
-     "text": "Policy blocked"
+     "text": "policy_blocked"
     },
     {
      "id": "d",
-     "text": "Login"
+     "text": "auth.login"
     }
    ],
    "answer": [
     "c"
    ],
-   "explanation": "Policy blocked marks a stop by a policy."
+   "explanation": "The policy_blocked action marks a stop by a policy."
   },
   {
    "key": "aud-280-02-e10",
@@ -760,20 +760,20 @@
     },
     {
      "id": "d",
-     "text": "In Work, with the approvals filter"
+     "text": "On the Approvals page"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "Work lists items waiting for approval."
+   "explanation": "The Approvals page lists batches waiting for approval."
   },
   {
    "key": "aud-280-02-e12",
    "module": "aud-280-02",
    "pool": "exam",
    "kind": "multi",
-   "prompt": "Which people appear on an Approval trail? Select all that apply.",
+   "prompt": "Which people appear on the trail of a batch? Select all that apply.",
    "options": [
     {
      "id": "a",
@@ -781,7 +781,7 @@
     },
     {
      "id": "b",
-     "text": "Who sent it to SAP"
+     "text": "Who loaded it in SAP"
     },
     {
      "id": "c",
@@ -801,7 +801,7 @@
     "b",
     "e"
    ],
-   "explanation": "The trail covers drafting, proposing, approving and sending."
+   "explanation": "The trail covers drafting, proposing, approving, export and the SAP load."
   },
   {
    "key": "aud-280-03-e13",
@@ -972,13 +972,13 @@
     },
     {
      "id": "d",
-     "text": "The Approval trail"
+     "text": "The batch trail on the Approvals page"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "Agreement shows values, the Approval trail shows people."
+   "explanation": "Agreement shows values, the batch trail shows people."
   },
   {
    "key": "aud-280-04-e19",
@@ -1194,7 +1194,7 @@
    "module": "aud-280-05",
    "pool": "exam",
    "kind": "single",
-   "prompt": "How long is a certificate valid?",
+   "prompt": "How long is a certificate for this course valid?",
    "options": [
     {
      "id": "a",
@@ -1216,7 +1216,7 @@
    "answer": [
     "b"
    ],
-   "explanation": "Certificates are valid for 24 months."
+   "explanation": "This course sets a validity of 24 months."
   },
   {
    "key": "aud-280-05-e27",
@@ -1288,7 +1288,7 @@
    "options": [
     {
      "id": "a",
-     "text": "The course version"
+     "text": "The course title"
     },
     {
      "id": "b",
@@ -1312,7 +1312,7 @@
     "d",
     "e"
    ],
-   "explanation": "It shows name, title, version, dates, score and issuer."
+   "explanation": "It shows name, course title and code, dates and score."
   },
   {
    "key": "aud-280-05-e30",

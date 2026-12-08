@@ -218,7 +218,7 @@
     },
     {
      "id": "b",
-     "text": "Every action on the account"
+     "text": "Their last sign-in"
     },
     {
      "id": "c",
@@ -238,7 +238,7 @@
     "c",
     "e"
    ],
-   "explanation": "The person page shows grants, effective actions and the account history."
+   "explanation": "The person page shows grants, effective actions and the last sign-in."
   },
   {
    "key": "adm-290-01-e6",
@@ -306,7 +306,7 @@
    "module": "adm-290-02",
    "pool": "check",
    "kind": "single",
-   "prompt": "Which objects show only to people assigned to them, whatever their role?",
+   "prompt": "Which objects stay hidden from a manager or auditor who is not assigned to them?",
    "options": [
     {
      "id": "a",
@@ -328,7 +328,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "HR master data is restricted to assigned people."
+   "explanation": "HR master data is restricted to assigned people and platform admins."
   },
   {
    "key": "adm-290-02-c3",

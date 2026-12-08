@@ -68,7 +68,7 @@
     },
     "practice": false
    },
-   "transcript_md": "A digest sends the landscape numbers to a role or a wave on a schedule. This video shows how Demo Admin sets them up.\n\nOpen People and then Digests. Choose New digest. Pick the Audience, which is a role or a migration wave. You cannot change the audience once the digest exists, so make a new digest for a new audience. Pick the Channel, which is Email. Pick the Schedule, or write a Custom cron if you need an odd time.\n\nYou may switch on Attach a PDF. The digest carries numbers such as Approvals waiting, Objects under 85, SLA breaches and Score moves.\n\nEach digest shows its Next run and its Last sent. Use Send now to send one at once. Send owner digests sends the owner view. The Deliveries list shows what went out and what failed.\n\nWhere alerts and digests are sent is set under Administration, Notifications. Webhooks, in the same menu, send signed events to any https endpoint, and the page keeps a delivery log. Use that log when another system says it did not receive an event.\n\nOpen Digests now and read the next run of each one."
+   "transcript_md": "A digest sends the landscape numbers to a role or a wave on a schedule. This video shows how Demo Admin sets them up.\n\nOpen People and then Digests. Choose New digest. Pick the Audience, which is a role or a migration wave. You cannot change the audience once the digest exists, so make a new digest for a new audience. Pick the Channel, such as Email or Webhook. Pick the Schedule, or write a Custom cron if you need an odd time.\n\nYou may switch on Attach a PDF. The digest carries numbers such as Approvals waiting, Objects under 85, SLA breaches and Score moves.\n\nEach digest shows its Next run and its Last sent. Use Send now to send one at once. Send owner digests sends the owner view. The Deliveries list shows what went out and what failed.\n\nWhere alerts and digests are sent is set under Administration, Notifications. Webhooks, in the same menu, send signed events to any https endpoint, and the page keeps a delivery log. Use that log when another system says it did not receive an event.\n\nOpen Digests now and read the next run of each one."
   },
   {
    "key": "adm-291-04",
@@ -93,7 +93,7 @@
    "key": "adm-291-05",
    "title": "Operations: health, backup, update",
    "objectives": [
-    "Read the health checks on the Status page.",
+    "Read the health checks on the System page.",
     "Describe what a backup holds and how to prove it restores.",
     "Update Meridian with the safety steps, and know when to wait.",
     "Download a diagnostics bundle for support."
@@ -103,21 +103,21 @@
    "legacy_video": null,
    "task": {
     "kind": "route",
-    "instruction": "Open Status and read the health checks.",
+    "instruction": "Open Administration, then System, and read the health checks.",
     "match": {
-     "path": "^/status$",
+     "path": "^/admin/system$",
      "query": {}
     },
     "practice": false
    },
-   "transcript_md": "This video covers the three things you do every week as Demo Admin. You check health, you keep backups, and you update with care.\n\nOpen Status. The Health checks are the database, the cache and queue, the background workers, the licence, email and file storage. The page refreshes by itself every 30 seconds. A red check names the part that fails. Download diagnostics bundle gives support the versions, the health, recent errors and the settings without secrets. It holds no SAP record values.\n\nA backup is made by the script backup.sh. It writes a folder with a time stamp. The folder holds the database dump, the object storage and a manifest. The environment file is kept encrypted. Run restore.sh to restore it. Run it with the drill option first. The drill restores into a temporary database, so you learn that the backup works before you need it.\n\nTo update, run update.sh with the version you want. It first writes a pre-update dump in the backups folder. Then it updates, and it checks health when it ends. The no-verify option skips that check, so avoid it.\n\nIf an update goes badly, use the rollback option. Rollback restores the images, but not the database schema. If migrations already ran, restore the pre-update dump as well.\n\nNever update while an extraction is running. The worker restarts, and the run is lost. Wait for the run to end, then update.\n\nOpen Status now and read the health checks."
+   "transcript_md": "This video covers the three things you do every week as Demo Admin. You check health, you keep backups, and you update with care.\n\nOpen Administration and then System. The Health checks are the database, the cache and queue, file storage, the language model, the licence and the database migrations. The page refreshes by itself every 30 seconds. A red check names the part that fails. Diagnostics bundle, in the export menu, gives support the versions, the health, recent errors and the settings without secrets. It holds no SAP record values.\n\nA backup is made by the script backup.sh. It writes a folder with a time stamp. The folder holds the database dump, the object storage and a manifest. The environment file is kept encrypted. Run restore.sh to restore it. Run it with the drill option first. The drill restores into a temporary database, so you learn that the backup works before you need it.\n\nTo update, run update.sh with the version you want. It first writes a pre-update dump in the backups folder. Then it updates, and it checks health when it ends. The no-verify option skips that check, so avoid it.\n\nIf an update goes badly, use the rollback option. Rollback restores the images, but not the database schema. If migrations already ran, restore the pre-update dump as well.\n\nNever update while an extraction is running. The worker restarts, and the run is lost. Wait for the run to end, then update.\n\nOpen System now and read the health checks."
   },
   {
    "key": "adm-291-06",
    "title": "Troubleshooting",
    "objectives": [
     "Name the first check for a sign-in problem, a permission problem and a run failure.",
-    "Use Status and the audit log to narrow a problem.",
+    "Use System and the audit log to narrow a problem.",
     "Recognise that a 401 reply can mean a route is missing."
    ],
    "video_key": "ac-adm-291-06",
@@ -129,7 +129,7 @@
     "statement": "I know the first check for a sign-in, a permission and a run failure.",
     "practice": false
    },
-   "transcript_md": "Most problems fall into three groups. Learn the first check for each.\n\nFor a sign-in problem, look at the person in Users. Is the status Invited, Locked or Suspended? A locked or suspended account cannot sign in. An invitation older than seven days has expired, so send it again.\n\nFor a permission problem, look at what the person can do now on the same page, and then at their assignments. A refusal named object_not_assigned means the person holds the role, but not the object. Assign the object.\n\nFor a run that failed, open Status first. Is a health check red? A stopped background worker or a full file store stops runs. Then read the run itself for its error.\n\nOne trap deserves care. After an update, a page that replies with 401 may not be a sign-in problem. The route may be missing, because an old image is still running. Check the version on Status before you reset anyone's password.\n\nWhen you cannot solve it, download the diagnostics bundle and give it to support.\n\nConfirm that you know the first check for each of the three."
+   "transcript_md": "Most problems fall into three groups. Learn the first check for each.\n\nFor a sign-in problem, look at the person in Users. Is the status Invited, Locked or Suspended? A locked or suspended account cannot sign in. An invitation older than seven days has expired, so send it again.\n\nFor a permission problem, look at what the person can do now on the same page, and then at their assignments. A refusal named object_not_assigned means the person holds the role, but not the object. Assign the object.\n\nFor a run that failed, open System first. Is a health check red? A database, cache or file storage that cannot be reached stops runs. Then read the run itself for its error.\n\nOne trap deserves care. After an update, a page that replies with 401 may not be a sign-in problem. The route may be missing, because an old image is still running. Check the version on System before you reset anyone's password.\n\nWhen you cannot solve it, download the diagnostics bundle and give it to support.\n\nConfirm that you know the first check for each of the three."
   }
  ]
 }

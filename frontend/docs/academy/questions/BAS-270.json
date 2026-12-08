@@ -326,29 +326,29 @@
    "module": "bas-270-04",
    "pool": "check",
    "kind": "single",
-   "prompt": "Which Basis home list shows jobs that need your attention?",
+   "prompt": "Where do you find the jobs of recent pulls with their status?",
    "options": [
     {
      "id": "a",
-     "text": "Failed jobs to triage"
+     "text": "The Jobs tab on the Extract runs page"
     },
     {
      "id": "b",
-     "text": "Held rows"
+     "text": "The Held rows list"
     },
     {
      "id": "c",
-     "text": "Policy packs"
+     "text": "The Policy packs step"
     },
     {
      "id": "d",
-     "text": "Changes to confirm"
+     "text": "The Changes to confirm list"
     }
    ],
    "answer": [
     "a"
    ],
-   "explanation": "The Basis home page lists Failed jobs to triage and Authorisation errors."
+   "explanation": "The Jobs tab lists each job with its kind, status, progress and start time."
   },
   {
    "key": "bas-270-05-c1",
@@ -603,7 +603,7 @@
     },
     {
      "id": "d",
-     "text": "Select Save and test"
+     "text": "Select Connect system"
     },
     {
      "id": "e",
@@ -617,7 +617,7 @@
     "d",
     "e"
    ],
-   "explanation": "Test the connection before saving, and check health afterwards."
+   "explanation": "Test the connection before you connect the system, and check health afterwards."
   },
   {
    "key": "bas-270-01-e4",
@@ -1050,7 +1050,7 @@
    "module": "bas-270-04",
    "pool": "exam",
    "kind": "single",
-   "prompt": "What does the Jobs view help you find?",
+   "prompt": "What does the Jobs tab show for each job?",
    "options": [
     {
      "id": "a",
@@ -1058,7 +1058,7 @@
     },
     {
      "id": "b",
-     "text": "Why a job failed"
+     "text": "Its status and progress"
     },
     {
      "id": "c",
@@ -1072,7 +1072,7 @@
    "answer": [
     "b"
    ],
-   "explanation": "The inspector shows the reason a job failed."
+   "explanation": "The Jobs tab shows the kind, status, progress and start time of each job, with Retry for a failed job."
   },
   {
    "key": "bas-270-04-e19",
@@ -1087,11 +1087,11 @@
     },
     {
      "id": "b",
-     "text": "Open the Jobs view"
+     "text": "Open the Jobs tab"
     },
     {
      "id": "c",
-     "text": "Open the job inspector"
+     "text": "Find the failed or stalled job"
     },
     {
      "id": "d",
@@ -1328,7 +1328,7 @@
     },
     {
      "id": "b",
-     "text": "Open the job inspector"
+     "text": "Find the failed job on the Jobs tab"
     },
     {
      "id": "c",
@@ -1410,11 +1410,11 @@
    "module": "bas-270-06",
    "pool": "exam",
    "kind": "single",
-   "prompt": "Where do you see Failed jobs to triage?",
+   "prompt": "Where do you see the status of each extraction job?",
    "options": [
     {
      "id": "a",
-     "text": "On the Basis home page"
+     "text": "On the Jobs tab of the Extract runs page"
     },
     {
      "id": "b",
@@ -1432,7 +1432,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "The Basis home lists failed jobs and authorisation errors."
+   "explanation": "The Jobs tab on the Extract runs page lists every job with its status."
   }
  ]
 }

@@ -98,7 +98,7 @@
    "options": [
     {
      "id": "a",
-     "text": "In Changes in this batch, under Before and after"
+     "text": "In Changes in this batch, on the Items tab"
     },
     {
      "id": "b",
@@ -116,7 +116,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "Changes in this batch lists the Current value and the Proposed value for each record and field."
+   "explanation": "The Items tab of Changes in this batch lists the Current value and the Proposed value for each record and field."
   },
   {
    "key": "own-230-02-c2",
@@ -210,7 +210,7 @@
    "module": "own-230-03",
    "pool": "check",
    "kind": "scenario",
-   "prompt": "Demo Owner built a batch and now sees it in the inbox with the status Waiting for a second person. Who can approve it?",
+   "prompt": "Demo Owner built a batch that waits for approval. The screen says a second person approves it. Who can approve it?",
    "options": [
     {
      "id": "a",
@@ -432,9 +432,7 @@
      "text": "Ask for a new role"
     }
    ],
-   "answer": [
-    "c"
-   ],
+   "answer": "b",
    "explanation": "Pull the object again after the upload and the agreement shows."
   },
   {
@@ -535,7 +533,7 @@
    "module": "own-230-01",
    "pool": "exam",
    "kind": "scenario",
-   "prompt": "Demo Approver opens Approvals and sees Nothing waits for approval. What does this mean?",
+   "prompt": "Demo Approver opens Approvals and sees No batches yet. What does this mean?",
    "options": [
     {
      "id": "a",
@@ -543,7 +541,7 @@
     },
     {
      "id": "b",
-     "text": "No cleaner has sent fixes for approval yet"
+     "text": "No fixes have been approved into a batch yet"
     },
     {
      "id": "c",
@@ -557,7 +555,7 @@
    "answer": [
     "b"
    ],
-   "explanation": "Batches appear when a cleaner sends fixes for approval."
+   "explanation": "A batch appears when fixes in the work queue are approved into a batch."
   },
   {
    "key": "own-230-01-e5",
@@ -596,11 +594,11 @@
    "module": "own-230-01",
    "pool": "exam",
    "kind": "single",
-   "prompt": "Which status lets you approve or send back a batch?",
+   "prompt": "Which batch status lets you approve or send back a batch?",
    "options": [
     {
      "id": "a",
-     "text": "Draft"
+     "text": "Waiting for approval, a draft batch"
     },
     {
      "id": "b",
@@ -618,7 +616,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "Only a draft batch can be approved or sent back."
+   "explanation": "Only a draft batch, shown as Waiting for approval, can be approved or sent back."
   },
   {
    "key": "own-230-02-e1",
@@ -834,7 +832,7 @@
    "module": "own-230-03",
    "pool": "exam",
    "kind": "single",
-   "prompt": "What does the status Waiting for a second person mean?",
+   "prompt": "On a batch, the screen says You built this batch; a second person approves it. What does this mean?",
    "options": [
     {
      "id": "a",
@@ -1168,7 +1166,7 @@
    "options": [
     {
      "id": "a",
-     "text": "Check with SAP, then Send to SAP"
+     "text": "Check with SAP, then Send to SAP, on the Send to SAP tab"
     },
     {
      "id": "b",

@@ -1124,7 +1124,7 @@
    "options": [
     {
      "id": "a",
-     "text": "Email or Webhook"
+     "text": "Email, Webhook or Alert channel"
     },
     {
      "id": "b",
@@ -1142,7 +1142,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "The channel is Email or Webhook."
+   "explanation": "The channel is Email, Webhook or Alert channel."
   },
   {
    "key": "lead-240-05-e2",

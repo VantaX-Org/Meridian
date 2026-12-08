@@ -727,7 +727,7 @@
     },
     {
      "id": "b",
-     "text": "A run that ends badly reads Failed and its detail explains why"
+     "text": "A run that ends badly reads Failed"
     },
     {
      "id": "c",
@@ -735,7 +735,7 @@
     },
     {
      "id": "d",
-     "text": "The Mode control offers Full and Incremental"
+     "text": "The Mode column shows Full or Incremental for each run"
     },
     {
      "id": "e",
@@ -747,7 +747,7 @@
     "d",
     "e"
    ],
-   "explanation": "Runs end as Completed or Failed, and the Mode control offers Full or Incremental."
+   "explanation": "Runs end as Completed or Failed, and the Runs tab shows each run's Mode as Full or Incremental."
   },
   {
    "key": "pro-260-02-e11",
@@ -1131,22 +1131,21 @@
     },
     {
      "id": "e",
-     "text": "Adopt a discovered variant as a new version"
+     "text": "Send a digest"
     }
    ],
    "answer": [
     "a",
-    "d",
-    "e"
+    "d"
    ],
-   "explanation": "You can create, copy or adopt a variant."
+   "explanation": "You can create a model with a name or copy from an existing one. Adopting a variant adds a version to a model that already exists."
   },
   {
    "key": "pro-260-04-e24",
    "module": "pro-260-04",
    "pool": "exam",
    "kind": "single",
-   "prompt": "What does the Data quality on each step view show?",
+   "prompt": "What does the card Data quality on each step show?",
    "options": [
     {
      "id": "a",
@@ -1291,7 +1290,7 @@
    "module": "pro-260-05",
    "pool": "exam",
    "kind": "multi",
-   "prompt": "Which exports does the process designer offer? Select all that apply.",
+   "prompt": "Which exports does Setup, then Process designer, offer? Select all that apply.",
    "options": [
     {
      "id": "a",

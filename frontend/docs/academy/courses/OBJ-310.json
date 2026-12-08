@@ -30,7 +30,7 @@
    "objectives": [
     "Name the rule packs that cover the customer and the business partner.",
     "Explain why the same customer can exist in more than one pack.",
-    "Use the Match board to review pairs that may be one customer."
+    "Use Match review to check pairs that may be one customer."
    ],
    "video_key": "ac-obj-310-02",
    "duration_s": 300,
@@ -44,7 +44,7 @@
     },
     "practice": false
    },
-   "transcript_md": "A customer is not one record. It lives in general data, in company code data, and in sales area data. In newer systems it is also a business partner.\n\nMeridian covers this with three packs. The accounts receivable pack checks the general and company code data. The sales customer pack checks sales areas, partner functions and contacts. The business partner pack checks the partner and its link to the customer. Open the customer object and use its tabs to move between them.\n\nRule messages in these packs never show personal values. They name the field and the problem, so you can share a screen safely.\n\nDuplicates are the next problem. Open MDM and then Match. The Match board lists pairs of records that may be one customer. Each pair has a score. Pairs above the auto-merge threshold merge by themselves. Pairs between the review threshold and that line wait for a steward. You can use Bulk merge for pairs you trust, and Calibration by field to see which fields drive the score.\n\nYou can also set a must-link rule, which says two records are the same, or a cannot-link rule, which says they are not.\n\nEach customer extension is compared with its siblings. The next module shows how.\n\nOpen the Extensions tab of a customer object now."
+   "transcript_md": "A customer is not one record. It lives in general data, in company code data, and in sales area data. In newer systems it is also a business partner.\n\nMeridian covers this with three packs. The accounts receivable pack checks the general and company code data. The SD customer master pack checks sales areas, partner functions and contacts. The business partner pack checks the partner and its link to the customer. Each pack is its own object, so open each one from the menu.\n\nRule messages in these packs never show personal values. They name the field and the problem, so you can share a screen safely.\n\nDuplicates are the next problem. Open MDM and then Match. The Match review page lists pairs of records that may be one customer. Each pair has a score. Pairs at or above the auto-merge score fall in the Auto-merge band, and a steward can merge them all with one button. Pairs between the review score and that line wait for a steward. You can use Bulk merge for pairs you trust, and Calibration by field to see which fields drive the score.\n\nYou can also set a must-link rule, which says two records are the same, or a cannot-link rule, which says they are not.\n\nEach customer extension is compared with its siblings. The next module shows how.\n\nOpen the Extensions tab of a customer object now."
   },
   {
    "key": "obj-310-03",
@@ -63,7 +63,7 @@
     "statement": "I know employee data is restricted and I handle it by the MER-102 rules.",
     "practice": false
    },
-   "transcript_md": "Employee data is the most sensitive data in Meridian. Handle it with care.\n\nEmployee objects, from SuccessFactors and from the older human capital system, show only to people assigned to them. A role is not enough. A Demo Admin who is not assigned does not see the object either.\n\nThe people rules cover the employee record, compensation, payroll integration and more. They check structure, links and completeness. Their messages never show personal values. They say which field fails and why, and nothing else.\n\nFollow the MER-102 rules. In short, work only on the objects assigned to you. Do not copy personal values into chat, mail or notes. Share counts and scores, and share record values only through the screens that are built for it.\n\nAletheia may help on these objects, but it works from aggregates and from the engine on your own servers.\n\nWhen you are not sure, ask the owner of the object before you act.\n\nConfirm now that you know how employee data is handled."
+   "transcript_md": "Employee data is the most sensitive data in Meridian. Handle it with care.\n\nEmployee objects, from SuccessFactors and from the older human capital system, show only to people assigned to them. A manager or auditor role is not enough, even though it reads other objects. A Demo Lead who is not assigned does not see the object. Only administrators see every object.\n\nThe people rules cover the employee record, compensation, payroll integration and more. They check structure, links and completeness. Their messages never show personal values. They say which field fails and why, and nothing else.\n\nFollow the MER-102 rules. In short, work only on the objects assigned to you. Do not copy personal values into chat, mail or notes. Share counts and scores, and share record values only through the screens that are built for it.\n\nAletheia may help on these objects, but it works from aggregates and from the engine on your own servers.\n\nWhen you are not sure, ask the owner of the object before you act.\n\nConfirm now that you know how employee data is handled."
   },
   {
    "key": "obj-310-04",

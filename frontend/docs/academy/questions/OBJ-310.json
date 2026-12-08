@@ -311,11 +311,11 @@
    "module": "obj-310-02",
    "pool": "check",
    "kind": "single",
-   "prompt": "What happens to pairs above the auto-merge threshold on the Match board?",
+   "prompt": "What happens to pairs in the Auto-merge band on Match review?",
    "options": [
     {
      "id": "a",
-     "text": "They merge by themselves."
+     "text": "A steward can merge them all with one button."
     },
     {
      "id": "b",
@@ -333,7 +333,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "Above the line, Meridian merges the pair."
+   "explanation": "Pairs at or above the auto-merge score are safe to merge, and one button merges them all."
   },
   {
    "key": "obj-310-02-e1",
@@ -447,7 +447,7 @@
     },
     {
      "id": "e",
-     "text": "Sales customer"
+     "text": "SD customer master"
     }
    ],
    "answer": [
@@ -462,7 +462,7 @@
    "module": "obj-310-02",
    "pool": "exam",
    "kind": "single",
-   "prompt": "What does Calibration by field show on the Match board?",
+   "prompt": "What does Calibration by field show on Match review?",
    "options": [
     {
      "id": "a",
@@ -503,7 +503,7 @@
     },
     {
      "id": "c",
-     "text": "Only people assigned to it."
+     "text": "Assigned people and administrators."
     },
     {
      "id": "d",
@@ -513,7 +513,7 @@
    "answer": [
     "c"
    ],
-   "explanation": "Employee objects are restricted to assigned people."
+   "explanation": "Employee objects are restricted to assigned people. Administrators see every object."
   },
   {
    "key": "obj-310-03-c2",
@@ -607,7 +607,7 @@
    "module": "obj-310-03",
    "pool": "exam",
    "kind": "scenario",
-   "prompt": "Demo Admin is not assigned to an employee object and cannot see it. What is the reason?",
+   "prompt": "Demo Lead is not assigned to an employee object and cannot see it. What is the reason?",
    "options": [
     {
      "id": "a",
@@ -619,7 +619,7 @@
     },
     {
      "id": "c",
-     "text": "Employee objects show only to assigned people, whatever the role."
+     "text": "Employee objects show only to assigned people and administrators."
     },
     {
      "id": "d",
@@ -629,7 +629,7 @@
    "answer": [
     "c"
    ],
-   "explanation": "A role does not open an employee object."
+   "explanation": "A manager role reads other objects but does not open an employee object."
   },
   {
    "key": "obj-310-03-e3",
@@ -878,7 +878,7 @@
    "options": [
     {
      "id": "a",
-     "text": "The match board."
+     "text": "The match review page."
     },
     {
      "id": "b",

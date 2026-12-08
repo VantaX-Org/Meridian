@@ -357,7 +357,7 @@
    "answer": [
     "d"
    ],
-   "explanation": "Creating and scheduling needs the export permission."
+   "explanation": "Creating reports and schedules is work for the people who run reporting."
   },
   {
    "key": "vwr-110-02-e1",
@@ -393,7 +393,7 @@
    "module": "vwr-110-02",
    "pool": "exam",
    "kind": "single",
-   "prompt": "What should you check at the top of a report before using a figure?",
+   "prompt": "What should you check on a report page before using a figure?",
    "options": [
     {
      "id": "a",
@@ -415,7 +415,7 @@
    "answer": [
     "d"
    ],
-   "explanation": "The run and date tell you how fresh the figure is."
+   "explanation": "Each page prints the run and the time it was built, so you know how fresh the figure is."
   },
   {
    "key": "vwr-110-02-e3",
@@ -544,7 +544,7 @@
    "module": "vwr-110-03",
    "pool": "check",
    "kind": "single",
-   "prompt": "What does the Money screen show?",
+   "prompt": "What does the Cost and owners screen show?",
    "options": [
     {
      "id": "a",
@@ -566,14 +566,14 @@
    "answer": [
     "c"
    ],
-   "explanation": "The Money screen puts figures in the currency of the business."
+   "explanation": "The Cost and owners screen puts figures in the currency of the business."
   },
   {
    "key": "vwr-110-03-c2",
    "module": "vwr-110-03",
    "pool": "check",
    "kind": "single",
-   "prompt": "What does the basis line under a figure say?",
+   "prompt": "What does the value calculation on the Value screen tell you?",
    "options": [
     {
      "id": "a",
@@ -595,7 +595,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "It names the run, the rule set and the assumptions."
+   "explanation": "For each category it shows the annual risk, the amount mitigated, the findings and the method."
   },
   {
    "key": "vwr-110-03-c3",
@@ -614,7 +614,7 @@
     },
     {
      "id": "c",
-     "text": "The basis line under the figure"
+     "text": "The value calculation behind the figure"
     },
     {
      "id": "d",
@@ -763,7 +763,7 @@
     },
     {
      "id": "d",
-     "text": "The basis line says how a figure was worked out"
+     "text": "The value calculation says how a figure was worked out"
     },
     {
      "id": "e",
@@ -775,7 +775,7 @@
     "c",
     "d"
    ],
-   "explanation": "Read the basis and read the trend before you quote a figure."
+   "explanation": "Read the value calculation and the trend before you quote a figure."
   },
   {
    "key": "vwr-110-01-e7",
@@ -811,7 +811,7 @@
    "module": "vwr-110-03",
    "pool": "exam",
    "kind": "scenario",
-   "prompt": "Demo Viewer reads the Money screen and sees a cost figure. Where does Demo Viewer learn which assumptions were used?",
+   "prompt": "Demo Viewer reads a cost figure on the Value screen. Where does Demo Viewer learn how it was worked out?",
    "options": [
     {
      "id": "a",
@@ -827,13 +827,13 @@
     },
     {
      "id": "d",
-     "text": "In the basis line under the figure"
+     "text": "In the card How each figure is worked out"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "The basis line names the run, the rule set and the assumptions."
+   "explanation": "The value calculation shows the method for each category."
   },
   {
    "key": "vwr-110-03-e7",

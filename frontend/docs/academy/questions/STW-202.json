@@ -137,7 +137,7 @@
     },
     {
      "id": "c",
-     "text": "All rules, Drafts and Suppressed"
+     "text": "Library, Drafts and Learned"
     },
     {
      "id": "d",
@@ -147,7 +147,7 @@
    "answer": [
     "c"
    ],
-   "explanation": "The library has All rules, Drafts and Suppressed."
+   "explanation": "The library has views such as Library, Drafts and Learned."
   },
   {
    "key": "stw-202-01-e3",
@@ -199,7 +199,7 @@
     },
     {
      "id": "d",
-     "text": "Suppressed rules"
+     "text": "Draft rules"
     }
    ],
    "answer": [
@@ -548,11 +548,11 @@
    "options": [
     {
      "id": "a",
-     "text": "Skipped"
+     "text": "Field not used"
     },
     {
      "id": "b",
-     "text": "Unused"
+     "text": "Needs a look"
     },
     {
      "id": "c",
@@ -560,20 +560,20 @@
     },
     {
      "id": "d",
-     "text": "Ready to promote"
+     "text": "Ready to switch on"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "Ready to promote holds rules with enough evidence."
+   "explanation": "Ready to switch on holds rules with enough evidence."
   },
   {
    "key": "stw-202-03-c2",
    "module": "stw-202-03",
    "pool": "check",
    "kind": "single",
-   "prompt": "What does Revert do?",
+   "prompt": "What does Switch them back off do?",
    "options": [
     {
      "id": "a",
@@ -595,7 +595,7 @@
    "answer": [
     "c"
    ],
-   "explanation": "Revert returns a promoted rule to where it was."
+   "explanation": "Switch them back off returns the promoted rules to where they were."
   },
   {
    "key": "stw-202-03-c3",
@@ -635,15 +635,15 @@
    "options": [
     {
      "id": "a",
-     "text": "Apply"
+     "text": "Switch on the ready rules"
     },
     {
      "id": "b",
-     "text": "Promote anyway"
+     "text": "Switch on rules anyway"
     },
     {
      "id": "c",
-     "text": "Revert"
+     "text": "Switch them back off"
     },
     {
      "id": "d",
@@ -655,14 +655,14 @@
     "b",
     "c"
    ],
-   "explanation": "Apply, Promote anyway and Revert are all audited."
+   "explanation": "All three promotion actions are audited."
   },
   {
    "key": "stw-202-03-e2",
    "module": "stw-202-03",
    "pool": "exam",
    "kind": "scenario",
-   "prompt": "Demo Steward wants to promote a rule from the Needs review bucket without reading it. What is the better step?",
+   "prompt": "Demo Steward wants to switch on a rule from the Needs a look bucket without reading it. What is the better step?",
    "options": [
     {
      "id": "a",
@@ -670,7 +670,7 @@
     },
     {
      "id": "b",
-     "text": "Use Promote anyway at once"
+     "text": "Use Switch on rules anyway at once"
     },
     {
      "id": "c",
@@ -684,7 +684,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "Promote anyway skips the evidence check, so read the evidence first."
+   "explanation": "Switching on anyway skips the evidence check, so read the evidence first."
   },
   {
    "key": "stw-202-03-e3",
@@ -732,7 +732,7 @@
     },
     {
      "id": "c",
-     "text": "Revert the promotion"
+     "text": "Switch the rules back off"
     },
     {
      "id": "d",
@@ -742,7 +742,7 @@
    "answer": [
     "c"
    ],
-   "explanation": "Revert takes the promotion back."
+   "explanation": "Switch them back off takes the promotion back."
   },
   {
    "key": "stw-202-03-e5",
@@ -823,13 +823,13 @@
     },
     {
      "id": "d",
-     "text": "A platform administrator"
+     "text": "Someone who may manage rules, after review"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "Stewards ask the maintainer or an administrator."
+   "explanation": "Severity changes come through a new rule version from someone who may manage rules. Stewards ask the maintainer or an administrator."
   },
   {
    "key": "stw-202-04-c3",
@@ -1113,42 +1113,42 @@
     },
     {
      "id": "d",
-     "text": "The Learned list on an object's Rules tab"
+     "text": "The Learned view of the rules library"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "The Learned list on the Rules tab holds proposed rules."
+   "explanation": "Proposed rules sit in the Learned view of the rules library."
   },
   {
    "key": "stw-202-05-c3",
    "module": "stw-202-05",
    "pool": "check",
    "kind": "single",
-   "prompt": "What should you give when you reject a proposed rule?",
+   "prompt": "What happens when you reject a proposed rule?",
    "options": [
     {
      "id": "a",
-     "text": "A new run"
+     "text": "A new run starts"
     },
     {
      "id": "b",
-     "text": "A workbook"
+     "text": "A workbook downloads"
     },
     {
      "id": "c",
-     "text": "A reason"
+     "text": "The rejection is recorded"
     },
     {
      "id": "d",
-     "text": "A batch name"
+     "text": "The rule is switched on"
     }
    ],
    "answer": [
     "c"
    ],
-   "explanation": "A reason helps the next reviewer."
+   "explanation": "The rejection is recorded, so the next reviewer sees it."
   },
   {
    "key": "stw-202-05-e1",
@@ -1163,7 +1163,7 @@
     },
     {
      "id": "b",
-     "text": "Hand to a steward with a note"
+     "text": "Hand off to a steward with a note"
     },
     {
      "id": "c",
@@ -1177,7 +1177,7 @@
    "answer": [
     "b"
    ],
-   "explanation": "Hand to a steward passes the work, and a note helps the new owner."
+   "explanation": "Hand off to a steward passes the work, and a note helps the new owner."
   },
   {
    "key": "stw-202-05-e2",
@@ -1252,7 +1252,7 @@
     },
     {
      "id": "b",
-     "text": "Promote anyway"
+     "text": "Switch it on anyway"
     },
     {
      "id": "c",
@@ -1260,13 +1260,13 @@
     },
     {
      "id": "d",
-     "text": "Reject it with a reason"
+     "text": "Reject it"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "A thin base is weak evidence, so reject with a reason or wait for more."
+   "explanation": "A thin base is weak evidence, so reject it or wait for more."
   },
   {
    "key": "stw-202-05-e5",
@@ -1306,11 +1306,11 @@
    "options": [
     {
      "id": "a",
-     "text": "Open the object's Rules tab"
+     "text": "Open Rules"
     },
     {
      "id": "b",
-     "text": "Open the Learned list"
+     "text": "Choose the Learned view"
     },
     {
      "id": "c",
@@ -1318,7 +1318,7 @@
     },
     {
      "id": "d",
-     "text": "Approve or reject with a reason"
+     "text": "Approve or reject"
     }
    ],
    "answer": [

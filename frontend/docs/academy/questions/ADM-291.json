@@ -73,7 +73,7 @@
     },
     {
      "id": "b",
-     "text": "Download diagnostics bundle."
+     "text": "Diagnostics bundle."
     },
     {
      "id": "c",
@@ -964,7 +964,7 @@
    "module": "adm-291-05",
    "pool": "check",
    "kind": "single",
-   "prompt": "Which of these is a health check on Status?",
+   "prompt": "Which of these is a health check on System?",
    "options": [
     {
      "id": "a",
@@ -976,7 +976,7 @@
     },
     {
      "id": "c",
-     "text": "Background workers."
+     "text": "File storage."
     },
     {
      "id": "d",
@@ -986,7 +986,7 @@
    "answer": [
     "c"
    ],
-   "explanation": "Workers are one of the checks, with database, cache, licence, email and storage."
+   "explanation": "File storage is one of the checks, with database, cache and queue, language model, licence and migrations."
   },
   {
    "key": "adm-291-05-c2",
@@ -1038,7 +1038,7 @@
     },
     {
      "id": "d",
-     "text": "When Status is green."
+     "text": "When System is green."
     }
    ],
    "answer": [
@@ -1109,7 +1109,7 @@
    "module": "adm-291-05",
    "pool": "exam",
    "kind": "scenario",
-   "prompt": "An update finished but Status shows a red database check. What should Demo Admin do?",
+   "prompt": "An update finished but System shows a red database check. What should Demo Admin do?",
    "options": [
     {
      "id": "a",
@@ -1189,7 +1189,7 @@
     },
     {
      "id": "d",
-     "text": "Read the health checks on Status"
+     "text": "Read the health checks on System"
     }
    ],
    "answer": [
@@ -1267,7 +1267,7 @@
    "options": [
     {
      "id": "a",
-     "text": "The health checks on Status."
+     "text": "The health checks on System."
     },
     {
      "id": "b",
@@ -1285,7 +1285,7 @@
    "answer": [
     "a"
    ],
-   "explanation": "A red worker or storage check often explains a failed run."
+   "explanation": "A red database, cache or storage check often explains a failed run."
   },
   {
    "key": "adm-291-06-e1",
@@ -1395,7 +1395,7 @@
     },
     {
      "id": "d",
-     "text": "The version on Status."
+     "text": "The version on System."
     }
    ],
    "answer": [

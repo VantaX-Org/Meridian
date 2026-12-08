@@ -528,7 +528,7 @@
    "options": [
     {
      "id": "a",
-     "text": "Export fix sheet"
+     "text": "Download the cleaning workbook"
     },
     {
      "id": "b",
@@ -536,7 +536,7 @@
     },
     {
      "id": "c",
-     "text": "Import filled sheet"
+     "text": "Import the filled workbook"
     },
     {
      "id": "d",
@@ -1108,7 +1108,7 @@
     },
     {
      "id": "c",
-     "text": "The start screen message about batches"
+     "text": "The Approvals list in Work"
     },
     {
      "id": "d",
@@ -1118,14 +1118,14 @@
    "answer": [
     "c"
    ],
-   "explanation": "The start screen says how many batches wait, and the Waiting for approval chip lists them."
+   "explanation": "Approvals in Work lists the batches that wait, and each opens with an Approve batch button."
   },
   {
    "key": "stw-201-06-c1",
    "module": "stw-201-06",
    "pool": "check",
    "kind": "single",
-   "prompt": "What do the three figures under the banner show?",
+   "prompt": "Which groups does a comparison sort records into?",
    "options": [
     {
      "id": "a",
@@ -1133,7 +1133,7 @@
     },
     {
      "id": "b",
-     "text": "Rules newly failing, objects higher and objects lower"
+     "text": "Fixed, got worse, still failing and newly failing"
     },
     {
      "id": "c",
@@ -1147,22 +1147,22 @@
    "answer": [
     "b"
    ],
-   "explanation": "The banner shows Rules newly failing, Objects higher and Objects lower."
+   "explanation": "Every record is compared by key and lands in one of these four groups."
   },
   {
    "key": "stw-201-06-c2",
    "module": "stw-201-06",
    "pool": "check",
    "kind": "single",
-   "prompt": "Which runs can one comparison cover?",
+   "prompt": "How many runs does one comparison cover?",
    "options": [
     {
      "id": "a",
-     "text": "Two runs of one system"
+     "text": "Two runs, a first and a second"
     },
     {
      "id": "b",
-     "text": "Runs of two different systems"
+     "text": "Every run of the year"
     },
     {
      "id": "c",
@@ -1176,14 +1176,14 @@
    "answer": [
     "a"
    ],
-   "explanation": "Compare works on two runs of one system."
+   "explanation": "Compare runs sets a first run against a second run."
   },
   {
    "key": "stw-201-06-c3",
    "module": "stw-201-06",
    "pool": "check",
    "kind": "single",
-   "prompt": "Which button opens the records of the object that lost the most?",
+   "prompt": "Which button on a run starts a comparison?",
    "options": [
     {
      "id": "a",
@@ -1199,13 +1199,13 @@
     },
     {
      "id": "d",
-     "text": "Open what got worse"
+     "text": "Compare with another run"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "Open what got worse opens that object's open records."
+   "explanation": "Compare with another run lets you pick the other run and choose Compare."
   },
   {
    "key": "stw-201-06-e1",
@@ -1241,52 +1241,52 @@
    "module": "stw-201-06",
    "pool": "exam",
    "kind": "single",
-   "prompt": "When does a rule count as changed in the comparison?",
+   "prompt": "In Change by rule, what does a darker cell mean?",
    "options": [
     {
      "id": "a",
-     "text": "After any single record changes"
+     "text": "The rule is switched off"
     },
     {
      "id": "b",
-     "text": "After a shift of 10 percent and 10 records"
+     "text": "More records changed"
     },
     {
      "id": "c",
-     "text": "After one day"
+     "text": "The rule is new"
     },
     {
      "id": "d",
-     "text": "After a steward comment"
+     "text": "A steward left a comment"
     }
    ],
    "answer": [
     "b"
    ],
-   "explanation": "The threshold stops noise from counting as change."
+   "explanation": "Darker means more records."
   },
   {
    "key": "stw-201-06-e3",
    "module": "stw-201-06",
    "pool": "exam",
    "kind": "multi",
-   "prompt": "Which are headline answers a comparison can give? Select all that apply.",
+   "prompt": "What can you do on the Compare runs page? Select all that apply.",
    "options": [
     {
      "id": "a",
-     "text": "Data quality improved"
+     "text": "Open first run"
     },
     {
      "id": "b",
-     "text": "Data quality got worse"
+     "text": "Pick a rule to see its records"
     },
     {
      "id": "c",
-     "text": "Data quality is about the same"
+     "text": "Send summary to owners"
     },
     {
      "id": "d",
-     "text": "Data quality is approved"
+     "text": "Approve a batch"
     }
    ],
    "answer": [
@@ -1294,7 +1294,7 @@
     "b",
     "c"
    ],
-   "explanation": "The headline reads improved, got worse or about the same."
+   "explanation": "Batches are approved under Approvals in Work, not on the comparison."
   },
   {
    "key": "stw-201-06-e4",
@@ -1349,7 +1349,7 @@
     },
     {
      "id": "d",
-     "text": "Reopen"
+     "text": "Escalate"
     }
    ],
    "answer": [
@@ -1391,29 +1391,29 @@
    "module": "stw-201-07",
    "pool": "check",
    "kind": "single",
-   "prompt": "What does Reopen do?",
+   "prompt": "Where do signed-off records show?",
    "options": [
     {
      "id": "a",
-     "text": "Deletes the record"
+     "text": "In the rule library"
     },
     {
      "id": "b",
-     "text": "Approves the batch"
+     "text": "On the start screen"
     },
     {
      "id": "c",
-     "text": "Returns the record to the list"
+     "text": "Under the Exceptions chip in Work"
     },
     {
      "id": "d",
-     "text": "Starts a run"
+     "text": "In SAP"
     }
    ],
    "answer": [
     "c"
    ],
-   "explanation": "Reopen undoes an exception and returns the record to the list."
+   "explanation": "Not an issue and accept risk records show under the Exceptions chip."
   },
   {
    "key": "stw-201-07-e1",
@@ -1449,29 +1449,29 @@
    "module": "stw-201-07",
    "pool": "exam",
    "kind": "single",
-   "prompt": "How long does an accepted risk stay out of the failing count?",
+   "prompt": "What do Not an issue and Accept risk need?",
    "options": [
     {
      "id": "a",
-     "text": "Until the date you set"
+     "text": "A reason and the approve permission"
     },
     {
      "id": "b",
-     "text": "For one run"
+     "text": "A new run"
     },
     {
      "id": "c",
-     "text": "For ever"
+     "text": "An admin password"
     },
     {
      "id": "d",
-     "text": "Until the next steward signs in"
+     "text": "Nothing"
     }
    ],
    "answer": [
     "a"
    ],
-   "explanation": "The record returns to the failing count at the date you set."
+   "explanation": "Both sign-offs need a reason and the approve permission."
   },
   {
    "key": "stw-201-07-e3",
@@ -1509,29 +1509,29 @@
    "module": "stw-201-07",
    "pool": "exam",
    "kind": "scenario",
-   "prompt": "Demo Steward accepted a risk last quarter, and the date has passed. What should the steward expect?",
+   "prompt": "An auditor asks Demo Steward for every sign-off. What does the steward use?",
    "options": [
     {
      "id": "a",
-     "text": "The record is deleted"
+     "text": "A screenshot of the start screen"
     },
     {
      "id": "b",
-     "text": "The record reads Fixed"
+     "text": "The rule library"
     },
     {
      "id": "c",
-     "text": "Nothing changes"
+     "text": "A new run"
     },
     {
      "id": "d",
-     "text": "The record counts as failing again"
+     "text": "Export sign-offs in the Exceptions view"
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "After the date, the record returns to the failing count."
+   "explanation": "Export sign-offs downloads the sign-offs as an Excel workbook."
   }
  ]
 }

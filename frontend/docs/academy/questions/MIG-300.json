@@ -209,7 +209,7 @@
     "c",
     "e"
    ],
-   "explanation": "The stages are Map, Simulate, Move, Reconcile and Approve the move."
+   "explanation": "The stages are Map, Simulate, Approve, Move and Reconcile."
   },
   {
    "key": "mig-300-01-e5",
@@ -228,15 +228,15 @@
     },
     {
      "id": "c",
-     "text": "Move"
+     "text": "Approve"
     },
     {
      "id": "d",
-     "text": "Reconcile"
+     "text": "Move"
     },
     {
      "id": "e",
-     "text": "Approve the move"
+     "text": "Reconcile"
     }
    ],
    "answer": [
@@ -246,7 +246,7 @@
     "d",
     "e"
    ],
-   "explanation": "The stages run from map to approval."
+   "explanation": "You approve the move before you move, and you reconcile last."
   },
   {
    "key": "mig-300-01-e6",
@@ -1259,13 +1259,13 @@
     },
     {
      "id": "d",
-     "text": "After it is issued and signed by the required signers."
+     "text": "After it is issued."
     }
    ],
    "answer": [
     "d"
    ],
-   "explanation": "The certificate exists once it is issued."
+   "explanation": "Each issued version has Download certificate. The signers sign it after."
   },
   {
    "key": "mig-300-05-e4",
