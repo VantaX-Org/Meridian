@@ -1,0 +1,90 @@
+{
+ "code": "CAP-220",
+ "modules": [
+  {
+   "key": "cap-220-01",
+   "title": "Finding change requests",
+   "objectives": [
+    "Use the three tabs to find your requests and the ones waiting for you.",
+    "Read a request status and the step it waits at.",
+    "Start a new request from the list."
+   ],
+   "video_key": "ac-cap-220-01",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Change requests.",
+    "match": {
+     "path": "^/requests$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Change requests is where master data changes are asked for and approved. Open Change requests from the main menu. The page has three tabs: My requests, To approve and All requests. My requests shows what you raised. To approve shows what waits for you to decide. All requests shows everything you may see.\n\nFour figures sit at the top: Open requests, Waiting for approval, Overdue requests and Records in open requests. They tell you at a glance how busy the process is and where it is stuck.\n\nThe table lists the Request, the Object, the Type, the Status, the Waiting step, the Due date, the number of Records and the Requester. The types are New record, Change and Mass change. The objects are Material, Customer, Vendor and Business partner.\n\nThe Status moves through a life cycle. A request starts as Draft. Once you send it, it is Submitted, and then In approval while approvers decide. After approval it is Approved, then Being created while Meridian makes the records, and finally Created. A request can also end as Rejected, Failed or Cancelled. The Waiting step column names the approval step where the request sits right now.\n\nIf nothing matches, the screen says No requests here and invites you to create a request to change or add master data. Press the button to start a new one.\n"
+  },
+  {
+   "key": "cap-220-02",
+   "title": "Raising a request",
+   "objectives": [
+    "Choose a type and object and fill in the request form.",
+    "Save a draft, validate it and submit it.",
+    "Read the entry rules that apply to a field."
+   ],
+   "video_key": "ac-cap-220-02",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the new request form.",
+    "match": {
+     "path": "^/requests/new$",
+     "query": {}
+    },
+    "practice": true
+   },
+   "transcript_md": "To raise a request, press the new request button on Change requests. The form starts with Type: New record, Change or Mass change. Then choose the object, such as Material or Customer, and give the request a Title that tells the approver what you want.\n\nFor a change, enter the Record to change. For a mass change, the field is Records to change, and you separate keys with commas or spaces. Name the Key field, then fill in the Values you want to set. Fields that must be filled show a Required hint.\n\nA panel called Entry rules explains how the object behaves. It lists Defaults, Derivations and Critical fields. Meridian fills defaults and derived values for you. A critical field is one where a change adds an approval step, and the screen says so beside the field.\n\nYou have three buttons. Save draft keeps your work without sending it. Validate runs the checks and shows you the result. Submit sends the request to approval. You need the right to write master data to submit.\n\nWork in this order. Save a draft first, so nothing is lost. Validate, read what the checks say, correct the form and validate again. Submit only when the checks are clean or you can explain what remains.\n"
+  },
+  {
+   "key": "cap-220-03",
+   "title": "Checks before submitting",
+   "objectives": [
+    "Read the failed checks and what each one means.",
+    "Review possible duplicates before you submit.",
+    "Explain why a request is blocked by policy."
+   ],
+   "video_key": "ac-cap-220-03",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "attest",
+    "instruction": "Review the checks on a draft request before you submit it.",
+    "statement": "I checked the possible duplicates before I submitted.",
+    "practice": false
+   },
+   "transcript_md": "Before a request goes to approval, Meridian checks it. The results appear in a panel called Checks before submission, on the form and again on the request detail page. There are two tables.\n\nFailed checks lists each Check, the Field it concerns and its Severity. A failed check tells you which rule the values break. Open the field, correct the value and validate again. A request that fails a blocking check cannot move on. Meridian says it is blocked by policy and tells you to fix the failing rules, then submit again.\n\nPossible duplicates lists the Existing record, a Match score and a Band. The band uses the same wording as match review. A high score means a record very like yours already exists. Open it and compare. If it is the same thing, do not create a second one. Change the existing record instead, or cancel your request. If it is truly different, carry on and say why in a comment.\n\nDuplicates cost the most money and are the hardest to remove later, so this table matters more than any other. Make it a habit. Validate, read both tables, deal with each line, and only then submit.\n\nWhen you have done that, you can honestly say you checked the possible duplicates before you submitted. The course asks you to confirm that now.\n"
+  },
+  {
+   "key": "cap-220-04",
+   "title": "Following a request",
+   "objectives": [
+    "Read the overview, approval and preview tabs of a request.",
+    "Approve or reject a step with a comment.",
+    "Cancel or retry a request when its state allows."
+   ],
+   "video_key": "ac-cap-220-04",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open any request and read its detail.",
+    "match": {
+     "path": "^/requests/[^/]+$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Open any request from the list to see Request detail. It has three tabs: Overview, Approval and Preview. The overview shows the facts, including the Waiting step, the Requester and the Due date. Below them you find Comments, Attachments and Field history.\n\nThe Approval tab shows the Approval steps. If a step waits for you, you see Approve and Reject, and a box labelled Comment for your decision. Write why you decided as you did. The Approval history lists When, Action and By for every decision, so anyone can see what happened.\n\nTo talk about the request, use Add a comment and press Post comment. Attach any supporting file in Attachments. Field history shows how each value changed.\n\nOnce a request is approved, Meridian makes the records. The Result in SAP section shows the key that was created. If the creation fails, the status is Failed and you can press Retry.\n\nYou can press Cancel request while the request is still open. Meridian asks Cancel this request, and Keep request lets you step back. If the request is blocked by policy, fix the failing rules and submit it again. Validate and Submit buttons are also on this page for a draft.\n"
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+{
+ "code": "STW-203",
+ "modules": [
+  {
+   "key": "stw-203-01",
+   "title": "Reviewing match candidates",
+   "objectives": [
+    "Read the bands and tabs on the match review screen.",
+    "Open one pair and read the Score by field table.",
+    "Merge a pair or mark it as not a duplicate, with a reason."
+   ],
+   "video_key": "ac-stw-203-01",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Match review and look at the pairs for review.",
+    "match": {
+     "path": "^/mdm/match$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Match review lives at Master data, then Match. The headline tells you how many pairs of records look like the same thing, and how many of them are safe to merge. Meridian scores every candidate pair. You merge the safe ones and decide the rest yourself.\n\nThe scores fall into bands. Low pairs are unlikely to be the same thing. Pairs in the Steward decides band need a person. Pairs in the Safe to merge band score high enough that Meridian is confident. The tabs along the top are Review queue, Clusters, Constraints, Tuning and Consolidation pack. Start on Review queue.\n\nThe Pairs for review table shows Record A, Record B, Score, Band, Constraint and Decision. Each row has three actions: Review, Not a duplicate and Cluster. Use Minimum score to filter the list. If you hold the approve permission you also see Bulk merge, where you can propose merges or merge every safe pair in one step.\n\nPress Review on a pair that sits in the Steward decides band. The two records appear side by side. Below them the Score by field table explains the score, field by field: Similarity, Weight, Contribution and Reason. Read it before you decide. The survivor is record A, but for any field you can choose to keep the value from record A or from record B.\n\nWhen you are sure, press Merge. Meridian asks for a Reason and records it. If the two records are really different things, press Not a duplicate instead. That decision stops the pair from coming back, and you can see it later on the Constraints tab, where Clear removes it.\n"
+  },
+  {
+   "key": "stw-203-02",
+   "title": "Clusters and match rules",
+   "objectives": [
+    "Read a match cluster and its graph.",
+    "Explain how a match rule is built from field, comparison, weight and threshold.",
+    "Run a simulation before you trust a rule change."
+   ],
+   "video_key": "ac-stw-203-02",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Match rules and read the rule table.",
+    "match": {
+     "path": "^/mdm/match-rules$",
+     "query": {}
+    },
+    "practice": true
+   },
+   "transcript_md": "Duplicates often come in groups, not pairs. From the review queue, press Cluster on any pair to open the match cluster. Four tiles summarise it: Records, Scored pairs, Weak chains and Auto-merge from.\n\nThe Cluster graph draws every record as a point. A solid green line means two records are linked. A dashed line means the pair was scored but is not linked. A red line means a steward has decided they must not match. Below the graph the Scored pairs table lists each pair with its Score, its State and the steward decision. Pick a pair to see why it scored as it did, field by field.\n\nWatch the Weak chains section. A weak chain is two records joined only through a third one. They may not be duplicates of each other, so look at them before you merge the whole group.\n\nThe rules behind the scores are on the Match rules screen. It explains the thresholds: a pair at the auto-merge threshold or higher merges by itself, a pair below the lower threshold is dismissed, and a steward decides everything between the two. Each rule has a Field, a Comparison, a Weight, a Threshold and an Active switch. The comparisons are Exact, Fuzzy, Phonetic, Numeric range and Semantic. The Threshold is a share from 0 to 1.\n\nBefore you change anything, use the Simulate card and press Run simulation. It shows Pairs scored, Would auto-merge, Would auto-dismiss and Left for stewards. Nothing changes while you simulate. Aletheia can also propose rules. They appear under Rules proposed by Aletheia, where a person with the right to review them presses Approve or Reject.\n"
+  },
+  {
+   "key": "stw-203-03",
+   "title": "Survivorship rules",
+   "objectives": [
+    "Order survivorship rules so the right value wins for each field.",
+    "Preview the effect of a rule change before saving it.",
+    "Accept, override or reject a value that Aletheia picked."
+   ],
+   "video_key": "ac-stw-203-03",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Survivorship and read the rules list.",
+    "match": {
+     "path": "^/mdm/survivorship$",
+     "query": {}
+    },
+    "practice": true
+   },
+   "transcript_md": "When two records merge, survivorship decides which value each field keeps. Open Survivorship from the master data menu. The Rules tab is headed Rules that pick the winning value. Rules run top to bottom, and the first rule with a value wins for its field.\n\nEach rule has a Field, a Rule, Systems in order, a Weight and an Active switch. The rule types are Most recent, Most complete, Most frequent, Trusted source, Chain of systems and Manual override. Weight runs from 0 to 100. Use Move up and Move down to change the order and Remove to delete a rule. A badge reading Inferred by Aletheia marks a rule that Aletheia suggested. If a field has no rule, the most recent value wins.\n\nPress Save rules and Meridian opens Check survivorship rules. It has three steps: Edit, Preview and Save. The preview shows What would change: Records that change, Values that change and New values that fail the dictionary. It lists the Fields that change and gives Examples with Before, After and Winner. Press Back to editing if you do not like it. Otherwise press Save rules and confirm Replace the rules. Saving needs the right to write master data.\n\nThe second tab is Aletheia decisions. Its tiles show Waiting for a steward, Approved, Rejected and Acceptance rate. The Picks by Aletheia table lists the Record, the Field, the Chosen source, a Confidence, the Checks and the State. For each pick you can Accept, Override or Reject. Override asks for the Source system that wins and a Reason. Reject also needs a reason. The Accuracy by field table shows where Aletheia does well.\n"
+  },
+  {
+   "key": "stw-203-04",
+   "title": "Golden records and their history",
+   "objectives": [
+    "Find a golden record and read its fields, sources and history.",
+    "Override a field value or split out a record merged by mistake.",
+    "Explain why a write-back needs a second person."
+   ],
+   "video_key": "ac-stw-203-04",
+   "duration_s": 240,
+   "legacy_video": "guide2-golden-records",
+   "task": {
+    "kind": "route",
+    "instruction": "Open Golden records and look at the list.",
+    "match": {
+     "path": "^/mdm/golden$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "A golden record is the single best version of a thing after matching and survivorship. Open Golden records from the master data menu. The table shows the Record, its Status, a Confidence, the number of Sources, any Open issues and when it was Promoted. Page through with Previous page and Next page. If the list is empty, golden records appear once matched duplicates are merged or a record is promoted, and the Open match review button takes you back.\n\nOpen one record. The title is the record key. Four figures sit at the top: Confidence, Source records, Promoted and Updated. If the status is not golden and you hold the approve permission, a Promote button appears.\n\nThe Fields tab is headed Golden fields. For every field it shows the Value that survived, the Rule that chose it, Won from, which names the winning system or says Single source, the Losing values and any Steward override. To override, fill in Field to override and Value to keep.\n\nThe Sources tab lists the Source records and the Value provenance. A split-out action on each record separates one merged by mistake, and Meridian asks Split this record out of the golden record before it acts. Open the cluster graph takes you to the cluster.\n\nThe History tab lists every change, newest first: When, By, Change, Fields changed and Aletheia involved. The Merge events tab shows merges, splits and overrides. You can Undo last merge or Revert one event.\n\nOn the Write-back tab, Meridian shows a Write-back plan. A second person approves before anything is written, so you press Send for approval, and another user presses Approve or Reject.\n"
+  },
+  {
+   "key": "stw-203-05",
+   "title": "Reference data and the glossary",
+   "objectives": [
+    "Propose a code mapping and explain why another user must approve it.",
+    "Read a glossary term with its field, status and owner.",
+    "Fill an empty glossary from the rule library."
+   ],
+   "video_key": "ac-stw-203-05",
+   "duration_s": 180,
+   "legacy_video": "guide2-glossary",
+   "task": {
+    "kind": "route",
+    "instruction": "Open Reference data and pick a code list.",
+    "match": {
+     "path": "^/mdm/reference$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Reference data is the set of code lists your systems share. Open Reference data. The Code lists table shows each Table with its number of Codes and how many mappings are Open or Proposed. Pick a code list to work on it.\n\nA code list has four views: Mappings, Source codes, Target codes and Usage. Mappings is where you connect a source code to a target code. To propose one, fill in Target field, Source code and Target code. Suggest with Aletheia offers a mapping to start from. Press Propose when you are happy. A mapping takes effect only when a different user approves it, so Meridian shows A different user must decide this mapping if you try to approve your own. The Mappings table shows the Source, Target, Field and a Status of Proposed, Approved or Rejected, with Approve and Reject for the second person.\n\nThe Glossary names every field in business terms. Open Glossary from the master data menu. You can search by name or field and filter by All, Draft or Approved. The Terms table shows the Term, its Field, its Status, when it was Reviewed and its Rules. Pick a term to open Term detail. An Owners table lists the Object, the Owner and the Steward.\n\nIf the glossary is empty, you see No terms yet. Press Fill from rule library. Meridian drafts a term for each field, and the data owner approves each one. A term that the owner has not approved shows as Under review on the object glossary.\n"
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "code": "VWR-110",
+ "modules": [
+  {
+   "key": "vwr-110-01",
+   "title": "Reading the board and an object page",
+   "objectives": [
+    "Read the score, the gate and the trend of an object.",
+    "Tell a blocked object from a ready one.",
+    "Open the trend page of an object."
+   ],
+   "video_key": "ac-vwr-110-01",
+   "duration_s": 180,
+   "legacy_video": "guide2-landscape",
+   "task": {
+    "kind": "route",
+    "instruction": "Open the trend page of an object.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/trend$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "As a viewer you read Meridian. You do not change anything, and that keeps your reading simple. Three things matter on every object: the score, the gate and the trend.\n\nThe score is the data quality score of the object from its latest run. It is a number from zero to one hundred. A higher number means cleaner data. The score is a summary. The findings behind it tell you what to fix, and the people who own the object read those.\n\nThe gate is the line the score must reach before the object is ready to load. When the score is under the line, the object is blocked. When it reaches the line, the object is ready. A blocked object is not a failure of the system. It is a plain statement that the data is not good enough to load yet.\n\nThe trend shows the score over the runs, so you see whether the data is getting better or worse. One low run after many good ones tells a different story from a slow slide. Read the trend before you form a view. A single number can mislead, and a line shows direction.\n\nOn the Home board, objects are grouped by how far they are along the cleaning cycle. Each card shows the object, its score and what comes next. Open a card to reach the object page, and from there open the trend page.\n\nWhen you quote a number to someone else, say which object, which run and which date. A score without a run is only half a fact.\n\nNow open the trend page of an object. That is your task for this lesson."
+  },
+  {
+   "key": "vwr-110-02",
+   "title": "Reports and exports",
+   "objectives": [
+    "Open a report from the Reports screen and download it.",
+    "Say why a report figure matches the run it names.",
+    "Know what a viewer cannot change."
+   ],
+   "video_key": "ac-vwr-110-02",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Reports screen.",
+    "match": {
+     "path": "^/reports$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Reports are how the results of Meridian travel to people who do not open the system every day. As a viewer you can read them and download them.\n\nOpen the Reports screen. It holds the report library, the schedules and the built files. A built file is a report that was already produced from a run. You open it to read, or you download it to keep for your task. A table on another screen can also be exported as a CSV file or an Excel file from the Share and export panel.\n\nReports are built from stored runs. This matters. A figure in a report matches the run the report names, so two people who open the same report see the same numbers. If the data changes later, the report does not change. A newer run gives a newer report.\n\nCheck the run and the date at the top of the report before you use a figure. If you need newer numbers, ask the owner of the object for a newer report.\n\nThere are things a viewer cannot do. You cannot create a report, schedule one, or change the settings of a schedule. That needs the export permission. You also cannot edit findings, approve batches or change rules. If you need a new report, ask your lead.\n\nA last point on care. A downloaded file is a copy. If it holds personal data, handle it by the data protection rules, use only what you need, and delete it after your task. The export is recorded in the audit log.\n\nNow open the Reports screen. That is your task."
+  },
+  {
+   "key": "vwr-110-03",
+   "title": "Value and insight screens",
+   "objectives": [
+    "Open the Value screen and read what it shows.",
+    "Read the basis line under a figure before you quote it.",
+    "Tell a measured figure from an estimated one."
+   ],
+   "video_key": "ac-vwr-110-03",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Value screen.",
+    "match": {
+     "path": "^/insights/value$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "The Insights place answers a question that leaders ask: what is the work worth? Two screens carry most of the answer, Value and Money.\n\nThe Value screen shows the effect of cleaning in plain terms. It shows how the quality of the data moved, and what that is worth. The Money screen puts figures in currency, so you can read the size of a problem or of an improvement in the money of the business.\n\nUnder every figure there is a basis line. The basis line says how the figure was worked out: which run, which rule set and which assumptions. Please read it before you quote a number. A figure with no basis is an opinion, and a figure with a basis is a fact you can defend.\n\nSome figures are measured. They count real records, such as how many records failed a rule. Others are estimated. They apply an assumption, such as a cost per error, to a measured count. The basis line tells you which kind you are reading. When you pass on an estimate, say that it is an estimate, and give the assumption with it.\n\nYou will also see the trend of a figure. Read it as you read an object trend. A small move on a long line says little. A steady move over many runs says a lot.\n\nAs a viewer you read these screens and you cannot change the assumptions behind them. If a figure looks wrong, tell the owner of the object. Do not correct it in your own copy.\n\nNow open the Value screen. That is your task."
+  }
+ ]
+}

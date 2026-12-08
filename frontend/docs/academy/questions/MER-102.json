@@ -1,0 +1,964 @@
+{
+ "course": "MER-102",
+ "version": 1,
+ "questions": [
+  {
+   "key": "mer-102-01-c1",
+   "module": "mer-102-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What decides which objects you see in the Objects list?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The objects assigned to you"
+    },
+    {
+     "id": "b",
+     "text": "Your role alone"
+    },
+    {
+     "id": "c",
+     "text": "Your sign-in time"
+    },
+    {
+     "id": "d",
+     "text": "The objects you opened last week"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The list shows the objects assigned to you, with the latest run of each."
+  },
+  {
+   "key": "mer-102-01-c2",
+   "module": "mer-102-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Does a role alone give you access to an object?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Yes, every role sees every object"
+    },
+    {
+     "id": "b",
+     "text": "Yes, but only for read access"
+    },
+    {
+     "id": "c",
+     "text": "No, you also need the object assigned to you"
+    },
+    {
+     "id": "d",
+     "text": "No, only an administrator sees objects"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A role says what you may do. Assignment says on which objects."
+  },
+  {
+   "key": "mer-102-01-c3",
+   "module": "mer-102-01",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Steward cannot find an object in the Objects list. What is the right first move?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Ask a lead or administrator to assign it"
+    },
+    {
+     "id": "b",
+     "text": "Ask a colleague to send a screenshot"
+    },
+    {
+     "id": "c",
+     "text": "Open a share link from a friend"
+    },
+    {
+     "id": "d",
+     "text": "Wait until the next run"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Access comes by assignment, so the fix is to ask the person who assigns."
+  },
+  {
+   "key": "mer-102-01-e1",
+   "module": "mer-102-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Who can assign objects to a person?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Any viewer"
+    },
+    {
+     "id": "b",
+     "text": "Aletheia"
+    },
+    {
+     "id": "c",
+     "text": "A person whose role holds the assign permission"
+    },
+    {
+     "id": "d",
+     "text": "The person who needs the object"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Assigning needs the assign permission, which sits with administrators and leads."
+  },
+  {
+   "key": "mer-102-01-e2",
+   "module": "mer-102-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer needs a customer object for a report and does not see it. A colleague offers to send an export of it instead. What is the sensible answer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Decline and ask for the object to be assigned"
+    },
+    {
+     "id": "b",
+     "text": "Accept, because the data is the same"
+    },
+    {
+     "id": "c",
+     "text": "Accept, but delete the file later"
+    },
+    {
+     "id": "d",
+     "text": "Ask for a screenshot instead"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Moving the data around the assignment would bypass the safeguard."
+  },
+  {
+   "key": "mer-102-01-e3",
+   "module": "mer-102-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead holds a role that can approve, but the Objects list is empty. What explains this?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The role is broken"
+    },
+    {
+     "id": "b",
+     "text": "Approvers never see objects"
+    },
+    {
+     "id": "c",
+     "text": "No objects are assigned to Demo Lead yet"
+    },
+    {
+     "id": "d",
+     "text": "The browser is out of date"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A role and an assignment are two separate things. Both are needed."
+  },
+  {
+   "key": "mer-102-01-e4",
+   "module": "mer-102-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which statements about object access are true? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "An object can be missing because it is not assigned to you"
+    },
+    {
+     "id": "b",
+     "text": "An administrator can assign objects on the assignments screen"
+    },
+    {
+     "id": "c",
+     "text": "A role says what you may do"
+    },
+    {
+     "id": "d",
+     "text": "Colleagues should share their screen to help"
+    },
+    {
+     "id": "e",
+     "text": "A role gives access to every object"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Assignment and role work together. Workarounds move data around the control."
+  },
+  {
+   "key": "mer-102-01-e5",
+   "module": "mer-102-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps for a missing object in order, first to last.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Check the list and its filters"
+    },
+    {
+     "id": "b",
+     "text": "Ask your lead to assign the object"
+    },
+    {
+     "id": "c",
+     "text": "Wait for the assignment"
+    },
+    {
+     "id": "d",
+     "text": "Open the object from the list"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Check first, ask the right person, wait, then open it."
+  },
+  {
+   "key": "mer-102-02-c1",
+   "module": "mer-102-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What kind of data makes an object restricted?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Any object with more than 1000 records"
+    },
+    {
+     "id": "b",
+     "text": "Any object with a failed run"
+    },
+    {
+     "id": "c",
+     "text": "Data about people, such as employee records"
+    },
+    {
+     "id": "d",
+     "text": "Any object with a low score"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Employee data is about real people and needs extra care."
+  },
+  {
+   "key": "mer-102-02-c2",
+   "module": "mer-102-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which is one of the three handling rules?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Use the minimum necessary"
+    },
+    {
+     "id": "b",
+     "text": "Keep a copy for later"
+    },
+    {
+     "id": "c",
+     "text": "Mail the file to yourself"
+    },
+    {
+     "id": "d",
+     "text": "Screenshot records for a quick question"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The rules are no screenshots to chat tools, no personal copies, and the minimum necessary."
+  },
+  {
+   "key": "mer-102-02-c3",
+   "module": "mer-102-02",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Steward wants a quick answer about a list of employee records and thinks of pasting it into an outside chat tool. What should happen?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Paste only the first ten rows"
+    },
+    {
+     "id": "b",
+     "text": "Paste it but remove the names"
+    },
+    {
+     "id": "c",
+     "text": "Do not paste it, and ask Aletheia inside Meridian"
+    },
+    {
+     "id": "d",
+     "text": "Paste it into a personal mail instead"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Records stay inside the company. Aletheia reads records on the engine inside the company."
+  },
+  {
+   "key": "mer-102-02-e1",
+   "module": "mer-102-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where does an analysis of records by Aletheia run?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the engine inside the company"
+    },
+    {
+     "id": "b",
+     "text": "On an outside service"
+    },
+    {
+     "id": "c",
+     "text": "In the browser of the user"
+    },
+    {
+     "id": "d",
+     "text": "On the phone of the user"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The records do not leave the company."
+  },
+  {
+   "key": "mer-102-02-e2",
+   "module": "mer-102-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward downloaded an employee file for a task that is now finished. What is the right thing to do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Keep it in a personal folder"
+    },
+    {
+     "id": "b",
+     "text": "Mail it to a colleague"
+    },
+    {
+     "id": "c",
+     "text": "Delete the file"
+    },
+    {
+     "id": "d",
+     "text": "Rename it and keep it"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Personal copies are not allowed. Use a file for the task, then delete it."
+  },
+  {
+   "key": "mer-102-02-e3",
+   "module": "mer-102-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead thinks a list of employee records was shared with the wrong person. What should Demo Lead do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Tell the lead at once"
+    },
+    {
+     "id": "b",
+     "text": "Wait to see if anyone notices"
+    },
+    {
+     "id": "c",
+     "text": "Delete the audit rows"
+    },
+    {
+     "id": "d",
+     "text": "Send the list again to correct it"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Early reports are easy to fix. Deleting rows or sending again makes it worse."
+  },
+  {
+   "key": "mer-102-02-e4",
+   "module": "mer-102-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Analyst is unsure whether a field holds personal data. How should Demo Analyst treat it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "As open until proven restricted"
+    },
+    {
+     "id": "b",
+     "text": "As open if the score is high"
+    },
+    {
+     "id": "c",
+     "text": "As restricted only on Mondays"
+    },
+    {
+     "id": "d",
+     "text": "As restricted until the lead says otherwise"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "When unsure, treat the data as restricted and ask."
+  },
+  {
+   "key": "mer-102-02-e5",
+   "module": "mer-102-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which actions follow the handling rules? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open only the records you need"
+    },
+    {
+     "id": "b",
+     "text": "Export only the columns you need"
+    },
+    {
+     "id": "c",
+     "text": "Paste records into an outside chat tool"
+    },
+    {
+     "id": "d",
+     "text": "Delete a downloaded file after the task"
+    },
+    {
+     "id": "e",
+     "text": "Keep a personal copy for later"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "The rules favour the minimum necessary and no copies outside the system."
+  },
+  {
+   "key": "mer-102-03-c1",
+   "module": "mer-102-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "In which file formats can a table be exported?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only Excel"
+    },
+    {
+     "id": "b",
+     "text": "Only a picture"
+    },
+    {
+     "id": "c",
+     "text": "Only a word processor file"
+    },
+    {
+     "id": "d",
+     "text": "CSV or Excel"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The Share and export panel offers CSV and Excel."
+  },
+  {
+   "key": "mer-102-03-c2",
+   "module": "mer-102-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "How long does a read-only share link last?",
+   "options": [
+    {
+     "id": "a",
+     "text": "One hour"
+    },
+    {
+     "id": "b",
+     "text": "Seven days"
+    },
+    {
+     "id": "c",
+     "text": "Thirty days"
+    },
+    {
+     "id": "d",
+     "text": "Until the user signs out"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The panel says the link works for seven days."
+  },
+  {
+   "key": "mer-102-03-c3",
+   "module": "mer-102-03",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Steward wants to send an export of a findings table to a person outside the company. What is the right move?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Mail the export"
+    },
+    {
+     "id": "b",
+     "text": "Create a share link and mail it"
+    },
+    {
+     "id": "c",
+     "text": "Post the file in a public place"
+    },
+    {
+     "id": "d",
+     "text": "Ask the lead to arrange it"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Exports and links are meant for people inside the company."
+  },
+  {
+   "key": "mer-102-03-e1",
+   "module": "mer-102-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does a person who opens a share link see?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every page of the tenant"
+    },
+    {
+     "id": "b",
+     "text": "The one page, read-only, as a viewer"
+    },
+    {
+     "id": "c",
+     "text": "Your whole account"
+    },
+    {
+     "id": "d",
+     "text": "The audit log"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The link opens only that page, and nothing can be changed."
+  },
+  {
+   "key": "mer-102-03-e2",
+   "module": "mer-102-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Who can revoke a share link?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only the person who opens it"
+    },
+    {
+     "id": "b",
+     "text": "Nobody, links cannot be revoked"
+    },
+    {
+     "id": "c",
+     "text": "Aletheia"
+    },
+    {
+     "id": "d",
+     "text": "An administrator"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "An administrator can revoke a link, and it stops at once."
+  },
+  {
+   "key": "mer-102-03-e3",
+   "module": "mer-102-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward shared the wrong page by link a minute ago. What should Demo Steward do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Do nothing, links expire"
+    },
+    {
+     "id": "b",
+     "text": "Tell an administrator so the link can be revoked"
+    },
+    {
+     "id": "c",
+     "text": "Delete the page"
+    },
+    {
+     "id": "d",
+     "text": "Make a second link"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A revoked link stops working at once."
+  },
+  {
+   "key": "mer-102-03-e4",
+   "module": "mer-102-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which things leave a trace in Meridian? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "An export of personal data"
+    },
+    {
+     "id": "b",
+     "text": "Reading the keyboard shortcuts"
+    },
+    {
+     "id": "c",
+     "text": "A change to a user"
+    },
+    {
+     "id": "d",
+     "text": "A call to the language model"
+    },
+    {
+     "id": "e",
+     "text": "Changing the theme"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "The audit log holds who changed what, model calls and user changes."
+  },
+  {
+   "key": "mer-102-03-e5",
+   "module": "mer-102-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps to share a page in order, first to last.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open Share and export"
+    },
+    {
+     "id": "b",
+     "text": "Press Share link"
+    },
+    {
+     "id": "c",
+     "text": "Press Copy link"
+    },
+    {
+     "id": "d",
+     "text": "Send the link to a colleague in the company"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "You open the panel, make the link, copy it, then send it inside the company."
+  },
+  {
+   "key": "mer-102-04-c1",
+   "module": "mer-102-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does an audit row hold?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only the date"
+    },
+    {
+     "id": "b",
+     "text": "Only the user name"
+    },
+    {
+     "id": "c",
+     "text": "Who, when, and the value before and after"
+    },
+    {
+     "id": "d",
+     "text": "A copy of the whole object"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The trail records who changed what, and when."
+  },
+  {
+   "key": "mer-102-04-c2",
+   "module": "mer-102-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does four-eyes mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The person who prepared a change cannot approve it"
+    },
+    {
+     "id": "b",
+     "text": "Two people must sign in together"
+    },
+    {
+     "id": "c",
+     "text": "Every change needs four approvals"
+    },
+    {
+     "id": "d",
+     "text": "Only viewers can approve"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Two people decide, and the author is never the approver."
+  },
+  {
+   "key": "mer-102-04-c3",
+   "module": "mer-102-04",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Steward built a cleansing batch and wants to approve it to save time. What happens?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The batch is approved twice"
+    },
+    {
+     "id": "b",
+     "text": "The batch is deleted"
+    },
+    {
+     "id": "c",
+     "text": "The approval is not offered, because Demo Steward wrote it"
+    },
+    {
+     "id": "d",
+     "text": "The batch is approved but marked"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Four-eyes holds for everyone, so another person must approve."
+  },
+  {
+   "key": "mer-102-04-e1",
+   "module": "mer-102-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Who can read and export the audit log?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Administrators and auditors"
+    },
+    {
+     "id": "b",
+     "text": "Every viewer"
+    },
+    {
+     "id": "c",
+     "text": "Only the author of a change"
+    },
+    {
+     "id": "d",
+     "text": "Nobody, it is write only"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The audit log is for administrators and auditors, and can be exported for an audit."
+  },
+  {
+   "key": "mer-102-04-e2",
+   "module": "mer-102-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What can an approver do with a batch that is not right?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Edit it silently"
+    },
+    {
+     "id": "b",
+     "text": "Delete the audit rows"
+    },
+    {
+     "id": "c",
+     "text": "Send it back with a note"
+    },
+    {
+     "id": "d",
+     "text": "Approve it on behalf of the author"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The note tells the author what to change before submitting again."
+  },
+  {
+   "key": "mer-102-04-e3",
+   "module": "mer-102-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Approver is covering for Demo Lead who is away. Demo Approver prepared a batch. May Demo Approver approve that batch?",
+   "options": [
+    {
+     "id": "a",
+     "text": "No, nobody approves their own batch"
+    },
+    {
+     "id": "b",
+     "text": "Yes, covering gives full rights"
+    },
+    {
+     "id": "c",
+     "text": "Yes, if Demo Lead agrees"
+    },
+    {
+     "id": "d",
+     "text": "Yes, if the batch is small"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Four-eyes still holds when someone covers for another person."
+  },
+  {
+   "key": "mer-102-04-e4",
+   "module": "mer-102-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Auditor wants to know who changed a rule last month. Where should Demo Auditor look?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In the Runs list"
+    },
+    {
+     "id": "b",
+     "text": "On the Home board"
+    },
+    {
+     "id": "c",
+     "text": "In the inbox"
+    },
+    {
+     "id": "d",
+     "text": "In the audit log"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The audit log records who changed what and when."
+  },
+  {
+   "key": "mer-102-04-e5",
+   "module": "mer-102-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which statements about four-eyes are true? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "A viewer can approve for the team"
+    },
+    {
+     "id": "b",
+     "text": "The author of a batch cannot approve it"
+    },
+    {
+     "id": "c",
+     "text": "A lead can approve any batch they wrote"
+    },
+    {
+     "id": "d",
+     "text": "An approver can send a batch back"
+    },
+    {
+     "id": "e",
+     "text": "It also holds when someone covers for another person"
+    }
+   ],
+   "answer": [
+    "b",
+    "d",
+    "e"
+   ],
+   "explanation": "Two people always decide, and nobody approves their own work."
+  }
+ ]
+}

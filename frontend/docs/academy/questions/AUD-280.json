@@ -1,0 +1,1347 @@
+{
+ "course": "AUD-280",
+ "version": 1,
+ "questions": [
+  {
+   "key": "aud-280-01-c1",
+   "module": "aud-280-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Tamper check read when the chain is healthy?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Check again"
+    },
+    {
+     "id": "b",
+     "text": "Payloads erased"
+    },
+    {
+     "id": "c",
+     "text": "Chain intact"
+    },
+    {
+     "id": "d",
+     "text": "Chain broken"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A healthy chain reads Chain intact."
+  },
+  {
+   "key": "aud-280-01-c2",
+   "module": "aud-280-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Change detail panel show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The prompt sent to a model"
+    },
+    {
+     "id": "b",
+     "text": "The before and after values of an entry"
+    },
+    {
+     "id": "c",
+     "text": "The run score"
+    },
+    {
+     "id": "d",
+     "text": "The user's password"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Change detail shows Before and After."
+  },
+  {
+   "key": "aud-280-01-c3",
+   "module": "aud-280-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Why is the audit export itself audited?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It is in Excel"
+    },
+    {
+     "id": "b",
+     "text": "It is very large"
+    },
+    {
+     "id": "c",
+     "text": "It holds personal data"
+    },
+    {
+     "id": "d",
+     "text": "It is slow"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The export holds personal data, so it is recorded."
+  },
+  {
+   "key": "aud-280-02-c1",
+   "module": "aud-280-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which tab of a record lists its audited events?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Share"
+    },
+    {
+     "id": "b",
+     "text": "Rules"
+    },
+    {
+     "id": "c",
+     "text": "Lineage"
+    },
+    {
+     "id": "d",
+     "text": "Audit"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The record page has an Audit tab."
+  },
+  {
+   "key": "aud-280-02-c2",
+   "module": "aud-280-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who may approve a batch that a user proposed?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The same user"
+    },
+    {
+     "id": "b",
+     "text": "Nobody"
+    },
+    {
+     "id": "c",
+     "text": "The auditor only"
+    },
+    {
+     "id": "d",
+     "text": "A different user"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The proposer cannot approve."
+  },
+  {
+   "key": "aud-280-02-c3",
+   "module": "aud-280-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which action marks a batch that went back with a reason?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Policy gate set"
+    },
+    {
+     "id": "b",
+     "text": "Approve batch"
+    },
+    {
+     "id": "c",
+     "text": "Send back batch"
+    },
+    {
+     "id": "d",
+     "text": "Login"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Send back batch records a batch returned to its builder."
+  },
+  {
+   "key": "aud-280-03-c1",
+   "module": "aud-280-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Agree mean on the Agreement page?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The later run holds the value you uploaded"
+    },
+    {
+     "id": "b",
+     "text": "The record is gone"
+    },
+    {
+     "id": "c",
+     "text": "The run failed"
+    },
+    {
+     "id": "d",
+     "text": "The value is empty"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Agree means the later run holds the uploaded value."
+  },
+  {
+   "key": "aud-280-03-c2",
+   "module": "aud-280-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the page show when no later run exists?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Run failed"
+    },
+    {
+     "id": "b",
+     "text": "Agreement 100"
+    },
+    {
+     "id": "c",
+     "text": "Chain broken"
+    },
+    {
+     "id": "d",
+     "text": "No later run yet"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Pull the object again after the upload to see the agreement."
+  },
+  {
+   "key": "aud-280-03-c3",
+   "module": "aud-280-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a high agreement score not prove?",
+   "options": [
+    {
+     "id": "a",
+     "text": "That the approval was right"
+    },
+    {
+     "id": "b",
+     "text": "That the run exists"
+    },
+    {
+     "id": "c",
+     "text": "That a later pull ran"
+    },
+    {
+     "id": "d",
+     "text": "That values are still in the system"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "It shows values held, not that the approval was correct."
+  },
+  {
+   "key": "aud-280-04-c1",
+   "module": "aud-280-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Under today's weights show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The same run scored with the weights in force now"
+    },
+    {
+     "id": "b",
+     "text": "The user list"
+    },
+    {
+     "id": "c",
+     "text": "The number of rules"
+    },
+    {
+     "id": "d",
+     "text": "The run as scored then"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "It rescored the run under current weights."
+  },
+  {
+   "key": "aud-280-04-c2",
+   "module": "aud-280-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Is a rule that the configuration switches off a pass?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only for auditors"
+    },
+    {
+     "id": "b",
+     "text": "Yes, always"
+    },
+    {
+     "id": "c",
+     "text": "Yes, if the score rises"
+    },
+    {
+     "id": "d",
+     "text": "No, it simply does not count"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A rule that is off is not counted as a pass."
+  },
+  {
+   "key": "aud-280-04-c3",
+   "module": "aud-280-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you see how the quality score is weighted?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the Agreement page"
+    },
+    {
+     "id": "b",
+     "text": "On the Status page"
+    },
+    {
+     "id": "c",
+     "text": "On the Scoring page in Admin"
+    },
+    {
+     "id": "d",
+     "text": "On the Approvals page"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The Scoring page describes the weights and bands."
+  },
+  {
+   "key": "aud-280-05-c1",
+   "module": "aud-280-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a cell marked Overdue in the Academy matrix show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Training that is late"
+    },
+    {
+     "id": "b",
+     "text": "A revoked certificate"
+    },
+    {
+     "id": "c",
+     "text": "A system error"
+    },
+    {
+     "id": "d",
+     "text": "A pending approval"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Overdue shows how many days training is late."
+  },
+  {
+   "key": "aud-280-05-c2",
+   "module": "aud-280-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which detail does the certificate verify page never show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The name"
+    },
+    {
+     "id": "b",
+     "text": "The score"
+    },
+    {
+     "id": "c",
+     "text": "The valid until date"
+    },
+    {
+     "id": "d",
+     "text": "The email address"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "It never shows email, role, attempts or user id."
+  },
+  {
+   "key": "aud-280-05-c3",
+   "module": "aud-280-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does an unknown serial number show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Passed"
+    },
+    {
+     "id": "b",
+     "text": "Chain broken"
+    },
+    {
+     "id": "c",
+     "text": "Expired"
+    },
+    {
+     "id": "d",
+     "text": "No certificate with this id."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The verify page says there is no certificate with that id."
+  },
+  {
+   "key": "aud-280-01-e1",
+   "module": "aud-280-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Auditor needs to know exactly what changed in one entry. Where should Demo Auditor look?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Change detail, with its Before and After"
+    },
+    {
+     "id": "b",
+     "text": "The tamper check card"
+    },
+    {
+     "id": "c",
+     "text": "The export dialog"
+    },
+    {
+     "id": "d",
+     "text": "The LLM calls tab"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Change detail compares before and after."
+  },
+  {
+   "key": "aud-280-01-e2",
+   "module": "aud-280-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which tab lists calls to a language model?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Tamper check"
+    },
+    {
+     "id": "b",
+     "text": "Change detail"
+    },
+    {
+     "id": "c",
+     "text": "Audit trail"
+    },
+    {
+     "id": "d",
+     "text": "LLM calls"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The LLM calls tab lists them, with the service name."
+  },
+  {
+   "key": "aud-280-01-e3",
+   "module": "aud-280-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put a one week review of one person's actions in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the Audit log"
+    },
+    {
+     "id": "b",
+     "text": "Choose the Actor"
+    },
+    {
+     "id": "c",
+     "text": "Set From and To"
+    },
+    {
+     "id": "d",
+     "text": "Open a row to read Change detail"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Filter first, then read the detail."
+  },
+  {
+   "key": "aud-280-01-e4",
+   "module": "aud-280-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which filters does the audit trail offer? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Actor"
+    },
+    {
+     "id": "b",
+     "text": "Export format"
+    },
+    {
+     "id": "c",
+     "text": "Entity type"
+    },
+    {
+     "id": "d",
+     "text": "Rule weight"
+    },
+    {
+     "id": "e",
+     "text": "Action"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "e"
+   ],
+   "explanation": "The filters are Actor, Action, Entity type, Entity id, From and To."
+  },
+  {
+   "key": "aud-280-01-e5",
+   "module": "aud-280-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Auditor runs the tamper check and it reads Chain broken. What does that mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A user logged in"
+    },
+    {
+     "id": "b",
+     "text": "The score changed"
+    },
+    {
+     "id": "c",
+     "text": "The export is too large"
+    },
+    {
+     "id": "d",
+     "text": "An entry was altered or removed after it was written"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Each entry is chained to the one before, so a break signals tampering."
+  },
+  {
+   "key": "aud-280-01-e6",
+   "module": "aud-280-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which formats can the audit trail export to?",
+   "options": [
+    {
+     "id": "a",
+     "text": "BPMN or XML"
+    },
+    {
+     "id": "b",
+     "text": "CSV or an Excel workbook"
+    },
+    {
+     "id": "c",
+     "text": "Voice or video"
+    },
+    {
+     "id": "d",
+     "text": "PowerPoint or Signavio"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Export offers CSV and Excel workbook."
+  },
+  {
+   "key": "aud-280-02-e7",
+   "module": "aud-280-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Auditor wants the history of a single customer record. Where to start?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The record page, Audit tab"
+    },
+    {
+     "id": "b",
+     "text": "The Adoption page"
+    },
+    {
+     "id": "c",
+     "text": "The Score lens"
+    },
+    {
+     "id": "d",
+     "text": "The Platform status page"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The Audit tab lists the events of one record."
+  },
+  {
+   "key": "aud-280-02-e8",
+   "module": "aud-280-02",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the life of a change in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Someone drafts a new value"
+    },
+    {
+     "id": "b",
+     "text": "The value is proposed in a batch"
+    },
+    {
+     "id": "c",
+     "text": "A different person approves the batch"
+    },
+    {
+     "id": "d",
+     "text": "The change is sent to SAP"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "A change is drafted, proposed, approved and then sent."
+  },
+  {
+   "key": "aud-280-02-e9",
+   "module": "aud-280-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which action shows that a policy stopped a change?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Approve batch"
+    },
+    {
+     "id": "b",
+     "text": "Send back batch"
+    },
+    {
+     "id": "c",
+     "text": "Policy blocked"
+    },
+    {
+     "id": "d",
+     "text": "Login"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Policy blocked marks a stop by a policy."
+  },
+  {
+   "key": "aud-280-02-e10",
+   "module": "aud-280-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Auditor sees the same name as proposer and approver on one change. What is that?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A finding, since the proposer cannot approve"
+    },
+    {
+     "id": "b",
+     "text": "A normal case"
+    },
+    {
+     "id": "c",
+     "text": "A tamper check result"
+    },
+    {
+     "id": "d",
+     "text": "A score change"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Meridian refuses it, so the line means something is wrong."
+  },
+  {
+   "key": "aud-280-02-e11",
+   "module": "aud-280-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where do you find items waiting for approval?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the Status page"
+    },
+    {
+     "id": "b",
+     "text": "On the Matrix tab"
+    },
+    {
+     "id": "c",
+     "text": "On the Scoring page"
+    },
+    {
+     "id": "d",
+     "text": "In Work, with the approvals filter"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Work lists items waiting for approval."
+  },
+  {
+   "key": "aud-280-02-e12",
+   "module": "aud-280-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which people appear on an Approval trail? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Who approved it"
+    },
+    {
+     "id": "b",
+     "text": "Who sent it to SAP"
+    },
+    {
+     "id": "c",
+     "text": "Who printed it"
+    },
+    {
+     "id": "d",
+     "text": "Who exported the run"
+    },
+    {
+     "id": "e",
+     "text": "Who drafted it"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "e"
+   ],
+   "explanation": "The trail covers drafting, proposing, approving and sending."
+  },
+  {
+   "key": "aud-280-03-e13",
+   "module": "aud-280-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Auditor finds a field where many values Differ. What is the next step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Look in the audit trail for who changed those values later"
+    },
+    {
+     "id": "b",
+     "text": "Export the certificates"
+    },
+    {
+     "id": "c",
+     "text": "Raise the score weight"
+    },
+    {
+     "id": "d",
+     "text": "Delete the run"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A difference needs an explanation from the trail."
+  },
+  {
+   "key": "aud-280-03-e14",
+   "module": "aud-280-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Missing mean on the Agreement page?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The value differs"
+    },
+    {
+     "id": "b",
+     "text": "The value agrees"
+    },
+    {
+     "id": "c",
+     "text": "The run is new"
+    },
+    {
+     "id": "d",
+     "text": "The record is gone from the run"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Missing means the record is gone."
+  },
+  {
+   "key": "aud-280-03-e15",
+   "module": "aud-280-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Agreement by field show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The result for each role"
+    },
+    {
+     "id": "b",
+     "text": "The result for each field"
+    },
+    {
+     "id": "c",
+     "text": "The result for each schedule"
+    },
+    {
+     "id": "d",
+     "text": "The result for each user"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "It breaks the agreement down by field."
+  },
+  {
+   "key": "aud-280-03-e16",
+   "module": "aud-280-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Auditor opens Agreement and finds No later run yet. What should be done?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Pull the object again after the upload"
+    },
+    {
+     "id": "b",
+     "text": "Export the audit log"
+    },
+    {
+     "id": "c",
+     "text": "Approve the batch"
+    },
+    {
+     "id": "d",
+     "text": "Run the tamper check"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The agreement shows after a later pull."
+  },
+  {
+   "key": "aud-280-03-e17",
+   "module": "aud-280-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the agreement check in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Upload the cleaned file"
+    },
+    {
+     "id": "b",
+     "text": "Pull the object again"
+    },
+    {
+     "id": "c",
+     "text": "Open the Agreement page"
+    },
+    {
+     "id": "d",
+     "text": "Read where the later run disagrees"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "The check needs an upload, a later run and then the page."
+  },
+  {
+   "key": "aud-280-03-e18",
+   "module": "aud-280-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which tool shows who approved the batch?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The agreement score"
+    },
+    {
+     "id": "b",
+     "text": "The status page"
+    },
+    {
+     "id": "c",
+     "text": "The score history"
+    },
+    {
+     "id": "d",
+     "text": "The Approval trail"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Agreement shows values, the Approval trail shows people."
+  },
+  {
+   "key": "aud-280-04-e19",
+   "module": "aud-280-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What do you read to see the movement of the score over time?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Tamper check"
+    },
+    {
+     "id": "b",
+     "text": "Top failing rules"
+    },
+    {
+     "id": "c",
+     "text": "Rules the configuration switches off"
+    },
+    {
+     "id": "d",
+     "text": "Score history"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Score history shows the trend by run."
+  },
+  {
+   "key": "aud-280-04-e20",
+   "module": "aud-280-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Auditor sees the score differ between At the time and Under today's weights. What does that mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The data was deleted"
+    },
+    {
+     "id": "b",
+     "text": "The weights changed since the run"
+    },
+    {
+     "id": "c",
+     "text": "The user was removed"
+    },
+    {
+     "id": "d",
+     "text": "The audit chain broke"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Only the weights differ, not the data."
+  },
+  {
+   "key": "aud-280-04-e21",
+   "module": "aud-280-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which list names the rules that do not count?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Score by run"
+    },
+    {
+     "id": "b",
+     "text": "Rules the configuration switches off"
+    },
+    {
+     "id": "c",
+     "text": "Top failing rules"
+    },
+    {
+     "id": "d",
+     "text": "Change detail"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Switched off rules are listed with a reason."
+  },
+  {
+   "key": "aud-280-04-e22",
+   "module": "aud-280-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which items should an auditor record when reporting a score? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The weights"
+    },
+    {
+     "id": "b",
+     "text": "The run"
+    },
+    {
+     "id": "c",
+     "text": "The screen size"
+    },
+    {
+     "id": "d",
+     "text": "The browser"
+    },
+    {
+     "id": "e",
+     "text": "The rules in force"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "e"
+   ],
+   "explanation": "A score is reproducible with the run, weights and rules."
+  },
+  {
+   "key": "aud-280-04-e23",
+   "module": "aud-280-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Auditor suspects a rule was switched off only to raise the score. What should be checked?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The export file size"
+    },
+    {
+     "id": "b",
+     "text": "The reason shown and the audit entry for the scoring change"
+    },
+    {
+     "id": "c",
+     "text": "The run page activity"
+    },
+    {
+     "id": "d",
+     "text": "The Academy matrix"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Check the stated reason and who changed the configuration."
+  },
+  {
+   "key": "aud-280-04-e24",
+   "module": "aud-280-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where are the weights of the quality score defined?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the Adoption page"
+    },
+    {
+     "id": "b",
+     "text": "On the Platform status page"
+    },
+    {
+     "id": "c",
+     "text": "On the Scoring page"
+    },
+    {
+     "id": "d",
+     "text": "On the Approvals page"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The Scoring page holds the weights and bands."
+  },
+  {
+   "key": "aud-280-05-e25",
+   "module": "aud-280-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Auditor must show that every user of a module was trained. Where to look?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The Matrix tab of the Academy admin page"
+    },
+    {
+     "id": "b",
+     "text": "The Score lens"
+    },
+    {
+     "id": "c",
+     "text": "The tamper check"
+    },
+    {
+     "id": "d",
+     "text": "The Agreement page"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The matrix shows a status for each person and course."
+  },
+  {
+   "key": "aud-280-05-e26",
+   "module": "aud-280-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "How long is a certificate valid?",
+   "options": [
+    {
+     "id": "a",
+     "text": "12 months"
+    },
+    {
+     "id": "b",
+     "text": "24 months"
+    },
+    {
+     "id": "c",
+     "text": "Forever"
+    },
+    {
+     "id": "d",
+     "text": "6 months"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Certificates are valid for 24 months."
+  },
+  {
+   "key": "aud-280-05-e27",
+   "module": "aud-280-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which statuses can a certificate have?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open, closed or draft"
+    },
+    {
+     "id": "b",
+     "text": "Passed or failed only"
+    },
+    {
+     "id": "c",
+     "text": "Queued or completed"
+    },
+    {
+     "id": "d",
+     "text": "Valid, superseded, expired or revoked"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The verify page shows one of four statuses."
+  },
+  {
+   "key": "aud-280-05-e28",
+   "module": "aud-280-05",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the check of a certificate in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Take the serial number"
+    },
+    {
+     "id": "b",
+     "text": "Open the verify page for it"
+    },
+    {
+     "id": "c",
+     "text": "Read the status"
+    },
+    {
+     "id": "d",
+     "text": "Check the valid until date"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Check status first, then the date."
+  },
+  {
+   "key": "aud-280-05-e29",
+   "module": "aud-280-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which items does the verify page show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The course version"
+    },
+    {
+     "id": "b",
+     "text": "The email address"
+    },
+    {
+     "id": "c",
+     "text": "The number of attempts"
+    },
+    {
+     "id": "d",
+     "text": "The score"
+    },
+    {
+     "id": "e",
+     "text": "The person's name"
+    }
+   ],
+   "answer": [
+    "a",
+    "d",
+    "e"
+   ],
+   "explanation": "It shows name, title, version, dates, score and issuer."
+  },
+  {
+   "key": "aud-280-05-e30",
+   "module": "aud-280-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Auditor wants to see who signed in this month. Which page fits?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The Process discovery page"
+    },
+    {
+     "id": "b",
+     "text": "The Agreement page"
+    },
+    {
+     "id": "c",
+     "text": "The Adoption page in Admin"
+    },
+    {
+     "id": "d",
+     "text": "The Scoring page"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Adoption shows who signs in and who has done the lessons."
+  }
+ ]
+}

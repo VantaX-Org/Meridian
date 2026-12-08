@@ -1,0 +1,1438 @@
+{
+ "course": "BAS-270",
+ "version": 1,
+ "questions": [
+  {
+   "key": "bas-270-01-c1",
+   "module": "bas-270-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Run health check do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Approves a batch"
+    },
+    {
+     "id": "b",
+     "text": "Starts a full pull"
+    },
+    {
+     "id": "c",
+     "text": "Asks the system to answer now"
+    },
+    {
+     "id": "d",
+     "text": "Deletes the stored password"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The health check asks the system to answer and shows when it last did."
+  },
+  {
+   "key": "bas-270-01-c2",
+   "module": "bas-270-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where does the password go when you save a system?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Into the run report"
+    },
+    {
+     "id": "b",
+     "text": "To the server once, and it is not shown again"
+    },
+    {
+     "id": "c",
+     "text": "Into the audit export"
+    },
+    {
+     "id": "d",
+     "text": "Into a shared page"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Meridian stores the secret and never shows it again."
+  },
+  {
+   "key": "bas-270-01-c3",
+   "module": "bas-270-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which button tries the connection before you save it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Apply and continue"
+    },
+    {
+     "id": "b",
+     "text": "Remove system"
+    },
+    {
+     "id": "c",
+     "text": "Skip"
+    },
+    {
+     "id": "d",
+     "text": "Test connection"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Test connection reports whether the system answered."
+  },
+  {
+   "key": "bas-270-02-c1",
+   "module": "bas-270-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Can you change values on the source configuration page?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Yes, if you manage systems"
+    },
+    {
+     "id": "b",
+     "text": "Yes, if you are an auditor"
+    },
+    {
+     "id": "c",
+     "text": "Yes, for customer fields only"
+    },
+    {
+     "id": "d",
+     "text": "No, the page is read only"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The page only reports what was found."
+  },
+  {
+   "key": "bas-270-02-c2",
+   "module": "bas-270-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you map a standard field to your own field name?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the Field mappings page in Admin"
+    },
+    {
+     "id": "b",
+     "text": "On the source configuration page"
+    },
+    {
+     "id": "c",
+     "text": "On the Platform status page"
+    },
+    {
+     "id": "d",
+     "text": "On the run page"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Mappings are edited under Field mappings with the manage field mappings permission."
+  },
+  {
+   "key": "bas-270-02-c3",
+   "module": "bas-270-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Unknown columns list show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Columns that failed a rule"
+    },
+    {
+     "id": "b",
+     "text": "Columns with the most rows"
+    },
+    {
+     "id": "c",
+     "text": "Columns found that Meridian could not match"
+    },
+    {
+     "id": "d",
+     "text": "Columns the user hid"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Unknown columns are questions to answer, not errors."
+  },
+  {
+   "key": "bas-270-03-c1",
+   "module": "bas-270-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which pull mode reads only what changed since the last completed pull?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Full"
+    },
+    {
+     "id": "b",
+     "text": "Changes only"
+    },
+    {
+     "id": "c",
+     "text": "Manual"
+    },
+    {
+     "id": "d",
+     "text": "Version 1"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Changes only reads just the changed records and builds on a full pull."
+  },
+  {
+   "key": "bas-270-03-c2",
+   "module": "bas-270-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What do you run before the first changes only pull?",
+   "options": [
+    {
+     "id": "a",
+     "text": "An approval"
+    },
+    {
+     "id": "b",
+     "text": "A schedule check"
+    },
+    {
+     "id": "c",
+     "text": "A status check"
+    },
+    {
+     "id": "d",
+     "text": "A full pull"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A changes only pull builds on a full pull."
+  },
+  {
+   "key": "bas-270-03-c3",
+   "module": "bas-270-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "In which time zone are schedule times shown?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Server local time"
+    },
+    {
+     "id": "b",
+     "text": "UTC"
+    },
+    {
+     "id": "c",
+     "text": "The target time zone"
+    },
+    {
+     "id": "d",
+     "text": "Local browser time"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Schedule times are in UTC."
+  },
+  {
+   "key": "bas-270-04-c1",
+   "module": "bas-270-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which page shows the live list of what a run is doing?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The field mappings page"
+    },
+    {
+     "id": "b",
+     "text": "The run page, under Activity"
+    },
+    {
+     "id": "c",
+     "text": "The certificate page"
+    },
+    {
+     "id": "d",
+     "text": "The approvals page"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The run page has Activity and Cycle steps."
+  },
+  {
+   "key": "bas-270-04-c2",
+   "module": "bas-270-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "How often do the checks on the Platform status page refresh?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every hour"
+    },
+    {
+     "id": "b",
+     "text": "Only on reload by an admin"
+    },
+    {
+     "id": "c",
+     "text": "Once a day"
+    },
+    {
+     "id": "d",
+     "text": "Every minute"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Checks refresh every minute."
+  },
+  {
+   "key": "bas-270-04-c3",
+   "module": "bas-270-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which Basis home list shows jobs that need your attention?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Failed jobs to triage"
+    },
+    {
+     "id": "b",
+     "text": "Held rows"
+    },
+    {
+     "id": "c",
+     "text": "Policy packs"
+    },
+    {
+     "id": "d",
+     "text": "Changes to confirm"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The Basis home page lists Failed jobs to triage and Authorisation errors."
+  },
+  {
+   "key": "bas-270-05-c1",
+   "module": "bas-270-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "When does Meridian write to SAP?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On every pull"
+    },
+    {
+     "id": "b",
+     "text": "Whenever a rule fails"
+    },
+    {
+     "id": "c",
+     "text": "Whenever a user approves a run"
+    },
+    {
+     "id": "d",
+     "text": "Only where an administrator turned on live write-back"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Reading is the default. Write-back is the exception."
+  },
+  {
+   "key": "bas-270-05-c2",
+   "module": "bas-270-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which run mode tests data against the rules of the new system?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Source to source"
+    },
+    {
+     "id": "b",
+     "text": "Version 1"
+    },
+    {
+     "id": "c",
+     "text": "S/4HANA dry run"
+    },
+    {
+     "id": "d",
+     "text": "Changes only"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The dry run mode tests against the rules of the new system."
+  },
+  {
+   "key": "bas-270-05-c3",
+   "module": "bas-270-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who may approve a change that a user proposed?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The same user"
+    },
+    {
+     "id": "b",
+     "text": "A different person"
+    },
+    {
+     "id": "c",
+     "text": "Any signed-out visitor"
+    },
+    {
+     "id": "d",
+     "text": "Nobody"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Approvals work on four eyes: the proposer cannot approve."
+  },
+  {
+   "key": "bas-270-06-c1",
+   "module": "bas-270-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is the first thing to check when an extraction fails?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Whether the model is published"
+    },
+    {
+     "id": "b",
+     "text": "Whether the system answers a health check"
+    },
+    {
+     "id": "c",
+     "text": "Whether the export is audited"
+    },
+    {
+     "id": "d",
+     "text": "Whether the schedule is paused"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Check the connection before the job or the platform."
+  },
+  {
+   "key": "bas-270-06-c2",
+   "module": "bas-270-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "How do you fix an authorisation error?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Delete the run"
+    },
+    {
+     "id": "b",
+     "text": "Remove the system"
+    },
+    {
+     "id": "c",
+     "text": "Add the table to the role in SAP, then load or extract again"
+    },
+    {
+     "id": "d",
+     "text": "Retry in a loop"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The SAP user needs read access to the table."
+  },
+  {
+   "key": "bas-270-06-c3",
+   "module": "bas-270-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What do you do if the stored password changed?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Edit the system and enter the new one"
+    },
+    {
+     "id": "b",
+     "text": "Read the old one on the page"
+    },
+    {
+     "id": "c",
+     "text": "Delete the run"
+    },
+    {
+     "id": "d",
+     "text": "Ask for the audit log"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Stored secrets are never shown, so you enter the new one."
+  },
+  {
+   "key": "bas-270-01-e1",
+   "module": "bas-270-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Basis wants to add a new system but the connect action is missing. What is the likely cause?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The system is too old"
+    },
+    {
+     "id": "b",
+     "text": "The run page is down"
+    },
+    {
+     "id": "c",
+     "text": "The password has expired"
+    },
+    {
+     "id": "d",
+     "text": "The account lacks the permission to manage systems"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Connecting a system needs the permission to manage systems."
+  },
+  {
+   "key": "bas-270-01-e2",
+   "module": "bas-270-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which field of the Connect SAP form names the system for your users?",
+   "options": [
+    {
+     "id": "a",
+     "text": "System name"
+    },
+    {
+     "id": "b",
+     "text": "Client"
+    },
+    {
+     "id": "c",
+     "text": "Instance number"
+    },
+    {
+     "id": "d",
+     "text": "Host"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "System name is the short name your users will recognise."
+  },
+  {
+   "key": "bas-270-01-e3",
+   "module": "bas-270-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the first steps of connecting a system in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the Connect a system flow"
+    },
+    {
+     "id": "b",
+     "text": "Fill in the Connect SAP form"
+    },
+    {
+     "id": "c",
+     "text": "Select Test connection"
+    },
+    {
+     "id": "d",
+     "text": "Select Save and test"
+    },
+    {
+     "id": "e",
+     "text": "Run a health check"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "Test the connection before saving, and check health afterwards."
+  },
+  {
+   "key": "bas-270-01-e4",
+   "module": "bas-270-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which statement about the sign-in details is true?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The password is optional"
+    },
+    {
+     "id": "b",
+     "text": "Meridian reads from the system and never writes to it"
+    },
+    {
+     "id": "c",
+     "text": "The password shows on the next page"
+    },
+    {
+     "id": "d",
+     "text": "The user must be a dialog user only"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The connection is read only and the password is shown only once."
+  },
+  {
+   "key": "bas-270-01-e5",
+   "module": "bas-270-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Basis edits a stored system and does not want to retype the password. What should be done?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Delete the system first"
+    },
+    {
+     "id": "b",
+     "text": "Leave the password field empty to keep the stored secret"
+    },
+    {
+     "id": "c",
+     "text": "Export the password"
+    },
+    {
+     "id": "d",
+     "text": "Retype the old password"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "An empty password field keeps the stored secret."
+  },
+  {
+   "key": "bas-270-02-e6",
+   "module": "bas-270-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Basis sees a customer field that no standard object has. Where is it listed?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the Platform status page"
+    },
+    {
+     "id": "b",
+     "text": "Under Customer fields on the source configuration page"
+    },
+    {
+     "id": "c",
+     "text": "On the Schedules page"
+    },
+    {
+     "id": "d",
+     "text": "On the Approvals page"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Customer fields lists fields added to the standard object."
+  },
+  {
+   "key": "bas-270-02-e7",
+   "module": "bas-270-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Target-mandatory fields not fed warn about?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Fields that changed today"
+    },
+    {
+     "id": "b",
+     "text": "Fields the target needs that the source does not supply"
+    },
+    {
+     "id": "c",
+     "text": "Fields removed from the target"
+    },
+    {
+     "id": "d",
+     "text": "Fields with many users"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "It lists mandatory target fields with no source feed."
+  },
+  {
+   "key": "bas-270-02-e8",
+   "module": "bas-270-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does an empty Your field in a mapping mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The mapping is deleted"
+    },
+    {
+     "id": "b",
+     "text": "The run fails"
+    },
+    {
+     "id": "c",
+     "text": "The field is hidden"
+    },
+    {
+     "id": "d",
+     "text": "The standard field is used"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Empty uses the standard field."
+  },
+  {
+   "key": "bas-270-02-e9",
+   "module": "bas-270-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which items appear on the source configuration page? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Approval trail"
+    },
+    {
+     "id": "b",
+     "text": "Unknown columns"
+    },
+    {
+     "id": "c",
+     "text": "Customer tables"
+    },
+    {
+     "id": "d",
+     "text": "Customer fields"
+    },
+    {
+     "id": "e",
+     "text": "Schedules"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "The page reports fields, tables and unknown columns found."
+  },
+  {
+   "key": "bas-270-02-e10",
+   "module": "bas-270-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Basis cannot see any data on the source configuration page. What is the cause?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The role is an auditor"
+    },
+    {
+     "id": "b",
+     "text": "The object was not pulled yet"
+    },
+    {
+     "id": "c",
+     "text": "The platform is down"
+    },
+    {
+     "id": "d",
+     "text": "The mapping is empty"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The page says to pull the object to read its source configuration."
+  },
+  {
+   "key": "bas-270-03-e11",
+   "module": "bas-270-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Basis wants to rebuild the base from scratch. Which mode fits?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Changes only"
+    },
+    {
+     "id": "b",
+     "text": "Paused"
+    },
+    {
+     "id": "c",
+     "text": "Manual"
+    },
+    {
+     "id": "d",
+     "text": "Full"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Full reads every record, which is right for the first pull or a rebuild."
+  },
+  {
+   "key": "bas-270-03-e12",
+   "module": "bas-270-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put a schedule set up in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the Extractions tab or the schedules page"
+    },
+    {
+     "id": "b",
+     "text": "Select Add schedule"
+    },
+    {
+     "id": "c",
+     "text": "Choose the objects and the mode"
+    },
+    {
+     "id": "d",
+     "text": "Choose the rhythm"
+    },
+    {
+     "id": "e",
+     "text": "Save the schedule"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "A schedule needs objects, a mode and a rhythm."
+  },
+  {
+   "key": "bas-270-03-e13",
+   "module": "bas-270-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What happens when the last full pull is older than the set number of days?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The run is blocked"
+    },
+    {
+     "id": "b",
+     "text": "A changes only pull runs in full"
+    },
+    {
+     "id": "c",
+     "text": "The password resets"
+    },
+    {
+     "id": "d",
+     "text": "The schedule is deleted"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Meridian keeps the base fresh by running in full."
+  },
+  {
+   "key": "bas-270-03-e14",
+   "module": "bas-270-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which rhythms can a schedule use? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Daily"
+    },
+    {
+     "id": "b",
+     "text": "Yearly by quarter"
+    },
+    {
+     "id": "c",
+     "text": "Hourly"
+    },
+    {
+     "id": "d",
+     "text": "Weekly"
+    },
+    {
+     "id": "e",
+     "text": "On approval"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "The rhythms include Daily, Hourly, Weekdays, Weekly, Monthly and Manual."
+  },
+  {
+   "key": "bas-270-03-e15",
+   "module": "bas-270-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Basis sees a schedule that did not fire. What should be checked first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Whether the model is draft"
+    },
+    {
+     "id": "b",
+     "text": "Whether the role is auditor"
+    },
+    {
+     "id": "c",
+     "text": "Whether it is paused"
+    },
+    {
+     "id": "d",
+     "text": "Whether the export is open"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A paused schedule does not run until you resume it."
+  },
+  {
+   "key": "bas-270-04-e16",
+   "module": "bas-270-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Basis wants to know what changed between two pulls. What fits?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Export runs"
+    },
+    {
+     "id": "b",
+     "text": "Compare two runs"
+    },
+    {
+     "id": "c",
+     "text": "Remove system"
+    },
+    {
+     "id": "d",
+     "text": "Archive older runs"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Compare two runs shows a before and after view."
+  },
+  {
+   "key": "bas-270-04-e17",
+   "module": "bas-270-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which banner text means a core part of the platform is down?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every part of the platform is working."
+    },
+    {
+     "id": "b",
+     "text": "Maintenance in progress"
+    },
+    {
+     "id": "c",
+     "text": "A core part of the platform is down."
+    },
+    {
+     "id": "d",
+     "text": "Planned maintenance"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The banner has three states and this is the worst."
+  },
+  {
+   "key": "bas-270-04-e18",
+   "module": "bas-270-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the Jobs view help you find?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Which score changed"
+    },
+    {
+     "id": "b",
+     "text": "Why a job failed"
+    },
+    {
+     "id": "c",
+     "text": "Which user logged in"
+    },
+    {
+     "id": "d",
+     "text": "Which model is published"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The inspector shows the reason a job failed."
+  },
+  {
+   "key": "bas-270-04-e19",
+   "module": "bas-270-04",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the checks for a slow pull in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the run and read Activity"
+    },
+    {
+     "id": "b",
+     "text": "Open the Jobs view"
+    },
+    {
+     "id": "c",
+     "text": "Open the job inspector"
+    },
+    {
+     "id": "d",
+     "text": "Open Platform status"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Start with the run, then the job, then the platform."
+  },
+  {
+   "key": "bas-270-04-e20",
+   "module": "bas-270-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where do you download the run report?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the run page"
+    },
+    {
+     "id": "b",
+     "text": "On the system list"
+    },
+    {
+     "id": "c",
+     "text": "On the Admin page"
+    },
+    {
+     "id": "d",
+     "text": "On the Status page"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The run page offers the run report download."
+  },
+  {
+   "key": "bas-270-05-e21",
+   "module": "bas-270-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Basis wants to write cleaned values back to SAP on a system with no write-back switched on. What is the answer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Switch to Version 1"
+    },
+    {
+     "id": "b",
+     "text": "Use the read user to write"
+    },
+    {
+     "id": "c",
+     "text": "It stays read only until an administrator turns on live write-back"
+    },
+    {
+     "id": "d",
+     "text": "Approve the batch twice"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Write-back needs an administrator to turn it on, with a separate user."
+  },
+  {
+   "key": "bas-270-05-e22",
+   "module": "bas-270-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the Four eyes line on the Approvals page mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Two passwords are needed"
+    },
+    {
+     "id": "b",
+     "text": "A second person must agree before anything reaches SAP"
+    },
+    {
+     "id": "c",
+     "text": "Two systems are needed"
+    },
+    {
+     "id": "d",
+     "text": "Two reports are needed"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A different user decides the batch."
+  },
+  {
+   "key": "bas-270-05-e23",
+   "module": "bas-270-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which run mode compares a source with a chosen target?",
+   "options": [
+    {
+     "id": "a",
+     "text": "S/4HANA dry run"
+    },
+    {
+     "id": "b",
+     "text": "Source to source"
+    },
+    {
+     "id": "c",
+     "text": "Version 1"
+    },
+    {
+     "id": "d",
+     "text": "Source to target"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Source to target compares a source with a target."
+  },
+  {
+   "key": "bas-270-05-e24",
+   "module": "bas-270-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which outcomes does the Approvals page report after a write? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Changes hidden"
+    },
+    {
+     "id": "b",
+     "text": "Changes to confirm in SAP"
+    },
+    {
+     "id": "c",
+     "text": "Changes deleted by Meridian"
+    },
+    {
+     "id": "d",
+     "text": "Changes SAP refused"
+    },
+    {
+     "id": "e",
+     "text": "Changes written to SAP"
+    }
+   ],
+   "answer": [
+    "b",
+    "d",
+    "e"
+   ],
+   "explanation": "The outcome is split into written, refused and to confirm."
+  },
+  {
+   "key": "bas-270-05-e25",
+   "module": "bas-270-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Admin proposed a change and tries to approve it. What happens?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The change is approved"
+    },
+    {
+     "id": "b",
+     "text": "The change is deleted"
+    },
+    {
+     "id": "c",
+     "text": "The system asks for another user to approve"
+    },
+    {
+     "id": "d",
+     "text": "The run is archived"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The proposer cannot approve."
+  },
+  {
+   "key": "bas-270-06-e26",
+   "module": "bas-270-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Basis sees an authorisation error for a table. What is the fix?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Re-run in a loop"
+    },
+    {
+     "id": "b",
+     "text": "Raise the page limit"
+    },
+    {
+     "id": "c",
+     "text": "Add the table to the role in SAP, then load again"
+    },
+    {
+     "id": "d",
+     "text": "Reset the schedule"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The SAP user needs read access."
+  },
+  {
+   "key": "bas-270-06-e27",
+   "module": "bas-270-06",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the first checks for a failed extraction in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Run the health check"
+    },
+    {
+     "id": "b",
+     "text": "Open the job inspector"
+    },
+    {
+     "id": "c",
+     "text": "Read Platform status"
+    },
+    {
+     "id": "d",
+     "text": "Retry the extraction"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Check the system, the job and the platform before you retry."
+  },
+  {
+   "key": "bas-270-06-e28",
+   "module": "bas-270-06",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Why should you not retry in a loop?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It changes the password"
+    },
+    {
+     "id": "b",
+     "text": "It publishes the model"
+    },
+    {
+     "id": "c",
+     "text": "It deletes the base"
+    },
+    {
+     "id": "d",
+     "text": "It adds load to a system that is already slow"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Repeated retries make a slow system slower."
+  },
+  {
+   "key": "bas-270-06-e29",
+   "module": "bas-270-06",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "When is a changes only pull that ran in full a failure?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Always"
+    },
+    {
+     "id": "b",
+     "text": "Only on Mondays"
+    },
+    {
+     "id": "c",
+     "text": "It is not a failure"
+    },
+    {
+     "id": "d",
+     "text": "Only for large systems"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "It is the normal fallback for an old full pull."
+  },
+  {
+   "key": "bas-270-06-e30",
+   "module": "bas-270-06",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where do you see Failed jobs to triage?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the Basis home page"
+    },
+    {
+     "id": "b",
+     "text": "On the agreement page"
+    },
+    {
+     "id": "c",
+     "text": "On the lineage page"
+    },
+    {
+     "id": "d",
+     "text": "On the certificate page"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The Basis home lists failed jobs and authorisation errors."
+  }
+ ]
+}

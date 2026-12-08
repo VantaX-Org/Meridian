@@ -1,0 +1,1423 @@
+{
+ "course": "LEAD-240",
+ "version": 1,
+ "questions": [
+  {
+   "key": "lead-240-01-c1",
+   "module": "lead-240-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the 95% band on the forecast show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The range the score is likely to stay in"
+    },
+    {
+     "id": "b",
+     "text": "The number of users"
+    },
+    {
+     "id": "c",
+     "text": "The cost of the run"
+    },
+    {
+     "id": "d",
+     "text": "The rule count"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The projection comes with a band that shows the likely range of the score."
+  },
+  {
+   "key": "lead-240-01-c2",
+   "module": "lead-240-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you look for objects that may soon cross their threshold?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Early warnings"
+    },
+    {
+     "id": "b",
+     "text": "Deliveries"
+    },
+    {
+     "id": "c",
+     "text": "Certificate versions"
+    },
+    {
+     "id": "d",
+     "text": "Run schedules"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Early warnings are signals that an object may soon cross its threshold."
+  },
+  {
+   "key": "lead-240-01-c3",
+   "module": "lead-240-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Projected target DQS stand for?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The score of the old system"
+    },
+    {
+     "id": "b",
+     "text": "The score expected in the new system"
+    },
+    {
+     "id": "c",
+     "text": "The score of the last digest"
+    },
+    {
+     "id": "d",
+     "text": "The score of a rule"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Source DQS is the old system. Projected target DQS is what is expected in the new system."
+  },
+  {
+   "key": "lead-240-02-c1",
+   "module": "lead-240-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which role works the items and fixes records?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Owner"
+    },
+    {
+     "id": "b",
+     "text": "Steward"
+    },
+    {
+     "id": "c",
+     "text": "Consumer"
+    },
+    {
+     "id": "d",
+     "text": "Producer"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A steward works the items. The owner is accountable for the object."
+  },
+  {
+   "key": "lead-240-02-c2",
+   "module": "lead-240-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What risk comes with an object that has no owner?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Its score rises too fast"
+    },
+    {
+     "id": "b",
+     "text": "Nobody decides, so its items can sit waiting"
+    },
+    {
+     "id": "c",
+     "text": "It leaves the forecast"
+    },
+    {
+     "id": "d",
+     "text": "It is deleted"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Without an owner nobody decides what good looks like, so items wait."
+  },
+  {
+   "key": "lead-240-02-c3",
+   "module": "lead-240-02",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Lead sees one steward with many overdue items and another with none. What is the best step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Wait a week"
+    },
+    {
+     "id": "b",
+     "text": "Move items to the steward with room"
+    },
+    {
+     "id": "c",
+     "text": "Switch off the SLA"
+    },
+    {
+     "id": "d",
+     "text": "Delete the overdue items"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Read workload by steward, then move items to someone with room."
+  },
+  {
+   "key": "lead-240-03-c1",
+   "module": "lead-240-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is a blocker?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A finding that stops a wave from loading"
+    },
+    {
+     "id": "b",
+     "text": "Any finding at all"
+    },
+    {
+     "id": "c",
+     "text": "A user who is signed out"
+    },
+    {
+     "id": "d",
+     "text": "A late digest"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A blocker stops the wave from loading. A lower finding is only a warning."
+  },
+  {
+   "key": "lead-240-03-c2",
+   "module": "lead-240-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "When does Sign off open on a wave?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Always"
+    },
+    {
+     "id": "b",
+     "text": "When the verdict is Go"
+    },
+    {
+     "id": "c",
+     "text": "When the target date passes"
+    },
+    {
+     "id": "d",
+     "text": "When a digest is sent"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The wave cannot be signed off until the verdict is Go."
+  },
+  {
+   "key": "lead-240-03-c3",
+   "module": "lead-240-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who clears a blocker on an object?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The owner of the object, by fixing records or approving a fix batch"
+    },
+    {
+     "id": "b",
+     "text": "The sign in page"
+    },
+    {
+     "id": "c",
+     "text": "A digest"
+    },
+    {
+     "id": "d",
+     "text": "The forecast"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The owner clears a blocker, and Draft fix batch starts that work."
+  },
+  {
+   "key": "lead-240-04-c1",
+   "module": "lead-240-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which waves does the Readiness tab show for an object?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every wave"
+    },
+    {
+     "id": "b",
+     "text": "Only the waves that contain this object"
+    },
+    {
+     "id": "c",
+     "text": "Only signed off waves"
+    },
+    {
+     "id": "d",
+     "text": "No waves"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The tab shows only the waves that contain this object."
+  },
+  {
+   "key": "lead-240-04-c2",
+   "module": "lead-240-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "When should you issue the readiness certificate?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Before any check"
+    },
+    {
+     "id": "b",
+     "text": "When every gate check passes"
+    },
+    {
+     "id": "c",
+     "text": "On the first of the month"
+    },
+    {
+     "id": "d",
+     "text": "When a digest fails"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The screen says to issue one when every gate check passes."
+  },
+  {
+   "key": "lead-240-04-c3",
+   "module": "lead-240-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a certificate not promise?",
+   "options": [
+    {
+     "id": "a",
+     "text": "That the gate checks passed"
+    },
+    {
+     "id": "b",
+     "text": "That the target system will run without problems"
+    },
+    {
+     "id": "c",
+     "text": "That signers signed"
+    },
+    {
+     "id": "d",
+     "text": "That it can be downloaded"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "It attests that the gate checks passed at that time. It is no promise about the future."
+  },
+  {
+   "key": "lead-240-05-c1",
+   "module": "lead-240-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which audience choices does a new digest offer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A role or a migration wave"
+    },
+    {
+     "id": "b",
+     "text": "A single record"
+    },
+    {
+     "id": "c",
+     "text": "A browser"
+    },
+    {
+     "id": "d",
+     "text": "A file"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The audience is a role or a migration wave, and it cannot change later."
+  },
+  {
+   "key": "lead-240-05-c2",
+   "module": "lead-240-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a digest never contain?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Counts"
+    },
+    {
+     "id": "b",
+     "text": "Record values"
+    },
+    {
+     "id": "c",
+     "text": "Links"
+    },
+    {
+     "id": "d",
+     "text": "Rule ids"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Alerts carry counts, rule ids and links, never record values."
+  },
+  {
+   "key": "lead-240-05-c3",
+   "module": "lead-240-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "How is a digest different from a report?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A digest repeats on a schedule"
+    },
+    {
+     "id": "b",
+     "text": "A digest is always a PDF"
+    },
+    {
+     "id": "c",
+     "text": "A digest has no audience"
+    },
+    {
+     "id": "d",
+     "text": "A digest is a rule"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A digest is sent on a schedule. A report is made once."
+  },
+  {
+   "key": "lead-240-06-c1",
+   "module": "lead-240-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a data contract hold?",
+   "options": [
+    {
+     "id": "a",
+     "text": "What producers promise and consumers rely on"
+    },
+    {
+     "id": "b",
+     "text": "The password list"
+    },
+    {
+     "id": "c",
+     "text": "The server address"
+    },
+    {
+     "id": "d",
+     "text": "The list of waves"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A contract names a producer and a consumer and what the producer promises."
+  },
+  {
+   "key": "lead-240-06-c2",
+   "module": "lead-240-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is a control?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A check that guards a run"
+    },
+    {
+     "id": "b",
+     "text": "A user"
+    },
+    {
+     "id": "c",
+     "text": "A chart"
+    },
+    {
+     "id": "d",
+     "text": "A digest"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A rule finds problems in data. A control guards a run, for example the load gate."
+  },
+  {
+   "key": "lead-240-06-c3",
+   "module": "lead-240-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is the basis of a money figure on the Money screen?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A guess"
+    },
+    {
+     "id": "b",
+     "text": "The proven cost of each failing rule from the cost model"
+    },
+    {
+     "id": "c",
+     "text": "The user count"
+    },
+    {
+     "id": "d",
+     "text": "The wave count"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The figures come from the proven cost of each failing rule."
+  },
+  {
+   "key": "lead-240-01-e1",
+   "module": "lead-240-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The forecast shows a very wide band and low confidence. How should Demo Lead treat the projection?",
+   "options": [
+    {
+     "id": "a",
+     "text": "As exact"
+    },
+    {
+     "id": "b",
+     "text": "With care, since it is not reliable yet"
+    },
+    {
+     "id": "c",
+     "text": "As a signed certificate"
+    },
+    {
+     "id": "d",
+     "text": "As a digest"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A wide band and low confidence mean the projection is uncertain."
+  },
+  {
+   "key": "lead-240-01-e2",
+   "module": "lead-240-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Aletheia needs how many scored runs before it forecasts?",
+   "options": [
+    {
+     "id": "a",
+     "text": "One"
+    },
+    {
+     "id": "b",
+     "text": "At least three"
+    },
+    {
+     "id": "c",
+     "text": "Ten"
+    },
+    {
+     "id": "d",
+     "text": "None"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The screen says Aletheia needs at least three scored runs."
+  },
+  {
+   "key": "lead-240-01-e3",
+   "module": "lead-240-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "In what order are findings on the insights board listed?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Largest effect first"
+    },
+    {
+     "id": "b",
+     "text": "Oldest first"
+    },
+    {
+     "id": "c",
+     "text": "By name"
+    },
+    {
+     "id": "d",
+     "text": "At random"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Findings are listed with the largest effect first."
+  },
+  {
+   "key": "lead-240-01-e4",
+   "module": "lead-240-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the scores in the order a record travels, from old system to measured result.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Source DQS"
+    },
+    {
+     "id": "b",
+     "text": "Projected target DQS"
+    },
+    {
+     "id": "c",
+     "text": "Actual target DQS"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Source comes first, then the projection, then the measured score in the target."
+  },
+  {
+   "key": "lead-240-01-e5",
+   "module": "lead-240-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The source score of an object is high. Demo Lead says the object is ready for the target. What is wrong?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Nothing"
+    },
+    {
+     "id": "b",
+     "text": "A good source score does not prove the target is ready"
+    },
+    {
+     "id": "c",
+     "text": "Source scores never matter"
+    },
+    {
+     "id": "d",
+     "text": "The forecast is off"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Source and target scores are different and must not be mixed up."
+  },
+  {
+   "key": "lead-240-02-e1",
+   "module": "lead-240-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which view groups items by person?",
+   "options": [
+    {
+     "id": "a",
+     "text": "By steward"
+    },
+    {
+     "id": "b",
+     "text": "By type"
+    },
+    {
+     "id": "c",
+     "text": "By status"
+    },
+    {
+     "id": "d",
+     "text": "By wave"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "By steward groups items by person, so you can read workload."
+  },
+  {
+   "key": "lead-240-02-e2",
+   "module": "lead-240-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "An object has an owner and no steward. What is the risk?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Nobody works its items"
+    },
+    {
+     "id": "b",
+     "text": "The score is hidden"
+    },
+    {
+     "id": "c",
+     "text": "The wave is signed off"
+    },
+    {
+     "id": "d",
+     "text": "The digest is deleted"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Stewards work the items. Without one, the work does not move."
+  },
+  {
+   "key": "lead-240-02-e3",
+   "module": "lead-240-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which numbers sit at the top of the stewardship screen? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Backlog"
+    },
+    {
+     "id": "b",
+     "text": "Overdue"
+    },
+    {
+     "id": "c",
+     "text": "Average hours to resolve"
+    },
+    {
+     "id": "d",
+     "text": "Wave count"
+    },
+    {
+     "id": "e",
+     "text": "Digest count"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "The screen shows Backlog, Overdue, SLA compliance, Average hours to resolve and AI acceptance."
+  },
+  {
+   "key": "lead-240-02-e4",
+   "module": "lead-240-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which role is accountable for an object?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Owner"
+    },
+    {
+     "id": "b",
+     "text": "Consumer"
+    },
+    {
+     "id": "c",
+     "text": "Guest"
+    },
+    {
+     "id": "d",
+     "text": "Signer"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The owner decides what good looks like. The steward works the items."
+  },
+  {
+   "key": "lead-240-02-e5",
+   "module": "lead-240-02",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open Stewardship"
+    },
+    {
+     "id": "b",
+     "text": "Switch to By steward"
+    },
+    {
+     "id": "c",
+     "text": "Find who has overdue items"
+    },
+    {
+     "id": "d",
+     "text": "Move items to someone with room"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Open the screen, read the workload, spot the overdue items, then move them."
+  },
+  {
+   "key": "lead-240-03-e1",
+   "module": "lead-240-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does a blocker do to a wave?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It stops the wave from loading"
+    },
+    {
+     "id": "b",
+     "text": "It adds a digest"
+    },
+    {
+     "id": "c",
+     "text": "It signs the wave"
+    },
+    {
+     "id": "d",
+     "text": "It raises the forecast"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A blocker stops the wave from loading."
+  },
+  {
+   "key": "lead-240-03-e2",
+   "module": "lead-240-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A wave has a verdict that is not Go. Can Demo Lead sign it off?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Yes, with a note"
+    },
+    {
+     "id": "b",
+     "text": "No, Sign off opens only on Go"
+    },
+    {
+     "id": "c",
+     "text": "Yes, after a digest"
+    },
+    {
+     "id": "d",
+     "text": "Yes, on the target date"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The screen says the wave is not a go yet, so it cannot be signed off."
+  },
+  {
+   "key": "lead-240-03-e3",
+   "module": "lead-240-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which action starts the work to clear a blocker?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Draft fix batch"
+    },
+    {
+     "id": "b",
+     "text": "Delete wave"
+    },
+    {
+     "id": "c",
+     "text": "Save threshold"
+    },
+    {
+     "id": "d",
+     "text": "Download certificate"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Draft fix batch starts a fix for the blockers."
+  },
+  {
+   "key": "lead-240-03-e4",
+   "module": "lead-240-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which export forms does Export report offer? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Excel workbook"
+    },
+    {
+     "id": "b",
+     "text": "PDF report"
+    },
+    {
+     "id": "c",
+     "text": "Audio file"
+    },
+    {
+     "id": "d",
+     "text": "Photo"
+    }
+   ],
+   "answer": [
+    "a",
+    "b"
+   ],
+   "explanation": "The report comes as an Excel workbook or a PDF report."
+  },
+  {
+   "key": "lead-240-03-e5",
+   "module": "lead-240-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Run wave analysis"
+    },
+    {
+     "id": "b",
+     "text": "Fix the blockers"
+    },
+    {
+     "id": "c",
+     "text": "Check that the verdict is Go"
+    },
+    {
+     "id": "d",
+     "text": "Sign off"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Refresh the numbers, clear the blockers, check the verdict, then sign off."
+  },
+  {
+   "key": "lead-240-04-e1",
+   "module": "lead-240-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the Readiness tab of an object list?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The waves that contain the object"
+    },
+    {
+     "id": "b",
+     "text": "All waves"
+    },
+    {
+     "id": "c",
+     "text": "All users"
+    },
+    {
+     "id": "d",
+     "text": "All digests"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "It shows only the waves that contain this object."
+  },
+  {
+   "key": "lead-240-04-e2",
+   "module": "lead-240-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead opens the readiness tab and sees that this object is in no wave yet. What is the next step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the load plan"
+    },
+    {
+     "id": "b",
+     "text": "Sign the certificate"
+    },
+    {
+     "id": "c",
+     "text": "Delete the object"
+    },
+    {
+     "id": "d",
+     "text": "Send a digest"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The screen offers a link to Open the load plan."
+  },
+  {
+   "key": "lead-240-04-e3",
+   "module": "lead-240-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where is the readiness certificate issued?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the go-live screen"
+    },
+    {
+     "id": "b",
+     "text": "On the digests screen"
+    },
+    {
+     "id": "c",
+     "text": "On the sign in page"
+    },
+    {
+     "id": "d",
+     "text": "In the forecast"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Issue certificate sits on Go-live readiness."
+  },
+  {
+   "key": "lead-240-04-e4",
+   "module": "lead-240-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the screen show before a certificate exists?",
+   "options": [
+    {
+     "id": "a",
+     "text": "No certificate yet"
+    },
+    {
+     "id": "b",
+     "text": "A PDF"
+    },
+    {
+     "id": "c",
+     "text": "Signed by"
+    },
+    {
+     "id": "d",
+     "text": "Certificate versions"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The screen says No certificate yet."
+  },
+  {
+   "key": "lead-240-04-e5",
+   "module": "lead-240-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A manager says that the certificate promises the target system will never fail. What is the right answer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Correct"
+    },
+    {
+     "id": "b",
+     "text": "It attests that the gate checks passed at that time, no more"
+    },
+    {
+     "id": "c",
+     "text": "It attests the forecast"
+    },
+    {
+     "id": "d",
+     "text": "It attests the budget"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A certificate covers the gate checks at that time."
+  },
+  {
+   "key": "lead-240-05-e1",
+   "module": "lead-240-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What can Demo Lead pick for the channel of a digest?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Email or Webhook"
+    },
+    {
+     "id": "b",
+     "text": "Paper"
+    },
+    {
+     "id": "c",
+     "text": "Phone call"
+    },
+    {
+     "id": "d",
+     "text": "Radio"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The channel is Email or Webhook."
+  },
+  {
+   "key": "lead-240-05-e2",
+   "module": "lead-240-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "In which time are digest schedules set?",
+   "options": [
+    {
+     "id": "a",
+     "text": "UTC"
+    },
+    {
+     "id": "b",
+     "text": "Local time of each user"
+    },
+    {
+     "id": "c",
+     "text": "Moon time"
+    },
+    {
+     "id": "d",
+     "text": "No time"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The screen says that times are UTC."
+  },
+  {
+   "key": "lead-240-05-e3",
+   "module": "lead-240-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead wants to test a new digest at once. What does Demo Lead choose?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Send now"
+    },
+    {
+     "id": "b",
+     "text": "Delete wave"
+    },
+    {
+     "id": "c",
+     "text": "Activate"
+    },
+    {
+     "id": "d",
+     "text": "Sign"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Send now sends a digest at once."
+  },
+  {
+   "key": "lead-240-05-e4",
+   "module": "lead-240-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which figures can a digest carry? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Score moves"
+    },
+    {
+     "id": "b",
+     "text": "Approvals waiting"
+    },
+    {
+     "id": "c",
+     "text": "SLA breaches"
+    },
+    {
+     "id": "d",
+     "text": "Record values"
+    },
+    {
+     "id": "e",
+     "text": "Passwords"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Digests carry counts and moves. They never carry record values."
+  },
+  {
+   "key": "lead-240-05-e5",
+   "module": "lead-240-05",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Choose New digest"
+    },
+    {
+     "id": "b",
+     "text": "Pick the audience"
+    },
+    {
+     "id": "c",
+     "text": "Pick the channel and schedule"
+    },
+    {
+     "id": "d",
+     "text": "Use Send now to test"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Create it, choose who gets it, set how and when, then test."
+  },
+  {
+   "key": "lead-240-06-e1",
+   "module": "lead-240-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead must change a contract but keep the old one on record. Which button does Demo Lead choose?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Create new version"
+    },
+    {
+     "id": "b",
+     "text": "Activate"
+    },
+    {
+     "id": "c",
+     "text": "Delete"
+    },
+    {
+     "id": "d",
+     "text": "Sign"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Create new version keeps the old one."
+  },
+  {
+   "key": "lead-240-06-e2",
+   "module": "lead-240-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A control guards a run and a rule finds problems. Which one does the load gate belong to?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Control"
+    },
+    {
+     "id": "b",
+     "text": "Rule"
+    },
+    {
+     "id": "c",
+     "text": "Digest"
+    },
+    {
+     "id": "d",
+     "text": "Wave"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The load gate is one of the controls that guard each run."
+  },
+  {
+   "key": "lead-240-06-e3",
+   "module": "lead-240-06",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Cost of waiting show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "What a blocked feature costs while it stays blocked"
+    },
+    {
+     "id": "b",
+     "text": "The size of a file"
+    },
+    {
+     "id": "c",
+     "text": "The time of sign in"
+    },
+    {
+     "id": "d",
+     "text": "The count of rules"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "It shows the cost of keeping a feature blocked."
+  },
+  {
+   "key": "lead-240-06-e4",
+   "module": "lead-240-06",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which cost figures show on a blocked feature card? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Cost per month"
+    },
+    {
+     "id": "b",
+     "text": "Months blocked"
+    },
+    {
+     "id": "c",
+     "text": "Cost so far"
+    },
+    {
+     "id": "d",
+     "text": "Phone number"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "The card shows the monthly cost, the months blocked and the cost so far."
+  },
+  {
+   "key": "lead-240-06-e5",
+   "module": "lead-240-06",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open Monitor, then Controls"
+    },
+    {
+     "id": "b",
+     "text": "Read Gate by object"
+    },
+    {
+     "id": "c",
+     "text": "Open Insights, then Money"
+    },
+    {
+     "id": "d",
+     "text": "Read the cost so far"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Read the controls first, then move to money."
+  }
+ ]
+}

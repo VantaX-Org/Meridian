@@ -1,0 +1,116 @@
+{
+ "code": "ADM-290",
+ "modules": [
+  {
+   "key": "adm-290-01",
+   "title": "Users and roles",
+   "objectives": [
+    "Explain why each person holds only the roles their work needs.",
+    "Match the twelve role names to the work each one does.",
+    "Open a person in Users to see their grants and what they can do now.",
+    "Describe what happens to a person's access when you suspend or remove them."
+   ],
+   "video_key": "ac-adm-290-01",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Team page and find one person with the role they hold.",
+    "match": {
+     "path": "^/people/team$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "This video is for Demo Admin. You run the tenant, so you decide who can sign in and what each person may do.\n\nStart in Administration and open Users. The page lists everyone with a sign-in, with their last sign-in and a status of Invited, Active, Locked or Suspended. A person's roles are grants. Open a row and you see the grants, what the person can do now, and every action on the account. Use Invite someone to add a person, or Import users to load a file with email, name and role.\n\nFollow the rule of least privilege. Give a person the smallest role that lets them do their job. A Demo Viewer reads. A Demo Steward fixes records on assigned objects. A Demo Owner approves changes. A Demo Lead sees every object and plans the work. Only a platform admin sees and changes everything, so keep that role for very few people.\n\nThe built-in roles are platform_admin, programme_lead, data_steward, data_owner, analyst, sap_basis, auditor, viewer, process_analyst, data_enhancer, data_capturer and ai_reviewer. You may still meet the older keys admin and manager. They follow the same rules as platform_admin and programme_lead. Built-in roles are read only. To change one, open Roles and permissions and copy it into a custom role.\n\nA grant can be scoped to one system or one object, and it can carry an expiry. Use that for short projects, so access ends on its own.\n\nTo take access away, suspend the person, or remove a single grant. Suspending keeps the history, so the audit log still shows who did what. Removing a role is refused while somebody still holds it, so move those people first.\n\nNow open the Team page and find one person and the role they hold."
+  },
+  {
+   "key": "adm-290-02",
+   "title": "Object assignment and restricted objects",
+   "objectives": [
+    "Explain that a role says what a person may do and an assignment says on which objects.",
+    "Assign an owner and a steward to an object on the Assignments page.",
+    "Recognise that HR objects show only to people assigned to them.",
+    "Find objects with no owner or no steward in the Gaps list."
+   ],
+   "video_key": "ac-adm-290-02",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Assignments and look at who owns and stewards each object.",
+    "match": {
+     "path": "^/people/assignments$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "A role is only half of access. The role says what a person may do. The assignment says on which objects.\n\nOpen People, then Assignments. The page is titled Who owns and stewards each object. Each object has one owner and a steward for each slice, such as a company code or a plant. Choose Assign people on an object, pick the Owner, then the steward for the Whole object, or a Steward for every other slice.\n\nSave to the template to keep the choice as the standing rule. Then use Preview the template. It lists each change with the value Now and the value After. Apply the template makes the changes.\n\nThe rules are simple. Platform admins see and change everything. A Demo Lead, a manager and an auditor see every object, but may change only the objects they are assigned to. Every other role sees only its assigned objects. Reading needs no assignment for a reader who holds the view permission, but changing does.\n\nSome objects are restricted. HR objects, which means SuccessFactors and hcm, show only to people assigned to them, whatever their role. A direct request for an object that is not assigned is refused with object_not_assigned.\n\nCheck the Gaps list often. It names the objects with no owner or no steward. When all is well it reads that every object has an owner and a steward. Open the page now and read it."
+  },
+  {
+   "key": "adm-290-03",
+   "title": "Stewards and working modes",
+   "objectives": [
+    "Tell manual mode from auto mode for an object.",
+    "Say who receives held items when an object runs in each mode.",
+    "Read the Stewardship page for backlog, overdue items and SLA compliance.",
+    "Act on an object that has no steward."
+   ],
+   "video_key": "ac-adm-290-03",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Stewardship and read the backlog and the overdue items.",
+    "match": {
+     "path": "^/people/stewardship$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Each object has a working mode. In manual mode a steward decides every fix. In auto mode Meridian applies the safe fixes by itself, and items it cannot settle are held for a person.\n\nHeld items go to the steward of the object. If the object has a steward for a slice, such as a company code, the item goes to that steward. This is why the assignment work in the last module matters. An object with no steward has nobody to hold its items, and they wait unseen.\n\nOpen People, then Stewardship. The page is called Backlog, SLA and who is carrying it. It shows the open tasks, how many are overdue, the average hours to resolve, SLA compliance and the share of Aletheia suggestions that stewards accepted. Break the numbers down by status, by type or by steward.\n\nUse the page to ask two questions. What is the backlog? Who has overdue items? If one steward carries most of the overdue items, share the work. If an object shows work and no steward, go back to Assignments and name one.\n\nAletheia helps with suggestions, but a person stays in charge of the held items. The numbers here are counts and not record values.\n\nOpen Stewardship now and find the steward with the most open items."
+  },
+  {
+   "key": "adm-290-04",
+   "title": "Adoption and the Academy",
+   "objectives": [
+    "Tell a required course from an elective one.",
+    "State when a person counts as overdue.",
+    "Explain what unlock does after failed exam attempts.",
+    "Read who has signed in and who has lessons left."
+   ],
+   "video_key": "ac-adm-290-04",
+   "duration_s": 300,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the adoption view and see who has not finished their lessons.",
+    "match": {
+     "path": "^/admin/adoption$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "People learn Meridian in the Academy. This video shows how you follow that learning as Demo Admin.\n\nIn Administration, open Adoption. The page is titled Who signs in, and who has done the help lessons. Filter by role or status. Use it to answer who has not signed in yet, and who still has lessons to do. Export CSV downloads the rows you see. The Academy administration view, once it is on your tenant, extends this with course status for each person.\n\nA course is required when your role path demands it, and elective when it is offered but not demanded. A person is overdue when the course is required, its due date has passed, and they have not passed it.\n\nAfter a failed exam attempt the person waits before trying again. The wait is one hour after the first and second fail, and 24 hours after the third fail and later ones. If someone has a real need to try again sooner, use unlock. Unlock clears the wait one time, and the action is written to the audit log.\n\nTo revoke a certificate you must give a reason. That reason stays with the record.\n\nDo not unlock as a habit. The wait gives people time to read the lesson again. Use unlock when a business reason is clear, and say what it was.\n\nOpen Adoption now and look for people who have never signed in."
+  },
+  {
+   "key": "adm-290-05",
+   "title": "Access reviews and leavers",
+   "objectives": [
+    "Name the three steps to take when a person leaves.",
+    "Set a regular rhythm for reviewing who holds which role.",
+    "Know what evidence you keep after a review."
+   ],
+   "video_key": "ac-adm-290-05",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "attest",
+    "instruction": "Confirm that you know what to do when a person leaves.",
+    "statement": "I know the three steps when a user leaves.",
+    "practice": false
+   },
+   "transcript_md": "People join, change jobs and leave. Your job is to keep access true to that.\n\nWhen a person leaves, take three steps. First, suspend the account in Users, so they can no longer sign in. Second, open Assignments and Stewardship, and give their objects and their held items to someone else. Third, open the Audit log and keep the entries as evidence of what you did and when.\n\nDo the steps in that order. If you move the work first, the person can still sign in meanwhile. If you only suspend, their objects go quiet.\n\nReview access on a fixed rhythm, at least every quarter, and also after a re-organisation. For each person ask three things. Do they still work here? Does the role still match the work? Does the grant still need its scope and expiry? Remove what no longer fits.\n\nKeep the evidence. The Audit log shows who changed what, and when, and it can be exported. Save the export with the date of the review and the name of the person who ran it.\n\nWhen you are ready, confirm that you know the three steps."
+  }
+ ]
+}

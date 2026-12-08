@@ -1,0 +1,1372 @@
+{
+ "course": "STW-203",
+ "version": 1,
+ "questions": [
+  {
+   "key": "stw-203-01-c1",
+   "module": "stw-203-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Safe to merge band mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The pair scores high enough that Meridian can merge it with confidence."
+    },
+    {
+     "id": "b",
+     "text": "A steward must decide the pair by hand."
+    },
+    {
+     "id": "c",
+     "text": "The pair is already merged."
+    },
+    {
+     "id": "d",
+     "text": "The pair was dismissed for scoring too low."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Safe to merge is the top band. Pairs in the Steward decides band need a person."
+  },
+  {
+   "key": "stw-203-01-c2",
+   "module": "stw-203-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which action marks two records as different things?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Review"
+    },
+    {
+     "id": "b",
+     "text": "Not a duplicate"
+    },
+    {
+     "id": "c",
+     "text": "Merge"
+    },
+    {
+     "id": "d",
+     "text": "Cluster"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Not a duplicate records the decision as a constraint, so the pair does not come back."
+  },
+  {
+   "key": "stw-203-01-c3",
+   "module": "stw-203-01",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which columns does the Pairs for review table show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Currency"
+    },
+    {
+     "id": "b",
+     "text": "Plant"
+    },
+    {
+     "id": "c",
+     "text": "Score"
+    },
+    {
+     "id": "d",
+     "text": "Band"
+    },
+    {
+     "id": "e",
+     "text": "Constraint"
+    }
+   ],
+   "answer": [
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "The table shows Record A, Record B, Score, Band, Constraint and Decision."
+  },
+  {
+   "key": "stw-203-01-e1",
+   "module": "stw-203-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which tab lists the pairs that wait for a decision?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Tuning"
+    },
+    {
+     "id": "b",
+     "text": "Consolidation pack"
+    },
+    {
+     "id": "c",
+     "text": "Constraints"
+    },
+    {
+     "id": "d",
+     "text": "Review queue"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Review queue holds the pairs for review. Constraints lists decisions already taken."
+  },
+  {
+   "key": "stw-203-01-e2",
+   "module": "stw-203-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the Score by field table explain?",
+   "options": [
+    {
+     "id": "a",
+     "text": "How each field adds to the pair score, with a reason"
+    },
+    {
+     "id": "b",
+     "text": "Which user raised the pair"
+    },
+    {
+     "id": "c",
+     "text": "How many runs the object has had"
+    },
+    {
+     "id": "d",
+     "text": "Which records are golden"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "It lists Field, Similarity, Weight, Contribution and Reason for the pair."
+  },
+  {
+   "key": "stw-203-01-e3",
+   "module": "stw-203-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which statements are true when you review a pair? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The survivor is record A."
+    },
+    {
+     "id": "b",
+     "text": "You can keep a field value from record B."
+    },
+    {
+     "id": "c",
+     "text": "Meridian asks for a Reason when you merge."
+    },
+    {
+     "id": "d",
+     "text": "A merge needs no explanation."
+    },
+    {
+     "id": "e",
+     "text": "Record B is always deleted without a trace."
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Record A survives, you choose values field by field, and the merge needs a Reason."
+  },
+  {
+   "key": "stw-203-01-e4",
+   "module": "stw-203-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps of reviewing one pair in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Press Review on the pair"
+    },
+    {
+     "id": "b",
+     "text": "Read the Score by field table"
+    },
+    {
+     "id": "c",
+     "text": "Choose which field values to keep"
+    },
+    {
+     "id": "d",
+     "text": "Press Merge and enter a Reason"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Read the evidence first, choose values, then merge with a reason."
+  },
+  {
+   "key": "stw-203-01-e5",
+   "module": "stw-203-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward opens a pair in the Steward decides band. The supplier names differ slightly. What is the best first step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Press Not a duplicate without opening the pair."
+    },
+    {
+     "id": "b",
+     "text": "Wait until the score rises on its own."
+    },
+    {
+     "id": "c",
+     "text": "Press Review and read the Score by field table."
+    },
+    {
+     "id": "d",
+     "text": "Press Bulk merge for all pairs."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The Score by field table shows why the pair scored as it did, so use it before deciding."
+  },
+  {
+   "key": "stw-203-01-e6",
+   "module": "stw-203-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward knows two records are different products with similar descriptions. What should Demo Steward do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Merge them and split them later."
+    },
+    {
+     "id": "b",
+     "text": "Raise Minimum score to hide the pair."
+    },
+    {
+     "id": "c",
+     "text": "Leave the pair in the queue."
+    },
+    {
+     "id": "d",
+     "text": "Press Not a duplicate."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Not a duplicate stops the pair from coming back, and Clear on the Constraints tab can undo it."
+  },
+  {
+   "key": "stw-203-02-c1",
+   "module": "stw-203-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a dashed line in the cluster graph mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The pair was scored but is not linked."
+    },
+    {
+     "id": "b",
+     "text": "The pair is merged."
+    },
+    {
+     "id": "c",
+     "text": "The pair must not match."
+    },
+    {
+     "id": "d",
+     "text": "The pair has no score."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Solid green is linked, dashed is scored but not linked, red is do-not-match."
+  },
+  {
+   "key": "stw-203-02-c2",
+   "module": "stw-203-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Run simulation do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It sends fixes to approval."
+    },
+    {
+     "id": "b",
+     "text": "It shows what the rules would do and changes nothing."
+    },
+    {
+     "id": "c",
+     "text": "It merges every safe pair."
+    },
+    {
+     "id": "d",
+     "text": "It deletes inactive rules."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Simulate reports Pairs scored, Would auto-merge, Would auto-dismiss and Left for stewards."
+  },
+  {
+   "key": "stw-203-02-c3",
+   "module": "stw-203-02",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which comparisons can a match rule use? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Fuzzy"
+    },
+    {
+     "id": "b",
+     "text": "Phonetic"
+    },
+    {
+     "id": "c",
+     "text": "Numeric range"
+    },
+    {
+     "id": "d",
+     "text": "Alphabetical"
+    },
+    {
+     "id": "e",
+     "text": "Random"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "The comparisons are Exact, Fuzzy, Phonetic, Numeric range and Semantic."
+  },
+  {
+   "key": "stw-203-02-e1",
+   "module": "stw-203-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What is a weak chain?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A pair with a score of zero."
+    },
+    {
+     "id": "b",
+     "text": "A rule with no weight."
+    },
+    {
+     "id": "c",
+     "text": "A merge that was reverted."
+    },
+    {
+     "id": "d",
+     "text": "Two records joined only through a third record."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Weak chains need a closer look, because the two ends may not be duplicates."
+  },
+  {
+   "key": "stw-203-02-e2",
+   "module": "stw-203-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where does a pair go when it scores between the two thresholds?",
+   "options": [
+    {
+     "id": "a",
+     "text": "To a steward for a decision"
+    },
+    {
+     "id": "b",
+     "text": "It merges by itself."
+    },
+    {
+     "id": "c",
+     "text": "It is dismissed."
+    },
+    {
+     "id": "d",
+     "text": "It becomes a golden record."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "At or above the auto-merge threshold a pair merges, below the lower one it is dismissed, and a steward decides between."
+  },
+  {
+   "key": "stw-203-02-e3",
+   "module": "stw-203-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which results does the Simulate card report? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Left for stewards"
+    },
+    {
+     "id": "b",
+     "text": "Records deleted"
+    },
+    {
+     "id": "c",
+     "text": "Fields renamed"
+    },
+    {
+     "id": "d",
+     "text": "Would auto-merge"
+    },
+    {
+     "id": "e",
+     "text": "Would auto-dismiss"
+    }
+   ],
+   "answer": [
+    "a",
+    "d",
+    "e"
+   ],
+   "explanation": "Simulate shows what would happen, including Pairs scored."
+  },
+  {
+   "key": "stw-203-02-e4",
+   "module": "stw-203-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does a red line in the cluster graph mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The pair scored above the threshold."
+    },
+    {
+     "id": "b",
+     "text": "The pair is a weak chain."
+    },
+    {
+     "id": "c",
+     "text": "A steward decided the pair must not match."
+    },
+    {
+     "id": "d",
+     "text": "The pair is linked."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Red marks a do-not-match decision."
+  },
+  {
+   "key": "stw-203-02-e5",
+   "module": "stw-203-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward wants to know how many pairs would merge by themselves under the current rules. What should Demo Steward use?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Bulk merge on the review queue."
+    },
+    {
+     "id": "b",
+     "text": "Promote on a golden record."
+    },
+    {
+     "id": "c",
+     "text": "Remove on a rule."
+    },
+    {
+     "id": "d",
+     "text": "Run simulation on the Match rules screen."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Run simulation reports the numbers without changing anything."
+  },
+  {
+   "key": "stw-203-02-e6",
+   "module": "stw-203-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "In a cluster, record A and record C are joined only through record B. What should Demo Steward do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Check A and C closely before merging the group."
+    },
+    {
+     "id": "b",
+     "text": "Merge all three at once."
+    },
+    {
+     "id": "c",
+     "text": "Assume Meridian linked them correctly."
+    },
+    {
+     "id": "d",
+     "text": "Delete record B."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A weak chain may join records that are not duplicates of each other."
+  },
+  {
+   "key": "stw-203-03-c1",
+   "module": "stw-203-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "How does Meridian run survivorship rules?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In random order."
+    },
+    {
+     "id": "b",
+     "text": "Top to bottom, and the first rule with a value wins."
+    },
+    {
+     "id": "c",
+     "text": "All at once, and the highest weight wins."
+    },
+    {
+     "id": "d",
+     "text": "Bottom to top."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Order matters, so use Move up and Move down."
+  },
+  {
+   "key": "stw-203-03-c2",
+   "module": "stw-203-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What happens when a field has no survivorship rule?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The merge is blocked."
+    },
+    {
+     "id": "b",
+     "text": "Record B always wins."
+    },
+    {
+     "id": "c",
+     "text": "The most recent value wins."
+    },
+    {
+     "id": "d",
+     "text": "The field is left blank."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Without a rule the most recent value wins."
+  },
+  {
+   "key": "stw-203-03-c3",
+   "module": "stw-203-03",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which are survivorship rule types? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Trusted source"
+    },
+    {
+     "id": "b",
+     "text": "Chain of systems"
+    },
+    {
+     "id": "c",
+     "text": "Cheapest"
+    },
+    {
+     "id": "d",
+     "text": "Longest name"
+    },
+    {
+     "id": "e",
+     "text": "Most complete"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "e"
+   ],
+   "explanation": "The types are Most recent, Most complete, Most frequent, Trusted source, Chain of systems and Manual override."
+  },
+  {
+   "key": "stw-203-03-e1",
+   "module": "stw-203-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What range does the Weight of a survivorship rule use?",
+   "options": [
+    {
+     "id": "a",
+     "text": "0 to 100"
+    },
+    {
+     "id": "b",
+     "text": "0 to 1"
+    },
+    {
+     "id": "c",
+     "text": "1 to 5"
+    },
+    {
+     "id": "d",
+     "text": "0 to 1000"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Weight runs from 0 to 100. A match rule Threshold is a share from 0 to 1."
+  },
+  {
+   "key": "stw-203-03-e2",
+   "module": "stw-203-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps of changing survivorship rules in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Edit the rules"
+    },
+    {
+     "id": "b",
+     "text": "Preview What would change"
+    },
+    {
+     "id": "c",
+     "text": "Press Save rules"
+    },
+    {
+     "id": "d",
+     "text": "Confirm Replace the rules"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Check survivorship rules has the steps Edit, Preview and Save, then a confirmation."
+  },
+  {
+   "key": "stw-203-03-e3",
+   "module": "stw-203-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the Inferred by Aletheia badge show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The rule failed its preview."
+    },
+    {
+     "id": "b",
+     "text": "Aletheia suggested the rule."
+    },
+    {
+     "id": "c",
+     "text": "A steward approved the rule."
+    },
+    {
+     "id": "d",
+     "text": "The rule is inactive."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A steward can still reorder, change or remove an inferred rule."
+  },
+  {
+   "key": "stw-203-03-e4",
+   "module": "stw-203-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which tiles does What would change show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Users who signed in"
+    },
+    {
+     "id": "b",
+     "text": "Runs that failed"
+    },
+    {
+     "id": "c",
+     "text": "Records that change"
+    },
+    {
+     "id": "d",
+     "text": "Values that change"
+    },
+    {
+     "id": "e",
+     "text": "New values that fail the dictionary"
+    }
+   ],
+   "answer": [
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "The preview shows the effect before you save."
+  },
+  {
+   "key": "stw-203-03-e5",
+   "module": "stw-203-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Aletheia picked a value from a system that Demo Steward knows is wrong. Demo Steward holds the approve permission and wants another system to win. What should Demo Steward do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Choose Accept."
+    },
+    {
+     "id": "b",
+     "text": "Edit the golden record by hand."
+    },
+    {
+     "id": "c",
+     "text": "Remove the rule."
+    },
+    {
+     "id": "d",
+     "text": "Choose Override, name the winning source system and give a Reason."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Override asks for the Source system that wins and a required Reason."
+  },
+  {
+   "key": "stw-203-03-e6",
+   "module": "stw-203-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward wants the first system tried, then a second, then a third. Which rule fits?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Chain of systems, with Systems in order filled in."
+    },
+    {
+     "id": "b",
+     "text": "Most recent."
+    },
+    {
+     "id": "c",
+     "text": "Most frequent."
+    },
+    {
+     "id": "d",
+     "text": "Manual override."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Chain of systems uses Systems in order to pick the first system that has a value."
+  },
+  {
+   "key": "stw-203-04-c1",
+   "module": "stw-203-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "When do golden records appear?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only when an admin creates them."
+    },
+    {
+     "id": "b",
+     "text": "Once matched duplicates are merged or a record is promoted."
+    },
+    {
+     "id": "c",
+     "text": "As soon as an object is pulled."
+    },
+    {
+     "id": "d",
+     "text": "After every run."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The empty state says exactly this and offers Open match review."
+  },
+  {
+   "key": "stw-203-04-c2",
+   "module": "stw-203-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you see which rule chose a golden value?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In the Merge events tab"
+    },
+    {
+     "id": "b",
+     "text": "On Match rules"
+    },
+    {
+     "id": "c",
+     "text": "On the Fields tab, in the Rule and Won from columns"
+    },
+    {
+     "id": "d",
+     "text": "On the Write-back tab"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The Fields tab shows the value, the rule and the winner."
+  },
+  {
+   "key": "stw-203-04-c3",
+   "module": "stw-203-04",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which tabs does a golden record have? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Pricing"
+    },
+    {
+     "id": "b",
+     "text": "Billing"
+    },
+    {
+     "id": "c",
+     "text": "Sources"
+    },
+    {
+     "id": "d",
+     "text": "History"
+    },
+    {
+     "id": "e",
+     "text": "Merge events"
+    }
+   ],
+   "answer": [
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "The tabs are Fields, Sources, History, Write-back and Merge events."
+  },
+  {
+   "key": "stw-203-04-e1",
+   "module": "stw-203-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What can you do on the Merge events tab?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Undo the last merge or revert one event."
+    },
+    {
+     "id": "b",
+     "text": "Edit a match rule."
+    },
+    {
+     "id": "c",
+     "text": "Send fixes to SAP."
+    },
+    {
+     "id": "d",
+     "text": "Promote every record."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The tab lists merges, splits and overrides, with an Undo last merge button and a Revert action."
+  },
+  {
+   "key": "stw-203-04-e2",
+   "module": "stw-203-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Why does a write-back request need Approve?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The first person has no access."
+    },
+    {
+     "id": "b",
+     "text": "A second person approves before anything is written."
+    },
+    {
+     "id": "c",
+     "text": "Meridian cannot write without a manager."
+    },
+    {
+     "id": "d",
+     "text": "It is cheaper than writing directly."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "This is the four eyes principle for writing back to the source."
+  },
+  {
+   "key": "stw-203-04-e3",
+   "module": "stw-203-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which columns does Field history show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "When"
+    },
+    {
+     "id": "b",
+     "text": "By"
+    },
+    {
+     "id": "c",
+     "text": "Aletheia involved"
+    },
+    {
+     "id": "d",
+     "text": "Price"
+    },
+    {
+     "id": "e",
+     "text": "Region"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "The columns are When, By, Change, Fields changed and Aletheia involved."
+  },
+  {
+   "key": "stw-203-04-e4",
+   "module": "stw-203-04",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the write-back steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Read the Write-back plan"
+    },
+    {
+     "id": "b",
+     "text": "Press Send for approval"
+    },
+    {
+     "id": "c",
+     "text": "A second person presses Approve"
+    },
+    {
+     "id": "d",
+     "text": "The change is written"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "A second person approves before anything is written."
+  },
+  {
+   "key": "stw-203-04-e5",
+   "module": "stw-203-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward merged two records by mistake. What should Demo Steward do on the golden record?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Press Promote."
+    },
+    {
+     "id": "b",
+     "text": "Delete the golden record."
+    },
+    {
+     "id": "c",
+     "text": "Edit the survivorship rule."
+    },
+    {
+     "id": "d",
+     "text": "Use the split-out action on the Sources tab and confirm."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Split this record out of the golden record separates a record merged by mistake."
+  },
+  {
+   "key": "stw-203-04-e6",
+   "module": "stw-203-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward knows one golden field value is wrong. Where does Demo Steward fix it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the Fields tab, using Field to override and Value to keep"
+    },
+    {
+     "id": "b",
+     "text": "On the Write-back tab"
+    },
+    {
+     "id": "c",
+     "text": "On the Match rules screen"
+    },
+    {
+     "id": "d",
+     "text": "By pressing Undo last merge"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A steward override sets the value to keep for that field."
+  },
+  {
+   "key": "stw-203-05-c1",
+   "module": "stw-203-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who can approve a proposed code mapping?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Nobody, mappings apply at once."
+    },
+    {
+     "id": "b",
+     "text": "A different user than the one who proposed it."
+    },
+    {
+     "id": "c",
+     "text": "Only the proposer."
+    },
+    {
+     "id": "d",
+     "text": "Any anonymous visitor."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A mapping takes effect when a different user approves it."
+  },
+  {
+   "key": "stw-203-05-c2",
+   "module": "stw-203-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Fill from rule library do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It approves every term at once."
+    },
+    {
+     "id": "b",
+     "text": "It merges duplicate records."
+    },
+    {
+     "id": "c",
+     "text": "It drafts glossary terms that the owner then approves."
+    },
+    {
+     "id": "d",
+     "text": "It deletes unused terms."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The owner approves each drafted term."
+  },
+  {
+   "key": "stw-203-05-c3",
+   "module": "stw-203-05",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which statuses can a mapping have? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Approved"
+    },
+    {
+     "id": "b",
+     "text": "Rejected"
+    },
+    {
+     "id": "c",
+     "text": "Archived"
+    },
+    {
+     "id": "d",
+     "text": "Proposed"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "The Mappings table shows Proposed, Approved or Rejected."
+  },
+  {
+   "key": "stw-203-05-e1",
+   "module": "stw-203-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which view shows where a code is used?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Usage"
+    },
+    {
+     "id": "b",
+     "text": "Mappings"
+    },
+    {
+     "id": "c",
+     "text": "Source codes"
+    },
+    {
+     "id": "d",
+     "text": "Target codes"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The four views are Mappings, Source codes, Target codes and Usage."
+  },
+  {
+   "key": "stw-203-05-e2",
+   "module": "stw-203-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Suggest with Aletheia do on a mapping?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It sends the mapping to SAP."
+    },
+    {
+     "id": "b",
+     "text": "It offers a mapping that you can propose."
+    },
+    {
+     "id": "c",
+     "text": "It approves the mapping."
+    },
+    {
+     "id": "d",
+     "text": "It deletes the code."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "You still press Propose, and a different user still decides."
+  },
+  {
+   "key": "stw-203-05-e3",
+   "module": "stw-203-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Under review mean on a glossary term?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The term has no field."
+    },
+    {
+     "id": "b",
+     "text": "The term is approved twice."
+    },
+    {
+     "id": "c",
+     "text": "The data owner has not approved the term yet."
+    },
+    {
+     "id": "d",
+     "text": "The term is deleted."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Owners approve each term."
+  },
+  {
+   "key": "stw-203-05-e4",
+   "module": "stw-203-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which columns does the glossary Terms table show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Status"
+    },
+    {
+     "id": "b",
+     "text": "Reviewed"
+    },
+    {
+     "id": "c",
+     "text": "Price"
+    },
+    {
+     "id": "d",
+     "text": "Field"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "The columns are Terms, Field, Status, Reviewed and Rules."
+  },
+  {
+   "key": "stw-203-05-e5",
+   "module": "stw-203-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward proposed a mapping and now wants to approve it too. What happens?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Meridian says a different user must decide, so Demo Steward asks a colleague."
+    },
+    {
+     "id": "b",
+     "text": "The mapping approves itself."
+    },
+    {
+     "id": "c",
+     "text": "Demo Steward can approve once with a reason."
+    },
+    {
+     "id": "d",
+     "text": "The mapping is deleted."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A different user must decide this mapping."
+  },
+  {
+   "key": "stw-203-05-e6",
+   "module": "stw-203-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward opens the glossary and sees No terms yet. What is the quickest way to start?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Wait for the next run."
+    },
+    {
+     "id": "b",
+     "text": "Press Fill from rule library, then ask the owner to approve each term."
+    },
+    {
+     "id": "c",
+     "text": "Create every term by hand."
+    },
+    {
+     "id": "d",
+     "text": "Import a CSV of codes."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The rule library drafts terms, and the owner approves each."
+  }
+ ]
+}

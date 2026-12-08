@@ -1,0 +1,969 @@
+{
+ "course": "CAP-220",
+ "version": 1,
+ "questions": [
+  {
+   "key": "cap-220-01-c1",
+   "module": "cap-220-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which tab shows requests that wait for your decision?",
+   "options": [
+    {
+     "id": "a",
+     "text": "To approve"
+    },
+    {
+     "id": "b",
+     "text": "My requests"
+    },
+    {
+     "id": "c",
+     "text": "All requests"
+    },
+    {
+     "id": "d",
+     "text": "Drafts"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "To approve lists requests where you are the approver."
+  },
+  {
+   "key": "cap-220-01-c2",
+   "module": "cap-220-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Waiting step column show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The requester's team."
+    },
+    {
+     "id": "b",
+     "text": "The approval step where the request sits now."
+    },
+    {
+     "id": "c",
+     "text": "The date it was created."
+    },
+    {
+     "id": "d",
+     "text": "The object name."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "It helps you see where a request is stuck."
+  },
+  {
+   "key": "cap-220-01-c3",
+   "module": "cap-220-01",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which types of request exist? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Mass change"
+    },
+    {
+     "id": "b",
+     "text": "Archive"
+    },
+    {
+     "id": "c",
+     "text": "New record"
+    },
+    {
+     "id": "d",
+     "text": "Change"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "The three types are New record, Change and Mass change."
+  },
+  {
+   "key": "cap-220-01-e1",
+   "module": "cap-220-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the status life cycle of a successful request in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Draft"
+    },
+    {
+     "id": "b",
+     "text": "Submitted"
+    },
+    {
+     "id": "c",
+     "text": "In approval"
+    },
+    {
+     "id": "d",
+     "text": "Approved"
+    },
+    {
+     "id": "e",
+     "text": "Being created"
+    },
+    {
+     "id": "f",
+     "text": "Created"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f"
+   ],
+   "explanation": "A request is made, approved and then created."
+  },
+  {
+   "key": "cap-220-01-e2",
+   "module": "cap-220-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which figure counts requests past their due date?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open requests"
+    },
+    {
+     "id": "b",
+     "text": "Records in open requests"
+    },
+    {
+     "id": "c",
+     "text": "Waiting for approval"
+    },
+    {
+     "id": "d",
+     "text": "Overdue requests"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Overdue requests shows late work."
+  },
+  {
+   "key": "cap-220-01-e3",
+   "module": "cap-220-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which objects can a request cover? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Material"
+    },
+    {
+     "id": "b",
+     "text": "Customer"
+    },
+    {
+     "id": "c",
+     "text": "Vendor"
+    },
+    {
+     "id": "d",
+     "text": "Plant"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Business partner is also an object."
+  },
+  {
+   "key": "cap-220-01-e4",
+   "module": "cap-220-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Capturer wants to see only the requests Demo Capturer raised. Which tab is right?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Overdue requests"
+    },
+    {
+     "id": "b",
+     "text": "My requests"
+    },
+    {
+     "id": "c",
+     "text": "To approve"
+    },
+    {
+     "id": "d",
+     "text": "All requests"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "My requests lists what you raised."
+  },
+  {
+   "key": "cap-220-01-e5",
+   "module": "cap-220-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Capturer sees a request with the status Failed. What does that tell Demo Capturer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The request is still a draft."
+    },
+    {
+     "id": "b",
+     "text": "The requester left."
+    },
+    {
+     "id": "c",
+     "text": "Meridian could not create the record, and a retry may help."
+    },
+    {
+     "id": "d",
+     "text": "The request was approved twice."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Failed is one of the end states and the detail page offers Retry."
+  },
+  {
+   "key": "cap-220-02-c1",
+   "module": "cap-220-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which button keeps your work without sending it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Submit"
+    },
+    {
+     "id": "b",
+     "text": "Validate"
+    },
+    {
+     "id": "c",
+     "text": "Cancel request"
+    },
+    {
+     "id": "d",
+     "text": "Save draft"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Save draft stores the request as a draft."
+  },
+  {
+   "key": "cap-220-02-c2",
+   "module": "cap-220-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "How do you list several record keys on a mass change?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Separate keys with commas or spaces."
+    },
+    {
+     "id": "b",
+     "text": "One key per request only."
+    },
+    {
+     "id": "c",
+     "text": "Use a semicolon only."
+    },
+    {
+     "id": "d",
+     "text": "Upload a picture."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The form says to separate keys with commas or spaces."
+  },
+  {
+   "key": "cap-220-02-c3",
+   "module": "cap-220-02",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which buttons are on the new request form? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Merge"
+    },
+    {
+     "id": "b",
+     "text": "Save draft"
+    },
+    {
+     "id": "c",
+     "text": "Validate"
+    },
+    {
+     "id": "d",
+     "text": "Submit"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Submit needs the right to write master data."
+  },
+  {
+   "key": "cap-220-02-e1",
+   "module": "cap-220-02",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps of raising a request in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Save draft"
+    },
+    {
+     "id": "b",
+     "text": "Validate"
+    },
+    {
+     "id": "c",
+     "text": "Read the checks"
+    },
+    {
+     "id": "d",
+     "text": "Submit"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Draft first, then check, then send."
+  },
+  {
+   "key": "cap-220-02-e2",
+   "module": "cap-220-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does a critical field do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It blocks every request."
+    },
+    {
+     "id": "b",
+     "text": "It sets a default."
+    },
+    {
+     "id": "c",
+     "text": "A change to it adds an approval step."
+    },
+    {
+     "id": "d",
+     "text": "It hides the field."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The screen says so beside the field."
+  },
+  {
+   "key": "cap-220-02-e3",
+   "module": "cap-220-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which are entry rules? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Derivations"
+    },
+    {
+     "id": "b",
+     "text": "Critical fields"
+    },
+    {
+     "id": "c",
+     "text": "Passwords"
+    },
+    {
+     "id": "d",
+     "text": "Defaults"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "Entry rules explain how an object behaves."
+  },
+  {
+   "key": "cap-220-02-e4",
+   "module": "cap-220-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Capturer is unsure about two values and wants to stop for the day. What is the safe step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Press Save draft."
+    },
+    {
+     "id": "b",
+     "text": "Press Submit."
+    },
+    {
+     "id": "c",
+     "text": "Press Cancel request."
+    },
+    {
+     "id": "d",
+     "text": "Close the page."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A draft keeps the work."
+  },
+  {
+   "key": "cap-220-02-e5",
+   "module": "cap-220-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Capturer wants to create several records of the same kind in one go. Which type fits?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Cancel request"
+    },
+    {
+     "id": "b",
+     "text": "Mass change, with keys separated by commas or spaces"
+    },
+    {
+     "id": "c",
+     "text": "Change, one record"
+    },
+    {
+     "id": "d",
+     "text": "New record, no title"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Mass change takes Records to change."
+  },
+  {
+   "key": "cap-220-03-c1",
+   "module": "cap-220-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Possible duplicates table show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Failed logins."
+    },
+    {
+     "id": "b",
+     "text": "Open runs."
+    },
+    {
+     "id": "c",
+     "text": "Existing records that look like your request, with a score and band."
+    },
+    {
+     "id": "d",
+     "text": "Users who edited it."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "It shows the Existing record, the Match score and the Band."
+  },
+  {
+   "key": "cap-220-03-c2",
+   "module": "cap-220-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What should you do when a high score shows an existing record?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Submit at once."
+    },
+    {
+     "id": "b",
+     "text": "Delete the existing record."
+    },
+    {
+     "id": "c",
+     "text": "Ignore the band."
+    },
+    {
+     "id": "d",
+     "text": "Open it and compare before you submit."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Duplicates are costly to remove later."
+  },
+  {
+   "key": "cap-220-03-c3",
+   "module": "cap-220-03",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which columns does Failed checks show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Check"
+    },
+    {
+     "id": "b",
+     "text": "Field"
+    },
+    {
+     "id": "c",
+     "text": "Severity"
+    },
+    {
+     "id": "d",
+     "text": "Plant"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "The table names the rule, the field and how serious it is."
+  },
+  {
+   "key": "cap-220-03-e1",
+   "module": "cap-220-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps of working with checks in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Validate the request"
+    },
+    {
+     "id": "b",
+     "text": "Read both tables"
+    },
+    {
+     "id": "c",
+     "text": "Correct what failed"
+    },
+    {
+     "id": "d",
+     "text": "Submit"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Submit only when the checks are clean."
+  },
+  {
+   "key": "cap-220-03-e2",
+   "module": "cap-220-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does blocked by policy mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It was cancelled."
+    },
+    {
+     "id": "b",
+     "text": "The request must fix the failing rules before it can go on."
+    },
+    {
+     "id": "c",
+     "text": "An approver rejected it."
+    },
+    {
+     "id": "d",
+     "text": "It was created."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Fix the failing rules, then submit again."
+  },
+  {
+   "key": "cap-220-03-e3",
+   "module": "cap-220-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which statements about checks are true? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "They list possible duplicates."
+    },
+    {
+     "id": "b",
+     "text": "They never change."
+    },
+    {
+     "id": "c",
+     "text": "They run when you validate."
+    },
+    {
+     "id": "d",
+     "text": "They list failed checks."
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "Both tables help before you submit."
+  },
+  {
+   "key": "cap-220-03-e4",
+   "module": "cap-220-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Capturer finds an existing record with a very high score that looks identical. What should Demo Capturer do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Submit and hope."
+    },
+    {
+     "id": "b",
+     "text": "Raise a second new record."
+    },
+    {
+     "id": "c",
+     "text": "Delete the existing record."
+    },
+    {
+     "id": "d",
+     "text": "Change the existing record or cancel the request."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A second copy creates a duplicate."
+  },
+  {
+   "key": "cap-220-03-e5",
+   "module": "cap-220-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Capturer finds a possible duplicate with a middle score and knows it is a different supplier. What is a good step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Carry on and add a comment that explains the difference."
+    },
+    {
+     "id": "b",
+     "text": "Cancel without a note."
+    },
+    {
+     "id": "c",
+     "text": "Delete the other record."
+    },
+    {
+     "id": "d",
+     "text": "Raise a mass change."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A comment helps the approver."
+  },
+  {
+   "key": "cap-220-04-c1",
+   "module": "cap-220-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which tabs does Request detail have?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Mine, Theirs and All"
+    },
+    {
+     "id": "b",
+     "text": "Overview, Approval and Preview"
+    },
+    {
+     "id": "c",
+     "text": "Draft, Sent and Done"
+    },
+    {
+     "id": "d",
+     "text": "Rules, Runs and Fields"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Each tab serves a different view of the same request."
+  },
+  {
+   "key": "cap-220-04-c2",
+   "module": "cap-220-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does an approver write when deciding a step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A new key"
+    },
+    {
+     "id": "b",
+     "text": "A price"
+    },
+    {
+     "id": "c",
+     "text": "A comment for the decision"
+    },
+    {
+     "id": "d",
+     "text": "A password"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The box is labelled Comment for your decision."
+  },
+  {
+   "key": "cap-220-04-c3",
+   "module": "cap-220-04",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which sections can you find on a request? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Comments"
+    },
+    {
+     "id": "b",
+     "text": "Field history"
+    },
+    {
+     "id": "c",
+     "text": "Price list"
+    },
+    {
+     "id": "d",
+     "text": "Approval history"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "Attachments and Result in SAP are also there."
+  },
+  {
+   "key": "cap-220-04-e1",
+   "module": "cap-220-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which button runs the creation again after a failure?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Retry"
+    },
+    {
+     "id": "b",
+     "text": "Approve"
+    },
+    {
+     "id": "c",
+     "text": "Merge"
+    },
+    {
+     "id": "d",
+     "text": "Keep request"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Retry appears when the status is Failed."
+  },
+  {
+   "key": "cap-220-04-e2",
+   "module": "cap-220-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Keep request do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It sends mail."
+    },
+    {
+     "id": "b",
+     "text": "It closes the cancel question and leaves the request open."
+    },
+    {
+     "id": "c",
+     "text": "It deletes the request."
+    },
+    {
+     "id": "d",
+     "text": "It approves the request."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Cancel this request asks first."
+  },
+  {
+   "key": "cap-220-04-e3",
+   "module": "cap-220-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "What does Approval history list? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "By"
+    },
+    {
+     "id": "b",
+     "text": "Price"
+    },
+    {
+     "id": "c",
+     "text": "When"
+    },
+    {
+     "id": "d",
+     "text": "Action"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "It is the record of every decision."
+  },
+  {
+   "key": "cap-220-04-e4",
+   "module": "cap-220-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Capturer wants to know who approved a step and when. Where does Demo Capturer look?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Attachments"
+    },
+    {
+     "id": "b",
+     "text": "Preview"
+    },
+    {
+     "id": "c",
+     "text": "Possible duplicates"
+    },
+    {
+     "id": "d",
+     "text": "Approval history on the Approval tab"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The table lists When, Action and By."
+  },
+  {
+   "key": "cap-220-04-e5",
+   "module": "cap-220-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Capturer needs to know the key of the record that Meridian created. Where is it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In the Result in SAP section"
+    },
+    {
+     "id": "b",
+     "text": "In Comments"
+    },
+    {
+     "id": "c",
+     "text": "In Entry rules"
+    },
+    {
+     "id": "d",
+     "text": "In My requests"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Result in SAP shows the key that was created."
+  }
+ ]
+}

@@ -1,0 +1,1335 @@
+{
+ "course": "ANA-250",
+ "version": 1,
+ "questions": [
+  {
+   "key": "ana-250-01-c1",
+   "module": "ana-250-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a high fill rate tell you about a field?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Most rows have a value"
+    },
+    {
+     "id": "b",
+     "text": "All values are valid"
+    },
+    {
+     "id": "c",
+     "text": "The field is mandatory"
+    },
+    {
+     "id": "d",
+     "text": "The field has no outlier"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Fill rate counts rows that have a value. Validity comes from rules."
+  },
+  {
+   "key": "ana-250-01-c2",
+   "module": "ana-250-01",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "A postal code field is Filled on every row and its top value is nine zeros. What does this suggest?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The field is perfect"
+    },
+    {
+     "id": "b",
+     "text": "A default was typed in, so check the rows"
+    },
+    {
+     "id": "c",
+     "text": "The profile is wrong"
+    },
+    {
+     "id": "d",
+     "text": "The field is deprecated"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A full field can hold wrong values. A repeated odd top value points to a default."
+  },
+  {
+   "key": "ana-250-01-c3",
+   "module": "ana-250-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is an outlier?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A value far from the rest"
+    },
+    {
+     "id": "b",
+     "text": "An empty field"
+    },
+    {
+     "id": "c",
+     "text": "A deleted rule"
+    },
+    {
+     "id": "d",
+     "text": "A finished run"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "An outlier can be an error, a test record or a real special case, so check before you fix."
+  },
+  {
+   "key": "ana-250-02-c1",
+   "module": "ana-250-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Group rules by severity show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "How the failures split into High, Medium, Low and Info"
+    },
+    {
+     "id": "b",
+     "text": "Which users failed"
+    },
+    {
+     "id": "c",
+     "text": "How long a run took"
+    },
+    {
+     "id": "d",
+     "text": "Which wave is next"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Failing records by severity show how serious the failures are."
+  },
+  {
+   "key": "ana-250-02-c2",
+   "module": "ana-250-02",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "A rule fails on 40 of 50 checked records. Another fails on 40 of 5 million. Which is the bigger problem in its population?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The second"
+    },
+    {
+     "id": "b",
+     "text": "The first"
+    },
+    {
+     "id": "c",
+     "text": "Both are the same"
+    },
+    {
+     "id": "d",
+     "text": "Neither is a problem"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Compare failing records with the records that were checked."
+  },
+  {
+   "key": "ana-250-02-c3",
+   "module": "ana-250-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which chart shows where failures sit by plant or country?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Failing records of the largest rules, by plant or by country"
+    },
+    {
+     "id": "b",
+     "text": "Hours to repair"
+    },
+    {
+     "id": "c",
+     "text": "Score by run"
+    },
+    {
+     "id": "d",
+     "text": "Certificate versions"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Darker means more failing records."
+  },
+  {
+   "key": "ana-250-03-c1",
+   "module": "ana-250-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Newly failing mean in a comparison?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A rule that passed before now fails"
+    },
+    {
+     "id": "b",
+     "text": "A rule that was fixed"
+    },
+    {
+     "id": "c",
+     "text": "A rule that is deleted"
+    },
+    {
+     "id": "d",
+     "text": "A rule with no records"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Newly failing is a rule that passed in the first run and fails in the second."
+  },
+  {
+   "key": "ana-250-03-c2",
+   "module": "ana-250-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Trend tab draw?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Score by run"
+    },
+    {
+     "id": "b",
+     "text": "Users by day"
+    },
+    {
+     "id": "c",
+     "text": "Cost by wave"
+    },
+    {
+     "id": "d",
+     "text": "Contracts by version"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Score by run draws the score of each finished run."
+  },
+  {
+   "key": "ana-250-03-c3",
+   "module": "ana-250-03",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "The score rose by 3 points. What should Demo Analyst read next to find the cause?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The sign in page"
+    },
+    {
+     "id": "b",
+     "text": "The changed rules, Fixed and Newly failing"
+    },
+    {
+     "id": "c",
+     "text": "The glossary"
+    },
+    {
+     "id": "d",
+     "text": "The schedule list"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Changed rules show which rules were fixed and which fail anew."
+  },
+  {
+   "key": "ana-250-04-c1",
+   "module": "ana-250-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the glossary give you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The business name and meaning of a field"
+    },
+    {
+     "id": "b",
+     "text": "The table of a rule"
+    },
+    {
+     "id": "c",
+     "text": "The list of runs"
+    },
+    {
+     "id": "d",
+     "text": "The score of a wave"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The glossary explains fields in plain business words. The catalogue shows tables and fields."
+  },
+  {
+   "key": "ana-250-04-c2",
+   "module": "ana-250-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the catalogue show for a table?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Its fields, rules and the objects that read it"
+    },
+    {
+     "id": "b",
+     "text": "Its price"
+    },
+    {
+     "id": "c",
+     "text": "Its digest"
+    },
+    {
+     "id": "d",
+     "text": "Its certificate"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The catalogue is the technical side."
+  },
+  {
+   "key": "ana-250-04-c3",
+   "module": "ana-250-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does lineage show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Where a value comes from and what it feeds"
+    },
+    {
+     "id": "b",
+     "text": "Who signed in"
+    },
+    {
+     "id": "c",
+     "text": "What a report costs"
+    },
+    {
+     "id": "d",
+     "text": "When a digest runs"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Lineage nodes lead to each other so you can follow a field."
+  },
+  {
+   "key": "ana-250-05-c1",
+   "module": "ana-250-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "How long does a shared link work?",
+   "options": [
+    {
+     "id": "a",
+     "text": "7 days"
+    },
+    {
+     "id": "b",
+     "text": "1 hour"
+    },
+    {
+     "id": "c",
+     "text": "1 year"
+    },
+    {
+     "id": "d",
+     "text": "Forever"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A shared link works for 7 days and is view-only."
+  },
+  {
+   "key": "ana-250-05-c2",
+   "module": "ana-250-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Projected finish say?",
+   "options": [
+    {
+     "id": "a",
+     "text": "When open issues reach zero at this pace"
+    },
+    {
+     "id": "b",
+     "text": "When a wave is signed"
+    },
+    {
+     "id": "c",
+     "text": "When a digest is sent"
+    },
+    {
+     "id": "d",
+     "text": "When a user signs in"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "It uses the current pace to project the date."
+  },
+  {
+   "key": "ana-250-05-c3",
+   "module": "ana-250-05",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Analyst wants a colleague to see one view without wider access. What should Demo Analyst do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Share a password"
+    },
+    {
+     "id": "b",
+     "text": "Create a view-only link"
+    },
+    {
+     "id": "c",
+     "text": "Export the database"
+    },
+    {
+     "id": "d",
+     "text": "Hand over a batch"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The link shows this page only and is view-only."
+  },
+  {
+   "key": "ana-250-01-e1",
+   "module": "ana-250-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Always blank mean in a profile?",
+   "options": [
+    {
+     "id": "a",
+     "text": "No row has a value in the field"
+    },
+    {
+     "id": "b",
+     "text": "Every row has a value"
+    },
+    {
+     "id": "c",
+     "text": "The field is new"
+    },
+    {
+     "id": "d",
+     "text": "The field is deleted"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The groups are Always blank, Partly blank and Filled on every row."
+  },
+  {
+   "key": "ana-250-01-e2",
+   "module": "ana-250-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A field is Filled on every row, but the values are wrong. Which tool finds this?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The fill rate alone"
+    },
+    {
+     "id": "b",
+     "text": "The rules"
+    },
+    {
+     "id": "c",
+     "text": "The sort order"
+    },
+    {
+     "id": "d",
+     "text": "The trend"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Fill rate shows presence. Rules judge validity."
+  },
+  {
+   "key": "ana-250-01-e3",
+   "module": "ana-250-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Emptiest first do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Puts fields with the most blanks on top"
+    },
+    {
+     "id": "b",
+     "text": "Deletes empty fields"
+    },
+    {
+     "id": "c",
+     "text": "Fills blanks"
+    },
+    {
+     "id": "d",
+     "text": "Hides the type"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "It is a sort order for the profile list."
+  },
+  {
+   "key": "ana-250-01-e4",
+   "module": "ana-250-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The top value of a field that should vary covers most rows. What should Demo Analyst do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Ignore it"
+    },
+    {
+     "id": "b",
+     "text": "Ask why, and check the rows"
+    },
+    {
+     "id": "c",
+     "text": "Delete the field"
+    },
+    {
+     "id": "d",
+     "text": "Sign off the wave"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A single value across most rows is a pattern worth a question."
+  },
+  {
+   "key": "ana-250-01-e5",
+   "module": "ana-250-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which items does the profile show for a field? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Type"
+    },
+    {
+     "id": "b",
+     "text": "Distinct values"
+    },
+    {
+     "id": "c",
+     "text": "Most common values"
+    },
+    {
+     "id": "d",
+     "text": "Owner phone number"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "The profile shows type, distinct values and most common values."
+  },
+  {
+   "key": "ana-250-01-e6",
+   "module": "ana-250-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Why does the screen show Sampled n of m rows?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A profile reads a sample of the rows"
+    },
+    {
+     "id": "b",
+     "text": "Rows were deleted"
+    },
+    {
+     "id": "c",
+     "text": "The run failed"
+    },
+    {
+     "id": "d",
+     "text": "The table is locked"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Read a sampled profile as a strong hint, not an exact count."
+  },
+  {
+   "key": "ana-250-02-e1",
+   "module": "ana-250-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which toggle groups the rules by their quality kind?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Group rules by dimension"
+    },
+    {
+     "id": "b",
+     "text": "Group rules by wave"
+    },
+    {
+     "id": "c",
+     "text": "Group rules by user"
+    },
+    {
+     "id": "d",
+     "text": "Group rules by file"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The two toggles are by dimension and by severity."
+  },
+  {
+   "key": "ana-250-02-e2",
+   "module": "ana-250-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Analyst wants to know where failures sit by country. Which slice does Demo Analyst choose?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Country"
+    },
+    {
+     "id": "b",
+     "text": "Severity"
+    },
+    {
+     "id": "c",
+     "text": "Date"
+    },
+    {
+     "id": "d",
+     "text": "Name"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A slice by country shows where the failures sit."
+  },
+  {
+   "key": "ana-250-02-e3",
+   "module": "ana-250-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Failing records are added up across which items on the field chart?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The rules of a field"
+    },
+    {
+     "id": "b",
+     "text": "The users of a field"
+    },
+    {
+     "id": "c",
+     "text": "The waves of a field"
+    },
+    {
+     "id": "d",
+     "text": "The runs of a field"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The screen says failing records are added up across the rules of a field."
+  },
+  {
+   "key": "ana-250-02-e4",
+   "module": "ana-250-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A rule fails on 40 records of 5 million in the system, but only 50 were checked. Which numbers should Demo Analyst compare?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Failing records with the 50 checked"
+    },
+    {
+     "id": "b",
+     "text": "Failing records with the user count"
+    },
+    {
+     "id": "c",
+     "text": "Failing records with the wave count"
+    },
+    {
+     "id": "d",
+     "text": "Nothing"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Read the population that was checked."
+  },
+  {
+   "key": "ana-250-02-e5",
+   "module": "ana-250-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where do you find Failing records by slice for the whole landscape?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Insights, then Analytics"
+    },
+    {
+     "id": "b",
+     "text": "Admin"
+    },
+    {
+     "id": "c",
+     "text": "The sign in page"
+    },
+    {
+     "id": "d",
+     "text": "The glossary"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The slice tabs for plant or country are on the analytics screen."
+  },
+  {
+   "key": "ana-250-02-e6",
+   "module": "ana-250-02",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the Analysis view"
+    },
+    {
+     "id": "b",
+     "text": "Choose a slice"
+    },
+    {
+     "id": "c",
+     "text": "Read the chart and the counts"
+    },
+    {
+     "id": "d",
+     "text": "Open the records behind the item"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Open the view, choose the slice, read the chart and then drill down."
+  },
+  {
+   "key": "ana-250-03-e1",
+   "module": "ana-250-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which tab lists every run with its score?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Runs"
+    },
+    {
+     "id": "b",
+     "text": "Glossary"
+    },
+    {
+     "id": "c",
+     "text": "Profile"
+    },
+    {
+     "id": "d",
+     "text": "Lineage"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The Runs tab lists Run, Date, Status, Score and Rules checked."
+  },
+  {
+   "key": "ana-250-03-e2",
+   "module": "ana-250-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A rule passed in run one and fails in run two. How does the comparison mark it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Newly failing"
+    },
+    {
+     "id": "b",
+     "text": "Fixed"
+    },
+    {
+     "id": "c",
+     "text": "Still failing"
+    },
+    {
+     "id": "d",
+     "text": "Missing"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Newly failing marks a rule that passed before."
+  },
+  {
+   "key": "ana-250-03-e3",
+   "module": "ana-250-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Fixed mean in a comparison?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The rule passes now"
+    },
+    {
+     "id": "b",
+     "text": "The rule is new"
+    },
+    {
+     "id": "c",
+     "text": "The rule is deleted"
+    },
+    {
+     "id": "d",
+     "text": "The rule is slower"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Fixed means the failures are gone in the second run."
+  },
+  {
+   "key": "ana-250-03-e4",
+   "module": "ana-250-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The Trend tab says that this is the first run. What does Demo Analyst conclude?",
+   "options": [
+    {
+     "id": "a",
+     "text": "There is nothing to compare yet"
+    },
+    {
+     "id": "b",
+     "text": "The score is zero"
+    },
+    {
+     "id": "c",
+     "text": "The run failed"
+    },
+    {
+     "id": "d",
+     "text": "The object is deleted"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The trend needs more than one run."
+  },
+  {
+   "key": "ana-250-03-e5",
+   "module": "ana-250-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which marks can a rule carry in changed rules? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Fixed"
+    },
+    {
+     "id": "b",
+     "text": "Newly failing"
+    },
+    {
+     "id": "c",
+     "text": "Worse"
+    },
+    {
+     "id": "d",
+     "text": "Signed"
+    },
+    {
+     "id": "e",
+     "text": "Held"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Rules are marked Fixed, Newly failing, Better or Worse."
+  },
+  {
+   "key": "ana-250-03-e6",
+   "module": "ana-250-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the Trend tab"
+    },
+    {
+     "id": "b",
+     "text": "Read the score line"
+    },
+    {
+     "id": "c",
+     "text": "Read the changed rules"
+    },
+    {
+     "id": "d",
+     "text": "Open Compare runs for two runs"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Start with the trend, find the cause in the rules, then compare two runs."
+  },
+  {
+   "key": "ana-250-04-e1",
+   "module": "ana-250-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which screen explains a field in business words?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The glossary"
+    },
+    {
+     "id": "b",
+     "text": "The catalogue"
+    },
+    {
+     "id": "c",
+     "text": "The forecast"
+    },
+    {
+     "id": "d",
+     "text": "The digest"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The glossary holds the business name and meaning."
+  },
+  {
+   "key": "ana-250-04-e2",
+   "module": "ana-250-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Analyst needs to know which objects read a table. Where does Demo Analyst look?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The catalogue, under Objects that read this table"
+    },
+    {
+     "id": "b",
+     "text": "The sign in page"
+    },
+    {
+     "id": "c",
+     "text": "The forecast"
+    },
+    {
+     "id": "d",
+     "text": "The glossary status"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The catalogue shows the objects that read a table."
+  },
+  {
+   "key": "ana-250-04-e3",
+   "module": "ana-250-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the label Leads to show on lineage?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The next node of a field"
+    },
+    {
+     "id": "b",
+     "text": "The owner"
+    },
+    {
+     "id": "c",
+     "text": "The cost"
+    },
+    {
+     "id": "d",
+     "text": "The date"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Each lineage node leads to the next."
+  },
+  {
+   "key": "ana-250-04-e4",
+   "module": "ana-250-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The lineage tab says no rule with a table field exists for this object. What should Demo Analyst do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Add a rule on a table field"
+    },
+    {
+     "id": "b",
+     "text": "Delete the object"
+    },
+    {
+     "id": "c",
+     "text": "Sign off the wave"
+    },
+    {
+     "id": "d",
+     "text": "Send a digest"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Lineage appears once a rule on a table field exists."
+  },
+  {
+   "key": "ana-250-04-e5",
+   "module": "ana-250-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which items does a glossary term show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Business name"
+    },
+    {
+     "id": "b",
+     "text": "Field"
+    },
+    {
+     "id": "c",
+     "text": "Status"
+    },
+    {
+     "id": "d",
+     "text": "Linked rules"
+    },
+    {
+     "id": "e",
+     "text": "Password"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Terms show the business name, field, status and linked rules."
+  },
+  {
+   "key": "ana-250-04-e6",
+   "module": "ana-250-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Mandatory mean on a glossary term?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The term is needed for the target system"
+    },
+    {
+     "id": "b",
+     "text": "The term is deleted"
+    },
+    {
+     "id": "c",
+     "text": "The term is a draft"
+    },
+    {
+     "id": "d",
+     "text": "The term is private"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Terms are marked Mandatory or Optional."
+  },
+  {
+   "key": "ana-250-05-e1",
+   "module": "ana-250-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which screen shows the pace of cleaning and when issues reach zero?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Work analytics"
+    },
+    {
+     "id": "b",
+     "text": "The glossary"
+    },
+    {
+     "id": "c",
+     "text": "The profile"
+    },
+    {
+     "id": "d",
+     "text": "The wave"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Work analytics shows pace, causes and quality of the fixing."
+  },
+  {
+   "key": "ana-250-05-e2",
+   "module": "ana-250-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Analyst makes a link for a colleague. How long does it last, and what can the colleague do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "7 days, view only"
+    },
+    {
+     "id": "b",
+     "text": "1 day, edit"
+    },
+    {
+     "id": "c",
+     "text": "Forever, edit"
+    },
+    {
+     "id": "d",
+     "text": "7 days, approve"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The link is view-only and lasts 7 days."
+  },
+  {
+   "key": "ana-250-05-e3",
+   "module": "ana-250-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where does a queued export appear when ready?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Under Built files"
+    },
+    {
+     "id": "b",
+     "text": "In the sign in page"
+    },
+    {
+     "id": "c",
+     "text": "In the glossary"
+    },
+    {
+     "id": "d",
+     "text": "In a wave"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The screen says the file appears under Built files."
+  },
+  {
+   "key": "ana-250-05-e4",
+   "module": "ana-250-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Open issues grow faster than the fixes each week. What does Demo Analyst report?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The backlog is growing, so the pace must rise"
+    },
+    {
+     "id": "b",
+     "text": "The backlog is shrinking"
+    },
+    {
+     "id": "c",
+     "text": "Nothing"
+    },
+    {
+     "id": "d",
+     "text": "The forecast is off"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Compare issues closed with issues still to fix."
+  },
+  {
+   "key": "ana-250-05-e5",
+   "module": "ana-250-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which options does a report schedule offer for repeats? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Daily"
+    },
+    {
+     "id": "b",
+     "text": "Monthly"
+    },
+    {
+     "id": "c",
+     "text": "Never"
+    },
+    {
+     "id": "d",
+     "text": "Hourly on the moon"
+    }
+   ],
+   "answer": [
+    "a",
+    "b"
+   ],
+   "explanation": "The schedule offers Daily and Monthly."
+  },
+  {
+   "key": "ana-250-05-e6",
+   "module": "ana-250-05",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open Reports"
+    },
+    {
+     "id": "b",
+     "text": "Choose the run"
+    },
+    {
+     "id": "c",
+     "text": "Build the report"
+    },
+    {
+     "id": "d",
+     "text": "Download PDF"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Open the screen, pick the run, build and then download."
+  }
+ ]
+}

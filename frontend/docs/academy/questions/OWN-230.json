@@ -1,0 +1,1340 @@
+{
+ "course": "OWN-230",
+ "version": 1,
+ "questions": [
+  {
+   "key": "own-230-01-c1",
+   "module": "own-230-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does one row in the Batches table stand for?",
+   "options": [
+    {
+     "id": "a",
+     "text": "One batch of proposed fixes sent for approval"
+    },
+    {
+     "id": "b",
+     "text": "One signed in user"
+    },
+    {
+     "id": "c",
+     "text": "One finished load"
+    },
+    {
+     "id": "d",
+     "text": "One saved report"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Each row is one batch of proposed fixes that a cleaner sent for a decision."
+  },
+  {
+   "key": "own-230-01-c2",
+   "module": "own-230-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which column helps you take the most urgent batch first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Records"
+    },
+    {
+     "id": "b",
+     "text": "Built by"
+    },
+    {
+     "id": "c",
+     "text": "Due"
+    },
+    {
+     "id": "d",
+     "text": "Status"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Sort by Due to see the batch with the earliest due date first."
+  },
+  {
+   "key": "own-230-01-c3",
+   "module": "own-230-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the impact line show before you approve?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Who signed in today"
+    },
+    {
+     "id": "b",
+     "text": "The score move if the batch is approved"
+    },
+    {
+     "id": "c",
+     "text": "How long the build took"
+    },
+    {
+     "id": "d",
+     "text": "The licence cost"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The impact line reads Approving this batch, then the DQS move, the records and the rules."
+  },
+  {
+   "key": "own-230-02-c1",
+   "module": "own-230-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you find the current value and the proposed value of a change?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In Changes in this batch, under Before and after"
+    },
+    {
+     "id": "b",
+     "text": "In the footer of the page"
+    },
+    {
+     "id": "c",
+     "text": "In the sign in screen"
+    },
+    {
+     "id": "d",
+     "text": "In the digest mail"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Changes in this batch lists the Current value and the Proposed value for each record and field."
+  },
+  {
+   "key": "own-230-02-c2",
+   "module": "own-230-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Rule column tell you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Who approves the batch"
+    },
+    {
+     "id": "b",
+     "text": "Which rule found the problem behind the change"
+    },
+    {
+     "id": "c",
+     "text": "When the batch is due"
+    },
+    {
+     "id": "d",
+     "text": "How many users are online"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The rule shows why the value was proposed, so you can judge the fix."
+  },
+  {
+   "key": "own-230-02-c3",
+   "module": "own-230-02",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Approver opens a batch and sees one field changed on 4,000 records. What should Demo Approver do first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Approve at once, since the number is large"
+    },
+    {
+     "id": "b",
+     "text": "Send the batch to another system"
+    },
+    {
+     "id": "c",
+     "text": "Read the Before and after rows closely, since one wrong pattern repeats on every record"
+    },
+    {
+     "id": "d",
+     "text": "Delete the batch"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A mass change repeats any error on every record, so check the pattern before you approve."
+  },
+  {
+   "key": "own-230-03-c1",
+   "module": "own-230-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the four eyes rule say?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Two people must sign in at once"
+    },
+    {
+     "id": "b",
+     "text": "One person proposes and a second person approves"
+    },
+    {
+     "id": "c",
+     "text": "Every batch needs four approvers"
+    },
+    {
+     "id": "d",
+     "text": "Approvers must work in pairs on one screen"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The person who builds a batch cannot approve it."
+  },
+  {
+   "key": "own-230-03-c2",
+   "module": "own-230-03",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Owner built a batch and now sees it in the inbox with the status Waiting for a second person. Who can approve it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Demo Owner, once the due date passes"
+    },
+    {
+     "id": "b",
+     "text": "Demo Owner, after a second sign in"
+    },
+    {
+     "id": "c",
+     "text": "Another approver, such as Demo Approver"
+    },
+    {
+     "id": "d",
+     "text": "Nobody can approve it"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A different approver decides the batch. The builder cannot approve their own work."
+  },
+  {
+   "key": "own-230-03-c3",
+   "module": "own-230-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Hand over do on a batch?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Moves the batch to a person you pick"
+    },
+    {
+     "id": "b",
+     "text": "Deletes the batch"
+    },
+    {
+     "id": "c",
+     "text": "Sends the batch to SAP"
+    },
+    {
+     "id": "d",
+     "text": "Raises the score"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Hand over asks you to pick a person and hands the batch to them."
+  },
+  {
+   "key": "own-230-04-c1",
+   "module": "own-230-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What must you enter when you choose Send back?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A new due date"
+    },
+    {
+     "id": "b",
+     "text": "A reason"
+    },
+    {
+     "id": "c",
+     "text": "A second approver"
+    },
+    {
+     "id": "d",
+     "text": "A score"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The dialog says that a reason is required."
+  },
+  {
+   "key": "own-230-04-c2",
+   "module": "own-230-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which reason helps the proposer most?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Not good enough"
+    },
+    {
+     "id": "b",
+     "text": "Wrong"
+    },
+    {
+     "id": "c",
+     "text": "The postal code pattern on supplier rows is wrong, please rebuild the batch with the right pattern"
+    },
+    {
+     "id": "d",
+     "text": "See me"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A good reason names the field, the rule and the change the proposer should make."
+  },
+  {
+   "key": "own-230-04-c3",
+   "module": "own-230-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you read held items?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the exceptions screen under Work"
+    },
+    {
+     "id": "b",
+     "text": "In the sign in page"
+    },
+    {
+     "id": "c",
+     "text": "In the digest settings"
+    },
+    {
+     "id": "d",
+     "text": "In the help video list"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Held items are exceptions, and the exceptions screen shows their status."
+  },
+  {
+   "key": "own-230-05-c1",
+   "module": "own-230-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Retry failed do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Sends the failed records again"
+    },
+    {
+     "id": "b",
+     "text": "Deletes the failed records"
+    },
+    {
+     "id": "c",
+     "text": "Signs off the wave"
+    },
+    {
+     "id": "d",
+     "text": "Closes the run"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Failed records go again when you choose Retry failed."
+  },
+  {
+   "key": "own-230-05-c2",
+   "module": "own-230-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Agreement score show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "How many users agree with the batch"
+    },
+    {
+     "id": "b",
+     "text": "How far a later run holds what you uploaded"
+    },
+    {
+     "id": "c",
+     "text": "The cost of the run"
+    },
+    {
+     "id": "d",
+     "text": "The time of the next run"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The agreement shows how far a later run holds the cleaned values you uploaded."
+  },
+  {
+   "key": "own-230-05-c3",
+   "module": "own-230-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "The agreement page says No later run yet. What should you do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Approve the batch again"
+    },
+    {
+     "id": "b",
+     "text": "Pull the object again after the upload"
+    },
+    {
+     "id": "c",
+     "text": "Delete the cleaned file"
+    },
+    {
+     "id": "d",
+     "text": "Ask for a new role"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Pull the object again after the upload and the agreement shows."
+  },
+  {
+   "key": "own-230-01-e1",
+   "module": "own-230-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which line should you read first when you decide on a batch?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The impact line, Approving this batch"
+    },
+    {
+     "id": "b",
+     "text": "The page footer"
+    },
+    {
+     "id": "c",
+     "text": "The sign in name"
+    },
+    {
+     "id": "d",
+     "text": "The help link"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The impact line shows the score move that your approval brings."
+  },
+  {
+   "key": "own-230-01-e2",
+   "module": "own-230-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Approver sees one batch due today with 40 records and another due next week with 900 records. Demo Approver wants to act on the most urgent batch. What should Demo Approver do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Sort by Records and open the largest"
+    },
+    {
+     "id": "b",
+     "text": "Sort by Due and open the earliest"
+    },
+    {
+     "id": "c",
+     "text": "Open the last row"
+    },
+    {
+     "id": "d",
+     "text": "Approve both together"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Due shows urgency. Size does not."
+  },
+  {
+   "key": "own-230-01-e3",
+   "module": "own-230-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which columns does the Batches table show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Batch"
+    },
+    {
+     "id": "b",
+     "text": "Due"
+    },
+    {
+     "id": "c",
+     "text": "Records"
+    },
+    {
+     "id": "d",
+     "text": "Password"
+    },
+    {
+     "id": "e",
+     "text": "Home address"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "The table shows Batch, Status, Records, Built by and Due."
+  },
+  {
+   "key": "own-230-01-e4",
+   "module": "own-230-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Approver opens Approvals and sees Nothing waits for approval. What does this mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The approvals screen is broken"
+    },
+    {
+     "id": "b",
+     "text": "No cleaner has sent fixes for approval yet"
+    },
+    {
+     "id": "c",
+     "text": "Every batch is rejected"
+    },
+    {
+     "id": "d",
+     "text": "The role is removed"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Batches appear when a cleaner sends fixes for approval."
+  },
+  {
+   "key": "own-230-01-e5",
+   "module": "own-230-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in the right order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open Approvals"
+    },
+    {
+     "id": "b",
+     "text": "Sort the table by Due"
+    },
+    {
+     "id": "c",
+     "text": "Read the impact line"
+    },
+    {
+     "id": "d",
+     "text": "Select a row to open the batch"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Open the screen, sort, read the impact and then open the batch."
+  },
+  {
+   "key": "own-230-01-e6",
+   "module": "own-230-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which status lets you approve or send back a batch?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Draft"
+    },
+    {
+     "id": "b",
+     "text": "Closed"
+    },
+    {
+     "id": "c",
+     "text": "Sent"
+    },
+    {
+     "id": "d",
+     "text": "Failed"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Only a draft batch can be approved or sent back."
+  },
+  {
+   "key": "own-230-02-e1",
+   "module": "own-230-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where do you see which rule raised a change?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In the Rule column"
+    },
+    {
+     "id": "b",
+     "text": "In the footer"
+    },
+    {
+     "id": "c",
+     "text": "In the sign in page"
+    },
+    {
+     "id": "d",
+     "text": "In the digest mail"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Each change row names its rule."
+  },
+  {
+   "key": "own-230-02-e2",
+   "module": "own-230-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Approver finds one field changed on 4,000 records in a batch. What is the best next step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Approve at once"
+    },
+    {
+     "id": "b",
+     "text": "Read several Before and after rows and check the pattern"
+    },
+    {
+     "id": "c",
+     "text": "Hand over without a look"
+    },
+    {
+     "id": "d",
+     "text": "Send the batch to SAP"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A mass change repeats a wrong pattern on every record."
+  },
+  {
+   "key": "own-230-02-e3",
+   "module": "own-230-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which parts of a change row help you judge it? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Current value"
+    },
+    {
+     "id": "b",
+     "text": "Proposed value"
+    },
+    {
+     "id": "c",
+     "text": "Rule"
+    },
+    {
+     "id": "d",
+     "text": "The weather"
+    },
+    {
+     "id": "e",
+     "text": "The browser version"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "You compare the values and read the rule."
+  },
+  {
+   "key": "own-230-02-e4",
+   "module": "own-230-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What happens to an item that has no proposed value?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It changes nothing"
+    },
+    {
+     "id": "b",
+     "text": "It deletes the record"
+    },
+    {
+     "id": "c",
+     "text": "It is sent to SAP"
+    },
+    {
+     "id": "d",
+     "text": "It raises an alert"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Items without a proposed value change nothing."
+  },
+  {
+   "key": "own-230-02-e5",
+   "module": "own-230-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "When can you edit a proposed value?",
+   "options": [
+    {
+     "id": "a",
+     "text": "While the batch is a draft"
+    },
+    {
+     "id": "b",
+     "text": "After the load"
+    },
+    {
+     "id": "c",
+     "text": "After the sign off"
+    },
+    {
+     "id": "d",
+     "text": "Never"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The screen allows edits while the batch is a draft."
+  },
+  {
+   "key": "own-230-02-e6",
+   "module": "own-230-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Approver wants to review a batch in Excel. What should Demo Approver choose?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Download the batch sheet"
+    },
+    {
+     "id": "b",
+     "text": "Hand over"
+    },
+    {
+     "id": "c",
+     "text": "Send back"
+    },
+    {
+     "id": "d",
+     "text": "Retry failed"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Download the batch sheet gives you the batch as a file."
+  },
+  {
+   "key": "own-230-03-e1",
+   "module": "own-230-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Owner built a batch and also holds the approver role. May Demo Owner approve it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Yes, after a second sign in"
+    },
+    {
+     "id": "b",
+     "text": "Yes, if the batch is small"
+    },
+    {
+     "id": "c",
+     "text": "No, a second person has to approve it"
+    },
+    {
+     "id": "d",
+     "text": "Yes, with a note"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Four eyes means the builder cannot approve their own batch."
+  },
+  {
+   "key": "own-230-03-e2",
+   "module": "own-230-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the status Waiting for a second person mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Another approver has to decide the batch"
+    },
+    {
+     "id": "b",
+     "text": "The batch is closed"
+    },
+    {
+     "id": "c",
+     "text": "The load is finished"
+    },
+    {
+     "id": "d",
+     "text": "The batch is deleted"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The builder cannot approve, so another approver decides."
+  },
+  {
+   "key": "own-230-03-e3",
+   "module": "own-230-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where do you set a delegate for a longer absence?",
+   "options": [
+    {
+     "id": "a",
+     "text": "People, then More, then Delegations"
+    },
+    {
+     "id": "b",
+     "text": "The sign in page"
+    },
+    {
+     "id": "c",
+     "text": "The exceptions screen"
+    },
+    {
+     "id": "d",
+     "text": "The run agreement"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Delegations sit under People, then More."
+  },
+  {
+   "key": "own-230-03-e4",
+   "module": "own-230-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Approver leaves tomorrow for a week and has two open batches. What is the best action?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Leave them waiting"
+    },
+    {
+     "id": "b",
+     "text": "Hand the batches over and name a delegate"
+    },
+    {
+     "id": "c",
+     "text": "Approve them without a read"
+    },
+    {
+     "id": "d",
+     "text": "Send them back with no reason"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Hand over moves a batch to a person, and a delegate covers the absence."
+  },
+  {
+   "key": "own-230-03-e5",
+   "module": "own-230-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which statements about four eyes are right? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "One person proposes"
+    },
+    {
+     "id": "b",
+     "text": "A second person approves"
+    },
+    {
+     "id": "c",
+     "text": "The Built by column helps you check who proposed"
+    },
+    {
+     "id": "d",
+     "text": "One person may do both"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Two different people take part, and Built by shows the proposer."
+  },
+  {
+   "key": "own-230-03-e6",
+   "module": "own-230-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which column tells you who proposed a batch?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Built by"
+    },
+    {
+     "id": "b",
+     "text": "Due"
+    },
+    {
+     "id": "c",
+     "text": "Records"
+    },
+    {
+     "id": "d",
+     "text": "Status"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Built by names the person who proposed the fixes."
+  },
+  {
+   "key": "own-230-04-e1",
+   "module": "own-230-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What do you choose to refuse a batch?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Send back"
+    },
+    {
+     "id": "b",
+     "text": "Hand over"
+    },
+    {
+     "id": "c",
+     "text": "Retry failed"
+    },
+    {
+     "id": "d",
+     "text": "Download"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A batch has Send back. It has no separate reject."
+  },
+  {
+   "key": "own-230-04-e2",
+   "module": "own-230-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Approver sends back a batch. Which reason helps the cleaner most?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Bad"
+    },
+    {
+     "id": "b",
+     "text": "Postal codes on supplier rows use the wrong pattern, rebuild with the right one"
+    },
+    {
+     "id": "c",
+     "text": "No"
+    },
+    {
+     "id": "d",
+     "text": "Try later"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A reason names the field, the rule and the change to make."
+  },
+  {
+   "key": "own-230-04-e3",
+   "module": "own-230-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the screen require when you send a batch back?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A reason"
+    },
+    {
+     "id": "b",
+     "text": "A new batch"
+    },
+    {
+     "id": "c",
+     "text": "A score"
+    },
+    {
+     "id": "d",
+     "text": "A file"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The dialog says that a reason is required."
+  },
+  {
+   "key": "own-230-04-e4",
+   "module": "own-230-04",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps for sending a batch back in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the draft batch"
+    },
+    {
+     "id": "b",
+     "text": "Choose Send back"
+    },
+    {
+     "id": "c",
+     "text": "Type a reason"
+    },
+    {
+     "id": "d",
+     "text": "Confirm"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "You open the batch, choose the action, write the reason and confirm."
+  },
+  {
+   "key": "own-230-04-e5",
+   "module": "own-230-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which statuses can an exception have? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open"
+    },
+    {
+     "id": "b",
+     "text": "Investigating"
+    },
+    {
+     "id": "c",
+     "text": "Resolved"
+    },
+    {
+     "id": "d",
+     "text": "Sleeping"
+    },
+    {
+     "id": "e",
+     "text": "Painted"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Exceptions move through Open, Investigating, Pending approval, Resolved, Verified and Closed."
+  },
+  {
+   "key": "own-230-04-e6",
+   "module": "own-230-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A held item waits for a decision from another team. Where does Demo Approver track it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The exceptions screen under Work"
+    },
+    {
+     "id": "b",
+     "text": "The sign in page"
+    },
+    {
+     "id": "c",
+     "text": "The agreement page"
+    },
+    {
+     "id": "d",
+     "text": "The brand settings"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Held items are exceptions and the screen shows their status."
+  },
+  {
+   "key": "own-230-05-e1",
+   "module": "own-230-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What comes right after you approve a batch?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Check with SAP, then Send to SAP"
+    },
+    {
+     "id": "b",
+     "text": "Delete the batch"
+    },
+    {
+     "id": "c",
+     "text": "Sign out"
+    },
+    {
+     "id": "d",
+     "text": "Create a wave"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The batch is checked, then sent."
+  },
+  {
+   "key": "own-230-05-e2",
+   "module": "own-230-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The screen says that live write-back is off. How does the batch leave Meridian?",
+   "options": [
+    {
+     "id": "a",
+     "text": "As an export for the SAP load"
+    },
+    {
+     "id": "b",
+     "text": "It is deleted"
+    },
+    {
+     "id": "c",
+     "text": "It stays as a draft"
+    },
+    {
+     "id": "d",
+     "text": "It is mailed to every owner"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "With live write-back off, the batch goes out as an export."
+  },
+  {
+   "key": "own-230-05-e3",
+   "module": "own-230-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which three counts does Agreement by field show for each field?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Agrees, Differs, Missing"
+    },
+    {
+     "id": "b",
+     "text": "Open, Closed, Held"
+    },
+    {
+     "id": "c",
+     "text": "Draft, Sent, Failed"
+    },
+    {
+     "id": "d",
+     "text": "Low, Medium, High"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The page counts values that agree, differ or are missing."
+  },
+  {
+   "key": "own-230-05-e4",
+   "module": "own-230-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Approver opens the agreement and sees No later run yet. What is the right step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Pull the object again after the upload"
+    },
+    {
+     "id": "b",
+     "text": "Approve the batch again"
+    },
+    {
+     "id": "c",
+     "text": "Delete the file"
+    },
+    {
+     "id": "d",
+     "text": "Wait a year"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The agreement shows once a later run exists."
+  },
+  {
+   "key": "own-230-05-e5",
+   "module": "own-230-05",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put these steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Approve the batch"
+    },
+    {
+     "id": "b",
+     "text": "Check with SAP"
+    },
+    {
+     "id": "c",
+     "text": "Send to SAP"
+    },
+    {
+     "id": "d",
+     "text": "Open the run agreement"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Approve, check, send, then read the agreement from the later run."
+  },
+  {
+   "key": "own-230-05-e6",
+   "module": "own-230-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Retry failed do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Sends the failed records again"
+    },
+    {
+     "id": "b",
+     "text": "Cancels the batch"
+    },
+    {
+     "id": "c",
+     "text": "Opens the agreement"
+    },
+    {
+     "id": "d",
+     "text": "Hands over the batch"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Failed records go again when you choose Retry failed."
+  }
+ ]
+}

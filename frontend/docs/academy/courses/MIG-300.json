@@ -1,0 +1,117 @@
+{
+ "code": "MIG-300",
+ "modules": [
+  {
+   "key": "mig-300-01",
+   "title": "The migration map",
+   "objectives": [
+    "Describe the stages of a move as the Load screens show them.",
+    "Read the load order and the reason an object waits for another.",
+    "Tell a prerequisite from a dependency."
+   ],
+   "video_key": "ac-mig-300-01",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the plan and choose one object to see why it waits.",
+    "match": {
+     "path": "^/load/plan$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "This video is for Demo Lead. It shows how a move from one system to another is laid out in Meridian.\n\nOpen Load. The stages run from left to right. You map fields, you simulate, you move, you reconcile, and you approve the move. Each stage has its own screen, and the page shows where you are.\n\nStart with the Plan. The page is titled Objects in load order. It lists every object in the order it must load. The rule is simple. Load an object only after the objects its fields point at.\n\nChoose an object and the Object detail shows Prerequisites and Dependencies. A prerequisite is an object that must load first. A dependency is an object that waits for this one. Choose Why does this object wait to see the fields that point at another object.\n\nObjects in one step load together. When no object waits for another, the page says so. When an object is not in the catalogue, it shows under Unknown objects.\n\nOpen the Plan now and pick one object to read why it waits."
+  },
+  {
+   "key": "mig-300-02",
+   "title": "Templates and maps",
+   "objectives": [
+    "Explain that a field map links a source field to a target field.",
+    "Use Propose from the dictionary to start a map.",
+    "Add a value mapping when source and target values differ.",
+    "Confirm or delete a mapping."
+   ],
+   "video_key": "ac-mig-300-02",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the maps and look at which fields are confirmed.",
+    "match": {
+     "path": "^/load/maps$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Every move needs a map. The map says which source field fills which target field, and which source value becomes which target value.\n\nOpen Load and then Maps. The page is titled Field and value maps. Choose an object. The page shows the source fields, and the target field for each. Fields confirmed and Fields mapped tell you how far you are.\n\nIf nothing is mapped, choose Propose from the dictionary. Meridian proposes a map from the data dictionary. Read each proposal. Confirm the ones that are right, and change the others. A field with no target shows as Not migrated.\n\nSometimes the values differ. A source system may say one thing and the target another. Choose Add value mapping, then enter the source value and the target value. Meridian asks for both before it saves.\n\nYou may delete a mapping. Meridian asks first, because the choice cannot be undone. Customer field names are kept under Administration, in field mappings.\n\nTemplates, in the same Load menu, hold the file layout that the target system expects. Use them when the target loads from a file.\n\nOpen Maps now and count the fields confirmed."
+  },
+  {
+   "key": "mig-300-03",
+   "title": "Move with auto-cleanse",
+   "objectives": [
+    "Name the steps of a move in order.",
+    "State what a move keeps: the same ids, the cleaned values and the full history.",
+    "Explain what auto-cleanse does during a move."
+   ],
+   "video_key": "ac-mig-300-03",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Move and read the steps along the top.",
+    "match": {
+     "path": "^/load/move$",
+     "query": {}
+    },
+    "practice": true
+   },
+   "transcript_md": "A move takes the data from the source system to the target and cleans it on the way.\n\nOpen Load and then Move. Seven steps run along the top. They are Systems, Scope, Plan, Preflight, Load, Reconcile and Delta. Systems names the source and the target. Scope says which records go. Plan sets the order. Preflight checks that all is ready. Load writes the data. Reconcile compares what arrived with what was sent. Delta handles what changed after the first load.\n\nAuto-cleanse is the key idea. During the move, Meridian applies the fixes that are safe. The records keep the same ids. They carry the cleaned values. And they keep their full history, so you can still see what each value was before.\n\nThis is why a move is not a copy. A copy would give you the old mistakes in a new place. A move gives you clean data with its past.\n\nDo the Preflight with care. It is the last step before data is written. Fix what it flags, and then go on.\n\nOpen Move now and read the seven steps."
+  },
+  {
+   "key": "mig-300-04",
+   "title": "Load runs and compare",
+   "objectives": [
+    "Pair a source system with a target for one object.",
+    "Run a comparison and read the last compared time.",
+    "Tell the projected target DQS from the actual target DQS.",
+    "Find the pair with the biggest gap."
+   ],
+   "video_key": "ac-mig-300-04",
+   "duration_s": 300,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Compare and look for the pair with the biggest gap.",
+    "match": {
+     "path": "^/load/compare$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "After you load, you compare. Compare shows how the data in the target differs from the data in the source.\n\nOpen Load and then Compare. The page is titled Paired systems. Each pair joins one source system and one target system for one object. To add a pair, choose an object, choose a Source system, and choose a Target system. The two systems must differ.\n\nChoose Run comparison. Meridian starts the comparison and shows a message when it begins. The page then shows Last compared, so you know how fresh the numbers are.\n\nTwo scores matter. The Projected target DQS is what the quality should be if the move goes as planned. The Actual target DQS is what the target holds now. When the actual score is far below the projection, something did not arrive, or arrived wrong.\n\nAsk the page, Which pair has the biggest gap? Start your work there.\n\nLoad runs are listed under Load, Runs. Each run has a page with its detail. Use it to follow a run from start to end.\n\nOpen Compare now and find the pair with the biggest gap."
+  },
+  {
+   "key": "mig-300-05",
+   "title": "Waves and go-live",
+   "objectives": [
+    "Describe a gate and what it checks.",
+    "Read which gate is blocking go-live.",
+    "Know when a readiness certificate can be issued."
+   ],
+   "video_key": "ac-mig-300-05",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Go-live and read which gate blocks the wave.",
+    "match": {
+     "path": "^/load/go-live$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Large moves go in waves. A wave is a group of objects that go live together. Open Load and then Waves to see them.\n\nEach wave must pass its gate before it is signed off and certified. Open Go-live. Gate settings show the Minimum score, which is a number from 0 to 100, and the Required signers. The checks include Contracts met and No failing critical rule.\n\nThe page asks, Which gate is blocking go-live? Read the answer first. Fix the cause, then check again.\n\nWhen every configured gate passes, you can choose Issue certificate. The certificate is the Readiness certificate. The required signers sign it, and you may choose Download certificate. Each change is kept as a certificate version, with its date.\n\nUntil every gate passes, the page says that no certificate exists yet. Do not force it. The gate protects the business.\n\nOpen Go-live now and read the gate that blocks."
+  }
+ ]
+}

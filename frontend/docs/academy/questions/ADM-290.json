@@ -1,0 +1,1346 @@
+{
+ "course": "ADM-290",
+ "version": 1,
+ "questions": [
+  {
+   "key": "adm-290-01-c1",
+   "module": "adm-290-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which rule of access should guide the roles you give?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Give every new person the broadest role, then reduce it later."
+    },
+    {
+     "id": "b",
+     "text": "Give each person the smallest role that lets them do their job."
+    },
+    {
+     "id": "c",
+     "text": "Give each team the same role so it is easy to remember."
+    },
+    {
+     "id": "d",
+     "text": "Give a role to match each person's seniority."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Least privilege keeps the risk of a mistake or a misuse small."
+  },
+  {
+   "key": "adm-290-01-c2",
+   "module": "adm-290-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "A tenant still holds an older key called manager. How does it behave?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It follows the same rules as programme_lead."
+    },
+    {
+     "id": "b",
+     "text": "It can change every object like a platform admin."
+    },
+    {
+     "id": "c",
+     "text": "It sees only the objects it is assigned to."
+    },
+    {
+     "id": "d",
+     "text": "It works only for the auditor."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The older keys admin and manager follow the same rules as platform_admin and programme_lead."
+  },
+  {
+   "key": "adm-290-01-c3",
+   "module": "adm-290-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does suspending a person do to the history of their work?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The history moves to the next person."
+    },
+    {
+     "id": "b",
+     "text": "The history is erased with the account."
+    },
+    {
+     "id": "c",
+     "text": "The history is kept for seven days only."
+    },
+    {
+     "id": "d",
+     "text": "The history stays, so the audit log still shows what they did."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Suspending stops sign-in and keeps the record of past actions."
+  },
+  {
+   "key": "adm-290-01-e1",
+   "module": "adm-290-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which built-in role should only very few people hold, because it sees and changes everything?",
+   "options": [
+    {
+     "id": "a",
+     "text": "viewer"
+    },
+    {
+     "id": "b",
+     "text": "platform_admin"
+    },
+    {
+     "id": "c",
+     "text": "data_steward"
+    },
+    {
+     "id": "d",
+     "text": "analyst"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The platform admin role has full reach, so it is kept for the people who run the tenant."
+  },
+  {
+   "key": "adm-290-01-e2",
+   "module": "adm-290-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "How do you change what a built-in role may do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Ask the licence service for a new role."
+    },
+    {
+     "id": "b",
+     "text": "Copy it into a custom role and edit the copy."
+    },
+    {
+     "id": "c",
+     "text": "Delete the role and add it again."
+    },
+    {
+     "id": "d",
+     "text": "Open the role and tick the boxes."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Built-in roles are read only. A custom copy is the way to change them."
+  },
+  {
+   "key": "adm-290-01-e3",
+   "module": "adm-290-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Admin must let a contractor read the quality score for two weeks. Which grant fits best?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The data_steward role for every object."
+    },
+    {
+     "id": "b",
+     "text": "The programme_lead role with no expiry."
+    },
+    {
+     "id": "c",
+     "text": "The platform_admin role, removed by hand later."
+    },
+    {
+     "id": "d",
+     "text": "The viewer role, with an expiry two weeks away."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A read-only role with an expiry gives the access needed and no more."
+  },
+  {
+   "key": "adm-290-01-e4",
+   "module": "adm-290-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Admin tries to remove a custom role and Meridian refuses, saying people still hold it. What is the next step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Delete the people who hold it."
+    },
+    {
+     "id": "b",
+     "text": "Rename the role and try again."
+    },
+    {
+     "id": "c",
+     "text": "Clone the role and remove the clone."
+    },
+    {
+     "id": "d",
+     "text": "Move the people who hold it to another role, then remove it."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A role can be removed only when nobody holds it."
+  },
+  {
+   "key": "adm-290-01-e5",
+   "module": "adm-290-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which items does Users show when you open a person? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Their private messages"
+    },
+    {
+     "id": "b",
+     "text": "Every action on the account"
+    },
+    {
+     "id": "c",
+     "text": "What they can do now"
+    },
+    {
+     "id": "d",
+     "text": "Their home address"
+    },
+    {
+     "id": "e",
+     "text": "Their grants"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "e"
+   ],
+   "explanation": "The person page shows grants, effective actions and the account history."
+  },
+  {
+   "key": "adm-290-01-e6",
+   "module": "adm-290-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order to give a new colleague the access they need.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Invite the person in Users"
+    },
+    {
+     "id": "b",
+     "text": "Wait for the invitation to be accepted"
+    },
+    {
+     "id": "c",
+     "text": "Add a role grant with its scope"
+    },
+    {
+     "id": "d",
+     "text": "Check what the person can do now"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Invite first, then grant, then check the effective actions."
+  },
+  {
+   "key": "adm-290-02-c1",
+   "module": "adm-290-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does an assignment decide that a role does not?",
+   "options": [
+    {
+     "id": "a",
+     "text": "When the licence ends."
+    },
+    {
+     "id": "b",
+     "text": "On which objects the person may act."
+    },
+    {
+     "id": "c",
+     "text": "How many seats the tenant has."
+    },
+    {
+     "id": "d",
+     "text": "Which language the person sees."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A role says what a person may do. An assignment says on which objects."
+  },
+  {
+   "key": "adm-290-02-c2",
+   "module": "adm-290-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which objects show only to people assigned to them, whatever their role?",
+   "options": [
+    {
+     "id": "a",
+     "text": "HR objects such as SuccessFactors and hcm."
+    },
+    {
+     "id": "b",
+     "text": "Every object with a score under 70."
+    },
+    {
+     "id": "c",
+     "text": "Material master objects."
+    },
+    {
+     "id": "d",
+     "text": "Objects that have no owner."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "HR master data is restricted to assigned people."
+  },
+  {
+   "key": "adm-290-02-c3",
+   "module": "adm-290-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you find objects that have no owner or no steward?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The Licence page."
+    },
+    {
+     "id": "b",
+     "text": "The Gaps list on the Assignments page."
+    },
+    {
+     "id": "c",
+     "text": "The Audit log."
+    },
+    {
+     "id": "d",
+     "text": "The Digests page."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Gaps lists the objects with no owner or no steward."
+  },
+  {
+   "key": "adm-290-02-e1",
+   "module": "adm-290-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Preview the template show before you apply it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The cost of the change."
+    },
+    {
+     "id": "b",
+     "text": "The score of every object."
+    },
+    {
+     "id": "c",
+     "text": "A list of people who left."
+    },
+    {
+     "id": "d",
+     "text": "Each change, with the value Now and the value After."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The preview lets you check the effect before you apply it."
+  },
+  {
+   "key": "adm-290-02-e2",
+   "module": "adm-290-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What refusal does a person get on an object they are not assigned to?",
+   "options": [
+    {
+     "id": "a",
+     "text": "object_locked"
+    },
+    {
+     "id": "b",
+     "text": "object_not_assigned"
+    },
+    {
+     "id": "c",
+     "text": "role_missing"
+    },
+    {
+     "id": "d",
+     "text": "licence_expired"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The refusal is object_not_assigned, for both reading a list and changing a record."
+  },
+  {
+   "key": "adm-290-02-e3",
+   "module": "adm-290-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Admin finds that the customer object has a steward but no owner. What is the right move?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Ask the steward to approve their own work."
+    },
+    {
+     "id": "b",
+     "text": "Switch the object to auto mode."
+    },
+    {
+     "id": "c",
+     "text": "Remove the steward until an owner exists."
+    },
+    {
+     "id": "d",
+     "text": "Open Assign people on the object and pick the owner."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Each object needs one owner and a steward, so name the missing owner."
+  },
+  {
+   "key": "adm-290-02-e4",
+   "module": "adm-290-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer says a SuccessFactors object is missing from every list. Which cause fits best?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The score is too high."
+    },
+    {
+     "id": "b",
+     "text": "The object was deleted."
+    },
+    {
+     "id": "c",
+     "text": "The person is not assigned to that HR object."
+    },
+    {
+     "id": "d",
+     "text": "The person has too many seats."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Restricted HR objects show only to assigned people."
+  },
+  {
+   "key": "adm-290-02-e5",
+   "module": "adm-290-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which of these roles see every object? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "programme_lead"
+    },
+    {
+     "id": "b",
+     "text": "platform_admin"
+    },
+    {
+     "id": "c",
+     "text": "viewer"
+    },
+    {
+     "id": "d",
+     "text": "auditor"
+    },
+    {
+     "id": "e",
+     "text": "data_capturer"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "Platform admins, Demo Leads and auditors see every object. Other roles see assigned ones."
+  },
+  {
+   "key": "adm-290-02-e6",
+   "module": "adm-290-02",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order to make an assignment the standing rule.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Assign people on the object"
+    },
+    {
+     "id": "b",
+     "text": "Save to the template"
+    },
+    {
+     "id": "c",
+     "text": "Preview the template"
+    },
+    {
+     "id": "d",
+     "text": "Apply the template"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Save the choice, preview the changes, then apply."
+  },
+  {
+   "key": "adm-290-03-c1",
+   "module": "adm-290-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "In which mode does a steward decide every fix?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Preview mode."
+    },
+    {
+     "id": "b",
+     "text": "Archive mode."
+    },
+    {
+     "id": "c",
+     "text": "Manual mode."
+    },
+    {
+     "id": "d",
+     "text": "Auto mode."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "In manual mode a person decides each fix."
+  },
+  {
+   "key": "adm-290-03-c2",
+   "module": "adm-290-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who receives the items an object holds back?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every viewer."
+    },
+    {
+     "id": "b",
+     "text": "The steward of the object."
+    },
+    {
+     "id": "c",
+     "text": "The platform admin of the tenant."
+    },
+    {
+     "id": "d",
+     "text": "The licence service."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Held items go to the steward named for the object or its slice."
+  },
+  {
+   "key": "adm-290-03-c3",
+   "module": "adm-290-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What happens to the held items of an object that has no steward?",
+   "options": [
+    {
+     "id": "a",
+     "text": "They go to the auditor."
+    },
+    {
+     "id": "b",
+     "text": "They are fixed by Aletheia."
+    },
+    {
+     "id": "c",
+     "text": "They wait with nobody to act on them."
+    },
+    {
+     "id": "d",
+     "text": "They are deleted after a day."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Without a steward the items have no owner, so name one in Assignments."
+  },
+  {
+   "key": "adm-290-03-e1",
+   "module": "adm-290-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which page shows the backlog, overdue items and SLA compliance?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Licence under Administration."
+    },
+    {
+     "id": "b",
+     "text": "Status on the home screen."
+    },
+    {
+     "id": "c",
+     "text": "Digests under People."
+    },
+    {
+     "id": "d",
+     "text": "Stewardship under People."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Stewardship summarises the work and who carries it."
+  },
+  {
+   "key": "adm-290-03-e2",
+   "module": "adm-290-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the share of accepted AI suggestions tell you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "How many seats are used."
+    },
+    {
+     "id": "b",
+     "text": "How many people never signed in."
+    },
+    {
+     "id": "c",
+     "text": "How often stewards take what Aletheia proposes."
+    },
+    {
+     "id": "d",
+     "text": "How fast the engine runs."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "It shows the trust stewards place in the suggestions."
+  },
+  {
+   "key": "adm-290-03-e3",
+   "module": "adm-290-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "One steward holds most of the overdue items. What should Demo Admin do first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Switch every object to auto mode at once."
+    },
+    {
+     "id": "b",
+     "text": "Share the work with other stewards through assignments."
+    },
+    {
+     "id": "c",
+     "text": "Suspend the steward."
+    },
+    {
+     "id": "d",
+     "text": "Lower the SLA target to zero."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Spreading the work addresses the cause and keeps the person active."
+  },
+  {
+   "key": "adm-290-03-e4",
+   "module": "adm-290-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "An object in auto mode keeps a pile of held items and its owner is silent. Which check comes first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Whether the licence is valid."
+    },
+    {
+     "id": "b",
+     "text": "Whether the score is above 85."
+    },
+    {
+     "id": "c",
+     "text": "Whether the digest is sent by email."
+    },
+    {
+     "id": "d",
+     "text": "Whether the object has a steward who sees the items."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Held items reach only the steward, so confirm a steward exists."
+  },
+  {
+   "key": "adm-290-03-e5",
+   "module": "adm-290-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which numbers does the Stewardship page show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open tasks"
+    },
+    {
+     "id": "b",
+     "text": "Licence end date"
+    },
+    {
+     "id": "c",
+     "text": "SLA compliance"
+    },
+    {
+     "id": "d",
+     "text": "Overdue items"
+    },
+    {
+     "id": "e",
+     "text": "Seats used"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "The page summarises backlog, overdue work and SLA compliance."
+  },
+  {
+   "key": "adm-290-03-e6",
+   "module": "adm-290-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order to find who carries a late backlog.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open People and then Stewardship"
+    },
+    {
+     "id": "b",
+     "text": "Read the overdue count"
+    },
+    {
+     "id": "c",
+     "text": "Switch to the view by steward"
+    },
+    {
+     "id": "d",
+     "text": "Hand over some items to another steward"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Look at the totals, then the person, then act."
+  },
+  {
+   "key": "adm-290-04-c1",
+   "module": "adm-290-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "When is a person overdue on a course?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The course is an elective with a due date."
+    },
+    {
+     "id": "b",
+     "text": "The person has not signed in for a week."
+    },
+    {
+     "id": "c",
+     "text": "The course is required, its due date has passed and it is not passed."
+    },
+    {
+     "id": "d",
+     "text": "The exam time limit has ended."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Overdue needs all three: required, past due and not passed."
+  },
+  {
+   "key": "adm-290-04-c2",
+   "module": "adm-290-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does unlock do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It deletes the failed attempts."
+    },
+    {
+     "id": "b",
+     "text": "It gives a free certificate."
+    },
+    {
+     "id": "c",
+     "text": "It lowers the pass mark."
+    },
+    {
+     "id": "d",
+     "text": "It clears the exam wait one time and is written to the audit log."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Unlock lets one more attempt start sooner, and it is audited."
+  },
+  {
+   "key": "adm-290-04-c3",
+   "module": "adm-290-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What must you give when you revoke a certificate?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A new course."
+    },
+    {
+     "id": "b",
+     "text": "A date in the future."
+    },
+    {
+     "id": "c",
+     "text": "A reason."
+    },
+    {
+     "id": "d",
+     "text": "A second approver."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A revoke needs a reason, and it stays with the record."
+  },
+  {
+   "key": "adm-290-04-e1",
+   "module": "adm-290-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "How long is the wait after the first failed exam attempt?",
+   "options": [
+    {
+     "id": "a",
+     "text": "One hour."
+    },
+    {
+     "id": "b",
+     "text": "Seven days."
+    },
+    {
+     "id": "c",
+     "text": "24 hours."
+    },
+    {
+     "id": "d",
+     "text": "Ten minutes."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The wait is one hour after the first and second fail."
+  },
+  {
+   "key": "adm-290-04-e2",
+   "module": "adm-290-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "How long is the wait after the third failed attempt?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Seven days."
+    },
+    {
+     "id": "b",
+     "text": "One hour."
+    },
+    {
+     "id": "c",
+     "text": "Two hours."
+    },
+    {
+     "id": "d",
+     "text": "24 hours."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "From the third fail onward the wait is 24 hours."
+  },
+  {
+   "key": "adm-290-04-e3",
+   "module": "adm-290-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer failed an exam twice this morning and has a deadline today. What should Demo Admin consider?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Remove the exam from the course."
+    },
+    {
+     "id": "b",
+     "text": "Give the person the platform admin role."
+    },
+    {
+     "id": "c",
+     "text": "Lower the pass mark for that person."
+    },
+    {
+     "id": "d",
+     "text": "Use unlock once, with a clear business reason."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Unlock is the audited way to clear the wait one time."
+  },
+  {
+   "key": "adm-290-04-e4",
+   "module": "adm-290-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A required course was due last week and Demo Steward has not passed it. How does the person show in the view?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Revoked."
+    },
+    {
+     "id": "b",
+     "text": "Elective."
+    },
+    {
+     "id": "c",
+     "text": "Overdue."
+    },
+    {
+     "id": "d",
+     "text": "Locked."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Required, past due and not passed means overdue."
+  },
+  {
+   "key": "adm-290-04-e5",
+   "module": "adm-290-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which three things must all be true for a person to be overdue? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The person is suspended"
+    },
+    {
+     "id": "b",
+     "text": "The due date has passed"
+    },
+    {
+     "id": "c",
+     "text": "The course is required"
+    },
+    {
+     "id": "d",
+     "text": "The person has two roles"
+    },
+    {
+     "id": "e",
+     "text": "The course is not yet passed"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "e"
+   ],
+   "explanation": "Overdue is required, past due and not passed."
+  },
+  {
+   "key": "adm-290-04-e6",
+   "module": "adm-290-04",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the exam waits in order from the shortest to the longest.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Wait after the first fail"
+    },
+    {
+     "id": "b",
+     "text": "Wait after the second fail"
+    },
+    {
+     "id": "c",
+     "text": "Wait after the third fail"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "The first two waits are one hour each and the third is 24 hours."
+  },
+  {
+   "key": "adm-290-05-c1",
+   "module": "adm-290-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is the first step when a person leaves?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Suspend the account in Users."
+    },
+    {
+     "id": "b",
+     "text": "Delete the object they stewarded."
+    },
+    {
+     "id": "c",
+     "text": "Export the audit log."
+    },
+    {
+     "id": "d",
+     "text": "Raise the licence seat count."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Suspending stops sign-in at once."
+  },
+  {
+   "key": "adm-290-05-c2",
+   "module": "adm-290-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What do you do with the objects the leaver stewarded?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Leave them with the suspended account."
+    },
+    {
+     "id": "b",
+     "text": "Delete them."
+    },
+    {
+     "id": "c",
+     "text": "Give them to another person in Assignments."
+    },
+    {
+     "id": "d",
+     "text": "Set them to read only for everyone."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Work moves to a new steward so nothing stays unattended."
+  },
+  {
+   "key": "adm-290-05-c3",
+   "module": "adm-290-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What evidence should you keep after a review?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A list of seat prices."
+    },
+    {
+     "id": "b",
+     "text": "A screenshot of the home screen."
+    },
+    {
+     "id": "c",
+     "text": "A copy of each password."
+    },
+    {
+     "id": "d",
+     "text": "An export of the audit log with the review date."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The audit log export shows who changed what, and when."
+  },
+  {
+   "key": "adm-290-05-e1",
+   "module": "adm-290-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "How often should access be reviewed at the least?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every quarter."
+    },
+    {
+     "id": "b",
+     "text": "Every five years."
+    },
+    {
+     "id": "c",
+     "text": "Only when a person asks."
+    },
+    {
+     "id": "d",
+     "text": "Only after a failed sign-in."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A regular rhythm catches roles that no longer fit."
+  },
+  {
+   "key": "adm-290-05-e2",
+   "module": "adm-290-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which question belongs in an access review?",
+   "options": [
+    {
+     "id": "a",
+     "text": "What colour is the score?"
+    },
+    {
+     "id": "b",
+     "text": "Does the person like the screen?"
+    },
+    {
+     "id": "c",
+     "text": "Does the role still match the work?"
+    },
+    {
+     "id": "d",
+     "text": "How many courses are elective?"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A review checks that the role still fits the work."
+  },
+  {
+   "key": "adm-290-05-e3",
+   "module": "adm-290-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Admin hears that Demo Steward left on Friday, but the account is still active. What comes first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Export the audit log and stop."
+    },
+    {
+     "id": "b",
+     "text": "Wait for the next quarterly review."
+    },
+    {
+     "id": "c",
+     "text": "Suspend the account."
+    },
+    {
+     "id": "d",
+     "text": "Move the objects and leave the account active."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Stop sign-in first, then move the work and keep the evidence."
+  },
+  {
+   "key": "adm-290-05-e4",
+   "module": "adm-290-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A reviewer finds a grant with no expiry for a project that ended. What should Demo Admin do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Change it to platform_admin."
+    },
+    {
+     "id": "b",
+     "text": "Copy it to every other person."
+    },
+    {
+     "id": "c",
+     "text": "Leave it, since it does no harm."
+    },
+    {
+     "id": "d",
+     "text": "Remove the grant and note it in the review."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Grants that no longer fit are removed, and the review is kept as evidence."
+  },
+  {
+   "key": "adm-290-05-e5",
+   "module": "adm-290-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which items belong in a review of one person? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Their favourite page"
+    },
+    {
+     "id": "b",
+     "text": "Whether the role matches the work"
+    },
+    {
+     "id": "c",
+     "text": "The colour of their profile"
+    },
+    {
+     "id": "d",
+     "text": "Whether they still work here"
+    },
+    {
+     "id": "e",
+     "text": "Whether the scope and expiry still fit"
+    }
+   ],
+   "answer": [
+    "b",
+    "d",
+    "e"
+   ],
+   "explanation": "A review looks at status, role fit and the scope of each grant."
+  },
+  {
+   "key": "adm-290-05-e6",
+   "module": "adm-290-05",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the three leaver steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Suspend the account"
+    },
+    {
+     "id": "b",
+     "text": "Move their objects and held items to someone else"
+    },
+    {
+     "id": "c",
+     "text": "Keep the audit log entries as evidence"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "Stop access, move the work, then keep the proof."
+  }
+ ]
+}
