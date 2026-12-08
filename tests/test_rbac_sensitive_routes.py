@@ -84,6 +84,9 @@ VIEWER_MUTATION_OK = {
     "stewardship_template.apply_template", "data_collection.submit_values",
     "auth.login", "auth.refresh", "auth.change_password", "auth.logout", "auth.accept_invite",
     "auth.invite_preview", "auth.forgot_password", "auth.reset_password",
+    # Academy learner writes: every role learns, each call is scoped to the caller's own enrolment or attempt.
+    "academy.patch_attempt", "academy.submit", "academy.enrol", "academy.post_exam", "academy.post_check",
+    "academy.post_task_check", "academy.post_task_open", "academy.post_transcript", "academy.post_video",
 }
 
 

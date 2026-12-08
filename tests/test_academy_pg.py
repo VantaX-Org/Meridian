@@ -15,7 +15,7 @@ pytestmark = pytest.mark.skipif(not os.getenv("MERIDIAN_TEST_DB_URL"), reason="r
 TENANT_TABLES = ("academy_assignments", "academy_enrollments", "academy_module_progress", "academy_attempts",
                  "academy_certificates")
 GLOBAL_TABLES = ("academy_courses", "academy_course_versions", "academy_modules", "academy_questions",
-                 "academy_role_paths")
+                 "academy_path_courses")
 
 
 def _h(role: str) -> dict:
@@ -97,6 +97,28 @@ async def test_sync_enrol_gate_and_permissions(tenants, monkeypatch):
         n = c.execute(text("SELECT count(*) FROM audit_log WHERE tenant_id = :t AND path LIKE '/api/v1/academy/%'"),
                       {"t": a["tid"]}).scalar()
         assert n >= 1
-    # tenant b sees nothing of tenant a
-    with seed.tenant_conn(eng, b["tid"]) as c:
-        assert c.execute(text("SELECT count(*) FROM academy_enrollments")).scalar() == 0
+    # tenant b sees nothing of tenant a. The owner connection bypasses RLS, so read as a plain app role.
+    from sqlalchemy import create_engine
+    from urllib.parse import urlparse, urlunparse
+
+    role = "academy_rls_probe"
+    url = os.environ["MERIDIAN_TEST_DB_URL"]
+    with eng.begin() as c:
+        if c.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": role}).scalar():
+            c.execute(text(f"DROP OWNED BY {role} CASCADE"))
+        c.execute(text(f"DROP ROLE IF EXISTS {role}"))
+        c.execute(text(f"CREATE ROLE {role} LOGIN PASSWORD 'pw' NOSUPERUSER NOBYPASSRLS"))
+        c.execute(text(f"GRANT USAGE ON SCHEMA public TO {role}"))
+        c.execute(text(f"GRANT SELECT ON ALL TABLES IN SCHEMA public TO {role}"))
+    u = urlparse(url)
+    app = create_engine(urlunparse((u.scheme, f"{role}:pw@{u.hostname}:{u.port or 5432}", u.path, u.params, u.query,
+                                    u.fragment)))
+    try:
+        for tid, want in ((b["tid"], 0), (a["tid"], 1)):
+            with seed.tenant_conn(app, tid) as c:
+                assert c.execute(text("SELECT count(*) FROM academy_enrollments")).scalar() == want
+    finally:
+        app.dispose()
+        with eng.begin() as c:
+            c.execute(text(f"DROP OWNED BY {role} CASCADE"))
+            c.execute(text(f"DROP ROLE IF EXISTS {role}"))
