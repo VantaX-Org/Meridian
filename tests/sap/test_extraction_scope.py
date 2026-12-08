@@ -68,7 +68,8 @@ def test_exclude_deleted_uses_loevm_for_customer_tables():
     scope = normalise_scope({"exclude_deleted": True})
     plans = plan_modules(["sd_customer_master"], D, scope)
     assert plans["KNB1"].where == "LOEVM = ''"
-    assert plans["KNA1"].where == "LOEVM = ''"
+    assert plans["KNA1"].where == "LOEVM = '' AND ( SPERR = '' OR AUFSD = '' OR LIFSD = '' OR FAKSD = '' )"
+    assert plans["KNVV"].where == "LOEVM = '' AND ( AUFSD = '' OR LIFSD = '' OR FAKSD = '' )"
 
 
 def test_exclude_deleted_combines_with_org_scope_in_the_where_clause():

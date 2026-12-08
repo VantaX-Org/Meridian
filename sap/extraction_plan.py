@@ -376,16 +376,26 @@ def _scope_filters(table: str, dictionary: Dictionary, scope: dict) -> list[str]
 # Deletion-flag fields: material tables use LVORM, customer/vendor tables
 # use LOEVM. With exclude_deleted ("active records only") every table that
 # carries one, header included (MARA, KNA1), is read without flagged rows.
+# Central blocks from populations.yaml (every block flag of the record set,
+# e.g. KNA1 SPERR+AUFSD+LIFSD+FAKSD) are left out the same way when all their
+# flags sit on the table itself.
+# ponytail: blocks needing another table (MARA.MSTAE via T141, a child row of a
+# blocked customer) are not filtered at read; the scoring population gate drops them.
 _DELETION_FLAGS = ("LVORM", "LOEVM")
 
 
 def _deletion_filters(table: str, dictionary: Dictionary, scope: dict, keys: list[str]) -> list[str]:
     if not scope.get("exclude_deleted"):
         return []
-    for flag in _DELETION_FLAGS:
-        if dictionary.field(table, flag) is not None:
-            return [f"{flag} = ''"]
-    return []
+    from checks.population import policy
+
+    out = [f"{flag} = ''" for flag in _DELETION_FLAGS if dictionary.field(table, flag) is not None][:1]
+    for x in policy().get(table, []):
+        fields = x.get("fields") or [x["field"]]
+        if x["id"].endswith("blocked") and not x.get("in_table") and not x.get("values") \
+                and all(f.split(".", 1)[0] == table for f in fields):
+            out.append("( " + " OR ".join(f"{f.split('.', 1)[1]} = ''" for f in fields) + " )")
+    return out
 
 
 def widen(template: str, factor: int = 4, cap: int = 24) -> Optional[str]:
