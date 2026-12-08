@@ -19252,4 +19252,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Select an area above to see the measures behind it.": "Wählen Sie oben einen Bereich, um die zugrunde liegenden Kennzahlen zu sehen.",
   "No measure in this area": "Keine Kennzahl in diesem Bereich",
   "The cost for this area comes from no recorded measure.": "Die Kosten dieses Bereichs stammen aus keiner erfassten Kennzahl.",
+  "Lineage endpoint saved.": "Lineage-Endpunkt gespeichert.",
+  "OpenLineage": "OpenLineage",
+  "Extraction and scoring runs send START, COMPLETE and FAIL events here. Off while the address is empty.": "Extraktions- und Bewertungsläufe senden START-, COMPLETE- und FAIL-Ereignisse hierher. Aus, solange die Adresse leer ist.",
+  "For example https://marquez.example/api/v1/lineage": "Zum Beispiel https://marquez.example/api/v1/lineage",
+  "A key is stored. Leave blank to keep it.": "Ein Schlüssel ist gespeichert. Leer lassen, um ihn zu behalten.",
+  "Optional. Sent as a bearer token.": "Optional. Wird als Bearer-Token gesendet.",
+  "Remove key": "Schlüssel entfernen",
+  "Send test event": "Testereignis senden",
 };

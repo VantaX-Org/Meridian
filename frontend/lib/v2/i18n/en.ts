@@ -19251,6 +19251,14 @@ export const en = {
   "Select an area above to see the measures behind it.": "Select an area above to see the measures behind it.",
   "No measure in this area": "No measure in this area",
   "The cost for this area comes from no recorded measure.": "The cost for this area comes from no recorded measure.",
+  "Lineage endpoint saved.": "Lineage endpoint saved.",
+  "OpenLineage": "OpenLineage",
+  "Extraction and scoring runs send START, COMPLETE and FAIL events here. Off while the address is empty.": "Extraction and scoring runs send START, COMPLETE and FAIL events here. Off while the address is empty.",
+  "For example https://marquez.example/api/v1/lineage": "For example https://marquez.example/api/v1/lineage",
+  "A key is stored. Leave blank to keep it.": "A key is stored. Leave blank to keep it.",
+  "Optional. Sent as a bearer token.": "Optional. Sent as a bearer token.",
+  "Remove key": "Remove key",
+  "Send test event": "Send test event",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

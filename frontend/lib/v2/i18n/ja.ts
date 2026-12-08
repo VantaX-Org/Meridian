@@ -19252,4 +19252,12 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Select an area above to see the measures behind it.": "上の領域を選ぶと、その内訳の指標が表示されます。",
   "No measure in this area": "この領域に指標はありません",
   "The cost for this area comes from no recorded measure.": "この領域のコストは記録された指標に基づいていません。",
+  "Lineage endpoint saved.": "リネージのエンドポイントを保存しました。",
+  "OpenLineage": "OpenLineage",
+  "Extraction and scoring runs send START, COMPLETE and FAIL events here. Off while the address is empty.": "抽出とスコアリングの実行は START、COMPLETE、FAIL のイベントをここに送信します。アドレスが空の間はオフです。",
+  "For example https://marquez.example/api/v1/lineage": "例: https://marquez.example/api/v1/lineage",
+  "A key is stored. Leave blank to keep it.": "キーが保存されています。保持する場合は空欄のままにしてください。",
+  "Optional. Sent as a bearer token.": "任意。ベアラートークンとして送信されます。",
+  "Remove key": "キーを削除",
+  "Send test event": "テストイベントを送信",
 };
