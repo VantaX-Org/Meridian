@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional
 
 import yaml
 
@@ -264,13 +264,41 @@ class TablePlan:
         return list(dict.fromkeys(self.keys + sorted(self.fields - set(self.keys))))
 
 
-def wide_columns(cols: list[str], object_fields: set[str], table, rows: Optional[int]) -> tuple[list[str], int]:
-    """The planned columns plus the object's other columns when rows x columns fits WIDE_READ_CELLS.
+def wide_columns(cols: list[str], object_fields: set[str], table, rows: Optional[int],
+                 has_data: Optional[Callable[[str], bool]] = None) -> tuple[list[str], int]:
+    """The planned columns plus the object's other columns that hold data (``has_data``, one cheap probe per
+    column), when rows x columns fits WIDE_READ_CELLS. Every RFC_READ_TABLE slice of 512 bytes re-reads all
+    rows, so an empty column costs a full pass for nothing: MARC's 219 columns read for 3 h+ on prod.
     Returns (columns to read, columns left out). Unknown row count (filtered read): read them all."""
     extra = sorted(f for f in object_fields if table is not None and f in table.fields and f not in cols)
+    empty = [f for f in extra if has_data is not None and not has_data(f)]
+    extra = [f for f in extra if f not in empty]
     if extra and rows and rows * (len(cols) + len(extra)) > WIDE_READ_CELLS:
-        return cols, len(extra)
-    return cols + extra, 0
+        return cols, len(extra) + len(empty)
+    return cols + extra, len(empty)
+
+
+_NUMERIC_TYPES = {"DEC", "CURR", "QUAN", "INT1", "INT2", "INT4", "INT8", "FLTP", "D16D", "D34D", "PREC"}
+_ZERO_CHAR_TYPES = {"NUMC", "DATS", "TIMS", "ACCP"}
+
+
+def initial_literal(f) -> str:
+    """The ABAP initial value of a DDIC field as a dynamic-WHERE literal."""
+    if (f.type or "").upper() in _NUMERIC_TYPES:
+        return "0"
+    if (f.type or "").upper() in _ZERO_CHAR_TYPES and f.length:
+        return "'" + "0" * f.length + "'"
+    return "' '"
+
+
+def column_has_data(read, table: str, f) -> bool:
+    """One row where the field is not initial? ``read`` is a connector's read_table. A probe that fails
+    (RAW/odd types, a reader that rejects the WHERE) counts as populated: read the column rather than lose it."""
+    # ponytail: one probe per column, an empty column scans the table once in SAP; cache per system if delta runs need it
+    try:
+        return not read(table, [f.name], where=f"{f.name} <> {initial_literal(f)}", max_rows=1).empty
+    except Exception:
+        return True
 
 
 @lru_cache(maxsize=1)
