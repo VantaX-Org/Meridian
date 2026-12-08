@@ -11,13 +11,14 @@ import { describeField } from "@/lib/v2/sap-fields";
 import { labelText } from "@/lib/v2/labels";
 import { statusBadge } from "@/lib/v2/status-vocab";
 import { useRuleText } from "@/lib/v2/sys-queries";
-import { Badge, BarList, Button, Card, EmptyState, FieldChip, PageHeader, SeverityPill, StatTile, Tabs, deltaOf, TrendArea, Waterfall, useAletheiaScope, useToast } from "@/ui/kit";
+import { Badge, BarList, Button, Card, EmptyState, FieldChip, PageHeader, SeverityPill, Sheet, StatTile, Tabs, deltaOf, TrendArea, Waterfall, useAletheiaScope, useToast } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
 import { signed } from "../object/format";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { InsightsBoard } from "./InsightsBoard";
 import { MoneyCard } from "./MoneyCard";
 import { Briefing, ConfigImpact } from "./InsightsD";
+import { WhereFrom } from "../work/WhereFrom";
 import { Gate, InsightsNav, Mod, Tbl, day, money, n0, n1, pc, sevLabel, sevOf, useQ } from "./shared";
 
 type TabId = "overview" | "rules" | "causes" | "trends" | "cleansing" | "impact" | "cost" | "owners" | "duplicates" | "exec";
@@ -78,6 +79,7 @@ function Rules({ filter }: { filter?: (f: AletheiaFinding) => boolean }) {
 function Causes() {
   const q = useQ("causes", getCauseClusters);
   const rows = q.data?.clusters ?? [];
+  const [open, setOpen] = useState<{ rule: string; run: string } | null>(null);
   return (
     <Gate q={q} empty={rows.length === 0} emptyHeading={t("No root causes found")} emptyBody={t("Causes group failing rules that share a field and a likely origin.")}>
       <Tbl id="root-cause-clusters" label={t("Root cause clusters")} rows={rows} rowKey={(r) => r.key} cols={[
@@ -88,7 +90,12 @@ function Causes() {
         { key: "rec", label: t("Records"), end: true, render: (r) => `${r.records_estimated ? "~" : ""}${n0(r.records)}` },
         { key: "fix", label: t("Auto fix"), end: true, render: (r) => pc(r.auto_fix_pct) },
         { key: "origin", label: t("Origin"), render: (r) => (typeof r.origin === "string" ? r.origin : r.origin?.top ?? t("n/a")) },
+        { key: "from", label: t("Where from"), render: (r) => (r.version_id && r.rules[0]
+          ? <Button variant="ghost" onClick={() => setOpen({ rule: r.rules[0], run: r.version_id ?? "" })}>{t("Where from")}</Button> : t("n/a")) },
       ]} />
+      <Sheet open={open != null} onClose={() => setOpen(null)} label={t("Where this came from")} closeLabel={t("Close")}>
+        {open ? <WhereFrom versionId={open.run} checkId={open.rule} /> : null}
+      </Sheet>
     </Gate>
   );
 }

@@ -120,7 +120,7 @@ const proven = [
 ];
 
 const clusters = [
-  { key: "material_master:MARC.PLIFZ", kind: "field", module: "material_master", table: "MARC", field: "PLIFZ", rules: ["MM003", "MM035"], dimension: "completeness", severity: "critical", records: 2_904, records_estimated: false, impact: 41.2, auto_fix_pct: 62, origin: { status: "computed", top: "ZMM_MASS_UPLOAD", share: 0.71 } },
+  { key: "material_master:MARC.PLIFZ", kind: "field", module: "material_master", table: "MARC", field: "PLIFZ", rules: ["MM003", "MM035"], dimension: "completeness", severity: "critical", records: 2_904, records_estimated: false, impact: 41.2, auto_fix_pct: 62, origin: { status: "computed", top: "ZMM_MASS_UPLOAD", share: 0.71 }, version_id: "d3229ded-0708-4967-9dfb-1b7f4fada953" },
   { key: "business_partner:KNVV.KLIMK", kind: "field", module: "business_partner", table: "KNVV", field: "KLIMK", rules: ["MM007"], dimension: "validity", severity: "high", records: 428, records_estimated: true, impact: 12.6, auto_fix_pct: null, origin: { status: "not_computed", top: null, share: null } },
   { key: "fi_gl:unattributed", kind: "unattributed", module: "fi_gl", table: null, field: null, rules: ["MM142"], dimension: "uniqueness", severity: "medium", records: 37, records_estimated: false, impact: 3.1, auto_fix_pct: 0, origin: { status: "not_computed", top: null, share: null } },
 ];

@@ -12,6 +12,7 @@ import { useFindingRecords } from "@/lib/v2/runs-queries";
 import { describeField } from "@/lib/v2/sap-fields";
 import { Card, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, Skeleton } from "@/ui/kit";
 import { Gate, useQ } from "../people/common";
+import { WhereFrom } from "./WhereFrom";
 
 const applies = (a: Applicability): string =>
   ({ applies: t("Applies"), does_not_apply: t("Does not apply"), applies_by_default: t("Applies by default"), not_available: t("Not available") })[a] ?? a;
@@ -24,6 +25,7 @@ export function FindingDepth({ f }: { f: FindingRow }) {
       <RuleApplies f={f} />
       <ConfigContext f={f} />
       <ReportContext f={f} />
+      <WhereFrom versionId={f.version_id || null} checkId={f.check_id} />
     </>
   );
 }
