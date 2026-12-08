@@ -74,7 +74,8 @@ ORG_CONTEXT: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 # a licensed object's own master tables, read with every column: a field populated in the source
 # but read by no enabled rule (the DDIC-derived rules ship disabled) must still reach the cleaning
-# sheet and the load file, and a field the S/4 load format carries must be extractable
+# sheet and the load file, and a field the S/4 load format carries must be extractable; once the object's
+# target design (workbook) is loaded only its fields are read
 # ...but only while rows x columns stays under WIDE_READ_CELLS (SAP's own row count): MARC read with
 # all 239 fields (18.5M rows) was killed at 64 GiB; with its planned fields it reads and stores
 WIDE_READ_CELLS = 1_000_000_000
@@ -372,23 +373,29 @@ def _scope_filters(table: str, dictionary: Dictionary, scope: dict) -> list[str]
     return out
 
 
-# Deletion-flag fields: material child tables use LVORM, customer/vendor
-# company- and sales-area children use LOEVM. A module's root/header table
-# (MARA, KNA1, LFA1, BUT000, ...) is keyed on the master object alone
-# (one DDIC key field); every plant/org/storage-level child adds a
-# segmenting key field (WERKS, BUKRS, VKORG, LGNUM, ...). Header tables are
-# excluded from this filter and always read in full — inactive header data
-# is itself a DQ finding, only the bulky per-segment child tables get filtered.
+# Deletion-flag fields: material tables use LVORM, customer/vendor tables
+# use LOEVM. With exclude_deleted ("active records only") every table that
+# carries one, header included (MARA, KNA1), is read without flagged rows.
+# Central blocks from populations.yaml (every block flag of the record set,
+# e.g. KNA1 SPERR+AUFSD+LIFSD+FAKSD) are left out the same way when all their
+# flags sit on the table itself.
+# ponytail: blocks needing another table (MARA.MSTAE via T141, a child row of a
+# blocked customer) are not filtered at read; the scoring population gate drops them.
 _DELETION_FLAGS = ("LVORM", "LOEVM")
 
 
 def _deletion_filters(table: str, dictionary: Dictionary, scope: dict, keys: list[str]) -> list[str]:
-    if not scope.get("exclude_deleted") or len(keys) <= 1:
-        return []  # single-key table: the module's root/header, stays complete
-    for flag in _DELETION_FLAGS:
-        if dictionary.field(table, flag) is not None:
-            return [f"{flag} = ''"]
-    return []
+    if not scope.get("exclude_deleted"):
+        return []
+    from checks.population import policy
+
+    out = [f"{flag} = ''" for flag in _DELETION_FLAGS if dictionary.field(table, flag) is not None][:1]
+    for x in policy().get(table, []):
+        fields = x.get("fields") or [x["field"]]
+        if x["id"].endswith("blocked") and not x.get("in_table") and not x.get("values") \
+                and all(f.split(".", 1)[0] == table for f in fields):
+            out.append("( " + " OR ".join(f"{f.split('.', 1)[1]} = ''" for f in fields) + " )")
+    return out
 
 
 def widen(template: str, factor: int = 4, cap: int = 24) -> Optional[str]:
@@ -673,12 +680,15 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
             for m in modules:
                 add(t, wb, m)
 
+    # with a target design loaded (workbook fields on any of the object's tables) only its fields, the
+    # rule-planned fields and keys are read; without one the object's tables are read with every column
     for m in modules:
-        for t in OBJECT_TABLES.get(m, ()):
-            if (tbl := dictionary.table(t)) is not None:
-                add(t, set(), m)
-                if t in plans:
-                    plans[t].object_fields |= set(tbl.fields)
+        obj_tables = [otab for t in OBJECT_TABLES.get(m, ()) if (otab := dictionary.table(t)) is not None]
+        has_target = any(f.provenance == "workbook" for otab in obj_tables for f in otab.fields.values())
+        for otab in obj_tables:
+            add(otab.name, set(), m)
+            if otab.name in plans and not has_target:
+                plans[otab.name].object_fields |= set(otab.fields)
 
     # keys, join fields, filters
     for t, p in plans.items():

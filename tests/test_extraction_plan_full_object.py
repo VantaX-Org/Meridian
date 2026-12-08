@@ -28,3 +28,19 @@ def test_wide_read_capped_by_sap_row_count():
     narrow, left = ep.wide_columns(cols, p.object_fields, t, 18_467_790)
     assert narrow == cols and left == len(set(t.fields) - set(cols)) > 0
     assert ep.wide_columns(cols, p.object_fields, t, None)[1] == 0  # filtered read: no SAP count
+
+
+def test_target_design_reads_only_its_fields():
+    """Once a target workbook marks fields on the object's tables, MARA/MARC read the workbook fields plus
+    rule-planned fields and keys, not every DDIC column."""
+    import copy
+    from dataclasses import replace
+    d = copy.deepcopy(get_dictionary("ecc6"))
+    mara = d.tables["MARA"]
+    mara.fields["MTART"] = replace(mara.fields["MTART"], provenance="workbook")
+    plan = ep.plan_modules(["material_master"], d)
+    assert not plan["MARA"].object_fields and not plan["MARC"].object_fields
+    assert "MTART" in plan["MARA"].columns()
+    assert len(plan["MARA"].columns()) < len(mara.fields)
+    # customer has no target design here: still every column
+    assert ep.plan_modules(["sd_customer_master"], d)["KNA1"].object_fields
