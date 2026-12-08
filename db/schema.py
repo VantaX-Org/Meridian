@@ -3743,3 +3743,233 @@ class ExternalDbConnection(Base):
     key_version = Column(Integer, nullable=False, server_default="1")
 
     __table_args__ = (UniqueConstraint("tenant_id", "name"),)
+
+
+# --- NXT Meridian Academy (migration 195, api/services/academy.py) ---------------------------------------------
+# The five catalogue tables are global (no tenant, no RLS; written by the content sync only). The five after them
+# are tenant tables under row-level security.
+
+def _uuid_pk():
+    return Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+
+
+def _tenant_col():
+    return Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
+
+
+def _now_col(nullable=False):
+    return Column(DateTime(timezone=True), nullable=nullable, server_default=text("now()") if not nullable else None)
+
+
+class AcademyCourse(Base):
+    __tablename__ = "academy_courses"
+    id = _uuid_pk()
+    code = Column(Text, nullable=False)
+    title = Column(Text, nullable=False)
+    summary = Column(Text, nullable=False, server_default="")
+    kind = Column(Text, nullable=False)  # foundation | role | elective
+    sort = Column(Integer, nullable=False, server_default="0")
+    retired_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        UniqueConstraint("code", name="uq_academy_courses_code"),
+        CheckConstraint("kind IN ('foundation','role','elective')", name="ck_academy_courses_kind"),
+    )
+
+
+class AcademyCourseVersion(Base):
+    __tablename__ = "academy_course_versions"
+    id = _uuid_pk()
+    course_id = Column(UUID(as_uuid=True), ForeignKey("academy_courses.id", ondelete="CASCADE"), nullable=False)
+    version = Column(Integer, nullable=False)
+    change_kind = Column(Text, nullable=False, server_default="major")  # major | minor
+    changed_modules = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    content_sha256 = Column(Text, nullable=False)
+    pass_mark = Column(Integer, nullable=False, server_default="80")
+    questions_per_attempt = Column(Integer, nullable=False, server_default="15")
+    time_limit_min = Column(Integer, nullable=False, server_default="30")
+    validity_months = Column(Integer, nullable=False, server_default="24")
+    published_at = _now_col()
+    __table_args__ = (
+        UniqueConstraint("course_id", "version", name="uq_academy_course_versions"),
+        CheckConstraint("change_kind IN ('major','minor')", name="ck_academy_cv_change"),
+        CheckConstraint("pass_mark BETWEEN 1 AND 100", name="ck_academy_cv_pass"),
+    )
+
+
+class AcademyModule(Base):
+    __tablename__ = "academy_modules"
+    id = _uuid_pk()
+    course_version_id = Column(UUID(as_uuid=True), ForeignKey("academy_course_versions.id", ondelete="CASCADE"), nullable=False)
+    key = Column(Text, nullable=False)
+    position = Column(Integer, nullable=False)
+    title = Column(Text, nullable=False)
+    objectives = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    video_key = Column(Text, nullable=False)
+    duration_s = Column(Integer, nullable=False)
+    transcript_md = Column(Text, nullable=False, server_default="")
+    task = Column(JSONB, nullable=False)
+    legacy_video = Column(Text, nullable=True)
+    __table_args__ = (UniqueConstraint("course_version_id", "key", name="uq_academy_modules"),)
+
+
+class AcademyQuestion(Base):
+    __tablename__ = "academy_questions"
+    id = _uuid_pk()
+    course_version_id = Column(UUID(as_uuid=True), ForeignKey("academy_course_versions.id", ondelete="CASCADE"), nullable=False)
+    module_key = Column(Text, nullable=False)
+    key = Column(Text, nullable=False)
+    pool = Column(Text, nullable=False)  # check | exam
+    kind = Column(Text, nullable=False)  # single | multi | scenario | order
+    prompt = Column(Text, nullable=False)
+    options = Column(JSONB, nullable=False)
+    answer = Column(JSONB, nullable=False)
+    explanation = Column(Text, nullable=False, server_default="")
+    __table_args__ = (
+        UniqueConstraint("course_version_id", "key", name="uq_academy_questions"),
+        CheckConstraint("pool IN ('check','exam')", name="ck_academy_q_pool"),
+        CheckConstraint("kind IN ('single','multi','scenario','order')", name="ck_academy_q_kind"),
+    )
+
+
+class AcademyPathCourse(Base):
+    __tablename__ = "academy_path_courses"
+    id = _uuid_pk()
+    role_key = Column(Text, nullable=False)
+    course_id = Column(UUID(as_uuid=True), ForeignKey("academy_courses.id", ondelete="CASCADE"), nullable=False)
+    required = Column(Boolean, nullable=False, server_default=text("true"))
+    position = Column(Integer, nullable=False)
+    __table_args__ = (UniqueConstraint("role_key", "course_id", name="uq_academy_path_courses"),)
+
+
+class AcademyAssignment(Base):
+    __tablename__ = "academy_assignments"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    course_id = Column(UUID(as_uuid=True), ForeignKey("academy_courses.id"), nullable=False)
+    target_kind = Column(Text, nullable=False)  # role | user
+    role_key = Column(Text, nullable=True)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
+    required = Column(Boolean, nullable=False, server_default=text("true"))
+    due_at = Column(DateTime(timezone=True), nullable=True)
+    due_days = Column(Integer, nullable=True)
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    created_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    __table_args__ = (
+        CheckConstraint(
+            "(target_kind = 'role' AND role_key IS NOT NULL AND user_id IS NULL) OR "
+            "(target_kind = 'user' AND user_id IS NOT NULL AND role_key IS NULL)", name="ck_academy_assign_target"),
+    )
+
+
+class AcademyEnrollment(Base):
+    __tablename__ = "academy_enrollments"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    course_id = Column(UUID(as_uuid=True), ForeignKey("academy_courses.id"), nullable=False)
+    course_version_id = Column(UUID(as_uuid=True), ForeignKey("academy_course_versions.id"), nullable=False)
+    source = Column(Text, nullable=False)  # path | assignment | self
+    assignment_id = Column(UUID(as_uuid=True), ForeignKey("academy_assignments.id", ondelete="SET NULL"), nullable=True)
+    required = Column(Boolean, nullable=False, server_default=text("false"))
+    due_at = Column(DateTime(timezone=True), nullable=True)
+    status = Column(Text, nullable=False, server_default="not_started")
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    last_activity_at = Column(DateTime(timezone=True), nullable=True)
+    exam_fails = Column(Integer, nullable=False, server_default="0")
+    exam_locked_until = Column(DateTime(timezone=True), nullable=True)
+    reminded_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "user_id", "course_id", name="uq_academy_enrollments"),
+        CheckConstraint("status IN ('not_started','in_progress','failed','passed','expired')", name="ck_academy_enr_status"),
+        CheckConstraint("source IN ('path','assignment','self')", name="ck_academy_enr_source"),
+        Index("ix_academy_enrollments_user", "tenant_id", "user_id"),
+    )
+
+
+class AcademyModuleProgress(Base):
+    __tablename__ = "academy_module_progress"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    enrollment_id = Column(UUID(as_uuid=True), ForeignKey("academy_enrollments.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    course_version_id = Column(UUID(as_uuid=True), ForeignKey("academy_course_versions.id"), nullable=False)
+    module_key = Column(Text, nullable=False)
+    video_watched_s = Column(Integer, nullable=False, server_default="0")
+    video_done_at = Column(DateTime(timezone=True), nullable=True)
+    task_opened_at = Column(DateTime(timezone=True), nullable=True)
+    task_done_at = Column(DateTime(timezone=True), nullable=True)
+    task_evidence = Column(JSONB, nullable=True)
+    check_passed_at = Column(DateTime(timezone=True), nullable=True)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    __table_args__ = (
+        UniqueConstraint("enrollment_id", "course_version_id", "module_key", name="uq_academy_module_progress"),
+    )
+
+
+class AcademyAttempt(Base):
+    __tablename__ = "academy_attempts"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    enrollment_id = Column(UUID(as_uuid=True), ForeignKey("academy_enrollments.id", ondelete="CASCADE"), nullable=False)
+    course_version_id = Column(UUID(as_uuid=True), ForeignKey("academy_course_versions.id"), nullable=False)
+    kind = Column(Text, nullable=False)  # check | task | exam
+    module_key = Column(Text, nullable=True)
+    attempt_no = Column(Integer, nullable=False)
+    started_at = _now_col()
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    submitted_at = Column(DateTime(timezone=True), nullable=True)
+    duration_s = Column(Integer, nullable=True)
+    question_ids = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    option_order = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    answers = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    correct = Column(Integer, nullable=True)
+    total = Column(Integer, nullable=True)
+    score_pct = Column(Integer, nullable=True)
+    module_scores = Column(JSONB, nullable=True)
+    passed = Column(Boolean, nullable=True)
+    status = Column(Text, nullable=False, server_default="open")
+    __table_args__ = (
+        CheckConstraint("kind IN ('check','task','exam')", name="ck_academy_att_kind"),
+        CheckConstraint("status IN ('open','submitted','expired','abandoned')", name="ck_academy_att_status"),
+        Index("ix_academy_attempts_user", "tenant_id", "user_id", text("started_at DESC")),
+        Index("uq_academy_attempts_open_exam", "enrollment_id", unique=True,
+              postgresql_where=text("kind = 'exam' AND status = 'open'")),
+    )
+
+
+class AcademyCertificate(Base):
+    __tablename__ = "academy_certificates"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user_label = Column(Text, nullable=False)
+    kind = Column(Text, nullable=False)  # course | path
+    course_id = Column(UUID(as_uuid=True), ForeignKey("academy_courses.id"), nullable=True)
+    course_version_id = Column(UUID(as_uuid=True), ForeignKey("academy_course_versions.id"), nullable=True)
+    path_role = Column(Text, nullable=True)
+    attempt_id = Column(UUID(as_uuid=True), ForeignKey("academy_attempts.id"), nullable=True)
+    score_pct = Column(Integer, nullable=True)
+    serial = Column(Text, nullable=False)
+    content = Column(JSONB, nullable=False)
+    content_sha256 = Column(Text, nullable=False)
+    report_file_id = Column(UUID(as_uuid=True), ForeignKey("report_files.id", ondelete="SET NULL"), nullable=True)
+    issued_at = _now_col()
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    status = Column(Text, nullable=False, server_default="valid")
+    revoked_by = Column(UUID(as_uuid=True), nullable=True)
+    revoked_by_label = Column(Text, nullable=True)
+    revoked_reason = Column(Text, nullable=True)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    __table_args__ = (
+        UniqueConstraint("serial", name="uq_academy_certificates_serial"),
+        CheckConstraint("(kind = 'course' AND course_id IS NOT NULL) OR (kind = 'path' AND path_role IS NOT NULL)",
+                        name="ck_academy_cert_kind"),
+        CheckConstraint("status IN ('valid','superseded','expired','revoked')", name="ck_academy_cert_status"),
+        Index("ix_academy_certificates_user", "tenant_id", "user_id"),
+    )

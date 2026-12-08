@@ -103,6 +103,7 @@ import workers.tasks.verify_batches  # noqa: F401 — the next run's verdict on 
 import workers.tasks.fix_mining  # learned rules from stewards' fixes (beat)
 import workers.tasks.digests  # noqa: F401 — scheduled digests and executive mailouts (beat)
 import workers.tasks.aletheia_records  # noqa: F401 — a run's records to the self-hosted engine sidecar
+import workers.tasks.academy  # noqa: F401 — Academy daily job: expiries, reminders, lapsed exams
 import workers.scheduler  # noqa: F401, E402 — registers beat schedule
 
 

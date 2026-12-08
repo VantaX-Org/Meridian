@@ -90,8 +90,9 @@ PERSONA_ROLES: dict[str, set[str]] = {
     # manage_digests: read, create and send the scheduled digests (the committee's monthly pack) without the tenant's
     # settings (manage_settings stays the administrator's).
     # manage_rules: leads own the rule set of their programme (owner decision 2026-11-08).
+    # manage_training: academy assignments, reminders, exam unlocks and certificate revocation (Academy spec 4.5).
     "programme_lead": PERMISSIONS["manager"] | {
-        "run_process_discovery", "manage_triage", "manage_digests", "manage_rules",
+        "run_process_discovery", "manage_triage", "manage_digests", "manage_rules", "manage_training",
     },
     "data_steward": PERMISSIONS["steward"] | {"run_process_discovery", "manage_triage"},
     # ai_feedback: an owner who rejects a cleansing proposal records the reason, which tunes the suggestions.
@@ -380,6 +381,8 @@ LEGACY_ACTION_MAP: dict[str, set[tuple[str, str]]] = {
     "manage_triage": {("stewardship", "admin")},
     # Scheduled digests by role or wave (api/routes/digests.py): read, create, change, send now.
     "manage_digests": {("reports", "edit")},
+    # Academy administration (assignments, reminders, unlock, revoke); an auditor reads through view_audit.
+    "manage_training": {("users", "edit")},
     "manage_llm": {("llm", "admin")},
     "manage_users": {("users", "admin")},
     # Approval workflow definitions for fix batches and change requests (create, new version, activate).
