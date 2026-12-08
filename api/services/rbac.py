@@ -649,7 +649,8 @@ async def _resolve_scope(request: Request, db: AsyncSession, tenant_id: uuid.UUI
     systems: list[Optional[uuid.UUID]] = list(dict.fromkeys(([one] if one or not span else []) + span))
     if any(x is None for x in systems):
         systems = [None]
-    return [Scope(s, m) for s in systems for m in (list(dict.fromkeys(mods)) or [None])]
+    mod_list: list[Optional[str]] = [*dict.fromkeys(mods)] or [None]
+    return [Scope(s, m) for s in systems for m in mod_list]
 
 
 async def _grants_allow(grants: list[Grant], action: str, scope: Scope,
