@@ -158,14 +158,39 @@ def offers(session: Session, tenant_id: str, parents: list[dict]) -> list[dict]:
     return [i for k, i in out.items() if k not in own]
 
 
-def preview(session: Session, tenant_id: str, batch_id: str) -> dict:
-    """What approving the batch would offer: counts by kind and the records, for the batch screen."""
-    parents = [dict(r._mapping) for r in session.execute(text(PARENTS_SQL), {"bid": batch_id})]
-    items = offers(session, tenant_id, parents)
+def _summary(items: list[dict]) -> dict:
     return {"count": len(items), "extensions": sum(1 for i in items if i["via"] == "extension"),
             "duplicates": sum(1 for i in items if i["via"] == "duplicate"),
             "items": [{k: i[k] for k in ("parent_item_id", "record_key", "check_id", "field", "proposed_value",
                                          "via")} for i in items]}
+
+
+def preview(session: Session, tenant_id: str, batch_id: str) -> dict:
+    """What approving the batch would offer: counts by kind and the records, for the batch screen."""
+    parents = [dict(r._mapping) for r in session.execute(text(PARENTS_SQL), {"bid": batch_id})]
+    return _summary(offers(session, tenant_id, parents))
+
+
+CLEANING_SQL = """
+    SELECT id::text AS id, object_type, record_key, check_id, field, record_data_after
+      FROM cleaning_queue WHERE id = CAST(:iid AS uuid) AND tenant_id = CAST(:tid AS uuid)"""
+
+
+def preview_cleaning(session: Session, tenant_id: str, item_id: str) -> Optional[dict]:
+    """The same preview for one cleaning-queue proposal: other extensions and merged duplicates with the same open
+    defect. None when the proposal does not exist; empty when it names no check or field to match on."""
+    row = session.execute(text(CLEANING_SQL), {"iid": item_id, "tid": tenant_id}).fetchone()
+    if row is None:
+        return None
+    table, key = ANCHOR.get(row.object_type, (None, None))
+    field = row.field if row.field and "." in row.field else (f"{table}.{row.field}" if table and row.field else None)
+    value = (row.record_data_after or {}).get(row.field) if row.field else None
+    rk = row.record_key if "=" in row.record_key or key is None else f"{key}={row.record_key}"
+    if not row.check_id or field is None or value is None:
+        return _summary([])
+    parent = {"id": row.id, "module": row.object_type, "check_id": row.check_id, "record_key": rk, "field": field,
+              "proposed_value": str(value), "confidence": None}
+    return _summary(offers(session, tenant_id, [parent]))
 
 
 def draft(session: Session, tenant_id: str, batch_id: str, name: str, user_id: Optional[str],

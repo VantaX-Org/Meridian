@@ -30,14 +30,13 @@ from api.services.survivorship import (
     matches_source,
 )
 from api.services.ai_survivorship import ai_survivorship_available, propose_field_winner
+from api.services.cleansing_mode import object_threshold
 from api.services.rbac import current_user_id
 from api.services.tenant_settings import get_setting
 from sap.deterministic import classify_field
 
 logger = logging.getLogger("meridian.golden_record_engine")
 
-# Default confidence threshold — records below this go to pending_review
-CONFIDENCE_THRESHOLD = 0.85
 
 # tenant_settings key, value {"required": true}: a proved AI pick waits for a steward's accept before it is applied
 AI_APPROVAL_SETTING = "survivorship_ai_approval"
@@ -261,6 +260,7 @@ async def process_sync_batch(
     try:
         # Load survivorship rules for this domain
         rules = await _load_survivorship_rules(db, tenant_id, domain)
+        threshold = await object_threshold(db, tenant_id, domain)
 
         # Get or create the master record
         record_id, existing_golden, existing_contributions, is_new = (
@@ -398,7 +398,8 @@ async def process_sync_batch(
         )
 
         # Determine status
-        status = "candidate" if overall_confidence >= CONFIDENCE_THRESHOLD else "pending_review"
+        # records below the object's threshold go to pending_review
+        status = "candidate" if overall_confidence >= threshold else "pending_review"
 
         now = datetime.now(timezone.utc)
 

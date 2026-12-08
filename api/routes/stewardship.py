@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.services import app_links
+from api.services.cleansing_mode import object_threshold
 from api.services.notifications import create_notification
 from api.services.rbac import (actions_for, current_user_id, current_user_label, dev_role_override,
                                has_permission, require_permission, scope_from_path, user_grants)
@@ -106,7 +107,7 @@ class ResolveBody(BaseModel):
 
 class BulkApproveBody(BaseModel):
     item_ids: list[str]
-    min_confidence: float = Field(0.85, ge=0.0, le=1.0)
+    min_confidence: Optional[float] = Field(None, ge=0.0, le=1.0, description="empty = the item's object threshold")
 
 
 class BulkApproveResponse(BaseModel):
@@ -984,7 +985,8 @@ async def bulk_approve(
             continue  # an SAP write-back is approved one at a time, never in bulk
 
         # Only approve if above confidence threshold
-        if item.ai_confidence is not None and item.ai_confidence < body.min_confidence:
+        bar = body.min_confidence if body.min_confidence is not None else await object_threshold(db, str(tenant.id), item.domain)
+        if item.ai_confidence is not None and item.ai_confidence < bar:
             continue
 
         # Apply source action individually

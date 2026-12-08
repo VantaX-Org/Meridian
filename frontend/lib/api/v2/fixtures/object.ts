@@ -120,9 +120,9 @@ function scope(id: string): RuleScope {
   const versions: RuleScope["versions"] =
     id === "MM142"
       ? [
-          { version: 4, state: "active", created_at: "2026-06-24T08:12:00Z", author: "Demo author", approved_by: "T. van der Merwe", note: "Domain list refreshed from the SAP check table" },
-          { version: 3, state: "retired", created_at: "2026-03-17T09:40:00Z", author: "Demo author", approved_by: "T. van der Merwe", note: "Tolerance set to 25 rows" },
-          { version: 1, state: "retired", created_at: "2025-12-16T07:30:00Z", author: "House-rule miner", approved_by: "T. van der Merwe", note: "Generated from the SAP data dictionary" },
+          { version: 4, state: "active", created_at: "2026-06-24T08:12:00Z", author: "Demo author", approved_by: "Demo owner", note: "Domain list refreshed from the SAP check table" },
+          { version: 3, state: "retired", created_at: "2026-03-17T09:40:00Z", author: "Demo author", approved_by: "Demo owner", note: "Tolerance set to 25 rows" },
+          { version: 1, state: "retired", created_at: "2025-12-16T07:30:00Z", author: "House-rule miner", approved_by: "Demo owner", note: "Generated from the SAP data dictionary" },
         ]
       : [];
   return {
@@ -260,8 +260,8 @@ function groups(): { version_id: string; built: boolean; total: number; groups: 
 const LEARNED: LearnedProposal[] = [
   { id: "lp-001", module: MM, kind: "dependency", table_name: "MARC", determinant: "MARA.MTART", field: "MARC.DISMM", confidence: 0.97, support_rows: 48212, violations: 1894, sample_keys: ["MATNR=000000000000000211"], status: "pending" },
   { id: "lp-002", module: MM, kind: "value_set", table_name: "MARA", determinant: null, field: "MARA.SPART", confidence: 0.99, support_rows: 60410, violations: 188, sample_keys: ["MATNR=000000000000000342"], status: "pending" },
-  { id: "lp-003", module: MM, kind: "null", source: "fixes", table_name: "MARA", determinant: null, field: "MARA.MEINS", confidence: 1, support_rows: 30, violations: 0, sample_keys: ["MATNR=000000000000000100", "MATNR=000000000000000117", "MATNR=000000000000000125", "MATNR=000000000000000131", "MATNR=000000000000000148"], status: "pending", evidence: { count: 30, sample_keys: ["MATNR=000000000000000100", "MATNR=000000000000000117", "MATNR=000000000000000125", "MATNR=000000000000000131", "MATNR=000000000000000148"], first_at: "2026-07-27T09:14:00Z", last_at: "2026-07-31T15:02:00Z", who: ["a.naidoo@example.com"], fix_value: "EA", pattern: "blank", invalid_value: null } },
-  { id: "lp-004", module: MM, kind: "invalid_value", source: "fixes", table_name: "MARA", determinant: null, field: "MARA.GEWEI", confidence: 1, support_rows: 26, violations: 0, sample_keys: ["MATNR=000000000000000203", "MATNR=000000000000000211", "MATNR=000000000000000232", "MATNR=000000000000000240", "MATNR=000000000000000257"], status: "pending", evidence: { count: 26, sample_keys: ["MATNR=000000000000000203", "MATNR=000000000000000211", "MATNR=000000000000000232", "MATNR=000000000000000240", "MATNR=000000000000000257"], first_at: "2026-07-24T08:40:00Z", last_at: "2026-07-30T11:20:00Z", who: ["a.naidoo@example.com", "demo.user@example.com"], fix_value: "KG", pattern: "same invalid value", invalid_value: "K.G" } },
+  { id: "lp-003", module: MM, kind: "null", source: "fixes", table_name: "MARA", determinant: null, field: "MARA.MEINS", confidence: 1, support_rows: 30, violations: 0, sample_keys: ["MATNR=000000000000000100", "MATNR=000000000000000117", "MATNR=000000000000000125", "MATNR=000000000000000131", "MATNR=000000000000000148"], status: "pending", evidence: { count: 30, sample_keys: ["MATNR=000000000000000100", "MATNR=000000000000000117", "MATNR=000000000000000125", "MATNR=000000000000000131", "MATNR=000000000000000148"], first_at: "2026-07-27T09:14:00Z", last_at: "2026-07-31T15:02:00Z", who: ["demo.steward@example.com"], fix_value: "EA", pattern: "blank", invalid_value: null } },
+  { id: "lp-004", module: MM, kind: "invalid_value", source: "fixes", table_name: "MARA", determinant: null, field: "MARA.GEWEI", confidence: 1, support_rows: 26, violations: 0, sample_keys: ["MATNR=000000000000000203", "MATNR=000000000000000211", "MATNR=000000000000000232", "MATNR=000000000000000240", "MATNR=000000000000000257"], status: "pending", evidence: { count: 26, sample_keys: ["MATNR=000000000000000203", "MATNR=000000000000000211", "MATNR=000000000000000232", "MATNR=000000000000000240", "MATNR=000000000000000257"], first_at: "2026-07-24T08:40:00Z", last_at: "2026-07-30T11:20:00Z", who: ["demo.steward@example.com", "demo.user@example.com"], fix_value: "KG", pattern: "same invalid value", invalid_value: "K.G" } },
   { id: "lp-005", module: MM, kind: "dependency", table_name: "MARC", determinant: "MARC.WERKS", field: "MARC.DISPO", confidence: 0.98, support_rows: 52004, violations: 812, sample_keys: ["MATNR=000000000000004410;WERKS=1000"], status: "pending" },
 ];
 
@@ -319,14 +319,14 @@ export const DRAFTS: RuleDraft[] = [
     id: "dr-001",
     domain: `dq_rule:${MM}`,
     proposed_rule: { id: "ZR000412", message: "Net weight above gross weight", severity: "high", dimension: "consistency", field: "MARA.NTGEW", check_class: "cross_field_check", fail_when: "NTGEW > BRGEW" },
-    rationale: "AI-assisted draft by A. Naidoo",
+    rationale: "AI-assisted draft by Demo steward",
     status: "draft",
     created_at: "2026-07-29T09:12:00Z",
   },
 ];
 
 const STEWARDS: Steward[] = [
-  { id: "u-naidoo", name: "A. Naidoo", email: "a.naidoo@example.test", role: "data_steward" },
+  { id: "u-naidoo", name: "Demo steward", email: "demo.steward@example.test", role: "data_steward" },
   { id: "u-author", name: "Demo author", email: "demo.author@example.test", role: "data_steward" },
 ];
 

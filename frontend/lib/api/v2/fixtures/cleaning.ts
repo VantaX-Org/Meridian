@@ -192,6 +192,12 @@ export function cleaningRead(path: string, params: Record<string, unknown> = {})
       reason: "Stewards kept 405 of 412 proposals at 0.9 and above (lower bound 96.5%)." };
   }
   if (path === "/cleaning/metrics") return { metrics: METRICS };
+  if (/^\/cleaning\/queue\/[^/]+\/propagation$/.test(path)) {
+    return { count: 2, extensions: 1, duplicates: 1, items: [
+      { parent_item_id: "p", record_key: "MATNR=000000000010006120|WERKS=3000", check_id: "MARA.R1", field: "MARA.MEINS", proposed_value: "EA", via: "extension" },
+      { parent_item_id: "p", record_key: "MATNR=000000000010006121", check_id: "MARA.R1", field: "MARA.MEINS", proposed_value: "EA", via: "duplicate" },
+    ] };
+  }
   if (path === "/cleaning/queue/safety") return SAFETY;
   if (path === "/cleaning/queue/groups") return groups();
   if (path === "/cleaning/queue" && params.status && params.status !== "applied") {

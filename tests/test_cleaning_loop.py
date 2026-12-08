@@ -93,3 +93,43 @@ def test_routes() -> None:
     paths = {(r.path, m) for r in router.routes for m in r.methods}
     assert any(p.endswith("/batches/{batch_id}/propagation") and m == "GET" for p, m in paths)
     assert any(p.endswith("/batches/{batch_id}/rescore") and m == "POST" for p, m in paths)
+
+
+def test_cleaning_item_propagation_route_and_parent() -> None:
+    from types import SimpleNamespace
+
+    from api.routes.cleaning import router
+
+    paths = {(r.path, m) for r in router.routes for m in r.methods}
+    assert any(p.endswith("/cleaning/queue/{item_id}/propagation") and m == "GET" for p, m in paths)
+
+    class Result:
+        def __init__(self, rows: list) -> None:
+            self.rows = rows
+
+        def fetchone(self):  # type: ignore[no-untyped-def]
+            return self.rows[0] if self.rows else None
+
+        def __iter__(self):  # type: ignore[no-untyped-def]
+            return iter(self.rows)
+
+    row = SimpleNamespace(id="i1", object_type="material", record_key="MATNR=4711|WERKS=1000",
+                          check_id="mm.base_uom:MARA.MEINS", field="MEINS", record_data_after={"MEINS": "EA"})
+    seen: list = []
+
+    class Session:
+        def execute(self, stmt, params=None):  # type: ignore[no-untyped-def]
+            if "cleaning_queue" in str(stmt):
+                return Result([row])
+            seen.append(params)
+            return Result([])
+
+    out = fp.preview_cleaning(Session(), "t1", "i1")  # type: ignore[arg-type]
+    assert out == {"count": 0, "extensions": 0, "duplicates": 0, "items": []}
+    assert seen and '"part": "MATNR=4711"' in seen[0]["parents"]
+
+    class Missing(Session):
+        def execute(self, stmt, params=None):  # type: ignore[no-untyped-def]
+            return Result([])
+
+    assert fp.preview_cleaning(Missing(), "t1", "nope") is None  # type: ignore[arg-type]

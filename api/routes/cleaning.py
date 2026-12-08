@@ -485,6 +485,22 @@ async def cleaning_queue_safety(
 # ── GET /api/v1/cleaning/queue/{id} ──────────────────────────────────────────
 
 
+@router.get("/cleaning/queue/{item_id}/propagation", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def get_cleaning_propagation(
+    item_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+) -> dict:
+    """Other extensions and merged duplicates with the same open defect: the fixes this proposal also applies to."""
+    from api.services import fix_propagation
+
+    await _set_rls(db, tenant.id)
+    out = await db.run_sync(lambda s: fix_propagation.preview_cleaning(s, str(tenant.id), str(item_id)))
+    if out is None:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return out
+
+
 @router.get("/cleaning/queue/{item_id}", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
 async def get_cleaning_item(
     item_id: str,

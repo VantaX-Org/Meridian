@@ -186,6 +186,7 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
       const rows = records.filter((x) => x.status === params.status);
       return { total: params.status === "load_fail" ? r.records_blocked : (r.records_total ?? 0) - (r.records_blocked ?? 0), rows };
     }
+    if (rest === "/staging") return stagingReport([]);
     if (rest === "/load-approval") return loadApproval(r.id);
     if (rest === "/reconciliation") return r.id === "mig-0002" ? recon : r.id === "mig-0003" ? reconNoTarget : NONE_MIGRATION;
     if (rest === "/reconciliation/records" && r.id === "mig-0002") {
@@ -202,10 +203,23 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
   return NONE_MIGRATION;
 }
 
+const stagingChecks = [
+  { table: "MARA", staging_table: "/MIGNOW/S_MARA", rows: 4_020, ok: true, columns: ["MATNR", "MTART"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0 },
+  { table: "MARC", staging_table: "/MIGNOW/S_MARC", rows: 9_811, ok: true, columns: ["MATNR", "WERKS"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0 },
+];
+function stagingReport(results: unknown[]) {
+  return { checks: stagingChecks, unmatched: [], ok: stagingChecks.every((c) => c.ok), function: "Z_MIG_STAGE_LOAD", results };
+}
+
 export function migrationWrite(method: string, path: string, body: unknown): unknown {
   const b = (body ?? {}) as Record<string, unknown>;
   if (method === "POST" && path === "/migration/analyze") return { run_id: `mig-${++seq}`, task_id: "t-fixture", status: "queued", mode: b.mode, modules: b.modules };
   if (method === "POST" && /^\/migration\/runs\/[^/]+\/reconcile$/.test(path)) return { reconciliation_id: "rec-0002", task_id: "t-fixture", status: "queued" };
+  if (method === "POST" && /^\/migration\/runs\/[^/]+\/staging\/load$/.test(path)) {
+    const test = b.testrun !== false;
+    const ok = stagingChecks.filter((c) => c.ok).map((c) => ({ table: c.staging_table, status: test ? "checked" : "written", rows: test ? 0 : c.rows, messages: [], validation: c }));
+    return { ...stagingReport(ok), ok: stagingChecks.every((c) => c.ok) };
+  }
   const la = /^\/migration\/runs\/([^/]+)\/load-approval$/.exec(path);
   if (method === "POST" && la) {
     if (loadDecisions[la[1]]) return refuse("This load already has a decision.");

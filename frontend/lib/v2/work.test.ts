@@ -115,7 +115,7 @@ describe("rows", () => {
   });
 
   it("initials and days open", () => {
-    expect(initials("a.naidoo@example.com")).toBe("AN");
+    expect(initials("demo.steward@example.com")).toBe("DS");
     expect(initials("Demo user")).toBe("DU");
     expect(initials("thandi")).toBe("TH");
     expect(initials(null)).toBeNull();

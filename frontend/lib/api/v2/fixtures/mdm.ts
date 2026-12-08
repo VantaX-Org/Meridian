@@ -110,7 +110,7 @@ function goldenDetail(id: string): MasterRecordDetail {
     overall_confidence: s.overall_confidence,
     status: state.promoted.has(id) ? "golden" : s.status,
     promoted_at: s.promoted_at,
-    promoted_by: "A. Naidoo",
+    promoted_by: "Demo steward",
     created_at: s.created_at,
     updated_at: s.updated_at,
   };
@@ -153,7 +153,7 @@ function goldenExplain(id: string): ExplainResponse {
 function goldenEvents(id: string): MergeEvent[] {
   const i = idx(id);
   const mem = members(i);
-  const base = { member_keys: mem, actor: "A. Naidoo", before: null, after: null, reverses_event_id: null, reversed: false };
+  const base = { member_keys: mem, actor: "Demo steward", before: null, after: null, reverses_event_id: null, reversed: false };
   return [
     { ...base, id: `ev-${i}-2`, event_type: "merge", reason: "Same material, two plant extracts", created_at: iso(1 + ((i * 3) % 16), 10) },
     { ...base, id: `ev-${i}-1`, event_type: "pair_accept", reason: "Match score 0.96", created_at: iso(1 + (i % 9), 8) },
@@ -411,7 +411,7 @@ function termDetail(id: string): GlossaryTermDetail {
     created_at: iso(1, 8),
     updated_at: iso(14, 9),
     linked_rules: rule ? [{ rule_id: rule.check_id, domain: MM, pass_rate: rule.pass_rate, severity: rule.severity, affected_count: rule.affected_count, total_count: rule.total_count }] : [],
-    change_history: [{ id: `ch-${id}`, changed_by: "A. Naidoo", changed_at: iso(9, 14), field_changed: "business_definition", old_value: null, new_value: t.definition, change_reason: "Term drafted from the rule library" }],
+    change_history: [{ id: `ch-${id}`, changed_by: "Demo steward", changed_at: iso(9, 14), field_changed: "business_definition", old_value: null, new_value: t.definition, change_reason: "Term drafted from the rule library" }],
   };
 }
 
@@ -491,8 +491,8 @@ const NOT_WRITABLE = new Set(["MARA-MATNR"]);
 function goldenHistory(id: string): unknown {
   const d = goldenDetail(id);
   const rows = [
-    { id: `h-${id}-3`, changed_at: iso(21), changed_by: "A. Naidoo", change_type: "updated", previous_fields: { "MARA-BRGEW": "0.010" }, new_fields: { "MARA-BRGEW": d.golden_fields["MARA-BRGEW"] }, ai_was_involved: false, ai_recommendation_accepted: null },
-    { id: `h-${id}-2`, changed_at: iso(14), changed_by: "A. Naidoo", change_type: "promoted", previous_fields: d.golden_fields, new_fields: d.golden_fields, ai_was_involved: true, ai_recommendation_accepted: true },
+    { id: `h-${id}-3`, changed_at: iso(21), changed_by: "Demo steward", change_type: "updated", previous_fields: { "MARA-BRGEW": "0.010" }, new_fields: { "MARA-BRGEW": d.golden_fields["MARA-BRGEW"] }, ai_was_involved: false, ai_recommendation_accepted: null },
+    { id: `h-${id}-2`, changed_at: iso(14), changed_by: "Demo steward", change_type: "promoted", previous_fields: d.golden_fields, new_fields: d.golden_fields, ai_was_involved: true, ai_recommendation_accepted: true },
     { id: `h-${id}-1`, changed_at: iso(9), changed_by: null, change_type: "created", previous_fields: null, new_fields: d.golden_fields, ai_was_involved: false, ai_recommendation_accepted: null },
   ];
   return d.status === "golden" ? rows : rows.filter((r) => r.change_type !== "promoted");
@@ -574,7 +574,7 @@ function clusterGraph(id: string): unknown {
 }
 
 function constraints(): unknown[] {
-  return [3, 8, 12].map((k, n) => ({ id: `pc-${k}`, domain: MM, key_lo: `MATNR=${pad(5000 + k)}`, key_hi: `MATNR=${pad(6000 + k)}`, kind: n === 2 ? "always_match" : "do_not_match", reason: n === 2 ? "Same part, two plant extracts" : "Different pack size", created_by: "A. Naidoo", created_at: iso(2 + n, 9) }))
+  return [3, 8, 12].map((k, n) => ({ id: `pc-${k}`, domain: MM, key_lo: `MATNR=${pad(5000 + k)}`, key_hi: `MATNR=${pad(6000 + k)}`, kind: n === 2 ? "always_match" : "do_not_match", reason: n === 2 ? "Same part, two plant extracts" : "Different pack size", created_by: "Demo steward", created_at: iso(2 + n, 9) }))
     .filter((c) => !state.clearedConstraints.has(c.id));
 }
 
@@ -601,7 +601,7 @@ export function mdmFixture(path: string, params: Params): unknown {
   if (path === "/glossary") return glossaryList(params);
   const term = /^\/glossary\/([^/]+)$/.exec(path);
   if (term) return termDetail(decodeURIComponent(term[1]));
-  if (path === "/owners") return { owners: [{ kind: "object", ref: MM, owner_user_id: "u-merwe", owner_name: "T. van der Merwe", steward_user_id: "u-naidoo", steward_name: "A. Naidoo", updated_at: iso(3) }] };
+  if (path === "/owners") return { owners: [{ kind: "object", ref: MM, owner_user_id: "u-merwe", owner_name: "Demo owner", steward_user_id: "u-naidoo", steward_name: "Demo steward", updated_at: iso(3) }] };
   const bp = /^\/business-process\/([^/]+)\/([^/]+)$/.exec(path);
   if (bp) {
     const mod = decodeURIComponent(bp[2]);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderScreen } from "./test-utils";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { MigrationRun } from "./MigrationRun";
@@ -26,5 +26,28 @@ describe("MigrationRun", () => {
     renderScreen(<MigrationRun id="mig-0002" />);
     const btn = await screen.findByRole("button", { name: /Realignment report/ }, { timeout: 5000 });
     expect(btn.getAttribute("title")).toMatch(/realignment/);
+  });
+
+  it("checks, test-runs and loads into the staging tables", async () => {
+    window.history.replaceState(null, "", "/load/runs/mig-0002?fixture=1&role=admin");
+    renderScreen(<MigrationRun id="mig-0002" />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Staging load/ }));
+    expect(await screen.findByText("/MIGNOW/S_MARC")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Test run" }));
+    expect((await screen.findAllByText("Checked")).length).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: "Load into staging" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Load into staging" }));
+    expect((await screen.findAllByText("Written")).length).toBe(2);
+    expect(screen.getByText("13,831")).toBeTruthy();
+  });
+
+  it("disables staging load with a reason for a read-only role", async () => {
+    window.history.replaceState(null, "", "/load/runs/mig-0002?fixture=1&role=viewer");
+    renderScreen(<MigrationRun id="mig-0002" />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Staging load/ }));
+    const btn = await screen.findByRole("button", { name: "Load into staging" });
+    expect(btn.hasAttribute("disabled")).toBe(true);
+    expect(btn.parentElement?.getAttribute("title")).toMatch(/cannot load/);
+    expect(within(document.body).getByText("/MIGNOW/S_MARA")).toBeTruthy();
   });
 });

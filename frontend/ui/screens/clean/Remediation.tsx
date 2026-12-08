@@ -27,6 +27,7 @@ import {
 } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
 import { Gate, refreshV2, useQ } from "@/ui/screens/people/common";
+import { AlsoApplies } from "./AlsoApplies";
 import { changedFields } from "@/ui/screens/work/CleaningQueue";
 import { day } from "@/ui/screens/work/shared";
 import "@/ui/screens/work/clean.css";
@@ -230,19 +231,7 @@ export function Remediation() {
               )}
             </Gate>
             {also ? (
-              <Card title={t("Also applies to {n} extensions / {d} duplicates", { n: whole(also.p.extensions), d: whole(also.p.duplicates) })}
-                sub={t("Approving {name} queues these as linked fixes for the maker-checker.", { name: also.name })}
-                action={<Button variant="ghost" title={t("Close the list")} onClick={() => setAlso(null)}>{t("Close")}</Button>}>
-                {also.p.items.length === 0 ? <p className="mx-muted">{t("No other extension or duplicate has the same defect.")}</p> : (
-                  <DataTable label={t("Linked fixes")} rows={also.p.items} rowKey={(i) => `${i.parent_item_id}|${i.record_key}|${i.field ?? ""}`}
-                    columns={[
-                      { key: "r", label: t("Record"), render: (i) => i.record_key },
-                      { key: "f", label: t("Field"), render: (i) => (i.field ? <FieldChip code={i.field} description={ruleText(i.check_id)} /> : i.check_id) },
-                      { key: "v", label: t("Proposed value"), render: (i) => i.proposed_value ?? t("Blank") },
-                      { key: "w", label: t("Via"), render: (i) => (i.via === "duplicate" ? t("Confirmed duplicate") : t("Extension")) },
-                    ]} />
-                )}
-              </Card>
+              <AlsoApplies name={also.name} data={also.p} onClose={() => setAlso(null)} />
             ) : null}
             {rescored ? (
               <Card title={t("Re-score of {name}", { name: rescored.name })} sub={t("Provisional until next extract")}

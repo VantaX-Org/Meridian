@@ -50,7 +50,7 @@ function state(): Issue[] {
     sla_state: sla, message, field,
   }));
   events = new Map(issues.map((x) => [x.id, [
-    ...(x.assigned_to ? [{ action: "assign" as const, from_value: null, to_value: x.assignee_email, note: null, user_label: "r.govender@example.com", created_at: day(29, 8) }] : []),
+    ...(x.assigned_to ? [{ action: "assign" as const, from_value: null, to_value: x.assignee_email, note: null, user_label: "demo.author@example.com", created_at: day(29, 8) }] : []),
     ...(x.status !== "open" ? [{ action: "status" as const, from_value: "open", to_value: x.status, note: x.status === "accepted" ? "Legacy material, blocked for procurement; kept for history." : null, user_label: x.assignee_email, created_at: day(29, 10) }] : []),
   ]]));
   return issues;

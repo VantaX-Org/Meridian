@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import Optional
 
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.services.remediation import has_value_sql
 
@@ -57,6 +58,18 @@ STEWARD_OF = """(SELECT s.u FROM (
   ORDER BY s.o LIMIT 1)"""
 
 DEFAULT_THRESHOLD = 0.9
+
+# The bar a duplicate, golden-record or steward-bulk match must reach when its object sets none. 0.85 is what these
+# call sites always used (not the 0.9 auto-accept default above), so an object with no threshold behaves as before.
+MATCH_THRESHOLD = 0.85
+
+
+async def object_threshold(db: AsyncSession, tenant_id: str, module: str) -> float:
+    """The module's own threshold (cleansing_modes row with no rule), else MATCH_THRESHOLD."""
+    row = (await db.execute(
+        text("SELECT threshold FROM cleansing_modes WHERE tenant_id = :t AND module = :m AND rule_id IS NULL"),
+        {"t": str(tenant_id), "m": module})).fetchone()
+    return float(row[0]) if row is not None and row[0] is not None else MATCH_THRESHOLD
 
 # Confidence score of an item, on the scale fix_calibration fits (SCORE there).
 SCORE_OF = "(CASE {t}.confidence WHEN 'high' THEN 0.9 WHEN 'medium' THEN 0.6 WHEN 'low' THEN 0.3 ELSE 0 END)"

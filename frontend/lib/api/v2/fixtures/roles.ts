@@ -31,8 +31,8 @@ class Refused extends Error {
 const NOW = "2026-08-04T08:00:00Z";
 const ME = "u-me";
 const ECC = "a1b2c3d4-0001-4000-8000-000000000001";
-const PEOPLE: Record<string, string> = { "u-me": "Demo user", "u-rg": "R. Govender", "u-an": "A. Naidoo", "u-tm": "Demo approver", "u-pk": "P. Khumalo", "u-sd": "S. Dlamini" };
-const HANDLES: Record<string, string> = { "demo.user": "u-me", "r.govender": "u-rg", "a.naidoo": "u-an", "demo.approver": "u-tm", "p.khumalo": "u-pk", "s.dlamini": "u-sd" };
+const PEOPLE: Record<string, string> = { "u-me": "Demo user", "u-rg": "Demo author", "u-an": "Demo steward", "u-tm": "Demo approver", "u-pk": "Demo capturer", "u-sd": "Demo basis" };
+const HANDLES: Record<string, string> = { "demo.user": "u-me", "demo.author": "u-rg", "demo.steward": "u-an", "demo.approver": "u-tm", "demo.capturer": "u-pk", "demo.basis": "u-sd" };
 const EVENTS: [string, string][] = [
   ["mention", "Someone mentions you in a comment"], ["comment", "A comment on something you watch"], ["run_finished", "A run finishes on an object you watch"],
   ["score_dropped", "The score of an object you watch drops"], ["critical_breach", "A new critical breach on an object or rule you watch"],
@@ -74,31 +74,31 @@ function build(): State {
   return {
     seq: 0,
     comments: [
-      { id: "cm-1", target_kind: "record", target_id: "material_master:MATNR=000000000000000100", body: "Check the unit with purchasing before Friday, @a.naidoo.", author_id: "u-rg", author_label: "R. Govender", mentions: ["u-an"], created_at: "2026-08-03T09:12:00Z", mine: false },
-      { id: "cm-2", target_kind: "rule", target_id: "MM142", body: "Most of these are KG against PC in plant 3000.", author_id: "u-an", author_label: "A. Naidoo", mentions: [], created_at: "2026-08-02T14:40:00Z", mine: false },
+      { id: "cm-1", target_kind: "record", target_id: "material_master:MATNR=000000000000000100", body: "Check the unit with purchasing before Friday, @demo.steward.", author_id: "u-rg", author_label: "Demo author", mentions: ["u-an"], created_at: "2026-08-03T09:12:00Z", mine: false },
+      { id: "cm-2", target_kind: "rule", target_id: "MM142", body: "Most of these are KG against PC in plant 3000.", author_id: "u-an", author_label: "Demo steward", mentions: [], created_at: "2026-08-02T14:40:00Z", mine: false },
     ],
     watches: [{ target_kind: "object", target_id: `${ECC}:material_master`, watching: true, events: [] }],
     subs: {},
     mentions: 2,
     delegations: [{ id: "dl-1", from_user_id: "u-tm", to_user_id: ME, from_name: "Demo approver", to_name: "Demo user", starts_on: "2026-08-03", ends_on: "2026-08-14", reason: "Annual leave", state: "active" }],
     team: [
-      { grant_id: "tg-1", user_id: "u-an", email: "a.naidoo@demo.example", name: "A. Naidoo", role_key: "data_enhancer", system_id: null, module: "material_master", granted_by: ME, expires_at: null },
-      { grant_id: "tg-2", user_id: "u-pk", email: "p.khumalo@demo.example", name: "P. Khumalo", role_key: "data_capturer", system_id: null, module: "material_master", granted_by: "u-an", expires_at: null },
-      { grant_id: "tg-3", user_id: "u-sd", email: "s.dlamini@demo.example", name: "S. Dlamini", role_key: "data_capturer", system_id: null, module: "business_partner", granted_by: ME, expires_at: "2026-10-15T00:00:00Z" },
+      { grant_id: "tg-1", user_id: "u-an", email: "demo.steward@demo.example", name: "Demo steward", role_key: "data_enhancer", system_id: null, module: "material_master", granted_by: ME, expires_at: null },
+      { grant_id: "tg-2", user_id: "u-pk", email: "demo.capturer@demo.example", name: "Demo capturer", role_key: "data_capturer", system_id: null, module: "material_master", granted_by: "u-an", expires_at: null },
+      { grant_id: "tg-3", user_id: "u-sd", email: "demo.basis@demo.example", name: "Demo basis", role_key: "data_capturer", system_id: null, module: "business_partner", granted_by: ME, expires_at: "2026-10-15T00:00:00Z" },
     ],
     chain: [{ level: 1, after_minutes: 240, target: "team_lead", user_id: null, user_name: null }],
     contracts: [
       { id: "ct-1", tenant_id: "00000000-0000-4000-8000-0000000000a1", created_at: "2026-06-04T08:00:00Z", name: "Material master to S/4HANA", description: "What the migration load needs from Material master.", producer: "material_master", consumer: "S/4HANA migration", status: "active", version: 2, quality_contract: { module: "material_master", min_score: 85 }, freshness_contract: { max_age_days: 7 }, created_by: "u-rg", latest_compliant: false, last_checked: "2026-07-31T05:20:00Z" },
       { id: "ct-2", tenant_id: "00000000-0000-4000-8000-0000000000a1", created_at: "2026-07-17T08:00:00Z", name: "Vendor bank data for payments", description: null, producer: "accounts_payable", consumer: "Accounts payable", status: "draft", version: 1, quality_contract: { module: "accounts_payable", min_score: 90 }, freshness_contract: null, created_by: ME, latest_compliant: null, last_checked: null },
     ],
-    versions: { "ct-1": [{ version: 1, snapshot: { name: "Material master to S/4HANA", status: "active", quality_contract: { min_score: 80 } }, note: "Raised the bar for mock load 2", created_by: "R. Govender", created_at: "2026-06-16T08:00:00Z" }] },
+    versions: { "ct-1": [{ version: 1, snapshot: { name: "Material master to S/4HANA", status: "active", quality_contract: { min_score: 80 } }, note: "Raised the bar for mock load 2", created_by: "Demo author", created_at: "2026-06-16T08:00:00Z" }] },
     gates: {
-      "w-1": { min_score: 85, zero_criticals: true, contracts_met: true, configured: true, updated_by: "R. Govender", updated_at: "2026-07-27T10:00:00Z" },
-      "w-2": { min_score: 80, zero_criticals: true, contracts_met: false, configured: true, updated_by: "R. Govender", updated_at: "2026-07-27T10:00:00Z" },
+      "w-1": { min_score: 85, zero_criticals: true, contracts_met: true, configured: true, updated_by: "Demo author", updated_at: "2026-07-27T10:00:00Z" },
+      "w-2": { min_score: 80, zero_criticals: true, contracts_met: false, configured: true, updated_by: "Demo author", updated_at: "2026-07-27T10:00:00Z" },
     },
     links: [
       { id: "sl-1", route: "/o/ecc-production/material-master", state: { tab: "rules" }, role: "viewer", label: "Material master rules for the audit", created_by: ME, created_by_label: "Demo user", created_at: "2026-08-02T08:00:00Z", expires_at: "2026-08-09T08:00:00Z", revoked_at: null, last_opened_at: "2026-08-03T11:00:00Z", open_count: 3, state_word: "active" },
-      { id: "sl-2", route: "/", state: {}, role: "viewer", label: null, created_by: "u-rg", created_by_label: "R. Govender", created_at: "2026-06-16T08:00:00Z", expires_at: "2026-06-23T08:00:00Z", revoked_at: null, last_opened_at: null, open_count: 0, state_word: "expired" },
+      { id: "sl-2", route: "/", state: {}, role: "viewer", label: null, created_by: "u-rg", created_by_label: "Demo author", created_at: "2026-06-16T08:00:00Z", expires_at: "2026-06-23T08:00:00Z", revoked_at: null, last_opened_at: null, open_count: 0, state_word: "expired" },
     ],
     template,
     templateSaved: false,
@@ -228,7 +228,7 @@ const WAVES: [string, string, string[]][] = [
   ["w-3", "Wave 3: operations", ["mm_purchasing", "sd_sales_orders", "plant_maintenance"]],
 ];
 
-/** The balance plan of the demo tenant's stewards: A. Naidoo carries 214, Demo user 38, R. Govender 12. */
+/** The balance plan of the demo tenant's stewards: Demo steward carries 214, Demo user 38, Demo author 12. */
 function balancePlan(by: BalancePlan["by"]): BalancePlan {
   const before = { "u-an": 214, "u-me": 38, "u-rg": 12 };
   const moves: BalanceMove[] =

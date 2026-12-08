@@ -34,7 +34,7 @@ function state(): ExceptionDetail[] {
     resolution_type: status === "resolved" || status === "closed" ? "steward" : null,
     resolution_notes: status === "resolved" || status === "closed" ? "Plant view created and the posting reversed." : null,
     linked_finding_id: i === 0 ? "f-mm142" : null, created_at: ago(raised), resolved_at: status === "resolved" || status === "closed" ? ago(2) : null,
-    comments: who ? [{ id: `c-${i}`, user_name: "A. Naidoo", text: "Looking into it with the plant controller.", created_at: ago(raised - 1) }] : [],
+    comments: who ? [{ id: `c-${i}`, user_name: "Demo steward", text: "Looking into it with the plant controller.", created_at: ago(raised - 1) }] : [],
     linked_finding: i === 0 ? { id: "f-mm142", module: "material_master", check_id: "MM142", severity: "critical", dimension: "completeness", pass_rate: 97.4 } : null,
   }));
   return rows;

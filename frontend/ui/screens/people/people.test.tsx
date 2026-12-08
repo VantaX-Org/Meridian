@@ -12,6 +12,7 @@ import { Assignments } from "./Assignments";
 import { Share } from "./Share";
 import { listStewardQueue } from "@/lib/api/v2/stewardship";
 import { resetStewardFixture } from "@/lib/api/v2/fixtures/stewardship";
+import { cleaningWrite, resetCleaningFixture } from "@/lib/api/v2/fixtures/cleaning";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 
@@ -20,6 +21,7 @@ beforeEach(() => {
   undo = stubLayout();
   window.sessionStorage.clear();
   resetStewardFixture();
+  resetCleaningFixture();
   window.history.replaceState(null, "", "/people?fixture=1");
 });
 afterEach(() => undo());
@@ -57,6 +59,12 @@ describe("people and governance screens in fixture mode", () => {
     expect(await screen.findByText("Material group is blank")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Approve 3 confident items" }));
     await waitFor(() => expect(screen.queryByText("Material group is blank")).toBeNull());
+  });
+
+  it("Stewardship queue counts confident items against the object's own threshold", async () => {
+    cleaningWrite("PUT", "/cleansing/modes", { module: "material_master", mode: "manual", threshold: 0.9 });
+    renderWithQuery(wrap(<Stewardship />));
+    expect(await screen.findByRole("button", { name: "Approve 2 confident items" })).toBeTruthy();
   });
 
   it("Stewardship queue shows the lifecycle for a selected item and escalates it", async () => {

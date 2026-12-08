@@ -292,7 +292,7 @@ describe("Triage apply feedback", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Assign to" }), { target: { value: "u-an" } });
     fireEvent.click(screen.getByRole("button", { name: /^Apply to 1/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
-    expect(await screen.findByText("1 items assigned to A. Naidoo.", { selector: "p" }, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText("1 items assigned to Demo steward.", { selector: "p" }, { timeout: 5000 })).toBeTruthy();
     expect(m.bulkTriage).toHaveBeenCalledWith(expect.objectContaining({ action: "assign", user_id: "u-an" }));
     await waitFor(() => expect(screen.queryByRole("checkbox", { name: gone })).toBeNull());
     for (const r of screen.queryAllByRole("checkbox", { name: /^Pick / })) expect((r as HTMLInputElement).checked).toBe(false);
@@ -368,5 +368,16 @@ describe("Record detail", () => {
     const line = await screen.findByText(/Proposed:/, {}, { timeout: 5000 });
     expect(line.textContent).toContain("Proposed: EA");
     expect(line.textContent).not.toContain("[object");
+  });
+});
+
+describe("Cleaning queue also applies", () => {
+  it("lists the other extensions and duplicates that share a proposal's fix, as Remediation does", async () => {
+    mount("/work/cleaning?fixture=1", <CleaningQueue />);
+    fireEvent.click((await screen.findAllByRole("row", {}, { timeout: 5000 }))[1]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Also applies" }, { timeout: 5000 }))[0]);
+    expect(await screen.findByText("Also applies to 1 extensions / 1 duplicates", {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByText("MATNR=000000000010006120|WERKS=3000")).toBeTruthy();
+    expect(screen.getByText("Confirmed duplicate")).toBeTruthy();
   });
 });

@@ -21,6 +21,7 @@
  *   PUT  /cleansing/modes                      (sets one; needs manage_settings)
  */
 import { v2Get, v2Send } from "./client";
+import type { BatchPropagation } from "./batches";
 import { v2Download } from "./download";
 import type { DdicEvidence } from "./dq-firewall";
 
@@ -141,6 +142,8 @@ export interface SafetyReport {
 export const getCleaningSafety = () => v2Get<SafetyReport>("/cleaning/queue/safety");
 
 export const getCleaningGroups = () => v2Get<{ groups: CleaningGroup[]; records: number; confident: number; runs: number }>("/cleaning/queue/groups");
+/** GET /cleaning/queue/{id}/propagation: the other extensions and merged duplicates a proposal's fix also applies to. */
+export const getCleaningPropagation = (id: string): Promise<BatchPropagation> => v2Get(`/cleaning/queue/${encodeURIComponent(id)}/propagation`);
 export const getProposals = (p: { status: string; version_id?: string | null; kind?: string }) =>
   v2Get<{ items: Proposal[]; total: number }>("/cleaning/queue", { status: p.status, version_id: p.version_id ?? undefined, kind: p.kind, per_page: 50 });
 const one = (verb: string, id: string, body?: unknown) => v2Send<{ id: string; status: string }>("POST", `/cleaning/${verb}/${encodeURIComponent(id)}`, body ?? {});
@@ -196,4 +199,9 @@ export const thresholdOf = (m: CleanModes | undefined, module: string, ruleId?: 
 export interface ThresholdSuggestion { threshold: number; calibrated: boolean; n: number; kept: number | null; low: number | null; reason: string }
 export const getThresholdSuggestion = (): Promise<ThresholdSuggestion> => v2Get("/cleansing/threshold-suggestion");
 /** The object-level mode: the row with no rule id, else the default. */
+/** The bar a steward-queue or match item must reach when its object sets none (api/services/cleansing_mode.py MATCH_THRESHOLD). */
+export const MATCH_THRESHOLD = 0.85;
+/** The object's own threshold (its row with no rule), else MATCH_THRESHOLD. */
+export const matchThreshold = (m: CleanModes | undefined, module: string): number =>
+  m?.modes.find((r) => r.module === module && !r.rule_id)?.threshold ?? MATCH_THRESHOLD;
 export const objectMode = (m: CleanModes | undefined, module: string): CleanModeValue => m?.modes.find((r) => r.module === module && !r.rule_id)?.mode ?? m?.default ?? "manual";

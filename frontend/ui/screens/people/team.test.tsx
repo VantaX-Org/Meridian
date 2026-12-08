@@ -30,11 +30,11 @@ describe("My team", () => {
     const rows = within(table).getAllByRole("row").slice(1);
     const load = await getTeamWorkload("tm-mdm");
     expect(rows).toHaveLength(load.length);
-    expect(within(rows[0]).getByText("A. Naidoo")).toBeTruthy();
+    expect(within(rows[0]).getByText("Demo steward")).toBeTruthy();
     expect(within(rows[0]).getByText("Lead")).toBeTruthy();
     // the lead has no Remove button; members do
     expect(within(rows[0]).queryByRole("button", { name: /Remove/ })).toBeNull();
-    expect(within(table).getByRole("button", { name: "Remove P. Khumalo" })).toBeTruthy();
+    expect(within(table).getByRole("button", { name: "Remove Demo capturer" })).toBeTruthy();
   });
 
   it("adds and removes a member", async () => {
@@ -43,7 +43,7 @@ describe("My team", () => {
     fireEvent.change(add, { target: { value: "u-tm" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to the team" }));
     await waitFor(async () => expect((await getTeams()).find((x) => x.id === "tm-mdm")?.member_ids).toContain("u-tm"));
-    fireEvent.click(await screen.findByRole("button", { name: "Remove P. Khumalo" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Demo capturer" }));
     await waitFor(async () => expect((await getTeams()).find((x) => x.id === "tm-mdm")?.member_ids).not.toContain("u-pk"));
   });
 
@@ -52,7 +52,7 @@ describe("My team", () => {
     fireEvent.click(await screen.findByRole("checkbox", { name: "Pick iss-101" }, { timeout: 5000 }));
     fireEvent.change(screen.getByRole("combobox", { name: "Give to" }), { target: { value: "u-pk" } });
     fireEvent.click(screen.getByRole("button", { name: "Hand over 1 items" }));
-    await screen.findByText("1 items assigned to P. Khumalo.", { selector: "p" });
+    await screen.findByText("1 items assigned to Demo capturer.", { selector: "p" });
     expect(screen.queryByRole("checkbox", { name: "Pick iss-101" })).toBeNull();
     expect((await teamItems()).find((i) => i.id === "iss-101")?.assigned_to).toBe("u-pk");
 

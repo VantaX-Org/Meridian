@@ -23,15 +23,15 @@ const SYSTEMS: CatalogueSystem[] = landscape.systems.map((s) => ({ id: s.id, nam
 
 /** The glossary terms of the MDM fixture (fixtures/mdm.ts), by TABLE.FIELD. */
 const TERMS: Record<string, CatalogueTerm[]> = {
-  "MARA.MEINS": [{ id: "gt-meins", business_name: "Base unit of measure", status: "active", steward_name: "A. Naidoo" }],
-  "MARA.MTART": [{ id: "gt-mtart", business_name: "Material type", status: "active", steward_name: "A. Naidoo" }],
+  "MARA.MEINS": [{ id: "gt-meins", business_name: "Base unit of measure", status: "active", steward_name: "Demo steward" }],
+  "MARA.MTART": [{ id: "gt-mtart", business_name: "Material type", status: "active", steward_name: "Demo steward" }],
   "MARA.MATKL": [{ id: "gt-matkl", business_name: "Material group", status: "under_review", steward_name: null }],
-  "MARA.BRGEW": [{ id: "gt-brgew", business_name: "Gross weight", status: "active", steward_name: "A. Naidoo" }],
+  "MARA.BRGEW": [{ id: "gt-brgew", business_name: "Gross weight", status: "active", steward_name: "Demo steward" }],
   "MARC.EKGRP": [{ id: "gt-ekgrp", business_name: "Purchasing group", status: "under_review", steward_name: null }],
-  "MARC.DISMM": [{ id: "gt-dismm", business_name: "MRP type", status: "active", steward_name: "A. Naidoo" }],
+  "MARC.DISMM": [{ id: "gt-dismm", business_name: "MRP type", status: "active", steward_name: "Demo steward" }],
 };
 
-const OWNERS: CatalogueOwner[] = [{ kind: "object", ref: "material_master", owner_name: "T. van der Merwe", steward_name: "A. Naidoo" }];
+const OWNERS: CatalogueOwner[] = [{ kind: "object", ref: "material_master", owner_name: "Demo owner", steward_name: "Demo steward" }];
 
 /** Blank and distinct counts of the newest Material master run of ECC production (61,816 materials). */
 const PROFILE: Record<string, [blank: number, distinct: number, minLen: number, maxLen: number]> = {

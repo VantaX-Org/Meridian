@@ -9,7 +9,7 @@ import { getAssignable } from "@/lib/api/v2/triage";
 import { relTime } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import { objectsLine, roleWord, slaMet, stewardSeries } from "@/lib/v2/people";
-import { BarList, Button, EmptyState, Field, FieldChip, Input, Select, StatTile, useSheet, useToast } from "@/ui/kit";
+import { BarList, Button, EmptyState, ErrorState, Field, FieldChip, Input, Select, StatTile, useSheet, useToast } from "@/ui/kit";
 import { Gate, day, refreshV2, useQ } from "./common";
 import { roleReason, useCan } from "@/lib/permissions";
 
@@ -32,6 +32,7 @@ export function PersonSheet({ person: p }: { person: Person }) {
         <StatTile label={t("Breaches this month")} value={p.breaches_this_month} note={t("Their items that missed the SLA")} />
       </dl>
       {p.overdue > 0 && !p.is_me ? <Button title={can("assign") ? undefined : roleReason("assign")} variant="primary" disabled={remind.isPending || !can("assign")} onClick={() => remind.mutate()}>{t("Remind {n}", { n: p.overdue })}</Button> : null}
+      {remind.isError ? <ErrorState heading={t("The reminder could not be sent")} retryLabel={t("Try again")} onRetry={() => remind.mutate()} /> : null}
       <h3 className="mx-card-t">{t("Objects")}</h3>
       {p.objects_owned.length === 0 ? <p className="mx-muted">{t("None")}</p> : (
         <ul className="mx-list" aria-label={t("Objects")}>
@@ -73,6 +74,7 @@ export function InviteSheet() {
     mutationFn: () => inviteUser({ email: email.trim(), name: name.trim() || undefined, grants: [{ role_key: picked }] }),
     onSuccess: () => { toast(t("Invitation sent to {email}", { email }), "good"); void refreshV2(qc); sheet.close(); },
   });
+  if (roles.isError) return <ErrorState heading={t("The roles could not be loaded")} retryLabel={t("Try again")} onRetry={() => void roles.refetch()} />;
   return (
     <form className="mx-col" onSubmit={(e) => { e.preventDefault(); if (email.trim()) send.mutate(); }}>
       <Field label={t("Email")}><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
@@ -115,6 +117,9 @@ export function BalanceSheet() {
           <Button title={can("assign") ? undefined : roleReason("assign")} variant="primary" disabled={apply.isPending || !can("assign")} onClick={() => apply.mutate()}>{t("Apply {n} moves", { n: plan.moved })}</Button>
         </>
       )) : null}
+      {make.isError ? <ErrorState heading={t("The moves could not be planned")} retryLabel={t("Try again")} onRetry={() => make.mutate()} /> : null}
+      {apply.isError ? <ErrorState heading={t("The moves could not be applied")} retryLabel={t("Try again")} onRetry={() => apply.mutate()} /> : null}
+      {back.isError ? <ErrorState heading={t("The moves could not be undone")} retryLabel={t("Try again")} onRetry={() => back.mutate()} /> : null}
       {undo ? <Button variant="ghost" disabled={back.isPending} onClick={() => back.mutate()}>{t("Undo the last move")}</Button> : null}
     </div>
   );
@@ -131,6 +136,7 @@ export function DelegationsSheet() {
   const list = people.data ?? [];
   const add = useMutation({ mutationFn: () => createDelegation({ to_user_id: to || list[0]?.id || "", starts_on: from, ends_on: until, reason: why.trim() || undefined }), onSuccess: () => { setWhy(""); void refreshV2(qc); } });
   const drop = useMutation({ mutationFn: (id: string) => revokeDelegation(id), onSuccess: () => void refreshV2(qc) });
+  if (people.isError) return <ErrorState heading={t("The people list could not be loaded")} retryLabel={t("Try again")} onRetry={() => void people.refetch()} />;
   return (
     <div className="mx-col">
       <p className="mx-muted">{t("While you are away, someone covers your approvals.")}</p>
@@ -141,6 +147,8 @@ export function DelegationsSheet() {
       <Field label={t("Until")}><Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></Field>
       <Field label={t("Reason")} hint={t("Optional")}><Input value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
       <Button variant="primary" disabled={add.isPending || !from || !until} onClick={() => add.mutate()}>{t("Add delegation")}</Button>
+      {add.isError ? <ErrorState heading={t("The delegation could not be saved")} retryLabel={t("Try again")} onRetry={() => add.mutate()} /> : null}
+      {drop.isError ? <ErrorState heading={t("The delegation could not be revoked")} retryLabel={t("Try again")} onRetry={() => void mine.refetch()} /> : null}
       <Gate q={mine} label={t("Loading delegations")}>
         {(d) => (
           <>

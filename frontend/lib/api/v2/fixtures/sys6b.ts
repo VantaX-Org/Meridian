@@ -261,10 +261,10 @@ function compare(id: string, object?: string): ConfigCompare {
 /* ---- custom Z objects ---- */
 
 const Z_ENTRIES: ZRegistryEntry[] = [
-  { id: "z-1", category: "table", module: MM, object_name: "ZMARA_EXT", standard_equivalent: "MARA", description: "Extension fields of the material master", owner: "T. van der Merwe", created_date: "2021-03-04", last_active_date: "2026-07-30", status: "active", transaction_count_total: 48210, rules_applied: ["ZR000412"], notes: null },
+  { id: "z-1", category: "table", module: MM, object_name: "ZMARA_EXT", standard_equivalent: "MARA", description: "Extension fields of the material master", owner: "Demo owner", created_date: "2021-03-04", last_active_date: "2026-07-30", status: "active", transaction_count_total: 48210, rules_applied: ["ZR000412"], notes: null },
   { id: "z-2", category: "field", module: MM, object_name: "ZZPACKVAR", standard_equivalent: null, description: null, owner: null, created_date: "2022-06-20", last_active_date: "2026-06-17", status: "active", transaction_count_total: 9120, rules_applied: [], notes: null },
   { id: "z-3", category: "field", module: "fi_gl", object_name: "ZZCOSTREF", standard_equivalent: "BSEG-KOSTL", description: "Legacy cost reference", owner: "L. Botha", created_date: "2019-11-11", last_active_date: "2025-09-15", status: "dormant", transaction_count_total: 340, rules_applied: [], notes: "Candidate for retirement" },
-  { id: "z-4", category: "table", module: "mm_purchasing", object_name: "ZEKKO_LOG", standard_equivalent: null, description: "Purchase order approval log", owner: "S. Dlamini", created_date: "2020-01-30", last_active_date: "2026-07-29", status: "active", transaction_count_total: 22980, rules_applied: [], notes: null },
+  { id: "z-4", category: "table", module: "mm_purchasing", object_name: "ZEKKO_LOG", standard_equivalent: null, description: "Purchase order approval log", owner: "Demo basis", created_date: "2020-01-30", last_active_date: "2026-07-29", status: "active", transaction_count_total: 22980, rules_applied: [], notes: null },
   { id: "z-5", category: "field", module: "business_partner", object_name: "ZZVATREG", standard_equivalent: "DFKKBPTAXNUM-TAXNUM", description: "VAT registration copy", owner: null, created_date: "2018-08-08", last_active_date: "2024-04-19", status: "deprecated", transaction_count_total: 12, rules_applied: [], notes: null },
 ];
 const Z_ANOMALIES: ZAnomaly[] = [
