@@ -19190,6 +19190,13 @@ export const en = {
   "Nothing is failing right now.": "Nothing is failing right now.",
   "Failing rules, worst first": "Failing rules, worst first",
   "Open this finding": "Open this finding",
+  "{run} scored {score}, {fail} rules failing on {rec} records.": "{run} scored {score}, {fail} rules failing on {rec} records.",
+  "Select a point on the chart to see the run behind it.": "Select a point on the chart to see the run behind it.",
+  "Open the run behind this row": "Open the run behind this row",
+  "Only {area}. Select it again to show every area.": "Only {area}. Select it again to show every area.",
+  "Select an area above to see the measures behind it.": "Select an area above to see the measures behind it.",
+  "No measure in this area": "No measure in this area",
+  "The cost for this area comes from no recorded measure.": "The cost for this area comes from no recorded measure.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
