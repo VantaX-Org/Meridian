@@ -7,7 +7,7 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { policyBlocks, type PolicyBlock } from "@/lib/api/v2/step10";
 import { getBatch } from "@/lib/api/v2/batches";
 import { postApproveBatch, postSendBack } from "@/lib/api/v2/work";
-import { useCan } from "@/lib/permissions";
+import { roleReason, useCan } from "@/lib/permissions";
 import { useBatches } from "@/lib/v2/approvals-queries";
 import { approveBlock, BATCH_STATUS_LABEL } from "@/lib/v2/batches";
 import { isDenied } from "@/lib/v2/denied";
@@ -76,7 +76,7 @@ export function MobileApprove({ batch }: { batch: string }) {
                 <Field label={t("After")} hint={c.rule}>
                   <Input value={edits[k] ?? c.after ?? ""} title={t("The value that will be written")} onChange={(e) => setEdits({ ...edits, [k]: e.target.value })} />
                 </Field>
-                {edits[k] !== undefined && edits[k] !== (c.after ?? "") ? <Button variant="secondary" title={t("Save the changed value")} disabled={!it} onClick={() => void saveEdit(r.record_key, c.field)}>{t("Save this value")}</Button> : null}
+                {edits[k] !== undefined && edits[k] !== (c.after ?? "") ? <Button variant="secondary" title={it ? t("Save the changed value") : t("This change has no batch item to save to.")} disabled={!it} onClick={() => void saveEdit(r.record_key, c.field)}>{t("Save this value")}</Button> : null}
               </div>
             );
           })}
@@ -84,8 +84,8 @@ export function MobileApprove({ batch }: { batch: string }) {
       ))}
       <div className="mx-m-bar">
         {block ? <p className="mx-muted">{block}</p> : null}
-        <Button variant="primary" size="xl" title={t("Approve every change in this batch")} disabled={!!block} onClick={() => setAsk("approve")}>{t("Approve")}</Button>
-        <Button variant="secondary" title={t("Send the batch back with a reason")} disabled={!can("approve")} onClick={() => setAsk("back")}>{t("Send back")}</Button>
+        <Button variant="primary" size="xl" title={block ?? t("Approve every change in this batch")} disabled={!!block} onClick={() => setAsk("approve")}>{t("Approve")}</Button>
+        <Button variant="secondary" title={can("approve") ? t("Send the batch back with a reason") : roleReason("approve")} disabled={!can("approve")} onClick={() => setAsk("back")}>{t("Send back")}</Button>
       </div>
       <Confirm open={ask === "approve"} title={t("Approve this batch?")} confirmLabel={t("Approve")} cancelLabel={t("Cancel")} onCancel={() => setAsk(null)} onConfirm={approve}>
         <p>{t("{n} records are approved to load.", { n: whole(records.length) })}</p>

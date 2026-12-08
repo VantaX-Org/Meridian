@@ -49,7 +49,7 @@ export function Reconcile({ planId, onBack, onNext }: { planId: string; onBack: 
         <Card title={t("Compare the two systems")} sub={t("Counts every entity in the source and in the target and lists what differs.")}>
           <div className="mx-actions">
             <Button onClick={onBack}>{t("Back")}</Button>
-            <Button variant="primary" disabled={start.isPending} onClick={() => start.mutate()}>{start.isPending ? t("Comparing") : t("Reconcile now")}</Button>
+            <Button variant="primary" disabled={start.isPending} title={start.isPending ? t("Working…") : undefined} onClick={() => start.mutate()}>{start.isPending ? t("Comparing") : t("Reconcile now")}</Button>
           </div>
           {start.isError ? <p className="mx-field-e" role="alert">{apiDetail(start.error) ?? t("The comparison could not start.")}</p> : null}
         </Card>
@@ -84,7 +84,7 @@ export function Reconcile({ planId, onBack, onNext }: { planId: string; onBack: 
               {start.isError ? <p className="mx-field-e" role="alert">{apiDetail(start.error) ?? t("The comparison could not start.")}</p> : null}
               <div className="mx-actions">
                 <Button onClick={onBack}>{t("Back")}</Button>
-                <Button disabled={start.isPending} onClick={() => start.mutate()}>{start.isPending ? t("Comparing") : t("Reconcile again")}</Button>
+                <Button disabled={start.isPending} title={start.isPending ? t("Working…") : undefined} onClick={() => start.mutate()}>{start.isPending ? t("Comparing") : t("Reconcile again")}</Button>
                 <Button variant="primary" onClick={onNext}>{t("Plan the cut-over delta")}</Button>
               </div>
             </>

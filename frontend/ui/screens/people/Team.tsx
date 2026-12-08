@@ -79,7 +79,7 @@ function NewTeam({ folk, onMade }: { folk: Folk; onMade: (id: string) => void })
         <Select value={strategy} onChange={(e) => setStrategy(e.target.value as TeamRow["strategy"])}
           options={[{ value: "least_loaded", label: t("To whoever holds the least") }, { value: "round_robin", label: t("In turn") }]} />
       </Field>
-      <Button variant="primary" disabled={!name.trim()} onClick={() => void make()}>{t("Make the team")}</Button>
+      <Button variant="primary" disabled={!name.trim()} title={name.trim() ? undefined : t("Type a team name first.")} onClick={() => void make()}>{t("Make the team")}</Button>
     </Card>
   );
 }
@@ -117,7 +117,7 @@ function Members({ team, folk }: { team: TeamRow; folk: Folk }) {
       <Field label={t("Add a person")}>
         <Select value={add} onChange={(e) => setAdd(e.target.value)} options={[{ value: "", label: t("Pick a person") }, ...outside.map((p) => ({ value: p.id, label: personLabel(p, folk) }))]} />
       </Field>
-      <Button variant="secondary" disabled={!add} onClick={() => void join()}>{t("Add to the team")}</Button>
+      <Button variant="secondary" disabled={!add} title={add ? undefined : t("Pick a person.")} onClick={() => void join()}>{t("Add to the team")}</Button>
     </Card>
   );
 }
@@ -181,7 +181,7 @@ function TeamWork({ team, folk }: { team: TeamRow; folk: Folk }) {
           <Select value={to} onChange={(e) => setTo(e.target.value)}
             options={[{ value: "", label: t("Pick who takes it") }, { value: TEAM, label: t("Share out across the team") }, ...crew.map((p) => ({ value: p.id, label: personLabel(p, folk) }))]} />
         </Field>
-        <Button variant="primary" disabled={!!why} onClick={() => void apply()}>{t("Hand over {n} items", { n: chosen.length })}</Button>
+        <Button variant="primary" disabled={!!why} title={why || undefined} onClick={() => void apply()}>{t("Hand over {n} items", { n: chosen.length })}</Button>
         {why ? <span role="status" className="mx-muted"> {why}</span> : null}
         {said ? <p role="status" aria-live="polite">{said}</p> : null}
       </Card>

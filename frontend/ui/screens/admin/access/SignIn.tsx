@@ -51,17 +51,17 @@ export function SignIn() {
     <Frame slug="signin" title={t("Sign in and provisioning")} lead={t("Single sign-on, SCIM provisioning and the groups that map to roles.")} loading={sso.isLoading} error={sso.isError}>
       <Card title={t("Single sign-on")} sub={c?.configured ? t("Configured") : t("Not configured")}>
         <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void run(() => saveSso(input()), t("Single sign-on saved."), ["sso"]); }}>
-          <Field label={t("Issuer URL")}><Input value={f.issuer} disabled={!edit} onChange={(e) => setF({ ...f, issuer: e.target.value })} /></Field>
-          <Field label={t("Client ID")}><Input value={f.client_id} disabled={!edit} onChange={(e) => setF({ ...f, client_id: e.target.value })} /></Field>
+          <Field label={t("Issuer URL")}><Input value={f.issuer} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} onChange={(e) => setF({ ...f, issuer: e.target.value })} /></Field>
+          <Field label={t("Client ID")}><Input value={f.client_id} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} onChange={(e) => setF({ ...f, client_id: e.target.value })} /></Field>
           <Field label={t("Client secret")} hint={c?.has_secret ? t("A secret is stored. Leave empty to keep it.") : t("No secret is stored yet.")}>
-            <Input type="password" autoComplete="off" value={f.client_secret} disabled={!edit} onChange={(e) => setF({ ...f, client_secret: e.target.value })} />
+            <Input type="password" autoComplete="off" value={f.client_secret} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} onChange={(e) => setF({ ...f, client_secret: e.target.value })} />
           </Field>
-          <Field label={t("Button label")}><Input value={f.display_name} disabled={!edit} onChange={(e) => setF({ ...f, display_name: e.target.value })} /></Field>
-          <Field label={t("Allowed email domains")} hint={t("Separate domains with a comma.")}><Input value={f.domains} disabled={!edit} onChange={(e) => setF({ ...f, domains: e.target.value })} /></Field>
+          <Field label={t("Button label")}><Input value={f.display_name} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} onChange={(e) => setF({ ...f, display_name: e.target.value })} /></Field>
+          <Field label={t("Allowed email domains")} hint={t("Separate domains with a comma.")}><Input value={f.domains} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} onChange={(e) => setF({ ...f, domains: e.target.value })} /></Field>
           <Toggle label={t("Require single sign-on")} checked={f.enforce} onChange={(v: boolean) => setF({ ...f, enforce: v })} />
           {c && <Facts items={[[t("Redirect address"), <Code key="r" wrap code={c.redirect_uri} description={t("Register this with your identity provider")} />], [t("New people get the role"), roleText(c.default_role)]]} />}
           <div className="mx-links">
-            {edit && <Button variant="primary" type="submit" disabled={busy}>{t("Save")}</Button>}
+            {edit && <Button variant="primary" type="submit" disabled={busy} title={busy ? t("Working…") : t("Save these settings")}>{t("Save")}</Button>}
             <Button variant="secondary" type="button" onClick={runTest}>{t("Test the connection")}</Button>
             {edit && c?.configured && <Button variant="ghost" type="button" onClick={() => setAsk("sso")}>{t("Remove")}</Button>}
           </div>
@@ -99,15 +99,15 @@ export function SignIn() {
         <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void run(() => putScimGroupRoles(maps.filter((m) => m.group.trim())), t("Group mapping saved."), ["scim"]); }}>
           {maps.map((m, i) => (
             <div key={i} className="mx-links">
-              <Input aria-label={t("Group")} value={m.group} disabled={!edit} onChange={(e) => setMaps(maps.map((x, j) => (j === i ? { ...x, group: e.target.value } : x)))} />
-              <Select aria-label={t("Role")} value={m.role} disabled={!edit} options={roleOptions} onChange={(e) => setMaps(maps.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))} />
+              <Input aria-label={t("Group")} value={m.group} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} onChange={(e) => setMaps(maps.map((x, j) => (j === i ? { ...x, group: e.target.value } : x)))} />
+              <Select aria-label={t("Role")} value={m.role} disabled={!edit} title={!edit ? t("Press Edit to change this.") : undefined} options={roleOptions} onChange={(e) => setMaps(maps.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))} />
               {edit && <Button variant="ghost" type="button" onClick={() => setMaps(maps.filter((_, j) => j !== i))}>{t("Remove")}</Button>}
             </div>
           ))}
           {edit && (
             <div className="mx-links">
               <Button variant="secondary" type="button" onClick={() => setMaps([...maps, { group: "", role: roleOptions[0]?.value ?? "viewer" }])}>{t("Add a group")}</Button>
-              <Button variant="primary" type="submit" disabled={busy}>{t("Save")}</Button>
+              <Button variant="primary" type="submit" disabled={busy} title={busy ? t("Working…") : t("Save these settings")}>{t("Save")}</Button>
             </div>
           )}
         </form>

@@ -28,7 +28,7 @@ export function DqsWeightsPanel({ saved, edit }: { saved: DimensionScores | null
         <p className={ok ? "mx-muted" : undefined} role={ok ? undefined : "alert"} data-testid="dqs-sum">
           {ok ? t("The weights add up to {n}.", { n: total }) : t("The weights add up to {n}. They must add up to 100.", { n: total })}
         </p>
-        {edit && <div className="mx-links"><Button variant="primary" type="submit" disabled={busy || !ok}>{t("Save")}</Button></div>}
+        {edit && <div className="mx-links"><Button variant="primary" type="submit" disabled={busy || !ok} title={busy ? t("Working…") : !ok ? t("The weights must add up to 100.") : t("Save these settings")}>{t("Save")}</Button></div>}
       </form>
     </Card>
   );
@@ -62,7 +62,7 @@ export function BundlePanel({ edit }: { edit: boolean }) {
   const rows = diff ? Object.entries(diff.sections).map(([section, v]) => ({ section, ...v })) : [];
   return (
     <Card title={t("Configuration bundle")} sub={t("Copy settings, mappings and waves from one tenant to another as one JSON file.")}
-      action={<Button variant="secondary" disabled={busy} onClick={() => void run(() => exportBundle(), t("Configuration bundle downloaded."))}>{t("Download bundle")}</Button>}>
+      action={<Button variant="secondary" disabled={busy} title={busy ? t("Working…") : t("Download the configuration bundle")} onClick={() => void run(() => exportBundle(), t("Configuration bundle downloaded."))}>{t("Download bundle")}</Button>}>
       {edit && (
         <div className="mx-col">
           <FileDrop accept=".json,application/json" label={t("Load a bundle")} status={bad || name || t("Drop a bundle file here or choose one. You see the changes before anything is applied.")} onFile={(f) => void pick(f)} />
@@ -78,7 +78,7 @@ export function BundlePanel({ edit }: { edit: boolean }) {
                   { key: "kept", label: t("Kept"), align: "end", render: (r) => r.kept },
                 ]} />
               <div className="mx-links">
-                <Button variant="primary" disabled={busy || diff.totals.add + diff.totals.change === 0} onClick={() => setAsking(true)}>{t("Apply bundle")}</Button>
+                <Button variant="primary" disabled={busy || diff.totals.add + diff.totals.change === 0} title={busy ? t("Working…") : diff.totals.add + diff.totals.change === 0 ? t("Nothing to apply. The bundle matches this tenant.") : t("Apply the bundle to this tenant")} onClick={() => setAsking(true)}>{t("Apply bundle")}</Button>
                 <Button variant="ghost" onClick={reset}>{t("Cancel")}</Button>
               </div>
             </>

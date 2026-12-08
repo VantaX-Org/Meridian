@@ -257,17 +257,17 @@ function FailingRecordsTable({ id, run, module }: { id: string; run: string | nu
             <div className="mx-rules-row" role="toolbar" aria-label={t("Bulk actions")}>
               <label className="mx-rules-row"><input type="checkbox" checked={all} onChange={() => setSel(all ? new Set() : new Set(items.map((r) => r.record_key)))} /> {t("Select this page")}</label>
               <span className="mx-muted">{t("{n} selected", { n: chosen.length })}</span>
-              <Button variant="primary" disabled={!fixable.length || apply.isPending} onClick={() => apply.mutate(undefined)}>{t("Apply {n} fixes", { n: fixable.length })}</Button>
-              <Button variant="secondary" disabled={applyAll.isPending} onClick={() => applyAll.mutate(undefined)}>{t("Apply all")}</Button>
+              <Button variant="primary" disabled={!fixable.length || apply.isPending} title={apply.isPending ? t("Wait for the last action to finish.") : !fixable.length ? t("No records on this page have a fix.") : undefined} onClick={() => apply.mutate(undefined)}>{t("Apply {n} fixes", { n: fixable.length })}</Button>
+              <Button variant="secondary" disabled={applyAll.isPending} title={applyAll.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => applyAll.mutate(undefined)}>{t("Apply all")}</Button>
               <ExportMenu label={t("Add to workbook")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={() => downloadFixSheet({ version_id: run ?? undefined, module, check_id: id })} />
               <Select aria-label={t("Assign to")} value={steward} onChange={(e) => setSteward(e.target.value)} options={[{ value: "", label: t("Choose a steward") }, ...stewards.map((s) => ({ value: s.id, label: s.name ?? s.email }))]} />
-              <Button variant="secondary" disabled={!chosen.length || !steward || assign.isPending} onClick={() => assign.mutate(undefined)}>{t("Assign")}</Button>
+              <Button variant="secondary" disabled={!chosen.length || !steward || assign.isPending} title={assign.isPending ? t("Wait for the last action to finish.") : !chosen.length ? t("Select records first.") : !steward ? t("Choose a steward first.") : undefined} onClick={() => assign.mutate(undefined)}>{t("Assign")}</Button>
             </div>
             <DataTable columns={cols} rows={items} rowKey={(r) => r.record_key} label={t("Failing records")} height={320} />
             <div className="mx-rules-row">
-              <Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - RECORDS_PAGE))}>{t("Previous")}</Button>
+              <Button variant="ghost" disabled={offset === 0} title={offset === 0 ? t("This is the first page.") : undefined} onClick={() => setOffset(Math.max(0, offset - RECORDS_PAGE))}>{t("Previous")}</Button>
               <span className="mx-muted">{t("{a} to {b} of {n}", { a: n ? offset + 1 : 0, b: Math.min(n, offset + RECORDS_PAGE), n })}</span>
-              <Button variant="ghost" disabled={offset + RECORDS_PAGE >= n} onClick={() => setOffset(offset + RECORDS_PAGE)}>{t("Next")}</Button>
+              <Button variant="ghost" disabled={offset + RECORDS_PAGE >= n} title={offset + RECORDS_PAGE >= n ? t("This is the last page.") : undefined} onClick={() => setOffset(offset + RECORDS_PAGE)}>{t("Next")}</Button>
             </div>
           </>
         )}

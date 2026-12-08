@@ -60,7 +60,7 @@ export function ApiKeys() {
             <Select value={role} onChange={(e) => setRole(e.target.value)} options={[{ value: "", label: t("Choose a role") }, ...(roles.data ?? []).map((r) => ({ value: r.key, label: tx(r.name) }))]} />
           </Field>
           <Field label={t("Expires on")} hint={t("Leave empty for a key that does not expire.")}><Input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></Field>
-          <div><Button variant="primary" type="submit" disabled={busy || !name.trim() || !role}>{t("Create key")}</Button></div>
+          <div><Button variant="primary" type="submit" disabled={busy || !name.trim() || !role} title={busy ? t("Working…") : !name.trim() ? t("Enter a name first.") : !role ? t("Choose a role first.") : t("Create an API key with this role")}>{t("Create key")}</Button></div>
         </form>
       </Card>
       <Card title={t("Keys")} sub={t("{n} keys", { n: keys.length })}>
@@ -103,7 +103,7 @@ function EditKey({ apiKey, roles, busy, onSave }: { apiKey: ApiKey; roles: { val
         <Select value={role} onChange={(e) => setRole(e.target.value)} options={[{ value: "", label: t("Choose a role") }, ...roles]} />
       </Field>
       <Field label={t("Expires on")} hint={t("Empty removes the expiry.")}><Input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></Field>
-      <div><Button variant="primary" type="submit" disabled={busy || !changed || !name.trim() || !role}>{t("Save key")}</Button></div>
+      <div><Button variant="primary" type="submit" disabled={busy || !changed || !name.trim() || !role} title={busy ? t("Working…") : !changed ? t("Change a field first.") : !name.trim() ? t("Enter a name first.") : !role ? t("Choose a role first.") : t("Save the changes to this key")}>{t("Save key")}</Button></div>
     </form>
   );
 }

@@ -131,7 +131,7 @@ export function Home() {
           strip?.licence_valid_to ? t("Licence valid to {d}", { d: formatDate(strip.licence_valid_to, "date") }) : null,
         ]}
         actions={<>
-          <Button variant="primary" onClick={() => setAsk(true)} disabled={!rows.length || busy || !maySync}>{t("Pull every object")}</Button>
+          <Button variant="primary" onClick={() => setAsk(true)} disabled={!rows.length || busy || !maySync} title={!maySync ? t("Your role cannot start a run.") : busy ? t("A pull is already running.") : !rows.length ? t("No objects to pull") : undefined}>{t("Pull every object")}</Button>
           <Button variant="secondary" href={href("/o")}>{t("All objects")}</Button>
         </>}
       />

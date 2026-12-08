@@ -197,7 +197,7 @@ export function ObjectContractFlow({ onDone }: { onDone: () => void }) {
         )}
         {make.isError ? <p role="alert" className="mx-muted">{t("The contract could not be created")}</p> : null}
         <div className="mx-head-actions">
-          {step < 2 ? <Button variant="primary" disabled={!ready} onClick={() => setStep(step + 1)}>{t("Next")}</Button> : <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="primary" disabled={make.isPending || !can("manage_rules")} onClick={() => make.mutate()}>{t("Create object contract")}</Button>}
+          {step < 2 ? <Button variant="primary" disabled={!ready} title={ready ? undefined : t("Fill in this step first.")} onClick={() => setStep(step + 1)}>{t("Next")}</Button> : <Button title={can("manage_rules") ? undefined : roleReason("manage_rules")} variant="primary" disabled={make.isPending || !can("manage_rules")} onClick={() => make.mutate()}>{t("Create object contract")}</Button>}
           {step > 0 ? <Button variant="ghost" onClick={() => setStep(step - 1)}>{t("Back")}</Button> : null}
           <Button variant="ghost" onClick={onDone}>{t("Cancel")}</Button>
         </div>

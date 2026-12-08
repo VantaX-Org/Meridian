@@ -27,5 +27,10 @@ spec:
                 name: {{ include "meridian.fullname" . }}-config
             - secretRef:
                 name: {{ include "meridian.fullname" . }}-secret
+          # Same check as the compose healthcheck: ping this worker over the broker.
+          livenessProbe:
+            {{- toYaml .Values.worker.livenessProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.worker.readinessProbe | nindent 12 }}
           resources:
             {{- toYaml .Values.worker.resources | nindent 12 }}

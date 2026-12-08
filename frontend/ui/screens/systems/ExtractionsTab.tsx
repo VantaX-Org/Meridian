@@ -92,9 +92,9 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
     <div className="mx-col">
       <Card title={t("Connection")} sub={source ? t("Source system: Meridian reads from it.") : t("Target system: Meridian compares against it.")}>
         <div className="mx-links">
-          <Button variant="secondary" disabled={busy === "test"} onClick={() => void act("test", async () => { const r = await testSystemConnection(id); return r.connected ? t("The system answered.") : t("The system did not answer: {why}", { why: r.message }); })}>{t("Test connection")}</Button>
-          <Button variant="secondary" disabled={!canRun || busy === "health"} onClick={() => void act("health", async () => { await healthCheck(id); return t("Health check queued."); })}>{t("Check health")}</Button>
-          <Button variant="secondary" disabled={!canRun || busy === "config"} onClick={() => void act("config", async () => { await loadSystemConfig(id); return t("Configuration load queued."); })}>{t("Load configuration")}</Button>
+          <Button variant="secondary" disabled={busy === "test"} title={busy === "test" ? t("The check is running.") : undefined} onClick={() => void act("test", async () => { const r = await testSystemConnection(id); return r.connected ? t("The system answered.") : t("The system did not answer: {why}", { why: r.message }); })}>{t("Test connection")}</Button>
+          <Button variant="secondary" disabled={!canRun || busy === "health"} title={!canRun ? noRun : busy === "health" ? t("Wait for the last action to finish.") : undefined} onClick={() => void act("health", async () => { await healthCheck(id); return t("Health check queued."); })}>{t("Check health")}</Button>
+          <Button variant="secondary" disabled={!canRun || busy === "config"} title={!canRun ? noRun : busy === "config" ? t("Wait for the last action to finish.") : undefined} onClick={() => void act("config", async () => { await loadSystemConfig(id); return t("Configuration load queued."); })}>{t("Load configuration")}</Button>
         </div>
       </Card>
 
@@ -164,7 +164,7 @@ export function ExtractionsTab({ id, source }: { id: string; source: boolean }) 
               { key: "s", label: t("Status"), render: (m) => (m.status === "running" ? t("Running") : m.status === "failed" ? t("Failed") : m.status === "completed" ? t("Completed") : t("Idle")) },
               { key: "l", label: t("Last run"), render: (m) => when(m.last_run_at) },
             ] as Column<NonNullable<typeof trig.data>[number]>[]} rows={trig.data ?? []} rowKey={(m) => m.module_id} label={t("Re-check status")} height={240} />
-            <Button variant="secondary" disabled={!canRun || busy === "trig"} onClick={() => void act("trig", async () => { const r = await triggerModules((trig.data ?? []).map((m) => m.module_id)); return t("{queued} queued, {skipped} skipped.", { queued: r.queued.length, skipped: r.skipped.length }); })}>{t("Re-check all")}</Button>
+            <Button variant="secondary" disabled={!canRun || busy === "trig"} title={!canRun ? noRun : busy === "trig" ? t("Wait for the last action to finish.") : undefined} onClick={() => void act("trig", async () => { const r = await triggerModules((trig.data ?? []).map((m) => m.module_id)); return t("{queued} queued, {skipped} skipped.", { queued: r.queued.length, skipped: r.skipped.length }); })}>{t("Re-check all")}</Button>
           </>
         )}
       </Card>

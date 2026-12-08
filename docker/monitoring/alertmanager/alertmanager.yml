@@ -30,9 +30,9 @@ receivers:
     webhook_configs:
       - url: "https://example.com/hook"
         send_resolved: false
-        # Never actually fires — no URL env var set means Alertmanager
-        # treats this as a placeholder. Real customers route to one of
-        # the receivers below.
+        # Placeholder: alerts sent here reach nobody. Replace it with a real
+        # receiver. scripts/meridian-deploy.sh refuses the monitoring profile
+        # and warns on every other deploy while this URL is set.
 
   - name: critical
     slack_configs:

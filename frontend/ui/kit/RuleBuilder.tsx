@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/lib/v2/i18n";
 import type { ReactNode } from "react";
 
 export type RuleSeverity = "critical" | "high" | "medium" | "low";
@@ -20,8 +21,8 @@ export function RuleBuilder({ draft, onChange, fields, conditions, severities, l
         <label>{labels.value}<input className="mx-input" value={draft.value} onChange={(e) => set("value", e.target.value)} /></label>
         <label>{labels.severity}<select className="mx-input" value={draft.severity} onChange={(e) => set("severity", e.target.value as RuleSeverity)}>{severities.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
         <div className="mx-rb-a">
-          <button type="submit" className="mx-btn" data-variant="secondary" disabled={!ready || busy}>{labels.dryRun}</button>
-          <button type="button" className="mx-btn" data-variant="primary" disabled={!ready || busy} onClick={onSave}>{labels.save}</button>
+          <button type="submit" className="mx-btn" data-variant="secondary" disabled={!ready || busy} title={busy ? t("Wait for the last action to finish.") : !ready ? t("Fill in the rule first.") : undefined}>{labels.dryRun}</button>
+          <button type="button" className="mx-btn" data-variant="primary" disabled={!ready || busy} title={busy ? t("Wait for the last action to finish.") : !ready ? t("Fill in the rule first.") : undefined} onClick={onSave}>{labels.save}</button>
         </div>
       </form>
       <aside className="mx-rb-r" aria-label={labels.result} aria-live="polite">{result}</aside>

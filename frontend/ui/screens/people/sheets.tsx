@@ -120,7 +120,7 @@ export function BalanceSheet() {
       {make.isError ? <ErrorState heading={t("The moves could not be planned")} retryLabel={t("Try again")} onRetry={() => make.mutate()} /> : null}
       {apply.isError ? <ErrorState heading={t("The moves could not be applied")} retryLabel={t("Try again")} onRetry={() => apply.mutate()} /> : null}
       {back.isError ? <ErrorState heading={t("The moves could not be undone")} retryLabel={t("Try again")} onRetry={() => back.mutate()} /> : null}
-      {undo ? <Button variant="ghost" disabled={back.isPending} onClick={() => back.mutate()}>{t("Undo the last move")}</Button> : null}
+      {undo ? <Button variant="ghost" disabled={back.isPending} title={back.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => back.mutate()}>{t("Undo the last move")}</Button> : null}
     </div>
   );
 }
@@ -146,7 +146,7 @@ export function DelegationsSheet() {
       <Field label={t("From")}><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
       <Field label={t("Until")}><Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></Field>
       <Field label={t("Reason")} hint={t("Optional")}><Input value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
-      <Button variant="primary" disabled={add.isPending || !from || !until} onClick={() => add.mutate()}>{t("Add delegation")}</Button>
+      <Button variant="primary" disabled={add.isPending || !from || !until} title={!from || !until ? t("Pick both dates first.") : add.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => add.mutate()}>{t("Add delegation")}</Button>
       {add.isError ? <ErrorState heading={t("The delegation could not be saved")} retryLabel={t("Try again")} onRetry={() => add.mutate()} /> : null}
       {drop.isError ? <ErrorState heading={t("The delegation could not be revoked")} retryLabel={t("Try again")} onRetry={() => void mine.refetch()} /> : null}
       <Gate q={mine} label={t("Loading delegations")}>

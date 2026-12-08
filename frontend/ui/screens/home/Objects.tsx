@@ -123,7 +123,7 @@ export function Objects() {
             { id: "xlsx", label: t("Excel workbooks"), hint: t("One cleaning workbook per object") },
             { id: "scores-xlsx", label: t("Scores as Excel"), hint: t("One row per object with its score in the run") },
             { id: "scores-csv", label: t("Scores as CSV"), hint: t("One row per object with its score in the run") },
-          ]} disabled={!rows.length} count={rows.length} summary={rows.length > SHOWN_MAX ? t("Narrow the list to {n} objects or fewer.", { n: SHOWN_MAX }) : undefined}
+          ]} disabled={!rows.length} tip={rows.length ? undefined : t("There are no objects to export.")} count={rows.length} summary={rows.length > SHOWN_MAX ? t("Narrow the list to {n} objects or fewer.", { n: SHOWN_MAX }) : undefined}
             onExport={(f) => {
               if (f === "scores-xlsx" || f === "scores-csv") return exportObjects(pinned ?? "latest", f === "scores-csv" ? "csv" : "xlsx");
               if (rows.length > SHOWN_MAX) return Promise.reject(new Error(t("Narrow the list to {n} objects or fewer.", { n: SHOWN_MAX })));

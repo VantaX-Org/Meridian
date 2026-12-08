@@ -115,7 +115,7 @@ export function DryRun() {
               <Field label={t("Severity")}>
                 <Select value={severity} onChange={(e) => setSeverity(e.target.value)} options={[{ value: NO_CHANGE, label: t("Keep as is") }, ...SEVERITIES.map((s) => ({ value: s, label: sevLabel(s) }))]} />
               </Field>
-              <div className="mx-rules-row"><Button variant="primary" disabled={!module.trim() || !ruleId.trim() || impact.isPending} onClick={() => impact.mutate()}>{t("Check the impact")}</Button></div>
+              <div className="mx-rules-row"><Button variant="primary" disabled={!module.trim() || !ruleId.trim() || impact.isPending} title={impact.isPending ? t("Wait for the last action to finish.") : !module.trim() || !ruleId.trim() ? t("Enter a module and a rule first.") : undefined} onClick={() => impact.mutate()}>{t("Check the impact")}</Button></div>
             </div>
             {r ? (
               r.evaluated ? (
@@ -150,14 +150,14 @@ export function DryRun() {
           <Card title={t("Write a new rule")} sub={t("Describe it in words, then check and save the draft.")}>
             <div className="mx-rules-form">
               <Field label={t("What should the rule check?")}><Input value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-              <div className="mx-rules-row"><Button variant="secondary" disabled={!description.trim() || gen.isPending} onClick={() => gen.mutate()}>{t("Draft the rule")}</Button></div>
+              <div className="mx-rules-row"><Button variant="secondary" disabled={!description.trim() || gen.isPending} title={gen.isPending ? t("Wait for the last action to finish.") : !description.trim() ? t("Describe the rule first.") : undefined} onClick={() => gen.mutate()}>{t("Draft the rule")}</Button></div>
               <Field label={t("Rule definition")}>
                 <Textarea mono value={yaml} onChange={(e) => setYaml(e.target.value)} rows={8} spellCheck={false} aria-label={t("Rule definition")} />
               </Field>
               <div className="mx-rules-row">
-                <Button variant="secondary" disabled={!yaml.trim() || dry.isPending} onClick={() => dry.mutate()}>{t("Try it on the data")}</Button>
-                <Button variant="secondary" disabled={!yaml.trim() || save.isPending} onClick={() => save.mutate()}>{t("Save as draft")}</Button>
-                <Button variant="primary" disabled={!saved || publish.isPending} onClick={() => publish.mutate()}>{t("Publish")}</Button>
+                <Button variant="secondary" disabled={!yaml.trim() || dry.isPending} title={dry.isPending ? t("Wait for the last action to finish.") : !yaml.trim() ? t("Draft or paste a rule first.") : undefined} onClick={() => dry.mutate()}>{t("Try it on the data")}</Button>
+                <Button variant="secondary" disabled={!yaml.trim() || save.isPending} title={save.isPending ? t("Wait for the last action to finish.") : !yaml.trim() ? t("Draft or paste a rule first.") : undefined} onClick={() => save.mutate()}>{t("Save as draft")}</Button>
+                <Button variant="primary" disabled={!saved || publish.isPending} title={publish.isPending ? t("Wait for the last action to finish.") : !saved ? t("Save the draft first.") : undefined} onClick={() => publish.mutate()}>{t("Publish")}</Button>
               </div>
             </div>
             {yaml ? <YamlView label={t("Rule definition")} text={yaml} /> : null}

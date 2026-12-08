@@ -303,7 +303,7 @@ export function Match() {
                 />
               )}
             </Card>
-            <Card title={t("Dry run")} sub={t("Show what the current settings would do to every pair. Nothing is saved.")} action={<Button variant="secondary" disabled={busy} onClick={async () => { await act(async () => { const r = await matchTuningDryRun({ domain, auto_merge: th?.auto_merge, review_floor: th?.review_floor }); setDry(r); return r; }, t("Dry run finished")); }}>{t("Run dry run")}</Button>}>
+            <Card title={t("Dry run")} sub={t("Show what the current settings would do to every pair. Nothing is saved.")} action={<Button variant="secondary" disabled={busy} title={busy ? t("Wait for the last action to finish.") : undefined} onClick={async () => { await act(async () => { const r = await matchTuningDryRun({ domain, auto_merge: th?.auto_merge, review_floor: th?.review_floor }); setDry(r); return r; }, t("Dry run finished")); }}>{t("Run dry run")}</Button>}>
               {dry ? (
                 <dl className="mx-tiles">
                   <StatTile label={t("Pairs newly linked")} value={dry.pairs_newly_linked} note={t("Pairs the current settings would link")} />
@@ -320,7 +320,7 @@ export function Match() {
             title={t("Consolidation pack")}
             sub={pack.data ? t("{m} merged records into {s} survivors.", { m: pack.data.merged, s: pack.data.survivors }) : undefined}
             action={<span className="mx-links">
-              <ExportMenu label={t("Download pack")} disabled={busy} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV") }]} onExport={(f) => downloadConsolidationPack(domain, f as "csv" | "xlsx")} />
+              <ExportMenu label={t("Download pack")} disabled={busy} tip={busy ? t("Wait for the last action to finish.") : undefined} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV") }]} onExport={(f) => downloadConsolidationPack(domain, f as "csv" | "xlsx")} />
             </span>}
           >
             {pack.isError ? <ErrorState heading={t("The consolidation pack could not be loaded")} retryLabel={t("Try again")} onRetry={() => void pack.refetch()} /> : (pack.data?.rows ?? []).length === 0 ? <EmptyState heading={t("Nothing merged yet")} body={t("The pack lists the records that retire once pairs are merged.")} /> : (

@@ -98,6 +98,10 @@ services:
       # ALETHEIA_RECORD_SEND_OFF=hcm,... switches objects off; default every object is sent.
       - ALETHEIA_RECORDS_DIR=${ALETHEIA_RECORDS_DIR:-/aletheia-data/records}
       - ALETHEIA_RECORD_SEND_OFF=${ALETHEIA_RECORD_SEND_OFF:-}
+      # Task metrics from every prefork child, served on :9808 for Prometheus (job meridian-worker).
+      - PROMETHEUS_MULTIPROC_DIR=/tmp/meridian-metrics
+    tmpfs:
+      - /tmp/meridian-metrics
     volumes:
       - aletheia_data:/aletheia-data
     depends_on:

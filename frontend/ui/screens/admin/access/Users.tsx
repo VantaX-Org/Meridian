@@ -13,6 +13,7 @@ import {
 import { STATUS_LABEL, USER_STATUSES, inviteAttention, seatsFull, seatsNearlyFull, userStatus } from "@/lib/users";
 import { inviteAttentionText, labelText, moduleText, roleText, seatsText, userStatusText } from "@/lib/v2/labels";
 import { t, tx } from "@/lib/v2/i18n";
+import { roleReason } from "@/lib/permissions";
 import { useLandscape } from "@/lib/v2/queries";
 import { writeClipboard } from "@/lib/browser";
 import { MODULE_LABELS } from "@/lib/format";
@@ -89,7 +90,7 @@ export function Users() {
       actions={editable ? (
         <span className="mx-links">
           <Button variant="secondary" type="button" onClick={() => setImporting(true)}>{t("Import CSV")}</Button>
-          <Button variant="primary" type="button" onClick={() => setInvite(true)} disabled={seatsFull(seats)}>{t("Invite someone")}</Button>
+          <Button variant="primary" type="button" onClick={() => setInvite(true)} disabled={seatsFull(seats)} title={seatsFull(seats) ? t("Every seat is in use. Suspend or remove someone before inviting.") : t("Invite someone")}>{t("Invite someone")}</Button>
         </span>
       ) : undefined}
     >
@@ -114,8 +115,8 @@ export function Users() {
                 {r.reason && <span className="mx-muted">{r.reason}</span>}
                 {editable && (
                   <>
-                    <Button variant="secondary" type="button" disabled={busy} onClick={() => void run(() => decideAccessRequest(r.id, { decision: "granted" }), t("Request granted."), ["users"])}>{t("Grant")}</Button>
-                    <Button variant="ghost" type="button" disabled={busy} onClick={() => void run(() => decideAccessRequest(r.id, { decision: "declined" }), t("Request declined."), ["users"])}>{t("Decline")}</Button>
+                    <Button variant="secondary" type="button" disabled={busy} title={busy ? t("Working…") : t("Grant this access request")} onClick={() => void run(() => decideAccessRequest(r.id, { decision: "granted" }), t("Request granted."), ["users"])}>{t("Grant")}</Button>
+                    <Button variant="ghost" type="button" disabled={busy} title={busy ? t("Working…") : t("Decline this access request")} onClick={() => void run(() => decideAccessRequest(r.id, { decision: "declined" }), t("Request declined."), ["users"])}>{t("Decline")}</Button>
                   </>
                 )}
               </li>
@@ -138,7 +139,7 @@ export function Users() {
           <div className="mx-links" role="group" aria-label={t("Bulk actions")}>
             <span>{t("{n} selected", { n: picked.size })}</span>
             {(["suspend", "reactivate", "resend", "reset"] as const).map((a) => (
-              <Button key={a} variant="secondary" type="button" disabled={busy} onClick={() => setAsk({ kind: "bulk", action: a })}>
+              <Button key={a} variant="secondary" type="button" disabled={busy} title={busy ? t("Working…") : t("Apply to the selected people")} onClick={() => setAsk({ kind: "bulk", action: a })}>
                 {a === "suspend" ? t("Suspend") : a === "reactivate" ? t("Reactivate") : a === "resend" ? t("Resend invites") : t("Reset passwords")}
               </Button>
             ))}
@@ -184,7 +185,7 @@ function Invite({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Field label={t("Role")}>
           <Select value={role} onChange={(e) => setRole(e.target.value)} options={[{ value: "", label: t("Choose a role") }, ...(roles.data ?? []).map((r) => ({ value: r.key, label: tx(r.name) }))]} />
         </Field>
-        <div><Button variant="primary" type="submit" disabled={busy || !email.includes("@") || !role}>{t("Send invitation")}</Button></div>
+        <div><Button variant="primary" type="submit" disabled={busy || !email.includes("@") || !role} title={busy ? t("Working…") : !email.includes("@") ? t("Enter an email address first.") : !role ? t("Choose a role first.") : t("Send the invitation")}>{t("Send invitation")}</Button></div>
       </form>
     </Sheet>
   );
@@ -241,7 +242,7 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
     { key: "role", label: t("Role"), render: (g) => <Code code={g.role_key} description={roleText(g.role_key)} /> },
     { key: "scope", label: t("Scope"), render: (g) => [g.system_id ?? t("All systems"), g.module ? moduleText(g.module) : t("All objects")].join(", ") },
     { key: "exp", label: t("Expires"), render: (g) => (g.expires_at ? day(g.expires_at) : t("Never")) },
-    { key: "act", label: "", render: (g) => editable ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDropGrant({ id: g.id, role_key: g.role_key }) }]} /> : null },
+    { key: "act", label: "", render: (g) => editable ? <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setDropGrant({ id: g.id, role_key: g.role_key }) }]} /> : null },
   ];
 
   return (
@@ -262,10 +263,10 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
         )}
         {editable && (
           <div className="mx-links">
-            {pending && <Button variant="secondary" type="button" disabled={busy} onClick={() => void run(() => resendInvite(id), t("Invitation sent again."), ["users"])}>{t("Resend invite")}</Button>}
-            {pending && <Button variant="secondary" type="button" disabled={busy} onClick={async () => { const r = await run(() => createInviteLink(id), t("Invite link created."), []); if (r) setShown(r.url); }}>{t("Invite link")}</Button>}
-            {!pending && <Button variant="secondary" type="button" disabled={busy} onClick={() => void run(() => resetUserPassword(id, true), t("Reset email sent."), ["users"])}>{t("Email a reset")}</Button>}
-            {!pending && <Button variant="secondary" type="button" disabled={busy} onClick={async () => { const r = await run(() => setUserPassword(id, { generate: true }), t("Password set. Copy it now."), ["users"]); if (r?.password) setShown(r.password); }}>{t("Set a password")}</Button>}
+            {pending && <Button variant="secondary" type="button" disabled={busy} title={busy ? t("Working…") : t("Send the invitation again")} onClick={() => void run(() => resendInvite(id), t("Invitation sent again."), ["users"])}>{t("Resend invite")}</Button>}
+            {pending && <Button variant="secondary" type="button" disabled={busy} title={busy ? t("Working…") : t("Create a link the person can open to join")} onClick={async () => { const r = await run(() => createInviteLink(id), t("Invite link created."), []); if (r) setShown(r.url); }}>{t("Invite link")}</Button>}
+            {!pending && <Button variant="secondary" type="button" disabled={busy} title={busy ? t("Working…") : t("Email a password reset link")} onClick={() => void run(() => resetUserPassword(id, true), t("Reset email sent."), ["users"])}>{t("Email a reset")}</Button>}
+            {!pending && <Button variant="secondary" type="button" disabled={busy} title={busy ? t("Working…") : t("Generate a new password")} onClick={async () => { const r = await run(() => setUserPassword(id, { generate: true }), t("Password set. Copy it now."), ["users"]); if (r?.password) setShown(r.password); }}>{t("Set a password")}</Button>}
             {user.is_active
               ? <Button variant="ghost" type="button" onClick={() => onAsk({ kind: "suspend", user })}>{t("Suspend")}</Button>
               : <Button variant="ghost" type="button" onClick={() => onAsk({ kind: "reactivate", user })}>{t("Reactivate")}</Button>}
@@ -275,9 +276,9 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
         <Card title={t("Reports to")} sub={t("The person who approves this person's requests.")}>
           <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void run(() => setUserManager(id, (boss ?? current) || null), t("Manager saved."), ["users"]).then((r) => { if (r) setBoss(undefined); }); }}>
             <Field label={t("Manager")}>
-              <Select disabled={!editable} value={boss ?? current} onChange={(e) => setBoss(e.target.value)} options={[{ value: "", label: t("No manager") }, ...all.filter((u) => u.id !== id).map((u) => ({ value: u.id, label: u.name }))]} />
+              <Select disabled={!editable} title={!editable ? roleReason("manage_users") : undefined} value={boss ?? current} onChange={(e) => setBoss(e.target.value)} options={[{ value: "", label: t("No manager") }, ...all.filter((u) => u.id !== id).map((u) => ({ value: u.id, label: u.name }))]} />
             </Field>
-            {editable && <div><Button variant="secondary" type="submit" disabled={busy || boss === undefined}>{t("Save manager")}</Button></div>}
+            {editable && <div><Button variant="secondary" type="submit" disabled={busy || boss === undefined} title={busy ? t("Working…") : boss === undefined ? t("Choose a manager first.") : t("Save the manager")}>{t("Save manager")}</Button></div>}
           </form>
         </Card>
         <Card title={t("Grants")} sub={t("{n} grants", { n: grants.data?.length ?? 0 })}>
@@ -299,7 +300,7 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
                 <Select value={module} onChange={(e) => setModule(e.target.value)} options={[{ value: "", label: t("Every object") }, ...objects.map((m) => ({ value: m, label: moduleText(m) }))]} />
               </Field>
               {role && <p className="mx-muted">{added.length ? t("Adds: {list}", { list: added.map((a) => labelText(a)).join(", ") }) : t("Adds nothing new.")}</p>}
-              <div><Button variant="primary" type="submit" disabled={busy || !role}>{t("Add grant")}</Button></div>
+              <div><Button variant="primary" type="submit" disabled={busy || !role} title={busy ? t("Working…") : !role ? t("Choose a role first.") : t("Add this grant")}>{t("Add grant")}</Button></div>
             </form>
           </Card>
         )}

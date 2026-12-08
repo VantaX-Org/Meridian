@@ -78,7 +78,7 @@ function Form({ facts, base, mode, onDone }: { facts: Facts; base?: WorkflowDefi
               {r.rule === "role" ? <Field label={t("Permission {n}", { n: i + 1 })} hint={t("Anyone holding it may decide")}><Input value={r.action} onChange={(e) => set(i, { action: e.target.value })} /></Field> : null}
               <Field label={t("Approvals needed {n}", { n: i + 1 })}><Select value={r.quorum} onChange={(e) => set(i, { quorum: e.target.value })} options={[{ value: "any", label: t("Any one approver") }, { value: "all", label: t("Every approver") }]} /></Field>
               <Field label={t("SLA hours {n}", { n: i + 1 })} hint={t("Blank for no limit")} error={slaOk(r) ? undefined : t("From above 0 to 8760.")}><Input inputMode="decimal" value={r.sla} onChange={(e) => set(i, { sla: e.target.value })} /></Field>
-              <Button variant="ghost" disabled={rows.length < 2} onClick={() => setRows(rows.filter((_, j) => j !== i))}>{t("Remove step {n}", { n: i + 1 })}</Button>
+              <Button variant="ghost" title={rows.length < 2 ? t("A workflow needs at least one step.") : undefined} disabled={rows.length < 2} onClick={() => setRows(rows.filter((_, j) => j !== i))}>{t("Remove step {n}", { n: i + 1 })}</Button>
             </fieldset>
           ))}
           <Button variant="secondary" onClick={() => setRows([...rows, blankRow()])}>{t("Add step")}</Button>
@@ -98,8 +98,8 @@ function Form({ facts, base, mode, onDone }: { facts: Facts; base?: WorkflowDefi
       ) : null}
       {save.isError ? <p role="alert" className="mx-muted">{t("The workflow could not be saved")}</p> : null}
       <div className="mx-head-actions">
-        {step < last ? <Button variant="primary" disabled={!ready} onClick={() => setStep(step + 1)}>{t("Next")}</Button>
-          : <Button title={can("manage_workflows") ? undefined : roleReason("manage_workflows")} variant="primary" disabled={!ready || save.isPending || !can("manage_workflows")} onClick={() => (on ? setAsk(true) : save.mutate())}>{create ? t("Create workflow") : t("Save new version")}</Button>}
+        {step < last ? <Button variant="primary" title={ready ? undefined : create && step === 0 ? t("Enter a name and what it approves first.") : t("Give every step a name and a valid SLA first.")} disabled={!ready} onClick={() => setStep(step + 1)}>{t("Next")}</Button>
+          : <Button title={!can("manage_workflows") ? roleReason("manage_workflows") : !ready ? t("The dry run must pass first.") : undefined} variant="primary" disabled={!ready || save.isPending || !can("manage_workflows")} onClick={() => (on ? setAsk(true) : save.mutate())}>{create ? t("Create workflow") : t("Save new version")}</Button>}
         {step > 0 ? <Button variant="ghost" onClick={() => setStep(step - 1)}>{t("Back")}</Button> : null}
         <Button variant="ghost" onClick={onDone}>{t("Cancel")}</Button>
       </div>

@@ -60,7 +60,7 @@ export function Scoring({ bare }: { bare?: boolean } = {}) {
     { key: "act", label: t("Action"), render: (r) => edit ? (
       <span className="mx-links">
         <Button variant="ghost" onClick={() => { setMod(r.module); setDim(r.dimension); setBands({ target: r.target, warning: r.warning, critical: r.critical }); }}>{t("Edit")}</Button>
-        {r.module !== "*" && <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, onClick: () => setDrop(r) }]} />}
+        {r.module !== "*" && <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setDrop(r) }]} />}
       </span>
     ) : null },
   ];
@@ -126,7 +126,7 @@ export function Scoring({ bare }: { bare?: boolean } = {}) {
               ))}
               {edit && (
                 <div className="mx-links">
-                  <Button variant="primary" type="submit" disabled={busy}>{t("Save")}</Button>
+                  <Button variant="primary" type="submit" disabled={busy} title={busy ? t("Working…") : t("Save these settings")}>{t("Save")}</Button>
                   <Button variant="secondary" type="button" onClick={() => { const { defaults, ...c } = sc.data!; setCfg(c as ScoringConfig); void defaults; }}>{t("Use the defaults")}</Button>
                 </div>
               )}
@@ -146,7 +146,7 @@ export function Scoring({ bare }: { bare?: boolean } = {}) {
                 <Num label={t("Target")} value={bands.target} max={100} onChange={(v) => setBands({ ...bands, target: v })} />
                 <Num label={t("Warning")} value={bands.warning} max={100} onChange={(v) => setBands({ ...bands, warning: v })} />
                 <Num label={t("Critical")} value={bands.critical} max={100} onChange={(v) => setBands({ ...bands, critical: v })} />
-                <div className="mx-links"><Button variant="primary" type="submit" disabled={busy || !dim}>{t("Save bands")}</Button></div>
+                <div className="mx-links"><Button variant="primary" type="submit" disabled={busy || !dim} title={busy ? t("Working…") : !dim ? t("Choose a dimension first.") : t("Save these bands")}>{t("Save bands")}</Button></div>
               </form>
             )}
           </Card>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { t } from "@/lib/v2/i18n";
 import { Button, Field, Input, Select, StatTile, Textarea, Toggle, EmptyState, DiffView } from "@/ui/kit";
 import { useCan } from "@/ui/screens/admin/common";
+import { roleReason } from "@/lib/permissions";
 import { RULE_VERSION_TRANSITIONS } from "@/lib/api/rule-authoring";
 import { createRuleVersion, endSuppression, setRuleEnabled, transitionRuleVersion, type RuleVersionState } from "@/lib/api/v2/rulelib";
 import { draftTunedVersion } from "@/lib/api/v2/pilot";
@@ -52,13 +53,13 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
   return (
     <div className="mx-rules-form">
       <FailedReads qs={[feedbackQ, supQ, tuneQ, stewardsQ, diffQ]} />
-      {scope.tenant_rule ? <Toggle label={t("Rule is on")} checked={scope.tenant_rule.enabled} disabled={toggle.isPending} onChange={(v) => toggle.mutate(v)} /> : <p className="mx-muted">{t("This rule is not in your library yet.")}</p>}
+      {scope.tenant_rule ? <Toggle label={t("Rule is on")} checked={scope.tenant_rule.enabled} disabled={toggle.isPending} title={toggle.isPending ? t("Wait for the last action to finish.") : undefined} onChange={(v) => toggle.mutate(v)} /> : <p className="mx-muted">{t("This rule is not in your library yet.")}</p>}
 
       <h3 className="mx-card-t">{t("Suppress")}</h3>
       <div className="mx-rules-row">
         <Field label={t("Reason")}><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
         <Field label={t("Until")}><Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></Field>
-        <Button variant="secondary" disabled={!reason.trim() || suppress.isPending} onClick={() => suppress.mutate(undefined)}>{t("Suppress the rule")}</Button>
+        <Button variant="secondary" disabled={!reason.trim() || suppress.isPending} title={suppress.isPending ? t("Wait for the last action to finish.") : !reason.trim() ? t("Enter a reason first.") : undefined} onClick={() => suppress.mutate(undefined)}>{t("Suppress the rule")}</Button>
       </div>
       {sup.length ? (
         <ul className="mx-rules-list" aria-label={t("Active suppressions")}>
@@ -66,7 +67,7 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
             <li key={s.id} className="mx-rules-item">
               <span>{s.reason}</span>
               <span className="mx-muted">{t("Until {date}", { date: formatDate(s.expires_at, "date") })}</span>
-              <Button variant="ghost" disabled={unsuppress.isPending} onClick={() => unsuppress.mutate(s.id)}>{t("End suppression")}</Button>
+              <Button variant="ghost" disabled={unsuppress.isPending} title={unsuppress.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => unsuppress.mutate(s.id)}>{t("End suppression")}</Button>
             </li>
           ))}
         </ul>
@@ -87,7 +88,7 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
         <div key={p.rule_id} className="mx-rules-item">
           <p>{p.rationale}</p>
           <p className="mx-muted">{t("Precision {a} to {b}, {n} false positives removed, {m} real lost", { a: pct(p.precision_before), b: pct(p.precision_after), n: p.fp_removed, m: p.real_lost })}</p>
-          {p.pending ? <p className="mx-muted">{t("Version {n} is waiting as {state}", { n: p.pending.version, state: p.pending.state })}</p> : <Button variant="secondary" disabled={tuned.isPending} onClick={() => tuned.mutate(p.rule_id)}>{t("Draft the tuned version")}</Button>}
+          {p.pending ? <p className="mx-muted">{t("Version {n} is waiting as {state}", { n: p.pending.version, state: p.pending.state })}</p> : <Button variant="secondary" disabled={tuned.isPending} title={tuned.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => tuned.mutate(p.rule_id)}>{t("Draft the tuned version")}</Button>}
         </div>
       )) : <EmptyState heading={t("No tuning is proposed for this rule.")} body={t("A proposal appears here when the rule can be tuned.")} />}
 
@@ -96,7 +97,7 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
         <Field label={t("Steward")}><Select value={assignee} onChange={(e) => setAssignee(e.target.value)} options={[{ value: "", label: t("Choose a steward") }, ...stewards.map((s) => ({ value: s.id, label: s.name ?? s.email }))]} /></Field>
         <Field label={t("Note")}><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <Field label={t("Due")}><Input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
-        <Button variant="secondary" disabled={!assignee || hand.isPending} onClick={() => hand.mutate(undefined)}>{t("Hand off")}</Button>
+        <Button variant="secondary" disabled={!assignee || hand.isPending} title={hand.isPending ? t("Wait for the last action to finish.") : !assignee ? t("Choose who to hand off to first.") : undefined} onClick={() => hand.mutate(undefined)}>{t("Hand off")}</Button>
       </div>
 
       <h3 className="mx-card-t">{t("Versions")}</h3>
@@ -109,7 +110,7 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
               <div className="mx-rules-row">
                 <Button variant="ghost" onClick={() => setDiffAt(v.version)}>{t("Show changes")}</Button>
                 {(RULE_VERSION_TRANSITIONS[v.state as RuleVersionState] ?? []).map((to) => (
-                  <Button key={to} variant="secondary" disabled={move.isPending} onClick={() => move.mutate({ version: v.version, to })}>{t("Move to {state}", { state: to })}</Button>
+                  <Button key={to} variant="secondary" disabled={move.isPending} title={move.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => move.mutate({ version: v.version, to })}>{t("Move to {state}", { state: to })}</Button>
                 ))}
               </div>
             </li>
@@ -120,7 +121,7 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
       <div className="mx-rules-form">
         <Field label={t("Rule definition as JSON")}><Textarea rows={6} value={vbody} onChange={(e) => setVbody(e.target.value)} /></Field>
         <Field label={t("Note")}><Input value={vnote} onChange={(e) => setVnote(e.target.value)} /></Field>
-        <Button variant="secondary" disabled={!canWrite || !vparsed || propose.isPending} onClick={() => propose.mutate(undefined)}>{t("Draft the version")}</Button>
+        <Button variant="secondary" disabled={!canWrite || !vparsed || propose.isPending} title={!canWrite ? roleReason("manage_rules") : propose.isPending ? t("Wait for the last action to finish.") : !vparsed ? t("The definition must be a JSON object.") : undefined} onClick={() => propose.mutate(undefined)}>{t("Draft the version")}</Button>
         {!canWrite ? <p className="mx-muted">{t("You need the manage rules permission to draft a version.")}</p> : vbody && !vparsed ? <p className="mx-muted">{t("The definition must be a JSON object.")}</p> : <p className="mx-muted">{t("A new version starts as a draft and shows its changes below. It applies only after review.")}</p>}
       </div>
       {diff ? <DiffView label={t("Changes between versions")} diff={diff.diff} /> : null}

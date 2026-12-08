@@ -108,11 +108,11 @@ export function Assignments() {
   const changes = plan ? plan.totals.add + plan.totals.change : 0;
   return (
     <>
-      <PageHeader crumbs={crumbs("people",t("Assignments"))} title={t("Assignments")} context={t("Who owns and stewards each object")} actions={<Button variant="secondary" disabled={preview.isPending} onClick={() => preview.mutate()}>{t("Preview the template")}</Button>} />
+      <PageHeader crumbs={crumbs("people",t("Assignments"))} title={t("Assignments")} context={t("Who owns and stewards each object")} actions={<Button variant="secondary" disabled={preview.isPending} title={preview.isPending ? t("Wait for the last action to finish.") : undefined} onClick={() => preview.mutate()}>{t("Preview the template")}</Button>} />
       <div className="mx-col">
         {plan ? (
           <Card title={t("Template preview")} sub={t("{n} changes would be made", { n: changes })}
-            action={<Button variant="primary" disabled={!changes || apply.isPending} onClick={() => apply.mutate()}>{t("Apply the template")}</Button>}>
+            action={<Button variant="primary" disabled={!changes || apply.isPending} title={apply.isPending ? t("Wait for the last action to finish.") : !changes ? t("Preview the template first.") : undefined} onClick={() => apply.mutate()}>{t("Apply the template")}</Button>}>
             <Plan plan={plan} label={t("Template preview")} />
           </Card>
         ) : null}
@@ -129,7 +129,7 @@ export function Assignments() {
                 { key: "g", label: t("Missing"), render: (r) => (r.gap === "no_owner" ? t("Owner") : t("Steward")) },
                 { key: "s", label: t("Slice"), render: (r) => slice(r.slice_kind, r.slice_value) },
                 { key: "t", label: t("What to do"), render: (r) => r.sentence },
-                { key: "a", label: t("Assign"), render: (r) => <Button variant="secondary" disabled={!tpl.data} onClick={() => setPick({ module: r.module, focus: r.slice_value })}>{t("Assign")}</Button> },
+                { key: "a", label: t("Assign"), render: (r) => <Button variant="secondary" disabled={!tpl.data} title={tpl.data ? undefined : t("The template is still loading.")} onClick={() => setPick({ module: r.module, focus: r.slice_value })}>{t("Assign")}</Button> },
               ]} />
             )}
           </Gate>

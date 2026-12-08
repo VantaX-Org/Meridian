@@ -369,7 +369,7 @@ function TryRecord({ modules }: { modules: string[] }) {
         <Field label={t("Fields, one per line as TABLE.FIELD = value")}>
           <Textarea mono rows={4} value={text} onChange={(e) => setText(e.target.value)} />
         </Field>
-        <div><Button disabled={busy || Object.keys(record).length === 0} onClick={check}>{t("Check")}</Button></div>
+        <div><Button disabled={busy || Object.keys(record).length === 0} title={busy ? t("Wait for the last action to finish.") : Object.keys(record).length === 0 ? t("Fill in at least one field first.") : undefined} onClick={check}>{t("Check")}</Button></div>
         {out ? (
           <>
             <p>{out.verdict === "pass" ? t("The gate lets this record through.") : t("The gate stops this record.")} {t("{n} rules ran.", { n: n0(out.rules_run) })}</p>

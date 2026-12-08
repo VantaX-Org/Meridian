@@ -95,18 +95,47 @@ api:
       memory: "1Gi"
 
 worker:
+  # Extraction holds wide SAP tables in memory: an SF extract passes 8 GiB and
+  # MARC-sized reads need far more. Under 20Gi the pod is OOM-killed mid-run.
   resources:
     requests:
-      cpu: "200m"
-      memory: "512Mi"
-    limits:
       cpu: "1000m"
-      memory: "2Gi"
+      memory: "8Gi"
+    limits:
+      cpu: "4000m"
+      memory: "24Gi"
+  livenessProbe:
+    exec:
+      command: ["sh", "-c", "celery -b \"$REDIS_URL\" inspect ping -d \"celery@$(hostname)\" -t 10 >/dev/null"]
+    initialDelaySeconds: 60
+    periodSeconds: 60
+    timeoutSeconds: 30
+    failureThreshold: 3
+  readinessProbe:
+    exec:
+      command: ["sh", "-c", "celery -b \"$REDIS_URL\" inspect ping -d \"celery@$(hostname)\" -t 10 >/dev/null"]
+    initialDelaySeconds: 30
+    periodSeconds: 60
+    timeoutSeconds: 30
+    failureThreshold: 3
+  # Off: extraction is memory- and I/O-bound and waits on SAP, so CPU says
+  # nothing about load, and a scale-down kills a running extraction. Scale on
+  # queue length instead (KEDA redis-lists scaler on the Celery queues, with
+  # meridian_celery_queue_depth as the signal) or set replicaCount.worker.
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 2
     maxReplicas: 10
     targetCPUUtilization: 60
+
+beat:
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "128Mi"
+    limits:
+      cpu: "250m"
+      memory: "512Mi"
 
 frontend:
   resources:

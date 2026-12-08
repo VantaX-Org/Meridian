@@ -14,6 +14,7 @@ import { Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, F
 import { compactCount, pct, sevLabel } from "./format";
 import { useAct, usePromotionModules, usePromotionPreview, usePromotionThresholds } from "./queries";
 import { useCan } from "@/ui/screens/admin/common";
+import { roleReason } from "@/lib/permissions";
 
 const BUCKETS: PromotionBucket[] = ["promote", "review", "skip_unused", "needs_value_set"];
 const bucketLabel = (b: PromotionBucket) => (b === "promote" ? t("Ready to switch on") : b === "review" ? t("Needs a look") : b === "skip_unused" ? t("Field not used") : t("Needs a value set"));
@@ -100,14 +101,14 @@ export function Promotion() {
               </dl>
               <div className="mx-rules-row">
                 <Select aria-label={t("Show")} value={bucket} onChange={(e) => setBucket(e.target.value as PromotionBucket | "all")} options={[{ value: "all", label: t("All verdicts") }, ...BUCKETS.map((b) => ({ value: b, label: bucketLabel(b) }))]} />
-                <Button variant="primary" disabled={!p.counts.promote || apply.isPending} onClick={() => apply.mutate(p.module)}>{t("Switch on the ready rules")}</Button>
-                <Button variant="ghost" disabled={!p.promoted || revert.isPending} onClick={() => revert.mutate(p.module)}>{t("Switch them back off")}</Button>
+                <Button variant="primary" disabled={!p.counts.promote || apply.isPending} title={apply.isPending ? t("Wait for the last action to finish.") : !p.counts.promote ? t("No rules are ready to switch on.") : undefined} onClick={() => apply.mutate(p.module)}>{t("Switch on the ready rules")}</Button>
+                <Button variant="ghost" disabled={!p.promoted || revert.isPending} title={revert.isPending ? t("Wait for the last action to finish.") : !p.promoted ? t("No rules were switched on here.") : undefined} onClick={() => revert.mutate(p.module)}>{t("Switch them back off")}</Button>
               </div>
               <DataTable label={t("Generated rules")} rowKey={(r) => r.id} rows={rows} columns={cols} height={320} />
               {review.length ? (
                 <div className="mx-rules-row">
                   <Field label={t("Reason for switching on by hand")}><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-                  <Button variant="secondary" disabled={!reason.trim() || anyway.isPending} onClick={() => anyway.mutate({ m: p.module, ids: review })}>{t("Switch on {n} rules anyway", { n: review.length })}</Button>
+                  <Button variant="secondary" disabled={!reason.trim() || anyway.isPending} title={anyway.isPending ? t("Wait for the last action to finish.") : !reason.trim() ? t("Enter a reason first.") : undefined} onClick={() => anyway.mutate({ m: p.module, ids: review })}>{t("Switch on {n} rules anyway", { n: review.length })}</Button>
                 </div>
               ) : null}
             </Card>
@@ -143,10 +144,10 @@ function ThresholdsForm({ th }: { th: PromotionThresholdsRead }) {
       <div className="mx-rules-row" data-testid="promotion-thresholds">
         {TH_KEYS.map((k) => (
           <Field key={k} label={thLabel(k)} hint={t("Default {v}", { v: th.defaults[k] })} error={bad.includes(k) ? t("Out of range") : undefined}>
-            <Input type="number" inputMode="decimal" value={vals[k]} disabled={!allowed} onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))} />
+            <Input type="number" inputMode="decimal" value={vals[k]} disabled={!allowed} title={!allowed ? t("Your role cannot do this.") : undefined} onChange={(e) => setVals((o) => ({ ...o, [k]: e.target.value }))} />
           </Field>
         ))}
-        <Button variant="primary" disabled={!allowed || !dirty || bad.length > 0 || save.isPending}
+        <Button variant="primary" disabled={!allowed || !dirty || bad.length > 0 || save.isPending} title={!allowed ? roleReason("manage_rules") : save.isPending ? t("Wait for the last action to finish.") : bad.length > 0 ? t("Fix the values marked in red first.") : !dirty ? t("Nothing has changed yet.") : undefined}
           onClick={() => save.mutate({ min_populated_pct: num("min_populated_pct"), max_failure_rate: num("max_failure_rate"), min_records: num("min_records"), drift_delta: num("drift_delta") })}>{t("Save thresholds")}</Button>
       </div>
     </Card>
