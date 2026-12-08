@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { PageHeader, Stepper } from "@/ui/kit";
 import { useBack } from "../common";
@@ -18,10 +19,11 @@ import { useCrumbs } from "@/ui/screens/flow";
 export function Move() {
   useInterfaceLang();
   const back = useBack();
-  const [step, setStep] = useState(0);
+  const linked = useSearchParams().get("plan");
+  const [step, setStep] = useState(linked ? 2 : 0);
   const [pick, setPick] = useState<Pick>({ source: "", target: "" });
   const [scope, setScope] = useState<ScopeState>({ modules: [], mode: "cleansed" });
-  const [planId, setPlanId] = useState<string | null>(null);
+  const [planId, setPlanId] = useState<string | null>(linked);
   const [runId, setRunId] = useState<string | null>(null);
   const go = (n: number) => () => setStep(n);
   const steps = [t("Systems"), t("Scope"), t("Plan"), t("Preflight"), t("Load"), t("Reconcile"), t("Delta")].map((label, i) => ({ id: String(i), label }));

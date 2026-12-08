@@ -52,7 +52,7 @@ export function ExportPanel({ b }: { b: BatchRow }) {
       {b.status === "approved" || b.status === "awaiting_load" ? (
         <div className="mx-row">
           <Field label={t("File format")}><Select value={fmt} onChange={(e) => setFmt(e.target.value as ExportFormat)} options={FORMATS.map((f) => ({ value: f, label: formatLabel(f) }))} /></Field>
-          <Button variant="secondary" disabled={!!exportBlock} onClick={() => setAsk("export")}>{b.status === "approved" ? t("Review the export") : t("Export again")}</Button>
+          <Button variant="secondary" title={exportBlock ?? t("Export the batch for the SAP load.")} disabled={!!exportBlock} onClick={() => setAsk("export")}>{b.status === "approved" ? t("Review the export") : t("Export again")}</Button>
         </div>
       ) : null}
       {exportBlock && b.status !== "exported" ? <p className="mx-muted">{exportBlock}</p> : null}
@@ -65,7 +65,7 @@ export function ExportPanel({ b }: { b: BatchRow }) {
       ) : null}
       {b.status === "awaiting_load" ? (
         <div className="mx-row">
-          <Button variant="primary" disabled={!!loadedBlock} onClick={() => setAsk("loaded")}>{t("Confirm it was loaded")}</Button>
+          <Button variant="primary" title={loadedBlock ?? t("Confirm the batch is loaded in SAP.")} disabled={!!loadedBlock} onClick={() => setAsk("loaded")}>{t("Confirm it was loaded")}</Button>
           {loadedBlock ? <span className="mx-muted">{loadedBlock}</span> : null}
         </div>
       ) : null}
@@ -117,9 +117,9 @@ export function RunRecords({ id }: { id: string }) {
                 { key: "a", label: t("Tries"), render: (r) => whole(r.attempts), align: "end" },
               ]} />
             <div className="mx-row">
-              <Button variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>{t("Previous")}</Button>
+              <Button variant="secondary" title={offset === 0 ? t("This is the first page.") : t("Show the previous page.")} disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>{t("Previous")}</Button>
               <span className="mx-muted">{t("{from} to {to} of {total}", { from: whole(offset + 1), to: whole(Math.min(offset + PAGE, total)), total: whole(total) })}</span>
-              <Button variant="secondary" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>{t("Next")}</Button>
+              <Button variant="secondary" title={offset + PAGE >= total ? t("This is the last page.") : t("Show the next page.")} disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>{t("Next")}</Button>
             </div>
           </>
         )}
