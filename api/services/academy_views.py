@@ -205,12 +205,12 @@ async def task_check(db, tenant_id, user_id, module_key: str, evidence: dict) ->
 
 # --------------------------------------------------------------------------------------------- verify
 
-async def verify(db, serial: str) -> dict:
+async def verify(db, serial: str, tenant_id) -> dict:
     """Public facts only: never email, role, attempts or user id. Unknown serial raises 404 (no enumeration hint)."""
     r = (await db.execute(text(
         "SELECT x.serial, x.status, x.issued_at, x.expires_at, x.content, x.score_pct, t.name AS tenant "
-        "FROM academy_certificates x JOIN tenants t ON t.id = x.tenant_id WHERE x.serial = :s"),
-        {"s": serial.strip().upper()})).mappings().fetchone()
+        "FROM academy_certificates x JOIN tenants t ON t.id = x.tenant_id WHERE x.serial = :s AND x.tenant_id = :t"),
+        {"s": serial.strip().upper(), "t": str(tenant_id)})).mappings().fetchone()
     if not r:
         raise AcademyError(404, "certificate_not_found")
     c = r["content"] or {}
@@ -220,11 +220,11 @@ async def verify(db, serial: str) -> dict:
             "issued_at": r["issued_at"], "expires_at": r["expires_at"], "tenant": r["tenant"]}
 
 
-async def certificate_for_pdf(db, cert_id) -> Optional[dict]:
+async def certificate_for_pdf(db, cert_id, tenant_id) -> Optional[dict]:
     r = (await db.execute(text(
         "SELECT x.id, x.user_id, x.serial, x.score_pct, x.content, x.content_sha256, x.expires_at, x.report_file_id, "
-        "t.name AS tenant FROM academy_certificates x JOIN tenants t ON t.id = x.tenant_id WHERE x.id = :i"),
-        {"i": str(cert_id)})).mappings().fetchone()
+        "t.name AS tenant FROM academy_certificates x JOIN tenants t ON t.id = x.tenant_id WHERE x.id = :i AND x.tenant_id = :t"),
+        {"i": str(cert_id), "t": str(tenant_id)})).mappings().fetchone()
     return dict(r) if r else None
 
 

@@ -186,7 +186,7 @@ async def get_attempt(attempt_id: uuid.UUID, request: Request, tenant: Tenant = 
 async def certificate_pdf(cert_id: uuid.UUID, request: Request, tenant: Tenant = Depends(get_tenant),
                           db: AsyncSession = Depends(get_db), role: str = Depends(require_permission("view"))):
     _tid, uid = await _ctx(request, tenant, db)
-    c = await av.certificate_for_pdf(db, cert_id)
+    c = await av.certificate_for_pdf(db, cert_id, tenant.id)
     privileged = has_permission(role, "manage_training") or has_permission(role, "view_audit")
     if not c or (str(c["user_id"]) != uid and not privileged):
         raise HTTPException(404, detail={"code": "certificate_not_found"})
@@ -228,7 +228,7 @@ async def verify(serial: str, request: Request, tenant: Tenant = Depends(get_ten
                  db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     # Authenticated only. The unauthenticated variant (setting academy.public_verify, default off) is not routed in B1.
     await _ctx(request, tenant, db)
-    return await _run(db, lambda: av.verify(db, serial))
+    return await _run(db, lambda: av.verify(db, serial, tenant.id))
 
 
 # ------------------------------------------------------------------------------------------------ admin

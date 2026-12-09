@@ -57,7 +57,7 @@ def tenants(_migrated):
     a, b = seed.seed_tenant(eng), seed.seed_tenant(eng)
     yield eng, a, b
     for w in (a, b):
-        for t in ("academy_certificates", "academy_assignments", "academy_enrollments"):
+        for t in ("academy_certificates", "report_files", "academy_assignments", "academy_enrollments"):
             with seed.tenant_conn(eng, w["tid"]) as c:
                 c.execute(text(f"DELETE FROM {t} WHERE tenant_id = :t"), {"t": w["tid"]})
         seed.drop_tenant(eng, w["tid"])
