@@ -14,7 +14,7 @@ import re
 import time
 import uuid
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Callable, Optional
+from typing import TYPE_CHECKING, Any, Callable, Iterator, Optional
 
 import httpx
 import pandas as pd
@@ -48,6 +48,8 @@ RFC_SYSTEM_TYPES = ("ecc", "s4hana_onprem", "ewm")
 CLOUD_SYSTEM_TYPES = ("successfactors", "concur", "ariba", "s4hana_cloud", "btp")
 # SF source note marking an entity read for the relationship's related person (a dependent)
 RELATED = "@related"
+# Source rows above which a plain table read is streamed to storage one key range at a time.
+STREAM_ROWS = 2_000_000
 
 
 def _put_blob(name: str, data: bytes) -> None:
@@ -600,6 +602,28 @@ class ConnectivityManager:
                     sliced: list[dict] = []
                     rp = paths[table]
                     path_info = self._path_info(rp, reader)
+                    # Too big to hold: hand the sink one key range at a time. Only plain reads whose
+                    # rows nothing else in this run needs.
+                    if (sink is not None and plan.purpose == "data" and table not in needed_raw
+                            and rp.path != "odp" and not (plan.via or plan.slices or plan.wide_where)
+                            and (delta is None or not (delta.by_change_date or table in delta_map))
+                            and (counts.get(table) or 0) > STREAM_ROWS and t.keys
+                            and hasattr(connector, "read_table_chunks")):
+                        entry = {"table": table, "status": "running", "rows": 0, "purpose": plan.purpose,
+                                 "partial": plan.partial, "columns_dropped": plan.columns_dropped,
+                                 "modules": sorted(plan.modules),
+                                 **({"columns_not_read": trimmed} if trimmed else {}),
+                                 "window": where, "source_rows": counts[table], **path_info}
+                        coverage.append(entry)
+                        try:
+                            sink(table, self._stream_table(
+                                connector, table, cols, list(t.keys), where, max_rows,
+                                lambda g, n, rows: report(table, g, n, rows), entry, t0), entry)
+                        except SAPConnectorError as e:
+                            entry.update(status="failed", detail=str(e)[:300], complete=False,
+                                         seconds=round(time.monotonic() - t0, 1))
+                            logger.warning(f"extract {system_id}: {table} failed: {str(e)[:300]}")
+                        continue
                     try:
                         if rp.path == "odp":
                             df, odp_info = self._odp_read(connector, rp, cols, max_rows,
@@ -708,6 +732,24 @@ class ConnectivityManager:
         coverage.extend(self._preview_coverage(system_type, modules))
         return frames, coverage
 
+    def _stream_table(self, connector: "RFCConnector", table: str, cols: list[str], keys: list[str],
+                      where: Optional[str], max_rows: int, on_progress: Callable[[int, int, int], None],
+                      entry: dict, t0: float) -> Iterator[pd.DataFrame]:
+        """``read_table_chunks`` as the sink's frames; completes ``entry`` after the last one."""
+        dup_keys = 0
+        for df in connector.read_table_chunks(table, cols, keys, where=where, max_rows=max_rows,
+                                              on_progress=on_progress):
+            df = df.drop_duplicates()
+            dup_keys += int(df.duplicated(subset=[k for k in keys if k in df.columns]).sum())
+            entry["rows"] += len(df)
+            yield df.rename(columns={c: f"{table}.{c}" for c in df.columns})
+        truncated = bool(max_rows) and entry["rows"] >= max_rows
+        entry.update(status="live", truncated=truncated, seconds=round(time.monotonic() - t0, 1),
+                     complete=self._is_complete(truncated, dup_keys, entry["source_rows"], entry["rows"]))
+        if dup_keys:
+            entry["duplicate_keys"] = dup_keys
+        logger.info(f"extract: {table} {entry['rows']} rows streamed, complete={entry['complete']}")
+
     @staticmethod
     def _path_info(rp, reader: Optional[str]) -> dict:
         """The coverage fields that say how a table was read: path, the reader or ODP provider, and what ODP lacked."""
@@ -762,7 +804,7 @@ class ConnectivityManager:
         return not truncated and not dup_keys and (source_rows is None or source_rows == n)
 
     @staticmethod
-    def _read_slices(connector: "RFCConnector", table: str, cols: list[str], keys: list[str], plan: "TablePlan", plants: Optional[pd.DataFrame],
+    def _read_slices(connector: Any, table: str, cols: list[str], keys: list[str], plan: "TablePlan", plants: Optional[pd.DataFrame],
                      max_rows: int, on_progress: Callable[[int, int, int], None]) -> tuple[pd.DataFrame, list[dict]]:
         """Read ``plan.slices`` one at a time (spec §1.1).
 
