@@ -57,7 +57,7 @@ test("keypress to changed row is measured in the page and stays under 50 ms", as
   expect(ms).toBeLessThan(50);
 });
 
-for (const [from, to] of [["/work/triage", "triage"], ["/work/exceptions", "exceptions"], ["/approvals", "approvals"]]) {
+for (const [from, to] of [["/work/triage", "triage"], ["/work/exceptions", "exceptions"]]) {
   test(`${from} redirects to the fix screen with ${to} open`, async ({ page }) => {
     await page.goto(`${from}?fixture=1`, NAV);
     await expect(page).toHaveURL(new RegExp(`/work\\?.*open=${to}`), NAV);

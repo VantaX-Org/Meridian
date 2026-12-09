@@ -31,11 +31,11 @@ for (const [role, actions] of Object.entries(ROLES)) {
     test.setTimeout(240_000);
     await prepare(page);
 
-    await test.step(`More menu ${approves ? "offers" : "hides"} Approvals`, async () => {
+    await test.step(`Sidebar ${approves ? "offers" : "hides"} Approvals`, async () => {
       await page.goto(withFixture("/", role), { timeout: 90_000 });
-      await page.getByRole("button", { name: "More" }).first().click({ timeout: 30_000 });
-      await expect(page.getByRole("menuitem").first()).toBeVisible({ timeout: 30_000 });
-      await expect(page.getByRole("menuitem", { name: "Approvals", exact: true })).toHaveCount(approves ? 1 : 0);
+      const nav = page.getByRole("navigation", { name: "Main sections" });
+      await expect(nav.getByRole("link", { name: "Home" })).toBeVisible({ timeout: 30_000 });
+      await expect(nav.getByRole("link", { name: "Approvals", exact: true })).toHaveCount(approves ? 1 : 0);
     });
 
     await test.step(`Approvals ${approves ? "opens" : "refuses"}`, async () => {

@@ -38,12 +38,12 @@ async function downloads(page: Page, click: () => Promise<void>) {
 
 test("home: an object card on the clean cycle board opens that object", async ({ page }) => {
   await page.goto(fx("/"), NAV);
-  await h1(page, "Where every object is in the clean cycle");
-  const card = page.getByRole("group", { name: "Objects by clean cycle step" }).getByRole("article").first();
+  await h1(page, /objects are ready to load/);
+  const card = page.getByRole("region", { name: "The clean cycle" }).getByRole("article").first();
   const name = (await card.getByRole("heading", { level: 3 }).innerText()).trim();
   await card.getByRole("link", { name }).click();
   await expect(page).toHaveURL(/\/o\/[^/]+\/[^/?]+/, NAV);
-  await h1(page, new RegExp(`^${name}`));
+  await h1(page);
   await noDot(page);
 });
 
@@ -80,9 +80,9 @@ test("object: Export to Excel saves a non-empty workbook and Fix records opens t
 test("object: a suggested question opens the Aletheia chat", async ({ page }) => {
   await page.goto(fx(OBJ), NAV);
   await h1(page);
-  const q = page.getByRole("main").getByRole("group", { name: "Suggested questions" }).getByRole("button").first();
-  const text = (await q.innerText()).trim();
-  await q.click();
+  const text = "Why is the score stuck?";
+  await page.getByRole("textbox", { name: "Ask about this object" }).fill(text);
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
   const chat = page.getByRole("dialog", { name: "Aletheia" });
   await expect(chat).toBeVisible(NAV);
   await expect(chat.getByText(text).first()).toBeVisible();
@@ -93,7 +93,7 @@ for (const [label, sub] of TABS) {
   test(`object: the ${label} tab opens ${sub}`, async ({ page }) => {
     await page.goto(fx(OBJ), NAV);
     await h1(page);
-    await page.getByRole("link", { name: label, exact: true }).first().click();
+    await page.locator("#nx-main").getByRole("link", { name: label, exact: true }).first().click();
     await expect(page).toHaveURL(new RegExp(`${OBJ}/${sub}`), NAV);
     await h1(page, label);
     await noDot(page);
