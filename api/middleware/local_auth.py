@@ -47,6 +47,7 @@ _EXCLUDED_PATHS = {
     "/api/v1/auth/oidc/callback",
     "/api/v1/licence",
     "/health",
+    "/health/ready",
     # Public before sign-in: the sign-in page's theme and logo, and the status page (api/routes/theme.py,
     # api/routes/status_page.py). They resolve the deployment's tenant themselves and disclose no user or record.
     "/api/v1/theme",

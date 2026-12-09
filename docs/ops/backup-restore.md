@@ -152,6 +152,20 @@ Things have broken badly — the DB is gone, the volume is corrupt, the host die
 
 Expected recovery time on a warm host: ~10 minutes for a typical customer (<1 GB DB).
 
+### Failure scenarios and what is lost
+
+| Scenario | Recovery | Data lost |
+|---|---|---|
+| Wrong or bad restore | Restore `backups/pre-restore-<UTC>.dump` that `restore.sh` wrote in step 4 (`pg_restore` into a freshly created `meridian` database, with `api`, `worker` and `beat` stopped) | None beyond what the first restore changed |
+| Database lost or corrupt, host and volumes fine | `restore.sh` on the newest bundle | Everything written after that bundle |
+| Host lost | The DR steps above on a new host, from an off-host copy (`backup.sh --copy-to`) | Everything after the newest copied bundle |
+| Redis restarted | Nothing to do. Redis writes an append-only file with `appendfsync everysec` on `redis_data` | Up to about one second of queue and lock writes |
+| Redis volume wiped | Start Redis empty. Queued tasks, locks and the response cache are gone; beat rebuilds the schedule | Queued but unstarted tasks; the job registry |
+
+**RPO** is the age of the newest bundle: up to 24 hours with the default nightly timer (03:00 plus up to 15 minutes), because nothing replicates the database continuously. Only an off-host copy protects against losing the host. **RTO** is the roughly 10 minutes stated above for a database under 1 GB on a warm host; it grows with database and object size. These are targets from the runbook, not measured guarantees.
+
+After a restore or a Redis wipe, jobs that were running have no worker. `reap_orphans` (every 10 minutes) marks them failed and frees their locks, so an operator re-starts them. Extractions resume from their staged checkpoint if it is still inside the 72 hour window. See `docs/ops/celery-task-audit.md` for which tasks are re-queued by Celery and which are only swept.
+
 ## What the backup does NOT cover
 
 - **Redis** — task queue, locks and response cache. It writes an append-only file to its `redis_data` volume, so queued tasks survive a Redis or host restart, but it is not part of a backup. A restored system rebuilds it as jobs run.

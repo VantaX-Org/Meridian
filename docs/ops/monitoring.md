@@ -55,6 +55,21 @@ Defined in `docker/monitoring/prometheus/alerts.yml`:
 | AuditBacklog | `meridian_audit_pending > 100` for 5m | warning |
 | LlmUnreachable | LLM error rate > 50% for 10m | warning |
 | LicenceValidationFailing | Non-2xx on `/api/v1/licence` > 0.1/s for 15m | critical |
+| JobRegistryUnreadable | `min(meridian_jobs_stale) < 0` for 10m: the Redis job registry cannot be read, so stuck-job detection is blind | warning |
+| CeleryTaskFailures | 3 or more failures of one task in 15m (`meridian_celery_tasks_total{status="failure"}`) | warning |
+
+`alerts.yml` holds further rules (stuck jobs, workers, queue depth, disk and others) beyond this summary; the file is the source of truth. `tests/test_alert_rules.py` checks that every rule has a unique name, a severity and a summary, and that every `meridian_*` metric it uses is exported by the API.
+
+## Health endpoints
+
+- `/health/live`: the process answers. No dependency is touched.
+- `/health` and `/health/ready` (same handler): 200 only when Postgres and Redis answer, else 503. The body also reports `workers` (with queue depths), `beat` and `disk`. Workers, beat and disk are reported in `degraded` but do not gate readiness, so a stopped worker does not make the container healthcheck or the update canary cycle a healthy API. Both paths are public and show no LLM provider.
+
+## Job heartbeat and log correlation
+
+- Every `update_job` on a running job writes `heartbeat_at`, `rss_mb` (peak resident memory of the updating process), `rows_per_min` and, when a total is known, `eta_seconds` onto the job record in the Redis registry. These fields are on the job and in its progress stream. They are not Prometheus series, so there is no alert on a slow extraction yet.
+- With `LOG_FORMAT=json`, API request logs carry `request_id` and tenant, and Celery task logs carry `task_id`, `task_name`, `tenant_id` and `job_id` (taken from the task arguments). Only these ids are logged, never record content.
+- A load and soak smoke for the unauthenticated endpoints is in `scripts/soak_smoke.py`; measured results are in `docs/ops/soak-smoke-results.md`.
 
 ## Runbook shortcuts
 

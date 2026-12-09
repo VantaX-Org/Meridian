@@ -150,6 +150,26 @@ def start_job(tenant_id: str, job_id: str, kind: str, label: str, *, status: str
         logger.warning("start_job %s failed: %s", job_id, exc)
 
 
+def _heartbeat(job: dict) -> dict:
+    """Throughput, ETA and worker memory for a running job; stale-job detection and the UI read these.
+
+    rss_mb is the peak resident size of the writing process (stdlib resource; bytes on macOS, KiB on Linux)."""
+    import resource
+    import sys
+
+    out: dict[str, Any] = {"heartbeat_at": _now()}
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    out["rss_mb"] = round(peak / (1024 * 1024 if sys.platform == "darwin" else 1024))
+    done, total = job.get("rows_done") or 0, job.get("rows_total") or 0
+    elapsed = _now() - (job.get("started_at") or _now())
+    if done > 0 and elapsed >= 1:
+        rate = done / elapsed * 60
+        out["rows_per_min"] = round(rate)
+        if total > done:
+            out["eta_seconds"] = round((total - done) / rate * 60)
+    return out
+
+
 def update_job(tenant_id: str, job_id: str, *, stage: Optional[str] = None, percent: Optional[int] = None,
                rows_done: Optional[int] = None, rows_total: Optional[int] = None, message: Optional[str] = None,
                tables: Optional[list[dict]] = None, **fields: Any) -> None:
@@ -174,6 +194,7 @@ def update_job(tenant_id: str, job_id: str, *, stage: Optional[str] = None, perc
             job["message"] = message
         job["percent"] = int(percent) if percent is not None else stage_percent(job)
         job.update(fields)
+        job.update(_heartbeat(job))
         _save(client, tenant_id, job)
     except Exception as exc:
         logger.warning("update_job %s failed: %s", job_id, exc)

@@ -161,6 +161,35 @@ groups:
             for over 30 minutes. The worker may have died mid-task. Check the
             worker logs and the Jobs screen; cancel and re-run the job.
 
+      # Redis unreadable from the API: the stuck-job detector is blind, and so are the live job screens.
+      - alert: JobRegistryUnreadable
+        expr: min(meridian_jobs_stale) < 0
+        for: 10m
+        labels:
+          severity: warning
+          runbook: stuck-jobs
+        annotations:
+          summary: "The job registry cannot be read, so stuck jobs are not being detected"
+          description: |
+            meridian_jobs_stale is -1: the API could not read Redis. Check the
+            redis container and /health (the redis component), then StuckJobs
+            will report again.
+
+      # Task failures (a task that ended in FAILURE), any task. The Celery counters are served by the
+      # worker on :9808 (see docker-compose monitoring scrape config).
+      - alert: CeleryTaskFailures
+        expr: sum by (task) (increase(meridian_celery_tasks_total{status="failure"}[15m])) >= 3
+        for: 0m
+        labels:
+          severity: warning
+          runbook: task-failures
+        annotations:
+          summary: "{{ $labels.task }} failed {{ $value }} times in 15 minutes"
+          description: |
+            Look for the task name in the worker logs (JSON logs carry task_id,
+            task_name, tenant_id and job_id) and on the Jobs screen. Failed
+            extractions keep their staged files for the resume window.
+
   - name: meridian-llm
     rules:
       # ── LLM unreachable for 10+ minutes ──────────────────────────────

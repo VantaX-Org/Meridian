@@ -81,6 +81,7 @@ async def live() -> dict:
 
 
 @router.get("/health")
+@router.get("/health/ready")
 async def health() -> Any:
     """Readiness: 200 with ``status: ok`` only when Postgres and Redis answer; otherwise 503 with
     ``status: degraded`` and the per-component status. The update canary (scripts/update.sh) and the
