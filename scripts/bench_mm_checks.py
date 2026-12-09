@@ -42,13 +42,13 @@ def _values(col: str, n: int, rng: np.random.Generator) -> np.ndarray:
     return rng.choice(np.array(["", "", "X", "1", "F", "S", "V", "E", "01"], dtype=object), n)
 
 
-def bundle(materials: int, plants: int, seed: int = 7) -> dict[str, pd.DataFrame]:
+def bundle(materials: int, plants: int, seed: int = 7, start: int = 0) -> dict[str, pd.DataFrame]:
     """Per-table frames: MARA x plants = MARC = MBEW, MARC x 2 storage locations = MARD."""
     rng = np.random.default_rng(seed)
     with open(runner._find_module_yaml("material_master")) as fh:
         rules = [r for r in yaml.safe_load(fh)["rules"] if r["id"] in SLOW]
     cols = {c for r in rules for c in runner.rule_columns(r)}
-    matnr = np.array([f"{i:018d}" for i in range(materials)], dtype=object)
+    matnr = np.array([f"{i:018d}" for i in range(start, start + materials)], dtype=object)
     werks = np.array([f"{1000 + p}" for p in range(plants)], dtype=object)
     n = materials * plants
     keys = {
@@ -82,7 +82,7 @@ def frames_of(tables: dict[str, pd.DataFrame], lazy: bool = True) -> TableFrames
 
 
 def run(tables: dict[str, pd.DataFrame], rule_ids: list[str] | None = None,
-        budget: int = 3_000_000_000) -> tuple[list, dict[str, float], float]:
+        budget: int = 3_000_000_000, frames: TableFrames | None = None) -> tuple[list, dict[str, float], float]:
     """(results, seconds per rule, total seconds) for the given rules over ``tables``."""
     with open(runner._find_module_yaml("material_master")) as fh:
         config = yaml.safe_load(fh)
@@ -102,7 +102,7 @@ def run(tables: dict[str, pd.DataFrame], rule_ids: list[str] | None = None,
     tmp.write_text(yaml.safe_dump(config))
     runner._find_module_yaml = lambda module: tmp  # type: ignore[assignment]
     try:
-        frames = frames_of(tables)
+        frames = frames or frames_of(tables)
         t0 = time.perf_counter()
         results = runner.run_checks("material_master", frames, "bench", as_of="2026-01-01",
                                     prefetch_budget=budget, on_progress=progress)

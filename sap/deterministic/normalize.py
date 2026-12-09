@@ -59,6 +59,16 @@ def uppercase_sap_code(value: object) -> str:
     return _PUNCT_RE.sub("", s)
 
 
+# (lowered suffix, its " x" / ", x" / ... endings) in LEGAL_SUFFIXES order; built once, not per call.
+# Grouped by last character (a match must end in it), relative order kept, so a call tests ~5 suffixes not 69.
+_SUFFIX_NEEDLES: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
+for _f in LEGAL_SUFFIXES:
+    _l = _f.lower()
+    if _l:
+        _SUFFIX_NEEDLES.setdefault(_l[-1], []).append(
+            (_l, tuple(f"{sep}{_l}" for sep in (" ", ", ", ",", " - ", "-"))))
+
+
 def strip_legal_suffix(value: object) -> str:
     """Remove trailing company-form suffixes (Inc, Ltd, GmbH, ...).
 
@@ -70,11 +80,8 @@ def strip_legal_suffix(value: object) -> str:
         return ""
 
     lowered = s.lower()
-    for suffix in LEGAL_SUFFIXES:
-        suf = suffix.lower()
-        # Match " <suffix>" or ", <suffix>" or "-<suffix>" at the end.
-        for sep in (" ", ", ", ",", " - ", "-"):
-            needle = f"{sep}{suf}"
+    for suf, needles in _SUFFIX_NEEDLES.get(lowered[-1], ()):
+        for needle in needles:
             if lowered.endswith(needle):
                 return s[: len(s) - len(needle)].rstrip(" ,-")
         if lowered == suf:
