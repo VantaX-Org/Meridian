@@ -65,5 +65,8 @@ class AgentState(TypedDict):
     # {total_features_assessed, features_blocked, features_degraded, features_ok,
     #  top_blocked_features: list[str]}
 
+    # {module, feature, target_system, score 0-100, affected_records, drivers}: weighted by failing records + severity
+    config_impact_scores: list[dict]
+
     # Set by any node on non-recoverable error
     error: str | None

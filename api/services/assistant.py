@@ -182,57 +182,109 @@ class Match:
     #: the chat is scoped to one rule check / one record (never sent to the model)
     check_id: Optional[str] = None
     record_key: Optional[str] = None
+    #: scored routing: the winning score, its lead over the runner-up intent, and the runner-up (None if no rival)
+    score: float = 0.0
+    margin: float = 0.0
+    runner_up: Optional[str] = None
+    #: parameters read from the words: "top 3" gives top_n 3, "in 30 days" / "next month" gives horizon_days
+    top_n: Optional[int] = None
+    horizon_days: Optional[int] = None
+
+
+_TOP_N = re.compile(r"\b(?:top|worst|weakest|best|first)\s+(\d{1,3})\b|\b(\d{1,3})\s+(?:worst|weakest|top|biggest)\b", re.I)
+_HORIZON = re.compile(r"\bin\s+(\d{1,3})\s+(day|week|month)s?\b|\bnext\s+(week|month|quarter)\b", re.I)
+_UNIT_DAYS = {"day": 1, "week": 7, "month": 30, "quarter": 90}
+MAX_TOP_N = 20
+MAX_HORIZON_DAYS = 365
+
+
+def extract_params(question: str) -> tuple[Optional[int], Optional[int]]:
+    """(top_n, horizon_days) named in the question, each clamped to a sane range, None when not named."""
+    top_n = horizon = None
+    if (t := _TOP_N.search(question)):
+        top_n = max(1, min(MAX_TOP_N, int(t.group(1) or t.group(2))))
+    if (h := _HORIZON.search(question)):
+        horizon = (int(h.group(1)) * _UNIT_DAYS[h.group(2).lower()]) if h.group(1) else _UNIT_DAYS[h.group(3).lower()]
+        horizon = max(1, min(MAX_HORIZON_DAYS, horizon))
+    return top_n, horizon
+
+
+#: Minimum winning score to route to an intent; below it the question goes to retrieval (and its honest refusal).
+MIN_INTENT_SCORE = 0.5
+#: Each further distinct phrase of the same intent adds this much, up to EXTRA_CAP: more evidence, more confidence.
+_EXTRA = 0.25
+_EXTRA_CAP = 0.75
+#: (intent, pattern, base weight) in priority order, which also breaks ties. A pattern may match several phrases.
+_SIGNALS: tuple[tuple[str, re.Pattern[str], float], ...] = (
+    ("help", _HELP, 3.0),
+    ("sentinel", _SENTINEL, 2.0),   # before found: "Aletheia, anything unusual?" is the novelty check
+    ("found", _FOUND, 2.0),
+    ("forecast", _FORECAST, 2.0),
+    ("progress", _PROGRESS, 2.0),
+    ("value_at_risk", _VALUE, 2.0),
+    ("changes", _CHANGES, 2.0),
+    ("top_rules", _FIX_FIRST, 2.0),
+    ("fixes", _FIXES, 2.0),
+    ("owners", _OWNERS, 2.0),
+    ("readiness", _READINESS, 2.0),
+    ("root_causes", _ROOT, 2.0),
+)
+
+
+def _hits(rx: re.Pattern[str], q: str) -> int:
+    return len({m.group(0).lower() for m in rx.finditer(q)})
+
+
+def score_intents(q: str, named: Optional[str]) -> dict[str, float]:
+    """Score of every intent the question gives evidence for. Deterministic; no model."""
+    has_rule = bool(_RULE_WORD.search(q))
+    sc: dict[str, float] = {}
+
+    def add(intent: str, base: float, hits: int = 1) -> None:
+        sc[intent] = max(sc.get(intent, 0.0), base + min(_EXTRA_CAP, _EXTRA * max(0, hits - 1)))
+
+    for intent, rx, w in _SIGNALS:
+        if (n := _hits(rx, q)):
+            add(intent, w, n)
+    if find_rule_id(q):
+        add("rule", 3.0)
+    if _CRITICAL.search(q) and not has_rule:
+        add("critical", 2.0)
+    if has_rule and (_RANK.search(q) or _SEVERITY.search(q)):
+        add("top_rules", 1.5, _hits(_RANK, q) + _hits(_SEVERITY, q))
+    if _WEAK.search(q) and (_OBJECT_WORD.search(q) or not named):
+        add("weakest_objects", 1.5, _hits(_WEAK, q))
+    if has_rule:
+        add("top_rules", 1.0)
+    if _SCORE.search(q) or named:
+        add("score", 0.5, _hits(_SCORE, q))
+    return sc
+
+
+#: Intent order, for ties.
+_ORDER = ("help", "rule", "sentinel", "found", "forecast", "progress", "value_at_risk", "changes", "top_rules",
+          "fixes", "owners", "readiness", "root_causes", "critical", "weakest_objects", "score")
 
 
 def match(question: str, module: Optional[str] = None) -> Match:
-    """The intent a question asks for, with the object and severity it names. ``module`` is the caller's context,
-    used when the question names no object. ``intent`` is None when nothing fits."""
+    """The intent a question asks for, with the object, severity and parameters it names. ``module`` is the caller's
+    context, used when the question names no object. ``intent`` is None when no intent scores at least
+    MIN_INTENT_SCORE, which sends the question to retrieval and its safe refusal. ``margin`` is the lead over the
+    runner-up: a small margin means the question fits two intents; the higher-priority one wins, deterministically."""
     q = question.strip()
     named = find_module(q)
     mod = named or (module if module in known_modules() else None)
     sev = find_severity(q)
-    has_rule = bool(_RULE_WORD.search(q))
-
-    def m(intent: str, severity: Optional[str] = None) -> Match:
-        return Match(intent, mod, severity, q)
-
-    if _HELP.search(q):
-        return m("help")
-    if find_rule_id(q):
-        return m("rule")
-    if _SENTINEL.search(q):
-        return m("sentinel")
-    if _FOUND.search(q):
-        return m("found")
-    if _FORECAST.search(q):
-        return m("forecast")
-    if _PROGRESS.search(q):
-        return m("progress")
-    if _VALUE.search(q):
-        return m("value_at_risk")
-    if _CHANGES.search(q):
-        return m("changes")
-    if _FIX_FIRST.search(q):
-        return m("top_rules", sev)
-    if _FIXES.search(q):
-        return m("fixes")
-    if _OWNERS.search(q):
-        return m("owners")
-    if _READINESS.search(q):
-        return m("readiness")
-    if _ROOT.search(q):
-        return m("root_causes")
-    if _CRITICAL.search(q) and not has_rule:
-        return m("critical")
-    if has_rule and (_RANK.search(q) or sev):
-        return m("top_rules", sev)
-    if _WEAK.search(q) and (_OBJECT_WORD.search(q) or not named):
-        return m("weakest_objects")
-    if has_rule:
-        return m("top_rules", sev)
-    if _SCORE.search(q) or named:
-        return m("score")
-    return Match(None, mod, sev, q)
+    top_n, horizon = extract_params(q)
+    sc = score_intents(q, named)
+    ranked = sorted(sc.items(), key=lambda kv: (-kv[1], _ORDER.index(kv[0])))
+    if not ranked or ranked[0][1] < MIN_INTENT_SCORE:
+        return Match(None, mod, sev, q, top_n=top_n, horizon_days=horizon)
+    intent, best = ranked[0]
+    rival = ranked[1] if len(ranked) > 1 else None
+    use_sev = sev if intent in ("top_rules", "critical") else None
+    return Match(intent, mod, use_sev, q, score=round(best, 2), margin=round(best - rival[1], 2) if rival else best,
+                 runner_up=rival[0] if rival else None, top_n=top_n, horizon_days=horizon)
 
 
 # ── sources: the existing services, behind one small interface ───────────────
@@ -575,7 +627,7 @@ async def _weakest(src: Sources, vid: Optional[str], m: Match) -> dict:
     if not rows:
         return _answer("weakest_objects", "No object has a score in this run yet.", run,
                        links=[{"label": "Open objects", "href": _href("/objects", run)}])
-    worst = rows[:TOP_N]
+    worst = rows[:m.top_n or TOP_N]
     names = [f"{module_name(r['module'])} at {r['scores']['composite']:.1f}" for r in worst[:3]]
     text = f"The weakest {_plural(len(names), 'object is', 'objects are')} {_oxford(names)}."
     meets = sum(1 for r in rows if (r.get("tier") or {}).get("composite") == "pass")
@@ -600,7 +652,7 @@ def _rule_phrase(r: dict) -> str:
 
 
 async def _top_rules(src: Sources, vid: Optional[str], m: Match) -> dict:
-    res = _need(await src.rules(vid, m.module, m.severity, TOP_N))
+    res = _need(await src.rules(vid, m.module, m.severity, m.top_n or TOP_N))
     run = _vid(res, vid)
     rows = res.get("rows") or []
     where = f" in {module_name(m.module)}" if m.module else ""

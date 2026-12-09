@@ -204,3 +204,41 @@ def foresight(runs: list[dict], target: float) -> dict:
     return {"target": target, "runs": [{"version_id": r.get("version_id"), "label": r.get("label"),
                                         "run_at": r.get("run_at"), "composite": r.get("composite")} for r in runs],
             "projection": project(runs, target), "engine": eng}
+
+
+# ── per module / object / rule-family foresight, with backtest ───────────────────────────────────────────────────
+
+BACKTEST_MIN_TRAIN = 6
+
+
+def backtest(values: list[float]) -> dict:
+    """Rolling-origin one-step-ahead backtest of the same damped-Holt model: from BACKTEST_MIN_TRAIN runs on, refit on
+    the runs so far (the structural-break window is not applied here, so the error is conservative), forecast the next
+    run and compare. Reports MAE, the share of actuals inside the 95% interval, and MAE of the naive last-value
+    forecast, so skill (naive MAE / model MAE) says whether the model earns its place."""
+    v = [float(x) for x in values]
+    if len(v) < BACKTEST_MIN_TRAIN + 2:
+        return {"available": False, "reason": "too_few_runs", "runs": len(v)}
+    errs, naive, hits = [], [], 0
+    for i in range(BACKTEST_MIN_TRAIN, len(v)):
+        fit = holt_damped(v[:i])
+        point, low, high = holt_forecast(fit, 1)
+        errs.append(abs(v[i] - point))
+        naive.append(abs(v[i] - v[i - 1]))
+        hits += low <= v[i] <= high
+    mae, nmae = float(np.mean(errs)), float(np.mean(naive))
+    return {"available": True, "origins": len(errs), "mae": round(mae, 3), "naive_mae": round(nmae, 3),
+            "skill": round(nmae / mae, 2) if mae > 1e-9 else None, "coverage_95": round(hits / len(errs), 3)}
+
+
+def foresight_by_key(series: dict[str, list[dict]], target: float) -> dict[str, dict]:
+    """A projection and a backtest for each key (a module, an object, a rule family). ``series[key]`` is that key's runs
+    as {"run_at", "value"} in time order; values are the key's own score (0-100), already tenant-scoped by the caller.
+    Each key stands alone: too few runs for one key marks that key unavailable, never the others."""
+    out: dict[str, dict] = {}
+    for key in sorted(series):
+        pts = series[key]
+        runs = [{"run_at": p.get("run_at"), "composite": p.get("value")} for p in pts]
+        out[key] = {"projection": project(runs, target),
+                    "backtest": backtest([p["value"] for p in pts if isinstance(p.get("value"), (int, float))])}
+    return out
