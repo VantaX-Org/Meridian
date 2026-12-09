@@ -40,8 +40,19 @@ def _h(role: str) -> dict:
     return {"X-User-Role": role, "Authorization": "Bearer test-token"}
 
 
+@pytest.fixture(scope="module")
+def _migrated():
+    """The unit-test database starts empty: bring it to head, as the other *_pg tests do."""
+    import subprocess
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r = subprocess.run(["alembic", "upgrade", "head"], cwd=root, capture_output=True, text=True,
+                       env={**os.environ, "DATABASE_URL_MIGRATE": os.environ["MERIDIAN_TEST_DB_URL"], "PYTHONPATH": root})
+    assert r.returncode == 0, r.stderr
+
+
 @pytest.fixture
-def tenants():
+def tenants(_migrated):
     eng = seed.engine()
     a, b = seed.seed_tenant(eng), seed.seed_tenant(eng)
     yield eng, a, b
