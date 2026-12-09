@@ -205,23 +205,36 @@ async def task_check(db, tenant_id, user_id, module_key: str, evidence: dict) ->
 
 # --------------------------------------------------------------------------------------------- verify
 
-async def verify(db, serial: str) -> dict:
+async def verify(db, serial: str, tenant_id) -> dict:
+    """Public facts only: never email, role, attempts or user id. Unknown serial raises 404 (no enumeration hint)."""
     r = (await db.execute(text(
-        "SELECT x.serial, x.status, x.issued_at, x.expires_at, x.content, x.score_pct FROM academy_certificates x "
-        "WHERE x.serial = :s"), {"s": serial.strip().upper()})).mappings().fetchone()
+        "SELECT x.serial, x.status, x.issued_at, x.expires_at, x.content, x.score_pct, t.name AS tenant "
+        "FROM academy_certificates x JOIN tenants t ON t.id = x.tenant_id WHERE x.serial = :s AND x.tenant_id = :t"),
+        {"s": serial.strip().upper(), "t": str(tenant_id)})).mappings().fetchone()
     if not r:
-        return {"valid": False, "status": "unknown"}
-    live = r["status"] == "valid" and r["expires_at"] > now()
+        raise AcademyError(404, "certificate_not_found")
     c = r["content"] or {}
-    return {"valid": live, "status": r["status"] if r["status"] != "valid" or live else "expired", "serial": r["serial"],
-            "learner": c.get("learner"), "title": c.get("title"), "code": c.get("code"), "score_pct": r["score_pct"],
-            "issued_at": r["issued_at"], "expires_at": r["expires_at"]}
+    status = "expired" if r["status"] == "valid" and r["expires_at"] and r["expires_at"] <= now() else r["status"]
+    return {"valid": status == "valid", "status": status, "serial": r["serial"], "learner": c.get("learner"),
+            "title": c.get("title"), "code": c.get("code"), "version": c.get("version"), "score_pct": r["score_pct"],
+            "issued_at": r["issued_at"], "expires_at": r["expires_at"], "tenant": r["tenant"]}
 
 
-async def certificate_for_pdf(db, cert_id) -> Optional[dict]:
-    r = (await db.execute(text("SELECT id, user_id, serial FROM academy_certificates WHERE id = :i"),
-                          {"i": str(cert_id)})).mappings().fetchone()
+async def certificate_for_pdf(db, cert_id, tenant_id) -> Optional[dict]:
+    r = (await db.execute(text(
+        "SELECT x.id, x.user_id, x.serial, x.score_pct, x.content, x.content_sha256, x.expires_at, x.report_file_id, "
+        "t.name AS tenant FROM academy_certificates x JOIN tenants t ON t.id = x.tenant_id WHERE x.id = :i AND x.tenant_id = :t"),
+        {"i": str(cert_id), "t": str(tenant_id)})).mappings().fetchone()
     return dict(r) if r else None
+
+
+def certificate_pdf_context(c: dict, base_url: str) -> dict:
+    ct = c["content"] or {}
+    return {"title": f"Certificate {c['serial']}", "serial": c["serial"], "learner": ct.get("learner"),
+            "course_title": ct.get("title"), "code": ct.get("code"), "version": ct.get("version"),
+            "score_pct": c.get("score_pct", ct.get("score_pct")), "issued": ct.get("issued"),
+            "valid_until": ct.get("valid_until"), "tenant": c["tenant"], "sha12": c["content_sha256"][:12],
+            "verify_url": f"{base_url}/certificate/{c['serial']}"}
 
 
 # --------------------------------------------------------------------------------------------- admin
@@ -233,7 +246,18 @@ async def catalogue(db) -> list[dict]:
         "(SELECT count(*) FROM academy_questions q WHERE q.course_version_id = v.id AND q.pool = 'exam') AS exam_questions "
         "FROM academy_courses c LEFT JOIN LATERAL (SELECT * FROM academy_course_versions WHERE course_id = c.id "
         "ORDER BY version DESC LIMIT 1) v ON true ORDER BY c.sort, c.code"))).mappings().fetchall()
-    return [dict(r) for r in rows]
+    mods: dict[str, list[dict]] = {}
+    for m in (await db.execute(text(
+            "SELECT c.code, m.position, m.title, 'lesson' AS kind FROM academy_modules m JOIN academy_course_versions v ON v.id = m.course_version_id "
+            "JOIN academy_courses c ON c.id = v.course_id WHERE v.version = (SELECT max(version) FROM academy_course_versions "
+            "WHERE course_id = c.id) ORDER BY c.code, m.position"))).mappings().fetchall():
+        mods.setdefault(m["code"], []).append({"position": m["position"], "title": m["title"], "kind": m["kind"]})
+    stats = {r["code"]: dict(r) for r in (await db.execute(text(
+        "SELECT c.code, count(*) AS enrolled, count(*) FILTER (WHERE e.status = 'completed') AS completed "
+        "FROM academy_enrollments e JOIN academy_courses c ON c.id = e.course_id GROUP BY c.code"))).mappings().fetchall()}
+    return [{**dict(r), "module_list": mods.get(r["code"], []),
+             "stats": {"enrolled": stats.get(r["code"], {}).get("enrolled", 0),
+                       "completed": stats.get(r["code"], {}).get("completed", 0)}} for r in rows]
 
 
 async def list_assignments(db) -> list[dict]:
@@ -292,7 +316,23 @@ async def revoke_assignment(db, tenant_id, assignment_id, request) -> dict:
         await ac.ensure_enrollments(db, tenant_id, u)
     await audit(db, tenant_id, request, "academy.assignment.revoke", "academy_assignment", assignment_id, None,
                 {"users": len(users)})
-    return {"id": str(assignment_id), "revoked": True}
+    return {"id": str(assignment_id), "revoked": True, "users_affected": len(users)}
+
+
+async def update_assignment(db, tenant_id, assignment_id, body: dict, request) -> dict:
+    """Set or clear the due date of an open assignment and re-apply it to the people it covers."""
+    r = (await db.execute(text(
+        "UPDATE academy_assignments SET due_at = :d, due_days = :dd WHERE id = :i AND revoked_at IS NULL "
+        "RETURNING target_kind, role_key, user_id"),
+        {"i": str(assignment_id), "d": body.get("due_at"), "dd": body.get("due_days")})).fetchone()
+    if not r:
+        raise AcademyError(404, "assignment_not_found")
+    users = await _affected_users(db, r[0], r[1], r[2])
+    for u in users:
+        await ac.ensure_enrollments(db, tenant_id, u)
+    await audit(db, tenant_id, request, "academy.assignment.update", "academy_assignment", assignment_id, None,
+                {"due_at": str(body.get("due_at")), "due_days": body.get("due_days"), "users": len(users)})
+    return {"id": str(assignment_id), "users_affected": len(users)}
 
 
 async def matrix(db, *, role: Optional[str] = None, status: Optional[str] = None, course: Optional[str] = None,

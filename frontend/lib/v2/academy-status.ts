@@ -13,8 +13,9 @@ export function courseBadge(status: CourseStatus, overdue = false): { tone: Badg
 }
 
 /** A certificate's state as a badge. */
-export function certificateBadge(status: "valid" | "expired" | "revoked"): { tone: BadgeTone; word: string } {
+export function certificateBadge(status: "valid" | "superseded" | "expired" | "revoked"): { tone: BadgeTone; word: string } {
   if (status === "valid") return { tone: "go", word: t("Valid") };
+  if (status === "superseded") return { tone: "watch", word: t("Superseded") };
   const s = statusOf(status);
   return { tone: s.tone as BadgeTone, word: s.word };
 }

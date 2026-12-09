@@ -70,7 +70,7 @@ export function LearnHome() {
           </div>
         </section>
       ) : null}
-      <Card title={t("Certificates")}>
+      <Card title={t("Certificates")} action={d.certificates.length ? <Button variant="ghost" href={href("/learn/certificates")} title={t("See all your certificates")}>{t("See all")}</Button> : undefined}>
         {d.certificates.length ? <DataTable label={t("Your certificates")} rows={d.certificates} rowKey={(c) => c.id} height={Math.min(8, d.certificates.length + 1) * 48} columns={cols} /> : <EmptyState heading={t("No certificates yet")} body={t("Pass a final assessment and your certificate appears here.")} />}
       </Card>
     </div>
