@@ -1,6 +1,6 @@
 # RAID log
 
-Risks, assumptions, issues and dependencies for the customer deployment. Each item has an owner role and a status. Dates are from git history where the item came from a commit. Last reviewed: 9 November 2026.
+Risks, assumptions, issues and dependencies for the customer deployment. Each item has an owner role and a status. Dates are from git history where the item came from a commit. Last reviewed: 7 December 2026.
 
 Status values: Open, In progress, Waiting, Closed.
 
@@ -13,6 +13,8 @@ Status values: Open, In progress, Waiting, Closed.
 | R-03 | Dependabot was removed on 9 November 2026 (commit 8bd66187d). Action pins, Dockerfile and compose digests now need a manual refresh (roadmap-and-debt D-32). | Known faults in dependencies could stay longer. | Refresh pins on a schedule. GitHub vulnerability alerts stay on, by the product owner's decision on 9 November 2026. | Engineering lead | Open |
 | R-04 | The signed-in go-live acceptance run was not done. | Faults that only show with real accounts and data could reach users. | Done by the customer team on 9 November 2026 (see [test-strategy-and-report.md](test-strategy-and-report.md)). | Test lead | Closed |
 | R-05 | The engine ran unlicensed until the licence settings were appended. | Engine features were limited. | Settings appended on 9 November 2026; the engine reports a valid licence on the server. | Customer administrator | Closed |
+| R-06 | The api and frontend deploy script `/home/Meridian/deploy-fe-api.sh` is on the production host but not in the repository. | Its steps cannot be reviewed or rebuilt if the host is lost. | Add the script to the repository, or document its steps in [runbooks.md](../sustain/runbooks.md#13-deploy-api-and-frontend-only-and-restart-rules-during-an-extraction). | Engineering lead | Open |
+| R-07 | Records sent to the Aletheia engine sidecar (DL-26) may not be covered by `scripts/backup.sh`. | Engine state could be lost with the host. | Confirm whether the engine's data needs a backup and add it to [backup-and-dr.md](../sustain/backup-and-dr.md) if so. | Engineering lead | Open |
 
 ## Assumptions
 
@@ -41,6 +43,8 @@ Status values: Open, In progress, Waiting, Closed.
 | I-11 | `npm audit` reported 3 high and 7 moderate findings in `frontend` and 1 critical, 2 high and 4 moderate in `cloudflare/portal`, all in build or development tooling. | Engineering lead | Closed on 10 November 2026: patched in range with `npm audit fix`, plus `overrides` for `minimatch` (frontend) and `glob` (portal). Both report 0. `cloudflare/licence-worker` is handled separately (debt row D-18) |
 | I-14 | The rule proof suite found that 23 SuccessFactors national ID rules raised an error on birth dates outside the range Python supports, which would stop the checks task on such a record. | Engineering lead | Fixed in v0.0.639: the rules build the date digits from the year, month and day |
 | I-05 | The CI result for PR #639 could not be read when this log was written. | Release manager | To confirm |
+| I-15 | Extractions of the warehouse table LAGP end with `complete=False` (partial). The root cause is to confirm. See [troubleshooting.md](../sustain/troubleshooting.md#an-extraction-ends-with-completefalse-partial-run). | Engineering lead | Open |
+| I-16 | The Aletheia engine image version running on production (I-04 chose 1.8.0) is to confirm against the host. | Customer administrator | Open |
 
 ## Dependencies
 

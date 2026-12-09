@@ -11,12 +11,14 @@ Never update Meridian while an extraction, sync or analysis is running.
 - The forced-update check (below) also waits while any background job is running.
 - Do not start an extraction or analysis while an update is in progress.
 
+Exception, decided 7 December 2026 (DL-28 in [docs/project/decision-log.md](../project/decision-log.md)): the api and frontend may be deployed during an extraction with `sudo bash /home/Meridian/deploy-fe-api.sh <tag>` on the production host, provided the release has no database migration and no worker change. The worker, beat and db are never restarted during an extraction. See [runbook 13](runbooks.md#13-deploy-api-and-frontend-only-and-restart-rules-during-an-extraction).
+
 ## How a release is made
 
 Releases are built by vendor engineering. The customer does not build images.
 
 - `.github/workflows/build-and-deploy.yml` makes a release on a push to main. A push that changes only `docs/` or Markdown files does not start it. It can also be run by hand with `version_bump` set to patch (the default), minor or major.
-- It bumps the latest `vX.Y.Z` tag, builds the six images `ghcr.io/vantax-org/meridian-{api,frontend,worker,garage,nginx,updater}` with that tag, and sets the latest version in Meridian HQ.
+- It bumps the latest `vX.Y.Z` tag, builds the six images `ghcr.io/vantax-org/meridian-{api,frontend,worker,garage,nginx,updater}` with that tag, attaches a CycloneDX SBOM per image to the GitHub release, and sets the latest version in Meridian HQ. Every workflow and what it gates is listed in [development-guide.md](development-guide.md#ci-workflows).
 - Each release has notes in [docs/releases/](../releases/README.md). The notes list features, fixes, database migrations, configuration changes, deployment steps, verification, rollback and known issues.
 
 Other workflows in `.github/workflows/` test and scan the product: unit-tests, rls-tests, fullstack-e2e, aurora-e2e, deploy-smoke, rollback-schema, perf-400k, security-scan, image-scan, dependency-audit and record-help-videos. Their results are for vendor engineering. Whether a release reaches the customer only after all of them pass: To confirm (owner: vendor engineering).

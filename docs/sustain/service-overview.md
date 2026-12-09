@@ -35,7 +35,7 @@ Every service logs with the json-file driver, rotated at 50 MB per file and 5 fi
 
 | Service | How it is enabled | What it does | Notes |
 |---|---|---|---|
-| aletheia | Compose profile `aletheia` in the customer compose file | The Aletheia engine sidecar. The api reaches it at `ALETHEIA_URL` (default `http://aletheia:8000`). It receives aggregates only, not record-level SAP data. | Image `${MERIDIAN_ALETHEIA_IMAGE:-ghcr.io/vantax-org/cortex0:1.7.0}`, volume `aletheia_data`. Settings: `ALETHEIA_TOKEN`, `ALETHEIA_LICENSE_KEY`, `ALETHEIA_DEPLOYMENT_ID`, `ALETHEIA_LICENSE_SERVER`. The image pin is an open decision (see [known-issues.md](known-issues.md)). |
+| aletheia | Compose profile `aletheia` in the customer compose file | The Aletheia engine sidecar. The api reaches it at `ALETHEIA_URL` (default `http://aletheia:8000`). Since 5 December 2026 (commit 5e4026bbf) the worker writes object records as JSONL files, per tenant and object, to `ALETHEIA_RECORDS_DIR` (default `/aletheia-data/records`) on the `aletheia_data` volume, which the engine reads as `/data/records`. The api mounts the same volume read-only. `ALETHEIA_RECORD_SEND_OFF` lists objects not to send (empty means all). Engine answers are filtered by the user's object access before display. Nothing goes to an external model. See [architecture.md](architecture.md). | Image `${MERIDIAN_ALETHEIA_IMAGE:-ghcr.io/vantax-org/cortex0:1.7.0}`, volume `aletheia_data`. Settings: `ALETHEIA_TOKEN`, `ALETHEIA_LICENSE_KEY`, `ALETHEIA_DEPLOYMENT_ID`, `ALETHEIA_LICENSE_SERVER`. The image pin is an open decision (see [known-issues.md](known-issues.md)). |
 | updater | Overlay `docker/docker-compose.updater.yml` | Holds the Docker socket so the "Update to" button can run `scripts/update.sh` without giving api or worker any host-level Docker control. The api calls `POST /update` with the `X-Updater-Secret` header, authenticated by `UPDATER_SHARED_SECRET`. | No published port. Never recreated by a normal update; upgraded only with `update.sh --include-updater`. |
 | ollama | Overlay `docker/docker-compose.customer.ollama.yml` | Local language model server for the assistant features. | Service name is `ollama`. LLM settings are in [docs/llm-configuration.md](../llm-configuration.md). |
 | prometheus, alertmanager, grafana | Overlay `docker/docker-compose.monitoring.yml` with `--profile monitoring` | Metrics, alerting and dashboards. | See [monitoring-and-alerting.md](monitoring-and-alerting.md). |
@@ -61,7 +61,7 @@ Licence operations are in [access-and-security-operations.md](access-and-securit
 3. The api reads and writes PostgreSQL, uses Redis, and stores files in Garage storage.
 4. The api puts long jobs on the Redis queue. The worker picks them up. Beat adds scheduled jobs to the same queue.
 5. The worker connects to SAP over RFC to extract data, then runs rules and writes findings to PostgreSQL.
-6. If enabled, the api sends aggregates to the aletheia sidecar and prompts to the configured language model.
+6. If enabled, the worker writes object records to the `aletheia_data` volume for the aletheia sidecar, the api calls the sidecar for analysis and chat, and the api sends prompts to the configured language model.
 7. The api checks the Meridian licence online or offline. The aletheia sidecar checks its own licence.
 
 A data-flow description for security review is in [docs/security/DATA_FLOW.md](../security/DATA_FLOW.md) and the threat model is in [docs/security/THREAT_MODEL.md](../security/THREAT_MODEL.md).
