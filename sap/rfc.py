@@ -7,13 +7,17 @@ connect() — not on import of this module.
 
 from __future__ import annotations
 
+import functools
 import heapq
 import logging
+import multiprocessing
+import multiprocessing.util
 import os
 import queue
 import re
-from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
-from itertools import count
+from collections import deque
+from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, ThreadPoolExecutor, wait
+from itertools import chain, count
 from typing import TYPE_CHECKING, Callable, Optional, Protocol, Iterator
 
 import pandas as pd
@@ -232,6 +236,8 @@ class RFCConnector(SAPConnector):
         self._parallel = max(1, min(8, parallel))
         self._open_extra: Optional[Callable[[], _Conn]] = None  # opens another connection like the primary
         self._extra: Optional[list[_Conn]] = None  # extra connections; None = not opened yet
+        self._params: Optional[SAPConnectionParams] = None  # kept so read processes can log on themselves
+        self._child_factory: Optional[Callable[[], RFCConnector]] = None  # tests: how a read process gets its connection
         self._read_setting = ""          # SAPConnectionParams.read_function, else MERIDIAN_RFC_READ_FUNCTION
         self._read_function = READ_TABLE  # resolved on first read
         # Page size SAP's memory quota allowed per table, learned from TSV_TNEW_PAGE_ALLOC_FAILED.
@@ -301,6 +307,7 @@ class RFCConnector(SAPConnector):
                 "pyrfc_not_installed: build the API image with INSTALL_PYRFC=true"
             )
         self._password = params.password
+        self._params = params
         self._read_setting = getattr(params, "read_function", "") or ""
         try:
             self._conn = pyrfc.Connection(**rfc_logon_kwargs(params))
@@ -337,7 +344,7 @@ class RFCConnector(SAPConnector):
                                self._mask_password(str(e), self._password or "")[:200])
         if sessions:
             logger.info("RFC sessions closed: %d ok, %d failed (of %d)", closed, failed, len(sessions))
-        self._conn, self._extra, self._open_extra = None, None, None
+        self._conn, self._extra, self._open_extra, self._params = None, None, None, None
         self._password = ""   # clear from memory
 
     def _pool(self) -> list[_Conn]:
@@ -497,6 +504,9 @@ class RFCConnector(SAPConnector):
         groups = self._groups(table, keys, rest) or [[]]
         report = on_progress or (lambda done, n, rows: None)
         size = self._page_size.get(table, page_size)
+        if len(groups) > 1 and (procs := self._procs()) > 1 and (pool := self._start_pool(procs)):
+            yield from self._chunks_procs(pool, procs, table, keys, groups, where, size, max_rows, report)
+            return
         todo, rows = [(">=", None, None)], 0
         # ponytail: group 1 finds the ranges one call at a time; only the other groups run in parallel
         while todo and not (max_rows and rows >= max_rows):
@@ -527,6 +537,85 @@ class RFCConnector(SAPConnector):
             rows += len(part)
             report(0, 1, rows)
             yield part
+
+    @staticmethod
+    def _procs() -> int:
+        """Read processes for a wide table: MERIDIAN_RFC_PROCS, default 3, 1 = read in this process."""
+        try:
+            return max(1, min(8, int(os.environ.get("MERIDIAN_RFC_PROCS") or 3)))
+        except ValueError:
+            return 3
+
+    def _start_pool(self, procs: int) -> Optional[ProcessPoolExecutor]:
+        """Processes that each log on to SAP and read key ranges, or None (read in this process).
+
+        Parsing a wide read is Python work: it holds one core however many connections feed it, and
+        threads share that core. Each process is one more SAP session for the user, so the default
+        is small. A pool that cannot start (daemonic parent, no SAP logon) costs only the speed-up.
+        """
+        factory = self._child_factory or (self._params and functools.partial(_open_child, self._params))
+        if not factory:
+            return None
+        pool = None
+        try:
+            pool = ProcessPoolExecutor(procs, mp_context=multiprocessing.get_context("spawn"),
+                                       initializer=_child_init, initargs=(factory,))
+            pool.submit(_child_ping).result(timeout=300)
+        except Exception as e:
+            logger.warning("read processes did not start, reading in one process: %s: %s", type(e).__name__,
+                           self._mask_password(str(e), self._password)[:200])
+            if pool:
+                pool.shutdown(wait=False, cancel_futures=True)
+            return None
+        return pool
+
+    def _key_ranges(self, table: str, keys: list[str], where: Optional[str], size: int) -> Iterator[tuple]:
+        """Disjoint key ranges that each hold under ``size`` rows, found by reading the keys alone.
+
+        A full page is split at its quartiles and read again, so the partition does not depend on
+        the order RFC_READ_TABLE returns rows in.
+        """
+        todo = [(">=", None, None)]
+        while todo:
+            r = todo.pop(0)
+            try:
+                page = self._read_paged(table, keys, _range_where(where, keys[0], r), 0 if r[0] == "=" else size, size)
+            except SAPConnectorError as e:
+                if not _out_of_memory(e) or size <= 1000:
+                    raise
+                size = self._learn(table, size // 2)
+                todo.insert(0, r)
+                continue
+            if r[0] != "=" and len(page) >= size:
+                todo[:0] = _split(page, keys[0], r)
+            elif len(page):
+                yield r
+
+    def _chunks_procs(self, pool: ProcessPoolExecutor, procs: int, table: str, keys: list[str],
+                      groups: list[list[str]], where: Optional[str], size: int, max_rows: int,
+                      report: Callable[[int, int, int], None]) -> Iterator[pd.DataFrame]:
+        """``read_table_chunks`` with each range read and joined in a read process.
+
+        At most 2 x procs ranges are in flight, so memory is that many ranges. Frames come back
+        in key order.
+        """
+        window: deque[Future] = deque()
+        rows = 0
+        fields = [keys + g for g in groups]
+        try:
+            ranges = self._key_ranges(table, keys, where, size)
+            for r in chain(ranges, [None]):  # None: drain
+                if r is not None:
+                    window.append(pool.submit(_child_read, table, fields, keys, where, r, size))
+                while window and (r is None or len(window) >= 2 * procs or window[0].done()):
+                    part = window.popleft().result()
+                    rows += len(part)
+                    report(0, 1, rows)
+                    yield part
+                    if max_rows and rows >= max_rows:
+                        return
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
 
     def _learn(self, table: str, page_size: int) -> int:
         """Record a smaller page size for ``table`` after SAP ran out of memory, and log it."""
@@ -775,6 +864,45 @@ class RFCConnector(SAPConnector):
 _MAX_DROPS = 2
 
 
+_CHILD: dict = {}  # a read process's own connection
+
+
+def _open_child(params: SAPConnectionParams) -> RFCConnector:
+    conn = RFCConnector(parallel=1)
+    conn.connect(params)
+    return conn
+
+
+def _child_init(factory: Callable[[], RFCConnector]) -> None:
+    _CHILD["conn"] = conn = factory()
+    # a pool process ends without atexit; an unclosed session still counts against the SAP user
+    multiprocessing.util.Finalize(None, conn.close, exitpriority=10)
+
+
+def _child_ping() -> bool:
+    return "conn" in _CHILD
+
+
+def _child_read(table: str, fields: list[list[str]], keys: list[str], where: Optional[str], r: tuple,
+                size: int) -> pd.DataFrame:
+    """Every field group of key range ``r``, read in this process and joined on the key."""
+    conn: RFCConnector = _CHILD["conn"]
+    parts = []
+    for f in fields:
+        while True:
+            try:
+                parts.append(conn._read_paged(table, f, _range_where(where, keys[0], r), 0 if r[0] == "=" else size, size))
+                break
+            except SAPConnectorError as e:
+                if not _out_of_memory(e) or size <= 1000:
+                    raise
+                size = conn._learn(table, size // 2)
+    part = parts[0].sort_values(keys, ignore_index=True, kind="stable")
+    for p in parts[1:]:
+        part = _join_group(part, p, keys)
+    return part
+
+
 def _dropped(e: Exception) -> bool:
     """True for a broken RFC session (network drop, gateway timeout), not for an ABAP or logon error."""
     m = str(e)
@@ -887,10 +1015,32 @@ def _parse_rfc_result(result: dict) -> pd.DataFrame:
         (int(f.get("OFFSET", 0)), int(f.get("OFFSET", 0)) + int(f.get("LENGTH", 0)))
         for f in fields_meta
     ]
+    if not data_rows:
+        return pd.DataFrame([], columns=field_names)
+    return _slice_columns([row.get("WA") or "" for row in data_rows], field_names, field_offsets)
 
-    rows = [
-        [row.get("WA", "")[start:end].strip(" ") for start, end in field_offsets]
-        for row in data_rows
-    ]
 
-    return pd.DataFrame(rows, columns=field_names)
+def _slice_columns(was: list[str], names: list[str], offsets: list[tuple[int, int]]) -> pd.DataFrame:
+    """The fixed-width ``was`` cut into one blank-trimmed column per (start, end) offset, in arrow.
+
+    One Python slice per cell was the extraction's bottleneck: MARC is 150M+ rows, and cutting
+    ~200 fields of each in the interpreter kept a worker at one core. Here the rows are joined into
+    one buffer and every column is a strided copy of it, converted and trimmed in arrow's C++.
+    Non-ASCII rows (a Unicode system) cannot be cut by byte offset and go through arrow's
+    code-point slice, which is slower but gives the same cells.
+    """
+    import numpy as np
+    import pyarrow as pa
+    import pyarrow.compute as pc
+
+    n = len(was)
+    width = max(max(e for _, e in offsets), max(map(len, was)))
+    joined = "".join([w.ljust(width) for w in was])
+    if joined.isascii() and all(e > s for s, e in offsets):
+        grid = np.frombuffer(joined.encode("ascii"), dtype=np.uint8).reshape(n, width)
+        cols = [pa.Array.from_buffers(pa.binary(e - s), n, [None, pa.py_buffer(np.ascontiguousarray(grid[:, s:e]))])
+                .cast(pa.string()) for s, e in offsets]
+    else:
+        arr = pa.array(was, type=pa.string())
+        cols = [pc.utf8_slice_codeunits(arr, s, e) for s, e in offsets]
+    return pa.Table.from_arrays([pc.utf8_trim(c, characters=" ") for c in cols], names=names).to_pandas()
