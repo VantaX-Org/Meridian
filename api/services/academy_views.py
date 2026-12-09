@@ -248,7 +248,7 @@ async def catalogue(db) -> list[dict]:
         "ORDER BY version DESC LIMIT 1) v ON true ORDER BY c.sort, c.code"))).mappings().fetchall()
     mods: dict[str, list[dict]] = {}
     for m in (await db.execute(text(
-            "SELECT c.code, m.position, m.title, m.kind FROM academy_modules m JOIN academy_course_versions v ON v.id = m.course_version_id "
+            "SELECT c.code, m.position, m.title, 'lesson' AS kind FROM academy_modules m JOIN academy_course_versions v ON v.id = m.course_version_id "
             "JOIN academy_courses c ON c.id = v.course_id WHERE v.version = (SELECT max(version) FROM academy_course_versions "
             "WHERE course_id = c.id) ORDER BY c.code, m.position"))).mappings().fetchall():
         mods.setdefault(m["code"], []).append({"position": m["position"], "title": m["title"], "kind": m["kind"]})
