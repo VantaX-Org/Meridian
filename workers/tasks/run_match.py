@@ -309,6 +309,31 @@ def master_keys(df: pd.DataFrame, id_col: str, systems: pd.Series, tenant_id: st
     return out
 
 
+_DECIDED = text("""
+    SELECT DISTINCT ON (LEAST(candidate_a_key, candidate_b_key), GREATEST(candidate_a_key, candidate_b_key))
+           steward_decision, explanation, field_scores
+      FROM match_scores
+     WHERE tenant_id = :tid AND domain = :d AND steward_decision IN ('accept', 'reject')
+     ORDER BY LEAST(candidate_a_key, candidate_b_key), GREATEST(candidate_a_key, candidate_b_key), created_at DESC
+""")
+
+
+def _calibration_gate(session: Session, tenant_id: str, module: str) -> Optional[dict]:
+    """Calibrated-probability banding for this run, or None (the default) unless the tenant switched
+    match_calibration.use_calibrated_probability on and enough steward decisions back it."""
+    from api.services import automation_settings
+    from api.services.match_calibration import calibrate, gate
+    settings = automation_settings.load_sync(session, tenant_id)["match_calibration"]
+    if not settings["use_calibrated_probability"]:
+        return None
+    rules = [dict(r._mapping) for r in session.execute(
+        text("SELECT field, match_type, weight, threshold FROM match_rules "
+             "WHERE tenant_id = :tid AND domain = :d AND active"), {"tid": tenant_id, "d": module})]
+    pairs = [{"steward_decision": r[0], "explanation": r[1], "field_scores": r[2] or {}}
+             for r in session.execute(_DECIDED, {"tid": tenant_id, "d": module})]
+    return gate(calibrate(rules, pairs), settings)
+
+
 def match_frame(df: pd.DataFrame, module: str, tenant_id: str, session: Optional[Session],
                 systems: Optional[pd.Series] = None) -> dict:
     """Score one module's candidate pairs into match_scores. ``session`` may be None only
@@ -348,6 +373,7 @@ def match_frame(df: pd.DataFrame, module: str, tenant_id: str, session: Optional
     capped = candidates[:MAX_CANDIDATES]
     to_score = drop_blocked_pairs(capped, blocked)
 
+    calibration = _calibration_gate(session, tenant_id, module)
     queued = 0
     for c in to_score:
         ida, _, idb = c["record_key"].partition("|")
@@ -355,7 +381,8 @@ def match_frame(df: pd.DataFrame, module: str, tenant_id: str, session: Optional
             _source(df, c["a"], str(df.at[c["a"], id_col]), systems.at[c["a"]], _text_cols(profile), ida),
             _source(df, c["b"], str(df.at[c["b"], id_col]), systems.at[c["b"]], _text_cols(profile), idb)]
         res = score_candidate_pair(tenant_id, module, _record(df.loc[c["a"]]), _record(df.loc[c["b"]]),
-                                   ida, idb, session, dry_run=False, sources=sources)
+                                   ida, idb, session, dry_run=False, sources=sources,
+                                   calibration=calibration)
         queued += res["auto_action"] == "queued"
     legacy = next((passes[p["name"]] for p in profile["passes"] if p["kind"] == "blocked"), {})
     return {"status": "complete", **{k: v for k, v in legacy.items() if k not in ("status", "pairs")},

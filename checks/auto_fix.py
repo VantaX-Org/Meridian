@@ -52,6 +52,9 @@ OPS: dict[str, dict[str, tuple[type | tuple, bool]]] = {
 PEER_MIN_CONFIDENCE = 0.95
 PEER_MIN_SUPPORT = 200
 PEER_HIGH = 0.99
+MAX_DETERMINANTS = 3  # a composite determinant names 2-3 columns; the single columns are the fallback
+KEY_SEP = "|"  # joins the values of a composite determinant into a group key
+DISPUTED = "__disputed__"
 _PEERS = "__peers__"  # key in the refs passed to _apply that carries the peer statistics
 
 # ponytail: per-rule cap on proposals computed in one run; raise with findings.record_fixes storage
@@ -163,8 +166,14 @@ def columns(rule: dict) -> list[str]:
         if isinstance(s, dict) and s.get("op") == "postcode":
             cols.append(s.get("country_field"))
         if isinstance(s, dict) and s.get("op") == "impute_peer":
-            cols.append(s.get("determinant"))
+            cols.extend(determinants(s))
     return [c for c in dict.fromkeys(cols) if isinstance(c, str) and _COLUMN.match(c)]
+
+
+def determinants(step: dict) -> list[str]:
+    """The TABLE.FIELD columns of an impute_peer step's determinant: one, or a comma-separated composite."""
+    det = step.get("determinant")
+    return [d.strip() for d in det.split(",")] if isinstance(det, str) else []
 
 
 def reference_columns(rule: dict) -> list[str]:
@@ -228,8 +237,10 @@ def validate_auto_fix(rule: dict) -> list[str]:
         if step["op"] == "copy" and isinstance(step.get("from"), str) and not _COLUMN.match(step["from"]):
             errors.append(f"{where}: copy.from must be TABLE.FIELD")
         if step["op"] == "impute_peer":
-            if isinstance(step.get("determinant"), str) and not _COLUMN.match(step["determinant"]):
-                errors.append(f"{where}: impute_peer.determinant must be TABLE.FIELD")
+            dets = determinants(step)
+            if dets and not (len(dets) <= MAX_DETERMINANTS and all(_COLUMN.match(d) for d in dets)):
+                errors.append(f"{where}: impute_peer.determinant must be TABLE.FIELD, or up to {MAX_DETERMINANTS} "
+                              "of them separated by commas")
             if isinstance(step.get("min_confidence"), float) and not 0.5 < step["min_confidence"] <= 1.0:
                 errors.append(f"{where}: impute_peer.min_confidence must be above 0.5 and at most 1")
             if isinstance(step.get("min_support"), int) and step["min_support"] < 1:
@@ -363,7 +374,7 @@ def _apply(step: dict, v: str, record: dict, refs: dict) -> Optional[str]:
     if op == "impute_peer":
         if v.strip():
             return None  # only a blank is imputed; a filled value is a person's call
-        peer = (refs or {}).get(_PEERS, {}).get(step["determinant"], {}).get((_text(record.get(step["determinant"])) or "").strip())
+        peer = _peer_for(step, record, refs)
         return peer["value"] if peer else None  # no peers (single record), weak dependency or disagreement
     if op == "postcode":
         from api.services import contact_verify as cv
@@ -385,18 +396,49 @@ def _steps(spec: dict, field: str, record: dict, refs: dict) -> Optional[tuple[s
     return v, spec.get("confidence", LEGACY_CONFIDENCE)
 
 
+def _peer_key(values: list[Any]) -> Optional[str]:
+    """The group key of a record's determinant values; None when any is blank."""
+    vals = [(_text(v) or "").strip() for v in values]
+    return KEY_SEP.join(vals) if all(vals) else None
+
+
+def _peer_for(step: dict, record: dict, refs: dict) -> Optional[dict]:
+    """The peer group a record falls in: the composite determinant's group when it holds, else the first single
+    column whose group holds. A composite group that exists but disagrees is final: its peers contradict the
+    coarser value, so nothing is proposed."""
+    peers = (refs or {}).get(_PEERS, {})
+    cols = determinants(step)
+    for det in ([step["determinant"]] if len(cols) > 1 else []) + cols:
+        stats = peers.get(det) or {}
+        key = _peer_key([record.get(c) for c in determinants({"determinant": det})])
+        if key is None:
+            continue
+        if key in stats.get(DISPUTED, ()):
+            return None
+        if key in stats:
+            return stats[key]
+    return None
+
+
 def peer_groups(df: pd.DataFrame, determinant: str, field: str, min_confidence: float = PEER_MIN_CONFIDENCE,
-                min_support: int = PEER_MIN_SUPPORT) -> dict[str, dict]:
+                min_support: int = PEER_MIN_SUPPORT, disputed: Optional[set] = None) -> dict[str, dict]:
     """For each determinant value whose peers agree on ``field``: the value they hold and the evidence.
 
     Peers are the records with both columns filled. A group qualifies when it has at least ``min_support``
     peers and one value (a strict mode, no tie) covers at least ``min_confidence`` of them; the dependency
     as a whole must also hold at ``min_confidence`` across every group large enough to count, otherwise no
-    group qualifies. Each entry carries value, count, peers, the overall confidence, a high/medium label and
-    the basis sentence shown to the steward."""
-    if determinant not in df.columns or field not in df.columns:
+    group qualifies. Each entry carries value, count, peers, share (the peer agreement), the overall confidence,
+    a high/medium label and the basis sentence shown to the steward.
+
+    ``determinant`` may be a comma-separated composite of up to MAX_DETERMINANTS columns; its key is the values
+    joined by KEY_SEP and every value must be filled. ``disputed``, when given, collects the keys of groups that
+    have the support but whose peers disagree."""
+    dets = determinants({"determinant": determinant})
+    if not dets or field not in df.columns or any(d not in df.columns for d in dets):
         return {}
-    a = df[determinant].astype("string").str.strip()
+    a = df[dets[0]].astype("string").str.strip()
+    for d in dets[1:]:
+        a = a.str.cat(df[d].astype("string").str.strip(), sep=KEY_SEP)
     b = df[field].astype("string").str.strip()
     both = a.notna() & b.notna() & (a != "") & (b != "")
     if not both.any():
@@ -414,15 +456,18 @@ def peer_groups(df: pd.DataFrame, determinant: str, field: str, min_confidence: 
     overall = sum(g["count"] for g in groups.values()) / total if total else 0.0
     if overall < min_confidence:
         return {}  # the dependency is too weak to impute from
-    det, dep = determinant.split(".", 1)[-1], field.split(".", 1)[-1]
+    det = ",".join(d.split(".", 1)[-1] for d in dets)
+    dep = field.split(".", 1)[-1]
     out = {}
     for key, g in groups.items():
         share = g["count"] / g["peers"]
         if g["value"] is None or share < min_confidence:
+            if disputed is not None:
+                disputed.add(key)
             continue  # this group's peers disagree
         out[key] = {**g, "share": share, "overall": overall,
                     "confidence": "high" if min(share, overall) >= PEER_HIGH else "medium",
-                    "basis": f"{det}={key} -> {dep} {g['value']} in {g['count']:,} of {g['peers']:,} peers"}
+                    "basis": f"{det}={key.replace(KEY_SEP, '/')} -> {dep} {g['value']} in {g['count']:,} of {g['peers']:,} peers"}
     return out
 
 
@@ -438,9 +483,16 @@ def _peer_refs(spec: dict, field: str, df: pd.DataFrame, refs: dict) -> dict:
     steps = [s for s in spec["steps"] if isinstance(s, dict) and s.get("op") == "impute_peer"]
     if not steps:
         return refs
-    peers = {s["determinant"]: peer_groups(df, s["determinant"], field,
-                                           float(s.get("min_confidence", PEER_MIN_CONFIDENCE)),
-                                           int(s.get("min_support", PEER_MIN_SUPPORT))) for s in steps}
+    peers: dict[str, dict] = {}
+    for s in steps:
+        lo, sup = float(s.get("min_confidence", PEER_MIN_CONFIDENCE)), int(s.get("min_support", PEER_MIN_SUPPORT))
+        cols = determinants(s)
+        for det in dict.fromkeys([s["determinant"], *cols]):  # the composite first, then each single fallback
+            if det in peers:
+                continue
+            off: set = set()
+            peers[det] = peer_groups(df, det, field, lo, sup, off)
+            peers[det][DISPUTED] = off  # type: ignore[assignment]
     return {**refs, _PEERS: peers}
 
 
@@ -471,28 +523,32 @@ def propose(rule: dict, record: dict, refs: dict | None = None) -> Optional[tupl
 
 def proposals(rule: dict, df: pd.DataFrame, rows: pd.Series, refs: dict | None = None,
               evaluate: Callable[[pd.DataFrame], Any] | None = None,
-              basis: dict[int, str] | None = None) -> dict[int, tuple[str, str]]:
+              basis: dict[int, str] | None = None,
+              agreement: dict[int, float] | None = None) -> dict[int, tuple[str, str]]:
     """Self-verified proposals for ``df``'s ``rows`` (bool mask): ``{position: (value, confidence)}``.
 
     ``evaluate`` is the rule's check (``BaseCheck.evaluate``); the corrected frame is
     re-evaluated and any proposal whose row still fails is dropped. Without
     ``evaluate`` proposals are unverified. When ``basis`` is a dict it is filled with
     the evidence sentence for each proposal that has one (impute_peer), by position;
-    an imputed proposal takes its confidence from the peer evidence, not the spec."""
+    an imputed proposal takes its confidence from the peer evidence, not the spec. When ``agreement`` is a dict
+    it is filled with the peer agreement share (0..1) of each imputed proposal, the figure
+    ``fix_calibration.score_for`` turns into a score."""
     spec, field = _spec(rule), rule.get("field")
     if spec is None or not field or field not in df.columns:
         return {}
     refs = _peer_refs(spec, field, df, refs or {})
-    peer_steps = [s["determinant"] for s in spec["steps"] if isinstance(s, dict) and s.get("op") == "impute_peer"]
+    peer_steps = [s for s in spec["steps"] if isinstance(s, dict) and s.get("op") == "impute_peer"]
     pos = np.flatnonzero(np.asarray(rows, dtype=bool))[:MAX_PROPOSALS]
     sub = df.iloc[pos]
     guard = _guard_mask(spec["when"], sub).to_numpy() if spec.get("when") else np.ones(len(sub), bool)
     out = {}
     # only the columns _steps reads: a record of every scoped column cost seconds per rule
     read = {field} | {c for st in spec["steps"] for c in
-                      [st.get("from"), st.get("country_field"), st.get("determinant"),
+                      [st.get("from"), st.get("country_field"), *determinants(st),
                        *(st.get("match") or {}).values()]}
     why: dict[int, str] = {}
+    shares: dict[int, float] = {}
     for p, ok, rec in zip(pos, guard, sub[[c for c in sub.columns if c in read]].to_dict("records")):
         hit = _steps(spec, field, rec, refs) if ok else None
         if hit and not peer_steps:
@@ -500,14 +556,17 @@ def proposals(rule: dict, df: pd.DataFrame, rows: pd.Series, refs: dict | None =
             if src:
                 why[int(p)] = _copy_basis(src, _text(rec.get(src)) or "", hit[0])
         if hit and peer_steps:
-            det = peer_steps[-1]
-            g = refs[_PEERS][det].get((_text(rec.get(det)) or "").strip())
-            hit, why[int(p)] = (hit[0], g["confidence"]), g["basis"]
+            g = _peer_for(peer_steps[-1], rec, refs)
+            if g:
+                hit, why[int(p)] = (hit[0], g["confidence"]), g["basis"]
+                shares[int(p)] = g["share"]
         if hit:
             out[int(p)] = hit
     if not out or evaluate is None:
         if basis is not None:
             basis.update(why)
+        if agreement is not None:
+            agreement.update(shares)
         return out
     fixed = df[field].astype(object).to_numpy(copy=True)
     for p, (v, _) in out.items():
@@ -523,4 +582,6 @@ def proposals(rule: dict, df: pd.DataFrame, rows: pd.Series, refs: dict | None =
     kept = {p: v for p, v in out.items() if not still[p]}
     if basis is not None:
         basis.update({p: why[p] for p in kept if p in why})
+    if agreement is not None:
+        agreement.update({p: shares[p] for p in kept if p in shares})
     return kept
