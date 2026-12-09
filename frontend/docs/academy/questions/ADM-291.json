@@ -1,0 +1,1437 @@
+{
+ "course": "ADM-291",
+ "version": 1,
+ "questions": [
+  {
+   "key": "adm-291-01-c1",
+   "module": "adm-291-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Licence page show next to seats used?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The next digest run."
+    },
+    {
+     "id": "b",
+     "text": "The list of failed runs."
+    },
+    {
+     "id": "c",
+     "text": "The score of each object."
+    },
+    {
+     "id": "d",
+     "text": "Licensed modules, named users and days left."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The page gives the numbers that tell you what the tenant may use."
+  },
+  {
+   "key": "adm-291-01-c2",
+   "module": "adm-291-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "The licence service cannot be reached. What does Meridian do at first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It keeps working on the last signed licence."
+    },
+    {
+     "id": "b",
+     "text": "It stops all runs at once."
+    },
+    {
+     "id": "c",
+     "text": "It deletes the seats."
+    },
+    {
+     "id": "d",
+     "text": "It signs everyone out."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The offline grace period lets work go on while you fix the link."
+  },
+  {
+   "key": "adm-291-01-c3",
+   "module": "adm-291-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which button proves that a licence check works?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Check licence now."
+    },
+    {
+     "id": "b",
+     "text": "Diagnostics bundle."
+    },
+    {
+     "id": "c",
+     "text": "Send now."
+    },
+    {
+     "id": "d",
+     "text": "Apply the template."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The button runs a check on demand, and Last checked shows the result."
+  },
+  {
+   "key": "adm-291-01-e1",
+   "module": "adm-291-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "A module is missing from the menu. Where do you look first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The webhook log."
+    },
+    {
+     "id": "b",
+     "text": "The Licensed modules on the Licence page."
+    },
+    {
+     "id": "c",
+     "text": "The digest schedule."
+    },
+    {
+     "id": "d",
+     "text": "The scoring bands."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A module that is not licensed does not appear."
+  },
+  {
+   "key": "adm-291-01-e2",
+   "module": "adm-291-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Admin invites a new person and Users says every seat is in use. What is the right move?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Change the scoring bands."
+    },
+    {
+     "id": "b",
+     "text": "Restart the workers."
+    },
+    {
+     "id": "c",
+     "text": "Invite the person again until it works."
+    },
+    {
+     "id": "d",
+     "text": "Suspend or remove someone who no longer needs a seat, then invite."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Seats are limited by the licence, so free one first."
+  },
+  {
+   "key": "adm-291-01-e3",
+   "module": "adm-291-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The licence page shows the service unreachable for two days. Demo Lead asks if work must stop. What is the answer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Yes, work stops at once."
+    },
+    {
+     "id": "b",
+     "text": "No, and nothing needs fixing."
+    },
+    {
+     "id": "c",
+     "text": "Yes, but only for stewards."
+    },
+    {
+     "id": "d",
+     "text": "No, work continues on the last signed licence for the grace period."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Grace keeps Meridian running, but the link must be fixed before it ends."
+  },
+  {
+   "key": "adm-291-01-e4",
+   "module": "adm-291-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which items does the Licence page show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Digest recipients"
+    },
+    {
+     "id": "b",
+     "text": "Last checked"
+    },
+    {
+     "id": "c",
+     "text": "Webhook secrets"
+    },
+    {
+     "id": "d",
+     "text": "Tier"
+    },
+    {
+     "id": "e",
+     "text": "Days left"
+    }
+   ],
+   "answer": [
+    "b",
+    "d",
+    "e"
+   ],
+   "explanation": "The page shows tier, expiry and the time of the last check."
+  },
+  {
+   "key": "adm-291-01-e5",
+   "module": "adm-291-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order to confirm the licence after your vendor changes it.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open Administration"
+    },
+    {
+     "id": "b",
+     "text": "Open Licence"
+    },
+    {
+     "id": "c",
+     "text": "Choose Check licence now"
+    },
+    {
+     "id": "d",
+     "text": "Read Last checked and Days left"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Open the page, run the check, then read the result."
+  },
+  {
+   "key": "adm-291-02-c1",
+   "module": "adm-291-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What must the dimension weights add up to?",
+   "options": [
+    {
+     "id": "a",
+     "text": "85"
+    },
+    {
+     "id": "b",
+     "text": "70"
+    },
+    {
+     "id": "c",
+     "text": "100"
+    },
+    {
+     "id": "d",
+     "text": "10"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The weights must add up to 100 before you can save."
+  },
+  {
+   "key": "adm-291-02-c2",
+   "module": "adm-291-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Cap at 70 do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It holds an object at 70 or lower while a gate fails."
+    },
+    {
+     "id": "b",
+     "text": "It raises every score to 70."
+    },
+    {
+     "id": "c",
+     "text": "It sends a digest at 70."
+    },
+    {
+     "id": "d",
+     "text": "It hides objects below 70."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Caps stop a score from looking healthy while a gate fails."
+  },
+  {
+   "key": "adm-291-02-c3",
+   "module": "adm-291-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which value wins for one object that has an override?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The country gate."
+    },
+    {
+     "id": "b",
+     "text": "The lowest of the two."
+    },
+    {
+     "id": "c",
+     "text": "The override."
+    },
+    {
+     "id": "d",
+     "text": "The tenant default."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "An override applies to its object, and the default stays for the others."
+  },
+  {
+   "key": "adm-291-02-e1",
+   "module": "adm-291-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where do you read Gates by country?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the Scoring page."
+    },
+    {
+     "id": "b",
+     "text": "On the Licence page."
+    },
+    {
+     "id": "c",
+     "text": "On the Users page."
+    },
+    {
+     "id": "d",
+     "text": "On the Digests page."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Scoring holds the weights, bands, caps and gates."
+  },
+  {
+   "key": "adm-291-02-e2",
+   "module": "adm-291-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Admin changes two weights and the page will not save. Which cause fits best?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The licence has expired."
+    },
+    {
+     "id": "b",
+     "text": "The weights no longer add up to 100."
+    },
+    {
+     "id": "c",
+     "text": "A digest is running."
+    },
+    {
+     "id": "d",
+     "text": "The engine is offline."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The save is refused until the weights add up to 100."
+  },
+  {
+   "key": "adm-291-02-e3",
+   "module": "adm-291-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Owner wants a stricter target for one object only. What should Demo Admin use?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A new role."
+    },
+    {
+     "id": "b",
+     "text": "A second licence."
+    },
+    {
+     "id": "c",
+     "text": "An override for that object."
+    },
+    {
+     "id": "d",
+     "text": "A new tenant default."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "An override changes one object and leaves the default alone."
+  },
+  {
+   "key": "adm-291-02-e4",
+   "module": "adm-291-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which settings belong to scoring? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Dimension weights"
+    },
+    {
+     "id": "b",
+     "text": "Seat count"
+    },
+    {
+     "id": "c",
+     "text": "Quality bands"
+    },
+    {
+     "id": "d",
+     "text": "Webhook endpoint"
+    },
+    {
+     "id": "e",
+     "text": "Cap at 85"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "e"
+   ],
+   "explanation": "Weights, bands and caps shape the score."
+  },
+  {
+   "key": "adm-291-02-e5",
+   "module": "adm-291-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What are the three levels in the quality bands?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Draft, review and final."
+    },
+    {
+     "id": "b",
+     "text": "Low, middle and high only."
+    },
+    {
+     "id": "c",
+     "text": "Read, write and admin."
+    },
+    {
+     "id": "d",
+     "text": "Target, warning and critical."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The bands set when a score reads as healthy, as warning, or as critical."
+  },
+  {
+   "key": "adm-291-03-c1",
+   "module": "adm-291-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which two kinds of audience can a digest have?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A single object or a country."
+    },
+    {
+     "id": "b",
+     "text": "A seat or a licence."
+    },
+    {
+     "id": "c",
+     "text": "A webhook or a gate."
+    },
+    {
+     "id": "d",
+     "text": "A role or a migration wave."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A digest goes to a role or to a wave."
+  },
+  {
+   "key": "adm-291-03-c2",
+   "module": "adm-291-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Can you change the audience of a digest after you create it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "No, create a new digest."
+    },
+    {
+     "id": "b",
+     "text": "Yes, but only once."
+    },
+    {
+     "id": "c",
+     "text": "Only on Fridays."
+    },
+    {
+     "id": "d",
+     "text": "Yes, at any time."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The audience is fixed once the digest exists."
+  },
+  {
+   "key": "adm-291-03-c3",
+   "module": "adm-291-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you read what went out and what failed?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The Licence page."
+    },
+    {
+     "id": "b",
+     "text": "The Scoring page."
+    },
+    {
+     "id": "c",
+     "text": "The Users page."
+    },
+    {
+     "id": "d",
+     "text": "The Deliveries list."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Deliveries shows each send and its result."
+  },
+  {
+   "key": "adm-291-03-e1",
+   "module": "adm-291-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What do webhooks send?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Record values to a printer."
+    },
+    {
+     "id": "b",
+     "text": "Passwords to a mail server."
+    },
+    {
+     "id": "c",
+     "text": "Licence files to the vendor."
+    },
+    {
+     "id": "d",
+     "text": "Signed events to an https endpoint."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Webhooks send signed events and keep a delivery log."
+  },
+  {
+   "key": "adm-291-03-e2",
+   "module": "adm-291-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead says the weekly digest did not arrive on Monday. What should Demo Admin open first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The licence tier."
+    },
+    {
+     "id": "b",
+     "text": "The Scoring bands."
+    },
+    {
+     "id": "c",
+     "text": "The Deliveries list for that digest."
+    },
+    {
+     "id": "d",
+     "text": "The role list."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Deliveries shows whether the digest was sent and whether it failed."
+  },
+  {
+   "key": "adm-291-03-e3",
+   "module": "adm-291-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A partner system says it never received an event. Which page helps?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The webhook delivery log."
+    },
+    {
+     "id": "b",
+     "text": "The Assignments page."
+    },
+    {
+     "id": "c",
+     "text": "The Scoring page."
+    },
+    {
+     "id": "d",
+     "text": "The Licence page."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The delivery log records each event and its result."
+  },
+  {
+   "key": "adm-291-03-e4",
+   "module": "adm-291-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which numbers can a digest carry? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Seats used"
+    },
+    {
+     "id": "b",
+     "text": "Licence tier"
+    },
+    {
+     "id": "c",
+     "text": "SLA breaches"
+    },
+    {
+     "id": "d",
+     "text": "Objects under 85"
+    },
+    {
+     "id": "e",
+     "text": "Approvals waiting"
+    }
+   ],
+   "answer": [
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "Digests carry landscape numbers such as approvals, scores and SLA breaches."
+  },
+  {
+   "key": "adm-291-03-e5",
+   "module": "adm-291-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order to set up a weekly digest.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Choose New digest"
+    },
+    {
+     "id": "b",
+     "text": "Pick the audience"
+    },
+    {
+     "id": "c",
+     "text": "Pick the schedule"
+    },
+    {
+     "id": "d",
+     "text": "Use Send now to test it"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Create it, set who and when, then test it."
+  },
+  {
+   "key": "adm-291-04-c1",
+   "module": "adm-291-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where does Aletheia process records?",
+   "options": [
+    {
+     "id": "a",
+     "text": "At an outside language model service."
+    },
+    {
+     "id": "b",
+     "text": "In an engine on your own servers."
+    },
+    {
+     "id": "c",
+     "text": "In the web browser of each person."
+    },
+    {
+     "id": "d",
+     "text": "At the licence service."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The engine is a sidecar that runs on your own servers."
+  },
+  {
+   "key": "adm-291-04-c2",
+   "module": "adm-291-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the language model setting decide?",
+   "options": [
+    {
+     "id": "a",
+     "text": "When digests run."
+    },
+    {
+     "id": "b",
+     "text": "Which model answers Aletheia, and whether it sees only aggregates."
+    },
+    {
+     "id": "c",
+     "text": "How many seats are used."
+    },
+    {
+     "id": "d",
+     "text": "Which language the menu shows."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The page controls the model and the level of detail it sees."
+  },
+  {
+   "key": "adm-291-04-c3",
+   "module": "adm-291-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you see whether the engine is live?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The Engine page in Administration."
+    },
+    {
+     "id": "b",
+     "text": "The Scoring page."
+    },
+    {
+     "id": "c",
+     "text": "The Digests page."
+    },
+    {
+     "id": "d",
+     "text": "The Team page."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The Engine page shows the live state and the version."
+  },
+  {
+   "key": "adm-291-04-e1",
+   "module": "adm-291-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What are aggregates?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Counts and scores, not single records."
+    },
+    {
+     "id": "b",
+     "text": "Passwords."
+    },
+    {
+     "id": "c",
+     "text": "Backup files."
+    },
+    {
+     "id": "d",
+     "text": "Full copies of each record."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Aggregates let Aletheia help without seeing record values."
+  },
+  {
+   "key": "adm-291-04-e2",
+   "module": "adm-291-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer asks if their customer records are sent to an outside service when they use Aletheia. What is the answer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Yes, but only at night."
+    },
+    {
+     "id": "b",
+     "text": "Yes, always."
+    },
+    {
+     "id": "c",
+     "text": "No, records are processed in the engine on your own servers."
+    },
+    {
+     "id": "d",
+     "text": "No, because Aletheia does not use records."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The engine runs on your servers and records stay there."
+  },
+  {
+   "key": "adm-291-04-e3",
+   "module": "adm-291-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Aletheia gives no answers today, but other pages work. What should Demo Admin check first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Whether the engine is live."
+    },
+    {
+     "id": "b",
+     "text": "Whether the weights add up to 100."
+    },
+    {
+     "id": "c",
+     "text": "Whether the digest ran."
+    },
+    {
+     "id": "d",
+     "text": "Whether the licence tier changed."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "If the engine is not live, Aletheia cannot answer."
+  },
+  {
+   "key": "adm-291-04-e4",
+   "module": "adm-291-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "What does the Engine page show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Who left the company"
+    },
+    {
+     "id": "b",
+     "text": "The seat price"
+    },
+    {
+     "id": "c",
+     "text": "The list of digests"
+    },
+    {
+     "id": "d",
+     "text": "The engine version"
+    },
+    {
+     "id": "e",
+     "text": "Whether the engine is live"
+    }
+   ],
+   "answer": [
+    "d",
+    "e"
+   ],
+   "explanation": "It shows the state and the version of the engine."
+  },
+  {
+   "key": "adm-291-04-e5",
+   "module": "adm-291-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "When should Aletheia see only aggregates?",
+   "options": [
+    {
+     "id": "a",
+     "text": "When records may hold personal data."
+    },
+    {
+     "id": "b",
+     "text": "Only on public holidays."
+    },
+    {
+     "id": "c",
+     "text": "Never."
+    },
+    {
+     "id": "d",
+     "text": "Only for the licence page."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Aggregates keep personal values out of reach."
+  },
+  {
+   "key": "adm-291-05-c1",
+   "module": "adm-291-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which of these is a health check on System?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Gate by country."
+    },
+    {
+     "id": "b",
+     "text": "Digest audience."
+    },
+    {
+     "id": "c",
+     "text": "File storage."
+    },
+    {
+     "id": "d",
+     "text": "Seat price."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "File storage is one of the checks, with database, cache and queue, language model, licence and migrations."
+  },
+  {
+   "key": "adm-291-05-c2",
+   "module": "adm-291-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a backup hold?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only the audit log."
+    },
+    {
+     "id": "b",
+     "text": "Only the licence."
+    },
+    {
+     "id": "c",
+     "text": "Only the screens."
+    },
+    {
+     "id": "d",
+     "text": "The database dump, the object storage and a manifest."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A backup folder holds the dump, the storage and a manifest."
+  },
+  {
+   "key": "adm-291-05-c3",
+   "module": "adm-291-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "When should you not update Meridian?",
+   "options": [
+    {
+     "id": "a",
+     "text": "After a backup."
+    },
+    {
+     "id": "b",
+     "text": "On a Tuesday."
+    },
+    {
+     "id": "c",
+     "text": "While an extraction is running."
+    },
+    {
+     "id": "d",
+     "text": "When System is green."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The worker restarts during an update, and a running extraction is lost."
+  },
+  {
+   "key": "adm-291-05-e1",
+   "module": "adm-291-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the drill option do when you restore?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It sends a digest."
+    },
+    {
+     "id": "b",
+     "text": "It restores into a temporary database to prove the backup works."
+    },
+    {
+     "id": "c",
+     "text": "It updates the version."
+    },
+    {
+     "id": "d",
+     "text": "It deletes old backups."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The drill proves the restore without touching live data."
+  },
+  {
+   "key": "adm-291-05-e2",
+   "module": "adm-291-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Admin sees a long extraction running and an update is due. What is the right move?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Wait until the run ends, then update."
+    },
+    {
+     "id": "b",
+     "text": "Update now and rerun later."
+    },
+    {
+     "id": "c",
+     "text": "Restart the workers first."
+    },
+    {
+     "id": "d",
+     "text": "Skip the backup."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "An update mid-run loses the run."
+  },
+  {
+   "key": "adm-291-05-e3",
+   "module": "adm-291-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "An update finished but System shows a red database check. What should Demo Admin do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Use the rollback option, and restore the pre-update dump if migrations ran."
+    },
+    {
+     "id": "b",
+     "text": "Delete the backups."
+    },
+    {
+     "id": "c",
+     "text": "Invite a new user."
+    },
+    {
+     "id": "d",
+     "text": "Ignore it, since it is only one check."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A red check after an update calls for rollback and, if needed, a restore."
+  },
+  {
+   "key": "adm-291-05-e4",
+   "module": "adm-291-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "What does the diagnostics bundle hold? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Health"
+    },
+    {
+     "id": "b",
+     "text": "Versions"
+    },
+    {
+     "id": "c",
+     "text": "Passwords"
+    },
+    {
+     "id": "d",
+     "text": "SAP record values"
+    },
+    {
+     "id": "e",
+     "text": "Recent errors"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "e"
+   ],
+   "explanation": "It holds versions, health, errors and settings without secrets."
+  },
+  {
+   "key": "adm-291-05-e5",
+   "module": "adm-291-05",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order for a safe update.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Confirm no extraction is running"
+    },
+    {
+     "id": "b",
+     "text": "Check that a backup exists"
+    },
+    {
+     "id": "c",
+     "text": "Run update.sh with the version"
+    },
+    {
+     "id": "d",
+     "text": "Read the health checks on System"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Check first, update second, verify last."
+  },
+  {
+   "key": "adm-291-06-c1",
+   "module": "adm-291-06",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Viewer cannot sign in and the account status is Locked. What is the first check?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The status of the person in Users."
+    },
+    {
+     "id": "b",
+     "text": "The score of each object."
+    },
+    {
+     "id": "c",
+     "text": "The digest schedule."
+    },
+    {
+     "id": "d",
+     "text": "The webhook log."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The status in Users explains most sign-in problems."
+  },
+  {
+   "key": "adm-291-06-c2",
+   "module": "adm-291-06",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Steward holds the data steward role but gets object_not_assigned on an object. What is the first check?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Whether a digest was sent."
+    },
+    {
+     "id": "b",
+     "text": "Whether the licence has days left."
+    },
+    {
+     "id": "c",
+     "text": "Whether the engine is live."
+    },
+    {
+     "id": "d",
+     "text": "Whether the person is assigned to that object."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The role is not enough. The object must be assigned."
+  },
+  {
+   "key": "adm-291-06-c3",
+   "module": "adm-291-06",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "A run failed overnight. What is the first check?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The health checks on System."
+    },
+    {
+     "id": "b",
+     "text": "The digest audience."
+    },
+    {
+     "id": "c",
+     "text": "The scoring weights."
+    },
+    {
+     "id": "d",
+     "text": "The role list."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A red database, cache or storage check often explains a failed run."
+  },
+  {
+   "key": "adm-291-06-e1",
+   "module": "adm-291-06",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "After an update a page replies 401 for everyone. What may be the cause?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every password expired at once."
+    },
+    {
+     "id": "b",
+     "text": "The seats ran out."
+    },
+    {
+     "id": "c",
+     "text": "A route is missing because an old image still runs."
+    },
+    {
+     "id": "d",
+     "text": "The scoring weights changed."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A 401 can mean the route does not exist in the running version."
+  },
+  {
+   "key": "adm-291-06-e2",
+   "module": "adm-291-06",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "How old must an invitation be before it expires?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It never expires."
+    },
+    {
+     "id": "b",
+     "text": "Older than one year."
+    },
+    {
+     "id": "c",
+     "text": "Older than seven days."
+    },
+    {
+     "id": "d",
+     "text": "Older than one hour."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Invitations older than seven days show as expired and must be sent again."
+  },
+  {
+   "key": "adm-291-06-e3",
+   "module": "adm-291-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Admin has tried the first checks and still cannot find the cause. What is the next step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Switch off the engine."
+    },
+    {
+     "id": "b",
+     "text": "Download the diagnostics bundle and give it to support."
+    },
+    {
+     "id": "c",
+     "text": "Delete the last backup."
+    },
+    {
+     "id": "d",
+     "text": "Remove all grants."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The bundle gives support what they need without secrets."
+  },
+  {
+   "key": "adm-291-06-e4",
+   "module": "adm-291-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Right after an update, Demo Lead cannot open a new page and sees 401. What should Demo Admin check before resetting any password?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The quality bands."
+    },
+    {
+     "id": "b",
+     "text": "The digest list."
+    },
+    {
+     "id": "c",
+     "text": "The seat count."
+    },
+    {
+     "id": "d",
+     "text": "The version on System."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The running version shows whether the route exists."
+  },
+  {
+   "key": "adm-291-06-e5",
+   "module": "adm-291-06",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which states stop a person from signing in? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Suspended"
+    },
+    {
+     "id": "b",
+     "text": "Invited and accepted"
+    },
+    {
+     "id": "c",
+     "text": "Active"
+    },
+    {
+     "id": "d",
+     "text": "Locked"
+    }
+   ],
+   "answer": [
+    "a",
+    "d"
+   ],
+   "explanation": "Locked and suspended accounts cannot sign in."
+  }
+ ]
+}

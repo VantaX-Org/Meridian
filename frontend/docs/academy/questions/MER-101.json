@@ -1,557 +1,1447 @@
 {
-  "course": "MER-101",
-  "version": 1,
-  "questions": [
+ "course": "MER-101",
+ "version": 1,
+ "questions": [
+  {
+   "key": "mer-101-01-c1",
+   "module": "mer-101-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which column comes right after Fix on the Home board?",
+   "options": [
     {
-      "key": "m1c1",
-      "module": "mer-101-01",
-      "pool": "check",
-      "kind": "single",
-      "prompt": "Which step comes right after a record is scored?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Apply"
-        },
-        {
-          "id": "b",
-          "text": "Clean"
-        },
-        {
-          "id": "c",
-          "text": "Load"
-        },
-        {
-          "id": "d",
-          "text": "Archive"
-        }
-      ],
-      "answer": [
-        "b"
-      ],
-      "explanation": "Pull, score, clean, approve, apply, re-score."
+     "id": "a",
+     "text": "Re-score"
     },
     {
-      "key": "m1c2",
-      "module": "mer-101-01",
-      "pool": "check",
-      "kind": "single",
-      "prompt": "What does the single action on an object card tell you?",
-      "options": [
-        {
-          "id": "a",
-          "text": "The next step for that object"
-        },
-        {
-          "id": "b",
-          "text": "The owner's email"
-        },
-        {
-          "id": "c",
-          "text": "The source table name"
-        },
-        {
-          "id": "d",
-          "text": "The release date"
-        }
-      ],
-      "answer": [
-        "a"
-      ],
-      "explanation": "Each card shows one next action."
+     "id": "b",
+     "text": "Import"
     },
     {
-      "key": "m1c3",
-      "module": "mer-101-01",
-      "pool": "check",
-      "kind": "multi",
-      "prompt": "Which steps belong to the clean cycle?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Pull"
-        },
-        {
-          "id": "b",
-          "text": "Score"
-        },
-        {
-          "id": "c",
-          "text": "Approve"
-        },
-        {
-          "id": "d",
-          "text": "Shop"
-        }
-      ],
-      "answer": [
-        "a",
-        "b",
-        "c"
-      ],
-      "explanation": "Pull, score, clean, approve, apply and re-score make the cycle."
+     "id": "c",
+     "text": "Load"
     },
     {
-      "key": "m1c4",
-      "module": "mer-101-01",
-      "pool": "check",
-      "kind": "order",
-      "prompt": "Put the cycle in order.",
-      "options": [
-        {
-          "id": "a",
-          "text": "Score"
-        },
-        {
-          "id": "b",
-          "text": "Pull"
-        },
-        {
-          "id": "c",
-          "text": "Apply"
-        },
-        {
-          "id": "d",
-          "text": "Approve"
-        }
-      ],
-      "answer": [
-        "b",
-        "a",
-        "d",
-        "c"
-      ],
-      "explanation": "Pull, score, approve, apply."
-    },
-    {
-      "key": "m1e1",
-      "module": "mer-101-01",
-      "pool": "exam",
-      "kind": "single",
-      "prompt": "Where does Meridian pull records from?",
-      "options": [
-        {
-          "id": "a",
-          "text": "The source system"
-        },
-        {
-          "id": "b",
-          "text": "A spreadsheet only"
-        },
-        {
-          "id": "c",
-          "text": "The browser cache"
-        },
-        {
-          "id": "d",
-          "text": "The help centre"
-        }
-      ],
-      "answer": [
-        "a"
-      ],
-      "explanation": "Records come from the source system."
-    },
-    {
-      "key": "m1e2",
-      "module": "mer-101-01",
-      "pool": "exam",
-      "kind": "single",
-      "prompt": "What happens after approved fixes are applied?",
-      "options": [
-        {
-          "id": "a",
-          "text": "The object is scored again"
-        },
-        {
-          "id": "b",
-          "text": "The object is deleted"
-        },
-        {
-          "id": "c",
-          "text": "Nothing"
-        },
-        {
-          "id": "d",
-          "text": "The source is reset"
-        }
-      ],
-      "answer": [
-        "a"
-      ],
-      "explanation": "The cycle ends with a re-score."
-    },
-    {
-      "key": "m1e3",
-      "module": "mer-101-01",
-      "pool": "exam",
-      "kind": "single",
-      "prompt": "Home shows how many cards per object?",
-      "options": [
-        {
-          "id": "a",
-          "text": "One"
-        },
-        {
-          "id": "b",
-          "text": "Three"
-        },
-        {
-          "id": "c",
-          "text": "None"
-        },
-        {
-          "id": "d",
-          "text": "One per record"
-        }
-      ],
-      "answer": [
-        "a"
-      ],
-      "explanation": "One card per object."
-    },
-    {
-      "key": "m1e4",
-      "module": "mer-101-01",
-      "pool": "exam",
-      "kind": "multi",
-      "prompt": "Which are steps of the cycle?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Clean"
-        },
-        {
-          "id": "b",
-          "text": "Approve"
-        },
-        {
-          "id": "c",
-          "text": "Re-score"
-        },
-        {
-          "id": "d",
-          "text": "Reboot"
-        }
-      ],
-      "answer": [
-        "a",
-        "b",
-        "c"
-      ],
-      "explanation": "Clean, approve and re-score are steps."
-    },
-    {
-      "key": "m1e5",
-      "module": "mer-101-01",
-      "pool": "exam",
-      "kind": "scenario",
-      "prompt": "A card says Approve fixes. What do you do?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Open the fixes and approve or reject them"
-        },
-        {
-          "id": "b",
-          "text": "Ignore it"
-        },
-        {
-          "id": "c",
-          "text": "Delete the object"
-        },
-        {
-          "id": "d",
-          "text": "Run a new pull"
-        }
-      ],
-      "answer": [
-        "a"
-      ],
-      "explanation": "Follow the card action."
-    },
-    {
-      "key": "m1e6",
-      "module": "mer-101-01",
-      "pool": "exam",
-      "kind": "order",
-      "prompt": "Order the start of the cycle.",
-      "options": [
-        {
-          "id": "a",
-          "text": "Clean"
-        },
-        {
-          "id": "b",
-          "text": "Score"
-        },
-        {
-          "id": "c",
-          "text": "Pull"
-        }
-      ],
-      "answer": [
-        "c",
-        "b",
-        "a"
-      ],
-      "explanation": "Pull, score, clean."
-    },
-    {
-      "key": "m2c1",
-      "module": "mer-101-02",
-      "pool": "check",
-      "kind": "single",
-      "prompt": "What does the data quality score measure?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Share of records passing every rule"
-        },
-        {
-          "id": "b",
-          "text": "Number of users"
-        },
-        {
-          "id": "c",
-          "text": "Run time"
-        },
-        {
-          "id": "d",
-          "text": "Disk size"
-        }
-      ],
-      "answer": [
-        "a"
-      ],
-      "explanation": "The score is the share of records that pass."
-    },
-    {
-      "key": "m2c2",
-      "module": "mer-101-02",
-      "pool": "check",
-      "kind": "single",
-      "prompt": "Below which gate is an object not ready to load?",
-      "options": [
-        {
-          "id": "a",
-          "text": "70"
-        },
-        {
-          "id": "b",
-          "text": "85"
-        },
-        {
-          "id": "c",
-          "text": "95"
-        },
-        {
-          "id": "d",
-          "text": "10"
-        }
-      ],
-      "answer": [
-        "a"
-      ],
-      "explanation": "Below 70 is not ready."
-    },
-    {
-      "key": "m2c3",
-      "module": "mer-101-02",
-      "pool": "check",
-      "kind": "single",
-      "prompt": "Which gate marks ready for the target system?",
-      "options": [
-        {
-          "id": "a",
-          "text": "70"
-        },
-        {
-          "id": "b",
-          "text": "85"
-        },
-        {
-          "id": "c",
-          "text": "50"
-        },
-        {
-          "id": "d",
-          "text": "100"
-        }
-      ],
-      "answer": [
-        "b"
-      ],
-      "explanation": "85 and above is ready."
-    },
-    {
-      "key": "m2c4",
-      "module": "mer-101-02",
-      "pool": "check",
-      "kind": "multi",
-      "prompt": "Which are kinds of score?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Source"
-        },
-        {
-          "id": "b",
-          "text": "Projected"
-        },
-        {
-          "id": "c",
-          "text": "Target"
-        },
-        {
-          "id": "d",
-          "text": "Imaginary"
-        }
-      ],
-      "answer": [
-        "a",
-        "b",
-        "c"
-      ],
-      "explanation": "Source, projected and target."
-    },
-    {
-      "key": "m2e1",
-      "module": "mer-101-02",
-      "pool": "exam",
-      "kind": "single",
-      "prompt": "What is the projected score?",
-      "options": [
-        {
-          "id": "a",
-          "text": "The score if pending fixes are applied"
-        },
-        {
-          "id": "b",
-          "text": "Yesterday's score"
-        },
-        {
-          "id": "c",
-          "text": "The target after load"
-        },
-        {
-          "id": "d",
-          "text": "A random estimate"
-        }
-      ],
-      "answer": [
-        "a"
-      ],
-      "explanation": "Projected assumes pending fixes."
-    },
-    {
-      "key": "m2e2",
-      "module": "mer-101-02",
-      "pool": "exam",
-      "kind": "single",
-      "prompt": "What is the source score?",
-      "options": [
-        {
-          "id": "a",
-          "text": "What the source system holds today"
-        },
-        {
-          "id": "b",
-          "text": "The goal"
-        },
-        {
-          "id": "c",
-          "text": "A forecast"
-        },
-        {
-          "id": "d",
-          "text": "The rule count"
-        }
-      ],
-      "answer": [
-        "a"
-      ],
-      "explanation": "Source is the current state."
-    },
-    {
-      "key": "m2e3",
-      "module": "mer-101-02",
-      "pool": "exam",
-      "kind": "scenario",
-      "prompt": "An object scores 78. What does that mean?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Usable with care, not yet ready"
-        },
-        {
-          "id": "b",
-          "text": "Ready to load"
-        },
-        {
-          "id": "c",
-          "text": "Failed outright"
-        },
-        {
-          "id": "d",
-          "text": "Not scored"
-        }
-      ],
-      "answer": [
-        "a"
-      ],
-      "explanation": "Between 70 and 85 is usable with care."
-    },
-    {
-      "key": "m2e4",
-      "module": "mer-101-02",
-      "pool": "exam",
-      "kind": "scenario",
-      "prompt": "The score trend falls for three runs. What should you do?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Open the latest run and read the failed rules"
-        },
-        {
-          "id": "b",
-          "text": "Wait"
-        },
-        {
-          "id": "c",
-          "text": "Delete the object"
-        },
-        {
-          "id": "d",
-          "text": "Raise the gate"
-        }
-      ],
-      "answer": [
-        "a"
-      ],
-      "explanation": "Read the findings to find the cause."
-    },
-    {
-      "key": "m2e5",
-      "module": "mer-101-02",
-      "pool": "exam",
-      "kind": "order",
-      "prompt": "Order the gates from low to high.",
-      "options": [
-        {
-          "id": "a",
-          "text": "85"
-        },
-        {
-          "id": "b",
-          "text": "70"
-        }
-      ],
-      "answer": [
-        "b",
-        "a"
-      ],
-      "explanation": "70 then 85."
+     "id": "d",
+     "text": "Export to Excel"
     }
-  ]
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "After you fix the records, the cleaned workbook comes back in the Import column."
+  },
+  {
+   "key": "mer-101-01-c2",
+   "module": "mer-101-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "How many actions does each object card on the Home board offer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Six, one for each column"
+    },
+    {
+     "id": "b",
+     "text": "Two, fix and load"
+    },
+    {
+     "id": "c",
+     "text": "As many as the object has failing rules"
+    },
+    {
+     "id": "d",
+     "text": "One, the next step for that object"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Each card offers a single next action so you never have to choose between many."
+  },
+  {
+   "key": "mer-101-01-c3",
+   "module": "mer-101-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "After you re-score an object, how can you see that a new run exists?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A new column is added to the board"
+    },
+    {
+     "id": "b",
+     "text": "The card shows a higher run number and the run is listed in Runs"
+    },
+    {
+     "id": "c",
+     "text": "The object name changes to include the date"
+    },
+    {
+     "id": "d",
+     "text": "The Load column fills in by itself"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Re-scoring creates a new run, shown as a higher Run number on the card and as a new row in the Runs list."
+  },
+  {
+   "key": "mer-101-01-e1",
+   "module": "mer-101-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the six columns of the clean cycle in order, first to last.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Pull"
+    },
+    {
+     "id": "b",
+     "text": "Export to Excel"
+    },
+    {
+     "id": "c",
+     "text": "Fix"
+    },
+    {
+     "id": "d",
+     "text": "Import"
+    },
+    {
+     "id": "e",
+     "text": "Re-score"
+    },
+    {
+     "id": "f",
+     "text": "Load"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f"
+   ],
+   "explanation": "The cycle runs Pull, Export to Excel, Fix, Import, Re-score, Load."
+  },
+  {
+   "key": "mer-101-01-e2",
+   "module": "mer-101-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does a card show when an object has never been measured?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Run 0"
+    },
+    {
+     "id": "b",
+     "text": "No run yet"
+    },
+    {
+     "id": "c",
+     "text": "A score of 0"
+    },
+    {
+     "id": "d",
+     "text": "An empty card with no name"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A card for an object without a measurement says No run yet instead of a run number."
+  },
+  {
+   "key": "mer-101-01-e3",
+   "module": "mer-101-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward opens Home and sees the header text '3 of 8 objects are ready to load. 5 are held under 85.' What does this tell Demo Steward?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Five objects failed their last run"
+    },
+    {
+     "id": "b",
+     "text": "Three objects are waiting for Import"
+    },
+    {
+     "id": "c",
+     "text": "Eight objects were loaded today"
+    },
+    {
+     "id": "d",
+     "text": "Five objects have a score below the load gate of 85"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Held under 85 means the object is below the gate that allows loading."
+  },
+  {
+   "key": "mer-101-01-e4",
+   "module": "mer-101-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward wants to continue the work on one object and is unsure what to press. Where does the board show the next step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the object card, as its single action button"
+    },
+    {
+     "id": "b",
+     "text": "In the header above the board"
+    },
+    {
+     "id": "c",
+     "text": "In the Portfolio at a glance panel"
+    },
+    {
+     "id": "d",
+     "text": "In the account menu"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The one action button on the card is always the next step for that object."
+  },
+  {
+   "key": "mer-101-01-e5",
+   "module": "mer-101-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which items does an object card show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The owner"
+    },
+    {
+     "id": "b",
+     "text": "Its score"
+    },
+    {
+     "id": "c",
+     "text": "The cost of the last run"
+    },
+    {
+     "id": "d",
+     "text": "The object name"
+    },
+    {
+     "id": "e",
+     "text": "The full list of failing records"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "A card shows the name, score, run, owner and one action. Records and cost are found on other screens."
+  },
+  {
+   "key": "mer-101-02-c1",
+   "module": "mer-101-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the 85 gate decide?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Whether an object may be renamed"
+    },
+    {
+     "id": "b",
+     "text": "Whether a run is archived"
+    },
+    {
+     "id": "c",
+     "text": "Whether a rule is critical"
+    },
+    {
+     "id": "d",
+     "text": "Whether an object is ready to load"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "At 85 and above an object is ready to load. Under 85 it is held."
+  },
+  {
+   "key": "mer-101-02-c2",
+   "module": "mer-101-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which score changes only after the load has happened?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The source score"
+    },
+    {
+     "id": "b",
+     "text": "The actual target score"
+    },
+    {
+     "id": "c",
+     "text": "The projected target score"
+    },
+    {
+     "id": "d",
+     "text": "The score of the first run"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The load changes the score from projected to actual. Mapping and cleaning change it from source to target."
+  },
+  {
+   "key": "mer-101-02-c3",
+   "module": "mer-101-02",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Viewer opens an object and sees the Score by run line fall from 88 to 79 over two runs. What does this show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The object is now ready to load"
+    },
+    {
+     "id": "b",
+     "text": "The chart is showing a different object"
+    },
+    {
+     "id": "c",
+     "text": "The score always dips after an export"
+    },
+    {
+     "id": "d",
+     "text": "The data got worse and the object is now below the 85 gate"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A falling line means the data quality dropped. A score of 79 sits between the gates, so the object is held under 85."
+  },
+  {
+   "key": "mer-101-02-e1",
+   "module": "mer-101-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What is the effect of two or more critical rules over their tolerance?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The score is capped at 85"
+    },
+    {
+     "id": "b",
+     "text": "The score is capped at 70"
+    },
+    {
+     "id": "c",
+     "text": "The score is set to 0"
+    },
+    {
+     "id": "d",
+     "text": "The object is deleted from Home"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "One critical rule over tolerance caps at 85. Two or more cap at 70."
+  },
+  {
+   "key": "mer-101-02-e2",
+   "module": "mer-101-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What is the effect of exactly one critical rule over its tolerance?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The score is capped at 70"
+    },
+    {
+     "id": "b",
+     "text": "The score drops by one point"
+    },
+    {
+     "id": "c",
+     "text": "The object moves to Load at once"
+    },
+    {
+     "id": "d",
+     "text": "The score is capped at 85"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "One critical rule over tolerance holds the score at 85 at most."
+  },
+  {
+   "key": "mer-101-02-e3",
+   "module": "mer-101-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The Score lens shows a run under the weights of the day it was measured, and again under today's weights. Demo Lead asks why the two numbers differ. What is the reason?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The data was edited after the run"
+    },
+    {
+     "id": "b",
+     "text": "Weights changed since the run, so the same data scores differently"
+    },
+    {
+     "id": "c",
+     "text": "The lens rounds numbers up"
+    },
+    {
+     "id": "d",
+     "text": "The run was measured twice"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The lens rescoring uses today's weights, so a different weighting gives a different number for the same run."
+  },
+  {
+   "key": "mer-101-02-e4",
+   "module": "mer-101-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward fixes records that hold a cap and re-scores. Which number should rise first on the new run?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The actual target score"
+    },
+    {
+     "id": "b",
+     "text": "The score of every other object"
+    },
+    {
+     "id": "c",
+     "text": "The score of that object on the new run"
+    },
+    {
+     "id": "d",
+     "text": "The subscription value"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A fix shows on the next run as a higher score. The actual target score only moves after the load."
+  },
+  {
+   "key": "mer-101-02-e5",
+   "module": "mer-101-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which statements about the three scores on the object page are true? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The projected target score is what mapping and cleaning should give"
+    },
+    {
+     "id": "b",
+     "text": "All three scores are always identical"
+    },
+    {
+     "id": "c",
+     "text": "The actual target score is measured after the load"
+    },
+    {
+     "id": "d",
+     "text": "The source score is the score of the data as pulled"
+    },
+    {
+     "id": "e",
+     "text": "The actual target score is measured before the first pull"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "Source, projected and actual describe three points in time, from pull to load."
+  },
+  {
+   "key": "mer-101-03-c1",
+   "module": "mer-101-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which of these is a place on the top bar?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Reports"
+    },
+    {
+     "id": "b",
+     "text": "Systems"
+    },
+    {
+     "id": "c",
+     "text": "Monitor"
+    },
+    {
+     "id": "d",
+     "text": "Governance"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The top bar holds Home, Objects, Clean, Load, Monitor, Insights and Setup. Reports sits under More."
+  },
+  {
+   "key": "mer-101-03-c2",
+   "module": "mer-101-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is the fastest way to open a screen when you know its name?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Press Command K or Control K and type the name"
+    },
+    {
+     "id": "b",
+     "text": "Open Setup and browse every section"
+    },
+    {
+     "id": "c",
+     "text": "Scroll through the Home board"
+    },
+    {
+     "id": "d",
+     "text": "Open the Runs list and search"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The command palette jumps to any screen by name."
+  },
+  {
+   "key": "mer-101-03-c3",
+   "module": "mer-101-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Objects list show you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every object of every customer"
+    },
+    {
+     "id": "b",
+     "text": "Only objects with a failed run"
+    },
+    {
+     "id": "c",
+     "text": "The objects assigned to you, with the latest run of each"
+    },
+    {
+     "id": "d",
+     "text": "Only objects you created"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The list says how many are assigned to you, with the latest run of each."
+  },
+  {
+   "key": "mer-101-03-e1",
+   "module": "mer-101-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where do you find the Runs screen?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the More menu"
+    },
+    {
+     "id": "b",
+     "text": "On the top bar next to Home"
+    },
+    {
+     "id": "c",
+     "text": "Inside the Setup screen only"
+    },
+    {
+     "id": "d",
+     "text": "On the account menu"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Runs sits under More together with Rules, Systems and Reports."
+  },
+  {
+   "key": "mer-101-03-e2",
+   "module": "mer-101-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the question mark key open on any screen?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The Aletheia chat"
+    },
+    {
+     "id": "b",
+     "text": "Your inbox"
+    },
+    {
+     "id": "c",
+     "text": "The list of keyboard shortcuts"
+    },
+    {
+     "id": "d",
+     "text": "The Runs list"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Press the question mark to see Keyboard shortcuts."
+  },
+  {
+   "key": "mer-101-03-e3",
+   "module": "mer-101-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Approver cannot see Approvals on the More menu. What is the likely reason?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The role of Demo Approver cannot approve changes"
+    },
+    {
+     "id": "b",
+     "text": "The browser needs a restart"
+    },
+    {
+     "id": "c",
+     "text": "Approvals only appears on Mondays"
+    },
+    {
+     "id": "d",
+     "text": "The Runs list is empty"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Approvals is shown only to users whose role can approve."
+  },
+  {
+   "key": "mer-101-03-e4",
+   "module": "mer-101-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward wants to open the Rules screen from anywhere in one step. Which action fits?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open Home and read the board"
+    },
+    {
+     "id": "b",
+     "text": "Open the Run page and press Export"
+    },
+    {
+     "id": "c",
+     "text": "Sign out and sign in again"
+    },
+    {
+     "id": "d",
+     "text": "Open the command palette and type Rules"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The command palette reaches any named screen."
+  },
+  {
+   "key": "mer-101-03-e5",
+   "module": "mer-101-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which places are on the More menu? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Rules"
+    },
+    {
+     "id": "b",
+     "text": "Home"
+    },
+    {
+     "id": "c",
+     "text": "Reports"
+    },
+    {
+     "id": "d",
+     "text": "Setup"
+    },
+    {
+     "id": "e",
+     "text": "Runs"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "e"
+   ],
+   "explanation": "Home and Setup are on the top bar. Runs, Rules, Reports and Systems are under More."
+  },
+  {
+   "key": "mer-101-04-c1",
+   "module": "mer-101-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a failing rule tell you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Who wrote the rule"
+    },
+    {
+     "id": "b",
+     "text": "When the next run starts"
+    },
+    {
+     "id": "c",
+     "text": "Which user approved the load"
+    },
+    {
+     "id": "d",
+     "text": "Which field has a problem, how serious it is and how many records fail"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The rule table lists the field, the severity, the failing count and the pass rate."
+  },
+  {
+   "key": "mer-101-04-c2",
+   "module": "mer-101-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is the difference between a run and an object?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A run is a group of users, an object is a file"
+    },
+    {
+     "id": "b",
+     "text": "A run is one measurement at a moment, an object is what you look after over many runs"
+    },
+    {
+     "id": "c",
+     "text": "An object is one record, a run is one rule"
+    },
+    {
+     "id": "d",
+     "text": "They mean the same thing"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "An object has many runs over time. Each run is one pass of the cycle."
+  },
+  {
+   "key": "mer-101-04-c3",
+   "module": "mer-101-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you find the records behind a finding?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In the Setup screen"
+    },
+    {
+     "id": "b",
+     "text": "On the Home header"
+    },
+    {
+     "id": "c",
+     "text": "In the keyboard shortcuts list"
+    },
+    {
+     "id": "d",
+     "text": "On the Records tab of the object"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The Records tab, or the chip that says Show the failing records, lists them."
+  },
+  {
+   "key": "mer-101-04-e1",
+   "module": "mer-101-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which status filters does the Runs list offer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open, Closed and Draft"
+    },
+    {
+     "id": "b",
+     "text": "All runs, Complete, Failed and Running"
+    },
+    {
+     "id": "c",
+     "text": "Today, Week and Year"
+    },
+    {
+     "id": "d",
+     "text": "Go, At risk and No-go"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The Runs list filters by status with these four options."
+  },
+  {
+   "key": "mer-101-04-e2",
+   "module": "mer-101-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which columns does the steps table on a run page show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Name, Owner, Score and Region"
+    },
+    {
+     "id": "b",
+     "text": "Rule, Field, Severity and Pass rate"
+    },
+    {
+     "id": "c",
+     "text": "Run, Cost, Value and Return"
+    },
+    {
+     "id": "d",
+     "text": "Step, What it did, Status, Took and Problem"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The steps table explains each step, its outcome and any problem."
+  },
+  {
+   "key": "mer-101-04-e3",
+   "module": "mer-101-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward sees a failed step on a run. Where does the run page explain why?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In the Home header"
+    },
+    {
+     "id": "b",
+     "text": "In the Problem column of the steps table"
+    },
+    {
+     "id": "c",
+     "text": "In the keyboard shortcuts list"
+    },
+    {
+     "id": "d",
+     "text": "In the Score lens"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The Problem column says what went wrong in that step."
+  },
+  {
+   "key": "mer-101-04-e4",
+   "module": "mer-101-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead wants to keep only the rules that currently fail on an object. What should be done?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Archive older runs"
+    },
+    {
+     "id": "b",
+     "text": "Open the Home board and press Load"
+    },
+    {
+     "id": "c",
+     "text": "Open the Analysis tab and use Show failing rules"
+    },
+    {
+     "id": "d",
+     "text": "Change the density on the Me page"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The table Every measured rule has a filter for failing rules."
+  },
+  {
+   "key": "mer-101-04-e5",
+   "module": "mer-101-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which columns does the rule table on an object show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Rule"
+    },
+    {
+     "id": "b",
+     "text": "Field"
+    },
+    {
+     "id": "c",
+     "text": "Last login"
+    },
+    {
+     "id": "d",
+     "text": "Pass rate"
+    },
+    {
+     "id": "e",
+     "text": "Cost"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "The rules table shows rule, field, severity, failing count and pass rate."
+  },
+  {
+   "key": "mer-101-05-c1",
+   "module": "mer-101-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is evidence in an Aletheia answer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A list of the people who asked"
+    },
+    {
+     "id": "b",
+     "text": "The colour of the score"
+    },
+    {
+     "id": "c",
+     "text": "The rules, runs and records the answer is based on, as links"
+    },
+    {
+     "id": "d",
+     "text": "A copy of the whole database"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Each evidence item is a link you can open to check the answer."
+  },
+  {
+   "key": "mer-101-05-c2",
+   "module": "mer-101-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What scope does a question on an object page have?",
+   "options": [
+    {
+     "id": "a",
+     "text": "That one object"
+    },
+    {
+     "id": "b",
+     "text": "Every object of the tenant"
+    },
+    {
+     "id": "c",
+     "text": "Only the last run"
+    },
+    {
+     "id": "d",
+     "text": "Only your inbox"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The panel shows Scope followed by the object name, and answers about it."
+  },
+  {
+   "key": "mer-101-05-c3",
+   "module": "mer-101-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who approves a change that Aletheia suggests?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Aletheia itself"
+    },
+    {
+     "id": "b",
+     "text": "The source system"
+    },
+    {
+     "id": "c",
+     "text": "A person with a role that can approve"
+    },
+    {
+     "id": "d",
+     "text": "The next run"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Aletheia suggests and people decide. The approval is recorded."
+  },
+  {
+   "key": "mer-101-05-e1",
+   "module": "mer-101-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which key focuses the Aletheia dock?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The slash key"
+    },
+    {
+     "id": "b",
+     "text": "The question mark key"
+    },
+    {
+     "id": "c",
+     "text": "The Escape key"
+    },
+    {
+     "id": "d",
+     "text": "The G key"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Slash focuses the dock. The question mark opens shortcuts."
+  },
+  {
+   "key": "mer-101-05-e2",
+   "module": "mer-101-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the chip Ask Aletheia more do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Deletes the answer"
+    },
+    {
+     "id": "b",
+     "text": "Exports the evidence"
+    },
+    {
+     "id": "c",
+     "text": "Opens the chat on the same object"
+    },
+    {
+     "id": "d",
+     "text": "Starts a new run"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The chip continues the conversation with the same scope."
+  },
+  {
+   "key": "mer-101-05-e3",
+   "module": "mer-101-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward reads an Aletheia answer that has an empty evidence list. What is the sensible next step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Treat the answer as unconfirmed and check the data directly"
+    },
+    {
+     "id": "b",
+     "text": "Apply the suggestion at once"
+    },
+    {
+     "id": "c",
+     "text": "Ask the same question on another object"
+    },
+    {
+     "id": "d",
+     "text": "Mark the answer as approved"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Evidence is what lets you check an answer. Without it you verify before acting."
+  },
+  {
+   "key": "mer-101-05-e4",
+   "module": "mer-101-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead sees a fix suggested by Aletheia and asks who makes it real. What is the answer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Aletheia applies it after one minute"
+    },
+    {
+     "id": "b",
+     "text": "The next export applies it"
+    },
+    {
+     "id": "c",
+     "text": "Any viewer can apply it"
+    },
+    {
+     "id": "d",
+     "text": "An approver decides, and the decision is recorded"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Suggestions become changes only through a person who can approve."
+  },
+  {
+   "key": "mer-101-05-e5",
+   "module": "mer-101-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which parts can an Aletheia answer on an object contain? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "An Evidence list"
+    },
+    {
+     "id": "b",
+     "text": "An answer text"
+    },
+    {
+     "id": "c",
+     "text": "A password"
+    },
+    {
+     "id": "d",
+     "text": "A list of every user"
+    },
+    {
+     "id": "e",
+     "text": "Action chips"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "e"
+   ],
+   "explanation": "An answer has text, evidence links and action chips."
+  },
+  {
+   "key": "mer-101-06-c1",
+   "module": "mer-101-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do your theme and density preferences live?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the Me page, under Preferences"
+    },
+    {
+     "id": "b",
+     "text": "On the Home board"
+    },
+    {
+     "id": "c",
+     "text": "In the Runs list"
+    },
+    {
+     "id": "d",
+     "text": "In the Rules screen"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Open Profile and preferences from the account menu to reach Preferences."
+  },
+  {
+   "key": "mer-101-06-c2",
+   "module": "mer-101-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Inbox button at the top right show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "How many runs failed today"
+    },
+    {
+     "id": "b",
+     "text": "The current score of Home"
+    },
+    {
+     "id": "c",
+     "text": "How many items in your inbox are unread"
+    },
+    {
+     "id": "d",
+     "text": "The time of the next run"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The Inbox button shows the unread count and opens a panel with your newest items."
+  },
+  {
+   "key": "mer-101-06-c3",
+   "module": "mer-101-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where are your certificates kept?",
+   "options": [
+    {
+     "id": "a",
+     "text": "With the course they belong to"
+    },
+    {
+     "id": "b",
+     "text": "In the Rules screen"
+    },
+    {
+     "id": "c",
+     "text": "On the Runs list"
+    },
+    {
+     "id": "d",
+     "text": "In the Setup screen"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A finished course keeps its certificate with it."
+  },
+  {
+   "key": "mer-101-06-e1",
+   "module": "mer-101-06",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which button clears every item in the inbox at once?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Send my digest"
+    },
+    {
+     "id": "b",
+     "text": "Open"
+    },
+    {
+     "id": "c",
+     "text": "Mark all read"
+    },
+    {
+     "id": "d",
+     "text": "Save"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Mark all read clears the unread items. Mark read does the same for one row."
+  },
+  {
+   "key": "mer-101-06-e2",
+   "module": "mer-101-06",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What are the digest choices on the Me page?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Daily, Weekly or Off"
+    },
+    {
+     "id": "b",
+     "text": "Hourly or Yearly"
+    },
+    {
+     "id": "c",
+     "text": "Run or Object"
+    },
+    {
+     "id": "d",
+     "text": "Light or Dark"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The Preferences card offers Daily, Weekly and Off for the digest."
+  },
+  {
+   "key": "mer-101-06-e3",
+   "module": "mer-101-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward wants to change the interface language. Where is that set?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the Home board"
+    },
+    {
+     "id": "b",
+     "text": "In the Runs list"
+    },
+    {
+     "id": "c",
+     "text": "In the language, time zone and display control on the top bar"
+    },
+    {
+     "id": "d",
+     "text": "In the rule table"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Language and time zone sit in the top bar control that also sets the theme and density."
+  },
+  {
+   "key": "mer-101-06-e4",
+   "module": "mer-101-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead wants to know how many lessons have been watched. Where is that shown?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In the Home header"
+    },
+    {
+     "id": "b",
+     "text": "On the Help screen, in the Lesson track"
+    },
+    {
+     "id": "c",
+     "text": "In the Score lens"
+    },
+    {
+     "id": "d",
+     "text": "On the Runs list"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The Lesson track counts watched lessons out of the total."
+  },
+  {
+   "key": "mer-101-06-e5",
+   "module": "mer-101-06",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which choices are on the Preferences card of the Me page? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Digest"
+    },
+    {
+     "id": "b",
+     "text": "Density"
+    },
+    {
+     "id": "c",
+     "text": "The run filter"
+    },
+    {
+     "id": "d",
+     "text": "The load gate"
+    },
+    {
+     "id": "e",
+     "text": "Theme"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "e"
+   ],
+   "explanation": "Preferences hold theme, density, digest and the critical alert switch."
+  }
+ ]
 }

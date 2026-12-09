@@ -1,0 +1,1353 @@
+{
+ "course": "ENH-210",
+ "version": 1,
+ "questions": [
+  {
+   "key": "enh-210-01-c1",
+   "module": "enh-210-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Work screen show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every record that needs a fix, in one list."
+    },
+    {
+     "id": "b",
+     "text": "Only the failed runs."
+    },
+    {
+     "id": "c",
+     "text": "Only your approved changes."
+    },
+    {
+     "id": "d",
+     "text": "Only records from one object."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Fix records gathers the open fixes in one place."
+  },
+  {
+   "key": "enh-210-01-c2",
+   "module": "enh-210-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What happens to a value you accept on a row?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It is sent to Aletheia."
+    },
+    {
+     "id": "b",
+     "text": "It goes into the draft fix batch and waits for a second person."
+    },
+    {
+     "id": "c",
+     "text": "It is written to the source at once."
+    },
+    {
+     "id": "d",
+     "text": "It is deleted."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Accepted values wait for a second person before anything changes."
+  },
+  {
+   "key": "enh-210-01-c3",
+   "module": "enh-210-01",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which chips filter Fix records? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Archived"
+    },
+    {
+     "id": "b",
+     "text": "Deleted"
+    },
+    {
+     "id": "c",
+     "text": "With a proposal"
+    },
+    {
+     "id": "d",
+     "text": "Needs a person"
+    },
+    {
+     "id": "e",
+     "text": "Decided"
+    }
+   ],
+   "answer": [
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "The chips are All, With a proposal, Needs a person and Decided."
+  },
+  {
+   "key": "enh-210-01-e1",
+   "module": "enh-210-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which key accepts the proposed value on a row?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Escape"
+    },
+    {
+     "id": "b",
+     "text": "Tab twice"
+    },
+    {
+     "id": "c",
+     "text": "Delete"
+    },
+    {
+     "id": "d",
+     "text": "A"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A accepts, R rejects, E edits and Enter opens the record."
+  },
+  {
+   "key": "enh-210-01-e2",
+   "module": "enh-210-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Export workbook give you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The rows in a sheet you can fill in away from Meridian."
+    },
+    {
+     "id": "b",
+     "text": "A list of deleted records."
+    },
+    {
+     "id": "c",
+     "text": "A report on logins."
+    },
+    {
+     "id": "d",
+     "text": "A copy of the source system."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Import workbook brings the answers back."
+  },
+  {
+   "key": "enh-210-01-e3",
+   "module": "enh-210-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which actions does each row offer? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Delete the object"
+    },
+    {
+     "id": "b",
+     "text": "Accept"
+    },
+    {
+     "id": "c",
+     "text": "Reject"
+    },
+    {
+     "id": "d",
+     "text": "Edit"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Each row can be accepted, rejected or edited."
+  },
+  {
+   "key": "enh-210-01-e4",
+   "module": "enh-210-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps of dealing with one rule in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Pick a rule in the rule rail"
+    },
+    {
+     "id": "b",
+     "text": "Read the Current value and New value"
+    },
+    {
+     "id": "c",
+     "text": "Accept, reject or edit the row"
+    },
+    {
+     "id": "d",
+     "text": "Wait for a second person to approve the batch"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Pick, read, decide, then wait for approval."
+  },
+  {
+   "key": "enh-210-01-e5",
+   "module": "enh-210-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Enhancer prepared a fix batch and wants to approve it too. What does Meridian do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It deletes the fix."
+    },
+    {
+     "id": "b",
+     "text": "It sends the fix to Aletheia."
+    },
+    {
+     "id": "c",
+     "text": "It refuses, because a second person must approve the batch."
+    },
+    {
+     "id": "d",
+     "text": "It approves at once."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Nobody approves their own batch."
+  },
+  {
+   "key": "enh-210-01-e6",
+   "module": "enh-210-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Enhancer wants to see only the rows where Meridian already has a value to offer. What helps most?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The Exceptions tool"
+    },
+    {
+     "id": "b",
+     "text": "Import workbook"
+    },
+    {
+     "id": "c",
+     "text": "The Decided chip"
+    },
+    {
+     "id": "d",
+     "text": "The With a proposal chip"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "With a proposal shows rows where Meridian already offers a value."
+  },
+  {
+   "key": "enh-210-02-c1",
+   "module": "enh-210-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Findings section tell you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "What fails on this record and why it matters."
+    },
+    {
+     "id": "b",
+     "text": "Who logged in last."
+    },
+    {
+     "id": "c",
+     "text": "Which plants exist."
+    },
+    {
+     "id": "d",
+     "text": "How many runs happened."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Findings lists the Rule, Severity, Field, Current value, Suggested value and Why it matters."
+  },
+  {
+   "key": "enh-210-02-c2",
+   "module": "enh-210-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Post-clean monitoring answer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "When was the object created?"
+    },
+    {
+     "id": "b",
+     "text": "Did this record fail again after a fix?"
+    },
+    {
+     "id": "c",
+     "text": "Who approved the fix?"
+    },
+    {
+     "id": "d",
+     "text": "Which Excel file was used?"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "It shows Runs that failed and Failed again after a fix."
+  },
+  {
+   "key": "enh-210-02-c3",
+   "module": "enh-210-02",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which columns does History across runs show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Run date"
+    },
+    {
+     "id": "b",
+     "text": "Result"
+    },
+    {
+     "id": "c",
+     "text": "Work status"
+    },
+    {
+     "id": "d",
+     "text": "Price"
+    },
+    {
+     "id": "e",
+     "text": "Plant"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c"
+   ],
+   "explanation": "It shows Run, Run date, Result, Rules failed and Work status."
+  },
+  {
+   "key": "enh-210-02-e1",
+   "module": "enh-210-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where do you see every value with its meaning?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In Change log"
+    },
+    {
+     "id": "b",
+     "text": "In Where it came from"
+    },
+    {
+     "id": "c",
+     "text": "In Findings"
+    },
+    {
+     "id": "d",
+     "text": "In Field values"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Field values shows every value as it stands in this run, with its meaning."
+  },
+  {
+   "key": "enh-210-02-e2",
+   "module": "enh-210-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the page say when a record has no findings?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It passes every rule in this run."
+    },
+    {
+     "id": "b",
+     "text": "The record is deleted."
+    },
+    {
+     "id": "c",
+     "text": "The record is golden."
+    },
+    {
+     "id": "d",
+     "text": "The record was skipped."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "You can open another record to continue."
+  },
+  {
+   "key": "enh-210-02-e3",
+   "module": "enh-210-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which sections belong to a record page? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Billing"
+    },
+    {
+     "id": "b",
+     "text": "Change log"
+    },
+    {
+     "id": "c",
+     "text": "Where it came from"
+    },
+    {
+     "id": "d",
+     "text": "Findings"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "The page also has Field values and History across runs."
+  },
+  {
+   "key": "enh-210-02-e4",
+   "module": "enh-210-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does a record that keeps failing after fixes suggest?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The run was too short."
+    },
+    {
+     "id": "b",
+     "text": "Nothing at all."
+    },
+    {
+     "id": "c",
+     "text": "The source keeps producing the problem."
+    },
+    {
+     "id": "d",
+     "text": "The rule is switched off."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Post-clean monitoring points to the cause."
+  },
+  {
+   "key": "enh-210-02-e5",
+   "module": "enh-210-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Enhancer wants to know whether a problem is new or has been there for several runs. Where should Demo Enhancer look?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Where it came from"
+    },
+    {
+     "id": "b",
+     "text": "Field values"
+    },
+    {
+     "id": "c",
+     "text": "Suggested value"
+    },
+    {
+     "id": "d",
+     "text": "History across runs"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The history lists the result of each run."
+  },
+  {
+   "key": "enh-210-02-e6",
+   "module": "enh-210-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Enhancer cannot tell what a code means on a record. What should Demo Enhancer open?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Field values, which shows each value with its meaning"
+    },
+    {
+     "id": "b",
+     "text": "Change log"
+    },
+    {
+     "id": "c",
+     "text": "History across runs"
+    },
+    {
+     "id": "d",
+     "text": "Export workbook"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Meaning sits beside the value."
+  },
+  {
+   "key": "enh-210-03-c1",
+   "module": "enh-210-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which filter shows rows where nobody has proposed a value yet?",
+   "options": [
+    {
+     "id": "a",
+     "text": "All"
+    },
+    {
+     "id": "b",
+     "text": "Needs a person"
+    },
+    {
+     "id": "c",
+     "text": "With a proposal"
+    },
+    {
+     "id": "d",
+     "text": "Decided"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Needs a person means a human has to decide."
+  },
+  {
+   "key": "enh-210-03-c2",
+   "module": "enh-210-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Accept every proposed value do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It sends mail."
+    },
+    {
+     "id": "b",
+     "text": "It merges records."
+    },
+    {
+     "id": "c",
+     "text": "It asks you to confirm, then gives every record of the rule its proposed value. Each fix is logged."
+    },
+    {
+     "id": "d",
+     "text": "It deletes the rule."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Meridian asks Accept every proposed value before it acts."
+  },
+  {
+   "key": "enh-210-03-c3",
+   "module": "enh-210-03",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which are reject reasons? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The current value is correct"
+    },
+    {
+     "id": "b",
+     "text": "A person must check this"
+    },
+    {
+     "id": "c",
+     "text": "It is Friday"
+    },
+    {
+     "id": "d",
+     "text": "The proposed value is wrong"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "Another reason is also on the list."
+  },
+  {
+   "key": "enh-210-03-e1",
+   "module": "enh-210-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the clean cycle steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Pull"
+    },
+    {
+     "id": "b",
+     "text": "Clean"
+    },
+    {
+     "id": "c",
+     "text": "Upload"
+    },
+    {
+     "id": "d",
+     "text": "Re-score"
+    },
+    {
+     "id": "e",
+     "text": "Compare"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "The clean cycle ends with a comparison against the last run."
+  },
+  {
+   "key": "enh-210-03-e2",
+   "module": "enh-210-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which tools does the More tools menu open?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Cleaning queue, Approvals, Triage and Exceptions"
+    },
+    {
+     "id": "b",
+     "text": "Pull, Clean and Upload"
+    },
+    {
+     "id": "c",
+     "text": "Rules, Fields and Runs"
+    },
+    {
+     "id": "d",
+     "text": "Draft, Sent and Done"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Each tool serves a different job."
+  },
+  {
+   "key": "enh-210-03-e3",
+   "module": "enh-210-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Why does a reject need a reason?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It is a legal rule for all fields."
+    },
+    {
+     "id": "b",
+     "text": "The reason helps Aletheia propose better values next time."
+    },
+    {
+     "id": "c",
+     "text": "Meridian needs a longer log."
+    },
+    {
+     "id": "d",
+     "text": "It speeds up the page."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "An honest reason improves the next proposal."
+  },
+  {
+   "key": "enh-210-03-e4",
+   "module": "enh-210-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which statements are true about proposed fixes? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Rejecting needs a reason."
+    },
+    {
+     "id": "b",
+     "text": "They apply at once."
+    },
+    {
+     "id": "c",
+     "text": "They wait for a second person."
+    },
+    {
+     "id": "d",
+     "text": "Sending a batch back needs a reason."
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "The queue works on four eyes."
+  },
+  {
+   "key": "enh-210-03-e5",
+   "module": "enh-210-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Enhancer has forty rows that all need the same value. What is the quickest correct action?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Edit each row separately."
+    },
+    {
+     "id": "b",
+     "text": "Apply all proposals without checking."
+    },
+    {
+     "id": "c",
+     "text": "Reject them all."
+    },
+    {
+     "id": "d",
+     "text": "Select them and use Set one value for selected."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Set one value for selected handles many rows at once."
+  },
+  {
+   "key": "enh-210-03-e6",
+   "module": "enh-210-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Enhancer sees a proposed value and knows it is wrong. What should Demo Enhancer do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Reject it with the reason that the proposed value is wrong."
+    },
+    {
+     "id": "b",
+     "text": "Approve it and fix later."
+    },
+    {
+     "id": "c",
+     "text": "Ignore it."
+    },
+    {
+     "id": "d",
+     "text": "Delete the rule."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "An honest reason improves the next proposal."
+  },
+  {
+   "key": "enh-210-04-c1",
+   "module": "enh-210-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Meridian fix by itself in the clean flow?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only the names."
+    },
+    {
+     "id": "b",
+     "text": "What a rule can decide."
+    },
+    {
+     "id": "c",
+     "text": "Everything."
+    },
+    {
+     "id": "d",
+     "text": "Nothing."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Everything else goes to the owners in Excel."
+  },
+  {
+   "key": "enh-210-04-c2",
+   "module": "enh-210-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Remind do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It deletes the workbook."
+    },
+    {
+     "id": "b",
+     "text": "It re-scores the object."
+    },
+    {
+     "id": "c",
+     "text": "It asks Aletheia to draft a reminder and sends no mail."
+    },
+    {
+     "id": "d",
+     "text": "It sends mail to all owners."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "You read the draft and send it yourself."
+  },
+  {
+   "key": "enh-210-04-c3",
+   "module": "enh-210-04",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which sections does the clean flow show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Proposed fixes"
+    },
+    {
+     "id": "b",
+     "text": "With the business in Excel"
+    },
+    {
+     "id": "c",
+     "text": "Login history"
+    },
+    {
+     "id": "d",
+     "text": "Fixes by country"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "It also shows Projected DQS and Who fixes what."
+  },
+  {
+   "key": "enh-210-04-e1",
+   "module": "enh-210-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the Needs Excel tab hold?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Values only a person can supply."
+    },
+    {
+     "id": "b",
+     "text": "Values a rule decided."
+    },
+    {
+     "id": "c",
+     "text": "The row is deleted."
+    },
+    {
+     "id": "d",
+     "text": "The row is approved."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Auto-clean holds what a rule can decide."
+  },
+  {
+   "key": "enh-210-04-e2",
+   "module": "enh-210-04",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put these clean flow steps in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Export to Excel"
+    },
+    {
+     "id": "b",
+     "text": "Fix"
+    },
+    {
+     "id": "c",
+     "text": "Import"
+    },
+    {
+     "id": "d",
+     "text": "Re-score"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "The full steps are Pull, Export to Excel, Fix, Import, Re-score and Load."
+  },
+  {
+   "key": "enh-210-04-e3",
+   "module": "enh-210-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the upload tell you when it ends?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The price of each part."
+    },
+    {
+     "id": "b",
+     "text": "How many values changed."
+    },
+    {
+     "id": "c",
+     "text": "Which user is online."
+    },
+    {
+     "id": "d",
+     "text": "The next run date."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "If the upload does not work, nothing is changed."
+  },
+  {
+   "key": "enh-210-04-e4",
+   "module": "enh-210-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which can you see on the clean flow? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The Needs Excel tab"
+    },
+    {
+     "id": "b",
+     "text": "Archived"
+    },
+    {
+     "id": "c",
+     "text": "The Fixed by Meridian card"
+    },
+    {
+     "id": "d",
+     "text": "The Auto-clean tab"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "Full fix screen opens Fix records."
+  },
+  {
+   "key": "enh-210-04-e5",
+   "module": "enh-210-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Enhancer uploads a workbook and Meridian says the upload did not work. What should Demo Enhancer do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Delete the object."
+    },
+    {
+     "id": "b",
+     "text": "Ignore the message."
+    },
+    {
+     "id": "c",
+     "text": "Press Remind."
+    },
+    {
+     "id": "d",
+     "text": "Read the message, correct the file and upload it again."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Nothing was changed, so it is safe to try again."
+  },
+  {
+   "key": "enh-210-04-e6",
+   "module": "enh-210-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Three owners have not returned their workbooks. What is the best step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Press Remind on each owner's row, read the draft and send it."
+    },
+    {
+     "id": "b",
+     "text": "Wait until the next run."
+    },
+    {
+     "id": "c",
+     "text": "Delete their rows."
+    },
+    {
+     "id": "d",
+     "text": "Approve the rows for them."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Aletheia drafts the mail. Meridian sends no mail."
+  },
+  {
+   "key": "enh-210-05-c1",
+   "module": "enh-210-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What are Data requests for?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Changing roles."
+    },
+    {
+     "id": "b",
+     "text": "Asking people for values only they know."
+    },
+    {
+     "id": "c",
+     "text": "Deleting objects."
+    },
+    {
+     "id": "d",
+     "text": "Starting runs."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The page is headed Ask for values only a person knows."
+  },
+  {
+   "key": "enh-210-05-c2",
+   "module": "enh-210-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which button sends your replies?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Merge"
+    },
+    {
+     "id": "b",
+     "text": "Apply all proposals"
+    },
+    {
+     "id": "c",
+     "text": "Send answers"
+    },
+    {
+     "id": "d",
+     "text": "Propose"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Send answers sends the values you typed for approval."
+  },
+  {
+   "key": "enh-210-05-c3",
+   "module": "enh-210-05",
+   "pool": "check",
+   "kind": "multi",
+   "prompt": "Which states can a request item have? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Submitted"
+    },
+    {
+     "id": "b",
+     "text": "Rejected"
+    },
+    {
+     "id": "c",
+     "text": "Printed"
+    },
+    {
+     "id": "d",
+     "text": "Open"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "The states are Open, Submitted, Approved and Rejected."
+  },
+  {
+   "key": "enh-210-05-e1",
+   "module": "enh-210-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which tab shows requests sent to you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Asked of me"
+    },
+    {
+     "id": "b",
+     "text": "All requests"
+    },
+    {
+     "id": "c",
+     "text": "Fix proposals"
+    },
+    {
+     "id": "d",
+     "text": "Exceptions"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "All requests shows everything."
+  },
+  {
+   "key": "enh-210-05-e2",
+   "module": "enh-210-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What can you do with a rejected item?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Approve it yourself."
+    },
+    {
+     "id": "b",
+     "text": "Answer it again."
+    },
+    {
+     "id": "c",
+     "text": "Nothing."
+    },
+    {
+     "id": "d",
+     "text": "Delete it."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The answer box opens again on a rejected item."
+  },
+  {
+   "key": "enh-210-05-e3",
+   "module": "enh-210-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which columns does the Request items table show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Your answer"
+    },
+    {
+     "id": "b",
+     "text": "Colour"
+    },
+    {
+     "id": "c",
+     "text": "Record"
+    },
+    {
+     "id": "d",
+     "text": "Field"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "It also shows Now and State."
+  },
+  {
+   "key": "enh-210-05-e4",
+   "module": "enh-210-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where do answers go after you send them?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Straight to the source."
+    },
+    {
+     "id": "b",
+     "text": "To the log only."
+    },
+    {
+     "id": "c",
+     "text": "To the mailbox."
+    },
+    {
+     "id": "d",
+     "text": "For approval, before anything changes in the source."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Send answers sends the values you typed for approval."
+  },
+  {
+   "key": "enh-210-05-e5",
+   "module": "enh-210-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Enhancer cannot decide a value and does not know the answer. What should Demo Enhancer do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Create a New request for the owner."
+    },
+    {
+     "id": "b",
+     "text": "Guess a value."
+    },
+    {
+     "id": "c",
+     "text": "Accept the risk."
+    },
+    {
+     "id": "d",
+     "text": "Delete the record."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A request moves the question to someone who knows."
+  },
+  {
+   "key": "enh-210-05-e6",
+   "module": "enh-210-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Enhancer opens Asked of me and sees an item marked Rejected. What now?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Export a report."
+    },
+    {
+     "id": "b",
+     "text": "Answer it again in the Your answer box."
+    },
+    {
+     "id": "c",
+     "text": "Ignore it."
+    },
+    {
+     "id": "d",
+     "text": "Press Merge."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Rejected items can be answered again."
+  }
+ ]
+}

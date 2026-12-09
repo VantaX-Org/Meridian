@@ -1,0 +1,868 @@
+{
+ "course": "VWR-110",
+ "version": 1,
+ "questions": [
+  {
+   "key": "vwr-110-01-c1",
+   "module": "vwr-110-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the score of an object tell you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Who owns the object"
+    },
+    {
+     "id": "b",
+     "text": "How clean the data is, from its latest run"
+    },
+    {
+     "id": "c",
+     "text": "How many users opened it"
+    },
+    {
+     "id": "d",
+     "text": "When it was created"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The score is the data quality number of the latest run. Higher is cleaner."
+  },
+  {
+   "key": "vwr-110-01-c2",
+   "module": "vwr-110-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is the gate?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A login screen"
+    },
+    {
+     "id": "b",
+     "text": "A kind of report"
+    },
+    {
+     "id": "c",
+     "text": "A list of users"
+    },
+    {
+     "id": "d",
+     "text": "The line the score must reach before the object is ready"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Under the line the object is blocked. At the line it is ready."
+  },
+  {
+   "key": "vwr-110-01-c3",
+   "module": "vwr-110-01",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "An object shows a score under the gate. What does this mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The system is broken"
+    },
+    {
+     "id": "b",
+     "text": "The object is blocked until the data improves"
+    },
+    {
+     "id": "c",
+     "text": "The object is ready to load"
+    },
+    {
+     "id": "d",
+     "text": "The object was deleted"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A blocked object is a plain statement that the data is not good enough to load yet."
+  },
+  {
+   "key": "vwr-110-01-e1",
+   "module": "vwr-110-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the trend of an object show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The users who signed in"
+    },
+    {
+     "id": "b",
+     "text": "The names of the rules"
+    },
+    {
+     "id": "c",
+     "text": "The size of the files"
+    },
+    {
+     "id": "d",
+     "text": "The score over the runs"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The trend shows direction, whether the data gets better or worse."
+  },
+  {
+   "key": "vwr-110-01-e2",
+   "module": "vwr-110-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Why read the trend before forming a view?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The trend is always higher than the score"
+    },
+    {
+     "id": "b",
+     "text": "A single number can mislead, and a line shows direction"
+    },
+    {
+     "id": "c",
+     "text": "The score is hidden"
+    },
+    {
+     "id": "d",
+     "text": "The trend is a legal document"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "One run can be an outlier. Many runs show what is really happening."
+  },
+  {
+   "key": "vwr-110-01-e3",
+   "module": "vwr-110-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer sees one low run after many good ones. What is the most careful reading?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The data is ruined for good"
+    },
+    {
+     "id": "b",
+     "text": "The gate has moved"
+    },
+    {
+     "id": "c",
+     "text": "The object is ready"
+    },
+    {
+     "id": "d",
+     "text": "One bad run is not yet a slide, so check the next runs"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A single low run tells a different story from a slow slide."
+  },
+  {
+   "key": "vwr-110-01-e4",
+   "module": "vwr-110-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer wants to tell a manager the score of an object. What should Demo Viewer add to the number?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Which object, which run and which date"
+    },
+    {
+     "id": "b",
+     "text": "The name of the viewer"
+    },
+    {
+     "id": "c",
+     "text": "The colour of the card"
+    },
+    {
+     "id": "d",
+     "text": "Nothing, a number is enough"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A score without a run is only half a fact."
+  },
+  {
+   "key": "vwr-110-01-e5",
+   "module": "vwr-110-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which things does an object page help you read? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The password of the system"
+    },
+    {
+     "id": "b",
+     "text": "The score"
+    },
+    {
+     "id": "c",
+     "text": "The gate"
+    },
+    {
+     "id": "d",
+     "text": "The private mail of the steward"
+    },
+    {
+     "id": "e",
+     "text": "The trend"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "e"
+   ],
+   "explanation": "Score, gate and trend are the three things that matter on every object."
+  },
+  {
+   "key": "vwr-110-01-e6",
+   "module": "vwr-110-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put these in the order a viewer reaches them, first to last.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Home board"
+    },
+    {
+     "id": "b",
+     "text": "Object card"
+    },
+    {
+     "id": "c",
+     "text": "Object page"
+    },
+    {
+     "id": "d",
+     "text": "Trend page"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "You start on the board, open a card, reach the object page, then open its trend."
+  },
+  {
+   "key": "vwr-110-02-c1",
+   "module": "vwr-110-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do you find built reports?",
+   "options": [
+    {
+     "id": "a",
+     "text": "On the sign-in screen"
+    },
+    {
+     "id": "b",
+     "text": "In the Preferences card"
+    },
+    {
+     "id": "c",
+     "text": "Only in mail"
+    },
+    {
+     "id": "d",
+     "text": "On the Reports screen"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The Reports screen holds the library, the schedules and the built files."
+  },
+  {
+   "key": "vwr-110-02-c2",
+   "module": "vwr-110-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Why does a report figure match the run it names?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Reports are typed by hand"
+    },
+    {
+     "id": "b",
+     "text": "Reports are built from stored runs"
+    },
+    {
+     "id": "c",
+     "text": "Reports use random numbers"
+    },
+    {
+     "id": "d",
+     "text": "Reports copy the last page you saw"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A stored run does not change, so the report does not change either."
+  },
+  {
+   "key": "vwr-110-02-c3",
+   "module": "vwr-110-02",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Viewer needs a new scheduled report. What is the right move?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Create it anyway"
+    },
+    {
+     "id": "b",
+     "text": "Edit an existing schedule"
+    },
+    {
+     "id": "c",
+     "text": "Export the screen every day"
+    },
+    {
+     "id": "d",
+     "text": "Ask the lead, because a viewer cannot create schedules"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Creating reports and schedules is work for the people who run reporting."
+  },
+  {
+   "key": "vwr-110-02-e1",
+   "module": "vwr-110-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What can a viewer do with a built report?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Edit its figures"
+    },
+    {
+     "id": "b",
+     "text": "Open it to read and download it"
+    },
+    {
+     "id": "c",
+     "text": "Approve it"
+    },
+    {
+     "id": "d",
+     "text": "Change its schedule"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A viewer reads and downloads. Changes need other roles."
+  },
+  {
+   "key": "vwr-110-02-e2",
+   "module": "vwr-110-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What should you check on a report page before using a figure?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The colour of the title"
+    },
+    {
+     "id": "b",
+     "text": "The number of pages"
+    },
+    {
+     "id": "c",
+     "text": "The font"
+    },
+    {
+     "id": "d",
+     "text": "The run and the date"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Each page prints the run and the time it was built, so you know how fresh the figure is."
+  },
+  {
+   "key": "vwr-110-02-e3",
+   "module": "vwr-110-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The data changed after a report was built. Does the old report change?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Yes, it updates itself"
+    },
+    {
+     "id": "b",
+     "text": "No, a newer run gives a newer report"
+    },
+    {
+     "id": "c",
+     "text": "Yes, but only at night"
+    },
+    {
+     "id": "d",
+     "text": "Yes, if you refresh the page"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A report is tied to a stored run."
+  },
+  {
+   "key": "vwr-110-02-e4",
+   "module": "vwr-110-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer downloaded a file with personal data and the task is done. What should Demo Viewer do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Keep it on the desktop"
+    },
+    {
+     "id": "b",
+     "text": "Mail it home"
+    },
+    {
+     "id": "c",
+     "text": "Delete the file"
+    },
+    {
+     "id": "d",
+     "text": "Rename it"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A downloaded file is a copy. Use it for the task, then delete it."
+  },
+  {
+   "key": "vwr-110-02-e5",
+   "module": "vwr-110-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer wants newer numbers than a report holds. What is the right step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Ask the owner of the object for a newer report"
+    },
+    {
+     "id": "b",
+     "text": "Edit the report"
+    },
+    {
+     "id": "c",
+     "text": "Change the date in the file"
+    },
+    {
+     "id": "d",
+     "text": "Use the old report anyway"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Newer numbers come from a newer run, which the owner can ask for."
+  },
+  {
+   "key": "vwr-110-02-e6",
+   "module": "vwr-110-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which things can a viewer not do? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Download a built report"
+    },
+    {
+     "id": "b",
+     "text": "Open a built report"
+    },
+    {
+     "id": "c",
+     "text": "Create a report"
+    },
+    {
+     "id": "d",
+     "text": "Approve a batch"
+    },
+    {
+     "id": "e",
+     "text": "Schedule a report"
+    }
+   ],
+   "answer": [
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "A viewer reads and downloads. Creating, scheduling and approving need other roles."
+  },
+  {
+   "key": "vwr-110-03-c1",
+   "module": "vwr-110-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Cost and owners screen show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only user names"
+    },
+    {
+     "id": "b",
+     "text": "Only run times"
+    },
+    {
+     "id": "c",
+     "text": "Figures in currency"
+    },
+    {
+     "id": "d",
+     "text": "Only rule text"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The Cost and owners screen puts figures in the currency of the business."
+  },
+  {
+   "key": "vwr-110-03-c2",
+   "module": "vwr-110-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the value calculation on the Value screen tell you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "How the figure was worked out"
+    },
+    {
+     "id": "b",
+     "text": "Who signed in"
+    },
+    {
+     "id": "c",
+     "text": "What colour to use"
+    },
+    {
+     "id": "d",
+     "text": "When to log out"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "For each category it shows the annual risk, the amount mitigated, the findings and the method."
+  },
+  {
+   "key": "vwr-110-03-c3",
+   "module": "vwr-110-03",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Viewer wants to quote a figure from the Value screen in a meeting. What should Demo Viewer read first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The footer of the page"
+    },
+    {
+     "id": "b",
+     "text": "The sign-in time"
+    },
+    {
+     "id": "c",
+     "text": "The value calculation behind the figure"
+    },
+    {
+     "id": "d",
+     "text": "The list of shortcuts"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A figure with no basis is an opinion."
+  },
+  {
+   "key": "vwr-110-03-e1",
+   "module": "vwr-110-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What is a measured figure?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A count of real records, such as records that failed a rule"
+    },
+    {
+     "id": "b",
+     "text": "A guess by the viewer"
+    },
+    {
+     "id": "c",
+     "text": "A figure with no run"
+    },
+    {
+     "id": "d",
+     "text": "A copy from another system"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Measured figures count what is really in the data."
+  },
+  {
+   "key": "vwr-110-03-e2",
+   "module": "vwr-110-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What is an estimated figure?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A figure typed by a viewer"
+    },
+    {
+     "id": "b",
+     "text": "A figure without a date"
+    },
+    {
+     "id": "c",
+     "text": "A measured count with an assumption applied"
+    },
+    {
+     "id": "d",
+     "text": "A random number"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "For example, a cost per error applied to a count of errors."
+  },
+  {
+   "key": "vwr-110-03-e3",
+   "module": "vwr-110-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer passes on an estimated saving to a manager. What should Demo Viewer say?",
+   "options": [
+    {
+     "id": "a",
+     "text": "That it is an estimate, with the assumption"
+    },
+    {
+     "id": "b",
+     "text": "That it is exact"
+    },
+    {
+     "id": "c",
+     "text": "Nothing about the basis"
+    },
+    {
+     "id": "d",
+     "text": "That the system guarantees it"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "An estimate must travel with its assumption."
+  },
+  {
+   "key": "vwr-110-03-e4",
+   "module": "vwr-110-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A figure on the Value screen looks wrong to Demo Viewer. What is the right step?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Change the assumption in a copy"
+    },
+    {
+     "id": "b",
+     "text": "Delete the figure"
+    },
+    {
+     "id": "c",
+     "text": "Ignore it for a month"
+    },
+    {
+     "id": "d",
+     "text": "Tell the owner of the object"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A viewer cannot change the assumptions, and a private correction spreads confusion."
+  },
+  {
+   "key": "vwr-110-03-e5",
+   "module": "vwr-110-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which statements about the Insights screens are true? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "A figure needs no basis if it looks right"
+    },
+    {
+     "id": "b",
+     "text": "The Value screen shows what cleaning is worth"
+    },
+    {
+     "id": "c",
+     "text": "A steady move over many runs says a lot"
+    },
+    {
+     "id": "d",
+     "text": "The value calculation says how a figure was worked out"
+    },
+    {
+     "id": "e",
+     "text": "A small move on a long line always matters"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Read the value calculation and the trend before you quote a figure."
+  },
+  {
+   "key": "vwr-110-01-e7",
+   "module": "vwr-110-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which of these is a plain statement that data is not yet good enough to load?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The object is retired"
+    },
+    {
+     "id": "b",
+     "text": "The object is archived"
+    },
+    {
+     "id": "c",
+     "text": "The object is blocked"
+    },
+    {
+     "id": "d",
+     "text": "The object is shared"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Blocked means under the gate, nothing more."
+  },
+  {
+   "key": "vwr-110-03-e6",
+   "module": "vwr-110-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer reads a cost figure on the Value screen. Where does Demo Viewer learn how it was worked out?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In the sign-in screen"
+    },
+    {
+     "id": "b",
+     "text": "In the Home board header"
+    },
+    {
+     "id": "c",
+     "text": "In the shortcuts list"
+    },
+    {
+     "id": "d",
+     "text": "In the card How each figure is worked out"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The value calculation shows the method for each category."
+  },
+  {
+   "key": "vwr-110-03-e7",
+   "module": "vwr-110-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does a steady move of a figure over many runs say?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Nothing at all"
+    },
+    {
+     "id": "b",
+     "text": "A lot, because it shows a real direction"
+    },
+    {
+     "id": "c",
+     "text": "That the figure is wrong"
+    },
+    {
+     "id": "d",
+     "text": "That the gate was removed"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Many runs make a trend, and a trend is more reliable than a single move."
+  }
+ ]
+}

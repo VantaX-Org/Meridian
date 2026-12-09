@@ -1,0 +1,1366 @@
+{
+ "course": "MIG-300",
+ "version": 1,
+ "questions": [
+  {
+   "key": "mig-300-01-c1",
+   "module": "mig-300-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What rule decides the load order?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Load the biggest object first."
+    },
+    {
+     "id": "b",
+     "text": "Load objects in alphabetical order."
+    },
+    {
+     "id": "c",
+     "text": "Load an object only after the objects its fields point at."
+    },
+    {
+     "id": "d",
+     "text": "Load the newest object first."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Objects that other objects point at must exist first."
+  },
+  {
+   "key": "mig-300-01-c2",
+   "module": "mig-300-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is a prerequisite?",
+   "options": [
+    {
+     "id": "a",
+     "text": "An object that waits for this one."
+    },
+    {
+     "id": "b",
+     "text": "A gate that has passed."
+    },
+    {
+     "id": "c",
+     "text": "A field with no target."
+    },
+    {
+     "id": "d",
+     "text": "An object that must load before this one."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A prerequisite loads first. A dependency waits."
+  },
+  {
+   "key": "mig-300-01-c3",
+   "module": "mig-300-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where does an object appear when it is not in the catalogue?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Under Required signers."
+    },
+    {
+     "id": "b",
+     "text": "Under Unknown objects."
+    },
+    {
+     "id": "c",
+     "text": "Under Last compared."
+    },
+    {
+     "id": "d",
+     "text": "Under Contracts met."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The Plan lists objects it does not know as unknown."
+  },
+  {
+   "key": "mig-300-01-e1",
+   "module": "mig-300-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which question does the Plan page answer for an object?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Who signed the certificate?"
+    },
+    {
+     "id": "b",
+     "text": "Which values differ?"
+    },
+    {
+     "id": "c",
+     "text": "Why does this object wait?"
+    },
+    {
+     "id": "d",
+     "text": "What is the actual score?"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Object detail shows the reasons and prerequisites."
+  },
+  {
+   "key": "mig-300-01-e2",
+   "module": "mig-300-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead sees that the order object loads before the customer object and the load fails. What should the Plan show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The customer object waits for the order object."
+    },
+    {
+     "id": "b",
+     "text": "The order object has no prerequisite."
+    },
+    {
+     "id": "c",
+     "text": "Both objects load at the same time with no rule."
+    },
+    {
+     "id": "d",
+     "text": "The order object waits for the customer object, since its fields point at it."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The object with the pointing fields loads after the object it points at."
+  },
+  {
+   "key": "mig-300-01-e3",
+   "module": "mig-300-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Owner asks why an object is in step three. Where does Demo Lead look?",
+   "options": [
+    {
+     "id": "a",
+     "text": "At Run comparison."
+    },
+    {
+     "id": "b",
+     "text": "At Prerequisites and Dependencies in Object detail."
+    },
+    {
+     "id": "c",
+     "text": "At Add value mapping."
+    },
+    {
+     "id": "d",
+     "text": "At Gate settings."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Object detail lists what must load first."
+  },
+  {
+   "key": "mig-300-01-e4",
+   "module": "mig-300-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which stages does Load show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Backup"
+    },
+    {
+     "id": "b",
+     "text": "Map"
+    },
+    {
+     "id": "c",
+     "text": "Simulate"
+    },
+    {
+     "id": "d",
+     "text": "Invite"
+    },
+    {
+     "id": "e",
+     "text": "Reconcile"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "e"
+   ],
+   "explanation": "The stages are Map, Simulate, Approve, Move and Reconcile."
+  },
+  {
+   "key": "mig-300-01-e5",
+   "module": "mig-300-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the stages in the order they appear on Load.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Map"
+    },
+    {
+     "id": "b",
+     "text": "Simulate"
+    },
+    {
+     "id": "c",
+     "text": "Approve"
+    },
+    {
+     "id": "d",
+     "text": "Move"
+    },
+    {
+     "id": "e",
+     "text": "Reconcile"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "You approve the move before you move, and you reconcile last."
+  },
+  {
+   "key": "mig-300-01-e6",
+   "module": "mig-300-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does it mean when no object waits for another?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The plan says so, and objects can load together."
+    },
+    {
+     "id": "b",
+     "text": "The plan has failed."
+    },
+    {
+     "id": "c",
+     "text": "The move is approved."
+    },
+    {
+     "id": "d",
+     "text": "The gate is blocked."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The page states that no object waits for another."
+  },
+  {
+   "key": "mig-300-02-c1",
+   "module": "mig-300-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a field map do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It links a source field to a target field."
+    },
+    {
+     "id": "b",
+     "text": "It sends a digest."
+    },
+    {
+     "id": "c",
+     "text": "It signs a certificate."
+    },
+    {
+     "id": "d",
+     "text": "It sets the seat count."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The map says which source field fills which target field."
+  },
+  {
+   "key": "mig-300-02-c2",
+   "module": "mig-300-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "When do you add a value mapping?",
+   "options": [
+    {
+     "id": "a",
+     "text": "When a run ends."
+    },
+    {
+     "id": "b",
+     "text": "When a user leaves."
+    },
+    {
+     "id": "c",
+     "text": "When a gate fails."
+    },
+    {
+     "id": "d",
+     "text": "When source and target values differ."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A value mapping turns a source value into a target value."
+  },
+  {
+   "key": "mig-300-02-c3",
+   "module": "mig-300-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Propose from the dictionary do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It starts a map from the data dictionary."
+    },
+    {
+     "id": "b",
+     "text": "It runs a comparison."
+    },
+    {
+     "id": "c",
+     "text": "It issues a certificate."
+    },
+    {
+     "id": "d",
+     "text": "It deletes the old map."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The proposal gives you a starting point to confirm or change."
+  },
+  {
+   "key": "mig-300-02-e1",
+   "module": "mig-300-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "How does a field with no target show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "As Confirmed."
+    },
+    {
+     "id": "b",
+     "text": "As Required."
+    },
+    {
+     "id": "c",
+     "text": "As Not migrated."
+    },
+    {
+     "id": "d",
+     "text": "As Last compared."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Fields with no target are marked Not migrated."
+  },
+  {
+   "key": "mig-300-02-e2",
+   "module": "mig-300-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The source system uses one code for active and the target uses another. What should Demo Lead add?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A new gate."
+    },
+    {
+     "id": "b",
+     "text": "A value mapping."
+    },
+    {
+     "id": "c",
+     "text": "A new pair."
+    },
+    {
+     "id": "d",
+     "text": "A new wave."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Different values for the same meaning need a value mapping."
+  },
+  {
+   "key": "mig-300-02-e3",
+   "module": "mig-300-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward finds a mapping that is wrong and chooses delete. What does Meridian do first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It asks to confirm the delete."
+    },
+    {
+     "id": "b",
+     "text": "It starts a move."
+    },
+    {
+     "id": "c",
+     "text": "It deletes at once."
+    },
+    {
+     "id": "d",
+     "text": "It issues a certificate."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Meridian asks first, because delete cannot be undone."
+  },
+  {
+   "key": "mig-300-02-e4",
+   "module": "mig-300-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which items show how far the map is done? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Required signers"
+    },
+    {
+     "id": "b",
+     "text": "Seats used"
+    },
+    {
+     "id": "c",
+     "text": "Days left"
+    },
+    {
+     "id": "d",
+     "text": "Fields mapped"
+    },
+    {
+     "id": "e",
+     "text": "Fields confirmed"
+    }
+   ],
+   "answer": [
+    "d",
+    "e"
+   ],
+   "explanation": "The two counts show progress on the map."
+  },
+  {
+   "key": "mig-300-02-e5",
+   "module": "mig-300-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where are customer field names kept?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Under Administration, in field mappings."
+    },
+    {
+     "id": "b",
+     "text": "On the Go-live page."
+    },
+    {
+     "id": "c",
+     "text": "On the Plan page."
+    },
+    {
+     "id": "d",
+     "text": "On the Compare page."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The Maps page points to field mappings in Administration."
+  },
+  {
+   "key": "mig-300-02-e6",
+   "module": "mig-300-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the Templates screen hold?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The names of signers."
+    },
+    {
+     "id": "b",
+     "text": "The digest schedule."
+    },
+    {
+     "id": "c",
+     "text": "The file layout the target expects."
+    },
+    {
+     "id": "d",
+     "text": "The list of gates."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Templates describe the file used when the target loads from a file."
+  },
+  {
+   "key": "mig-300-03-c1",
+   "module": "mig-300-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is the first step of a move?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Systems."
+    },
+    {
+     "id": "b",
+     "text": "Reconcile."
+    },
+    {
+     "id": "c",
+     "text": "Load."
+    },
+    {
+     "id": "d",
+     "text": "Delta."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A move starts by naming the source and target systems."
+  },
+  {
+   "key": "mig-300-03-c2",
+   "module": "mig-300-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a move keep for each record?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only the old values."
+    },
+    {
+     "id": "b",
+     "text": "The same ids, the cleaned values and the full history."
+    },
+    {
+     "id": "c",
+     "text": "Only the new ids."
+    },
+    {
+     "id": "d",
+     "text": "New ids and no history."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A move cleans the data and keeps the identity and past of each record."
+  },
+  {
+   "key": "mig-300-03-c3",
+   "module": "mig-300-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does auto-cleanse apply during a move?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Every possible fix."
+    },
+    {
+     "id": "b",
+     "text": "The fixes that are safe."
+    },
+    {
+     "id": "c",
+     "text": "No fixes at all."
+    },
+    {
+     "id": "d",
+     "text": "Only the fixes a steward typed."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Meridian applies the safe fixes by itself."
+  },
+  {
+   "key": "mig-300-03-e1",
+   "module": "mig-300-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which step is the last check before data is written?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Scope."
+    },
+    {
+     "id": "b",
+     "text": "Preflight."
+    },
+    {
+     "id": "c",
+     "text": "Delta."
+    },
+    {
+     "id": "d",
+     "text": "Systems."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Preflight checks that all is ready, before Load."
+  },
+  {
+   "key": "mig-300-03-e2",
+   "module": "mig-300-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the Delta step handle?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The signing of the certificate."
+    },
+    {
+     "id": "b",
+     "text": "The choice of systems."
+    },
+    {
+     "id": "c",
+     "text": "The order of objects."
+    },
+    {
+     "id": "d",
+     "text": "Changes made after the first load."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Delta catches up what changed later."
+  },
+  {
+   "key": "mig-300-03-e3",
+   "module": "mig-300-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead wants to know what a value was before cleaning. Why can the team still see it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The old value is in the licence."
+    },
+    {
+     "id": "b",
+     "text": "The move erases the old value."
+    },
+    {
+     "id": "c",
+     "text": "The move keeps the full history of each record."
+    },
+    {
+     "id": "d",
+     "text": "The target never changes."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Full history stays with the record."
+  },
+  {
+   "key": "mig-300-03-e4",
+   "module": "mig-300-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Preflight flags a problem on the day of the load. What should Demo Lead do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Skip Preflight."
+    },
+    {
+     "id": "b",
+     "text": "Delete the move."
+    },
+    {
+     "id": "c",
+     "text": "Run Delta first."
+    },
+    {
+     "id": "d",
+     "text": "Fix what Preflight flags, then go on."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Preflight is the last chance to fix before data is written."
+  },
+  {
+   "key": "mig-300-03-e5",
+   "module": "mig-300-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which steps are part of a move? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Scope"
+    },
+    {
+     "id": "b",
+     "text": "Invite"
+    },
+    {
+     "id": "c",
+     "text": "Reconcile"
+    },
+    {
+     "id": "d",
+     "text": "Preflight"
+    },
+    {
+     "id": "e",
+     "text": "Backup"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "The seven steps include Scope, Preflight and Reconcile."
+  },
+  {
+   "key": "mig-300-03-e6",
+   "module": "mig-300-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the first five steps of a move in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Systems"
+    },
+    {
+     "id": "b",
+     "text": "Scope"
+    },
+    {
+     "id": "c",
+     "text": "Plan"
+    },
+    {
+     "id": "d",
+     "text": "Preflight"
+    },
+    {
+     "id": "e",
+     "text": "Load"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "The steps run as Systems, Scope, Plan, Preflight, Load, then Reconcile and Delta."
+  },
+  {
+   "key": "mig-300-04-c1",
+   "module": "mig-300-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a pair join on the Compare page?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Two signers."
+    },
+    {
+     "id": "b",
+     "text": "Two waves."
+    },
+    {
+     "id": "c",
+     "text": "Two objects and one gate."
+    },
+    {
+     "id": "d",
+     "text": "One source system and one target system for one object."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A pair compares a source with a target, object by object."
+  },
+  {
+   "key": "mig-300-04-c2",
+   "module": "mig-300-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the Projected target DQS show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The quality expected if the move goes as planned."
+    },
+    {
+     "id": "b",
+     "text": "The score now in the target."
+    },
+    {
+     "id": "c",
+     "text": "The number of signers."
+    },
+    {
+     "id": "d",
+     "text": "The age of the run."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Projected is the plan. Actual is what the target holds."
+  },
+  {
+   "key": "mig-300-04-c3",
+   "module": "mig-300-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which condition must hold to create a pair?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The source and target systems must differ."
+    },
+    {
+     "id": "b",
+     "text": "The object must be new."
+    },
+    {
+     "id": "c",
+     "text": "The systems must be the same."
+    },
+    {
+     "id": "d",
+     "text": "A certificate must exist."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Meridian asks for two different systems."
+  },
+  {
+   "key": "mig-300-04-e1",
+   "module": "mig-300-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where do you read how fresh a comparison is?",
+   "options": [
+    {
+     "id": "a",
+     "text": "At Minimum score."
+    },
+    {
+     "id": "b",
+     "text": "At Propose from the dictionary."
+    },
+    {
+     "id": "c",
+     "text": "At Last compared."
+    },
+    {
+     "id": "d",
+     "text": "At Required signers."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Last compared gives the time of the last run."
+  },
+  {
+   "key": "mig-300-04-e2",
+   "module": "mig-300-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The actual target DQS is far below the projected one. What does it suggest?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The gate passed."
+    },
+    {
+     "id": "b",
+     "text": "The licence expired."
+    },
+    {
+     "id": "c",
+     "text": "Some data did not arrive, or arrived wrong."
+    },
+    {
+     "id": "d",
+     "text": "The move is perfect."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A large gap points to a problem in the load."
+  },
+  {
+   "key": "mig-300-04-e3",
+   "module": "mig-300-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead has eight pairs and little time. Where should the work start?",
+   "options": [
+    {
+     "id": "a",
+     "text": "With the pair that has the smallest gap."
+    },
+    {
+     "id": "b",
+     "text": "With the oldest pair."
+    },
+    {
+     "id": "c",
+     "text": "With the newest pair."
+    },
+    {
+     "id": "d",
+     "text": "With the pair that has the biggest gap."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The biggest gap is the biggest risk."
+  },
+  {
+   "key": "mig-300-04-e4",
+   "module": "mig-300-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "What does the Compare page let you do? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Sign a certificate"
+    },
+    {
+     "id": "b",
+     "text": "Add a pair"
+    },
+    {
+     "id": "c",
+     "text": "Run a comparison"
+    },
+    {
+     "id": "d",
+     "text": "Remove a pair"
+    },
+    {
+     "id": "e",
+     "text": "Invite a user"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Pairs can be added, compared and removed."
+  },
+  {
+   "key": "mig-300-04-e5",
+   "module": "mig-300-04",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order to compare a source with its target.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Choose an object"
+    },
+    {
+     "id": "b",
+     "text": "Choose the source and the target"
+    },
+    {
+     "id": "c",
+     "text": "Create the pair"
+    },
+    {
+     "id": "d",
+     "text": "Choose Run comparison"
+    },
+    {
+     "id": "e",
+     "text": "Read the actual target DQS"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "Make the pair first, then compare, then read."
+  },
+  {
+   "key": "mig-300-04-e6",
+   "module": "mig-300-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What happens to the systems when you remove a pair?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The systems are deleted."
+    },
+    {
+     "id": "b",
+     "text": "The target is emptied."
+    },
+    {
+     "id": "c",
+     "text": "The licence is removed."
+    },
+    {
+     "id": "d",
+     "text": "The systems stay. The pair and its history are removed."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Only the pair and its history go."
+  },
+  {
+   "key": "mig-300-05-c1",
+   "module": "mig-300-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is a wave?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A kind of digest."
+    },
+    {
+     "id": "b",
+     "text": "A group of objects that go live together."
+    },
+    {
+     "id": "c",
+     "text": "A score band."
+    },
+    {
+     "id": "d",
+     "text": "A type of role."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Waves group the objects for go-live."
+  },
+  {
+   "key": "mig-300-05-c2",
+   "module": "mig-300-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What must a wave pass before it is signed off and certified?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A backup."
+    },
+    {
+     "id": "b",
+     "text": "Its gate."
+    },
+    {
+     "id": "c",
+     "text": "A digest."
+    },
+    {
+     "id": "d",
+     "text": "An invitation."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Each wave must pass its gate first."
+  },
+  {
+   "key": "mig-300-05-c3",
+   "module": "mig-300-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "When can you issue the readiness certificate?",
+   "options": [
+    {
+     "id": "a",
+     "text": "At any time."
+    },
+    {
+     "id": "b",
+     "text": "When one gate passes."
+    },
+    {
+     "id": "c",
+     "text": "When every configured gate passes."
+    },
+    {
+     "id": "d",
+     "text": "When the first run ends."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "All configured gates must pass."
+  },
+  {
+   "key": "mig-300-05-e1",
+   "module": "mig-300-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the Minimum score hold?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A date."
+    },
+    {
+     "id": "b",
+     "text": "A name."
+    },
+    {
+     "id": "c",
+     "text": "A number from 0 to 100."
+    },
+    {
+     "id": "d",
+     "text": "A role."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The page accepts a score from 0 to 100."
+  },
+  {
+   "key": "mig-300-05-e2",
+   "module": "mig-300-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The Go-live page shows no certificate and one gate failing. What should Demo Lead do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Sign for the signers."
+    },
+    {
+     "id": "b",
+     "text": "Fix the cause of the failing gate, then check again."
+    },
+    {
+     "id": "c",
+     "text": "Issue the certificate anyway."
+    },
+    {
+     "id": "d",
+     "text": "Remove the gate."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The gate protects the business, so fix the cause."
+  },
+  {
+   "key": "mig-300-05-e3",
+   "module": "mig-300-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Owner asks to download the certificate. When is it there?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only on Status."
+    },
+    {
+     "id": "b",
+     "text": "Before any gate passes."
+    },
+    {
+     "id": "c",
+     "text": "Only after a backup."
+    },
+    {
+     "id": "d",
+     "text": "After it is issued."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Each issued version has Download certificate. The signers sign it after."
+  },
+  {
+   "key": "mig-300-05-e4",
+   "module": "mig-300-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which checks does the Go-live page include? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Seats used"
+    },
+    {
+     "id": "b",
+     "text": "Digest audience"
+    },
+    {
+     "id": "c",
+     "text": "Contracts met"
+    },
+    {
+     "id": "d",
+     "text": "Last sign-in"
+    },
+    {
+     "id": "e",
+     "text": "No failing critical rule"
+    }
+   ],
+   "answer": [
+    "c",
+    "e"
+   ],
+   "explanation": "These two checks decide readiness, with the minimum score."
+  },
+  {
+   "key": "mig-300-05-e5",
+   "module": "mig-300-05",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order to go live with a wave.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Pass every gate check"
+    },
+    {
+     "id": "b",
+     "text": "Issue the certificate"
+    },
+    {
+     "id": "c",
+     "text": "Collect the required signatures"
+    },
+    {
+     "id": "d",
+     "text": "Download the certificate"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Gates first, then the certificate and its signers."
+  },
+  {
+   "key": "mig-300-05-e6",
+   "module": "mig-300-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "How is a change to a certificate kept?",
+   "options": [
+    {
+     "id": "a",
+     "text": "As a certificate version with its date."
+    },
+    {
+     "id": "b",
+     "text": "It is not kept."
+    },
+    {
+     "id": "c",
+     "text": "In the digest."
+    },
+    {
+     "id": "d",
+     "text": "In the licence."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Each version shows when it changed."
+  }
+ ]
+}

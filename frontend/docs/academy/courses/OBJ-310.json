@@ -1,0 +1,91 @@
+{
+ "code": "OBJ-310",
+ "modules": [
+  {
+   "key": "obj-310-01",
+   "title": "Material master",
+   "objectives": [
+    "Describe how the material rules are grouped by the views of the material master.",
+    "Read the pass rate, severity and dimension of a rule.",
+    "Open failing records and review a proposed fix.",
+    "Assign failing records to a steward."
+   ],
+   "video_key": "ac-obj-310-01",
+   "duration_s": 300,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the rules of a material object and read one rule.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/rules$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "The material master is the biggest object most tenants own. This video shows how Demo Steward works with its rules.\n\nOpen an object from the menu, then choose its Rules tab. Meridian holds hundreds of rules for the material master, grouped by the views you know from material maintenance. Examples are Basic data, Accounting and costing, MRP, Purchasing and foreign trade, Sales, Storage and warehouse, Quality, and Units of measure. Each rule names the table and field it checks, such as the general data table MARA.\n\nOpen a rule to see the Rule detail. You see the Pass rate, the Severity and the Dimension. The pass rate is the share of records that pass. The severity says how serious a failure is. The dimension says what kind of quality it is, for example completeness or validity.\n\nChoose Failing records to see the records that fail. When Meridian has an answer, the row shows Fix proposed. Choose Review fixes to read each proposal before it is applied. Never apply a fix you have not read.\n\nA steward cannot fix every record alone. Use Assign records to hand a group of failing records to a colleague.\n\nRule messages do not repeat personal values. They name the field and the problem.\n\nOpen the Rules tab of a material object now and read one rule."
+  },
+  {
+   "key": "obj-310-02",
+   "title": "Customer and business partner",
+   "objectives": [
+    "Name the rule packs that cover the customer and the business partner.",
+    "Explain why the same customer can exist in more than one pack.",
+    "Use Match review to check pairs that may be one customer."
+   ],
+   "video_key": "ac-obj-310-02",
+   "duration_s": 300,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the extensions of a customer object and read one delta.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/extensions$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "A customer is not one record. It lives in general data, in company code data, and in sales area data. In newer systems it is also a business partner.\n\nMeridian covers this with three packs. The accounts receivable pack checks the general and company code data. The SD customer master pack checks sales areas, partner functions and contacts. The business partner pack checks the partner and its link to the customer. Each pack is its own object, so open each one from the menu.\n\nRule messages in these packs never show personal values. They name the field and the problem, so you can share a screen safely.\n\nDuplicates are the next problem. Open MDM and then Match. The Match review page lists pairs of records that may be one customer. Each pair has a score. Pairs at or above the auto-merge score fall in the Auto-merge band, and a steward can merge them all with one button. Pairs between the review score and that line wait for a steward. You can use Bulk merge for pairs you trust, and Calibration by field to see which fields drive the score.\n\nYou can also set a must-link rule, which says two records are the same, or a cannot-link rule, which says they are not.\n\nEach customer extension is compared with its siblings. The next module shows how.\n\nOpen the Extensions tab of a customer object now."
+  },
+  {
+   "key": "obj-310-03",
+   "title": "SuccessFactors employee",
+   "objectives": [
+    "Explain that employee data is restricted to assigned people.",
+    "Say how the people rules report problems without showing personal values.",
+    "Name the rule that guides how you handle employee data."
+   ],
+   "video_key": "ac-obj-310-03",
+   "duration_s": 300,
+   "legacy_video": null,
+   "task": {
+    "kind": "attest",
+    "instruction": "Confirm that you know how employee data is handled.",
+    "statement": "I know employee data is restricted and I handle it by the MER-102 rules.",
+    "practice": false
+   },
+   "transcript_md": "Employee data is the most sensitive data in Meridian. Handle it with care.\n\nEmployee objects, from SuccessFactors and from the older human capital system, show only to people assigned to them. A manager or auditor role is not enough, even though it reads other objects. A Demo Lead who is not assigned does not see the object. Only administrators see every object.\n\nThe people rules cover the employee record, compensation, payroll integration and more. They check structure, links and completeness. Their messages never show personal values. They say which field fails and why, and nothing else.\n\nFollow the MER-102 rules. In short, work only on the objects assigned to you. Do not copy personal values into chat, mail or notes. Share counts and scores, and share record values only through the screens that are built for it.\n\nAletheia may help on these objects, but it works from aggregates and from the engine on your own servers.\n\nWhen you are not sure, ask the owner of the object before you act.\n\nConfirm now that you know how employee data is handled."
+  },
+  {
+   "key": "obj-310-04",
+   "title": "Extensions and deltas",
+   "objectives": [
+    "Explain what a delta is across the extensions of one record.",
+    "Read the three ways a field is compared.",
+    "Use the record selector to open a flagged record."
+   ],
+   "video_key": "ac-obj-310-04",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the extensions page and read the first delta field.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/extensions$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "A material or a customer may be extended to more than one company, plant or sales area. Each extension carries its own values. Sometimes they should be the same, and are not. That difference is a delta.\n\nOpen the Extensions tab of an object. The page is titled Delta fields. Each rule compares one field across a record's extensions. The columns are Field, Rule and Compared as.\n\nCompared as has three values. Must match means all extensions should hold the same value. Against the majority means each extension is compared with the most common value. Not evaluated means the rule is not checked here.\n\nThe next columns show Records compared, Records with a delta, and Extensions flagged. Read them together. Many records with a delta, but few flagged extensions, means a few extensions are the odd ones out.\n\nUse the record selector to open a single record and see its extensions side by side. Then decide which value is right.\n\nOpen the Extensions tab now and read the first delta field."
+  }
+ ]
+}

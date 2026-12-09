@@ -1,0 +1,115 @@
+{
+ "code": "AUD-280",
+ "modules": [
+  {
+   "key": "aud-280-01",
+   "title": "The audit log",
+   "objectives": [
+    "Open the Audit log and read an entry with its before and after values.",
+    "Filter the audit trail by actor, action, entity and date range.",
+    "Run the tamper check and read its result."
+   ],
+   "video_key": "ac-aud-280-01",
+   "duration_s": 240,
+   "legacy_video": "guide2-persona-auditor",
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Audit log in the Admin area.",
+    "match": {
+     "path": "^/admin/audit$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "As Demo Auditor, you start in the Audit log. It is in the Admin area and you need the permission to view the audit log. The auditor role has it, together with view and export. Nothing you do here changes data.\n\nThe Audit log has an Audit trail tab and an LLM calls tab. Start with the trail. Each row is one entry: who did it, which action, which entity, and when. Click a row to open Change detail. It shows the Before and After values side by side. If a value was not recorded, the page says No value recorded. Use this view to answer the question, what exactly changed.\n\nThe filters narrow the list. Actor chooses a person, or Everyone. Action takes an action code that you type, such as auth.login, approve or policy_blocked. Entity type and Entity id focus on one object or record. From and To set a date range. Combine them. For example, choose one actor and one week to see everything a person did.\n\nThe Tamper check card sits above the list. Each audit entry is chained to the one before it. The check walks the chain and reports the first break. A healthy result reads Chain intact, with the number of entries checked and the payloads erased. A bad result reads Chain broken and names where. Select Check again to rerun it. The card shows when it was last verified.\n\nYou can export the trail as CSV or as an Excel workbook. The export holds personal data, so the export itself is audited. Export only the period you need.\n\nThe LLM calls tab lists every call to a language model, with the service name and whether a rule answered first or settled the matter. Prompts and records are never stored there.\n"
+  },
+  {
+   "key": "aud-280-02",
+   "title": "Tracing one change end to end",
+   "objectives": [
+    "Open a record and read its Audit tab.",
+    "Follow a change from the proposal through approval to the SAP write.",
+    "Name the actions that mark approval, send back and policy blocks."
+   ],
+   "video_key": "ac-aud-280-02",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open any record and read its Change log.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/records/[^/]+$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "A good audit answers one question for any value: who changed it, why and who agreed. This module shows how to trace one change from start to end.\n\nOpen a record from its object. The address is the object, then records, then the record key. The record page has a Change log card. It lists every proposal, approval and send on that record, with who did it. Each row shows when it happened, the action, the rule, the From and To values, and who did it.\n\nNow follow the change. A change often begins as a proposal. Someone, or an agent, drafts a new value. The proposal enters a batch. A second person decides the batch, and only then does it go to SAP. In the audit trail you read this as a chain of action codes. The approve action marks an approval. The send-back action marks a batch that went back with a reason. The policy_blocked action marks a change that a policy stopped, and the policy_gate_set and policy_gate_cleared actions mark when someone closed or opened a gate. The auth.login action marks a sign in.\n\nFor approvals, open the Approvals page and pick a batch. Its trail lists each step with the user and the day: Drafted, Values proposed, Approved, Sent back, Load file exported and Loaded in SAP. The rule you check is simple. The person who proposed a change cannot approve it. If you see the same name on both lines, that is a finding. Meridian also refuses it. The page says you proposed this change, so another user must approve it.\n\nWrite down what you found as a short chain: the value, the proposer, the approver, the time of the SAP write. That chain is your evidence.\n"
+  },
+  {
+   "key": "aud-280-03",
+   "title": "Evidence of approvals",
+   "objectives": [
+    "Read the agreement of a later run with a cleaned file.",
+    "Tell the difference between values that agree, differ and are missing.",
+    "Say what the agreement score proves and what it does not."
+   ],
+   "video_key": "ac-aud-280-03",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Agreement page of any run.",
+    "match": {
+     "path": "^/run/[^/]+/agreement$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Approvals are a promise. A cleaned file was agreed, uploaded and applied. The Agreement page checks that the promise held.\n\nOpen a run and choose Agreement. The page is titled Agreement with the cleaned file, and its subtitle says how far a later run holds what you uploaded. Read the headline line, for example how many of the total cleaned values agree. Next to it is the Agreement score.\n\nBelow that, Agreement by field breaks the result down for each field. Each value falls into one of a few groups. Agree means the later run holds the value you uploaded. Differ means the later run holds another value. Missing means the record is gone from the run. The question on the page is, where does the later run disagree. Use that list to decide where to look in the audit trail next.\n\nIf no later run exists, the page says No later run yet, and tells you to pull the object again after the upload. The agreement shows then. Do not draw a conclusion before that.\n\nWhat does the score prove? A high score shows that the cleaned values are still in the system after a later pull. It does not prove who approved them or that the approval was right. For that, go back to the trail of the batch on the Approvals page. A low score does not always mean someone undid the work. A later business process may have changed the value for a good reason.\n\nIf the page says Upload cleaned file, that is the action that starts the comparison, and it is audited. Use agreement together with the audit trail to build a complete picture.\n"
+  },
+  {
+   "key": "aud-280-04",
+   "title": "Prove the numbers",
+   "objectives": [
+    "Open the Score lens and read the score history of a run.",
+    "Explain why the configured score may differ from the plain score.",
+    "Read the list of rules that the configuration switches off."
+   ],
+   "video_key": "ac-aud-280-04",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Score lens.",
+    "match": {
+     "path": "^/insights/score$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "A score is only worth trusting when you can explain it. The Score lens gives you the evidence.\n\nOpen the Score lens in Insights. Score by run lists each run with its score, so you can see the movement over time. Score history shows the trend, and it has two readings. At the time shows the score as it was scored then. Under today's weights shows the same run scored with the weights in force now. When the two differ, the weights changed, not the data. That distinction matters for an auditor.\n\nThe configured score is the score after the configuration of rules and weights is applied. Configured score by object breaks it down, and Top failing rules shows what pulls it down. The question Which dimension drags the score points you to the weakest dimension.\n\nYou will often ask, why is the configured score different. The page answers it. Some rules do not apply to a system, so the configuration switches them off. The sections Why rules do not apply and Rules the configuration switches off list them with a reason. Read these carefully. A rule that is off is not a pass. It is a rule that does not count. Check that each switched off rule has a valid reason, and that nobody switched off a rule only to raise the score.\n\nThe weights themselves live on the Scoring page in the Admin area. It describes how the quality score is weighted and the bands each dimension is judged by. Changes to scoring are audited, so you can check who changed a weight and when.\n\nFinally, write down which run, which weights and which rules produced the number you report. Then anyone can reproduce it.\n"
+  },
+  {
+   "key": "aud-280-05",
+   "title": "Training and access evidence",
+   "objectives": [
+    "Open the Academy admin matrix and read the cell statuses.",
+    "Check a certificate on its public verify page.",
+    "Use the Adoption view to see who signs in."
+   ],
+   "video_key": "ac-aud-280-05",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Academy admin page.",
+    "match": {
+     "path": "^/admin/academy$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Auditors are often asked whether people were trained before they used a system. Meridian keeps that evidence.\n\nOpen the Academy page in the Admin area. You need the permission to manage training, or to view the audit log, which the auditor role has. The Matrix tab shows one row for each person and one column for each required course. Each cell holds a status. Passed shows the score. In progress shows how many modules are done. Not started, Failed and Overdue show what is missing, with the number of days where it applies. Use the matrix to find people who use the system without the course for their role.\n\nA certificate is proof that a person passed. Every certificate has a serial number and a verify page. The page shows the status, which is valid, superseded, expired or revoked. It shows the person's name, the course title and code, when it was issued, when it is valid until, and the score. It never shows an email address, a role, the attempts or a user id. If you enter a serial that does not exist, the page reads No certificate with this id. Each course sets its own validity. A certificate for this course is valid for 24 months, so check the date before you rely on it.\n\nFor access evidence, open the Adoption page in the Admin area. It shows who signs in and who has done the help lessons. It needs the permission to view the audit log or to manage users. Combine it with the audit trail, where login actions record each sign in.\n\nTogether, the matrix, the certificate and the Adoption page show that the people who changed data were trained and had access for a reason.\n"
+  }
+ ]
+}

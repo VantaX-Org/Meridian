@@ -1,0 +1,1353 @@
+{
+ "course": "PRO-260",
+ "version": 1,
+ "questions": [
+  {
+   "key": "pro-260-01-c1",
+   "module": "pro-260-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does process discovery build the flow from?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Interviews recorded by the process owner"
+    },
+    {
+     "id": "b",
+     "text": "A flow chart drawn by the designer"
+    },
+    {
+     "id": "c",
+     "text": "Answers typed into a survey"
+    },
+    {
+     "id": "d",
+     "text": "The values and dates that documents already carry"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Discovery reads documents and the values they carry, and builds the flow from that evidence."
+  },
+  {
+   "key": "pro-260-01-c2",
+   "module": "pro-260-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which flow shows how a process should run in future?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The as-is flow"
+    },
+    {
+     "id": "b",
+     "text": "The variant flow"
+    },
+    {
+     "id": "c",
+     "text": "The to-be flow"
+    },
+    {
+     "id": "d",
+     "text": "The discovered flow"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A designer draws the to-be flow. Discovery gives the as-is flow."
+  },
+  {
+   "key": "pro-260-01-c3",
+   "module": "pro-260-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which level of a process holds single activities that people perform?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Level 3"
+    },
+    {
+     "id": "b",
+     "text": "Level 2"
+    },
+    {
+     "id": "c",
+     "text": "Level 1"
+    },
+    {
+     "id": "d",
+     "text": "Level 5"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Level 1 is the broad area. Level 4 holds steps and level 5 holds single activities."
+  },
+  {
+   "key": "pro-260-02-c1",
+   "module": "pro-260-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which button starts a discovery run?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Start a run"
+    },
+    {
+     "id": "b",
+     "text": "Run all checks"
+    },
+    {
+     "id": "c",
+     "text": "Discover this process"
+    },
+    {
+     "id": "d",
+     "text": "Mine the system"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The primary button on the Process discovery page says Discover this process."
+  },
+  {
+   "key": "pro-260-02-c2",
+   "module": "pro-260-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a successful run show as its final status?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Queued"
+    },
+    {
+     "id": "b",
+     "text": "Archived"
+    },
+    {
+     "id": "c",
+     "text": "Waiting"
+    },
+    {
+     "id": "d",
+     "text": "Completed"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A run moves through its stages and ends as Completed, or as Failed if something went wrong."
+  },
+  {
+   "key": "pro-260-02-c3",
+   "module": "pro-260-02",
+   "pool": "check",
+   "kind": "scenario",
+   "prompt": "Demo Process Analyst sees the Discover this process button greyed out. What is the likely cause?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The account lacks the permission to run process discovery"
+    },
+    {
+     "id": "b",
+     "text": "The process has too many variants"
+    },
+    {
+     "id": "c",
+     "text": "The browser needs a restart"
+    },
+    {
+     "id": "d",
+     "text": "No system exists in the catalogue"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The button needs the permission to run process discovery. Its tooltip names the reason."
+  },
+  {
+   "key": "pro-260-03-c1",
+   "module": "pro-260-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which control brings you back to the first view after drilling into a process?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Previous level only"
+    },
+    {
+     "id": "b",
+     "text": "Reset the filters"
+    },
+    {
+     "id": "c",
+     "text": "Close the run"
+    },
+    {
+     "id": "d",
+     "text": "Back to the top"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Back to the top returns to the first view in one click."
+  },
+  {
+   "key": "pro-260-03-c2",
+   "module": "pro-260-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a variant group together?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Steps with the same name"
+    },
+    {
+     "id": "b",
+     "text": "Users with the same role"
+    },
+    {
+     "id": "c",
+     "text": "Runs started on the same day"
+    },
+    {
+     "id": "d",
+     "text": "Cases that took the same route"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A variant is a path. Cases that took the same route share one variant."
+  },
+  {
+   "key": "pro-260-03-c3",
+   "module": "pro-260-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does fitness measure?",
+   "options": [
+    {
+     "id": "a",
+     "text": "How fast the run finished"
+    },
+    {
+     "id": "b",
+     "text": "How many users opened the map"
+    },
+    {
+     "id": "c",
+     "text": "How many fields are empty"
+    },
+    {
+     "id": "d",
+     "text": "How closely cases follow the reference process"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Fitness is the share of cases that follow the reference process."
+  },
+  {
+   "key": "pro-260-04-c1",
+   "module": "pro-260-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which status marks the model that readiness and runs compare against?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Draft"
+    },
+    {
+     "id": "b",
+     "text": "Blocked"
+    },
+    {
+     "id": "c",
+     "text": "Published"
+    },
+    {
+     "id": "d",
+     "text": "Discarded"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A published model is the one readiness and runs compare against. A draft is a working copy."
+  },
+  {
+   "key": "pro-260-04-c2",
+   "module": "pro-260-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Adopt as new version do with a discovered variant?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Starts a new discovery run"
+    },
+    {
+     "id": "b",
+     "text": "Deletes the other variants"
+    },
+    {
+     "id": "c",
+     "text": "Saves the real flow as a new version of the model"
+    },
+    {
+     "id": "d",
+     "text": "Publishes the model at once"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Adopting a variant makes it a new version. You then decide whether to publish."
+  },
+  {
+   "key": "pro-260-04-c3",
+   "module": "pro-260-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Why should each save carry a change note?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Because saving fails without one"
+    },
+    {
+     "id": "b",
+     "text": "So the next person knows why the version changed"
+    },
+    {
+     "id": "c",
+     "text": "Because it publishes the model"
+    },
+    {
+     "id": "d",
+     "text": "Because it raises the data quality score"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The change note records the reason for each version."
+  },
+  {
+   "key": "pro-260-05-c1",
+   "module": "pro-260-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which format suits slides for a review meeting?",
+   "options": [
+    {
+     "id": "a",
+     "text": "BPMN 2.0"
+    },
+    {
+     "id": "b",
+     "text": "PowerPoint"
+    },
+    {
+     "id": "c",
+     "text": "A CSV file"
+    },
+    {
+     "id": "d",
+     "text": "Signavio JSON"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "PowerPoint export gives slides anyone can open."
+  },
+  {
+   "key": "pro-260-05-c2",
+   "module": "pro-260-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What do you need before an export button shows for you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A Completed run only"
+    },
+    {
+     "id": "b",
+     "text": "The export permission"
+    },
+    {
+     "id": "c",
+     "text": "A published model only"
+    },
+    {
+     "id": "d",
+     "text": "Two approvers"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Process exports need the export permission or the specific permission for process exports."
+  },
+  {
+   "key": "pro-260-05-c3",
+   "module": "pro-260-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Meridian record when you export a process?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only the file size"
+    },
+    {
+     "id": "b",
+     "text": "A change to the model version"
+    },
+    {
+     "id": "c",
+     "text": "Nothing, exports are private"
+    },
+    {
+     "id": "d",
+     "text": "An audit log entry with who exported what"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Each export is recorded in the audit log."
+  },
+  {
+   "key": "pro-260-01-e1",
+   "module": "pro-260-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which statement describes the as-is flow?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It lists the reference library processes"
+    },
+    {
+     "id": "b",
+     "text": "It shows how the process really ran, built from document evidence"
+    },
+    {
+     "id": "c",
+     "text": "It shows how the designer wants the process to run"
+    },
+    {
+     "id": "d",
+     "text": "It lists the rules that fail"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "As-is is what happened. To-be is what is wanted."
+  },
+  {
+   "key": "pro-260-01-e2",
+   "module": "pro-260-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead asks for the real route purchase documents took last quarter, without any workshop. What fits?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Export the reference processes"
+    },
+    {
+     "id": "b",
+     "text": "Run process discovery on the documents"
+    },
+    {
+     "id": "c",
+     "text": "Publish an empty model"
+    },
+    {
+     "id": "d",
+     "text": "Draw a to-be flow in the designer"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Discovery builds the real flow from the values documents carry."
+  },
+  {
+   "key": "pro-260-01-e3",
+   "module": "pro-260-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the heading of the Process discovery page tell you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "How many rules passed"
+    },
+    {
+     "id": "b",
+     "text": "How many processes were discovered and how many have a finished run"
+    },
+    {
+     "id": "c",
+     "text": "How many models are published"
+    },
+    {
+     "id": "d",
+     "text": "How many users signed in today"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The page context line counts discovered processes and finished runs."
+  },
+  {
+   "key": "pro-260-01-e4",
+   "module": "pro-260-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the process levels in order, from the broadest to the most detailed.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Level 1, the broad area"
+    },
+    {
+     "id": "b",
+     "text": "Level 2, a main process"
+    },
+    {
+     "id": "c",
+     "text": "Level 3, a sub process"
+    },
+    {
+     "id": "d",
+     "text": "Level 4, a step"
+    },
+    {
+     "id": "e",
+     "text": "Level 5, a single activity"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "Each level breaks the one above it into smaller parts."
+  },
+  {
+   "key": "pro-260-01-e5",
+   "module": "pro-260-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Owner says discovery will fix wrong values in the records. What is the right answer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It approves the pending batches"
+    },
+    {
+     "id": "b",
+     "text": "It blocks any new document"
+    },
+    {
+     "id": "c",
+     "text": "Discovery only draws how records moved and changes no record"
+    },
+    {
+     "id": "d",
+     "text": "It rewrites the values it finds wrong"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Discovery is read only for business data."
+  },
+  {
+   "key": "pro-260-01-e6",
+   "module": "pro-260-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which pair is correct?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Both are designed"
+    },
+    {
+     "id": "b",
+     "text": "As-is is discovered, to-be is designed"
+    },
+    {
+     "id": "c",
+     "text": "Both are discovered"
+    },
+    {
+     "id": "d",
+     "text": "As-is is designed, to-be is discovered"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Discovery finds the as-is flow. The designer draws the to-be flow."
+  },
+  {
+   "key": "pro-260-02-e7",
+   "module": "pro-260-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What do you pick on the Process discovery page before the list of processes fills?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A system"
+    },
+    {
+     "id": "b",
+     "text": "A rule pack"
+    },
+    {
+     "id": "c",
+     "text": "A role"
+    },
+    {
+     "id": "d",
+     "text": "A report period"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The list shows the processes found for the chosen system."
+  },
+  {
+   "key": "pro-260-02-e8",
+   "module": "pro-260-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Process Analyst starts a run and then closes the browser. What happens to the run?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It keeps working through its stages on the server"
+    },
+    {
+     "id": "b",
+     "text": "It is cancelled at once"
+    },
+    {
+     "id": "c",
+     "text": "It restarts from the beginning"
+    },
+    {
+     "id": "d",
+     "text": "It stays queued until the user returns"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The run is a background job. You can come back and read its status."
+  },
+  {
+   "key": "pro-260-02-e9",
+   "module": "pro-260-02",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the stages of a discovery run in the order they appear.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Queued"
+    },
+    {
+     "id": "b",
+     "text": "Extracting"
+    },
+    {
+     "id": "c",
+     "text": "Building the event log"
+    },
+    {
+     "id": "d",
+     "text": "Mining"
+    },
+    {
+     "id": "e",
+     "text": "Completed"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "A run is queued, reads the documents, builds the event log, mines the flow and then completes."
+  },
+  {
+   "key": "pro-260-02-e10",
+   "module": "pro-260-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which statements about a run are true? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "A run needs a published model first"
+    },
+    {
+     "id": "b",
+     "text": "A run that ends badly reads Failed"
+    },
+    {
+     "id": "c",
+     "text": "A run changes the records it reads"
+    },
+    {
+     "id": "d",
+     "text": "The Mode column shows Full or Incremental for each run"
+    },
+    {
+     "id": "e",
+     "text": "A run that ends well reads Completed"
+    }
+   ],
+   "answer": [
+    "b",
+    "d",
+    "e"
+   ],
+   "explanation": "Runs end as Completed or Failed, and the Runs tab shows each run's Mode as Full or Incremental."
+  },
+  {
+   "key": "pro-260-02-e11",
+   "module": "pro-260-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does a process with No runs yet show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The reference flow"
+    },
+    {
+     "id": "b",
+     "text": "No flow can be read for it until a run completes"
+    },
+    {
+     "id": "c",
+     "text": "A flow from yesterday"
+    },
+    {
+     "id": "d",
+     "text": "An empty published model"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A completed run unlocks the map, variants and conformance views."
+  },
+  {
+   "key": "pro-260-02-e12",
+   "module": "pro-260-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer wants to start discovery and the button is greyed out. What should Demo Viewer do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Ask a programme lead for the permission to run process discovery"
+    },
+    {
+     "id": "b",
+     "text": "Switch to Incremental mode"
+    },
+    {
+     "id": "c",
+     "text": "Copy the model from another object"
+    },
+    {
+     "id": "d",
+     "text": "Wait until the run is queued"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The permission controls the button. Ask rather than look for a way around it."
+  },
+  {
+   "key": "pro-260-03-e13",
+   "module": "pro-260-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does clicking a node on the process map do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Exports the node"
+    },
+    {
+     "id": "b",
+     "text": "Deletes the node"
+    },
+    {
+     "id": "c",
+     "text": "Redraws the map one level deeper inside that node"
+    },
+    {
+     "id": "d",
+     "text": "Starts a new run"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A node click drills one level deeper."
+  },
+  {
+   "key": "pro-260-03-e14",
+   "module": "pro-260-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the thickness of an arrow show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "How many rules passed"
+    },
+    {
+     "id": "b",
+     "text": "How old the document is"
+    },
+    {
+     "id": "c",
+     "text": "How many cases took that path"
+    },
+    {
+     "id": "d",
+     "text": "How many users edited it"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Thicker arrows carry more cases."
+  },
+  {
+   "key": "pro-260-03-e15",
+   "module": "pro-260-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Process Analyst finds one dominant variant and a long tail of tiny ones. What does that suggest?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The reference is wrong"
+    },
+    {
+     "id": "b",
+     "text": "The process is steady and the tail deserves a closer look"
+    },
+    {
+     "id": "c",
+     "text": "The run failed"
+    },
+    {
+     "id": "d",
+     "text": "The model is published"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "A dominant variant means the process is steady. Small variants may be exceptions to review."
+  },
+  {
+   "key": "pro-260-03-e16",
+   "module": "pro-260-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which findings does the conformance view report? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The number of signed-in users"
+    },
+    {
+     "id": "b",
+     "text": "Extra steps"
+    },
+    {
+     "id": "c",
+     "text": "Steps outside the reference"
+    },
+    {
+     "id": "d",
+     "text": "The cost of the licence"
+    },
+    {
+     "id": "e",
+     "text": "Steps that happened out of order"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "e"
+   ],
+   "explanation": "Conformance compares the flow with the reference and lists extra, out of order and outside steps."
+  },
+  {
+   "key": "pro-260-03-e17",
+   "module": "pro-260-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which table lists the steps of the process map in rows?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Runs"
+    },
+    {
+     "id": "b",
+     "text": "Variants"
+    },
+    {
+     "id": "c",
+     "text": "Documents"
+    },
+    {
+     "id": "d",
+     "text": "Steps"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The Steps table lists the same steps as the map, with counts."
+  },
+  {
+   "key": "pro-260-03-e18",
+   "module": "pro-260-03",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the reading of a flow in order.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Pick a process with a completed run"
+    },
+    {
+     "id": "b",
+     "text": "Read the process map and its Steps table"
+    },
+    {
+     "id": "c",
+     "text": "Click a node to drill one level deeper"
+    },
+    {
+     "id": "d",
+     "text": "Use Back to the top to return"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Open the run, read the top view, drill down, then come back."
+  },
+  {
+   "key": "pro-260-04-e19",
+   "module": "pro-260-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Process Analyst opens the designer for a new model and the save does not work. What is missing?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A change note only"
+    },
+    {
+     "id": "b",
+     "text": "A discovery run"
+    },
+    {
+     "id": "c",
+     "text": "A name for the model"
+    },
+    {
+     "id": "d",
+     "text": "A published status"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The designer asks you to give the model a name."
+  },
+  {
+   "key": "pro-260-04-e20",
+   "module": "pro-260-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead wants the runs and readiness to compare against a new flow. What should be done?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Delete the older model"
+    },
+    {
+     "id": "b",
+     "text": "Keep it as a draft"
+    },
+    {
+     "id": "c",
+     "text": "Export it as slides"
+    },
+    {
+     "id": "d",
+     "text": "Publish the model"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A published model is the one readiness and runs compare against."
+  },
+  {
+   "key": "pro-260-04-e21",
+   "module": "pro-260-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Discard changes do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Publishes the draft"
+    },
+    {
+     "id": "b",
+     "text": "Deletes the model"
+    },
+    {
+     "id": "c",
+     "text": "Drops the unsaved edits"
+    },
+    {
+     "id": "d",
+     "text": "Starts discovery"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "It removes edits that were not saved."
+  },
+  {
+   "key": "pro-260-04-e22",
+   "module": "pro-260-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What happens to runs already computed when you delete a model?",
+   "options": [
+    {
+     "id": "a",
+     "text": "They stay"
+    },
+    {
+     "id": "b",
+     "text": "They are published"
+    },
+    {
+     "id": "c",
+     "text": "They are deleted too"
+    },
+    {
+     "id": "d",
+     "text": "They are re-run"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Deleting a model removes its versions but keeps computed runs and readiness."
+  },
+  {
+   "key": "pro-260-04-e23",
+   "module": "pro-260-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which are valid ways to begin a model? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Create a model with a name"
+    },
+    {
+     "id": "b",
+     "text": "Import a report"
+    },
+    {
+     "id": "c",
+     "text": "Approve a batch"
+    },
+    {
+     "id": "d",
+     "text": "Copy from an existing model"
+    },
+    {
+     "id": "e",
+     "text": "Send a digest"
+    }
+   ],
+   "answer": [
+    "a",
+    "d"
+   ],
+   "explanation": "You can create a model with a name or copy from an existing one. Adopting a variant adds a version to a model that already exists."
+  },
+  {
+   "key": "pro-260-04-e24",
+   "module": "pro-260-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the card Data quality on each step show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Each step coloured by the checks of the run you choose"
+    },
+    {
+     "id": "b",
+     "text": "The cost of each step"
+    },
+    {
+     "id": "c",
+     "text": "The users who edited each step"
+    },
+    {
+     "id": "d",
+     "text": "The age of each step"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "It overlays the checks of a chosen run on the steps."
+  },
+  {
+   "key": "pro-260-05-e25",
+   "module": "pro-260-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Owner needs slides for a steering group. Which export fits?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A CSV download"
+    },
+    {
+     "id": "b",
+     "text": "BPMN 2.0"
+    },
+    {
+     "id": "c",
+     "text": "Signavio JSON"
+    },
+    {
+     "id": "d",
+     "text": "PowerPoint"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "PowerPoint gives slides anyone can open."
+  },
+  {
+   "key": "pro-260-05-e26",
+   "module": "pro-260-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Process Analyst must hand a flow to a team that models in another tool. Which export travels best?",
+   "options": [
+    {
+     "id": "a",
+     "text": "PowerPoint"
+    },
+    {
+     "id": "b",
+     "text": "A screenshot"
+    },
+    {
+     "id": "c",
+     "text": "BPMN 2.0"
+    },
+    {
+     "id": "d",
+     "text": "The audit log"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "BPMN 2.0 is an open standard for moving flows between tools."
+  },
+  {
+   "key": "pro-260-05-e27",
+   "module": "pro-260-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where is a process export recorded?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Nowhere"
+    },
+    {
+     "id": "b",
+     "text": "In the run list"
+    },
+    {
+     "id": "c",
+     "text": "In the audit log"
+    },
+    {
+     "id": "d",
+     "text": "In the model change note"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Every export is recorded in the audit log."
+  },
+  {
+   "key": "pro-260-05-e28",
+   "module": "pro-260-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What do you need to export a process?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The export permission"
+    },
+    {
+     "id": "b",
+     "text": "The audit permission"
+    },
+    {
+     "id": "c",
+     "text": "The manage systems permission"
+    },
+    {
+     "id": "d",
+     "text": "No permission"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A process export needs the export permission or the specific permission for process exports."
+  },
+  {
+   "key": "pro-260-05-e29",
+   "module": "pro-260-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which exports does Setup, then Process designer, offer? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "A model as a database dump"
+    },
+    {
+     "id": "b",
+     "text": "A chosen version as Signavio JSON"
+    },
+    {
+     "id": "c",
+     "text": "A model as a voice file"
+    },
+    {
+     "id": "d",
+     "text": "A model as PowerPoint"
+    },
+    {
+     "id": "e",
+     "text": "A model for Signavio"
+    }
+   ],
+   "answer": [
+    "b",
+    "d",
+    "e"
+   ],
+   "explanation": "The designer offers slides and Signavio files, including a chosen version as Signavio JSON."
+  },
+  {
+   "key": "pro-260-05-e30",
+   "module": "pro-260-05",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What is the best habit when exporting a pack?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Export everything every time"
+    },
+    {
+     "id": "b",
+     "text": "Choose the format by the audience"
+    },
+    {
+     "id": "c",
+     "text": "Always choose the largest file"
+    },
+    {
+     "id": "d",
+     "text": "Export before the model is saved"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Slides for sponsors, a Signavio file for modellers, BPMN 2.0 for other tools."
+  }
+ ]
+}
