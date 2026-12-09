@@ -47,3 +47,15 @@ def _session_revocation_off(request: pytest.FixtureRequest, monkeypatch: pytest.
         return  # engine-only environments (the 400k perf bench installs no web stack) have
         # no auth middleware and run no route tests — there is nothing here to neutralise.
     monkeypatch.setattr("api.middleware.local_auth._current_token_version", lambda _uid, _tid: 0)
+
+
+@pytest.fixture(autouse=True)
+def _live_writeback_on(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fakes stand in for SAP, so write paths run with the flag on. Tests marked ``writeback_off`` keep it off."""
+    if request.node.get_closest_marker("writeback_off"):
+        return
+    try:
+        from api.config import settings
+    except ModuleNotFoundError:
+        return
+    monkeypatch.setattr(settings, "live_writeback_enabled", True, raising=False)

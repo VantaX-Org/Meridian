@@ -40,7 +40,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from .base import BAPICall, SAPConnectorError
+from .base import BAPICall, SAPConnectorError, require_live_writeback
 
 logger = logging.getLogger("meridian.sap.writeback")
 
@@ -685,6 +685,8 @@ def write_record(conn: Any, module: str, record_key: str, changes: dict[str, Any
     each of those fields is read from SAP; if any differs (or cannot be read) the record is skipped as stale and
     nothing is sent, so a change made in SAP since the extraction is never overwritten.
     """
+    if apply:
+        require_live_writeback()
     cache = {} if cache is None else cache
     spec = OBJECTS[module]
     res = RecordResult(record_key=record_key, fields=sorted(_full(f) for f in changes))

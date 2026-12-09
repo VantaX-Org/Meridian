@@ -43,7 +43,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from .base import BAPICall, SAPConnectorError
+from .base import BAPICall, SAPConnectorError, require_live_writeback
 from .bapi_writeback import (
     COMMIT, MATERIAL, ROLLBACK, _lit, _rows, _ReadFailed, build_calls, failed, function_exists, read_interface,
     return_messages, verify_params,
@@ -258,6 +258,7 @@ def create(conn: Any, obj: str, payload: dict[str, Any], *, on_phase: Optional[P
            cache: Optional[dict] = None) -> CreateResult:
     """Simulate, then create one record. ``on_phase`` is told "committing" just before the commit is sent and
     "committed" after (the caller persists it, so a retry never creates twice). See the module docstring."""
+    require_live_writeback()
     cache = {} if cache is None else cache
     plan = plan_create(obj, payload)
     res = CreateResult(object=obj, export=list(plan.export))

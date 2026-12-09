@@ -240,3 +240,15 @@ class CloudSAPConnector(ABC):
         if not secret:
             return message
         return re.sub(re.escape(secret), "****", message)
+
+
+class LiveWritebackOff(SAPConnectorError):
+    """A real write to SAP was attempted while MERIDIAN_LIVE_WRITEBACK_ENABLED is off."""
+
+
+def require_live_writeback() -> None:
+    """Last line of defence: every SAP write path calls this before it sends anything that persists."""
+    from api.config import settings
+
+    if not settings.live_writeback_enabled:
+        raise LiveWritebackOff("Live SAP write-back is off (MERIDIAN_LIVE_WRITEBACK_ENABLED). Nothing was sent to SAP.")

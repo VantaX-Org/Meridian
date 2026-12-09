@@ -29,6 +29,8 @@ from typing import Any, Optional
 
 import pandas as pd
 
+from sap.base import require_live_writeback
+
 MAPPING_TABLE = "/1LT/DS_MAPPING"
 STAGING_PREFIX = "/1LT/DS"
 ROW_WIDTH = 512  # TAB512-WA
@@ -146,6 +148,8 @@ def load(conn: Any, function: str, table: str, df: pd.DataFrame, fields: list[St
          testrun: bool) -> dict:
     """Validate, then send one table to the load function. Refuses (``status`` refused) without calling SAP when the
     validation fails or the function lacks the interface. A test run needs IV_TESTRUN on the function."""
+    if not testrun:
+        require_live_writeback()
     report = validate(df, fields)
     if not report["ok"]:
         return {"table": table, "status": "refused", "reason": "validation", "validation": report}
