@@ -1366,9 +1366,9 @@ rules:
       repl: \1-\2
     confidence: high
 - id: HCM001
-  field: PA0000.MASSN
+  field: EMPJOBHIST.EVENT
   check_class: null_check
-  grain: PA0000
+  grain: EMPJOBHIST
   severity: high
   dimension: completeness
   message: Action type is missing
@@ -1376,9 +1376,11 @@ rules:
   rule_authority: sap_hard_constraint
   sap_impact: Employment history cannot be reconstructed; status-driven processes (payroll, benefits) see no reason.
   fix_map:
-    __blank__: Maintain action type in the infotype record (PA30, infotype 0000).
-  record_fix_template: 'Employee {PA0000.PERNR} ({PA0000.BEGDA}-{PA0000.ENDDA}): action type is missing.'
+    __blank__: Maintain action type in the infotype record (Admin Center > Import and Export Data).
+  record_fix_template: 'Employee {EMPJOBHIST.USERID}: action type is missing.'
 - id: HCM002
+  enabled: false
+  disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
   field: PA0000.MASSN
   check_class: referential_check
   grain: PA0000
@@ -1400,9 +1402,9 @@ rules:
     - op: upper
     confidence: medium
 - id: HCM003
-  field: PA0001.BUKRS
+  field: EMPJOBHIST.COMPANY
   check_class: null_check
-  grain: PA0001
+  grain: EMPJOBHIST
   severity: high
   dimension: completeness
   message: Company code is missing
@@ -1410,9 +1412,11 @@ rules:
   rule_authority: sap_hard_constraint
   sap_impact: Payroll results cannot be posted to accounting.
   fix_map:
-    __blank__: Maintain company code in the infotype record (PA30, infotype 0001).
-  record_fix_template: 'Employee {PA0001.PERNR} ({PA0001.BEGDA}-{PA0001.ENDDA}): company code is missing.'
+    __blank__: Maintain company code in the infotype record (Admin Center > Import and Export Data).
+  record_fix_template: 'Employee {EMPJOBHIST.USERID}: company code is missing.'
 - id: HCM004
+  enabled: false
+  disabled_reason: "ECC HCM table with no SuccessFactors canonical equivalent; rule disabled rather than mapped to an invented field. SF has no personnel area/subarea or employee subgroup; address and position-99999999 semantics differ; the user-to-person link is not an EmpJob field."
   field: PA0001.WERKS
   check_class: null_check
   grain: PA0001
@@ -1427,6 +1431,8 @@ rules:
     __blank__: Maintain personnel area in the infotype record (PA30, infotype 0001).
   record_fix_template: 'Employee {PA0001.PERNR} ({PA0001.BEGDA}-{PA0001.ENDDA}): personnel area is missing.'
 - id: HCM005
+  enabled: false
+  disabled_reason: "ECC HCM table with no SuccessFactors canonical equivalent; rule disabled rather than mapped to an invented field. SF has no personnel area/subarea or employee subgroup; address and position-99999999 semantics differ; the user-to-person link is not an EmpJob field."
   field: PA0001.BTRTL
   check_class: null_check
   grain: PA0001
@@ -1440,9 +1446,9 @@ rules:
     __blank__: Maintain personnel subarea in the infotype record (PA30, infotype 0001).
   record_fix_template: 'Employee {PA0001.PERNR} ({PA0001.BEGDA}-{PA0001.ENDDA}): personnel subarea is missing.'
 - id: HCM006
-  field: PA0001.PERSG
+  field: EMPJOBHIST.EMPLOYEE_CLASS
   check_class: null_check
-  grain: PA0001
+  grain: EMPJOBHIST
   severity: high
   dimension: completeness
   message: Employee group is missing
@@ -1450,9 +1456,11 @@ rules:
   rule_authority: sap_hard_constraint
   sap_impact: Payroll and benefits cannot classify the employee.
   fix_map:
-    __blank__: Maintain employee group in the infotype record (PA30, infotype 0001).
-  record_fix_template: 'Employee {PA0001.PERNR} ({PA0001.BEGDA}-{PA0001.ENDDA}): employee group is missing.'
+    __blank__: Maintain employee group in the infotype record (Admin Center > Import and Export Data).
+  record_fix_template: 'Employee {EMPJOBHIST.USERID}: employee group is missing.'
 - id: HCM007
+  enabled: false
+  disabled_reason: "ECC HCM table with no SuccessFactors canonical equivalent; rule disabled rather than mapped to an invented field. SF has no personnel area/subarea or employee subgroup; address and position-99999999 semantics differ; the user-to-person link is not an EmpJob field."
   field: PA0001.PERSK
   check_class: null_check
   grain: PA0001
@@ -1466,9 +1474,9 @@ rules:
     __blank__: Maintain employee subgroup in the infotype record (PA30, infotype 0001).
   record_fix_template: 'Employee {PA0001.PERNR} ({PA0001.BEGDA}-{PA0001.ENDDA}): employee subgroup is missing.'
 - id: HCM008
-  field: PA0001.KOSTL
+  field: EMPJOBHIST.COST_CENTER
   check_class: null_check
-  grain: PA0001
+  grain: EMPJOBHIST
   severity: medium
   dimension: completeness
   message: Cost centre is missing
@@ -1476,9 +1484,11 @@ rules:
   rule_authority: sap_hard_constraint
   sap_impact: Personnel costs post to a default or suspense account.
   fix_map:
-    __blank__: Maintain cost centre in the infotype record (PA30, infotype 0001).
-  record_fix_template: 'Employee {PA0001.PERNR} ({PA0001.BEGDA}-{PA0001.ENDDA}): cost centre is missing.'
+    __blank__: Maintain cost centre in the infotype record (Admin Center > Import and Export Data).
+  record_fix_template: 'Employee {EMPJOBHIST.USERID}: cost centre is missing.'
 - id: HCM009
+  enabled: false
+  disabled_reason: "ECC HCM table with no SuccessFactors canonical equivalent; rule disabled rather than mapped to an invented field. SF has no personnel area/subarea or employee subgroup; address and position-99999999 semantics differ; the user-to-person link is not an EmpJob field."
   field: PA0001.PLANS
   check_class: cross_field_check
   grain: PA0001
@@ -1501,6 +1511,8 @@ rules:
   record_fix_template: 'Employee {PA0001.PERNR} ({PA0001.BEGDA}-{PA0001.ENDDA}): employee sits on the default position
     99999999.'
 - id: HCM010
+  enabled: false
+  disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
   field: PA0001.WERKS
   check_class: referential_check
   grain: PA0001
@@ -1522,6 +1534,8 @@ rules:
     - op: upper
     confidence: medium
 - id: HCM011
+  enabled: false
+  disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
   field: PA0001.PERSG
   check_class: referential_check
   grain: PA0001
@@ -1543,6 +1557,8 @@ rules:
     - op: upper
     confidence: medium
 - id: HCM012
+  enabled: false
+  disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
   field: PA0001.PERSK
   check_class: referential_check
   grain: PA0001
@@ -1564,6 +1580,8 @@ rules:
     - op: upper
     confidence: medium
 - id: HCM013
+  enabled: false
+  disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
   field: PA0001.ABKRS
   check_class: referential_check
   grain: PA0001
@@ -1585,6 +1603,8 @@ rules:
     - op: upper
     confidence: medium
 - id: HCM014
+  enabled: false
+  disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
   field: PA0001.BTRTL
   check_class: referential_check
   grain: PA0001
@@ -1606,9 +1626,9 @@ rules:
     - op: upper
     confidence: medium
 - id: HCM015
-  field: PA0002.GBDAT
+  field: PERINFO.DATE_OF_BIRTH
   check_class: null_check
-  grain: PA0002
+  grain: PERINFO
   severity: high
   dimension: completeness
   message: Date of birth is missing
@@ -1616,12 +1636,12 @@ rules:
   rule_authority: sap_hard_constraint
   sap_impact: Age-dependent payroll and benefits rules mis-calculate.
   fix_map:
-    __blank__: Maintain date of birth in the infotype record (PA30, infotype 0002).
-  record_fix_template: 'Employee {PA0002.PERNR} ({PA0002.BEGDA}-{PA0002.ENDDA}): date of birth is missing.'
+    __blank__: Maintain date of birth in the infotype record (Admin Center > Import and Export Data).
+  record_fix_template: 'Employee {PERINFO.PERSON_ID}: date of birth is missing.'
 - id: HCM016
-  field: PA0002.NACHN
+  field: PERINFO.LASTNAME
   check_class: null_check
-  grain: PA0002
+  grain: PERINFO
   severity: high
   dimension: completeness
   message: Last name is missing
@@ -1629,12 +1649,12 @@ rules:
   rule_authority: sap_hard_constraint
   sap_impact: Statutory reporting and bank transfers are rejected.
   fix_map:
-    __blank__: Maintain last name in the infotype record (PA30, infotype 0002).
-  record_fix_template: 'Employee {PA0002.PERNR} ({PA0002.BEGDA}-{PA0002.ENDDA}): last name is missing.'
+    __blank__: Maintain last name in the infotype record (Admin Center > Import and Export Data).
+  record_fix_template: 'Employee {PERINFO.PERSON_ID}: last name is missing.'
 - id: HCM017
-  field: PA0002.VORNA
+  field: PERINFO.FIRSTNAME
   check_class: null_check
-  grain: PA0002
+  grain: PERINFO
   severity: medium
   dimension: completeness
   message: First name is missing
@@ -1642,9 +1662,11 @@ rules:
   rule_authority: sap_hard_constraint
   sap_impact: Statutory reporting may be rejected.
   fix_map:
-    __blank__: Maintain first name in the infotype record (PA30, infotype 0002).
-  record_fix_template: 'Employee {PA0002.PERNR} ({PA0002.BEGDA}-{PA0002.ENDDA}): first name is missing.'
+    __blank__: Maintain first name in the infotype record (Admin Center > Import and Export Data).
+  record_fix_template: 'Employee {PERINFO.PERSON_ID}: first name is missing.'
 - id: HCM018
+  enabled: false
+  disabled_reason: "ECC HCM table with no SuccessFactors canonical equivalent; rule disabled rather than mapped to an invented field. SF has no personnel area/subarea or employee subgroup; address and position-99999999 semantics differ; the user-to-person link is not an EmpJob field."
   field: PA0002.GBDAT
   check_class: cross_field_check
   grain: PA0002
@@ -1661,6 +1683,8 @@ rules:
   record_fix_template: 'Employee {PA0002.PERNR} ({PA0002.BEGDA}-{PA0002.ENDDA}): personal data record starts before
     the employee was born.'
 - id: HCM019
+  enabled: false
+  disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
   field: PA0002.NATIO
   check_class: referential_check
   grain: PA0002
@@ -1682,17 +1706,17 @@ rules:
     - op: upper
     confidence: medium
 - id: HCM020
-  field: PA0002.NACHN
+  field: PERINFO.LASTNAME
   check_class: uniqueness_check
-  grain: PA0002
+  grain: PERINFO
   fields:
-  - PA0002.NACHN
-  - PA0002.VORNA
-  - PA0002.GBDAT
+  - PERINFO.LASTNAME
+  - PERINFO.FIRSTNAME
+  - PERINFO.DATE_OF_BIRTH
   normalize: name
   applies_when:
-    PA0002.ENDDA:
-    - '99991231'
+    PERINFO.IS_CURRENT:
+    - 'true'
   severity: medium
   dimension: uniqueness
   message: 'Possible duplicate person: two personnel numbers with the same name and date of birth'
@@ -1703,18 +1727,18 @@ rules:
   fix_map:
     __other__: Compare both personnel numbers; if they are one person, reactivate the original (rehire action) and
       leave the other.
-  record_fix_template: 'Employee {PA0002.PERNR} ({PA0002.BEGDA}-{PA0002.ENDDA}): possible duplicate person: two
+  record_fix_template: 'Employee {PERINFO.PERSON_ID}: possible duplicate person: two
     personnel numbers with the same name and date of birth.'
 - id: HCM021
-  field: PA0002.PERID
+  field: PERINFO.NATIONAL_ID
   check_class: uniqueness_check
-  grain: PA0002
+  grain: PERINFO
   fields:
-  - PA0002.PERID
+  - PERINFO.NATIONAL_ID
   normalize: alnum
   applies_when:
-    PA0002.ENDDA:
-    - '99991231'
+    PERINFO.IS_CURRENT:
+    - 'true'
   severity: high
   dimension: uniqueness
   message: The same national ID number is held by two personnel numbers
@@ -1724,9 +1748,11 @@ rules:
   sap_impact: Tax and social-security filings combine or reject the two employees.
   fix_map:
     __other__: Verify the ID against the employee's documents and correct the wrong record.
-  record_fix_template: 'Employee {PA0002.PERNR} ({PA0002.BEGDA}-{PA0002.ENDDA}): the same national ID number is
+  record_fix_template: 'Employee {PERINFO.PERSON_ID}: the same national ID number is
     held by two personnel numbers.'
 - id: HCM022
+  enabled: false
+  disabled_reason: "ECC HCM table with no SuccessFactors canonical equivalent; rule disabled rather than mapped to an invented field. SF has no personnel area/subarea or employee subgroup; address and position-99999999 semantics differ; the user-to-person link is not an EmpJob field."
   field: PA0006.LAND1
   check_class: null_check
   grain: PA0006
@@ -1744,6 +1770,8 @@ rules:
   record_fix_template: 'Employee {PA0006.PERNR} ({PA0006.BEGDA}-{PA0006.ENDDA}): country of the permanent residence
     is missing.'
 - id: HCM023
+  enabled: false
+  disabled_reason: "ECC HCM table with no SuccessFactors canonical equivalent; rule disabled rather than mapped to an invented field. SF has no personnel area/subarea or employee subgroup; address and position-99999999 semantics differ; the user-to-person link is not an EmpJob field."
   field: PA0006.ORT01
   check_class: null_check
   grain: PA0006
@@ -1761,9 +1789,9 @@ rules:
   record_fix_template: 'Employee {PA0006.PERNR} ({PA0006.BEGDA}-{PA0006.ENDDA}): city of the permanent residence
     is missing.'
 - id: HCM024
-  field: PA0007.SCHKZ
+  field: EMPJOBHIST.WORK_SCHEDULE
   check_class: null_check
-  grain: PA0007
+  grain: EMPJOBHIST
   severity: high
   dimension: completeness
   message: Work schedule rule is missing
@@ -1771,9 +1799,11 @@ rules:
   rule_authority: sap_hard_constraint
   sap_impact: Time evaluation and hourly payroll valuation fail.
   fix_map:
-    __blank__: Maintain work schedule rule in the infotype record (PA30, infotype 0007).
-  record_fix_template: 'Employee {PA0007.PERNR} ({PA0007.BEGDA}-{PA0007.ENDDA}): work schedule rule is missing.'
+    __blank__: Maintain work schedule rule in the infotype record (Admin Center > Import and Export Data).
+  record_fix_template: 'Employee {EMPJOBHIST.USERID}: work schedule rule is missing.'
 - id: HCM025
+  enabled: false
+  disabled_reason: "Duplicates an existing Employee Central rule on the SuccessFactors entity. (EMPEMPLOYMENT FTE and STANDARD_HOURS range rules)."
   field: PA0007.EMPCT
   check_class: cross_field_check
   grain: PA0007
@@ -1790,6 +1820,8 @@ rules:
   record_fix_template: 'Employee {PA0007.PERNR} ({PA0007.BEGDA}-{PA0007.ENDDA}): employment percentage is not between
     0 and 100.'
 - id: HCM026
+  enabled: false
+  disabled_reason: "Duplicates an existing Employee Central rule on the SuccessFactors entity. (EMPEMPLOYMENT FTE and STANDARD_HOURS range rules)."
   field: PA0007.WOSTD
   check_class: cross_field_check
   grain: PA0007
@@ -1805,9 +1837,9 @@ rules:
   record_fix_template: 'Employee {PA0007.PERNR} ({PA0007.BEGDA}-{PA0007.ENDDA}): weekly working hours exceed the
     hours in a week.'
 - id: HCM027
-  field: PA0009.IBAN
+  field: PAYMENTINFO.IBAN
   check_class: format_check
-  grain: PA0009
+  grain: PAYMENTINFO
   format: iban
   severity: high
   dimension: validity
@@ -1816,8 +1848,8 @@ rules:
   rule_authority: sap_hard_constraint
   sap_impact: Net pay is returned by the bank; the employee is paid late.
   fix_map:
-    __other__: Correct the IBAN against the employee's bank confirmation (PA30, infotype 0009).
-  record_fix_template: 'Employee {PA0009.PERNR} ({PA0009.BEGDA}-{PA0009.ENDDA}): employee IBAN fails the ISO 13616
+    __other__: Correct the IBAN against the employee's bank confirmation (Admin Center > Import and Export Data).
+  record_fix_template: 'Employee {PAYMENTINFO.USERID}: employee IBAN fails the ISO 13616
     check digits.'
   auto_fix:
     steps:
@@ -1827,6 +1859,8 @@ rules:
     - op: upper
     confidence: high
 - id: HCM028
+  enabled: false
+  disabled_reason: "ECC HCM table with no SuccessFactors canonical equivalent; rule disabled rather than mapped to an invented field. SF has no personnel area/subarea or employee subgroup; address and position-99999999 semantics differ; the user-to-person link is not an EmpJob field."
   field: PA0105.USRID
   check_class: uniqueness_check
   grain: PA0105
@@ -1850,13 +1884,10 @@ rules:
   record_fix_template: 'Employee {PA0105.PERNR} ({PA0105.BEGDA}-{PA0105.ENDDA}): one SAP user is assigned to two
     employees.'
 - id: HCM029
-  field: PA0105.USRID_LONG
+  field: PEREMAIL.EMAIL_ADDRESS
   check_class: regex_check
-  grain: PA0105
+  grain: PEREMAIL
   pattern: ^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$
-  applies_when:
-    PA0105.SUBTY:
-    - '0010'
   severity: medium
   dimension: validity
   message: Employee e-mail address is not a valid address
@@ -1865,7 +1896,7 @@ rules:
   sap_impact: Mails bounce; payslips are not delivered.
   fix_map:
     __other__: Correct the e-mail address (PA30, infotype 0105, subtype 0010).
-  record_fix_template: 'Employee {PA0105.PERNR} ({PA0105.BEGDA}-{PA0105.ENDDA}): employee e-mail address is not
+  record_fix_template: 'Employee {PEREMAIL.PERSON_ID}: employee e-mail address is not
     a valid address.'
   auto_fix:
     steps:
@@ -1875,16 +1906,16 @@ rules:
       repl: ''
     confidence: medium
 - id: HCM030
-  field: PA0185.ICNUM
+  field: PERINFO.NATIONAL_ID
   check_class: uniqueness_check
-  grain: PA0185
+  grain: PERINFO
   fields:
-  - PA0185.ICTYP
-  - PA0185.ICNUM
+  - PERINFO.NATIONAL_ID_CARD_TYPE
+  - PERINFO.NATIONAL_ID
   normalize: alnum
   applies_when:
-    PA0185.ENDDA:
-    - '99991231'
+    PERINFO.IS_CURRENT:
+    - 'true'
   severity: high
   dimension: uniqueness
   message: The same identity document number is held by two personnel numbers
@@ -1893,7 +1924,7 @@ rules:
   sap_impact: Statutory filings combine or reject the two employees.
   fix_map:
     __other__: Verify the document against the employee's records and correct the wrong one.
-  record_fix_template: 'Employee {PA0185.PERNR} ({PA0185.BEGDA}-{PA0185.ENDDA}): the same identity document number
+  record_fix_template: 'Employee {PERINFO.PERSON_ID}: the same identity document number
     is held by two personnel numbers.'
 - id: EC075
   field: EMPEMPLOYMENT.MANAGER_ID

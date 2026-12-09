@@ -56,6 +56,33 @@ def unresolved() -> list[dict]:
     return out
 
 
+def unresolved_sf() -> list[dict]:
+    """Enabled SuccessFactors-target rules checked against the SF canonical dictionary ONLY.
+
+    ``unresolved()`` resolves against the merged s4hana dictionary, which also carries the ECC HCM
+    tables (PA0000, PA0001, ...), so an SF rule on an ECC infotype passes there while it can never run
+    against SuccessFactors data. Disabled rules are exempt: they are parked, with a disabled_reason.
+    """
+    canon = yaml.safe_load((ROOT / "sap/dictionaries/canonical/successfactors.yaml").read_text())["tables"]
+    fields = {t: {(f if isinstance(f, str) else f["name"]) for f in (v.get("fields") or [])}
+              for t, v in canon.items()}
+    out = []
+    for path in sorted((ROOT / "checks" / "rules").rglob("*.yaml")):
+        doc = yaml.safe_load(path.read_text()) or {}
+        if doc.get("target_state") != "SUCCESSFACTORS" or path.name == "column_map.yaml":
+            continue
+        for rule in doc.get("rules", []):
+            if rule.get("enabled", True) is False:
+                continue
+            for ref in sorted(rule_refs(rule)):
+                t, f = ref.split(".")
+                if t.startswith(("Z", "Y")) or f.startswith(("ZZ", "YY")):
+                    continue
+                if f not in fields.get(t, ()):
+                    out.append({"file": str(path.relative_to(ROOT)), "rule": rule.get("id"), "ref": ref})
+    return out
+
+
 if __name__ == "__main__":
     bad = unresolved()
     if "--json" in sys.argv:

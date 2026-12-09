@@ -1,0 +1,196 @@
+# Additional S/4HANA data-quality rules: material documents (MATDOC), CVI link
+# uniqueness and BP role validity. Complements s4hc_master_data.yaml (S4C001-S4C041),
+# s4_readiness.yaml and business_partner.yaml; nothing here repeats a field and check
+# already covered there. Every field is in sap/dictionaries (BUT100, MATDOC, MARA,
+# MARC, MARD, CVI_CUST_LINK, CVI_VEND_LINK). ACDOCA is not in the dictionary, so no
+# universal-journal rule is written.
+module: s4_master_data_depth
+target_state: S4HANA
+rules:
+- id: S4D001
+  field: MATDOC.MATNR
+  check_class: exists_check
+  target_table: MARA
+  target_fields:
+  - MATNR
+  grain: MATDOC
+  applies_when:
+    MATDOC.MATNR:
+      populated: true
+  severity: critical
+  dimension: consistency
+  message: Material document item references a material that does not exist in the material master
+  why_it_matters: In S/4HANA the table MATDOC is the single store of material documents; every item with a material number must point to a MARA
+    record. S/4HANA also holds MATNR as CHAR 40, so a number truncated or padded to the old 18 characters during conversion no longer matches
+    its master.
+  rule_authority: sap_hard_constraint
+  sap_impact: Stock and valuation reports built from MATDOC show quantities for a material nobody can display. The migration of open stock and
+    the material ledger reconciliation fail for the item.
+  fix_map:
+    __other__: Check the item material number against MARA (MM03). If the master was renumbered or truncated, restore the original 40-character
+      number or reload the master before loading the documents.
+  record_fix_template: 'Material document {MATDOC.MBLNR}/{MATDOC.MJAHR} item {MATDOC.ZEILE}: material {MATDOC.MATNR} is not in the material master.'
+- id: S4D002
+  field: MATDOC.WERKS
+  check_class: exists_check
+  target_table: MARC
+  target_fields:
+  - MATNR
+  - WERKS
+  fields:
+  - MATDOC.MATNR
+  - MATDOC.WERKS
+  grain: MATDOC
+  applies_when:
+    MATDOC.MATNR:
+      populated: true
+    MATDOC.WERKS:
+      populated: true
+  severity: high
+  dimension: consistency
+  message: Material document item has no plant view for the material
+  why_it_matters: A goods movement posts into a plant. The material must be extended to that plant (MARC) before stock can exist there, in ECC
+    and in S/4HANA alike.
+  rule_authority: best_practice
+  sap_impact: The movement cannot be valued or planned in the plant; MRP and the material ledger skip the quantity.
+  fix_map:
+    __other__: Extend the material to the plant in MM01/MMSC, or correct the plant on the document through a reversal and repost.
+  record_fix_template: 'Material document {MATDOC.MBLNR}/{MATDOC.MJAHR} item {MATDOC.ZEILE}: material {MATDOC.MATNR} is not extended to plant
+    {MATDOC.WERKS}.'
+- id: S4D003
+  field: MATDOC.LGORT
+  check_class: exists_check
+  target_table: MARD
+  target_fields:
+  - MATNR
+  - WERKS
+  - LGORT
+  fields:
+  - MATDOC.MATNR
+  - MATDOC.WERKS
+  - MATDOC.LGORT
+  grain: MATDOC
+  applies_when:
+    MATDOC.MATNR:
+      populated: true
+    MATDOC.WERKS:
+      populated: true
+    MATDOC.LGORT:
+      populated: true
+  severity: high
+  dimension: consistency
+  message: Material document item posts to a storage location the material is not extended to
+  why_it_matters: Stock lives in MARD at plant and storage location level. A material document item with a storage location needs the matching
+    MARD record.
+  rule_authority: best_practice
+  sap_impact: The stock by storage location in MATDOC cannot be reconciled with MARD; the migration of storage location stock fails.
+  fix_map:
+    __other__: Extend the material to the storage location in MMSC or correct the storage location through a reversal and repost.
+  record_fix_template: 'Material document {MATDOC.MBLNR}/{MATDOC.MJAHR} item {MATDOC.ZEILE}: no MARD record for {MATDOC.MATNR} plant {MATDOC.WERKS}
+    location {MATDOC.LGORT}.'
+- id: S4D004
+  field: MATDOC.BWART
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Material document item has no movement type
+  why_it_matters: The movement type controls the stock and account postings of the item. It is mandatory on every goods movement.
+  rule_authority: sap_hard_constraint
+  sap_impact: The item cannot be classified (receipt, issue, transfer) and cannot be reconciled to the accounting document.
+  fix_map:
+    __other__: Find the source of the item and repost it with a valid movement type; do not load items without BWART.
+  record_fix_template: 'Material document {MATDOC.MBLNR}/{MATDOC.MJAHR} item {MATDOC.ZEILE}: movement type is empty.'
+- id: S4D005
+  field: MATDOC.BUDAT
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Material document item has no posting date
+  why_it_matters: The posting date decides the posting period and the material ledger period of the movement.
+  rule_authority: sap_hard_constraint
+  sap_impact: The item falls outside every period; period-end valuation and stock history are incomplete.
+  fix_map:
+    __other__: Take the posting date from the document header and correct the load.
+  record_fix_template: 'Material document {MATDOC.MBLNR}/{MATDOC.MJAHR} item {MATDOC.ZEILE}: posting date is empty.'
+- id: S4D006
+  field: MATDOC.BUDAT
+  check_class: cross_field_check
+  fields:
+  - MATDOC.BUDAT
+  - MATDOC.CPUDT
+  fail_when: '`MATDOC.BUDAT` > `MATDOC.CPUDT`'
+  severity: medium
+  dimension: consistency
+  message: Material document is posted with a date after the day it was entered
+  why_it_matters: The posting date should not lie after the entry date (CPUDT). A later date points to a future posting or to a load that wrote
+    the wrong date.
+  rule_authority: best_practice
+  sap_impact: The movement is booked into a period that has not started, so stock and valuation for the current period are overstated or understated.
+  fix_map:
+    __other__: Check the posting date against the entry date and the open posting periods (OB52).
+  record_fix_template: 'Material document {MATDOC.MBLNR}/{MATDOC.MJAHR} item {MATDOC.ZEILE}: posting date {MATDOC.BUDAT} is after the entry date
+    {MATDOC.CPUDT}.'
+- id: S4D007
+  field: CVI_CUST_LINK.CUSTOMER
+  check_class: uniqueness_check
+  fields:
+  - CVI_CUST_LINK.CUSTOMER
+  normalize: alnum
+  severity: critical
+  dimension: uniqueness
+  message: 'CVI customer link: the same customer is linked more than once'
+  why_it_matters: 'The Customer/Vendor Integration link is one to one: each customer account belongs to one business partner and each partner
+    to one customer account in the link table CVI_CUST_LINK.'
+  rule_authority: sap_hard_constraint
+  sap_impact: CVI synchronisation updates the wrong record or stops on the duplicate; the conversion precheck reports the link as inconsistent.
+  fix_map:
+    __other__: Remove the surplus link rows in CVI_CUST_LINK, keeping the correct pairing, then run CVI synchronisation (MDS_LOAD_COCKPIT).
+  record_fix_template: 'CVI_CUST_LINK CUSTOMER: this value appears in more than one link row.'
+- id: S4D008
+  field: CVI_VEND_LINK.VENDOR
+  check_class: uniqueness_check
+  fields:
+  - CVI_VEND_LINK.VENDOR
+  normalize: alnum
+  severity: critical
+  dimension: uniqueness
+  message: 'CVI vendor link: the same supplier is linked more than once'
+  why_it_matters: 'The Customer/Vendor Integration link is one to one: each vendor account belongs to one business partner and each partner to
+    one vendor account in the link table CVI_VEND_LINK.'
+  rule_authority: sap_hard_constraint
+  sap_impact: CVI synchronisation updates the wrong record or stops on the duplicate; the conversion precheck reports the link as inconsistent.
+  fix_map:
+    __other__: Remove the surplus link rows in CVI_VEND_LINK, keeping the correct pairing, then run CVI synchronisation (MDS_LOAD_COCKPIT).
+  record_fix_template: 'CVI_VEND_LINK VENDOR: this value appears in more than one link row.'
+- id: S4D009
+  field: CVI_CUST_LINK.PARTNER_GUID
+  check_class: uniqueness_check
+  fields:
+  - CVI_CUST_LINK.PARTNER_GUID
+  normalize: alnum
+  severity: critical
+  dimension: uniqueness
+  message: 'CVI customer link: the same business partner is linked more than once'
+  why_it_matters: 'The Customer/Vendor Integration link is one to one: each customer account belongs to one business partner and each partner
+    to one customer account in the link table CVI_CUST_LINK.'
+  rule_authority: sap_hard_constraint
+  sap_impact: CVI synchronisation updates the wrong record or stops on the duplicate; the conversion precheck reports the link as inconsistent.
+  fix_map:
+    __other__: Remove the surplus link rows in CVI_CUST_LINK, keeping the correct pairing, then run CVI synchronisation (MDS_LOAD_COCKPIT).
+  record_fix_template: 'CVI_CUST_LINK PARTNER_GUID: this value appears in more than one link row.'
+- id: S4D010
+  field: CVI_VEND_LINK.PARTNER_GUID
+  check_class: uniqueness_check
+  fields:
+  - CVI_VEND_LINK.PARTNER_GUID
+  normalize: alnum
+  severity: critical
+  dimension: uniqueness
+  message: 'CVI vendor link: the same business partner is linked more than once'
+  why_it_matters: 'The Customer/Vendor Integration link is one to one: each vendor account belongs to one business partner and each partner to
+    one vendor account in the link table CVI_VEND_LINK.'
+  rule_authority: sap_hard_constraint
+  sap_impact: CVI synchronisation updates the wrong record or stops on the duplicate; the conversion precheck reports the link as inconsistent.
+  fix_map:
+    __other__: Remove the surplus link rows in CVI_VEND_LINK, keeping the correct pairing, then run CVI synchronisation (MDS_LOAD_COCKPIT).
+  record_fix_template: 'CVI_VEND_LINK PARTNER_GUID: this value appears in more than one link row.'

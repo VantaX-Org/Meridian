@@ -41,14 +41,14 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PAYMENTINFO | PAYMENT_METHOD |  | y | 1 / 1 | PAY035 |  |
 | PAYMENTINFO | BANK_COUNTRY |  | y | 85 / 85 | PAY037, PAY046, PAY047, PAY048, PAY054, PAY055 +79 more |  |
 | PAYMENTINFO | BANK |  | y | 2 / 2 | PAY038, PAY039 |  |
-| PAYMENTINFO | BIC | SWIFT/BIC | y | 2 / 2 | PAY043, PAY216 |  |
+| PAYMENTINFO | BIC | SWIFT/BIC | y | 3 / 3 | HPY043, PAY043, PAY216 |  |
 | PAYMENTINFO | IBAN |  | y | 84 / 84 | PAY039, PAY044, PAY048, PAY054, PAY055, PAY056 +78 more |  |
 | PAYMENTINFO | ACCOUNT_NUMBER |  | y | 35 / 35 | PAY037, PAY038, PAY039, PAY052, PAY090, PAY091 +29 more |  |
 | PAYMENTINFO | ROUTING_NUMBER | Routing / sort code / BSB / branch code | y | 14 / 14 | PAY115, PAY116, PAY117, PAY118, PAY119, PAY120 +8 more |  |
 | PAYMENTINFO | ACCOUNT_OWNER |  | y | 3 / 3 | PAY128, PAY129, PAY134 |  |
-| PAYMENTINFO | CURRENCY |  | y | 5 / 5 | PAY036, PAY045, PAY050, PAY144, PAY223 |  |
+| PAYMENTINFO | CURRENCY |  | y | 6 / 6 | HPY045, PAY036, PAY045, PAY050, PAY144, PAY223 |  |
 | PAYMENTINFO | PERCENT |  | y | 3 / 3 | PAY040, PAY042, PAY207 |  |
-| PAYMENTINFO | AMOUNT |  | y | 3 / 3 | PAY041, PAY042, PAY207 |  |
+| PAYMENTINFO | AMOUNT |  | y | 4 / 4 | HPY045, PAY041, PAY042, PAY207 |  |
 | PAYMENTINFO | JOB_COUNTRY | Job country | y | 1 / 1 | PAY221 |  |
 | PAYMENTINFO | EFFECTIVE_END_DATE | Effective end date | y | 1 / 1 | PAY220 |  |
 | PAYMENTINFO | PURPOSE | Purpose | y | 1 / 1 | PAY222 |  |
@@ -60,7 +60,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PAYRESULT | USERID |  | y | 3 / 3 | PAY001, PAY034, PAY212 |  |
 | PAYRESULT | USERID_PAY | Payee on the payroll result | y | 1 / 1 | PAY016 |  |
 | PAYRESULT | PAY_PERIOD |  | y | 3 / 3 | PAY008, PAY016, PAY017 |  |
-| PAYRESULT | PAY_DATE |  | y | 13 / 13 | PAY003, PAY016, PAY020, PAY021, PAY033, PAY140 +7 more |  |
+| PAYRESULT | PAY_DATE |  | y | 14 / 14 | HPY013, PAY003, PAY016, PAY020, PAY021, PAY033 +8 more |  |
 | PAYRESULT | PAYROLL_AREA |  | y | 2 / 2 | PAY013, PAY018 |  |
 | PAYRESULT | COMPANY |  | y | 3 / 3 | PAY012, PAY019, PAY028 |  |
 | PAYRESULT | COST_CENTRE |  | y | 2 / 2 | PAY005, PAY029 |  |
