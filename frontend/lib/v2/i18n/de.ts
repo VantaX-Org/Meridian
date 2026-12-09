@@ -19648,6 +19648,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Time left on this exam": "Verbleibende Zeit für diese Prüfung",
   "to do": "offen",
   "Video": "Video",
+  "Jump to this part of the video": "Zu diesem Teil des Videos springen",
   "Transcript": "Transkript",
   "Finish module {n} first": "Schließe zuerst Modul {n} ab",
   "Put the steps in order. Use Move up and Move down.": "Bringe die Schritte in die richtige Reihenfolge. Nutze Nach oben und Nach unten.",

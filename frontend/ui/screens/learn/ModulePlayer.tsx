@@ -91,10 +91,19 @@ function Watch({ m, onDone }: { m: CourseModule; onDone: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.key]);
   if (!m.video?.mp4) return <div className="lr-soon"><p>{t("This module has no video yet. Read the transcript to continue.")}</p></div>;
+  const seek = (at: number) => { const v = ref.current; if (!v) return; v.currentTime = at; void v.play().catch(() => undefined); };
+  const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   return (
-    <video ref={ref} className="lr-video" controls preload="metadata" poster={m.video.poster ?? undefined} src={m.video.mp4} onPause={() => send(false)} onEnded={() => send(true)}>
-      {m.video.captions ? <track kind="captions" src={m.video.captions} srcLang="en" label={t("English")} default /> : null}
-    </video>
+    <>
+      <video ref={ref} className="lr-video" controls preload="metadata" poster={m.video.poster ?? undefined} src={m.video.mp4} onPause={() => send(false)} onEnded={() => send(true)}>
+        {m.video.captions ? <track kind="captions" src={m.video.captions} srcLang="en" label={t("English")} default /> : null}
+      </video>
+      {m.chapters.length ? (
+        <nav className="lr-row" aria-label={t("Chapters")}>
+          {m.chapters.map((c) => <Button key={c.t} variant="ghost" title={t("Jump to this part of the video")} onClick={() => seek(c.t)}>{`${mmss(c.t)} ${c.label}`}</Button>)}
+        </nav>
+      ) : null}
+    </>
   );
 }
 

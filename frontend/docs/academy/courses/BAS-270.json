@@ -10,7 +10,7 @@
     "Test a connection before saving it and read the answer."
    ],
    "video_key": "ac-bas-270-01",
-   "duration_s": 300,
+   "duration_s": 157,
    "legacy_video": "guide2-systems",
    "task": {
     "kind": "route",
@@ -21,7 +21,37 @@
     },
     "practice": false
    },
-   "transcript_md": "Every Meridian run starts from a connected system. As Demo Basis, you own that connection, so this module shows how to make one and how to check it later.\n\nOpen the Connected systems list. Each row is a system, with its type and its last check. Two actions sit beside a system. Run health check asks the system to answer now. Remove system takes the connection away, so use it with care. To add a new system, choose the connect action on the page. It opens the Connect a system flow, which needs the permission to manage systems. Without that permission, ask a programme lead.\n\nThe flow starts with the Connect SAP form. Fill in System name, a short name your users will recognise. Choose the System type. Then enter the Host, the Client and the Instance number of the SAP system. Under Sign-in details, enter the User and the Password.\n\nRead the note on the form. Meridian reads from the system and never writes to it. The password goes to the server once and is not shown again. When you open the form later to edit a stored system, the password field says to leave it empty to keep the stored secret. That means you never have to type it twice.\n\nBefore you save, select Test connection. The answer reads Connected, or Not connected with the reason. If it did not answer, check the host, the client and the user first. When it answers, select Connect system. The page confirms System connected.\n\nAfter the system is saved, the flow offers more steps: Policy packs, Invite people and Schedule runs. Select Skip for any step you want to do later, or Apply and continue to move on. Finish with the health check on the Connected systems list, and note the time of the last good answer.\n"
+   "transcript_md": "Every Meridian run starts from a connected system. As Demo Basis, you own that connection, so this module shows how to make one and how to check it later.\n\nOpen the Connected systems list. Each row is a system, with its type and its last check. Two actions sit beside a system. Run health check asks the system to answer now. Remove system takes the connection away, so use it with care. To add a new system, choose the connect action on the page. It opens the Connect a system flow, which needs the permission to manage systems. Without that permission, ask a programme lead.\n\nThe flow starts with the Connect SAP form. Fill in System name, a short name your users will recognise. Choose the System type. Then enter the Host, the Client and the Instance number of the SAP system. Under Sign-in details, enter the User and the Password.\n\nRead the note on the form. Meridian reads from the system and never writes to it. The password goes to the server once and is not shown again. When you open the form later to edit a stored system, the password field says to leave it empty to keep the stored secret. That means you never have to type it twice.\n\nBefore you save, select Test connection. The answer reads Connected, or Not connected with the reason. If it did not answer, check the host, the client and the user first. When it answers, select Connect system. The page confirms System connected.\n\nAfter the system is saved, the flow offers more steps: Policy packs, Invite people and Schedule runs. Select Skip for any step you want to do later, or Apply and continue to move on. Finish with the health check on the Connected systems list, and note the time of the last good answer.\n",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Connecting a system. Lesson 1 of 6 in BAS-270."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Basis and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Open the Connected systems list and find the health check of a system."
+    },
+    {
+     "t": 57,
+     "title": "Fill in the Connect SAP form with the sign-in details of a read user."
+    },
+    {
+     "t": 86,
+     "title": "Test a connection before saving it and read the answer."
+    },
+    {
+     "t": 116,
+     "title": "Open the Connected systems list."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Open the Connected systems list."
+    }
+   ]
   },
   {
    "key": "bas-270-02",
@@ -32,7 +62,7 @@
     "Add a field mapping when your system uses its own field name."
    ],
    "video_key": "ac-bas-270-02",
-   "duration_s": 240,
+   "duration_s": 157,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -43,7 +73,37 @@
     },
     "practice": false
    },
-   "transcript_md": "No two systems are set up the same way. Customers add their own fields, and sometimes their own tables. Meridian needs to see these so its checks read the right values.\n\nOpen any object and go to its source configuration page. The page title is Customer configuration. It is read only. You cannot change anything here, and that is on purpose. If the page says to pull the object to read its source configuration, run a pull first. The page needs data from at least one run.\n\nRead the page from the top. Customer fields lists the fields that your system added to the standard object. Customer tables lists the tables the customer added. Unknown columns lists columns Meridian found but could not match to anything it knows. Treat these as questions to answer, not as errors.\n\nThe Live dictionary and Structures sections show what the system itself reported. Use them to confirm that Meridian read the right layout. Two warnings help with target readiness. Target-mandatory fields not fed lists fields the target needs but the source does not supply. Filled on fewer than half the rows lists fields that are mostly empty. Both are worth a look before a load.\n\nIf your system calls a standard field by another name, fix that on the Field mappings page in the Admin area. You need the permission to manage field mappings. The page lists each Standard field next to Your field. Select Add a mapping, choose the standard field, and type the name your system uses. The lead text on the page says it all: map one standard field to the name your system uses. An empty Your field means the standard field is used.\n\nMappings are shared by every run for that system, so make changes slowly and tell the team when you do.\n"
+   "transcript_md": "No two systems are set up the same way. Customers add their own fields, and sometimes their own tables. Meridian needs to see these so its checks read the right values.\n\nOpen any object and go to its source configuration page. The page title is Customer configuration. It is read only. You cannot change anything here, and that is on purpose. If the page says to pull the object to read its source configuration, run a pull first. The page needs data from at least one run.\n\nRead the page from the top. Customer fields lists the fields that your system added to the standard object. Customer tables lists the tables the customer added. Unknown columns lists columns Meridian found but could not match to anything it knows. Treat these as questions to answer, not as errors.\n\nThe Live dictionary and Structures sections show what the system itself reported. Use them to confirm that Meridian read the right layout. Two warnings help with target readiness. Target-mandatory fields not fed lists fields the target needs but the source does not supply. Filled on fewer than half the rows lists fields that are mostly empty. Both are worth a look before a load.\n\nIf your system calls a standard field by another name, fix that on the Field mappings page in the Admin area. You need the permission to manage field mappings. The page lists each Standard field next to Your field. Select Add a mapping, choose the standard field, and type the name your system uses. The lead text on the page says it all: map one standard field to the name your system uses. An empty Your field means the standard field is used.\n\nMappings are shared by every run for that system, so make changes slowly and tell the team when you do.\n",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Source configuration and field mappings. Lesson 2 of 6 in BAS-270."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Basis and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Read the source configuration of an object and say that the page is read only."
+    },
+    {
+     "t": 57,
+     "title": "Spot the customer fields and unknown columns found in a system."
+    },
+    {
+     "t": 86,
+     "title": "Add a field mapping when your system uses its own field name."
+    },
+    {
+     "t": 116,
+     "title": "Open the source configuration page of any object."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Open the source configuration page of any object."
+    }
+   ]
   },
   {
    "key": "bas-270-03",
@@ -54,7 +114,7 @@
     "Explain when a changes only pull falls back to a full pull."
    ],
    "video_key": "ac-bas-270-03",
-   "duration_s": 300,
+   "duration_s": 157,
    "legacy_video": "guide2-schedules",
    "task": {
     "kind": "route",
@@ -65,7 +125,37 @@
     },
     "practice": false
    },
-   "transcript_md": "Data reaches Meridian by extraction. You decide how much to read each time and when to read it.\n\nOpen the System page of a connected system and choose the Extractions tab. Under Extraction runs you see what has run and what is running. Select Read objects to start a pull. The pull mode control offers three choices: Full, Changes only and Version 1.\n\nFull reads every record of the chosen objects. Use it for the first pull or to rebuild the base. Changes only reads just the records SAP changed since the last completed pull, which is much faster. The page warns you to run a full pull first, because a changes only pull builds on it. Expect a full pull to take longer, and read the expected time in full that the page shows next to the row counts of each table.\n\nA changes only pull is not always changes only. When the last full pull is older than a set number of days, which is seven by default, the pull runs in full instead. This keeps the base fresh. The run page tells you which happened, for example with the line Full pull: every record was read.\n\nFor repeat work, use schedules. The Schedules section on the Extractions tab, and the Extraction schedules page in the Admin area, list what runs on its own. Select Add schedule. Choose the objects, the mode and a rhythm: Daily, Hourly, Weekdays, Weekly, Monthly or Manual. Times are in UTC, and due runs start within five minutes. You can Pause a schedule, Resume it, or delete it. Two switches decide what happens after reading: Analyse after reading runs the checks, and Load configuration or Sync configuration refreshes the source configuration.\n\nFinally, open the Extract runs page. It lists every run and has a Start a run button for one-off pulls.\n"
+   "transcript_md": "Data reaches Meridian by extraction. You decide how much to read each time and when to read it.\n\nOpen the System page of a connected system and choose the Extractions tab. Under Extraction runs you see what has run and what is running. Select Read objects to start a pull. The pull mode control offers three choices: Full, Changes only and Version 1.\n\nFull reads every record of the chosen objects. Use it for the first pull or to rebuild the base. Changes only reads just the records SAP changed since the last completed pull, which is much faster. The page warns you to run a full pull first, because a changes only pull builds on it. Expect a full pull to take longer, and read the expected time in full that the page shows next to the row counts of each table.\n\nA changes only pull is not always changes only. When the last full pull is older than a set number of days, which is seven by default, the pull runs in full instead. This keeps the base fresh. The run page tells you which happened, for example with the line Full pull: every record was read.\n\nFor repeat work, use schedules. The Schedules section on the Extractions tab, and the Extraction schedules page in the Admin area, list what runs on its own. Select Add schedule. Choose the objects, the mode and a rhythm: Daily, Hourly, Weekdays, Weekly, Monthly or Manual. Times are in UTC, and due runs start within five minutes. You can Pause a schedule, Resume it, or delete it. Two switches decide what happens after reading: Analyse after reading runs the checks, and Load configuration or Sync configuration refreshes the source configuration.\n\nFinally, open the Extract runs page. It lists every run and has a Start a run button for one-off pulls.\n",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Extraction: full or changes only, and schedules. Lesson 3 of 6 in BAS-270."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Basis and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Choose between a full pull and a changes only pull for an extraction."
+    },
+    {
+     "t": 57,
+     "title": "Add a schedule that pulls an object on a regular rhythm."
+    },
+    {
+     "t": 86,
+     "title": "Explain when a changes only pull falls back to a full pull."
+    },
+    {
+     "t": 116,
+     "title": "Open the Extract runs page."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Open the Extract runs page."
+    }
+   ]
   },
   {
    "key": "bas-270-04",
@@ -76,7 +166,7 @@
     "Find the jobs list when a pull looks stuck."
    ],
    "video_key": "ac-bas-270-04",
-   "duration_s": 240,
+   "duration_s": 157,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -87,7 +177,37 @@
     },
     "practice": false
    },
-   "transcript_md": "A pull can take a while. Knowing where to look saves you from guessing.\n\nStart on the Extract runs page. It lists runs, with their system, mode and status. Select a run to open it. The run page shows Activity, a live list of what the run is doing, and Cycle steps, the stages of the clean cycle. A line such as Full pull: every record was read tells you how the pull ran. The What changed card shows what moved. You can download the run report from the run page.\n\nIf a run looks slow, open the Jobs tab on the Extract runs page. Each job shows its kind, status, progress and start time, and a failed job has a Retry button. The Compare sets tab holds Compare two runs, which gives you a before and after view when you want to know what changed between pulls. Archive older runs keeps the list short, and Export runs gives a file of the list.\n\nSometimes the cause is the platform and not the system. Open Platform status. The page lists Components, with an uptime chart for the last 30 days, and server errors for the last 24 hours. It shows planned maintenance and maintenance in progress. The banner on top reads one of three things. Every part of the platform is working. Part of the platform is slower or less available than usual. Or a core part of the platform is down. The checks refresh every minute, so wait a minute before you act.\n\nIf the platform is healthy and a run still fails, move to the next module and work through the troubleshooting list.\n"
+   "transcript_md": "A pull can take a while. Knowing where to look saves you from guessing.\n\nStart on the Extract runs page. It lists runs, with their system, mode and status. Select a run to open it. The run page shows Activity, a live list of what the run is doing, and Cycle steps, the stages of the clean cycle. A line such as Full pull: every record was read tells you how the pull ran. The What changed card shows what moved. You can download the run report from the run page.\n\nIf a run looks slow, open the Jobs tab on the Extract runs page. Each job shows its kind, status, progress and start time, and a failed job has a Retry button. The Compare sets tab holds Compare two runs, which gives you a before and after view when you want to know what changed between pulls. Archive older runs keeps the list short, and Export runs gives a file of the list.\n\nSometimes the cause is the platform and not the system. Open Platform status. The page lists Components, with an uptime chart for the last 30 days, and server errors for the last 24 hours. It shows planned maintenance and maintenance in progress. The banner on top reads one of three things. Every part of the platform is working. Part of the platform is slower or less available than usual. Or a core part of the platform is down. The checks refresh every minute, so wait a minute before you act.\n\nIf the platform is healthy and a run still fails, move to the next module and work through the troubleshooting list.\n",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Watching a run. Lesson 4 of 6 in BAS-270."
+    },
+    {
+     "t": 11,
+     "title": "Work as Demo Basis and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Open a run and read its activity and cycle steps."
+    },
+    {
+     "t": 57,
+     "title": "Use the Platform status page to see whether the platform is healthy."
+    },
+    {
+     "t": 85,
+     "title": "Find the jobs list when a pull looks stuck."
+    },
+    {
+     "t": 116,
+     "title": "Open the Platform status page."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Open the Platform status page."
+    }
+   ]
   },
   {
    "key": "bas-270-05",
@@ -98,7 +218,7 @@
     "Say why approvals come before any change reaches SAP."
    ],
    "video_key": "ac-bas-270-05",
-   "duration_s": 240,
+   "duration_s": 157,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -109,7 +229,37 @@
     },
     "practice": false
    },
-   "transcript_md": "Reading and writing are two different things in Meridian, and you should keep them apart in your head.\n\nReading is the default. The connection reads from the system and never writes to it. Write-back is the exception. It happens only where an administrator turned on live write-back, and it uses a separate SAP user with its own authorisations. Never reuse the read user for it. If you are not sure that live write-back is on, treat the system as read only.\n\nBefore anything reaches SAP, a second person must agree. The Approvals page carries the line Four eyes before anything reaches SAP. Each batch lists the changes in the batch, with a before and after view for each, who built the batch and who asked for it. You can download the batch sheet. After a batch is written, the page splits the outcome into changes written to SAP, changes SAP refused and changes to confirm in SAP. The person who proposed a change cannot approve it.\n\nThe load screens connect the cleaned data to a target. Open the Migration runs page. Select Start a run, then pick a mode. S/4HANA dry run tests the data against the rules of the new system. Source to source compares a system with itself over time. Source to target compares a source with a chosen target. Choose Start analysis to begin.\n\nOn a run, the Load readiness view shows what is ready. The Load simulation shows what would happen. Held rows lists rows that cannot go. Approve load is a deliberate step. Load into staging and Download load files put data where the target team expects it. The S/4 readiness page lists the blocking rules that still fail, so look there first.\n\nAs Demo Basis, your part is to keep the connections ready and the credentials separate.\n"
+   "transcript_md": "Reading and writing are two different things in Meridian, and you should keep them apart in your head.\n\nReading is the default. The connection reads from the system and never writes to it. Write-back is the exception. It happens only where an administrator turned on live write-back, and it uses a separate SAP user with its own authorisations. Never reuse the read user for it. If you are not sure that live write-back is on, treat the system as read only.\n\nBefore anything reaches SAP, a second person must agree. The Approvals page carries the line Four eyes before anything reaches SAP. Each batch lists the changes in the batch, with a before and after view for each, who built the batch and who asked for it. You can download the batch sheet. After a batch is written, the page splits the outcome into changes written to SAP, changes SAP refused and changes to confirm in SAP. The person who proposed a change cannot approve it.\n\nThe load screens connect the cleaned data to a target. Open the Migration runs page. Select Start a run, then pick a mode. S/4HANA dry run tests the data against the rules of the new system. Source to source compares a system with itself over time. Source to target compares a source with a chosen target. Choose Start analysis to begin.\n\nOn a run, the Load readiness view shows what is ready. The Load simulation shows what would happen. Held rows lists rows that cannot go. Approve load is a deliberate step. Load into staging and Download load files put data where the target team expects it. The S/4 readiness page lists the blocking rules that still fail, so look there first.\n\nAs Demo Basis, your part is to keep the connections ready and the credentials separate.\n",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Write-back and load connections. Lesson 5 of 6 in BAS-270."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Basis and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Explain that Meridian reads from SAP and writes only where live write-back is turned on."
+    },
+    {
+     "t": 57,
+     "title": "Open the Migration runs page and name the three run modes."
+    },
+    {
+     "t": 86,
+     "title": "Say why approvals come before any change reaches SAP."
+    },
+    {
+     "t": 116,
+     "title": "Open the Migration runs page."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Open the Migration runs page."
+    }
+   ]
   },
   {
    "key": "bas-270-06",
@@ -120,7 +270,7 @@
     "Know that stored secrets are never shown again."
    ],
    "video_key": "ac-bas-270-06",
-   "duration_s": 240,
+   "duration_s": 157,
    "legacy_video": null,
    "task": {
     "kind": "attest",
@@ -128,7 +278,37 @@
     "statement": "I know the first three checks for a failed extraction.",
     "practice": false
    },
-   "transcript_md": "When an extraction fails, do not start by retrying. Read first, then act.\n\nCheck one is the system. Open the Connected systems list and select Run health check. If the system does not answer, the cause is the connection, not the pull. Look at the host, the client and the sign-in details. Stored secrets are never shown, so if the password changed, edit the system and enter the new one. Leave the field empty only when you want to keep the stored secret.\n\nCheck two is the job. Open the Jobs tab on the Extract runs page and find the job with the failed status. Then open its run and read Activity to see where it stopped. An authorisation error means the SAP user cannot read a table. The fix is to add the table to the role in SAP. Then load the configuration again or extract again. Do not widen the role beyond what the extraction needs.\n\nCheck three is the platform. Open Platform status and read the banner and the component list. If a component is degraded, wait or ask the platform team. Do not retry in a loop, since that adds load to a system that is already slow.\n\nOther signs help too. A changes only pull that ran in full is not a failure. It happens when the last full pull is older than the set number of days. A schedule that did not fire may be paused, so open the Extraction schedules page. Times are in UTC, so check the clock before you assume a schedule missed.\n\nWrite down the cause and the fix in the run notes, so the next person does not repeat the search.\n"
+   "transcript_md": "When an extraction fails, do not start by retrying. Read first, then act.\n\nCheck one is the system. Open the Connected systems list and select Run health check. If the system does not answer, the cause is the connection, not the pull. Look at the host, the client and the sign-in details. Stored secrets are never shown, so if the password changed, edit the system and enter the new one. Leave the field empty only when you want to keep the stored secret.\n\nCheck two is the job. Open the Jobs tab on the Extract runs page and find the job with the failed status. Then open its run and read Activity to see where it stopped. An authorisation error means the SAP user cannot read a table. The fix is to add the table to the role in SAP. Then load the configuration again or extract again. Do not widen the role beyond what the extraction needs.\n\nCheck three is the platform. Open Platform status and read the banner and the component list. If a component is degraded, wait or ask the platform team. Do not retry in a loop, since that adds load to a system that is already slow.\n\nOther signs help too. A changes only pull that ran in full is not a failure. It happens when the last full pull is older than the set number of days. A schedule that did not fire may be paused, so open the Extraction schedules page. Times are in UTC, so check the clock before you assume a schedule missed.\n\nWrite down the cause and the fix in the run notes, so the next person does not repeat the search.\n",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Troubleshooting a failed extraction. Lesson 6 of 6 in BAS-270."
+    },
+    {
+     "t": 11,
+     "title": "Work as Demo Basis and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Work through the first three checks for a failed extraction in order."
+    },
+    {
+     "t": 57,
+     "title": "Fix an authorisation error by adding the table to the role in SAP."
+    },
+    {
+     "t": 86,
+     "title": "Know that stored secrets are never shown again."
+    },
+    {
+     "t": 116,
+     "title": "Review the first three checks for a failed extraction."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Review the first three checks for a failed extraction."
+    }
+   ]
   }
  ]
 }

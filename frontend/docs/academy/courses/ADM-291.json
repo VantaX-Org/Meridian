@@ -11,7 +11,7 @@
     "Run a licence check on demand."
    ],
    "video_key": "ac-adm-291-01",
-   "duration_s": 240,
+   "duration_s": 156,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -22,7 +22,41 @@
     },
     "practice": false
    },
-   "transcript_md": "This video is for Demo Admin. It covers the licence, which sets what your tenant may use.\n\nOpen Administration and then Licence. The page shows the Tier, the Licensed modules, the Seats used, the Named users and the Days left. Seats used counts the people who hold a seat. If every seat is in use, Users asks you to suspend or remove someone before you invite a new person.\n\nMeridian checks the licence by itself. The page shows Last checked, and a button named Check licence now. Use the button after your vendor changes the licence, or when you want proof that the last check worked.\n\nIf the licence service is unreachable, Meridian keeps working on the last signed licence. This is the offline grace period. The page shows how long it lasts. When it ends, the screen changes to Licence needed, and people cannot work until a valid licence is back. Fix the network path early, long before the grace ends.\n\nLicensed modules decide which objects and tools you see. If a module is missing from the menu, look here first, before you suspect a permission.\n\nNow open the Licence page and read the days left."
+   "transcript_md": "This video is for Demo Admin. It covers the licence, which sets what your tenant may use.\n\nOpen Administration and then Licence. The page shows the Tier, the Licensed modules, the Seats used, the Named users and the Days left. Seats used counts the people who hold a seat. If every seat is in use, Users asks you to suspend or remove someone before you invite a new person.\n\nMeridian checks the licence by itself. The page shows Last checked, and a button named Check licence now. Use the button after your vendor changes the licence, or when you want proof that the last check worked.\n\nIf the licence service is unreachable, Meridian keeps working on the last signed licence. This is the offline grace period. The page shows how long it lasts. When it ends, the screen changes to Licence needed, and people cannot work until a valid licence is back. Fix the network path early, long before the grace ends.\n\nLicensed modules decide which objects and tools you see. If a module is missing from the menu, look here first, before you suspect a permission.\n\nNow open the Licence page and read the days left.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Install and licence. Lesson 1 of 6 in ADM-291."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Admin and follow each step on the screen."
+    },
+    {
+     "t": 29,
+     "title": "Describe what the licence controls on a tenant."
+    },
+    {
+     "t": 51,
+     "title": "Read licensed modules, seats used, named users and days left on the Licence page."
+    },
+    {
+     "t": 74,
+     "title": "Explain what happens when the licence service cannot be reached."
+    },
+    {
+     "t": 97,
+     "title": "Run a licence check on demand."
+    },
+    {
+     "t": 121,
+     "title": "Open the Licence page and read the days left."
+    },
+    {
+     "t": 144,
+     "title": "Now try it: Open the Licence page and read the days left."
+    }
+   ]
   },
   {
    "key": "adm-291-02",
@@ -34,7 +68,7 @@
     "Open the gates screen in Setup."
    ],
    "video_key": "ac-adm-291-02",
-   "duration_s": 240,
+   "duration_s": 156,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -45,7 +79,41 @@
     },
     "practice": false
    },
-   "transcript_md": "The quality score is the number everyone in Meridian reads. As Demo Admin you set how it is made.\n\nOpen Administration and then Scoring. At the top are the Dimension weights. Each quality dimension has a weight, and the weights must add up to 100. If they do not, the page does not let you save.\n\nBelow them are the Quality bands. There is a Target, a warning level and a critical level. They decide when a score shows as healthy, as a warning, or as critical.\n\nTwo caps limit the score. Cap at 70 holds an object at 70 or lower while a gate fails. Cap at 85 does the same one level higher. Gates by country let a country follow its own rule.\n\nThe values on this page are the tenant default. A single object may have an override. The override wins for that object, and the page still shows the default.\n\nThe gates screen lives in Setup, under Scoring. Open it now and read the two caps."
+   "transcript_md": "The quality score is the number everyone in Meridian reads. As Demo Admin you set how it is made.\n\nOpen Administration and then Scoring. At the top are the Dimension weights. Each quality dimension has a weight, and the weights must add up to 100. If they do not, the page does not let you save.\n\nBelow them are the Quality bands. There is a Target, a warning level and a critical level. They decide when a score shows as healthy, as a warning, or as critical.\n\nTwo caps limit the score. Cap at 70 holds an object at 70 or lower while a gate fails. Cap at 85 does the same one level higher. Gates by country let a country follow its own rule.\n\nThe values on this page are the tenant default. A single object may have an override. The override wins for that object, and the page still shows the default.\n\nThe gates screen lives in Setup, under Scoring. Open it now and read the two caps.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Tenant settings and scoring. Lesson 2 of 6 in ADM-291."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Admin and follow each step on the screen."
+    },
+    {
+     "t": 29,
+     "title": "Describe the dimension weights and why they must add up to 100."
+    },
+    {
+     "t": 52,
+     "title": "Read the quality bands and the caps at 70 and 85."
+    },
+    {
+     "t": 74,
+     "title": "Tell a tenant default from an override for one object."
+    },
+    {
+     "t": 97,
+     "title": "Open the gates screen in Setup."
+    },
+    {
+     "t": 122,
+     "title": "Open the gates screen and read the cap at 70 and the cap at 85."
+    },
+    {
+     "t": 144,
+     "title": "Now try it: Open the gates screen and read the cap at 70 and the cap at 85."
+    }
+   ]
   },
   {
    "key": "adm-291-03",
@@ -57,7 +125,7 @@
     "Send a digest at once when you need it."
    ],
    "video_key": "ac-adm-291-03",
-   "duration_s": 240,
+   "duration_s": 156,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -68,7 +136,41 @@
     },
     "practice": false
    },
-   "transcript_md": "A digest sends the landscape numbers to a role or a wave on a schedule. This video shows how Demo Admin sets them up.\n\nOpen People and then Digests. Choose New digest. Pick the Audience, which is a role or a migration wave. You cannot change the audience once the digest exists, so make a new digest for a new audience. Pick the Channel, such as Email or Webhook. Pick the Schedule, or write a Custom cron if you need an odd time.\n\nYou may switch on Attach a PDF. The digest carries numbers such as Approvals waiting, Objects under 85, SLA breaches and Score moves.\n\nEach digest shows its Next run and its Last sent. Use Send now to send one at once. Send owner digests sends the owner view. The Deliveries list shows what went out and what failed.\n\nWhere alerts and digests are sent is set under Administration, Notifications. Webhooks, in the same menu, send signed events to any https endpoint, and the page keeps a delivery log. Use that log when another system says it did not receive an event.\n\nOpen Digests now and read the next run of each one."
+   "transcript_md": "A digest sends the landscape numbers to a role or a wave on a schedule. This video shows how Demo Admin sets them up.\n\nOpen People and then Digests. Choose New digest. Pick the Audience, which is a role or a migration wave. You cannot change the audience once the digest exists, so make a new digest for a new audience. Pick the Channel, such as Email or Webhook. Pick the Schedule, or write a Custom cron if you need an odd time.\n\nYou may switch on Attach a PDF. The digest carries numbers such as Approvals waiting, Objects under 85, SLA breaches and Score moves.\n\nEach digest shows its Next run and its Last sent. Use Send now to send one at once. Send owner digests sends the owner view. The Deliveries list shows what went out and what failed.\n\nWhere alerts and digests are sent is set under Administration, Notifications. Webhooks, in the same menu, send signed events to any https endpoint, and the page keeps a delivery log. Use that log when another system says it did not receive an event.\n\nOpen Digests now and read the next run of each one.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Notifications, digests and integrations. Lesson 3 of 6 in ADM-291."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Admin and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Create a digest for a role or a wave on a schedule."
+    },
+    {
+     "t": 51,
+     "title": "Choose the channel and the time the digest is sent."
+    },
+    {
+     "t": 74,
+     "title": "Describe what webhooks send and where the delivery log is."
+    },
+    {
+     "t": 97,
+     "title": "Send a digest at once when you need it."
+    },
+    {
+     "t": 121,
+     "title": "Open Digests and look at when each digest runs next."
+    },
+    {
+     "t": 143,
+     "title": "Now try it: Open Digests and look at when each digest runs next."
+    }
+   ]
   },
   {
    "key": "adm-291-04",
@@ -79,7 +181,7 @@
     "Check that the engine is live and read its version."
    ],
    "video_key": "ac-adm-291-04",
-   "duration_s": 180,
+   "duration_s": 156,
    "legacy_video": null,
    "task": {
     "kind": "attest",
@@ -87,7 +189,37 @@
     "statement": "I know where Aletheia processes records.",
     "practice": false
    },
-   "transcript_md": "Aletheia is the assistant inside Meridian. Demo Admin controls how it works.\n\nAletheia runs in an engine that sits on your own servers, as a sidecar to Meridian. Records are processed there. They do not go to an outside language model service.\n\nOpen Administration and then Language model. The page is titled Which model answers Aletheia, and whether it sees only aggregates. Aggregates are counts and scores. Keep that setting when a record may hold personal data.\n\nOpen Administration and then Engine. It shows whether the engine is live, and its version. If it is not live, Aletheia cannot answer, and the rest of Meridian still works.\n\nWhen a colleague asks where their data goes, you now have the answer. Confirm that you know it."
+   "transcript_md": "Aletheia is the assistant inside Meridian. Demo Admin controls how it works.\n\nAletheia runs in an engine that sits on your own servers, as a sidecar to Meridian. Records are processed there. They do not go to an outside language model service.\n\nOpen Administration and then Language model. The page is titled Which model answers Aletheia, and whether it sees only aggregates. Aggregates are counts and scores. Keep that setting when a record may hold personal data.\n\nOpen Administration and then Engine. It shows whether the engine is live, and its version. If it is not live, Aletheia cannot answer, and the rest of Meridian still works.\n\nWhen a colleague asks where their data goes, you now have the answer. Confirm that you know it.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Aletheia settings. Lesson 4 of 6 in ADM-291."
+    },
+    {
+     "t": 11,
+     "title": "Work as Demo Admin and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Explain where Aletheia processes records."
+    },
+    {
+     "t": 57,
+     "title": "State what the language model setting decides."
+    },
+    {
+     "t": 86,
+     "title": "Check that the engine is live and read its version."
+    },
+    {
+     "t": 116,
+     "title": "Confirm that you know where Aletheia works with records."
+    },
+    {
+     "t": 144,
+     "title": "Now try it: Confirm that you know where Aletheia works with records."
+    }
+   ]
   },
   {
    "key": "adm-291-05",
@@ -99,7 +231,7 @@
     "Download a diagnostics bundle for support."
    ],
    "video_key": "ac-adm-291-05",
-   "duration_s": 300,
+   "duration_s": 155,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -110,7 +242,41 @@
     },
     "practice": false
    },
-   "transcript_md": "This video covers the three things you do every week as Demo Admin. You check health, you keep backups, and you update with care.\n\nOpen Administration and then System. The Health checks are the database, the cache and queue, file storage, the language model, the licence and the database migrations. The page refreshes by itself every 30 seconds. A red check names the part that fails. Diagnostics bundle, in the export menu, gives support the versions, the health, recent errors and the settings without secrets. It holds no SAP record values.\n\nA backup is made by the script backup.sh. It writes a folder with a time stamp. The folder holds the database dump, the object storage and a manifest. The environment file is kept encrypted. Run restore.sh to restore it. Run it with the drill option first. The drill restores into a temporary database, so you learn that the backup works before you need it.\n\nTo update, run update.sh with the version you want. It first writes a pre-update dump in the backups folder. Then it updates, and it checks health when it ends. The no-verify option skips that check, so avoid it.\n\nIf an update goes badly, use the rollback option. Rollback restores the images, but not the database schema. If migrations already ran, restore the pre-update dump as well.\n\nNever update while an extraction is running. The worker restarts, and the run is lost. Wait for the run to end, then update.\n\nOpen System now and read the health checks."
+   "transcript_md": "This video covers the three things you do every week as Demo Admin. You check health, you keep backups, and you update with care.\n\nOpen Administration and then System. The Health checks are the database, the cache and queue, file storage, the language model, the licence and the database migrations. The page refreshes by itself every 30 seconds. A red check names the part that fails. Diagnostics bundle, in the export menu, gives support the versions, the health, recent errors and the settings without secrets. It holds no SAP record values.\n\nA backup is made by the script backup.sh. It writes a folder with a time stamp. The folder holds the database dump, the object storage and a manifest. The environment file is kept encrypted. Run restore.sh to restore it. Run it with the drill option first. The drill restores into a temporary database, so you learn that the backup works before you need it.\n\nTo update, run update.sh with the version you want. It first writes a pre-update dump in the backups folder. Then it updates, and it checks health when it ends. The no-verify option skips that check, so avoid it.\n\nIf an update goes badly, use the rollback option. Rollback restores the images, but not the database schema. If migrations already ran, restore the pre-update dump as well.\n\nNever update while an extraction is running. The worker restarts, and the run is lost. Wait for the run to end, then update.\n\nOpen System now and read the health checks.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Operations: health, backup, update. Lesson 5 of 6 in ADM-291."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Admin and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Read the health checks on the System page."
+    },
+    {
+     "t": 51,
+     "title": "Describe what a backup holds and how to prove it restores."
+    },
+    {
+     "t": 74,
+     "title": "Update Meridian with the safety steps, and know when to wait."
+    },
+    {
+     "t": 96,
+     "title": "Download a diagnostics bundle for support."
+    },
+    {
+     "t": 121,
+     "title": "Open Administration, then System, and read the health checks."
+    },
+    {
+     "t": 143,
+     "title": "Now try it: Open Administration, then System, and read the health checks."
+    }
+   ]
   },
   {
    "key": "adm-291-06",
@@ -121,7 +287,7 @@
     "Recognise that a 401 reply can mean a route is missing."
    ],
    "video_key": "ac-adm-291-06",
-   "duration_s": 240,
+   "duration_s": 157,
    "legacy_video": null,
    "task": {
     "kind": "attest",
@@ -129,7 +295,37 @@
     "statement": "I know the first check for a sign-in, a permission and a run failure.",
     "practice": false
    },
-   "transcript_md": "Most problems fall into three groups. Learn the first check for each.\n\nFor a sign-in problem, look at the person in Users. Is the status Invited, Locked or Suspended? A locked or suspended account cannot sign in. An invitation older than seven days has expired, so send it again.\n\nFor a permission problem, look at what the person can do now on the same page, and then at their assignments. A refusal named object_not_assigned means the person holds the role, but not the object. Assign the object.\n\nFor a run that failed, open System first. Is a health check red? A database, cache or file storage that cannot be reached stops runs. Then read the run itself for its error.\n\nOne trap deserves care. After an update, a page that replies with 401 may not be a sign-in problem. The route may be missing, because an old image is still running. Check the version on System before you reset anyone's password.\n\nWhen you cannot solve it, download the diagnostics bundle and give it to support.\n\nConfirm that you know the first check for each of the three."
+   "transcript_md": "Most problems fall into three groups. Learn the first check for each.\n\nFor a sign-in problem, look at the person in Users. Is the status Invited, Locked or Suspended? A locked or suspended account cannot sign in. An invitation older than seven days has expired, so send it again.\n\nFor a permission problem, look at what the person can do now on the same page, and then at their assignments. A refusal named object_not_assigned means the person holds the role, but not the object. Assign the object.\n\nFor a run that failed, open System first. Is a health check red? A database, cache or file storage that cannot be reached stops runs. Then read the run itself for its error.\n\nOne trap deserves care. After an update, a page that replies with 401 may not be a sign-in problem. The route may be missing, because an old image is still running. Check the version on System before you reset anyone's password.\n\nWhen you cannot solve it, download the diagnostics bundle and give it to support.\n\nConfirm that you know the first check for each of the three.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Troubleshooting. Lesson 6 of 6 in ADM-291."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Admin and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Name the first check for a sign-in problem, a permission problem and a run failure."
+    },
+    {
+     "t": 57,
+     "title": "Use System and the audit log to narrow a problem."
+    },
+    {
+     "t": 86,
+     "title": "Recognise that a 401 reply can mean a route is missing."
+    },
+    {
+     "t": 116,
+     "title": "Confirm that you know the first check for each of the three kinds of problem."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Confirm that you know the first check for each of the three kinds of problem."
+    }
+   ]
   }
  ]
 }
