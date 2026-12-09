@@ -14,7 +14,7 @@ import queue
 import re
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from itertools import count
-from typing import TYPE_CHECKING, Callable, Optional, Protocol
+from typing import TYPE_CHECKING, Callable, Optional, Protocol, Iterator
 
 import pandas as pd
 
@@ -473,6 +473,60 @@ class RFCConnector(SAPConnector):
         if merged is None:
             merged = self._read_paged(table, keys, where, max_rows, page_size)
         return merged
+
+    def read_table_chunks(
+        self,
+        table: str,
+        fields: list[str],
+        key_fields: list[str],
+        where: Optional[str] = None,
+        max_rows: int = 0,
+        page_size: int = 50_000,
+        on_progress: Optional[Callable[[int, int, int], None]] = None,
+    ) -> Iterator[pd.DataFrame]:
+        """``read_table_full`` for tables too big to hold: one frame per range of the leading key.
+
+        All column groups of a range are read and joined before the next range, so memory holds
+        about one page. Ranges are disjoint, so a key never spans two frames. ``max_rows``
+        stops after the range that reaches it. Needs ``key_fields``.
+        """
+        if self._conn is None:
+            raise SAPConnectorError("read_table_chunks called before connect()")
+        keys = [k for k in key_fields if k]
+        rest = [f for f in dict.fromkeys(fields) if f not in keys]
+        groups = self._groups(table, keys, rest) or [[]]
+        report = on_progress or (lambda done, n, rows: None)
+        size = self._page_size.get(table, page_size)
+        todo, rows = [(">=", None, None)], 0
+        # ponytail: group 1 finds the ranges one call at a time; only the other groups run in parallel
+        while todo and not (max_rows and rows >= max_rows):
+            r = todo.pop(0)
+            try:
+                part = self._read_paged(table, keys + groups[0], _range_where(where, keys[0], r),
+                                        0 if r[0] == "=" else size, size)
+            except SAPConnectorError as e:
+                if not _out_of_memory(e) or size <= 1000:
+                    raise
+                size = self._learn(table, size // 2)
+                todo.insert(0, r)
+                continue
+            if r[0] != "=" and len(part) >= size:
+                todo[:0] = _split(part, keys[0], r)
+                continue
+            if len(groups) > 1:
+                part = part.sort_values(keys, ignore_index=True, kind="stable")
+                others = [keys + g for g in groups[1:]]
+                if self._parallel > 1 and len(conns := self._pool()) > 1:
+                    parts = self._read_ranges_pool(table, others, keys[0], where, size, lambda n: None, [r], 0, conns)
+                else:
+                    parts = [self._read_ranges(table, f, keys[0], where, self._page_size.get(table, size),
+                                               lambda n: None, [r]) for f in others]
+                for p, _ in parts:
+                    part = _join_group(part, p, keys)
+                size = self._page_size.get(table, size)
+            rows += len(part)
+            report(0, 1, rows)
+            yield part
 
     def _learn(self, table: str, page_size: int) -> int:
         """Record a smaller page size for ``table`` after SAP ran out of memory, and log it."""
