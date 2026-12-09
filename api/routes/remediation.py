@@ -5,7 +5,8 @@ high-confidence auto_fix proposals) → approved (a second person) → awaiting_
 (the load file is exported: Migration Cockpit staging XLSX/CSV or a generic LSMW /
 mass-change CSV) → exported, read "Sent to SAP" (an approver or SAP Basis confirmed
 the load: POST /batches/{id}/loaded; or live write-back committed it by BAPI).
-Meridian never posts to SAP; see api/services/remediation.py.
+NXT Meridian posts to SAP only through live write-back, which is off unless MERIDIAN_LIVE_WRITEBACK_ENABLED is on;
+see api/services/remediation.py.
 """
 
 import asyncio
