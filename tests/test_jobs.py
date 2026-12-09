@@ -209,3 +209,13 @@ def test_migration_finish_notifies_the_requester(monkeypatch):
     session.execute.return_value.first.return_value = ("t1", "u1")
     run_migration._finish(session, "abcdef1234", "failed", "time limit reached", {})
     assert sent and sent[0][:2] == ("t1", "u1") and sent[0][4] is True and sent[0][6] == "time limit reached"
+
+
+def test_running_job_heartbeat_has_rate_eta_and_memory(redis, monkeypatch):
+    jobs.start_job("t1", "dl-hb", "extraction", "Vendors", status="queued")
+    started = jobs.get_job("t1", "dl-hb")["started_at"]
+    monkeypatch.setattr(jobs, "_now", lambda: started + 60)
+    jobs.update_job("t1", "dl-hb", stage="read", rows_done=600, rows_total=1800)
+    j = jobs.get_job("t1", "dl-hb")
+    assert j["rows_per_min"] == 600 and j["eta_seconds"] == 120      # 1200 rows left at 600/min
+    assert j["rss_mb"] > 0 and j["heartbeat_at"] == started + 60

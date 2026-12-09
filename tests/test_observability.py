@@ -85,3 +85,24 @@ def test_json_logging_stamps_request_context(monkeypatch: pytest.MonkeyPatch) ->
     assert payload["tenant_id"] == "t-1"
     assert payload["rule_id"] == "abc"
     assert payload["level"] == "INFO"
+
+
+def test_celery_log_context_carries_task_tenant_and_job_ids_only():
+    import logging
+
+    from api.utils import structured_logging as sl
+
+    class T:
+        name = "workers.tasks.run_checks.run_checks"
+
+        @staticmethod
+        def run(version_id, tenant_id, parquet_path, secret="x"):
+            ...
+
+    sl._on_task_prerun(task_id="abc", task=T, args=("v1", "t9", "/p"), kwargs={"secret": "pw"})
+    rec = logging.LogRecord("x", logging.INFO, "f", 1, "m", None, None)
+    sl._ContextFilter().filter(rec)
+    assert (rec.task_id, rec.tenant_id, rec.job_id) == ("abc", "t9", "v1")
+    assert rec.task_name == T.name and not hasattr(rec, "secret") and not hasattr(rec, "parquet_path")
+    sl._on_task_postrun()
+    assert sl._request_context.get() == {}

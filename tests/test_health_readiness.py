@@ -129,3 +129,9 @@ def test_health_leaks_no_llm_fingerprint(monkeypatch: pytest.MonkeyPatch) -> Non
     blob = str(body).lower()
     for mark in ("anthropic", "claude", "openai", "gpt", "ollama", "azure"):
         assert mark not in blob, f"/health leaks LLM fingerprint: {mark!r}"
+
+
+def test_health_ready_alias_matches_health(monkeypatch: pytest.MonkeyPatch) -> None:
+    c = _client(monkeypatch, UP, UP, {"status": "up", "latency_ms": 1, "detail": None})
+    assert c.get("/health/ready").json()["components"].keys() == c.get("/health").json()["components"].keys()
+    assert _client(monkeypatch, DOWN, UP).get("/health/ready").status_code == 503

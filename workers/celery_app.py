@@ -8,6 +8,8 @@ broker_url = os.getenv("REDIS_URL", "redis://redis:6379/0")
 # large object takes hours over RFC_READ_TABLE. Lives here so task modules can
 # read it without importing each other.
 EXTRACT_TIME_LIMIT = int(os.getenv("MERIDIAN_EXTRACT_TIME_LIMIT", "21600"))
+# run_checks time limit (its task module reads it here too): a full-population check run can take a day.
+CHECKS_TIME_LIMIT = int(os.getenv("MERIDIAN_CHECKS_TIME_LIMIT", str(24 * 3600)))
 # run_extraction retries this long for the system's config sync (it waits before it extracts)
 CONFIG_WAIT_SECONDS, CONFIG_WAIT_RETRIES = 30, 50
 
@@ -35,16 +37,21 @@ celery_app.conf.update(
     # start and removes the whole class of problem.
     worker_max_tasks_per_child=1,
     task_soft_time_limit=1800,   # 30 minutes — raises SoftTimeLimitExceeded
-    task_hard_time_limit=2100,   # 35 minutes — kills the task
+    task_time_limit=2100,        # 35 minutes — kills the task (was misspelt task_hard_time_limit, which Celery ignores)
     # acks_late tasks unacked past the visibility timeout (Redis default 1 h) are
-    # redelivered while still running; keep it above the longest task (extraction).
-    broker_transport_options={"visibility_timeout": EXTRACT_TIME_LIMIT + 3600},
+    # redelivered while still running; keep it above the longest acks_late task (run_checks, 24 h by default,
+    # outlives extraction; tests/test_celery_task_audit.py fails if any acks_late hard limit exceeds this).
+    broker_transport_options={"visibility_timeout": max(EXTRACT_TIME_LIMIT, CHECKS_TIME_LIMIT) + 3600},
 )
 
 # Task counts and runtimes for Prometheus (api/utils/metrics.py), served by the worker on :9808.
 from api.utils.metrics import connect_celery_signals  # noqa: E402
 
 connect_celery_signals()
+
+from api.utils.structured_logging import connect_celery_log_context  # noqa: E402
+
+connect_celery_log_context()
 
 # Auto-discover tasks in workers/tasks/
 celery_app.autodiscover_tasks(["workers.tasks"])

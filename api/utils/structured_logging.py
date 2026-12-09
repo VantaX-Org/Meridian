@@ -129,3 +129,49 @@ def configure_logging() -> None:
 def new_request_id() -> str:
     """Short request id — UUID4 without dashes, first 16 chars."""
     return uuid.uuid4().hex[:16]
+
+
+# ── Celery correlation ───────────────────────────────────────────────────────
+
+def _tenant_job_from_call(task: Any, args: Any, kwargs: Any) -> dict[str, Any]:
+    """tenant_id / job id of a task call, from kwargs or from positional args via the task signature.
+
+    Ids only; no argument values other than these two ever reach a log line."""
+    import inspect
+
+    try:
+        bound = inspect.signature(task.run).bind_partial(*(args or ()), **(kwargs or {})).arguments
+    except (TypeError, ValueError):
+        bound = dict(kwargs or {})
+    found: dict[str, Any] = {}
+    if bound.get("tenant_id"):
+        found["tenant_id"] = str(bound["tenant_id"])
+    job = bound.get("job_id") or bound.get("version_id") or bound.get("run_id")
+    if job:
+        found["job_id"] = str(job)
+    return found
+
+
+def _on_task_prerun(task_id=None, task=None, args=None, kwargs=None, **_kw) -> None:  # type: ignore[no-untyped-def]
+    bind_request_context(task_id=task_id, task_name=getattr(task, "name", None),
+                         **_tenant_job_from_call(task, args, kwargs))
+
+
+def _on_task_postrun(**_kw) -> None:  # type: ignore[no-untyped-def]
+    clear_request_context()
+
+
+def _on_setup_logging(**_kw) -> None:  # type: ignore[no-untyped-def]
+    configure_logging()
+
+
+def connect_celery_log_context() -> None:
+    """Worker side: task id, name, tenant and job id on every log line of a task; JSON when LOG_FORMAT=json.
+
+    With LOG_FORMAT unset Celery keeps its own log setup untouched. Idempotent."""
+    from celery import signals
+
+    signals.task_prerun.connect(_on_task_prerun, weak=False, dispatch_uid="meridian_log_ctx_prerun")
+    signals.task_postrun.connect(_on_task_postrun, weak=False, dispatch_uid="meridian_log_ctx_postrun")
+    if os.environ.get("LOG_FORMAT", "text").lower() == "json":
+        signals.setup_logging.connect(_on_setup_logging, weak=False, dispatch_uid="meridian_log_setup")

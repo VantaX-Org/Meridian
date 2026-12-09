@@ -30,7 +30,7 @@ from api.services.task_progress import (
     _redis_client,
     update_task_progress,
 )
-from workers.celery_app import celery_app
+from workers.celery_app import CHECKS_TIME_LIMIT, celery_app
 from workers.db import get_sync_engine, tenant_session
 
 logger = logging.getLogger("meridian.worker")
@@ -249,7 +249,7 @@ def rule_set_fingerprint(modules: list[str], overrides: dict, generated: list[di
 # `_mark_failed` writes the rest as `missing`), and the lost-delivery guard below still
 # stops a task that is genuinely killing its worker. Set MERIDIAN_CHECKS_TIME_LIMIT on a
 # deployment whose largest object needs longer still.
-_CHECKS_LIMIT = int(os.getenv("MERIDIAN_CHECKS_TIME_LIMIT", str(24 * 3600)))
+_CHECKS_LIMIT = CHECKS_TIME_LIMIT
 
 
 # A worker the kernel OOM-kills never acknowledges its task, so with acks_late and
