@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:00.004 --> 00:00:11.437
+Clusters and match rules. Lesson 2 of 5 in STW-203.
+
+2
+00:00:11.437 --> 00:00:28.161
+Work as Demo Steward and follow each step on the screen.
+
+3
+00:00:28.161 --> 00:00:56.868
+Read a match cluster and its graph.
+
+4
+00:00:56.868 --> 00:01:25.570
+Explain how a match rule is built from field, comparison, weight and threshold.
+
+5
+00:01:25.570 --> 00:01:55.811
+Run a simulation before you trust a rule change.
+
+6
+00:01:55.811 --> 00:02:24.521
+Open Match rules and read the rule table.
+
+7
+00:02:24.521 --> 00:02:36.533
+Now try it: Open Match rules and read the rule table.

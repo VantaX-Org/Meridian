@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:00.006 --> 00:00:11.637
+Troubleshooting. Lesson 6 of 6 in ADM-291.
+
+2
+00:00:11.637 --> 00:00:28.364
+Work as Demo Admin and follow each step on the screen.
+
+3
+00:00:28.364 --> 00:00:57.064
+Name the first check for a sign-in problem, a permission problem and a run failure.
+
+4
+00:00:57.064 --> 00:01:25.764
+Use System and the audit log to narrow a problem.
+
+5
+00:01:25.764 --> 00:01:55.890
+Recognise that a 401 reply can mean a route is missing.
+
+6
+00:01:55.890 --> 00:02:24.599
+Confirm that you know the first check for each of the three kinds of problem.
+
+7
+00:02:24.599 --> 00:02:36.605
+Now try it: Confirm that you know the first check for each of the three kinds of problem.

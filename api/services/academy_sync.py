@@ -91,7 +91,7 @@ async def sync_catalogue(db: AsyncSession, root: Path = CONTENT_DIR) -> dict:
                 "transcript_md, task, legacy_video) VALUES (:v, :k, :p, :t, CAST(:o AS jsonb), :vk, :d, :tr, CAST(:ta AS jsonb), :lv)"),
                 {"v": str(vid), "k": m["key"], "p": i, "t": m["title"], "o": json.dumps(m.get("objectives", [])),
                  "vk": m.get("video_key"), "d": m.get("duration_s", 0), "tr": m.get("transcript_md", ""),
-                 "ta": json.dumps(m["task"]), "lv": m.get("legacy_video")})
+                 "ta": json.dumps({**m["task"], "chapters": m.get("chapters", [])}), "lv": m.get("legacy_video")})
         for q in qdoc["questions"]:
             await db.execute(text(
                 "INSERT INTO academy_questions (course_version_id, module_key, key, pool, kind, prompt, options, answer, explanation) "

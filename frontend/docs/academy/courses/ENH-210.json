@@ -10,7 +10,7 @@
     "Explain why an accepted value waits for a second person."
    ],
    "video_key": "ac-enh-210-01",
-   "duration_s": 180,
+   "duration_s": 157,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -21,7 +21,37 @@
     },
     "practice": false
    },
-   "transcript_md": "Work is where every record that needs a fix comes together. Open Work from the main menu. The page is called Fix records. A score strip at the top shows the score with the gates at 70 and 85, and the cycle steps Pull, Clean, Upload, Re-score and Compare show where you are.\n\nChips filter the list: All, With a proposal, Needs a person and Decided. With a proposal shows the rows where Meridian already offers a value, so start there for quick wins. Needs a person shows rows that only a human can decide. Down the side, the rule rail Rules over tolerance lists each failing rule with a count. Pick a rule to work on one problem at a time.\n\nEach row shows the Record, the Field, the Current value and the New value. Each row has three actions: Accept, Reject and Edit. The keyboard is quicker. Press A to accept, R to reject and E to edit. Press Enter to open the record. Press Ctrl+Z to undo your last step. When you reject, pick a reason so the next proposal is better.\n\nValues you accept do not change the source straight away. They go into a draft fix batch that waits for a second person, because Meridian works on four eyes. Nobody approves their own batch. If you try, Meridian tells you that nothing was accepted and that you cannot accept your own batch.\n\nFor people who prefer Excel, use Export workbook to take the rows away and Import workbook to bring your answers back. More tools opens the Cleaning queue, Approvals, Triage and Exceptions, and lets you save this view. Data requests ask other people for values that only they know.\n"
+   "transcript_md": "Work is where every record that needs a fix comes together. Open Work from the main menu. The page is called Fix records. A score strip at the top shows the score with the gates at 70 and 85, and the cycle steps Pull, Clean, Upload, Re-score and Compare show where you are.\n\nChips filter the list: All, With a proposal, Needs a person and Decided. With a proposal shows the rows where Meridian already offers a value, so start there for quick wins. Needs a person shows rows that only a human can decide. Down the side, the rule rail Rules over tolerance lists each failing rule with a count. Pick a rule to work on one problem at a time.\n\nEach row shows the Record, the Field, the Current value and the New value. Each row has three actions: Accept, Reject and Edit. The keyboard is quicker. Press A to accept, R to reject and E to edit. Press Enter to open the record. Press Ctrl+Z to undo your last step. When you reject, pick a reason so the next proposal is better.\n\nValues you accept do not change the source straight away. They go into a draft fix batch that waits for a second person, because Meridian works on four eyes. Nobody approves their own batch. If you try, Meridian tells you that nothing was accepted and that you cannot accept your own batch.\n\nFor people who prefer Excel, use Export workbook to take the rows away and Import workbook to bring your answers back. More tools opens the Cleaning queue, Approvals, Triage and Exceptions, and lets you save this view. Data requests ask other people for values that only they know.\n",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Fix records. Lesson 1 of 5 in ENH-210."
+    },
+    {
+     "t": 11,
+     "title": "Work as Demo Enhancer and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Read the filter chips and the rule rail."
+    },
+    {
+     "t": 57,
+     "title": "Accept, reject or edit a proposed value on a row."
+    },
+    {
+     "t": 86,
+     "title": "Explain why an accepted value waits for a second person."
+    },
+    {
+     "t": 116,
+     "title": "Open Work and look at Fix records."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Open Work and look at Fix records."
+    }
+   ]
   },
   {
    "key": "enh-210-02",
@@ -32,7 +62,7 @@
     "Check post-clean monitoring to see whether a fix held."
    ],
    "video_key": "ac-enh-210-02",
-   "duration_s": 240,
+   "duration_s": 157,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -43,7 +73,37 @@
     },
     "practice": true
    },
-   "transcript_md": "Every row in the ledger leads to a record page. Open an object, open its Records tab, and choose a record. The page starts with Findings, which says what fails on this record and why it matters. The table lists the Rule, its Severity, the Field, the Current value, the Suggested value and Why it matters. If the record is clean, Meridian says it passes every rule in this run and invites you to open another record.\n\nNext comes Field values. It shows every value as it stands in this run, with its meaning, so you can read a code and its text side by side.\n\nPost-clean monitoring answers one question: did this record fail again after a fix? It shows the Runs that failed and how often the record Failed again after a fix. A record that keeps failing points to a source that keeps producing the problem.\n\nHistory across runs lists each Run with its Run date, the Result, the Rules failed and the Work status. Use it to see whether a problem is new or old. The Change log shows what was changed and who changed it. Where it came from names the source of the record.\n\nRead in this order. Start with the findings, check the field values, then look at the history. If you can decide the answer from what you see, go back to the ledger and enter the new value. If you cannot, ask a colleague through a data request.\n"
+   "transcript_md": "Every row in the ledger leads to a record page. Open an object, open its Records tab, and choose a record. The page starts with Findings, which says what fails on this record and why it matters. The table lists the Rule, its Severity, the Field, the Current value, the Suggested value and Why it matters. If the record is clean, Meridian says it passes every rule in this run and invites you to open another record.\n\nNext comes Field values. It shows every value as it stands in this run, with its meaning, so you can read a code and its text side by side.\n\nPost-clean monitoring answers one question: did this record fail again after a fix? It shows the Runs that failed and how often the record Failed again after a fix. A record that keeps failing points to a source that keeps producing the problem.\n\nHistory across runs lists each Run with its Run date, the Result, the Rules failed and the Work status. Use it to see whether a problem is new or old. The Change log shows what was changed and who changed it. Where it came from names the source of the record.\n\nRead in this order. Start with the findings, check the field values, then look at the history. If you can decide the answer from what you see, go back to the ledger and enter the new value. If you cannot, ask a colleague through a data request.\n",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Reading a record. Lesson 2 of 5 in ENH-210."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Enhancer and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Read the findings on one record and explain why each rule failed."
+    },
+    {
+     "t": 57,
+     "title": "Use Field values and History across runs to see how the record changed."
+    },
+    {
+     "t": 86,
+     "title": "Check post-clean monitoring to see whether a fix held."
+    },
+    {
+     "t": 116,
+     "title": "Open any record from an object and read its findings."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Open any record from an object and read its findings."
+    }
+   ]
   },
   {
    "key": "enh-210-03",
@@ -54,7 +114,7 @@
     "Reject a proposal with the correct reason."
    ],
    "video_key": "ac-enh-210-03",
-   "duration_s": 240,
+   "duration_s": 157,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -65,7 +125,37 @@
     },
     "practice": true
    },
-   "transcript_md": "The Fixes tab of an object shows the same fix screen as Work, limited to that one object. The More tools menu holds four tools: Cleaning queue, Approvals, Triage and Exceptions. Use Triage to work through what needs deciding, Approvals to approve batches that someone else prepared, and Exceptions to see accepted risks.\n\nThe filter chips are All, With a proposal, Needs a person and Decided. The rule rail, Rules over tolerance, lists each failing rule with a count. Pick a rule to work on one problem at a time.\n\nWhen Meridian has a proposed value for many rows, press Apply all proposals. With a rule picked, More tools also offers Accept every proposed value. Meridian asks you to confirm and tells you that each fix is logged. When many rows need the same value, pick the rule, select the rows and use Set one value for selected.\n\nTo refuse a proposal, choose Reject. Meridian asks for a reason: The proposed value is wrong, The current value is correct, A person must check this, or Another reason. Pick the honest one. The reason helps Aletheia propose better values next time.\n\nAccepted fixes wait for a second person. Nobody approves their own batch. If the approver sends a batch back, a reason is required. This is the same four eyes rule you saw in Fix records.\n\nThe fixes are one step in the clean cycle: Pull, Clean, Upload, Re-score and Compare. You pull fresh data, clean it, upload the result, score it again and compare against the last run.\n"
+   "transcript_md": "The Fixes tab of an object shows the same fix screen as Work, limited to that one object. The More tools menu holds four tools: Cleaning queue, Approvals, Triage and Exceptions. Use Triage to work through what needs deciding, Approvals to approve batches that someone else prepared, and Exceptions to see accepted risks.\n\nThe filter chips are All, With a proposal, Needs a person and Decided. The rule rail, Rules over tolerance, lists each failing rule with a count. Pick a rule to work on one problem at a time.\n\nWhen Meridian has a proposed value for many rows, press Apply all proposals. With a rule picked, More tools also offers Accept every proposed value. Meridian asks you to confirm and tells you that each fix is logged. When many rows need the same value, pick the rule, select the rows and use Set one value for selected.\n\nTo refuse a proposal, choose Reject. Meridian asks for a reason: The proposed value is wrong, The current value is correct, A person must check this, or Another reason. Pick the honest one. The reason helps Aletheia propose better values next time.\n\nAccepted fixes wait for a second person. Nobody approves their own batch. If the approver sends a batch back, a reason is required. This is the same four eyes rule you saw in Fix records.\n\nThe fixes are one step in the clean cycle: Pull, Clean, Upload, Re-score and Compare. You pull fresh data, clean it, upload the result, score it again and compare against the last run.\n",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "The cleaning queue. Lesson 3 of 5 in ENH-210."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Enhancer and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Filter the fix list by proposal and decision."
+    },
+    {
+     "t": 57,
+     "title": "Apply proposals in bulk and set one value for selected rows."
+    },
+    {
+     "t": 86,
+     "title": "Reject a proposal with the correct reason."
+    },
+    {
+     "t": 116,
+     "title": "Open the Fixes tab of an object."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Open the Fixes tab of an object."
+    }
+   ]
   },
   {
    "key": "enh-210-04",
@@ -76,7 +166,7 @@
     "Draft a reminder for owners who have not answered."
    ],
    "video_key": "ac-enh-210-04",
-   "duration_s": 240,
+   "duration_s": 157,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -87,7 +177,37 @@
     },
     "practice": true
    },
-   "transcript_md": "The clean flow is the Excel loop for an object. Open the Clean tab. The screen says it plainly: Meridian fixes what a rule can decide, and everything else goes to the owners in Excel.\n\nThe steps across the top are Pull, Export to Excel, Fix, Import, Re-score and Load. The card Fixed by Meridian has two tabs. Auto-clean holds the values a rule can decide. Needs Excel holds the values only a person can supply. Press Apply auto-clean to apply the rule fixes, or Review changes first to read them before they apply.\n\nThe Proposed fixes table lists each Record, Field, Before, After, Basis and Why. Hold selected keeps rows back, and Restore held brings them back. Apply fixes sends the rest into the draft fix batch for approval. Other cards show the Projected DQS against the gates at 70 and 85, Who fixes what and Fixes by country.\n\nThe table With the business in Excel lists each Owner, the Rows to fix and the Rules. Workbook gives you the file to send to that owner. They fill in the values and send it back. Press Next: Import workbooks and choose the file. Meridian checks the file before anything changes and tells you how many values changed. If the upload does not work, nothing is changed, so you can correct the file and try again.\n\nAfter an import, Re-score the object so you see the new quality at once. Load takes the cleaned data on to the next stage.\n\nIf an owner has not answered, press Remind on that owner's row. Aletheia drafts a reminder mail for you. Meridian sends no mail, so you read the draft, change it if you like and send it yourself. Full fix screen takes you to Fix records when you prefer to work there.\n"
+   "transcript_md": "The clean flow is the Excel loop for an object. Open the Clean tab. The screen says it plainly: Meridian fixes what a rule can decide, and everything else goes to the owners in Excel.\n\nThe steps across the top are Pull, Export to Excel, Fix, Import, Re-score and Load. The card Fixed by Meridian has two tabs. Auto-clean holds the values a rule can decide. Needs Excel holds the values only a person can supply. Press Apply auto-clean to apply the rule fixes, or Review changes first to read them before they apply.\n\nThe Proposed fixes table lists each Record, Field, Before, After, Basis and Why. Hold selected keeps rows back, and Restore held brings them back. Apply fixes sends the rest into the draft fix batch for approval. Other cards show the Projected DQS against the gates at 70 and 85, Who fixes what and Fixes by country.\n\nThe table With the business in Excel lists each Owner, the Rows to fix and the Rules. Workbook gives you the file to send to that owner. They fill in the values and send it back. Press Next: Import workbooks and choose the file. Meridian checks the file before anything changes and tells you how many values changed. If the upload does not work, nothing is changed, so you can correct the file and try again.\n\nAfter an import, Re-score the object so you see the new quality at once. Load takes the cleaned data on to the next stage.\n\nIf an owner has not answered, press Remind on that owner's row. Aletheia drafts a reminder mail for you. Meridian sends no mail, so you read the draft, change it if you like and send it yourself. Full fix screen takes you to Fix records when you prefer to work there.\n",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "The clean flow in Excel. Lesson 4 of 5 in ENH-210."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Enhancer and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Describe what Meridian fixes by itself and what goes to owners in Excel."
+    },
+    {
+     "t": 57,
+     "title": "Import the workbooks the owners send back."
+    },
+    {
+     "t": 86,
+     "title": "Draft a reminder for owners who have not answered."
+    },
+    {
+     "t": 116,
+     "title": "Open the Clean flow of an object."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Open the Clean flow of an object."
+    }
+   ]
   },
   {
    "key": "enh-210-05",
@@ -98,7 +218,7 @@
     "Answer a rejected item again."
    ],
    "video_key": "ac-enh-210-05",
-   "duration_s": 180,
+   "duration_s": 156,
    "legacy_video": null,
    "task": {
     "kind": "route",
@@ -109,7 +229,37 @@
     },
     "practice": false
    },
-   "transcript_md": "Some values only a person can supply. Data requests are how you ask for them. Open Work, then Data requests. The headline is Ask for values only a person knows.\n\nTwo tabs split the list. Asked of me shows requests sent to you. All requests shows everything. To ask someone else, press New request. Pick a module, the checks, an owner and a due date, then send the request to the owner.\n\nWhen you open a request, the Request items table lists each Record, the Field, the value Now, the State and a box for Your answer. The State is Open, Submitted, Approved or Rejected. Type your answer on each row and press Send answers. Send answers sends the values you typed for approval.\n\nIf an item comes back as Rejected, you can answer it again. The answer box opens again on that row, so correct your answer and send it once more.\n\nA request is the polite way to move a problem to its owner. Use it when the ledger shows a value that no rule can decide and you do not know the answer yourself. The answers go for approval, so nothing changes in the source until they are approved.\n\nFix proposals, at Work then Fix proposals, is the neighbouring screen. It lists the proposed changes in groups: Safe to accept, Needs a steward and Blocked by SAP checks.\n"
+   "transcript_md": "Some values only a person can supply. Data requests are how you ask for them. Open Work, then Data requests. The headline is Ask for values only a person knows.\n\nTwo tabs split the list. Asked of me shows requests sent to you. All requests shows everything. To ask someone else, press New request. Pick a module, the checks, an owner and a due date, then send the request to the owner.\n\nWhen you open a request, the Request items table lists each Record, the Field, the value Now, the State and a box for Your answer. The State is Open, Submitted, Approved or Rejected. Type your answer on each row and press Send answers. Send answers sends the values you typed for approval.\n\nIf an item comes back as Rejected, you can answer it again. The answer box opens again on that row, so correct your answer and send it once more.\n\nA request is the polite way to move a problem to its owner. Use it when the ledger shows a value that no rule can decide and you do not know the answer yourself. The answers go for approval, so nothing changes in the source until they are approved.\n\nFix proposals, at Work then Fix proposals, is the neighbouring screen. It lists the proposed changes in groups: Safe to accept, Needs a steward and Blocked by SAP checks.\n",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Data requests. Lesson 5 of 5 in ENH-210."
+    },
+    {
+     "t": 11,
+     "title": "Work as Demo Enhancer and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Ask a person for values that only they know."
+    },
+    {
+     "t": 57,
+     "title": "Answer a request that was sent to you."
+    },
+    {
+     "t": 85,
+     "title": "Answer a rejected item again."
+    },
+    {
+     "t": 116,
+     "title": "Open Data requests."
+    },
+    {
+     "t": 144,
+     "title": "Now try it: Open Data requests."
+    }
+   ]
   }
  ]
 }

@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:00.003 --> 00:00:11.458
+Profiling an object. Lesson 1 of 5 in ANA-250.
+
+2
+00:00:11.458 --> 00:00:28.171
+Work as Demo Analyst and follow each step on the screen.
+
+3
+00:00:28.171 --> 00:00:56.878
+Read fill rate and distinct values for each field.
+
+4
+00:00:56.878 --> 00:01:25.578
+Find fields that are always blank or partly blank.
+
+5
+00:01:25.578 --> 00:01:55.928
+Spot an outlier in the most common values.
+
+6
+00:01:55.928 --> 00:02:24.627
+Open the Profile tab of an object.
+
+7
+00:02:24.627 --> 00:02:36.632
+Now try it: Open the Profile tab of an object.

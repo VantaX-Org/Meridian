@@ -114,7 +114,7 @@ async def course_detail(db, tenant_id, user_id, code: str) -> dict:
         "time_limit_min": enr["time_limit_min"], "status": enr["status"],
         "modules": [{"key": m["key"], "position": m["position"], "title": m["title"], "objectives": m["objectives"],
                      "duration_s": m["duration_s"], "video": video_urls(m["video_key"]), "transcript_md": m["transcript_md"],
-                     "chapters": (m["task"] or {}).get("chapters", []),
+                     "chapters": [{"t": c["t"], "label": c.get("title") or c.get("label", "")} for c in (m["task"] or {}).get("chapters", [])],
                      "task": {"kind": (m["task"] or {}).get("kind"), "instruction": (m["task"] or {}).get("instruction"),
                               "target": (m["task"] or {}).get("target"), "practice": (m["task"] or {}).get("practice")},
                      "progress": s} for m, s in zip(mods, st)],

@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:00.002 --> 00:00:11.386
+The audit log. Lesson 1 of 5 in AUD-280.
+
+2
+00:00:11.386 --> 00:00:28.101
+Work as Demo Auditor and follow each step on the screen.
+
+3
+00:00:28.101 --> 00:00:56.809
+Open the Audit log and read an entry with its before and after values.
+
+4
+00:00:56.809 --> 00:01:25.528
+Filter the audit trail by actor, action, entity and date range.
+
+5
+00:01:25.528 --> 00:01:55.851
+Run the tamper check and read its result.
+
+6
+00:01:55.851 --> 00:02:24.577
+Open the Audit log in the Admin area.
+
+7
+00:02:24.577 --> 00:02:36.585
+Now try it: Open the Audit log in the Admin area.

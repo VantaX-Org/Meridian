@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:00.002 --> 00:00:11.574
+Source configuration and field mappings. Lesson 2 of 6 in BAS-270.
+
+2
+00:00:11.574 --> 00:00:28.291
+Work as Demo Basis and follow each step on the screen.
+
+3
+00:00:28.291 --> 00:00:56.991
+Read the source configuration of an object and say that the page is read only.
+
+4
+00:00:56.991 --> 00:01:25.693
+Spot the customer fields and unknown columns found in a system.
+
+5
+00:01:25.693 --> 00:01:56.101
+Add a field mapping when your system uses its own field name.
+
+6
+00:01:56.101 --> 00:02:24.811
+Open the source configuration page of any object.
+
+7
+00:02:24.811 --> 00:02:36.826
+Now try it: Open the source configuration page of any object.
