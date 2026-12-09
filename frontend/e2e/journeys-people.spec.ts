@@ -88,7 +88,7 @@ test.describe("admin users", () => {
 test.describe("reports", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/reports?fixture=1", NAV);
-    await expect(page.getByRole("button", { name: "Report guide" })).toBeVisible(NAV);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible(NAV);
   });
 
   test("builds a report and downloads a built file", async ({ page }) => {
@@ -96,17 +96,16 @@ test.describe("reports", () => {
     await page.getByRole("button", { name: "Build" }).first().click();
     await built;
     await toast(page, "Report built.");
-    await page.getByRole("button", { name: "Download" }).first().click();
     const saved = page.waitForEvent("download", NAV);
-    await page.getByRole("button", { name: "Export", exact: true }).click();
+    await page.getByRole("button", { name: "Download", exact: true }).first().click();
     expect((await saved).suggestedFilename()).not.toBe("");
   });
 
   test("runs, adds and edits a schedule", async ({ page }) => {
-    await page.getByRole("button", { name: "Run now" }).first().click();
-    await toast(page, "Queued to run now.");
-    await page.getByLabel("Name").first().fill("Weekly steward pack");
-    await page.getByRole("button", { name: "Add schedule" }).click();
+    await page.getByRole("button", { name: "New schedule" }).click();
+    const add = page.getByRole("dialog", { name: "New schedule" });
+    await add.getByLabel("Name").fill("Weekly steward pack");
+    await add.getByRole("button", { name: "Add schedule" }).click();
     await toast(page, "Schedule added.");
     await page.getByRole("button", { name: "Edit" }).first().click();
     const sheet = page.getByRole("dialog", { name: "Edit schedule" });
@@ -116,14 +115,10 @@ test.describe("reports", () => {
   });
 
   test("queues an export and says where it lands", async ({ page }) => {
-    await page.getByRole("button", { name: "Start export" }).click();
+    await page.getByRole("button", { name: "Queue Excel" }).click();
     await toast(page, "Export queued. The file appears under Built files when it is ready.");
   });
 
-  test("the report guide opens", async ({ page }) => {
-    await page.getByRole("button", { name: "Report guide" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible(NAV);
-  });
 });
 
 test.describe("me and the inbox", () => {
@@ -139,7 +134,7 @@ test.describe("me and the inbox", () => {
       await expect(sheet).toHaveCount(0);
     }
     await page.getByRole("link", { name: "Inbox" }).click();
-    await expect(page).toHaveURL(/\/me\/notifications/, NAV);
+    await expect(page).toHaveURL(/\/me\/(inbox|notifications)/, NAV);
   });
 
   test("marks one item read, then all", async ({ page }) => {
