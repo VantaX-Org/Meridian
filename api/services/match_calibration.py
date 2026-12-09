@@ -133,3 +133,44 @@ def recommended_weights(result: dict) -> Optional[dict[str, float]]:
     if result["status"] != "ready" and (result.get("weights_source") or {}).get("kind") != "estimated":
         return None
     return {x["field"]: float(x["recommended_weight"]) for x in result["fields"]}
+
+
+# ── Calibrated probability gate ─────────────────────────────────────────────
+
+def gate(result: dict, settings: Optional[dict]) -> Optional[dict]:
+    """The calibration to band pairs on, or None. Off unless ``use_calibrated_probability`` is set, and then
+    only when the m/u came from steward decisions (never from the unlabelled EM estimate) with at least
+    ``min_decisions`` accepted and rejected each, so a thin or guessed calibration can never auto-merge."""
+    s = settings or {}
+    if not s.get("use_calibrated_probability"):
+        return None
+    need = max(int(s.get("min_decisions", 50)), MIN_DECISIONS)
+    if (result.get("weights_source") or {}).get("kind") != "decisions" or result.get("status") != "ready":
+        return None
+    if result["accepted"] < need or result["rejected"] < need:
+        return None
+    return {"fields": {x["field"]: (x["m"], x["u"]) for x in result["fields"]},
+            "prior": min(max(float(s.get("prior_match", 0.1)), _EPS), 1 - _EPS),
+            "accept": float(s.get("auto_accept_probability", 0.99)),
+            "reject": float(s.get("auto_reject_probability", 0.01))}
+
+
+def match_probability(sims: dict, calibration: dict) -> float:
+    """Posterior P(match | agreements) under the Fellegi-Sunter model: prior odds times the product of each
+    present field's likelihood ratio. A field agrees when its similarity reaches the stored threshold, which the
+    caller passes in ``sims`` as ``{field: (similarity, threshold)}``; fields without m/u or a value drop out."""
+    llr = log2(calibration["prior"] / (1 - calibration["prior"]))
+    for f, (m, u) in calibration["fields"].items():
+        got = sims.get(f)
+        if got is None or got[0] is None:
+            continue
+        sim, thr = got
+        agree = sim >= (1.0 if thr is None else float(thr))
+        llr += log2(m / u) if agree else log2((1 - m) / (1 - u))
+    return 1.0 / (1.0 + 2.0 ** -max(min(llr, 1000.0), -1000.0))
+
+
+def band_for_probability(p: float, calibration: dict) -> str:
+    if p >= calibration["accept"]:
+        return "auto_merge"
+    return "auto_dismiss" if p < calibration["reject"] else "steward_review"
