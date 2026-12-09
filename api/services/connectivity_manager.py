@@ -732,7 +732,7 @@ class ConnectivityManager:
         coverage.extend(self._preview_coverage(system_type, modules))
         return frames, coverage
 
-    def _stream_table(self, connector: Any, table: str, cols: list[str], keys: list[str],
+    def _stream_table(self, connector: "RFCConnector", table: str, cols: list[str], keys: list[str],
                       where: Optional[str], max_rows: int, on_progress: Callable[[int, int, int], None],
                       entry: dict, t0: float) -> Iterator[pd.DataFrame]:
         """``read_table_chunks`` as the sink's frames; completes ``entry`` after the last one."""
