@@ -1,0 +1,87 @@
+{
+ "code": "MER-102",
+ "modules": [
+  {
+   "key": "mer-102-01",
+   "title": "Object access by assignment",
+   "objectives": [
+    "Explain that you see only the objects assigned to you.",
+    "Say who assigns objects and where it is done.",
+    "Know what to do when an object you need is missing."
+   ],
+   "video_key": "ac-mer-102-01",
+   "duration_s": 180,
+   "legacy_video": "guide2-objects",
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Objects list.",
+    "match": {
+     "path": "^/o$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Meridian shows you the objects that are assigned to you, and nothing more. This is the first rule of safe working, and it protects the data of people who are not part of your job.\n\nOpen the Objects list. The line under the title says how many objects are assigned to you, with the latest run of each. If you expected to see an object and it is not there, the list is not broken. The object is simply not assigned to you.\n\nYour role does not change this. A role says what you may do, for example whether you may approve or export. Assignment says which objects you may do it on. You need both. A steward with the right role still sees only the objects assigned to that steward. Each object shows its steward in the Steward column, and an object nobody looks after says Not assigned.\n\nWho assigns objects? A person whose role holds the assign permission, usually an administrator or the programme lead. They work in People, on the Assignments screen, where they pick an owner and stewards for each object. Please do not look for a workaround. Ask the right person.\n\nWhen an object is missing, follow three steps. First, check the Objects list again and make sure no filter is hiding it. Second, ask your lead or administrator to assign it to you, and say which object and why you need it. Third, wait for the assignment. Do not ask a colleague to share a screen or send you a file instead. That would move data around the safeguard.\n\nAssignments can also change when someone is away. The People area shows who is away and who covers their approvals.\n\nNow open the Objects list. That is your task for this lesson."
+  },
+  {
+   "key": "mer-102-02",
+   "title": "Restricted employee data",
+   "objectives": [
+    "Recognise an object that holds employee data and treat it as restricted.",
+    "State the handling rules: no screenshots to chat tools, no personal copies, minimum necessary.",
+    "Know that Aletheia reads records only on the engine inside the company."
+   ],
+   "video_key": "ac-mer-102-02",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "attest",
+    "instruction": "Read the handling rules, then confirm that you will follow them.",
+    "statement": "I can recognise a restricted object and I know the handling rules.",
+    "practice": false
+   },
+   "transcript_md": "Some objects hold data about people, such as the employee records of Employee Central. This data is restricted. It needs more care than a material number, because a mistake can hurt a real person.\n\nMeridian helps in several ways. When you export a file that holds personal data, a notice tells you that the export is recorded in the audit log. Access is also narrower, because employee objects are opened only by people who are assigned to them.\n\nThe tools help, but the rules are yours to keep. There are three. First, do not paste or screenshot employee records into a chat tool, a personal mail or a document outside the company. Second, do not keep personal copies. If you must download a file, use it for the task, then delete it. Third, use the minimum necessary. Open only the records you need, and export only the columns you need.\n\nA word about Aletheia. When you ask Aletheia about records, the analysis runs on the engine that is installed inside the company. The records do not go to an outside service. Only totals and counts may go to a language model, and only when your administrator has switched that on.\n\nIf you are unsure whether data is restricted, treat it as restricted and ask your lead. If you think a record was shared by mistake, tell your lead at once. Early reports are easy to fix.\n\nTo finish this lesson, read the three rules once more and confirm them."
+  },
+  {
+   "key": "mer-102-03",
+   "title": "Exports and share links",
+   "objectives": [
+    "Export a table to CSV or Excel from the share and export panel.",
+    "Create a read-only share link and know how long it lasts.",
+    "Know that exports and links are recorded, and that an administrator can revoke a link."
+   ],
+   "video_key": "ac-mer-102-03",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Reports screen.",
+    "match": {
+     "path": "^/reports$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Sometimes you need to take data out of a screen, or show a screen to a colleague. Meridian has two safe ways to do this, and both leave a trace.\n\nThe first is the export. On a table, use Export view. It saves the visible columns and the sorted, filtered rows as an Excel file. Choose the columns you need before you export, because the file contains what you see. If the file holds personal data, a notice reminds you that the export is recorded in the audit log.\n\nThe second is the share link. On the Reports screen, the Executive pack card has a Share a link button. It makes a view-only link to that page and shows it in a box, ready to copy. The link works for seven days, and the button needs the export permission. A person who opens it sees that one page, read-only, and cannot change anything. The link is not a way to send data outside the company.\n\nThe links you made are listed under Share links on your Me page. The list shows each link, when it expires and how many times it was opened. Press Revoke and the link stops working. If you shared the wrong page, revoke the link at once.\n\nThe Reports screen holds the report library, the schedules and the built files. Reports are built from stored runs, so a figure in a report matches the run it names. You can download a built report from there. Without the export permission, the download is hidden.\n\nNever mail an export to an address outside the company, and never put a share link in a public place. If someone outside the company needs a result, ask your lead to arrange it.\n\nNow open the Reports screen. That is your task."
+  },
+  {
+   "key": "mer-102-04",
+   "title": "The audit trail and four-eyes",
+   "objectives": [
+    "Explain that every change is recorded with who, when, before and after.",
+    "Explain four-eyes: the person who prepared a change cannot approve it.",
+    "Know who can read the audit trail."
+   ],
+   "video_key": "ac-mer-102-04",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "attest",
+    "instruction": "Read how four-eyes works, then confirm it.",
+    "statement": "I understand that I cannot approve my own change.",
+    "practice": false
+   },
+   "transcript_md": "Trust in data work depends on a simple promise. Every change can be traced, and no one person can push a change through alone. Meridian keeps both promises.\n\nFirst, the audit trail. The audit log is a permanent record of who changed what, every call to the language model and every change to a user. Each row shows who did it, when it happened, and the value before and after. The log has a tamper check, so a changed or removed row can be detected. Administrators and auditors can read it and export it for an audit. You do not need to keep your own notes of your work. The trail already holds it.\n\nSecond, four-eyes. Two people decide. When you prepare a cleansing batch or a load, another person must approve it. The person who built the batch cannot approve it. If you try to approve your own batch, nothing is accepted and the screen tells you that you cannot accept your own batch. This is not a fault. It is the control working.\n\nThe approver acts on the whole batch, not on a single record. The approver may approve it, or send the batch back with a note on what the author has to change. Then the author fixes it and submits it again. If your role cannot approve at all, the Approve and Send back buttons stay off, and the screen says that your role cannot approve a batch.\n\nFour-eyes also holds when someone is away. A person who covers for someone else may approve their work, but nobody approves their own batch.\n\nTo finish this lesson, confirm that you understand that you cannot approve your own change."
+  }
+ ]
+}

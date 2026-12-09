@@ -12,8 +12,314 @@
           "change_kind": "major",
           "changed_modules": [],
           "pass_mark": 80,
-          "questions_per_attempt": 10,
+          "questions_per_attempt": 15,
           "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "MER-102",
+      "title": "Data protection and safe working",
+      "summary": "Object access, restricted data, exports and share links, and the audit trail.",
+      "kind": "foundation",
+      "sort": 2,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 10,
+          "time_limit_min": 20,
+          "validity_months": 12
+        }
+      ]
+    },
+    {
+      "code": "VWR-110",
+      "title": "Reading reports",
+      "summary": "Read the score, trend and report screens without changing anything.",
+      "kind": "role",
+      "sort": 3,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 10,
+          "time_limit_min": 20,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "STW-201",
+      "title": "Cleaning data: the steward's cycle",
+      "summary": "Work a finding from queue to applied fix and check the new score.",
+      "kind": "role",
+      "sort": 4,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "STW-202",
+      "title": "Rules for stewards",
+      "summary": "Read, test and promote data quality rules with a dry run.",
+      "kind": "role",
+      "sort": 5,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "STW-203",
+      "title": "Golden records and duplicates",
+      "summary": "Match, merge and survive duplicate records into golden records.",
+      "kind": "role",
+      "sort": 6,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "ENH-210",
+      "title": "Proposing fixes as a data enhancer",
+      "summary": "Propose fixes and track them through approval.",
+      "kind": "role",
+      "sort": 7,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "CAP-220",
+      "title": "Raising change requests",
+      "summary": "Raise, track and amend change requests.",
+      "kind": "role",
+      "sort": 8,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 10,
+          "time_limit_min": 20,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "OWN-230",
+      "title": "Approving changes",
+      "summary": "Review, approve, reject and hold changes as a data owner.",
+      "kind": "role",
+      "sort": 9,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "LEAD-240",
+      "title": "Running the programme",
+      "summary": "Plan waves, track progress and report on the programme.",
+      "kind": "role",
+      "sort": 10,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "ANA-250",
+      "title": "Analysing data quality",
+      "summary": "Slice scores, trends and lineage to find the cause of poor data.",
+      "kind": "role",
+      "sort": 11,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "PRO-260",
+      "title": "Process discovery",
+      "summary": "Discover, review and design as-is processes.",
+      "kind": "role",
+      "sort": 12,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "BAS-270",
+      "title": "Connecting and operating SAP systems",
+      "summary": "Connect SAP systems, schedule extracts and keep them healthy.",
+      "kind": "role",
+      "sort": 13,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "AUD-280",
+      "title": "Auditing Meridian",
+      "summary": "Read the audit trail, controls and evidence.",
+      "kind": "role",
+      "sort": 14,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "ADM-290",
+      "title": "Administering: people and access",
+      "summary": "Manage users, roles, assignments and access.",
+      "kind": "role",
+      "sort": 15,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "ADM-291",
+      "title": "Administering: tenant and operations",
+      "summary": "Run the tenant: licence, notifications, operations and Academy.",
+      "kind": "role",
+      "sort": 16,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "MIG-300",
+      "title": "Migration: move and load",
+      "summary": "Plan waves, map, load and check a migration.",
+      "kind": "elective",
+      "sort": 17,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 15,
+          "time_limit_min": 30,
+          "validity_months": 24
+        }
+      ]
+    },
+    {
+      "code": "OBJ-310",
+      "title": "Object depth",
+      "summary": "Go deeper into one object: profile, rules, extensions and records.",
+      "kind": "elective",
+      "sort": 18,
+      "versions": [
+        {
+          "version": 1,
+          "change_kind": "major",
+          "changed_modules": [],
+          "pass_mark": 80,
+          "questions_per_attempt": 10,
+          "time_limit_min": 20,
           "validity_months": 24
         }
       ]
@@ -24,41 +330,153 @@
       {
         "code": "MER-101",
         "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "ADM-290",
+        "required": true
+      },
+      {
+        "code": "ADM-291",
+        "required": true
+      },
+      {
+        "code": "BAS-270",
+        "required": false
+      },
+      {
+        "code": "MIG-300",
+        "required": false
+      },
+      {
+        "code": "AUD-280",
+        "required": false
       }
     ],
     "programme_lead": [
       {
         "code": "MER-101",
         "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "LEAD-240",
+        "required": true
+      },
+      {
+        "code": "MIG-300",
+        "required": true
+      },
+      {
+        "code": "OWN-230",
+        "required": false
+      },
+      {
+        "code": "ANA-250",
+        "required": false
       }
     ],
     "data_steward": [
       {
         "code": "MER-101",
         "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "STW-201",
+        "required": true
+      },
+      {
+        "code": "STW-202",
+        "required": true
+      },
+      {
+        "code": "STW-203",
+        "required": true
+      },
+      {
+        "code": "MIG-300",
+        "required": false
+      },
+      {
+        "code": "OBJ-310",
+        "required": false
       }
     ],
     "data_owner": [
       {
         "code": "MER-101",
         "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "OWN-230",
+        "required": true
+      },
+      {
+        "code": "OBJ-310",
+        "required": false
       }
     ],
     "analyst": [
       {
         "code": "MER-101",
         "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "ANA-250",
+        "required": true
+      },
+      {
+        "code": "STW-202",
+        "required": false
       }
     ],
     "sap_basis": [
       {
         "code": "MER-101",
         "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "BAS-270",
+        "required": true
+      },
+      {
+        "code": "MIG-300",
+        "required": false
       }
     ],
     "auditor": [
       {
         "code": "MER-101",
+        "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "AUD-280",
         "required": true
       }
     ],
@@ -66,29 +484,77 @@
       {
         "code": "MER-101",
         "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "VWR-110",
+        "required": true
       }
     ],
     "process_analyst": [
       {
         "code": "MER-101",
         "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "PRO-260",
+        "required": true
+      },
+      {
+        "code": "ANA-250",
+        "required": false
       }
     ],
     "data_enhancer": [
       {
         "code": "MER-101",
         "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "ENH-210",
+        "required": true
+      },
+      {
+        "code": "OBJ-310",
+        "required": false
       }
     ],
     "data_capturer": [
       {
         "code": "MER-101",
         "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "CAP-220",
+        "required": true
       }
     ],
     "ai_reviewer": [
       {
         "code": "MER-101",
+        "required": true
+      },
+      {
+        "code": "MER-102",
+        "required": true
+      },
+      {
+        "code": "STW-202",
         "required": true
       }
     ]

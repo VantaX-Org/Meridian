@@ -1,0 +1,137 @@
+{
+ "code": "LEAD-240",
+ "modules": [
+  {
+   "key": "lead-240-01",
+   "title": "The board and insights",
+   "objectives": [
+    "Read the forecast and its 95% band.",
+    "Find the objects that need attention first.",
+    "Tell the source score from the target score."
+   ],
+   "video_key": "ac-lead-240-01",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Forecast screen.",
+    "match": {
+     "path": "^/insights/forecast$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Welcome. In this lesson Demo Lead reads the board and the forecast.\n\nOpen Insights, then Forecast. The page shows the composite score per run, then the projection with its 95% band. The band is the range the score is likely to stay in. A wide band means low confidence. The screen shows Confidence as a number out of 100, and it answers the question, how reliable is this forecast.\n\nFind the Go-live target line. The forecast gives the projected score In 7 days, In 30 days and In 90 days. A trend label says Improving, Declining or Stable. If you see that Aletheia needs at least three scored runs, the forecast waits for more runs.\n\nLook at Early warnings. These are signals that an object may soon cross its threshold. Below them, Risks by effect on the score ranks risks, and Runs the engine did not expect lists runs that broke the pattern.\n\nNext open the insights board. It is titled Insights, what Aletheia found across all objects. Findings are listed with the largest effect first. Value at risk by business area shows where money is exposed. The basis is the proven cost of each failing rule from the cost model, and See the cost model opens it. Each finding offers Fix in bulk, Send to steward or Tune rule.\n\nOn the wave screen you will see three scores. Source DQS is the score of the data in the old system. Projected target DQS is the score expected in the new system. Actual target DQS is the score measured there. Do not mix them. A good source score does not prove the target is ready.\n\nYour task is to open the Forecast screen."
+  },
+  {
+   "key": "lead-240-02",
+   "title": "People and stewardship",
+   "objectives": [
+    "Read backlog, overdue items and SLA compliance.",
+    "Tell a steward from an owner.",
+    "Spot an object with nobody looking after it."
+   ],
+   "video_key": "ac-lead-240-02",
+   "duration_s": 240,
+   "legacy_video": "guide2-people",
+   "task": {
+    "kind": "route",
+    "instruction": "Open the stewardship screen.",
+    "match": {
+     "path": "^/people/stewardship$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Lead reads who looks after the data.\n\nOpen People, then Stewardship. At the top you see Backlog, Overdue, SLA compliance, Average hours to resolve and AI acceptance. A sentence sums it up, for example, 12 items are waiting and 3 are overdue. SLA compliance is 94 percent.\n\nSwitch the view. By status groups items by where they stand. By steward groups them by person, so you can read workload. By type groups them by kind of item. Ask the screen, who has overdue items. Ask it, what is the backlog.\n\nKnow the two roles. An owner is accountable for an object and decides what good looks like. A steward works the items, fixing records and answering questions. One owner can have several stewards. An object with an owner and no steward has nobody to work its items. An object with no owner has nobody to decide, and its items can sit waiting.\n\nRead workload before you assign. A steward with many overdue items is a bottleneck. Move items to someone with room, or add a steward.\n\nUse Send to steward on a finding from the board to put work in a steward's queue.\n\nYour task is to open the stewardship screen."
+  },
+  {
+   "key": "lead-240-03",
+   "title": "Waves and go-live",
+   "objectives": [
+    "Read the list of waves and find the next one.",
+    "Tell a blocker from a lower finding.",
+    "Name who clears a blocker."
+   ],
+   "video_key": "ac-lead-240-03",
+   "duration_s": 240,
+   "legacy_video": "guide2-waves",
+   "task": {
+    "kind": "route",
+    "instruction": "Open a wave from the waves list.",
+    "match": {
+     "path": "^/load/waves/[^/]+$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Lead reads the migration waves.\n\nOpen Load, then Waves. The page is titled Migration waves. The table lists each Wave with Stage, Score, Trend, Verdict and Target date. A line names the next wave to sign off. Statuses such as At risk and Signed off tell you where each stands. To add one choose New wave, then Create wave. A wave has a Minimum readiness, a list of Objects, a Source system and a Target system.\n\nOpen a wave. The page shows the readiness of every object in the wave against the target system. You see Readiness trend, Source DQS, Projected target DQS and Actual target DQS.\n\nLook at Blockers and Records blocked. A blocker is a finding that stops the wave from loading. A lower finding is a warning. It is worth fixing but it does not stop the load. The owner of the object clears a blocker, by fixing the records or by approving a fix batch. Use Draft fix batch to start that work, and Run wave analysis to refresh the numbers.\n\nThreshold sets the score the wave needs. Change it and choose Save threshold. The Verdict follows. Sign off opens only when the verdict is Go. If it is not, the screen says the wave is not a go yet, so it cannot be signed off.\n\nExport report gives an Excel workbook or a PDF report.\n\nThe go-live screen sits beside this one. Each wave must pass its gate before it is signed off and certified.\n\nYour task is to open a wave."
+  },
+  {
+   "key": "lead-240-04",
+   "title": "The readiness certificate",
+   "objectives": [
+    "Read what the readiness tab measures.",
+    "Know when a certificate can be issued.",
+    "State what a certificate does not attest."
+   ],
+   "video_key": "ac-lead-240-04",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the readiness tab of an object.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/readiness$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Lead reads readiness and the certificate.\n\nOpen an object and choose the Readiness tab. It shows Readiness by wave. You see Waves ready to load and Waves planned, then Blocking findings, which are findings that stop a wave from loading. It shows only the waves that contain this object. If the object is in no wave you see, this object is in no wave yet, with a link to Open the load plan.\n\nReadiness measures the score of the object against the target system, wave by wave. It does not measure every business risk.\n\nThe certificate lives on the go-live screen. Open Load, then Go-live. The page is titled Go-live readiness. It has Wave gates, Gate checks and Gate settings. In Gate settings you set a Minimum score from 0 to 100 and choose Save gate.\n\nUnder Readiness certificate you see Issue certificate. The screen says to issue one when every gate check passes. The page lists the Required signers. Each signer chooses Sign, and the page shows Signed by. When the certificate is done you can Download certificate as a PDF certificate. Certificate versions keeps earlier ones. Until then you see No certificate yet.\n\nRemember what it attests. It says the gate checks passed at that time. It does not promise the target system will run without problems.\n\nYour task is to open the readiness tab of an object."
+  },
+  {
+   "key": "lead-240-05",
+   "title": "Reports and digests",
+   "objectives": [
+    "Set up a digest for a role or a wave.",
+    "Tell a digest from a report.",
+    "State what a digest never contains."
+   ],
+   "video_key": "ac-lead-240-05",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the digests screen.",
+    "match": {
+     "path": "^/people/digests$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Lead sets up scheduled summaries.\n\nOpen People, then Digests. The page says Scheduled summaries for roles and waves. A digest sends the landscape numbers to a role or a wave on a schedule. A report is different. You make a report once, for example with Export report on a wave. A digest repeats by itself.\n\nChoose New digest. Pick the Audience, either A role or A migration wave. The audience cannot change once the digest exists. Pick the Channel: Email, Webhook or Alert channel. Set the schedule, or choose Custom cron. Times are UTC. You can Attach a PDF.\n\nA digest shows numbers such as Score moves, Objects under 85, Approvals waiting, SLA breaches and Changes waiting for sign-off. Alerts carry counts, rule ids and links. They never carry record values. A digest never contains the records themselves.\n\nUse Send now to test one. Check Deliveries, Last sent and Next run to confirm it works. Ask the screen, which digests are switched off.\n\nSend owner digests mails each owner the open items assigned to them, now.\n\nYour task is to open the digests screen."
+  },
+  {
+   "key": "lead-240-06",
+   "title": "Contracts, monitoring and money",
+   "objectives": [
+    "Say what a data contract promises.",
+    "Tell a control from a rule.",
+    "Find the basis of a money figure."
+   ],
+   "video_key": "ac-lead-240-06",
+   "duration_s": 240,
+   "legacy_video": "guide2-monitoring",
+   "task": {
+    "kind": "route",
+    "instruction": "Open the controls screen under Monitor.",
+    "match": {
+     "path": "^/monitor/controls$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Lead reads contracts, controls and money.\n\nOpen People, then Contracts. The page is titled Data contracts, with the line, what producers promise and consumers rely on. A contract names a Producer and a Consumer. It keeps a Compliance history and a Breach history. Create contract starts a new one. Create new version keeps the old version and adds a new one. Activate puts a version in force. Ask the screen, which contracts are not compliant.\n\nNow open Monitor, then Controls. The page shows the configuration, contracts, load gate and schedules that guard each run. A rule finds a problem in data. A control guards a run. Under Gate by object you see Blocks at severity, Enforced and Coverage. Record checks at the gate say whether the gate lets a record through or stops it. You also see Run schedules and Configuration drift. Use Manage schedules in admin and Set alert thresholds in admin for changes.\n\nLast open Insights, then Money. It lists Blocked features and their cost. Each card shows Cost per month, Months blocked and Cost so far, and a Cost of waiting. The figures are as of a date, since each feature was first blocked. The basis is the proven cost of each failing rule from the cost model. Value unblocked per month is shown by object and by wave.\n\nYour task is to open the controls screen."
+  }
+ ]
+}

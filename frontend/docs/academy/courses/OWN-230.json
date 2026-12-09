@@ -1,0 +1,109 @@
+{
+ "code": "OWN-230",
+ "modules": [
+  {
+   "key": "own-230-01",
+   "title": "The approvals inbox",
+   "objectives": [
+    "Open the Approvals screen and find the batches that wait for you.",
+    "Sort the Batches table to take the most urgent batch first.",
+    "Read the impact line before you open a batch."
+   ],
+   "video_key": "ac-own-230-01",
+   "duration_s": 180,
+   "legacy_video": "guide2-approvals",
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Approvals screen from the navigation.",
+    "match": {
+     "path": "^/approvals$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Welcome. This lesson is about the approvals inbox, and you will work as Demo Approver.\n\nOpen Approvals from the navigation. The page address ends in slash approvals. You land on the Batches tab. A card called Remediation batches holds the Batches table and tells you how many batches there are. Each row is one batch of proposed fixes that a cleaner sent for your decision.\n\nThe columns are Batch, Status, Records, Built by and Due. Click a column heading to sort. Sort by Due to see the most urgent batch first. Sort by Records to see the largest batch first. Built by tells you who proposed the fixes, and you will need that name in a later lesson.\n\nStatus shows where the batch stands. A batch that waits for a decision shows Waiting for approval. Only such a draft batch can be approved or sent back, so read Status before you act.\n\nNow look at the impact line. It reads Approving this batch, then the score move, for example DQS 78 to 84, with the number of records and rules. Read it before anything else, because it shows what your approval is worth.\n\nSelect a row to open the batch. A link that ends with a batch parameter opens the same batch, so you can share it with a colleague.\n\nIf the table is empty you see No batches yet. A batch appears when fixes in the work queue are approved into a batch. If your role cannot approve, the screen says that you do not have access to Approvals. Ask a tenant administrator for access.\n\nYour task is to open the Approvals screen."
+  },
+  {
+   "key": "own-230-02",
+   "title": "Reading a proposal",
+   "objectives": [
+    "Compare the current value with the proposed value for each field.",
+    "Find the rule behind a change and the number of records it touches.",
+    "Judge a mass change before you approve it."
+   ],
+   "video_key": "ac-own-230-02",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Approvals screen and select a batch to read its changes.",
+    "match": {
+     "path": "^/approvals$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Approver reads a proposal before approving it.\n\nSelect a batch in the Batches table. The batch opens with a section called Changes in this batch, with two tabs. The Items tab names the Record, the Field, the Rule, the Current value and the Proposed value for each item. The Rule column tells you which rule found the problem, so you can judge whether the fix makes sense. The Before and after tab shows each value change as Before and After.\n\nSort the Items by Field to see how many records one field touches. A large number on a single field is a mass change. Read mass changes with extra care, because one wrong pattern repeats on every record.\n\nSome items have no proposed value. The screen says that items without a proposed value change nothing.\n\nWhile the batch is a draft you can edit a proposed value. Type the new value and save. The screen confirms that the proposed value is saved. Only a draft batch can be edited.\n\nOpen the Trail to see who built the batch and what happened to it so far. If you prefer to review in Excel, use Download the batch sheet.\n\nFinally return to the impact line. It shows the score move. After a load, the batch also shows how many records are fixed and how many still fail.\n\nYour task is to open Approvals and select a batch to read its changes."
+  },
+  {
+   "key": "own-230-03",
+   "title": "Four eyes and delegation",
+   "objectives": [
+    "State the four eyes rule for approvals.",
+    "Recognise a batch that you built and cannot approve.",
+    "Find where an absence is covered by a delegate."
+   ],
+   "video_key": "ac-own-230-03",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "attest",
+    "instruction": "Confirm that you understand the four eyes rule.",
+    "statement": "I know I cannot approve a change I proposed.",
+    "practice": false
+   },
+   "transcript_md": "This lesson explains why the approvals screen has a four eyes rule.\n\nLook at the heading of the Approvals page. It says Four eyes before anything reaches SAP. The idea is simple. One person proposes the fixes and a second person approves them. Nobody approves their own work.\n\nUse the Built by column in the Batches table to check this. If your name is in Built by, you proposed that batch. On a batch that you built, the screen says You built this batch; a second person approves it. Another approver has to decide it. Demo Approver can approve a batch that Demo Owner built, and the other way round, but neither can approve their own.\n\nIf your role cannot approve, the screen says so. Ask a tenant administrator for access.\n\nWhat if you are away? Use Hand over on a batch. The screen asks you to Pick a person, then Hand the batch to this person. The batch moves to that person.\n\nTo cover a longer absence, open People, then More, then Delegations and name your delegate there.\n\nPlan for absences before a due date arrives, so that no batch waits for a person who is not at work.\n\nYour task is to confirm that you know you cannot approve a change you proposed."
+  },
+  {
+   "key": "own-230-04",
+   "title": "Reject, hold and send back",
+   "objectives": [
+    "Send a batch back with a reason the proposer can act on.",
+    "Explain why a batch has a Send back action and no reject action.",
+    "Find held items on the exceptions screen."
+   ],
+   "video_key": "ac-own-230-04",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "attest",
+    "instruction": "Confirm that you can write a useful reason.",
+    "statement": "I can write a reason that tells the proposer exactly what to fix.",
+    "practice": false
+   },
+   "transcript_md": "This lesson covers what you do when a batch is not ready.\n\nOn an open draft batch you see two main actions, Approve and Send back. For a batch there is no separate reject. Send back is the way to say no. Choose Send back and a dialog asks Send this batch back. A reason is required.\n\nWrite a reason the proposer can act on. Name the field, the rule and what to change. For example, say that the postal code fixes on the supplier rows use the wrong pattern, and ask for a new batch with the right pattern. A reason such as not good enough gives the cleaner nothing to do.\n\nAfter you confirm, the screen says the batch is sent back. The cleaner sees Sent back by your name, with your note.\n\nSome items cannot be decided at once. Held items live on the exceptions screen, under Work, then Exceptions. An exception has a status such as Open, Investigating, Pending approval, Resolved, Verified or Closed. You can Assign it, Escalate it, Resolve it or add Comments.\n\nYour task is to confirm that you can write a reason the proposer can act on."
+  },
+  {
+   "key": "own-230-05",
+   "title": "Load approvals and sign-off",
+   "objectives": [
+    "Describe what happens after a batch is approved.",
+    "Read a run agreement after a cleaned file is uploaded.",
+    "Find a later run that holds the values you uploaded."
+   ],
+   "video_key": "ac-own-230-05",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open a run agreement from a run.",
+    "match": {
+     "path": "^/run/[^/]+/agreement$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Approver follows a batch after the approval.\n\nAfter you choose Approve, open the Send to SAP tab and pick the batch under Approved batches. Next comes Check with SAP, then Send to SAP. The check tells you how many records can be sent. If live write-back is off, the screen says so, and the batch goes out as an export for the SAP load instead.\n\nWhen a send has run, the screen sorts the changes into three groups. Changes written to SAP, Changes SAP refused and Changes to confirm in SAP. If some records failed, choose Retry failed and those records go again.\n\nThe next step is to see whether the data really changed. When a cleaned file is uploaded and the object is pulled again, the run agreement shows how far the later run holds what was uploaded. Open it from the run, and the address ends in slash agreement.\n\nThe page shows an Agreement score and a sentence such as, 190 of 200 cleaned values agree. Below it, Agreement by field lists each field with the counts Agrees, Differs and Missing. Use it to answer, where does the later run disagree.\n\nIf you see No later run yet, pull the object again after the upload. The agreement then shows.\n\nYour task is to open a run agreement."
+  }
+ ]
+}

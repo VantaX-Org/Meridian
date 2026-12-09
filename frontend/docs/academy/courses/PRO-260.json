@@ -1,0 +1,109 @@
+{
+ "code": "PRO-260",
+ "modules": [
+  {
+   "key": "pro-260-01",
+   "title": "What process discovery shows",
+   "objectives": [
+    "Explain that process discovery shows how a process really runs, built from the values documents carry.",
+    "Tell a discovered as-is flow apart from a designed to-be flow.",
+    "Name the five levels of a process, from level 1 down to level 5."
+   ],
+   "video_key": "ac-pro-260-01",
+   "duration_s": 180,
+   "legacy_video": "guide2-processes",
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Process discovery page.",
+    "match": {
+     "path": "^/mdm/processes$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Process discovery answers one question: how does this process really run today? It does not ask anyone to draw the flow. It reads the documents your system already holds, looks at the values and dates they carry, and builds the flow from that evidence.\n\nThe result is the as-is flow. It is what people and systems actually did. The to-be flow is different. A designer draws it to show how the process should run. Discovery gives you the first, the designer gives you the second, and the gap between them is the work.\n\nOpen the Process discovery page. The heading tells you how many processes were discovered and how many have a finished run. If you see a prompt to pick a system, choose one first. The Systems catalogue tab lists each process. For the ones that have been run you also see cases, fitness against the reference process and data defects. The Runs and Health tabs sit next to it.\n\nA process is described in five levels. Level 1 is the broad area, such as buying or selling. Each level below breaks the one above into smaller parts, until level 4 holds the steps and level 5 holds the single activities people perform. You will drill through these levels in a later module.\n\nDiscovery is read only for your business data. It never changes a record. It only draws a picture of how the records moved. Use that picture to find extra steps, steps done out of order and cases that took far longer than usual.\n"
+  },
+  {
+   "key": "pro-260-02",
+   "title": "Running discovery",
+   "objectives": [
+    "Start a discovery run for a process with the Discover this process button.",
+    "Read the stage and the final status of a run.",
+    "Say which permission is needed to start a run."
+   ],
+   "video_key": "ac-pro-260-02",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "On the Process discovery page, pick a process and look at its runs.",
+    "match": {
+     "path": "^/mdm/processes$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "To run discovery, open the Process discovery page and pick a system. The list fills with the processes found for that system. Select the process you care about.\n\nNow look at the primary button at the top right of the page. It says Discover this process. It is available only when you hold the permission to run process discovery. If you do not, the button is greyed out and its tooltip tells you why. Ask a programme lead to grant the permission rather than looking for a way around it.\n\nThe button starts a full run. In the Runs tab, the Mode column shows whether each run was Full or Incremental.\n\nSelect Discover this process. A message confirms that discovery started, and a new run appears in the Runs list for that process. Do not wait on the page. The run works through its stages. You will see it Queued, then Extracting, then Building the event log, then Mining. When it ends, its status reads Completed. If something goes wrong, it reads Failed.\n\nOpen the run to see its detail. A completed run unlocks the Process map, Variants, Conformance and Cases tabs that you will use next. A process with no run yet shows No runs yet, and you cannot read a flow for it.\n\nStart one run, then come back and check its status. That is all this module asks of you.\n"
+  },
+  {
+   "key": "pro-260-03",
+   "title": "Reading a flow down to level 5",
+   "objectives": [
+    "Open the process map of a completed run and read its Steps table.",
+    "Drill into a step level by level and return with Back to the top.",
+    "Use variants and fitness to find the paths that differ from the reference."
+   ],
+   "video_key": "ac-pro-260-03",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "attest",
+    "instruction": "Open a completed run, drill one process down level by level, and come back to the top.",
+    "statement": "I drilled one process down level by level and returned with Back to the top.",
+    "practice": false
+   },
+   "transcript_md": "Open a process that has a finished run. The Process map shows the flow as boxes joined by arrows. Next to it, the Steps table lists the same steps with their counts, so you can read the flow without relying on the picture alone.\n\nStart at the top. Each box stands for a part of the process at the current level. Click a node to drill into it. The map redraws one level deeper and shows the steps inside that node. Click again to go deeper. You can keep going level by level until the activities are single actions. A control named Back to the top returns you to the first view in one click, so you never get lost.\n\nThe arrows are flows between steps. Their thickness shows how many cases took that path. Read the Cases and Median time columns to see how often a step happens and how long it takes.\n\nCases rarely all follow one path. The Variants view groups cases that took the same route. The variants list tells you how many variants exist and how much of the work the largest one carries. A process with one dominant variant is steady. A process with many small variants is a place to look closer.\n\nThe conformance view compares the flow with the reference process. Fitness is the share of cases that follow the reference. Extra steps, Out of order and Steps outside the reference tell you where cases left the expected path. Use the question Which processes have the lowest fitness to choose where to start.\n\nDrill one process now, then confirm in the task.\n"
+  },
+  {
+   "key": "pro-260-04",
+   "title": "Designing the to-be flow",
+   "objectives": [
+    "Open the process design of an object and create a process model.",
+    "Tell a draft model from a published model.",
+    "Adopt a discovered variant as a new version of a model."
+   ],
+   "video_key": "ac-pro-260-04",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the process design page of any object.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/processes/design$",
+     "query": {}
+    },
+    "practice": true
+   },
+   "transcript_md": "The designer is where you draw the to-be flow. Open any object, go to its Processes tab and choose the design view. The address ends in processes and design.\n\nIf the object has no model yet, you will see a prompt to create one. Select Create model and give it a name. The model needs a name before it can be saved. You can also copy an existing model with the Copy from option instead of starting empty.\n\nA model has a status. A Draft is your working copy. A published model is the one that readiness and runs compare against, so publish only when the team agrees the flow. Every save writes a version, and the page tells you how many versions are saved and warns you when there are unsaved changes. Add a short change note to each save so the next person knows why it changed. If you do not want your edits, select Discard changes.\n\nInside a model you work with activities. You can delete an activity from the list, and the change stays unsaved until you select Save new version. Deleting a whole model asks you to confirm, and runs and readiness already computed stay untouched.\n\nThe designer connects back to discovery. When a discovered variant is better than the model, select Adopt on that variant and then Adopt as new version. That makes the real flow a new version of the model, and you decide whether to publish it.\n\nFinally, in Setup, then Process designer, the card Data quality on each step colours every step by the checks of the run you choose. Use it to see where weak data sits in the flow before you publish.\n\nOpen the designer now. This is a practice task, so try each control freely.\n"
+  },
+  {
+   "key": "pro-260-05",
+   "title": "Exporting a process",
+   "objectives": [
+    "Choose between PowerPoint slides, a Signavio file and a BPMN file for a process pack.",
+    "Say that a process export needs the export permission.",
+    "Explain that each export is recorded in the audit log."
+   ],
+   "video_key": "ac-pro-260-05",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "attest",
+    "instruction": "Review the export options for a process model or a discovery run.",
+    "statement": "I know which export format fits a process pack.",
+    "practice": false
+   },
+   "transcript_md": "When a process is ready, you usually need to hand it to people who do not work in Meridian. The export options cover three needs.\n\nFor a review meeting, export the model as PowerPoint. You get slides that anyone can open and read, from the summary down to the activities. You can export one model, one version of the open model, or every reference process as slides.\n\nFor a team that models in Signavio, export the model as a Signavio file. Setup, then Process designer, offers a Signavio download for a model, for a chosen version as Signavio JSON, and for the reference processes. Pick this when the next step is more editing in that tool.\n\nFor another modelling tool, export the discovered flow as BPMN 2.0. A discovery run also offers a Signavio file on the same Export menu. BPMN 2.0 is the open standard, so it travels well between tools.\n\nExports need permission. You need the export permission, or the specific permission for process exports. If the button is missing, ask a programme lead.\n\nEvery export is recorded. The audit log keeps an entry for the download with who made it and what was exported. That is good news for an auditor, but it also means you should export only what you need.\n\nA good habit is to name the pack for its audience: slides for sponsors, a Signavio file for modellers, BPMN 2.0 for other tools. Then confirm in the task that you know which format fits which job.\n"
+  }
+ ]
+}

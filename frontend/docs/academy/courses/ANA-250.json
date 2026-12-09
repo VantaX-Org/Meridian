@@ -1,0 +1,115 @@
+{
+ "code": "ANA-250",
+ "modules": [
+  {
+   "key": "ana-250-01",
+   "title": "Profiling an object",
+   "objectives": [
+    "Read fill rate and distinct values for each field.",
+    "Find fields that are always blank or partly blank.",
+    "Spot an outlier in the most common values."
+   ],
+   "video_key": "ac-ana-250-01",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Profile tab of an object.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/profile$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "Welcome. In this lesson Demo Analyst profiles an object.\n\nOpen an object and choose the Profile tab. The page shows the Fill rate of the table. Fields are grouped as Always blank, Partly blank and Filled on every row. A note says how many rows were looked at, for example, Sampled 50,000 of 800,000 rows. A profile is a sample, so read the numbers as a strong hint.\n\nSort the list. Emptiest first puts the fields with the most blanks on top. Most distinct values shows fields where nearly every row differs, such as an identifier. Each field shows its Type, its Distinct values and its Most common values.\n\nFill rate tells you how many rows have a value. It does not tell you whether the value is valid. A field can be full of the wrong values and still be Filled on every row. Validity comes from the rules, so use the profile to decide where to look, and the rules to judge.\n\nRead the most common values as a pattern. If a field holds postal codes and the top value is nine zeros, a default was typed in. If one value covers most rows in a field that should vary, ask why.\n\nAn outlier is a value that sits far from the rest. It may be a typing error, a test record or a real special case. Check before you fix.\n\nAsk the screen, which fields are mostly empty. If there is no profile yet, the screen says so.\n\nYour task is to open the Profile tab of an object."
+  },
+  {
+   "key": "ana-250-02",
+   "title": "Analysis views",
+   "objectives": [
+    "Group failing rules by dimension or by severity.",
+    "Slice failing records by plant or country.",
+    "Read the population of real problems, not all records."
+   ],
+   "video_key": "ac-ana-250-02",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Analysis view of an object.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/analysis$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Analyst slices the findings.\n\nOpen the object and its Analysis view. A line says how many records were checked against how many rules, and how many rules fail on how many records. Failing records by severity shows how the failures split into Critical, High, Medium and Low. The Dimensions card lists each dimension, and you select one to filter the rules. In the command palette, Group rules by dimension and Group rules by severity regroup the list of rules.\n\nNow open the object overview. Fields holding this object back lists the fields with the most failing records, because failing records are added up across the rules of a field. The card Where rules fail shows the failing records of the largest rules by plant or by country. Darker means more.\n\nChoose a slice with care. A slice by country shows where failures sit. A slice by severity shows how serious they are. Pick the one that answers your question.\n\nAlways read the population. A rule that fails on 40 of 50 checked records is a real problem in that population. A rule that fails on 40 of 5 million records is small. The overview gives both numbers, for example fails on n of m checked records. Compare failing records with the records that were checked, and not with all records in the system.\n\nOpen Insights, then Analytics for the whole landscape. There, Failing records by slice offers tabs for each dimension, such as plant or country, and a bar list of records per value.\n\nClick an item in a chart to see which rules and records sit behind it.\n\nYour task is to open the Analysis view of an object."
+  },
+  {
+   "key": "ana-250-03",
+   "title": "Runs, comparisons and trend",
+   "objectives": [
+    "Compare two runs and read what changed.",
+    "Tell newly failing rules from fixed rules.",
+    "Read the score trend across runs."
+   ],
+   "video_key": "ac-ana-250-03",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open a comparison of two runs.",
+    "match": {
+     "path": "^/run/[^/]+/vs/[^/]+$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Analyst explains a score change.\n\nOpen the Runs tab of an object. The table lists each Run with its Date, Status, Score and Rules checked. The screen answers, which run scored best.\n\nOpen the Trend tab. Score by run draws the score for each finished run. A line says why the score moved, for example the score is 82 and the run before had 79. If there is only one run you see, this is the first run, so there is nothing to compare. With too few runs the screen says there are not enough runs to draw a trend yet.\n\nBelow, the card What changed since the run before lists the rules that changed. Each rule is marked Fixed, Newly failing, Better or Worse, with Records before and Records now. Ask the screen, which rules got worse.\n\nFor any two runs use Compare runs. The address ends in slash vs slash the second run. You see Change by rule and Rules that changed. Fixed means the rule passes now. Newly failing means a rule that passed before now fails. Still failing means no change. Got worse means more records fail. The line at the top counts records fixed and records newly failing between the two runs.\n\nThe Aletheia readout explains the change in words. Score of the second run shows the end point. Open first run and Open second run take you to each. Send summary to owners tells the owners.\n\nRead the trend, then read the changed rules to find the cause. A score that rises because of fixed rules is real progress.\n\nYour task is to open a comparison of two runs."
+  },
+  {
+   "key": "ana-250-04",
+   "title": "Lineage and the catalogue",
+   "objectives": [
+    "Trace a field from its table to the target.",
+    "Tell the catalogue from the glossary.",
+    "Find the business name of a field."
+   ],
+   "video_key": "ac-ana-250-04",
+   "duration_s": 240,
+   "legacy_video": "guide2-lineage",
+   "task": {
+    "kind": "route",
+    "instruction": "Open the Lineage tab of an object.",
+    "match": {
+     "path": "^/o/[^/]+/[^/]+/lineage$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Analyst traces a field.\n\nOpen an object and choose the Lineage tab. You see Lineage nodes. Each node leads to the next, so the label Leads to shows where a field goes on. A note says how many nodes are shown and how many more are hidden. The tab also asks, which S/4 features do these rules block. If you see that no rule with a table field exists for this object, add a rule on a table field to see its lineage.\n\nLineage answers where a value comes from and what it feeds. Use it to find the cause of a failure and to judge the effect of a change.\n\nNow open the catalogue at Master data, then Catalogue. Search tables and fields. Pick a table to see Fields in this table, Fields that identify a row, Rules on the table and Objects that read this table. The catalogue is about the technical side, the tables and fields themselves.\n\nThe glossary is about words. Open the Glossary tab of an object, or the glossary under Master data. Each term has a Business name, a Field, a Status and its Linked rules. Terms are Mandatory or Optional, and Active or Deprecated. Use the glossary to learn what a field means in plain business words.\n\nUse the catalogue to find where a field lives. Use the glossary to learn what it means. Use lineage to see where it goes.\n\nYour task is to open the Lineage tab of an object."
+  },
+  {
+   "key": "ana-250-05",
+   "title": "Sharing findings",
+   "objectives": [
+    "Build and download a report from the Reports screen.",
+    "Create a view-only link that expires.",
+    "Read work analytics for pace and quality."
+   ],
+   "video_key": "ac-ana-250-05",
+   "duration_s": 180,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the work analytics screen.",
+    "match": {
+     "path": "^/work/analytics$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Analyst shares findings.\n\nOpen Insights, then Reports. The page lists the reports that are ready for a run, and how many go out on a schedule. Choose the run the reports are built for. Build a report, then Download PDF. The Executive pack and the Board pack are built from the same run. Choose the parts for an export. Meridian queues the export and tells you when it is ready. The file appears under Built files.\n\nTo send a report on a regular day choose Add schedule, then set Daily, Weekly or Monthly and a time in the tenant time zone.\n\nTo share a page, create a link. A shared link shows this page only, works for 7 days and is view-only. It is a good way to show a colleague one view without giving access to more.\n\nNow open Work, then Analytics. The page shows the pace, causes and quality of the fixing. Cleaning engine pace shows the average records the engine cleans each day. Open issues over time shows how the backlog moves. Projected finish says when open issues reach zero at this pace. Time to fix shows hours to repair. What comes back shows records that return after a fix. Decisions per person shows the work of each steward.\n\nRead throughput as a rate. Issues closed in the last week against issues still to fix tells you whether the backlog is shrinking.\n\nYour task is to open the work analytics screen."
+  }
+ ]
+}

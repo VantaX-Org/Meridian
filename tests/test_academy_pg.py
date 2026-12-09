@@ -114,9 +114,11 @@ async def test_sync_enrol_gate_and_permissions(tenants, monkeypatch):
     app = create_engine(urlunparse((u.scheme, f"{role}:pw@{u.hostname}:{u.port or 5432}", u.path, u.params, u.query,
                                     u.fragment)))
     try:
-        for tid, want in ((b["tid"], 0), (a["tid"], 1)):
+        # Required courses auto-enrol on sync, so tenant a holds one or more rows; tenant b must hold none.
+        for tid, has_rows in ((b["tid"], False), (a["tid"], True)):
             with seed.tenant_conn(app, tid) as c:
-                assert c.execute(text("SELECT count(*) FROM academy_enrollments")).scalar() == want
+                n = c.execute(text("SELECT count(*) FROM academy_enrollments")).scalar()
+                assert (n >= 1) if has_rows else (n == 0), n
     finally:
         app.dispose()
         with eng.begin() as c:

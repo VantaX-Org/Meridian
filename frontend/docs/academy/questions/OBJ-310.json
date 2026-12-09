@@ -1,0 +1,973 @@
+{
+ "course": "OBJ-310",
+ "version": 1,
+ "questions": [
+  {
+   "key": "obj-310-01-c1",
+   "module": "obj-310-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "How are material rules grouped?",
+   "options": [
+    {
+     "id": "a",
+     "text": "By the name of the steward."
+    },
+    {
+     "id": "b",
+     "text": "By the views of the material master."
+    },
+    {
+     "id": "c",
+     "text": "By the date they were written."
+    },
+    {
+     "id": "d",
+     "text": "By the size of the file."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Rules follow views such as Basic data, MRP and Sales."
+  },
+  {
+   "key": "obj-310-01-c2",
+   "module": "obj-310-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the pass rate of a rule show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The share of records that pass."
+    },
+    {
+     "id": "b",
+     "text": "The age of the rule."
+    },
+    {
+     "id": "c",
+     "text": "The time of the last sign-in."
+    },
+    {
+     "id": "d",
+     "text": "The number of users."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Pass rate is the share of records that pass the rule."
+  },
+  {
+   "key": "obj-310-01-c3",
+   "module": "obj-310-01",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which action hands failing records to a colleague?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Fix proposed."
+    },
+    {
+     "id": "b",
+     "text": "Review fixes."
+    },
+    {
+     "id": "c",
+     "text": "Assign records."
+    },
+    {
+     "id": "d",
+     "text": "Download."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Assign records gives a group of failing records to a person."
+  },
+  {
+   "key": "obj-310-01-e1",
+   "module": "obj-310-01",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does the severity of a rule tell you?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Who owns the rule."
+    },
+    {
+     "id": "b",
+     "text": "When the run starts."
+    },
+    {
+     "id": "c",
+     "text": "How serious a failure is."
+    },
+    {
+     "id": "d",
+     "text": "Which table is large."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Severity ranks the impact of a failure."
+  },
+  {
+   "key": "obj-310-01-e2",
+   "module": "obj-310-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward sees Fix proposed on a failing material. What should be done before it is applied?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Ask Demo Admin for a new role."
+    },
+    {
+     "id": "b",
+     "text": "Apply it without reading."
+    },
+    {
+     "id": "c",
+     "text": "Delete the record."
+    },
+    {
+     "id": "d",
+     "text": "Open Review fixes and read the proposal."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A proposal is applied only after a person has read it."
+  },
+  {
+   "key": "obj-310-01-e3",
+   "module": "obj-310-01",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward has two hundred failing records and the week is short. What helps?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Ignore low severity rules only."
+    },
+    {
+     "id": "b",
+     "text": "Wait for the licence to renew."
+    },
+    {
+     "id": "c",
+     "text": "Delete the rule."
+    },
+    {
+     "id": "d",
+     "text": "Assign records to colleagues."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Sharing the failing records spreads the work."
+  },
+  {
+   "key": "obj-310-01-e4",
+   "module": "obj-310-01",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which items show in the Rule detail? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Severity"
+    },
+    {
+     "id": "b",
+     "text": "Pass rate"
+    },
+    {
+     "id": "c",
+     "text": "Seat count"
+    },
+    {
+     "id": "d",
+     "text": "Webhook secret"
+    },
+    {
+     "id": "e",
+     "text": "Dimension"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "e"
+   ],
+   "explanation": "The detail gives pass rate, severity and dimension."
+  },
+  {
+   "key": "obj-310-01-e5",
+   "module": "obj-310-01",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order to work a failing rule.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the object and its Rules tab"
+    },
+    {
+     "id": "b",
+     "text": "Open the rule"
+    },
+    {
+     "id": "c",
+     "text": "Open Failing records"
+    },
+    {
+     "id": "d",
+     "text": "Review fixes"
+    },
+    {
+     "id": "e",
+     "text": "Assign what you cannot fix"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "explanation": "Open the rule, look at the failures, review fixes, then share the rest."
+  },
+  {
+   "key": "obj-310-02-c1",
+   "module": "obj-310-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Why can one customer appear in more than one pack?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Packs are chosen by seat."
+    },
+    {
+     "id": "b",
+     "text": "Each pack is a copy."
+    },
+    {
+     "id": "c",
+     "text": "Customers are renamed often."
+    },
+    {
+     "id": "d",
+     "text": "It has general, company code and sales area data."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The customer lives in several parts, and each pack checks one part."
+  },
+  {
+   "key": "obj-310-02-c2",
+   "module": "obj-310-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the business partner pack check?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The seat count."
+    },
+    {
+     "id": "b",
+     "text": "The scoring weights."
+    },
+    {
+     "id": "c",
+     "text": "The backup folder."
+    },
+    {
+     "id": "d",
+     "text": "The partner and its link to the customer."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "It covers the partner records and the link to the customer."
+  },
+  {
+   "key": "obj-310-02-c3",
+   "module": "obj-310-02",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What happens to pairs in the Auto-merge band on Match review?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A steward can merge them all with one button."
+    },
+    {
+     "id": "b",
+     "text": "They go to the auditor."
+    },
+    {
+     "id": "c",
+     "text": "They are deleted."
+    },
+    {
+     "id": "d",
+     "text": "They wait a year."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Pairs at or above the auto-merge score are safe to merge, and one button merges them all."
+  },
+  {
+   "key": "obj-310-02-e1",
+   "module": "obj-310-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which rule says that two records are not the same customer?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A bulk merge."
+    },
+    {
+     "id": "b",
+     "text": "A cannot-link rule."
+    },
+    {
+     "id": "c",
+     "text": "A must-link rule."
+    },
+    {
+     "id": "d",
+     "text": "A gate."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Cannot-link keeps two records apart."
+  },
+  {
+   "key": "obj-310-02-e2",
+   "module": "obj-310-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward finds a pair with a score between the review line and the auto-merge line. What happens?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It merges at once."
+    },
+    {
+     "id": "b",
+     "text": "It waits for a steward to decide."
+    },
+    {
+     "id": "c",
+     "text": "It goes live."
+    },
+    {
+     "id": "d",
+     "text": "It is deleted."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Pairs in that band need a human decision."
+  },
+  {
+   "key": "obj-310-02-e3",
+   "module": "obj-310-02",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Viewer asks to share a screen of a customer rule. Is it safe?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Yes, rule messages never show personal values."
+    },
+    {
+     "id": "b",
+     "text": "No, they show tax numbers."
+    },
+    {
+     "id": "c",
+     "text": "Yes, but only at night."
+    },
+    {
+     "id": "d",
+     "text": "No, messages show every name."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Messages name the field and the problem, not the values."
+  },
+  {
+   "key": "obj-310-02-e4",
+   "module": "obj-310-02",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which packs cover the customer? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Business partner"
+    },
+    {
+     "id": "b",
+     "text": "Employee central"
+    },
+    {
+     "id": "c",
+     "text": "Material master"
+    },
+    {
+     "id": "d",
+     "text": "Accounts receivable"
+    },
+    {
+     "id": "e",
+     "text": "SD customer master"
+    }
+   ],
+   "answer": [
+    "a",
+    "d",
+    "e"
+   ],
+   "explanation": "Three packs cover the customer and the business partner."
+  },
+  {
+   "key": "obj-310-02-e5",
+   "module": "obj-310-02",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What does Calibration by field show on Match review?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Which wave is next."
+    },
+    {
+     "id": "b",
+     "text": "Which gate failed."
+    },
+    {
+     "id": "c",
+     "text": "Which fields drive the match score."
+    },
+    {
+     "id": "d",
+     "text": "Which users signed in."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "It shows the effect of each field on the score."
+  },
+  {
+   "key": "obj-310-03-c1",
+   "module": "obj-310-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who sees an employee object?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only the platform admin."
+    },
+    {
+     "id": "b",
+     "text": "Everyone in the tenant."
+    },
+    {
+     "id": "c",
+     "text": "Assigned people and administrators."
+    },
+    {
+     "id": "d",
+     "text": "Everyone with a viewer role."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Employee objects are restricted to assigned people. Administrators see every object."
+  },
+  {
+   "key": "obj-310-03-c2",
+   "module": "obj-310-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Do the people rule messages show personal values?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Yes, in the digest."
+    },
+    {
+     "id": "b",
+     "text": "Yes, for stewards."
+    },
+    {
+     "id": "c",
+     "text": "Yes, always."
+    },
+    {
+     "id": "d",
+     "text": "No, they name the field and the problem."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The messages never show personal values."
+  },
+  {
+   "key": "obj-310-03-c3",
+   "module": "obj-310-03",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which rules guide how you handle employee data?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The digest schedule."
+    },
+    {
+     "id": "b",
+     "text": "The scoring bands."
+    },
+    {
+     "id": "c",
+     "text": "The licence tier."
+    },
+    {
+     "id": "d",
+     "text": "The MER-102 rules."
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The attest names the rules you follow."
+  },
+  {
+   "key": "obj-310-03-e1",
+   "module": "obj-310-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "What can you share about employee data in a mail?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Counts and scores."
+    },
+    {
+     "id": "b",
+     "text": "Names and pay values."
+    },
+    {
+     "id": "c",
+     "text": "Screens of single records."
+    },
+    {
+     "id": "d",
+     "text": "Lists of ids with values."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Counts and scores carry no personal values."
+  },
+  {
+   "key": "obj-310-03-e2",
+   "module": "obj-310-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead is not assigned to an employee object and cannot see it. What is the reason?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The role is too new."
+    },
+    {
+     "id": "b",
+     "text": "The licence has expired."
+    },
+    {
+     "id": "c",
+     "text": "Employee objects show only to assigned people and administrators."
+    },
+    {
+     "id": "d",
+     "text": "The engine is offline."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A manager role reads other objects but does not open an employee object."
+  },
+  {
+   "key": "obj-310-03-e3",
+   "module": "obj-310-03",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward wants to paste a pay value into chat to ask a colleague. What is the right action?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Paste it in a mail."
+    },
+    {
+     "id": "b",
+     "text": "Do not paste it. Share the field and the problem only."
+    },
+    {
+     "id": "c",
+     "text": "Paste it in a note."
+    },
+    {
+     "id": "d",
+     "text": "Paste it and delete it later."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Personal values stay out of chat, mail and notes."
+  },
+  {
+   "key": "obj-310-03-e4",
+   "module": "obj-310-03",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which areas do the people rules cover? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Payroll integration"
+    },
+    {
+     "id": "b",
+     "text": "Seat billing"
+    },
+    {
+     "id": "c",
+     "text": "Compensation"
+    },
+    {
+     "id": "d",
+     "text": "The employee record"
+    },
+    {
+     "id": "e",
+     "text": "Digest delivery"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "The people rules cover employee, pay and payroll links."
+  },
+  {
+   "key": "obj-310-03-e5",
+   "module": "obj-310-03",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Where does Aletheia work on employee objects?",
+   "options": [
+    {
+     "id": "a",
+     "text": "At an outside service with full records."
+    },
+    {
+     "id": "b",
+     "text": "From aggregates and the engine on your own servers."
+    },
+    {
+     "id": "c",
+     "text": "On a printer."
+    },
+    {
+     "id": "d",
+     "text": "In the browser."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Aletheia stays inside your own servers and uses aggregates."
+  },
+  {
+   "key": "obj-310-04-c1",
+   "module": "obj-310-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What is a delta?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A difference in a field across the extensions of one record."
+    },
+    {
+     "id": "b",
+     "text": "A new user."
+    },
+    {
+     "id": "c",
+     "text": "A score band."
+    },
+    {
+     "id": "d",
+     "text": "A backup file."
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A delta is a mismatch between extensions that should agree."
+  },
+  {
+   "key": "obj-310-04-c2",
+   "module": "obj-310-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Must match mean in Compared as?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The field is hidden."
+    },
+    {
+     "id": "b",
+     "text": "All extensions should hold the same value."
+    },
+    {
+     "id": "c",
+     "text": "Each is compared to the majority."
+    },
+    {
+     "id": "d",
+     "text": "The rule is not checked."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Must match asks for equal values everywhere."
+  },
+  {
+   "key": "obj-310-04-c3",
+   "module": "obj-310-04",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Against the majority do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It compares with the source system."
+    },
+    {
+     "id": "b",
+     "text": "It averages the values."
+    },
+    {
+     "id": "c",
+     "text": "It compares each extension with the most common value."
+    },
+    {
+     "id": "d",
+     "text": "It deletes outliers."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Each extension is checked against the most common value."
+  },
+  {
+   "key": "obj-310-04-e1",
+   "module": "obj-310-04",
+   "pool": "exam",
+   "kind": "single",
+   "prompt": "Which column counts the extensions that are flagged?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Records compared."
+    },
+    {
+     "id": "b",
+     "text": "Rule."
+    },
+    {
+     "id": "c",
+     "text": "Extensions flagged."
+    },
+    {
+     "id": "d",
+     "text": "Field."
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Extensions flagged counts the odd extensions."
+  },
+  {
+   "key": "obj-310-04-e2",
+   "module": "obj-310-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Many records show a delta but few extensions are flagged. What does it suggest?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The licence expired."
+    },
+    {
+     "id": "b",
+     "text": "A few extensions are the odd ones out."
+    },
+    {
+     "id": "c",
+     "text": "The rule is off."
+    },
+    {
+     "id": "d",
+     "text": "Every extension is wrong."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Few flagged extensions point to a few outliers."
+  },
+  {
+   "key": "obj-310-04-e3",
+   "module": "obj-310-04",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward wants to see one record's extensions side by side. What helps?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The match review page."
+    },
+    {
+     "id": "b",
+     "text": "The record selector."
+    },
+    {
+     "id": "c",
+     "text": "The gate settings."
+    },
+    {
+     "id": "d",
+     "text": "The digest list."
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The selector opens a single record."
+  },
+  {
+   "key": "obj-310-04-e4",
+   "module": "obj-310-04",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which columns does the Delta fields table show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Compared as"
+    },
+    {
+     "id": "b",
+     "text": "Seat"
+    },
+    {
+     "id": "c",
+     "text": "Signer"
+    },
+    {
+     "id": "d",
+     "text": "Tier"
+    },
+    {
+     "id": "e",
+     "text": "Rule"
+    },
+    {
+     "id": "f",
+     "text": "Field"
+    }
+   ],
+   "answer": [
+    "a",
+    "e",
+    "f"
+   ],
+   "explanation": "The table shows the field, the rule and how it is compared."
+  },
+  {
+   "key": "obj-310-04-e5",
+   "module": "obj-310-04",
+   "pool": "exam",
+   "kind": "order",
+   "prompt": "Put the steps in order to resolve a delta.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Open the Extensions tab"
+    },
+    {
+     "id": "b",
+     "text": "Read the delta field and how it is compared"
+    },
+    {
+     "id": "c",
+     "text": "Open one record with the record selector"
+    },
+    {
+     "id": "d",
+     "text": "Decide which value is right"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Look, understand, open the record, then decide."
+  }
+ ]
+}
