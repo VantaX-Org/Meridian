@@ -953,7 +953,8 @@ class FindingRecord(Base):
     field_values = Column(JSONB, nullable=True)  # rule columns, sensitive ones masked (migration 054)
     context = Column(JSONB, nullable=True)  # classification codes, checks/record_context.py (migration 122)
 
-    __table_args__ = (Index("ix_finding_records_tenant_record", "tenant_id", "record_key"),)
+    __table_args__ = (Index("ix_finding_records_tenant_record", "tenant_id", "record_key"),
+                      Index("ix_finding_records_version_module_record", "version_id", "module", "record_key"))
 
 
 class SavedView(Base):

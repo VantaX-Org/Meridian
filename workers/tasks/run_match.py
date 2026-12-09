@@ -183,7 +183,16 @@ def _normalised(df: pd.DataFrame, col: str, comparator: str) -> pd.Series:
     from api.services.merge_explain import SAP_COMPARATORS
 
     norm = SAP_COMPARATORS[comparator][0]
-    return df[col].map(lambda v: "" if v is None or (isinstance(v, float) and pd.isna(v)) else str(norm(str(v))))
+    seen: dict[Any, str] = {}  # repeated values (country, street, town) normalise once, not per row
+
+    def one(v: Any) -> str:
+        if v is None or (isinstance(v, float) and pd.isna(v)):
+            return ""
+        if v not in seen:
+            seen[v] = str(norm(str(v)))
+        return seen[v]
+
+    return df[col].map(one)
 
 
 def _pair(a: Hashable, b: Hashable) -> tuple[Hashable, Hashable]:
