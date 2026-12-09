@@ -33,7 +33,7 @@ from typing import Any, Callable, Iterator, Optional
 import httpx
 import pandas as pd
 
-from .base import CloudConnectionParams, CloudSAPConnector, SAPConnectorError
+from .base import CloudConnectionParams, CloudSAPConnector, SAPConnectorError, require_live_writeback
 
 logger = logging.getLogger(__name__)
 
@@ -338,6 +338,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
         every effective-dated row of the person with the rows sent. Returns one status per record in the order
         sent: {index, key, status: "ok"|"failed", http_code, message}. A chunk whose call fails outright marks
         all its records failed with the masked error; transient errors are retried by ``_request_with_retry``."""
+        require_live_writeback()
         self._ensure_connected()
         params = {"$format": "json"}
         if purge_type:

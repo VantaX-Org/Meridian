@@ -30,7 +30,7 @@ from typing import Any, Optional
 import httpx
 import pandas as pd
 
-from .base import CloudConnectionParams, CloudSAPConnector, SAPConnectorError
+from .base import CloudConnectionParams, CloudSAPConnector, SAPConnectorError, require_live_writeback
 
 logger = logging.getLogger(__name__)
 
@@ -445,6 +445,7 @@ class S4HanaCloudConnector(CloudSAPConnector):
         Used only by the approved golden-record write-back (workers/tasks/run_golden_writeback.py).
         Raises SAPConnectorError when the system refuses the change.
         """
+        require_live_writeback()
         self._ensure_connected()
         _, write_headers = self.read_entity(entity_set, key, list(changes))
         self._request_with_retry(
