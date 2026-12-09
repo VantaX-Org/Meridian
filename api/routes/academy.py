@@ -87,42 +87,42 @@ async def _run(db: AsyncSession, fn: Callable[[], Awaitable[Any]]) -> Any:
 
 # ------------------------------------------------------------------------------------------------ learner
 
-@router.get("/me")
+@router.get("/me", response_model=dict[str, Any])
 async def get_me(request: Request, tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db),
                  _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.me(db, tid, uid))
 
 
-@router.get("/courses/{code}")
+@router.get("/courses/{code}", response_model=dict[str, Any])
 async def get_course(code: str, request: Request, tenant: Tenant = Depends(get_tenant),
                      db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.course_detail(db, tid, uid, code))
 
 
-@router.post("/courses/{code}/enrol")
+@router.post("/courses/{code}/enrol", response_model=dict[str, Any])
 async def enrol(code: str, request: Request, tenant: Tenant = Depends(get_tenant),
                 db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.enrol_self(db, tid, uid, code, request))
 
 
-@router.post("/modules/{key}/video")
+@router.post("/modules/{key}/video", response_model=dict[str, Any])
 async def post_video(key: str, body: VideoBody, request: Request, tenant: Tenant = Depends(get_tenant),
                      db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.video_progress(db, tid, uid, key, body.watched_s, body.ended))
 
 
-@router.post("/modules/{key}/transcript-read")
+@router.post("/modules/{key}/transcript-read", response_model=dict[str, Any])
 async def post_transcript(key: str, request: Request, tenant: Tenant = Depends(get_tenant),
                           db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
     return await _run(db, lambda: av.transcript_read(db, tid, uid, key))
 
 
-@router.post("/modules/{key}/task/open")
+@router.post("/modules/{key}/task/open", response_model=dict[str, Any])
 async def post_task_open(key: str, request: Request, tenant: Tenant = Depends(get_tenant),
                          db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     tid, uid = await _ctx(request, tenant, db)
@@ -193,7 +193,7 @@ async def certificate_pdf(cert_id: uuid.UUID, request: Request, tenant: Tenant =
     raise HTTPException(501, detail={"code": "pdf_not_built", "serial": c["serial"]})
 
 
-@router.get("/verify/{serial}")
+@router.get("/verify/{serial}", response_model=dict[str, Any])
 async def verify(serial: str, request: Request, tenant: Tenant = Depends(get_tenant),
                  db: AsyncSession = Depends(get_db), _r: str = Depends(require_permission("view"))):
     # Authenticated only. The unauthenticated variant (setting academy.public_verify, default off) is not routed in B1.
