@@ -108,6 +108,10 @@ const IDS: Record<string, string> = {
   metric: "dqs",
   module_name: "material_master",
   token: "fx-share",
+  code: "MER-101",
+  user_id: "u-demo-1",
+  attempt_id: "t-u-demo-1-MER-101-1",
+  serial: "MER-MER-101-1001",
   // no fixture keeps these; asking still proves the fixtures refuse rather than answer off-schema
   item_id: "st-1",
   finding_id: "f-1",
