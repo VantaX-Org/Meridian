@@ -18,11 +18,11 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from api.middleware.cache import invalidate_tenant_cache, mark_work_changed
-from api.services import app_links
+from api.services import app_links, failing_keys
 from api.services.run_events import publish_progress_write, publish_run_event
 from api.services.run_steps import record_step
 from checks import record_context
-from checks.base import reraise_soft_limit
+from checks.base import MAX_FAILING_KEYS, reraise_soft_limit
 from api.services.task_progress import (
     STEP_FINALISE,
     STEP_RUN_CHECKS,
@@ -885,6 +885,13 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                     r.failing_record_keys = None
             r.failing_record_values = r.failing_record_context = None
             keys = r._all_failing_keys
+            if keys is not None and len(keys) > MAX_FAILING_KEYS:  # finding_records keeps the first 100,000 only
+                try:
+                    r.details["failing_keys_object"] = failing_keys.write(
+                        str(tenant_id), str(version_id), r.check_id, keys)
+                except Exception as e:
+                    reraise_soft_limit(e)
+                    logger.warning(f"full failing keys of {r.check_id} not stored: {e}")
             if keys is not None and 0 < len(keys) <= CLUSTER_MAX_KEYS and r.check_id not in sup_rules:
                 fails.setdefault(r.module, {})[r.check_id] = set(keys)  # root-cause clusters (checks/cause_clusters.py)
             tracker = trackers.get(r.module)
