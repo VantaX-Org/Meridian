@@ -40,7 +40,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     app.include_router(auth.router)
     app.add_middleware(mw.LocalAuthMiddleware)
     for dep in (auth._login_rate_limit, auth._invite_rate_limit, auth._reset_rate_limit,
-                auth._change_password_rate_limit, auth._forgot_rate_limit):
+                auth._change_password_rate_limit, auth._forgot_rate_limit, auth._login_failure_gate):
         app.dependency_overrides[dep] = lambda: None
     return TestClient(app)
 

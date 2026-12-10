@@ -138,7 +138,7 @@ def world(owner: Engine, idp: MockIdp, monkeypatch: pytest.MonkeyPatch) -> Itera
         app.include_router(r)
     app.add_middleware(mw.LocalAuthMiddleware)
     app.dependency_overrides[get_db] = _db
-    for dep in (auth._login_rate_limit, auth_oidc._oidc_rate_limit):
+    for dep in (auth._login_rate_limit, auth._login_failure_gate, auth_oidc._oidc_rate_limit):
         app.dependency_overrides[dep] = lambda: None
     admin_token = create_access_token(ids["admin"], DEV, emails["admin"], "admin", secret, 0)
     yield {"app": app, "client": TestClient(app, base_url=BASE), "ids": ids, "emails": emails, "tag": tag,
