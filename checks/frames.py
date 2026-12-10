@@ -568,7 +568,7 @@ class TableFrames:
                             order -= (r[col].astype("string").str.strip() == v).fillna(False).astype(int)  # NA: not preferred
                     r = r.assign(_prefer=order).sort_values("_prefer", kind="stable").drop(columns="_prefer")
             rnorm = pd.DataFrame({k: r[k].astype("string").str.strip() for k in rk}).assign(_pos=r["_pos"])
-            rnorm = rnorm.drop_duplicates(subset=rk)
+            rnorm = rnorm.dropna(subset=rk).drop_duplicates(subset=rk)  # missing key matches nothing
             pos = lnorm.merge(rnorm, how="left", left_on=lk, right_on=rk)["_pos"]
             idx = pos.fillna(-1).to_numpy(dtype=np.int64)
             if len(right) < 2**31:
@@ -673,7 +673,7 @@ def _join(left: pd.DataFrame, right: pd.DataFrame, edge: Edge, cols: list[str],
     for k in rk:
         rnorm[k] = rnorm[k].astype("string").str.strip()
     # dedup on the trimmed keys the merge uses: 'M1' and 'M1 ' would otherwise both match
-    rnorm = rnorm.drop_duplicates(subset=rk)
+    rnorm = rnorm.dropna(subset=rk).drop_duplicates(subset=rk)  # a missing key matches nothing, not another missing key
     merged = lnorm.merge(rnorm, how="left", left_on=lk, right_on=rk)
     merged.index = left.index
     added = [c for c in keep if c not in left.columns and c not in lk]

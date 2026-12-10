@@ -1535,6 +1535,21 @@ async def decide(
     return out
 
 
+async def _inactive_hr(db: AsyncSession, tenant: Tenant, vid, items) -> set[tuple[str, str]]:
+    """(module, record_key) of fix decisions on a Terminated/Retired/Inactive employee's HR record: fixes apply to
+    active employees only (fix_sheet.active_only)."""
+    from api.services import fix_sheet as fs
+    from sap.extraction_plan import MODULES_BY_SYSTEM
+
+    items = [i for i in items if i.module in MODULES_BY_SYSTEM["successfactors"]]
+    if not items:
+        return set()
+    ctx = await fs.record_contexts(db, tenant.id, str(vid), [i.record_key for i in items])
+    rows = [{"module": i.module, "record_key": i.record_key, "context": ctx.get(i.record_key)} for i in items]
+    kept = {(r["module"], r["record_key"]) for r in fs.active_only(rows)}
+    return {(i.module, i.record_key) for i in items} - kept
+
+
 async def _apply_decisions(body: DecideBody, request: Request, db: AsyncSession, tenant: Tenant, role: str,
                            rec: Optional[undo.Recorder] = None) -> dict:
     """decide's work without the commit: the caller commits once, so several runs' decisions (a fix sheet of the
@@ -1557,7 +1572,10 @@ async def _apply_decisions(body: DecideBody, request: Request, db: AsyncSession,
     draft: Optional[str] = None
     touched: list[tuple[str, str]] = []
     done = 0
+    inactive = await _inactive_hr(db, tenant, vid, [d for d in body.items if d.action in ("accept", "edit")])
     for d in body.items:
+        if d.action in ("accept", "edit") and (d.module, d.record_key) in inactive:
+            continue  # inactive employee: no fix proposed
         p = {"t": str(tenant.id), "v": vid, "m": d.module, "k": d.record_key, "scope": scope, "c": d.check_id}
         rows = (await db.execute(text("""
             SELECT fr.check_id, fr.grain, fr.field_values ->> (f.details->>'field_checked') AS current_value,
@@ -1935,8 +1953,10 @@ async def export_sheet(
           {order_joins}
          WHERE {' AND '.join(where)} {check_filter}
          ORDER BY {order_by}, w.module, w.record_key, fr.check_id"""), p)).mappings().all()
+    from api.services import fix_sheet as fs
+
     key = await _sheet_key(db, tenant)
-    columns, items = _readable(_merge_duplicates(await _with_context(db, tenant, rows), key), key=key)
+    columns, items = _readable(_merge_duplicates(fs.active_only(await _with_context(db, tenant, rows)), key), key=key)
     data = build_workbook(
         tenant_name=tenant.name, run_label=None, run_id=vid, title="Fix sheet",
         sheets=[_fix_sheet_spec(SHEET, columns, items), _rule_summary(items), _stamp_sheet(key, items, columns, vid)],
@@ -2390,9 +2410,11 @@ async def export_per_object(
          WHERE {' AND '.join(where)} {check_filter}
          ORDER BY w.module, {order_by}, w.record_key, fr.check_id"""), p)).mappings().all()
 
+    from api.services import fix_sheet as fs
+
     by_object: dict[str, list[dict]] = {}
     key = await _sheet_key(db, tenant)
-    for r in _merge_duplicates(await _with_context(db, tenant, rows), key):
+    for r in _merge_duplicates(fs.active_only(await _with_context(db, tenant, rows)), key):
         by_object.setdefault(r["module"], []).append(r)
 
     sheets = [SheetSpec(
@@ -2594,7 +2616,11 @@ async def import_sheet(
                 {"v": run, "m": [i.module for i in group], "k": [i.record_key for i in group],
                  "c": [i.check_id or "" for i in group]})).mappings().all()}
             kept = []
+            inactive = await _inactive_hr(db, tenant, run, [i for i in group if i.action in ("accept", "edit")])
             for i in group:
+                if (i.module, i.record_key) in inactive:
+                    skipped.append(f"{label[id(i)]}: {i.record_key} is an inactive employee; fixes apply to active employees only")
+                    continue
                 found = failing.get((i.module, i.record_key, i.check_id))
                 if id(i) in in_record:
                     typed = fs.typed_in_record(in_record[id(i)], found and found["field"], found and found["current_value"])

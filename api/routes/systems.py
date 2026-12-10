@@ -321,8 +321,8 @@ async def register_system(
     if cloud_updates:
         set_clause = ", ".join(f"{col} = :{col}" for col in cloud_updates)
         await db.execute(
-            text(f"UPDATE sap_systems SET {set_clause} WHERE id = :sid"),
-            {**cloud_updates, "sid": system_id},
+            text(f"UPDATE sap_systems SET {set_clause} WHERE id = :sid AND tenant_id = :tid"),
+            {**cloud_updates, "sid": system_id, "tid": str(tenant.id)},
         )
 
     await db.commit()

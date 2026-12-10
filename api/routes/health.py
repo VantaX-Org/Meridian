@@ -104,8 +104,22 @@ async def health() -> Any:
     return body if ready else JSONResponse(status_code=503, content=body)
 
 
+_LLM_CACHE: dict = {"at": -1e9, "body": None}  # unauthenticated: one provider call per minute, not per hit
+_LLM_TTL_S = 60.0
+
+
 @router.get("/health/llm")
 async def llm_health():
+    import time
+
+    if time.monotonic() - _LLM_CACHE["at"] < _LLM_TTL_S and _LLM_CACHE["body"] is not None:
+        return _LLM_CACHE["body"]
+    body = await _probe_llm()
+    _LLM_CACHE.update(at=time.monotonic(), body=body)
+    return body
+
+
+async def _probe_llm():
     """Check LLM connectivity on demand.
 
     The frontend uses this to decide whether to show AI features prominently,

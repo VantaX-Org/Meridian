@@ -7,6 +7,7 @@ the exact shape the check engine evaluates at record grain. Per-table
 coverage (rows, window, truncation, failures) is stored on the version.
 """
 
+import functools
 import io
 from datetime import datetime, timedelta, timezone
 import json
@@ -28,6 +29,12 @@ if TYPE_CHECKING:
     import pandas as pd
 
 logger = logging.getLogger("meridian.workers.extraction")
+
+
+@functools.lru_cache(maxsize=2)
+def _redis_client(factory, url):
+    """One client per broker url (progress() runs per page); keyed on the factory so a patched one gets its own."""
+    return factory(url)
 
 
 def progress_key(system_id) -> str:
@@ -104,6 +111,7 @@ def delta_baseline(session, tenant_id: str, system_id: str, modules: list[str],
            AND metadata->'modules' = CAST(:mods AS jsonb)
            AND metadata->'scope' = CAST(:scope AS jsonb)
            AND metadata->>'dataset_path' IS NOT NULL AND status <> 'failed'
+           AND COALESCE((metadata->>'extraction_complete')::boolean, true)
          ORDER BY run_at DESC LIMIT 1
     """), {"tid": tenant_id, "sid": system_id, "mods": json.dumps(modules),
            "scope": json.dumps(scope or {})}).fetchone()
@@ -177,7 +185,7 @@ def _acquire_version_lock(version_id: str) -> bool:
         url = celery_app.conf.broker_url
         if not url:
             return True
-        client = redis.from_url(url)
+        client = _redis_client(redis.from_url, url)
         return bool(client.set(f"extract-lock:{version_id}", "1", nx=True, ex=EXTRACT_TIME_LIMIT))
     except Exception:
         return True  # never block an extraction because the lock backend is unavailable
@@ -198,9 +206,9 @@ def _touch_system_lock(system_id: str) -> None:
         url = celery_app.conf.broker_url
         if not url:
             return
-        redis.from_url(url).expire(f"extract-lock:system:{system_id}", SYSTEM_LOCK_TTL)
-    except Exception:
-        pass
+        _redis_client(redis.from_url, url).expire(f"extract-lock:system:{system_id}", SYSTEM_LOCK_TTL)
+    except Exception as e:  # a failed refresh must be visible: the lock lapses SYSTEM_LOCK_TTL after the last good one
+        logger.warning("system lock for %s not refreshed: %s", system_id, e)
 
 
 class JobCancelled(Exception):
@@ -236,7 +244,7 @@ def _acquire_system_lock(system_id: str, owner: str = "1") -> Optional[bool]:
         url = celery_app.conf.broker_url
         if not url:
             return True
-        client = redis.from_url(url)
+        client = _redis_client(redis.from_url, url)
         return bool(client.set(f"extract-lock:system:{system_id}", owner, nx=True, ex=SYSTEM_LOCK_TTL))
     except Exception:
         logger.exception("system lock for %s could not be taken; refusing the extraction", system_id)
@@ -258,7 +266,7 @@ def _release_system_lock(system_id: Optional[str], version_id: Optional[str] = N
         url = celery_app.conf.broker_url
         if not url:
             return
-        client = redis.from_url(url)
+        client = _redis_client(redis.from_url, url)
         sys_key = f"extract-lock:system:{system_id}"
         # ponytail: get-then-delete, not atomic; the window is one round trip and a lost race only frees a lock
         # whose owner is already ending
@@ -643,20 +651,31 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
 
     except JobCancelled:
         logger.warning("extraction %s cancelled; stopped reading", version_id)
+        progress({"status": jobs.CANCELLED}, 3600)
         return {"version_id": version_id, "status": jobs.CANCELLED}
     except SoftTimeLimitExceeded:
         logger.error("Extraction task timed out")
         progress({"status": "failed", "error": f"Timed out after {EXTRACT_TIME_LIMIT // 60} minutes"}, 3600)
-        with Session(engine) as session:
-            session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
-            if not purpose:
-                _mark_modules(session, tenant_id, system_id, modules, "failed", 0)
+        _mark_failed(engine, tenant_id, system_id, modules, purpose)
         jobs.finish_job(tenant_id, job_id, "failed", error="Timed out")
         return {"status": "failed", "error": "timeout"}
     except Exception as e:
         progress({"status": "failed", "error": str(e)[:300]}, 3600)
+        _mark_failed(engine, tenant_id, system_id, modules, purpose)
         jobs.finish_job(tenant_id, job_id, "failed", error=str(e) or e.__class__.__name__)
         raise
+
+
+def _mark_failed(engine, tenant_id, system_id, modules, purpose) -> None:
+    """Record a failed run on the module map, keeping the stored row counts. Best effort."""
+    if purpose:
+        return
+    try:
+        with Session(engine) as session:
+            session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
+            _mark_modules(session, tenant_id, system_id, modules, "failed", None)
+    except Exception as e:  # noqa: BLE001 - never mask the original failure
+        logger.warning("module map not marked failed for %s: %s", system_id, e)
 
 
 def staged_tables(checkpoint: dict[str, dict], bucket: str) -> dict[str, dict]:
@@ -691,15 +710,17 @@ def truncated_tables(coverage: list[dict]) -> list[str]:
     return [c["table"] for c in coverage if c["status"] == "live" and (c.get("truncated") or c.get("truncated_slices"))]
 
 
-def _mark_modules(session, tenant_id, system_id, modules, status, rows) -> None:
+def _mark_modules(session, tenant_id, system_id, modules, status, rows: Optional[int]) -> None:
+    """``rows=None`` keeps the stored count (a failed run read nothing it can vouch for)."""
     for module in modules:
         session.execute(
             text("""
                 INSERT INTO system_module_map (id, tenant_id, system_id, module, last_synced_at,
                                                last_sync_status, row_count, config_synced)
-                VALUES (gen_random_uuid(), :tid, :sid, :mod, now(), :st, :cnt, true)
+                VALUES (gen_random_uuid(), :tid, :sid, :mod, now(), :st, COALESCE(CAST(:cnt AS integer), 0), true)
                 ON CONFLICT (tenant_id, system_id, module)
-                DO UPDATE SET last_synced_at = now(), last_sync_status = :st, row_count = :cnt
+                DO UPDATE SET last_synced_at = now(), last_sync_status = :st,
+                              row_count = COALESCE(CAST(:cnt AS integer), system_module_map.row_count)
             """),
             {"tid": tenant_id, "sid": system_id, "mod": module, "st": status, "cnt": rows},
         )
