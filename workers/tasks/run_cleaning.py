@@ -19,6 +19,24 @@ from api.services import app_links
 logger = logging.getLogger("meridian.worker.cleaning")
 
 
+def _clear_prior(session, tenant_id, version_id, object_type) -> None:
+    """Delete what an earlier run of this version+object proposed and nobody has progressed."""
+    session.execute(
+        text(
+            "DELETE FROM cleaning_queue WHERE tenant_id = :tid "
+            "AND version_id = :vid AND object_type = :ot AND status = 'detected'"
+        ),
+        {"tid": tenant_id, "vid": version_id, "ot": object_type},
+    )
+    session.execute(
+        text(
+            "DELETE FROM dedup_candidates WHERE tenant_id = :tid "
+            "AND object_type = :ot AND status = 'pending'"
+        ),
+        {"tid": tenant_id, "ot": object_type},
+    )
+
+
 @celery_app.task(bind=True, name="workers.tasks.run_cleaning.run_cleaning",
                  soft_time_limit=1800, time_limit=2100)
 def run_cleaning(self, version_id: str, tenant_id: str, object_type: str, parquet_path: str):
@@ -52,13 +70,23 @@ def run_cleaning(self, version_id: str, tenant_id: str, object_type: str, parque
                 candidates, dropped = record_context.drop_inactive(
                     candidates, index, record_context.person_users(frames))
                 logger.info(f"run_cleaning {version_id}: {dropped} candidates for inactive employees skipped")
+            else:
+                from sap.extraction_plan import MODULES_BY_SYSTEM
+                if object_type in MODULES_BY_SYSTEM["successfactors"]:
+                    logger.warning(f"run_cleaning {version_id}: no employee index for {object_type} "
+                                   "(EMPJOBHIST missing or empty); the active-only filter dropped nothing")
 
+        db_engine = get_sync_engine()
         if not candidates:
+            # a re-run that finds nothing must still clear what the earlier run left behind
+            with Session(db_engine) as session:
+                session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
+                _clear_prior(session, tenant_id, version_id, object_type)
+                session.commit()
             logger.info(f"run_cleaning complete: version_id={version_id}, candidates=0")
             return {"version_id": version_id, "candidates": 0}
 
         # Bulk insert into cleaning_queue
-        db_engine = get_sync_engine()
         with Session(db_engine) as session:
             session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
 
@@ -94,20 +122,7 @@ def run_cleaning(self, version_id: str, tenant_id: str, object_type: str, parque
             # version+object_type. Clear prior auto-detected rows first so we don't
             # double-insert (ponytail: delete-before-insert, like run_migration.py;
             # status filter preserves rows a steward has already progressed).
-            session.execute(
-                text(
-                    "DELETE FROM cleaning_queue WHERE tenant_id = :tid "
-                    "AND version_id = :vid AND object_type = :ot AND status = 'detected'"
-                ),
-                {"tid": tenant_id, "vid": version_id, "ot": object_type},
-            )
-            session.execute(
-                text(
-                    "DELETE FROM dedup_candidates WHERE tenant_id = :tid "
-                    "AND object_type = :ot AND status = 'pending'"
-                ),
-                {"tid": tenant_id, "ot": object_type},
-            )
+            _clear_prior(session, tenant_id, version_id, object_type)
 
             # Steward pair decisions survive reruns: do_not_match pairs are never re-proposed,
             # always_match pairs are proposed even when the detector misses them.

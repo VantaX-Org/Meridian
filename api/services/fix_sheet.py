@@ -346,7 +346,7 @@ async def record_contexts(db, tenant_id, version_id, record_keys: Iterable[str],
             sib = by_user.get(u)
             if not sib:
                 continue
-            fill = {"employee.status": next((sib[s] for s in _STATUS_KEYS if sib.get(s)), None)}
+            fill = {"employee.status": sib.get("employee.status")}  # the employee's status, not a job row's own STATUS
             country = next(((sib[c], c) for c in _COUNTRY_KEYS if sib.get(c)), None)
             if country:
                 fill["employee.country"] = country[0]
@@ -374,6 +374,17 @@ async def record_contexts(db, tenant_id, version_id, record_keys: Iterable[str],
                 if org_fill:
                     out[k] = {**org_fill, **ctx}
     return out
+
+
+def active_only(rows: list[dict]) -> list[dict]:
+    """HR/SF rows whose employee is Terminated, Retired or Inactive dropped (fixes apply to active employees only,
+    as in cleaning). Other modules, and an employee with no status in the context, stay: never assumed."""
+    from checks.record_context import _EMPLOYEE_ACTIVE, resolve
+    from sap.extraction_plan import MODULES_BY_SYSTEM
+
+    hr = set(MODULES_BY_SYSTEM["successfactors"])
+    return [r for r in rows if r.get("module") not in hr
+            or _EMPLOYEE_ACTIVE.get(str(resolve(r.get("context"))["status_code"]), True)]
 
 
 def derived_suggestion(row: dict) -> None:
