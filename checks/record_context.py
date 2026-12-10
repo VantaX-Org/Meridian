@@ -423,7 +423,7 @@ def drop_inactive(candidates: list[dict], index: dict[str, dict[str, str]],
     run holds no status for stays in; the state is never assumed. Findings are untouched."""
     kept = []
     for c in candidates:
-        e = index.get(user_of(c.get("record_key"), persons) or "") or {}
+        e = index.get(user_of(c.get("record_key") or "", persons) or "") or {}
         if _EMPLOYEE_ACTIVE.get(str(e.get("employee.status")), True) is False:
             continue
         kept.append(c)
