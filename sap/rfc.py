@@ -503,11 +503,11 @@ class RFCConnector(SAPConnector):
         rest = [f for f in dict.fromkeys(fields) if f not in keys]
         groups = self._groups(table, keys, rest) or [[]]
         report = on_progress or (lambda done, n, rows: None)
-        size = self._page_size.get(table, page_size)
+        size = self._page_size.get(table) or int(os.environ.get("MERIDIAN_RFC_PAGE") or page_size)
         if len(groups) > 1 and (procs := self._procs()) > 1 and (pool := self._start_pool(procs)):
             yield from self._chunks_procs(pool, procs, table, keys, groups, where, size, max_rows, report)
             return
-        todo, rows = [(">=", None, None)], 0
+        todo, rows, probed = [(">=", None, None)], 0, False
         # ponytail: group 1 finds the ranges one call at a time; only the other groups run in parallel
         while todo and not (max_rows and rows >= max_rows):
             r = todo.pop(0)
@@ -521,6 +521,12 @@ class RFCConnector(SAPConnector):
                 todo.insert(0, r)
                 continue
             if r[0] != "=" and len(part) >= size:
+                # one-group table whose first page is full: it is big, so hand it to the read processes
+                if len(groups) == 1 and rows == 0 and not probed:
+                    probed = True
+                    if (procs := self._procs()) > 1 and (pool := self._start_pool(procs)):
+                        yield from self._chunks_procs(pool, procs, table, keys, groups, where, size, max_rows, report)
+                        return
                 todo[:0] = _split(part, keys[0], r)
                 continue
             if len(groups) > 1:
