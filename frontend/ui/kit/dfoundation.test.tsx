@@ -7,6 +7,13 @@ import { DelayedSkeleton, NothingPulled, NotAssigned, PullProgress, RowsRejected
 const card = (module: string, step: 1 | 2 | 3 | 4 | 5 | 6, s: number | null = 78) => ({ module, label: module.toUpperCase(), composite_score: s, previous_score: 70, step, run_number: 3, trend: [60, 65, 70, 74, 78] });
 const cl = { run: "Run 3", action: "Go", notScored: "Not scored", ruler: "Gates" };
 
+describe("PullProgress", () => {
+  it("is indeterminate without a total", () => {
+    const { container } = render(<PullProgress object="Material" done={5} total={null} onStop={() => undefined} />);
+    expect(container.querySelector("progress")?.hasAttribute("value")).toBe(false);
+  });
+});
+
 describe("brand", () => {
   it("Mark and Logo render token fills only", () => {
     const { container } = render(<><Mark title="Meridian" /><Logo name="Meridian" /></>);

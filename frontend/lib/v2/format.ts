@@ -32,6 +32,11 @@ export function whole(n: number): string {
   return n.toLocaleString(v2Locale(), { maximumFractionDigits: 0 });
 }
 
+/** "1,200 / 5,000" when the total is known, else just the rows done. */
+export function rowsText(done: number, total?: number | null): string {
+  return total && total > 0 ? `${whole(done)} / ${whole(total)}` : whole(done);
+}
+
 /** "3 hours ago" in the chosen locale ("vor 3 Stunden", "3 時間前"), through Intl.RelativeTimeFormat. */
 export function relTime(iso: string, now: number = Date.now()): string {
   const diff = (Date.parse(iso) - now) / 1000;
