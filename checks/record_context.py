@@ -416,6 +416,20 @@ def state(context: dict, employee_status: str | None = None) -> tuple[str | None
 ORG_TABLES = ("T001", "T001W", "T001K", "TVKO", "T024E", "T005")
 
 
+def drop_inactive(candidates: list[dict], index: dict[str, dict[str, str]],
+                  persons: dict[str, str] | None = None) -> tuple[list[dict], int]:
+    """(candidates kept, number dropped). Fixes and clean-up apply to active employees only: a candidate
+    whose employee's latest EmpJob status is Terminated, Retired or Inactive is dropped. An employee the
+    run holds no status for stays in; the state is never assumed. Findings are untouched."""
+    kept = []
+    for c in candidates:
+        e = index.get(user_of(c.get("record_key"), persons) or "") or {}
+        if _EMPLOYEE_ACTIVE.get(str(e.get("employee.status")), True) is False:
+            continue
+        kept.append(c)
+    return kept, len(candidates) - len(kept)
+
+
 def org_index(snapshots) -> dict[str, dict[str, dict]]:
     """{"BUKRS": {code: ...}, ...} lookups from (config_table, rows) pairs; rows of the same table
     from several snapshots merge, the fullest row of a code winning."""
