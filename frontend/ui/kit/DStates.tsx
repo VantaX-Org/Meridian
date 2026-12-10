@@ -30,10 +30,10 @@ export function DelayedSkeleton({ lines = 4, label, delayMs = 300 }: { lines?: n
 }
 
 /** 5. Long job progress with a way out. */
-export const PullProgress = ({ object, done, total, onStop }: { object: string; done: number; total: number; onStop: () => void }) => (
+export const PullProgress = ({ object, done, total, onStop }: { object: string; done: number; total?: number | null; onStop: () => void }) => (
   <div className="mx-state" role="status">
-    <p className="mx-state-h">{t("Pulling {object}: {done} of {total} rows.", { object, done, total })}</p>
-    <progress className="mx-progress" max={total} value={done} aria-label={t("Pull progress")} />
+    <p className="mx-state-h">{total ? t("Pulling {object}: {done} of {total} rows.", { object, done, total }) : `${object}: ${t("{n} rows so far", { n: done })}`}</p>
+    <progress className="mx-progress" max={total || undefined} value={total ? done : undefined} aria-label={t("Pull progress")} />
     <Btn onClick={onStop}>{t("Stop the pull")}</Btn>
   </div>
 );

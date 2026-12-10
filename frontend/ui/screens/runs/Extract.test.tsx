@@ -51,6 +51,6 @@ describe("D-Extract", () => {
     fireEvent.click(ok);
     const dlg = await screen.findByRole("alertdialog", { name: "Resume this pull?" });
     fireEvent.click(within(dlg).getByRole("button", { name: "Resume the pull" }));
-    expect((await screen.findByTestId("pull-progress")).textContent).toBe("38%");
+    expect((await screen.findByTestId("pull-progress")).textContent).toBe("120,000 / 316,000");
   });
 });

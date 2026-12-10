@@ -13,7 +13,7 @@ import { describeCron } from "@/lib/v2/cron";
 import { useSystemsExtended } from "@/lib/v2/runs-queries";
 import { useV2Session } from "@/lib/v2/hooks";
 import { moduleText } from "@/lib/v2/labels";
-import { whole } from "@/lib/v2/format";
+import { rowsText } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import type { Job } from "@/types/jobs";
 import { Badge, Button, Card, Confirm, DataTable, EmptyState, ErrorState, FieldChip, Select, Skeleton, useToast, type Column } from "@/ui/kit";
@@ -26,7 +26,7 @@ import { PullMode, usePullMode } from "./PullMode";
 export const SUNDAY_NIGHT = "0 22 * * 0";
 const ACTIVE = new Set(["queued", "running"]);
 const pulls = (runs: RunProgress[]) => runs.filter((r) => r.kind === "extraction" && ACTIVE.has(r.status));
-const cause = (e: unknown): string => (e instanceof Error && e.message ? e.message : t("The server did not answer."));
+export const cause = (e: unknown): string => (e instanceof Error && e.message ? e.message : t("The server did not answer."));
 
 /** The pull in flight: rows so far, one line per object, and the one action that stops it. */
 function ActivePulls() {
@@ -39,7 +39,7 @@ function ActivePulls() {
   const columns: Column<LivePart>[] = [
     { key: "name", label: t("Object"), render: (p) => <FieldChip code={p.name} description={moduleText(p.name)} /> },
     { key: "state", label: t("State"), render: (p) => <Badge tone={p.state === "failed" ? "stop" : p.state === "done" ? "go" : p.state === "running" ? "info" : "neutral"}>{statusLabel(p.state)}</Badge> },
-    { key: "rows", label: t("Rows"), align: "end", sort: (p) => p.done, render: (p) => <span className="rn-num">{whole(p.done)}{p.total ? ` / ${whole(p.total)}` : ""}</span> },
+    { key: "rows", label: t("Rows"), align: "end", sort: (p) => p.done, render: (p) => <span className="rn-num">{p.state === "queued" ? t("n/a") : rowsText(p.done, p.total)}</span> },
   ];
   const doStop = async () => {
     const r = stop;
@@ -53,7 +53,7 @@ function ActivePulls() {
   return (
     <>
       {active.map((r) => (
-        <PullProgress key={r.id} object={r.modules.map(moduleText).join(", ") || r.label} done={r.rows} total={Math.max(r.rows, r.step.total ?? 0, 1)} onStop={me.can("trigger_sync") || me.can("manage_systems") ? () => setStop(r) : () => toast(t("You need the trigger sync permission to stop a pull."), "info")} />
+        <PullProgress key={r.id} object={r.modules.map(moduleText).join(", ") || r.label} done={r.rows} total={r.step.unit === "rows" && r.step.total ? Math.max(r.rows, r.step.total) : null} onStop={me.can("trigger_sync") || me.can("manage_systems") ? () => setStop(r) : () => toast(t("You need the trigger sync permission to stop a pull."), "info")} />
       ))}
       {parts.length ? <Card title={t("Rows per object")} sub={t("Counts update while the pull runs.")}><DataTable id="extract-parts" columns={columns} rows={parts} rowKey={(p) => p.name} label={t("Rows per object")} /></Card> : null}
       <Confirm open={!!stop} title={t("Stop the pull?")} confirmLabel={t("Stop the pull")} cancelLabel={t("Keep pulling")} danger onConfirm={() => void doStop()} onCancel={() => setStop(null)}>
@@ -155,7 +155,7 @@ function History() {
   const list = (q.data ?? []).filter((j) => j.kind === "extraction");
   const columns: Column<Job>[] = [
     { key: "l", label: t("Pull"), render: (j) => j.label },
-    { key: "s", label: t("Status"), render: (j) => <span className="mx-row-acts"><Badge tone={statusTone(j.status)}>{statusLabel(j.status)}</Badge>{ACTIVE.has(j.status) ? <span className="mx-muted" data-testid="pull-progress">{Math.round(j.percent ?? 0)}%</span> : null}</span> },
+    { key: "s", label: t("Status"), render: (j) => <span className="mx-row-acts"><Badge tone={statusTone(j.status)}>{statusLabel(j.status)}</Badge>{ACTIVE.has(j.status) ? <span className="mx-muted" data-testid="pull-progress">{j.rows_total > 0 ? rowsText(j.rows_done, j.rows_total) : `${Math.round(j.percent ?? 0)}%`}</span> : null}</span> },
     { key: "t", label: t("Started"), sort: (j) => j.started_at ?? 0, render: (j) => when(j.started_at ? j.started_at * 1000 : null) },
     { key: "a", label: "", align: "end", render: (j) => (
       <span className="mx-row-acts">

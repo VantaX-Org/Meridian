@@ -10,6 +10,7 @@ import { Button, Hairline } from "@/ui/kit";
 export function JobHairline({ only }: { only?: string } = {}) {
   const fx = useFixture();
   const { runs } = useLiveRuns();
+  const rowsPct = (r: (typeof runs)[number]) => (r.step?.unit === "rows" && r.step.total ? Math.min(100, (r.step.done / r.step.total) * 100) : (r.pct ?? null));
   const live = runs.filter((r) => (r.status === "queued" || r.status === "running") && (only === undefined || r.version_id === only)).slice(0, 3);
   return (
     <Hairline
@@ -17,8 +18,8 @@ export function JobHairline({ only }: { only?: string } = {}) {
       items={live.map((r) => ({
         id: r.id,
         label: r.label,
-        pct: r.pct ?? null,
-        meta: `${r.status === "queued" ? t("Queued, place {n}", { n: r.queue_position ?? 1 }) : r.pct != null ? `${Math.round(r.pct)}%` : t("Working")}${r.eta_s != null ? `, ${t("{time} left", { time: formatDuration(r.eta_s * 1000) })}` : ""}`,
+        pct: rowsPct(r),
+        meta: `${r.status === "queued" ? t("Queued, place {n}", { n: r.queue_position ?? 1 }) : rowsPct(r) != null ? `${Math.round(rowsPct(r) as number)}%` : t("Working")}${r.eta_s != null ? `, ${t("{time} left", { time: formatDuration(r.eta_s * 1000) })}` : ""}`,
         action: r.version_id ? <Button variant="ghost" href={withFixture(`/run/${r.version_id}`, fx)}>{t("Open")}</Button> : undefined,
       }))}
     />

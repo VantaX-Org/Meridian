@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { rowsText } from "@/lib/v2/format";
 import { moduleText } from "@/lib/v2/labels";
 import { useUrlParam } from "@/lib/v2/hooks";
 import { useTimeline } from "@/lib/v2/runs-queries";
@@ -23,7 +24,7 @@ import { answer } from "./answers";
 import { JobHairline } from "./JobHairline";
 import { RunsBoard } from "./RunsBoard";
 import { MAX_COMPARE_RUNS } from "./CompareObject";
-import { Extract } from "./Extract";
+import { Extract, cause } from "./Extract";
 import { isLive, modulesOf, runPath, runScore, runTitle, scoreText, sourceLabel, statusLabel, statusTone, when } from "./util";
 import "./runs.css";
 import { useCan } from "@/ui/screens/admin/common";
@@ -135,7 +136,7 @@ function JobsView() {
   useEffect(() => streamJobs(() => qc.invalidateQueries({ queryKey: ["next", "runs", "jobs"] }), () => undefined), [qc]);
   const act = async (j: Job, kind: "retry" | "cancel") => {
     try { await (kind === "retry" ? retryJobById(j.id) : cancelJob(j.id)); toast(kind === "retry" ? t("Job started again") : t("Job cancelled"), "good"); qc.invalidateQueries({ queryKey: ["next", "runs", "jobs"] }); }
-    catch { toast(t("That did not work. Nothing was changed."), "bad"); }
+    catch (e) { toast(cause(e), "bad"); }
   };
   if (jobs.isLoading) return <Skeleton lines={6} label={t("Loading the jobs")} />;
   if (jobs.isError) return <ErrorState heading={t("The jobs could not be loaded")} retryLabel={t("Try again")} onRetry={() => jobs.refetch()} />;
@@ -145,7 +146,7 @@ function JobsView() {
     { key: "kind", label: t("Kind"), render: (j) => kindText(j.kind) },
     { key: "label", label: t("Job"), render: (j) => j.label },
     { key: "status", label: t("Status"), render: (j) => <StatusPill s={j.status} /> },
-    { key: "progress", label: t("Progress"), align: "end", render: (j) => <span className="rn-num">{j.status === "completed" ? "100%" : `${Math.round(j.percent ?? 0)}%`}</span> },
+    { key: "progress", label: t("Progress"), align: "end", render: (j) => <span className="rn-num">{j.status === "completed" ? "100%" : j.rows_total > 0 ? rowsText(j.rows_done, j.rows_total) : `${Math.round(j.percent ?? 0)}%`}</span> },
     { key: "started", label: t("Started"), sort: (j) => j.started_at ?? 0, render: (j) => (
       <span className="mx-row-end"><span>{when(j.started_at ? j.started_at * 1000 : null)}</span>
         <span className="mx-row-acts">
