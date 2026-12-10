@@ -35,6 +35,13 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
+@lru_cache(maxsize=1)
+def dummy_hash() -> str:
+    """Argon2 hash of a random secret, built once: verified against on refused sign-ins so an unknown, inactive or
+    locked account costs the same time as a wrong password."""
+    return _ph.hash(secrets.token_hex(16))
+
+
 MIN_PASSWORD_LENGTH = 12
 INVITE_TTL_DAYS = 7  # the invite JWT's exp and users.invite_expires_at both use it
 _COMMON_PASSWORDS = Path(__file__).resolve().parent.parent / "data" / "common_passwords.txt"

@@ -219,12 +219,14 @@ def _col(frames, table: str, field: str):
 SF_CONTEXT_TABLES = ("EMPJOBHIST", "EMPEMPLOYMENT", "FOCOMPANY", "FOLOCATION")
 
 
-def employee_index(frames) -> dict[str, dict[str, str]]:
+def employee_index(frames, as_of=None) -> dict[str, dict[str, str]]:
     """USERID -> {"employee.status", "employee.country", "employee.country_source",
     "employee.currency", "employee.currency_source"} from the
     employee's latest EmpJob row. Country: EmpJob countryOfCompany, else the company's FOCompany
     country, else the FOCompany country of the location's legal entity. Nothing is defaulted: a
-    code the extract does not hold is left out. Empty when the run has no EmpJob."""
+    code the extract does not hold is left out. Empty when the run has no EmpJob. An employee whose
+    every EmpJob row starts after ``as_of`` (the snapshot date, default now) is a hire not yet started:
+    flagged "employee.not_started" and never active (inactive_employee)."""
     users = _col(frames, "EMPJOBHIST", "USERID")
     if users is None or not len(users):
         return {}
@@ -240,10 +242,12 @@ def employee_index(frames) -> dict[str, dict[str, str]]:
     # A termination row often carries no company or country: keep the employee's last known one.
     for f in ("COUNTRY_OF_COMPANY", "COMPANY", "LOCATION"):
         d[f] = d[f].replace("", pd.NA).groupby(d["u"]).ffill().fillna("")
-    now = pd.Timestamp.now(tz="UTC")
+    now = pd.Timestamp.now(tz="UTC") if as_of is None else pd.Timestamp(as_of)
+    now = now.tz_localize("UTC") if now.tzinfo is None else now
     current = d[~(d["_d"] > now)].groupby("u").tail(1)
     future = d[~d["u"].isin(current["u"])].groupby("u").head(1)
     latest = pd.concat([current, future])
+    future_only = set(future["u"])
 
     def lookup(table: str, key: str, value: str) -> dict[str, str]:
         k, v = _col(frames, table, key), _col(frames, table, value)
@@ -259,6 +263,8 @@ def employee_index(frames) -> dict[str, dict[str, str]]:
         e: dict[str, str] = {}
         if r.STATUS:
             e["employee.status"] = r.STATUS[:MAX_CHARS]
+        if r.u in future_only:
+            e["employee.not_started"] = "1"
         entity = r.COMPANY or location_entity.get(r.LOCATION, "")
         if company_currency.get(entity):
             e["employee.currency"] = company_currency[entity][:MAX_CHARS]
@@ -399,6 +405,8 @@ def state(context: dict, employee_status: str | None = None) -> tuple[str | None
     if hits:
         _, st, why = min(hits)
         return st, why
+    if context.get("employee.not_started"):
+        return "Inactive", "Hire not yet started: every EmpJob row starts after the snapshot date"
     if employee_status and str(employee_status) in _EMPLOYEE_ACTIVE:
         label = EMPLOYEE_STATUS[str(employee_status)]
         return ("Active" if _EMPLOYEE_ACTIVE[str(employee_status)] else "Inactive",
@@ -416,13 +424,38 @@ def state(context: dict, employee_status: str | None = None) -> tuple[str | None
 ORG_TABLES = ("T001", "T001W", "T001K", "TVKO", "T024E", "T005")
 
 
+def inactive_employee(entry: dict[str, str] | None) -> bool:
+    """True only when the index says the employee is not active: a status code of Terminated, Retired or
+    Inactive, or a hire not yet started. A missing entry or blank status is never assumed inactive."""
+    e = entry or {}
+    return bool(e.get("employee.not_started")) or _EMPLOYEE_ACTIVE.get(str(e.get("employee.status")), True) is False
+
+
+def inactive_records(frames, anchor: str | None, fields: Iterable[str], index: dict[str, dict[str, str]],
+                     persons: dict[str, str] | None = None) -> tuple[set[tuple], int]:
+    """(key tuples of the driving object's inactive-employee records, number of such rows). Only an
+    employee-keyed anchor (a USERID or person key field) has any; others return (set(), 0)."""
+    fields = tuple(fields)
+    cols = [_col(frames, anchor, f) for f in fields] if anchor and fields and index else [None]
+    if any(c is None for c in cols):
+        return set(), 0
+    gone: set[tuple] = set()
+    rows = 0
+    for t in zip(*(c.tolist() for c in cols)):
+        u = user_of("|".join(f"{f}={v}" for f, v in zip(fields, t)), persons)
+        if u and inactive_employee(index.get(u)):
+            gone.add(t)
+            rows += 1
+    return gone, rows
+
+
 def drop_inactive(candidates: list[dict], index: dict[str, dict[str, str]],
                   persons: dict[str, str] | None = None) -> tuple[list[dict], int]:
     """(candidates kept, number dropped). Fixes and clean-up apply to active employees only: a candidate
     whose employee's latest EmpJob status is Terminated, Retired or Inactive is dropped. An employee the
     run holds no status for stays in; the state is never assumed. Findings are untouched."""
-    def gone(u: str) -> bool:  # True only when a status says inactive
-        return _EMPLOYEE_ACTIVE.get(str((index.get(u) or {}).get("employee.status")), True) is False
+    def gone(u: str) -> bool:
+        return inactive_employee(index.get(u))
 
     kept = []
     for c in candidates:

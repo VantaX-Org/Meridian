@@ -63,6 +63,8 @@ def _client(monkeypatch, current: str) -> tuple[TestClient, _Conn]:
     monkeypatch.setattr(auth, "decode_access_token", lambda _t, _s: {"sub": "u1"})
     api = FastAPI()
     api.include_router(auth.router)
+    # The limiter is fail-closed without Redis; these tests are about the route, not the limiter.
+    api.dependency_overrides[auth._change_password_rate_limit] = lambda: None
     return TestClient(api), conn
 
 
@@ -117,6 +119,7 @@ def test_change_password_is_rate_limited_per_user(monkeypatch):
     # One fixed window: a minute boundary mid-test would reset the bucket and the 6th call would get 422.
     monkeypatch.setattr(rl, "_current_window", lambda window_s: 0)
     client, conn = _client(monkeypatch, "the-real-password")
+    client.app.dependency_overrides.clear()  # this test is about the real limiter
 
     @client.app.middleware("http")
     async def _who(request, call_next):  # LocalAuthMiddleware sets this from the session token

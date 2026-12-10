@@ -409,6 +409,8 @@ class CleanRecords:
         self.records = records
         self.failing: set[tuple[str, ...]] | None = set()
         self.unattributed: list[str] = []
+        # key tuples left out of the figure (inactive employees, set by the run; None = not yet set)
+        self.exclude: set[tuple[str, ...]] | None = None
         self.reason: str | None = None if anchor and self.fields and records else "driving object not in the extract"
 
     def add(self, check_id: str, keys: pd.Series) -> None:
@@ -424,7 +426,7 @@ class CleanRecords:
             if parts.isna().to_numpy().any():
                 self.unattributed.append(check_id)  # failing records keyed without the driving object's key
                 return
-            new = set(parts.itertuples(index=False, name=None)) - self.failing  # at most CLEAN_KEY_CHUNK tuples
+            new = set(parts.itertuples(index=False, name=None)) - self.failing - (self.exclude or set())  # <= CLEAN_KEY_CHUNK
             if len(self.failing) + len(new) > CLEAN_KEY_CEILING:
                 self.failing, self.reason = None, f"more than {CLEAN_KEY_CEILING:,} failing {self.anchor} records"
                 return
@@ -434,9 +436,9 @@ class CleanRecords:
         """``countries``: checks.record_context.record_countries of the driving object, for by_country."""
         failing = len(self.failing) if self.failing is not None else None
         pct = (round(max(0, self.records - failing) / self.records * 100, 2)
-               if not self.reason and failing is not None else None)
+               if not self.reason and failing is not None and self.records else None)
         return {"clean_record_pct": pct, "by_country": self.by_country(countries) if failing is not None
-                and not self.reason else None,
+                and not self.reason and self.records else None,
                 "clean_records": {"driving_object": self.anchor, "records": self.records,
                                   "failing_records": failing if not self.reason else None,
                                   "unattributed_rules": sorted(set(self.unattributed)), "reason": self.reason}}
@@ -448,14 +450,17 @@ class CleanRecords:
         if countries is None:
             return None
         records: dict[str, int] = {}
-        for cs in countries.values():
+        for t, cs in countries.items():
+            if t in (self.exclude or ()):
+                continue
             for c in cs:
                 records[c] = records.get(c, 0) + 1
         bad: dict[str, int] = {}
         for t in self.failing or ():
             for c in countries.get(t) or ("unknown",):
                 bad[c] = bad.get(c, 0) + 1
-        records["unknown"] = max(self.records - len(countries), bad.get("unknown", 0))
+        counted = sum(1 for t in countries if t not in (self.exclude or ()))
+        records["unknown"] = max(self.records - counted, bad.get("unknown", 0))
         return [{"country": c, "records": n, "failing_records": bad.get(c, 0),
                  "score": round(max(0, n - bad.get(c, 0)) / n * 100, 2)}
                 for c, n in sorted(records.items(), key=lambda x: (x[0] == "unknown", -x[1])) if n]

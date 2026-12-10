@@ -159,3 +159,88 @@ async def test_window_rollover_resets_counter(monkeypatch: pytest.MonkeyPatch) -
     # Advance to the next window — new bucket key, counter resets
     monkeypatch.setattr(time, "time", lambda: t0 + 61)
     await dep(request)  # type: ignore[operator]
+
+
+class _DownRedis:
+    def incr(self, key: str) -> int:
+        raise ConnectionError("redis down")
+
+    get = expire = incr
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("redis_obj", [None, _DownRedis()])
+async def test_fail_closed_refuses_when_redis_is_down_and_default_allows(monkeypatch, redis_obj) -> None:
+    from api.services import rate_limiter
+
+    monkeypatch.setattr(rate_limiter, "get_redis", lambda: redis_obj)
+    request = _make_request()
+    await rate_limiter.rate_limit("open", limit=1, key_by="ip")(request)  # default: fail-open
+    with pytest.raises(HTTPException) as excinfo:
+        await rate_limiter.rate_limit("auth", limit=1, key_by="ip", fail_closed=True)(request)
+    assert excinfo.value.status_code == 503
+    assert excinfo.value.headers["Retry-After"] == "30"
+
+
+@pytest.mark.asyncio
+async def test_failure_gate_blocks_an_ip_after_its_failures(monkeypatch) -> None:
+    from api.services import rate_limiter
+
+    fake = _FakeRedis()
+    fake.get = lambda k: fake.store.get(k)  # type: ignore[attr-defined]
+    monkeypatch.setattr(rate_limiter, "get_redis", lambda: fake)
+    gate = rate_limiter.failure_gate("fails", limit=3, window_s=900)
+    a, b = _make_request(ip="1.1.1.1"), _make_request(ip="2.2.2.2")
+    for _ in range(3):
+        await gate(a)
+        rate_limiter.record_failure(a, "fails", 900)
+    with pytest.raises(HTTPException) as excinfo:
+        await gate(a)
+    assert excinfo.value.status_code == 429
+    await gate(b)  # another address is not affected
+
+
+@pytest.mark.asyncio
+async def test_failure_gate_and_record_never_fail_on_redis_loss(monkeypatch) -> None:
+    from api.services import rate_limiter
+
+    monkeypatch.setattr(rate_limiter, "get_redis", lambda: _DownRedis())
+    await rate_limiter.failure_gate("fails", limit=1, window_s=900)(_make_request())
+    rate_limiter.record_failure(_make_request(), "fails", 900)
+
+
+def test_auth_endpoints_are_fail_closed_and_login_has_the_failure_gate() -> None:
+    from api.routes import auth
+
+    for route in auth.router.routes:
+        if getattr(route, "path", "") == "/api/v1/auth/login":
+            names = [d.call.__name__ for d in route.dependant.dependencies]
+            assert "rate_limit_auth_login" in names and "failure_gate_auth_login_failed" in names
+
+
+def test_dummy_hash_is_a_real_argon2_hash_nobody_can_match() -> None:
+    from api.services.local_auth import dummy_hash, verify_password
+
+    assert dummy_hash().startswith("$argon2") and dummy_hash() == dummy_hash()
+    assert verify_password("anything", dummy_hash()) is False
+
+
+@pytest.mark.asyncio
+async def test_session_secret_lookup_runs_off_the_event_loop(monkeypatch) -> None:
+    import threading
+
+    from starlette.requests import Request
+
+    import api.middleware.local_auth as mw
+
+    seen: dict[str, int] = {}
+
+    def fake(token: str):
+        seen["thread"] = threading.get_ident()
+        return None, None
+
+    monkeypatch.setattr(mw, "_secret_for", fake)
+    scope = {"type": "http", "method": "GET", "path": "/api/v1/x", "headers": [], "query_string": b""}
+    resp = await mw.LocalAuthMiddleware(app=lambda *a: None)._session(Request(scope), None, "tok")
+    assert resp.status_code == 401
+    assert seen["thread"] != threading.get_ident()

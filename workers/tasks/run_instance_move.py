@@ -296,7 +296,12 @@ def _finish(session: Session, tid: str, run_id: str, status: str, reason, report
     session.commit()
 
 
-@celery_app.task(name="workers.tasks.run_instance_move.run_move", **_OPTS)
+# run_move writes to the target SAP system. Never redeliver it: a lost worker must not replay writes
+# (the queued/stopped claim below would skip a replay anyway, but the guarantee must not rest on it).
+_WRITE_OPTS = {**_OPTS, "acks_late": False, "reject_on_worker_lost": False}
+
+
+@celery_app.task(name="workers.tasks.run_instance_move.run_move", **_WRITE_OPTS)
 def run_move(self, tenant_id: str, run_id: str) -> str:
     """Load (or dry-run, retry or delta) one move run. Resumable: finished batches are checkpointed."""
     engine = get_sync_engine()

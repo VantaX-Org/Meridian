@@ -88,6 +88,14 @@ def test_wholly_blank_field_is_reported_as_unmaintained_not_as_defects():
     assert stats.get("field_unmaintained", 0) >= 1, "the gap must still be reported"
 
 
+def test_unmaintained_field_is_named_in_the_log(caplog):
+    df = _make_bp_dataframe(100)
+    df["BUT000.BU_SORT1"] = None
+    with caplog.at_level("WARNING"):
+        run_checks("business_partner", df, "test-tenant", stats={})
+    assert any("Unmaintained field, not scored: BP011" in m for m in caplog.messages)
+
+
 def test_a_wholly_blank_critical_field_still_counts_as_a_defect():
     """A critical field blank in every record is a catastrophic systemic gap, not an
     unmaintained column: it must keep failing loudly rather than be filed away."""

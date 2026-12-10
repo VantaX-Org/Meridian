@@ -214,6 +214,35 @@ def test_employee_index_ignores_future_dated_rows_until_they_take_effect():
     idx = record_context.employee_index(f)
     assert idx["u1"]["employee.status"] == "A"  # future termination not yet in effect
     assert idx["u2"]["employee.status"] == "A"  # hire not yet started: first future row
+    assert not idx["u1"].get("employee.not_started")
+    assert idx["u2"]["employee.not_started"] == "1"  # ...and never counted active
+    assert record_context.inactive_employee(idx["u2"]) and not record_context.inactive_employee(idx["u1"])
+    assert record_context.state({"employee.not_started": "1"}, "A")[0] == "Inactive"
+    # the snapshot date, not the wall clock, decides: as of 2998-06-01 the u2 hire has started
+    assert not record_context.employee_index(f, "2998-06-01")["u2"].get("employee.not_started")
+
+
+def test_blank_or_missing_status_is_never_assumed_inactive():
+    assert not record_context.inactive_employee(None)
+    assert not record_context.inactive_employee({"employee.country": "ZAF"})
+    assert record_context.inactive_employee({"employee.status": "T"})
+
+
+def test_inactive_records_and_clean_record_tracker_are_active_only():
+    from api.services.scoring import CleanRecords
+    f = {"EMPJOBHIST": pd.DataFrame({"EMPJOBHIST.USERID": ["u1", "u2", "u3", "u4"],
+                                     "EMPJOBHIST.START_DATE": ["2020-01-01", "2020-01-01", "2020-01-01", "2999-01-01"],
+                                     "EMPJOBHIST.SEQ_NUMBER": ["1"] * 4, "EMPJOBHIST.STATUS": ["A", "T", "A", "A"]}),
+         "EMPEMPLOYMENT": pd.DataFrame({"EMPEMPLOYMENT.USERID": ["u1", "u2", "u3", "u4"]})}
+    idx = record_context.employee_index(f)
+    gone, n = record_context.inactive_records(f, "EMPEMPLOYMENT", ("USERID",), idx)
+    assert gone == {("u2",), ("u4",)} and n == 2
+    assert record_context.inactive_records(f, "EMPEMPLOYMENT", ("USERID",), {}) == (set(), 0)
+    t = CleanRecords("EMPEMPLOYMENT", ("USERID",), 4)
+    t.exclude, t.records = gone, 4 - n
+    t.add("R1", pd.Series(["USERID=u1", "USERID=u2", "USERID=u4"]))
+    r = t.result()
+    assert r["clean_records"]["failing_records"] == 1 and r["clean_record_pct"] == 50.0
 
 
 def test_termination_row_without_country_keeps_the_last_known_country():
