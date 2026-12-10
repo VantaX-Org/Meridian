@@ -40,6 +40,19 @@ def run_cleaning(self, version_id: str, tenant_id: str, object_type: str, parque
         engine = CleaningEngine()
         candidates = engine.detect_candidates(df, object_type, version_id, tenant_id)
 
+        # HR: the extract keeps full history, but fixes and clean-up are for active employees only.
+        if candidates:
+            from checks import record_context
+            from sap.ddic import get_dictionary
+            from workers.dataset import load_dataset
+            frames = load_dataset(parquet_path, get_dictionary("s4hana"), [object_type],
+                                  tables={"EMPJOBHIST", "EMPEMPLOYMENT"})[0]
+            index = record_context.employee_index(frames)
+            if index:
+                candidates, dropped = record_context.drop_inactive(
+                    candidates, index, record_context.person_users(frames))
+                logger.info(f"run_cleaning {version_id}: {dropped} candidates for inactive employees skipped")
+
         if not candidates:
             logger.info(f"run_cleaning complete: version_id={version_id}, candidates=0")
             return {"version_id": version_id, "candidates": 0}
