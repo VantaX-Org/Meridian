@@ -86,3 +86,9 @@ def test_benchmark_rows_per_second(capsys) -> None:
     old = time.perf_counter() - old
     with capsys.disabled():
         print(f"\nparse 50k rows x 36 fields: old {50_000 / old:,.0f} rows/s, new {50_000 / dt:,.0f} rows/s")
+
+
+def test_one_group_big_table_is_read_by_processes(procs) -> None:
+    got = list(_connector().read_table_chunks("MARC", ["MATNR", "A"], ["MATNR"], page_size=1000))
+    assert len(got) > 1 and sum(len(c) for c in got) == 5000
+    assert len({m for c in got for m in c["MATNR"]}) == 5000
