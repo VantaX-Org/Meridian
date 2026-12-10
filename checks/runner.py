@@ -614,6 +614,10 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
             # optional fields the system never populates (MVKE.DWERK: blank 200000/200000)
             # and drove those rules' scores to 0.00. Returned as a skip so it stays
             # visible in the run's stats and counts as unevaluated rather than as quality.
+            # Named in the log: the module total alone would hide which fields are dead.
+            if result is not None:
+                logger.warning(f"Unmaintained field, not scored: {rule.get('id')} {rule.get('field')} "
+                               f"blank in {result.affected_count}/{result.total_count} rows ({rule.get('severity')})")
             return {**rule, "_skip": "field_unmaintained"}, None
         return rule, result
     except SoftTimeLimitExceeded:  # the task's time limit ends the run, never one rule

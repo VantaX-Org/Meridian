@@ -34,8 +34,11 @@ celery_app.conf.update(
     # appeared to trip on memory nothing was using. One extraction per fresh child costs a process
     # start and removes the whole class of problem.
     worker_max_tasks_per_child=1,
+    # Defaults only: every task in workers/ sets its own soft_time_limit + time_limit
+    # (tests/test_celery_limits.py enforces it). `task_hard_time_limit` is not a Celery key; the
+    # real one is task_time_limit, so no global hard limit was ever applied.
     task_soft_time_limit=1800,   # 30 minutes — raises SoftTimeLimitExceeded
-    task_hard_time_limit=2100,   # 35 minutes — kills the task
+    task_time_limit=2100,        # 35 minutes — kills the task
     # acks_late tasks unacked past the visibility timeout (Redis default 1 h) are
     # redelivered while still running; keep it above the longest task (extraction).
     broker_transport_options={"visibility_timeout": EXTRACT_TIME_LIMIT + 3600},

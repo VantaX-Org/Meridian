@@ -19,6 +19,7 @@ from api.services.rbac import (
 )
 from api.deps import get_sync_engine_or_create
 from api.services.local_auth import (
+    dummy_hash,
     create_access_token,
     decode_access_token,
     MIN_PASSWORD_LENGTH,
@@ -29,20 +30,24 @@ from api.services.local_auth import (
     verify_password,
 )
 from api.middleware.local_auth import AUTH_COOKIE, CSRF_COOKIE, forget_token_version
-from api.services.rate_limiter import rate_limit
+from api.services.rate_limiter import failure_gate, rate_limit, record_failure
 
 # Login endpoint is unauthenticated, so rate-limit by IP: 10 attempts per
 # minute. Tight enough to slow credential stuffing, loose enough that a
 # legitimate user fat-fingering the password a few times isn't locked out.
-_login_rate_limit = rate_limit("auth_login", limit=10, window_s=60, key_by="ip")
+_login_rate_limit = rate_limit("auth_login", limit=10, window_s=60, key_by="ip", fail_closed=True)
 # Password-reset and invite-accept flows are unauthenticated and email-driven.
 # Rate-limit by IP to blunt enumeration and reset-email flooding: 5/min.
-_forgot_rate_limit = rate_limit("auth_forgot", limit=5, window_s=60, key_by="ip")
-_reset_rate_limit = rate_limit("auth_reset", limit=5, window_s=60, key_by="ip")
-_invite_rate_limit = rate_limit("auth_invite", limit=5, window_s=60, key_by="ip")
-_invite_preview_rate_limit = rate_limit("auth_invite_preview", limit=5, window_s=60, key_by="ip")
+_forgot_rate_limit = rate_limit("auth_forgot", limit=5, window_s=60, key_by="ip", fail_closed=True)
+_reset_rate_limit = rate_limit("auth_reset", limit=5, window_s=60, key_by="ip", fail_closed=True)
+_invite_rate_limit = rate_limit("auth_invite", limit=5, window_s=60, key_by="ip", fail_closed=True)
+_invite_preview_rate_limit = rate_limit("auth_invite_preview", limit=5, window_s=60, key_by="ip", fail_closed=True)
 # Per signed-in user (the session token's subject): bounds guessing the current password with a stolen session.
-_change_password_rate_limit = rate_limit("auth_change_password", limit=5, window_s=60, key_by="user")
+_change_password_rate_limit = rate_limit("auth_change_password", limit=5, window_s=60, key_by="user", fail_closed=True)
+# Failed sign-ins per client IP: past this the address is refused (429) for the rest of the window, so one host
+# cannot lock out more than FAIL_LIMIT // LOCKOUT_THRESHOLD accounts per window by guessing at them.
+_FAIL_LIMIT, _FAIL_WINDOW_S = 20, 900
+_login_failure_gate = failure_gate("auth_login_failed", limit=_FAIL_LIMIT, window_s=_FAIL_WINDOW_S)
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -189,7 +194,8 @@ def session_token(request: Request) -> str:
     return request.cookies.get(AUTH_COOKIE, "")
 
 
-@router.post("/login", response_model=LoginResponse, dependencies=[Depends(_login_rate_limit)])
+@router.post("/login", response_model=LoginResponse,
+             dependencies=[Depends(_login_rate_limit), Depends(_login_failure_gate)])
 def login(body: LoginRequest, request: Request, response: Response):
     """Authenticate with email/password and receive a JWT."""
     engine = get_sync_engine_or_create()
@@ -222,6 +228,8 @@ def login(body: LoginRequest, request: Request, response: Response):
                              actor_user_id=str(row[0]) if row else None, actor_email=typed_email,
                              status_code=status)
             conn.commit()
+            if status == 401:
+                record_failure(request, "auth_login_failed", _FAIL_WINDOW_S)
             return HTTPException(status_code=status, detail=detail)
 
         if _oidc.is_enforced(_oidc.load_config(conn, DEV_TENANT_ID)) and not _oidc.holds_break_glass(
@@ -229,18 +237,19 @@ def login(body: LoginRequest, request: Request, response: Response):
             raise refuse(403, "Your organisation requires single sign-on. Use Continue with single sign-on.",
                          "sso_required")
 
+        # Every refusal below costs one Argon2 verify and returns the same 401, so neither the response time nor
+        # its shape tells a guesser whether the account exists, has a password or is locked (the reason is audited).
         if not row or not row[5]:  # not found or inactive
+            verify_password(body.password, dummy_hash())
             raise refuse(401, "Invalid credentials", "unknown_or_inactive")
 
         if not row[4]:  # no password_hash set
+            verify_password(body.password, dummy_hash())
             raise refuse(401, "Invalid credentials", "no_password")
 
         if row[8]:  # locked: refused before the password is looked at, so a guesser learns nothing from it
-            raise refuse(
-                423,
-                f"This account is locked after too many failed sign-ins. Try again in {row[8]} "
-                f"minute{'' if row[8] == 1 else 's'}.",
-                "locked")
+            verify_password(body.password, dummy_hash())
+            raise refuse(401, "Invalid credentials", "locked")
 
         if not verify_password(body.password, row[4]):
             # Atomic count; the lock starts on the LOCKOUT_THRESHOLD-th failure, the next attempt gets 423.

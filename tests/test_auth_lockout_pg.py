@@ -1,7 +1,8 @@
 """Per-account lockout and the password policy against a real Postgres.
 
 Ten wrong passwords in a row lock the account for 15 minutes: the tenth answers 401 like the others, the
-eleventh (even with the right password) answers 423 with the minutes left. Success resets the count.
+eleventh (even with the right password) is refused with the same generic 401 as any bad sign-in (no 423, no
+minutes left: the response must not say that the account exists or is locked). Success resets the count.
 The policy (12+ characters, not the email's name, not on the bundled list, not the current password) applies
 on accept-invite, reset-password and change-password; accept-invite also marks the invite accepted.
 
@@ -39,7 +40,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     app.include_router(auth.router)
     app.add_middleware(mw.LocalAuthMiddleware)
     for dep in (auth._login_rate_limit, auth._invite_rate_limit, auth._reset_rate_limit,
-                auth._change_password_rate_limit, auth._forgot_rate_limit):
+                auth._change_password_rate_limit, auth._forgot_rate_limit, auth._login_failure_gate):
         app.dependency_overrides[dep] = lambda: None
     return TestClient(app)
 
@@ -54,7 +55,7 @@ def _login(client: TestClient, email: str, password: str) -> Any:
     return client.post("/api/v1/auth/login", json={"email": email, "password": password})
 
 
-def test_tenth_failure_is_401_eleventh_is_423_and_success_resets(owner: Engine, dev_user: tuple[str, str, str],
+def test_tenth_failure_is_401_eleventh_is_generic_401_and_success_resets(owner: Engine, dev_user: tuple[str, str, str],
                                                                  client: TestClient) -> None:
     uid, email, _ = dev_user
     for n in range(1, 10):
@@ -64,19 +65,14 @@ def test_tenth_failure_is_401_eleventh_is_423_and_success_resets(owner: Engine, 
     count, locked = _row(owner, uid, "failed_login_count, locked_until IS NOT NULL")
     assert (count, locked) == (10, True)
 
-    r = _login(client, email, OLD_PW)  # the 11th, with the right password: locked
-    assert r.status_code == 423, r.text
-    assert "15 minutes" in r.json()["detail"] and "locked" in r.json()["detail"]
+    r = _login(client, email, OLD_PW)  # the 11th, with the right password: locked, but says only what any failure says
+    assert r.status_code == 401, r.text
+    assert r.json() == {"detail": "Invalid credentials"}
     assert "token" not in r.json()
-    assert _login(client, email, "wrong-password-here").status_code == 423  # and a wrong one tells nothing more
-
-    # minutes left are rounded up
+    assert _login(client, email, "wrong-password-here").json() == r.json()  # a wrong one looks identical
     with owner.begin() as c:
         c.execute(text("UPDATE users SET locked_until = now() + interval '61 seconds' WHERE id = :u"), {"u": uid})
-    assert "2 minutes" in _login(client, email, OLD_PW).json()["detail"]
-    with owner.begin() as c:
-        c.execute(text("UPDATE users SET locked_until = now() + interval '20 seconds' WHERE id = :u"), {"u": uid})
-    assert "1 minute." in _login(client, email, OLD_PW).json()["detail"]
+    assert _login(client, email, OLD_PW).status_code == 401  # still locked for as long as locked_until says
 
     # the lock runs out: the right password signs in and the count is reset
     with owner.begin() as c:
@@ -127,7 +123,7 @@ def test_lock_is_per_account_not_per_address(owner: Engine, dev_user: tuple[str,
                   {"i": str(uuid.uuid4()), "t": DEV, "e": other, "ph": hash_password(OLD_PW)})
     for _ in range(10):
         _login(client, email, "wrong-password-here")
-    assert _login(client, email, OLD_PW).status_code == 423
+    assert _login(client, email, OLD_PW).status_code == 401
     assert _login(client, other, OLD_PW).status_code == 200
 
 

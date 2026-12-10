@@ -80,7 +80,7 @@ def test_the_failure_that_locks_the_account_writes_a_lockout_row(owner: Engine, 
     uid, email, _ = dev_user
     for _ in range(LOCKOUT_THRESHOLD):
         assert _login(client, email, WRONG_PW).status_code == 401
-    assert _login(client, email, OLD_PW).status_code == 423
+    assert _login(client, email, OLD_PW).status_code == 401  # locked: generic 401, audited as 'locked'
 
     rows = _rows(owner, email=email, user_id=uid)
     actions = [r["action"] for r in rows]
@@ -89,8 +89,8 @@ def test_the_failure_that_locks_the_account_writes_a_lockout_row(owner: Engine, 
     lockout = next(r for r in rows if r["action"] == "auth.lockout")
     assert lockout["actor_user_id"] == uid  # written with the threshold-th failure
     assert lockout["after_json"]["failed_login_count"] == LOCKOUT_THRESHOLD
-    locked = [r for r in rows if r["status_code"] == 423]
-    assert len(locked) == 1 and locked[0]["after_json"]["reason"] == "locked"
+    locked = [r for r in rows if r["after_json"].get("reason") == "locked"]
+    assert len(locked) == 1 and locked[0]["status_code"] == 401
 
 
 @pytest.mark.session_revocation

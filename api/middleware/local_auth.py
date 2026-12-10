@@ -260,7 +260,7 @@ class LocalAuthMiddleware(BaseHTTPMiddleware):
     async def _session(self, request, call_next, token: str):
         """Verify a session JWT and run the request as its user (the tenant is the token's)."""
         # The secret of the tenant the token names (each tenant signs its own sessions)
-        secret, claimed = _secret_for(token)
+        secret, claimed = await run_in_threadpool(_secret_for, token)  # sync psycopg2 on a cache miss
         if not secret:
             return JSONResponse(
                 status_code=401,

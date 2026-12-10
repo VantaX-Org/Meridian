@@ -17,7 +17,8 @@ The default keying is tenant_id; pass `key_by="ip"` for unauthenticated
 endpoints (login, health-probe introspection). Failure-open semantics:
 when Redis is unreachable the limiter logs a warning and allows the
 request, so a Redis outage never hard-fails the API — we'd rather accept
-the abuse risk than take the whole product down.
+the abuse risk than take the whole product down. Auth endpoints opt in to
+`fail_closed=True` and get a 503 instead (see rate_limit).
 """
 
 from __future__ import annotations
@@ -99,12 +100,54 @@ def _client_ip(request: Request) -> str | None:
     return None
 
 
+def _unavailable(name: str) -> HTTPException:
+    return HTTPException(status_code=503, detail="Service temporarily unavailable", headers={"Retry-After": "30"})
+
+
+def failure_gate(name: str, *, limit: int, window_s: int) -> Callable:
+    """Dependency: 429 once this client IP has recorded `limit` failures (record_failure) in the window.
+    Counts failed sign-ins only, so it bounds how many accounts one address can lock out; fail-open on Redis loss
+    (the fail-closed rate_limit on the same route is what protects against an outage)."""
+
+    async def _gate(request: Request) -> None:
+        key = _resolve_key(request, name, "ip", window_s)
+        redis_client = get_redis()
+        if key is None or redis_client is None:
+            return
+        try:
+            count = int(str(redis_client.get(key) or 0))
+        except Exception as e:
+            logger.warning(f"failure_gate[{name}] Redis error: {e}")
+            return
+        if count >= limit:
+            retry_after = window_s - int(time.time() % window_s)
+            raise HTTPException(status_code=429, detail={"error": "rate_limited", "retry_after": retry_after},
+                                headers={"Retry-After": str(retry_after)})
+
+    _gate.__name__ = f"failure_gate_{name}"
+    return _gate
+
+
+def record_failure(request: Request, name: str, window_s: int) -> None:
+    """Count one failure against this client IP for `failure_gate(name, ...)`. Never raises."""
+    key = _resolve_key(request, name, "ip", window_s)
+    redis_client = get_redis()
+    if key is None or redis_client is None:
+        return
+    try:
+        if redis_client.incr(key) == 1:
+            redis_client.expire(key, window_s + 1)
+    except Exception as e:
+        logger.warning(f"record_failure[{name}] Redis error: {e}")
+
+
 def rate_limit(
     name: str,
     *,
     limit: int,
     window_s: int = 60,
     key_by: KeyBy = "tenant",
+    fail_closed: bool = False,
 ) -> Callable:
     """Return a FastAPI dependency that enforces `limit` requests per `window_s` seconds.
 
@@ -115,6 +158,8 @@ def rate_limit(
       `key_by="ip"` is strict per-IP for login-style endpoints;
       `key_by="user"` is per authenticated user (falls back to the tenant key);
       `key_by="api_key"` is per API key (request.state.api_key_id; falls back to the tenant key).
+    - `fail_closed=True` (auth endpoints): with Redis down the request is refused with 503 instead of allowed,
+      so an outage cannot be used to brute-force sign-in. Everything else stays fail-open.
     """
 
     async def _dependency(request: Request) -> None:
@@ -124,6 +169,8 @@ def rate_limit(
 
         redis_client = get_redis()
         if redis_client is None:
+            if fail_closed:
+                raise _unavailable(name)
             logger.debug(f"rate_limit[{name}]: Redis unavailable — allowing request")
             return
 
@@ -134,6 +181,9 @@ def rate_limit(
                 # when the window ends, +1s grace to avoid clock-skew edge cases.
                 redis_client.expire(key, window_s + 1)
         except Exception as e:
+            if fail_closed:
+                logger.warning(f"rate_limit[{name}] Redis error: {e} — refusing request (fail closed)")
+                raise _unavailable(name) from e
             logger.warning(f"rate_limit[{name}] Redis error: {e} — allowing request")
             return
 

@@ -843,6 +843,7 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
 
         def countries(tracker) -> dict | None:
             """The driving object's record countries, for the clean-record by_country figure (best effort)."""
+            active_only(tracker)
             try:
                 return record_context.record_countries(frames, tracker.anchor, tracker.fields)
             except Exception as e:
@@ -854,16 +855,36 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             for col in rule_fields.get(check_id) or ([field] if field and "." in field else []):
                 reported.setdefault(col, set()).update(keys)
 
+        def employee_maps() -> None:
+            if "idx" not in employees:
+                has_job = "EMPJOBHIST" in (getattr(frames, "frames", None) or {})
+                employees["idx"] = record_context.employee_index(frames, as_of) if has_job else {}
+                employees["persons"] = record_context.person_users(frames) if has_job else {}
+
+        def active_only(tracker) -> None:
+            """HR clean-record figure counts active employees only: leavers and not-yet-started hires leave
+            both the failing keys and the record count. Findings are untouched; other modules have none."""
+            if tracker.exclude is not None:
+                return
+            tracker.exclude = set()
+            try:
+                employee_maps()
+                tracker.exclude, gone = record_context.inactive_records(
+                    frames, tracker.anchor, tracker.fields, employees["idx"], employees["persons"])
+                tracker.records = max(tracker.records - gone, 0)
+            except Exception as e:
+                reraise_soft_limit(e)
+                employees.setdefault("idx", {})
+                employees.setdefault("persons", {})
+                logger.warning(f"inactive employees of {tracker.anchor} not excluded: {e}")
+
         def feed(r: CheckResult, report: bool = True) -> None:
             """Stream the rule's failing records to finding_records and keep on the result only
             what the rest of the run reads, so a module's record values never pile up in memory.
             Best effort: a failure here voids the module's clean-record figure, never the run."""
             if r.failing_record_keys:
                 try:  # each SF record carries its employee's latest status and country (checks/record_context.py)
-                    if "idx" not in employees:
-                        has_job = "EMPJOBHIST" in (getattr(frames, "frames", None) or {})
-                        employees["idx"] = record_context.employee_index(frames) if has_job else {}
-                        employees["persons"] = record_context.person_users(frames) if has_job else {}
+                    employee_maps()
                     record_context.enrich(r, employees["idx"], employees["persons"])
                 except Exception as e:
                     reraise_soft_limit(e)
@@ -893,6 +914,7 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             try:
                 if sup_records.get(r.check_id):
                     keys = keys[~keys.isin(sup_records[r.check_id])]
+                active_only(tracker)
                 tracker.add(r.check_id, keys)
             except Exception as e:
                 reraise_soft_limit(e)
