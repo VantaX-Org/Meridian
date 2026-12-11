@@ -16,7 +16,9 @@ import os
 import queue
 import re
 from collections import deque
-from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, ThreadPoolExecutor, wait
+from concurrent.futures import (
+    FIRST_COMPLETED, Future, ProcessPoolExecutor, ThreadPoolExecutor, TimeoutError as FutureTimeoutError, wait,
+)
 from itertools import chain, count
 from typing import TYPE_CHECKING, Callable, Optional, Protocol, Iterator
 
@@ -244,6 +246,12 @@ class RFCConnector(SAPConnector):
         # Kept for the connection's lifetime so the probe, each field group and the pool do not
         # each rediscover it with a slow failed call.
         self._page_size: dict[str, int] = {}
+        try:
+            # A hung RFC call (socket open, SAP never answers) otherwise blocks the worker
+            # forever: no exception, no timeout, the reopen-on-drop path below never reached.
+            self._timeout = int(os.environ.get("MERIDIAN_RFC_TIMEOUT") or 300)
+        except ValueError:
+            self._timeout = 300
 
     # ── Table reader selection ─────────────────────────────────────────────────
 
@@ -275,16 +283,27 @@ class RFCConnector(SAPConnector):
                 break
         logger.info("table reader: %s", self._read_function)
 
+    def _call_with_timeout(self, conn: _Conn, function: str, **params) -> dict:
+        """conn.call(), bound to self._timeout seconds, so a hung RFC call can be treated as a
+        dropped connection instead of blocking the worker forever."""
+        pool = ThreadPoolExecutor(max_workers=1)
+        try:
+            return pool.submit(conn.call, function, **params).result(timeout=self._timeout)
+        except FutureTimeoutError as e:
+            raise SAPConnectorError(f"RFC call {function} timed out after {self._timeout}s") from e
+        finally:
+            pool.shutdown(wait=False)
+
     def _read_call(self, conn: _Conn, **params) -> dict:
         """One read through the chosen reader, normalised to RFC_READ_TABLE's {FIELDS, DATA}."""
         if self._read_function == BODS_READ_TABLE:
-            r = conn.call(BODS_READ_TABLE, **params)
+            r = self._call_with_timeout(conn, BODS_READ_TABLE, **params)
             out = str(r.get("OUT_TABLE") or "").strip()
             data = r.get(out) if out else None
             if data is None:  # an older patch level names no OUT_TABLE: the one TBLOUT* table that holds rows
                 data = next((v for k, v in r.items() if k.startswith("TBLOUT") and v), [])
             return {"FIELDS": r.get("FIELDS") or [], "DATA": data or []}
-        return conn.call(self._read_function, **params)
+        return self._call_with_timeout(conn, self._read_function, **params)
 
     # ── Lifecycle ──────────────────────────────────────────────────────────────
 
@@ -360,6 +379,23 @@ class RFCConnector(SAPConnector):
                                    self._mask_password(str(e), self._password))
                     break
         return [self._conn, *self._extra]
+
+    def _reopen(self, conn: _Conn) -> _Conn:
+        """Replace a dropped or timed-out session with a fresh logon, in place in the pool.
+        No _Conn (pyrfc or test fake) ever exposes a .reopen() of its own - this is the real
+        mechanism, built from the same login params connect() already captured."""
+        if self._open_extra is None:
+            raise SAPConnectorError("cannot reopen RFC connection: not connected")
+        try:
+            conn.close()
+        except Exception:
+            pass
+        new_conn = self._open_extra()
+        if conn is self._conn:
+            self._conn = new_conn
+        elif self._extra is not None and conn in self._extra:
+            self._extra[self._extra.index(conn)] = new_conn
+        return new_conn
 
     # ── Operations ─────────────────────────────────────────────────────────────
 
@@ -793,14 +829,13 @@ class RFCConnector(SAPConnector):
                     OPTIONS=where_options(where), ROWSKIPS=skip, ROWCOUNT=want,
                 )
             except Exception as e:
-                # A dropped session (RFC_CLOSED) on a read that has run for an hour should cost one
+                # A dropped or timed-out session on a read that has run for an hour should cost one
                 # page, not the table: reopen this connection and read the same page again, twice at most.
-                reopen = getattr(conn, "reopen", None)
-                if _dropped(e) and drops < _MAX_DROPS and callable(reopen):
+                if _dropped(e) and drops < _MAX_DROPS:
                     drops += 1
                     logger.warning("%s: RFC connection dropped at row %d, reopening (%d/%d)", table, skip, drops, _MAX_DROPS)
                     try:
-                        reopen()
+                        conn = self._reopen(conn)
                         continue
                     except Exception as e2:
                         raise SAPConnectorError(self._mask_password(str(e2), self._password)) from e2
@@ -912,7 +947,8 @@ def _child_read(table: str, fields: list[list[str]], keys: list[str], where: Opt
 def _dropped(e: Exception) -> bool:
     """True for a broken RFC session (network drop, gateway timeout), not for an ABAP or logon error."""
     m = str(e)
-    return type(e).__name__ == "CommunicationError" or "RFC_CLOSED" in m or "connection to partner" in m
+    return (type(e).__name__ == "CommunicationError" or "RFC_CLOSED" in m
+            or "connection to partner" in m or "timed out after" in m)
 
 
 def _out_of_memory(e: Exception) -> bool:
