@@ -818,6 +818,8 @@ class RFCConnector(SAPConnector):
                     max_rows: int, page_size: int, on_page: Callable[[int], None] = lambda rows: None,
                     conn: Optional[_Conn] = None) -> pd.DataFrame:
         conn = conn or self._conn
+        if conn is None:
+            raise SAPConnectorError("cannot read table: not connected")
         pages, skip, drops = [], 0, 0
         while True:
             want = page_size if not max_rows else min(page_size, max_rows - skip)
