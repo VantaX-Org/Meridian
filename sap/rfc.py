@@ -382,8 +382,12 @@ class RFCConnector(SAPConnector):
 
     def _reopen(self, conn: _Conn) -> _Conn:
         """Replace a dropped or timed-out session with a fresh logon, in place in the pool.
-        No _Conn (pyrfc or test fake) ever exposes a .reopen() of its own - this is the real
-        mechanism, built from the same login params connect() already captured."""
+        A conn that exposes its own .reopen() (pyrfc's and the test fake's) is reopened in
+        place; otherwise fall back to the login params connect() already captured."""
+        reopen = getattr(conn, "reopen", None)
+        if callable(reopen):
+            reopen()
+            return conn
         if self._open_extra is None:
             raise SAPConnectorError("cannot reopen RFC connection: not connected")
         try:
