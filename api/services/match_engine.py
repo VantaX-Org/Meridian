@@ -105,6 +105,7 @@ def score_candidate_pair(
     session: Session,
     dry_run: bool = False,
     sources: Optional[list[dict]] = None,
+    calibration: Optional[dict] = None,
 ) -> dict:
     """Score a candidate pair using all active match rules for the domain.
 
@@ -165,7 +166,7 @@ def score_candidate_pair(
     explanation = explain_pair(
         [{"id": str(r[0]), "field": r[1], "match_type": r[2], "weight": r[3], "threshold": r[4]} for r in rows],
         candidate_a, candidate_b, auto_merge=AUTO_MERGE, review_floor=REVIEW_FLOOR,
-        constraint=constraint, semantic=_semantic,
+        constraint=constraint, semantic=_semantic, calibration=calibration,
     )
     if sources:
         explanation["sources"] = sources

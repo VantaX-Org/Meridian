@@ -224,9 +224,12 @@ def explain_pair(
     review_floor: float = REVIEW_FLOOR,
     constraint: Optional[str] = None,
     semantic: Optional[Callable[[str, str, str], Optional[float]]] = None,
+    calibration: Optional[dict] = None,
 ) -> dict:
     """Explain how a pair scores under ``rules`` (dicts with field, match_type, weight, threshold).
 
+    ``calibration`` (from match_calibration.gate, None unless the tenant opted in and steward decisions back it)
+    bands the pair on its calibrated match probability instead of the weighted total.
     ``constraint`` is a steward pair decision (do_not_match / always_match) that
     overrides the score band.
     """
@@ -269,6 +272,14 @@ def explain_pair(
     fired = f"total {total:.4f} >= auto_merge {auto_merge}" if band == "auto_merge" else (
         f"total {total:.4f} < review_floor {review_floor}" if band == "auto_dismiss"
         else f"review_floor {review_floor} <= total {total:.4f} < auto_merge {auto_merge}")
+    probability = None
+    if calibration:
+        from api.services.match_calibration import band_for_probability, match_probability
+        probability = match_probability({x["field"]: (x["similarity"], x.get("threshold")) for x in scored},
+                                        calibration)
+        band = band_for_probability(probability, calibration)
+        fired = (f"calibrated probability {probability:.4f} vs auto_accept {calibration['accept']} / "
+                 f"auto_reject {calibration['reject']} -> {band}")
     if constraint == "do_not_match":
         band, fired = "auto_dismiss", "steward do_not_match pair overrides the score"
     elif constraint == "always_match":
@@ -284,6 +295,7 @@ def explain_pair(
         "rules_met": [x["field"] for x in scored if x.get("threshold_met")],
         "rules_failed": [x["field"] for x in scored if not x.get("threshold_met")],
         "constraint": constraint,
+        "match_probability": None if probability is None else round(probability, 6),
     }
 
 

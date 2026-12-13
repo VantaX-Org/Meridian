@@ -148,7 +148,7 @@ def explain(cid: str, rule: dict, f: dict, pat: Optional[dict]) -> str:
 
 
 def suggest(cid: str, rule: dict, f: dict, values: list[str], draft: Optional[dict],
-            curve: Optional[list[dict]] = None) -> Optional[dict]:
+            curve: Optional[list[dict]] = None, agreement: Optional[float] = None) -> Optional[dict]:
     """The fix Meridian can stand behind, with confidence (0..100) and what it rests on; None when only a person
     can decide. Every figure is computed here; nothing is guessed."""
     affected = int(f.get("affected_count") or 0)
@@ -174,7 +174,7 @@ def suggest(cid: str, rule: dict, f: dict, values: list[str], draft: Optional[di
         spec = rule.get("auto_fix")
         spec = spec if isinstance(spec, dict) else {}
         label = str(spec.get("confidence") or "medium")
-        cal = fix_calibration.calibrate(curve, fix_calibration.SCORE.get(label, 0.6), label)
+        cal = fix_calibration.calibrate(curve, fix_calibration.score_for(label, agreement), label)
         return {"value": text_, "source": "rule_auto_fix", "covered": affected, "base": affected,
                 "confidence": round(100 * cal["p"]) if cal["calibrated"] else _CONF.get(label, 60),
                 "calibration": cal,

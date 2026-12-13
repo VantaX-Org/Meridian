@@ -41,6 +41,14 @@ DECISIONS_SQL = """
            (it.proposal_source = it.origin_source) AS kept""" + DECIDED
 
 
+def score_for(label: str, agreement: Optional[float] = None) -> float:
+    """The raw score a proposal enters calibration with: the peer agreement share when the proposal carries one
+    (impute_peer), else the static score of its label."""
+    if agreement is None:
+        return SCORE.get(label, SCORE["medium"])
+    return min(1.0, max(0.0, float(agreement)))
+
+
 def label(p: float) -> str:
     """The label a calibrated probability earns, on the same cut points as the static scores."""
     return "high" if p >= 0.9 else "medium" if p >= 0.6 else "low"
