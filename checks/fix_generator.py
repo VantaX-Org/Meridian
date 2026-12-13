@@ -29,6 +29,7 @@ class RecordFix:
     confidence: Optional[str] = None       # high | medium | low
     auto_fix: bool = False
     field: Optional[str] = None            # TABLE.FIELD the proposal writes
+    provenance: Optional[dict] = None      # enrichment suggestions: provider, source, kind, version (in memory only)
 
 
 class FixGenerator:
@@ -101,12 +102,15 @@ class FixGenerator:
         record_fix_template: Optional[str],
         table_name: Optional[str] = None,
         proposals: Optional[dict[str, tuple[str, str]]] = None,
+        enrichment: Optional[dict] = None,
     ) -> list[RecordFix]:
         """Build a per-record fix for each failing record.
 
         ``proposals`` maps a record's ``record_key`` to its auto_fix
         ``(value, confidence)`` (checks/auto_fix.py); only those records get a
-        proposed value and an UPDATE statement."""
+        proposed value and an UPDATE statement. ``enrichment`` maps ``record_key`` to a
+        ``checks.enrichment.Suggestion``: it sets a proposed value, confidence and provenance, is never
+        auto_fix and writes no SQL, so a steward must approve it."""
 
         fixes = []
         for record in sample_failing_records:
@@ -128,13 +132,18 @@ class FixGenerator:
 
             key = record.get("record_key")
             hit = (proposals or {}).get(key) if key else None
-            fixes.append(RecordFix(
+            fix = RecordFix(
                 record_id=record_id, id_field=id_field, invalid_value=invalid_value,
                 fix_instruction=rendered,
                 sql_statement=sql_for(table_name, check_field, key, hit[0]) if hit else None,
                 record_key=key, proposed_value=hit[0] if hit else None,
                 confidence=hit[1] if hit else None, auto_fix=bool(hit), field=check_field,
-            ))
+            )
+            sug = (enrichment or {}).get(key) if key and not hit else None
+            if sug is not None and sug.proposed:
+                fix.proposed_value, fix.confidence, fix.provenance = sug.proposed, sug.confidence, sug.provenance()
+                fix.fix_instruction += f" Suggested {sug.proposed} ({sug.provider}, {sug.source}; steward approval needed)."
+            fixes.append(fix)
         return fixes
 
 
