@@ -5,13 +5,14 @@ name: Unit tests
 # narrow rls-tests / perf-400k jobs only touch a single test file each.
 
 on:
-  # Frontend-only and docs-only PRs change no Python, so the suite is skipped for them.
+  # Frontend-only, docs-only and Cloudflare-worker-only PRs change no Python, so the suite is skipped for them.
   # Every push to main still runs it in full.
   pull_request:
     paths-ignore:
       - 'frontend/**'
       - 'docs/**'
       - '**/*.md'
+      - 'cloudflare/**'
   push:
     branches: [main]
   workflow_dispatch:

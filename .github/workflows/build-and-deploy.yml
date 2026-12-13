@@ -34,8 +34,11 @@ concurrency:
 # on every push to main, so a gate here ran the 38-minute suite twice per merge.
 #
 # The six images build in parallel after one `prepare` job resolves the version
-# and pushes the tag. A single `release` job runs once every image exists, and
-# `publish-release` points HQ at that release.
+# and pushes the tag. Each image keeps its own layer cache (scope=<image>): with one shared
+# scope the parallel builds overwrote each other's cache index, so most builds started cold.
+# An image whose inputs did not change is then a cache hit apart from its version stamp.
+# A single `release` job runs once every image exists, and `publish-release` points HQ
+# at that release.
 jobs:
   prepare:
     runs-on: ubuntu-latest
@@ -128,8 +131,8 @@ jobs:
           tags: |
             ${{ env.IMAGE_PREFIX }}-api:${{ needs.prepare.outputs.version }}
             ${{ env.IMAGE_PREFIX }}-api:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
       # CycloneDX SBOM of the image just pushed; the release job attaches it to the tag.
       - name: SBOM for the api image
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
@@ -171,8 +174,8 @@ jobs:
           tags: |
             ${{ env.IMAGE_PREFIX }}-frontend:${{ needs.prepare.outputs.version }}
             ${{ env.IMAGE_PREFIX }}-frontend:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
       # CycloneDX SBOM of the image just pushed; the release job attaches it to the tag.
       - name: SBOM for the frontend image
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
@@ -214,8 +217,8 @@ jobs:
           tags: |
             ${{ env.IMAGE_PREFIX }}-worker:${{ needs.prepare.outputs.version }}
             ${{ env.IMAGE_PREFIX }}-worker:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=worker
+          cache-to: type=gha,mode=max,scope=worker
 
   build-garage:
     name: Build and push object storage (Garage)
@@ -278,8 +281,8 @@ jobs:
           tags: |
             ghcr.io/vantax-org/meridian-nginx:${{ needs.prepare.outputs.version }}
             ghcr.io/vantax-org/meridian-nginx:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=nginx
+          cache-to: type=gha,mode=max,scope=nginx
 
   build-updater:
     name: Build and push updater Image
@@ -310,8 +313,8 @@ jobs:
           tags: |
             ghcr.io/vantax-org/meridian-updater:${{ needs.prepare.outputs.version }}
             ghcr.io/vantax-org/meridian-updater:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=updater
+          cache-to: type=gha,mode=max,scope=updater
 
   release:
     name: Create GitHub Release
