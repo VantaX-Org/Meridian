@@ -63,7 +63,7 @@ rules:
 - id: MM005
   field: MARA.MBRSH
   check_class: null_check
-  severity: high
+  severity: critical
   dimension: completeness
   message: Industry sector is required for material classification
   why_it_matters: Industry sector (MBRSH) determines which user department screens and field selection rules apply to the
@@ -664,7 +664,7 @@ rules:
 - id: MM036
   field: MBEW.PEINH
   check_class: null_check
-  severity: high
+  severity: critical
   dimension: completeness
   message: Price unit is required for correct valuation calculations
   why_it_matters: Price unit (PEINH) specifies the quantity to which the price refers (e.g., price per 1, per 100, per 1000).
@@ -1456,7 +1456,7 @@ rules:
 - id: MM144
   field: MBEW.VPRSV
   check_class: null_check
-  severity: high
+  severity: critical
   dimension: completeness
   message: Price control indicator (MBEW.VPRSV) is mandatory and must not be blank
   why_it_matters: VPRSV controls whether the material is valuated at standard price (S) or moving average price (V). Without

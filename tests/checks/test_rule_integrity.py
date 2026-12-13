@@ -21,7 +21,7 @@ from checks.frames import TableFrames, tables_of  # noqa: E402
 from checks.runner import REGISTRY, rule_columns  # noqa: E402
 from sap.ddic import get_dictionary  # noqa: E402
 from sap.extraction_plan import ABAP_SYSTEM_TYPES, MODULES_BY_SYSTEM  # noqa: E402
-from validate_rules import unresolved  # noqa: E402
+from validate_rules import unresolved, unresolved_sf  # noqa: E402
 
 
 def _rules():
@@ -38,6 +38,18 @@ ALL = list(_rules())
 
 def test_every_rule_field_exists_in_sap_dictionary():
     assert unresolved() == []
+
+
+def test_every_enabled_successfactors_rule_field_exists_in_sf_dictionary():
+    """SF-target rules must resolve against the SF canonical tables, not the merged ECC superset
+    (which holds PA0000/PA0001/PA0008 and so hid ECC HCM rules that can never run on SF data)."""
+    assert unresolved_sf() == []
+
+
+def test_disabled_rules_say_why():
+    sf = [r for f, m, r in ALL if m in ("employee_central", "payroll_integration")
+          and r.get("enabled", True) is False and (r["id"][:3] in ("HCM", "HPY") or f.endswith("integration.generated.yaml"))]
+    assert sf and all(r.get("disabled_reason") for r in sf)
 
 
 def test_rule_ids_unique_and_check_classes_known():
@@ -131,12 +143,15 @@ def test_ecc_dictionary_misses_are_only_s4_moved_fields():
     from checks.frames import _MOVED
     from validate_rules import rule_refs
     ecc = get_dictionary("ecc6")
+    s4 = get_dictionary("s4hana")
     missing = set()
     for _, _, r in ALL:
         for ref in rule_refs(r):
             t, f = ref.split(".")
             if t[0] in "ZY" or f.startswith(("ZZ", "YY")) or ecc.resolve(ref):
                 continue
+            if ecc.table(t) is None and s4.resolve(ref):
+                continue  # S/4-only table (MATDOC): resolves on S/4, has no ECC counterpart
             if ref not in _MOVED or ecc.resolve(_MOVED[ref]) is None:
                 missing.add(ref)
     assert missing == set()
