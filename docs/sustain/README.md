@@ -27,18 +27,25 @@ Read the documents in this order:
 
 | Order | Document | Use it to |
 |---|---|---|
-| 1 | [service-overview.md](service-overview.md) | Learn what each component does and how they connect |
-| 2 | [support-model.md](support-model.md) | Learn who handles what, severity levels and escalation |
-| 3 | [runbooks.md](runbooks.md) | Carry out routine and recovery tasks step by step |
-| 4 | [monitoring-and-alerting.md](monitoring-and-alerting.md) | Know what to watch and what each alert means |
-| 5 | [known-issues.md](known-issues.md) | Recognise open defects, limits and debt before raising them as new incidents |
-| 6 | [change-and-release-management.md](change-and-release-management.md) | Plan and apply updates safely |
-| 7 | [access-and-security-operations.md](access-and-security-operations.md) | Manage users, credentials, licences and vulnerability alerts |
-| 8 | [backup-and-dr.md](backup-and-dr.md) | Back up, restore and recover from loss of the host |
-| 9 | [knowledge-transfer-plan.md](knowledge-transfer-plan.md) | Plan training, shadowing and the hand-over sign-off |
-| 10 | [data-subject-coverage.md](data-subject-coverage.md) | See which stores a data-subject request covers and what to handle by hand |
+| 1 | [system-overview.md](system-overview.md) | Learn what Meridian does, for whom, and the words it uses |
+| 2 | [architecture.md](architecture.md) | See the components, the data flow and where data lives |
+| 3 | [service-overview.md](service-overview.md) | Learn what each component does and how they connect |
+| 4 | [user-journeys-and-screens.md](user-journeys-and-screens.md) | Follow each user journey and see which api each screen calls |
+| 5 | [support-model.md](support-model.md) | Learn who handles what, severity levels and escalation |
+| 6 | [runbooks.md](runbooks.md) | Carry out routine and recovery tasks step by step, including deploys |
+| 7 | [troubleshooting.md](troubleshooting.md) | Recognise common problems from logs and symptoms, and fix them |
+| 8 | [monitoring-and-alerting.md](monitoring-and-alerting.md) | Know what to watch and what each alert means |
+| 9 | [known-issues.md](known-issues.md) | Recognise open defects, limits and debt before raising them as new incidents |
+| 10 | [change-and-release-management.md](change-and-release-management.md) | Plan and apply updates safely |
+| 11 | [access-and-security-operations.md](access-and-security-operations.md) | Manage users, credentials, licences and vulnerability alerts |
+| 12 | [backup-and-dr.md](backup-and-dr.md) | Back up, restore and recover from loss of the host |
+| 13 | [design-and-i18n.md](design-and-i18n.md) | Understand the design system and the three interface languages |
+| 14 | [development-guide.md](development-guide.md) | Set up, test and change the code; CI and pull request rules |
+| 15 | [knowledge-transfer-plan.md](knowledge-transfer-plan.md) | Plan training, shadowing and the hand-over sign-off |
+| 16 | [handover-checklist.md](handover-checklist.md) | Track access by role, knowledge-transfer sessions and sign-off |
+| 17 | [data-subject-coverage.md](data-subject-coverage.md) | See which stores a data-subject request covers and what to handle by hand |
 
-During an incident, go straight to [runbooks.md](runbooks.md) and [support-model.md](support-model.md).
+During an incident, go straight to [runbooks.md](runbooks.md), [troubleshooting.md](troubleshooting.md) and [support-model.md](support-model.md).
 
 ## Main source documents
 
@@ -56,7 +63,7 @@ These existing documents remain the detailed reference. The pack links to them t
 
 ## Exit criteria
 
-The hand-over is complete when every item below is true and the sign-off table is signed.
+The hand-over is complete when every item below is true and the sign-off table is signed. Track access, sessions and role sign-off in [handover-checklist.md](handover-checklist.md).
 
 1. The support team has completed the knowledge-transfer checklist in [knowledge-transfer-plan.md](knowledge-transfer-plan.md), including the shadow and reverse-shadow periods.
 2. The support model in [support-model.md](support-model.md) is agreed: the L1, L2 and L3 split, the RACI, severity levels, targets, support hours and escalation contacts. Every "proposed, to agree" value is either agreed or replaced.

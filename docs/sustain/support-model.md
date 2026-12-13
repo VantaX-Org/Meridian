@@ -30,6 +30,21 @@ The repository does not define support levels, severity levels, targets or suppo
 | A finding or rule result looks wrong | Meridian administrator, then vendor engineering with the rule id and record |
 | Suspected security incident | Customer security team and vendor engineering at the same time |
 
+### Triage flow
+
+L1 follows these steps for every new incident.
+
+1. **Record.** Who reported it, the screen or job, the time, and the 8-character error reference if one was shown.
+2. **Check known causes.** Is the problem in [known-issues.md](known-issues.md) or [troubleshooting.md](troubleshooting.md)? If yes, apply the documented handling and link the item.
+3. **Check scope.** One user or many? One object or all? Does the front door answer? Is a release or update in progress (check [docs/releases/](../releases/README.md) and with the Meridian administrator)?
+4. **Check for a running extraction.** If one is running, note it in the ticket. No one may restart the worker, beat or db until it ends (see [runbook 13](runbooks.md#13-deploy-api-and-frontend-only-and-restart-rules-during-an-extraction)).
+5. **Set severity** with the table below.
+6. **Route** with the L1 routing table above. S1 and S2 go to L2 at once by phone or the agreed urgent channel; S3 and S4 by ticket.
+7. **L2** works the matching runbook. If the runbook fails or does not cover the case, L2 escalates to L3 with the items in "What to send with an escalation to L3".
+8. **Close** only when the user confirms, or the alert has cleared. Record the cause and, for a new problem, propose an entry for [known-issues.md](known-issues.md).
+
+The flow is a proposal, owner to confirm (owner: customer service owner).
+
 ## RACI
 
 R is responsible, A is accountable, C is consulted, I is informed. Roles:
@@ -77,7 +92,7 @@ The repository defines no incident severity levels. The levels below are propose
 
 ## Targets
 
-The repository states no service levels. All targets are proposed, to agree (owner: customer service owner with the vendor delivery lead).
+The repository states no service levels. All targets are a proposal, owner to confirm (owner: customer service owner with the vendor delivery lead). No value is filled in until agreed.
 
 | Severity | First response | Update interval | Target to restore service |
 |---|---|---|---|
@@ -86,7 +101,7 @@ The repository states no service levels. All targets are proposed, to agree (own
 | S3 | Proposed, to agree | Proposed, to agree | Proposed, to agree |
 | S4 | Proposed, to agree | Proposed, to agree | Proposed, to agree |
 
-Inputs for the restore target: [docs/ops/backup-restore.md](../ops/backup-restore.md) estimates about 10 minutes to restore on a warm host for a database under 1 GB, and `update.sh` waits up to 300 seconds for health before it rolls back by itself. The recovery objectives are discussed in [backup-and-dr.md](backup-and-dr.md).
+Inputs for the restore target: [docs/ops/backup-restore.md](../ops/backup-restore.md) estimates about 10 minutes to restore on a warm host for a database under 1 GB, and `update.sh` waits up to 300 seconds for health before it rolls back by itself. The proposed recovery point objective (RPO, up to 24 hours) and recovery time objectives (RTO) are in [backup-and-dr.md](backup-and-dr.md#recovery-objectives). They are also a proposal, owner to confirm.
 
 ## Support hours
 
@@ -123,4 +138,6 @@ The repository has no dedicated incident response procedure. The only incident p
 
 ## Change freeze rule
 
-Never update Meridian while an extraction, sync or analysis is running. `update.sh` refuses to start while a `run_extraction` or `run_checks` task is active. See [change-and-release-management.md](change-and-release-management.md).
+Never update Meridian with `update.sh` while an extraction, sync or analysis is running. `update.sh` refuses to start while a `run_extraction` or `run_checks` task is active. See [change-and-release-management.md](change-and-release-management.md).
+
+Since 7 December 2026 (decision DL-28) the api and frontend alone may be deployed during an extraction with the deploy script. The worker, beat and db are never restarted during an extraction. See [runbook 13](runbooks.md#13-deploy-api-and-frontend-only-and-restart-rules-during-an-extraction).

@@ -8,7 +8,7 @@ These runbooks are for L2 support: the Meridian administrator working with the c
 - `docker/docker-compose.customer.yml` is the main compose file. When an overlay is in use (updater, ollama, monitoring), add its `-f` file to the command as well.
 - Commands that start with `sudo bash scripts/` need root on the host.
 - Never paste secrets, licence contents or keys into tickets, chat or this pack.
-- The freeze rule applies to every runbook that restarts services: do not restart or update while an extraction, sync or analysis is running unless the runbook says so. Check Runs, Jobs first.
+- The freeze rule applies to every runbook that restarts services: do not restart or update while an extraction, sync or analysis is running unless the runbook says so. Check Runs, Jobs first. Since 7 December 2026 the api and frontend may be deployed during an extraction; worker, beat and db may not be restarted. See [runbook 13](#13-deploy-api-and-frontend-only-and-restart-rules-during-an-extraction).
 
 ## Contents
 
@@ -24,6 +24,7 @@ These runbooks are for L2 support: the Meridian administrator working with the c
 10. [Re-run a failed extraction or analysis](#10-re-run-a-failed-extraction-or-analysis)
 11. [Clear disk and manage retention](#11-clear-disk-and-manage-retention)
 12. [Read logs](#12-read-logs)
+13. [Deploy api and frontend only, and restart rules during an extraction](#13-deploy-api-and-frontend-only-and-restart-rules-during-an-extraction)
 
 ---
 
@@ -331,3 +332,66 @@ docker compose -f docker/docker-compose.customer.yml logs api | grep <error refe
 For the language model overlay, the service name is `ollama` in `docker/docker-compose.customer.ollama.yml`. [docs/troubleshooting.md](../troubleshooting.md) uses `llm`; use the name in the overlay file.
 
 For vendor support, prefer the diagnostics bundle (Administration, **Download diagnostics bundle**) over raw logs.
+
+## 13. Deploy api and frontend only, and restart rules during an extraction
+
+A full update with `scripts/update.sh` (runbook 3) replaces every Meridian image and restarts the worker. A long extraction can run for hours, so there is a second, narrower path that replaces only the api and frontend.
+
+### What may restart during an extraction
+
+| Service | During an extraction | Why |
+|---|---|---|
+| frontend | May be deployed or restarted | Holds no job state. Users see a short interruption |
+| api | May be deployed or restarted | Puts jobs on the queue but does not run them. Screens reconnect and resume polling |
+| nginx | Avoid; restart only if needed | Front door only, but every user loses the connection for a moment |
+| worker | Never | Runs the extraction. A restart stops the job and leaves RFC sessions open in SAP |
+| beat | Never | Schedules jobs; a restart can re-send or miss scheduled work |
+| db | Never | The extraction writes to it continuously |
+| redis | Never | Holds the job queue |
+
+This rule is decision DL-28 in [docs/project/decision-log.md](../project/decision-log.md).
+
+### Check first
+
+1. Open Runs (`/runs`) or Operations, Jobs, and note any running extraction.
+2. Or follow the worker log (see "Follow extraction progress" below).
+3. Check the release notes for the target tag in [docs/releases/](../releases/README.md). If the release has a database migration, or changes the worker, do not use this path during an extraction. Wait and use runbook 3.
+
+### Deploy
+
+On the production host:
+
+```bash
+sudo bash /home/Meridian/deploy-fe-api.sh <tag>
+```
+
+`<tag>` is the release tag, for example `v0.0.787`, as created by CI on merge to main (see [change-and-release-management.md](change-and-release-management.md)).
+
+The script is on the production host only; it is not in the repository. Its exact steps (which images it pulls, whether it runs migrations, and how it restarts the two services) are to confirm (owner: vendor engineering). Ask for a copy to be added to the repository.
+
+### Verify
+
+```bash
+docker compose -f docker/docker-compose.customer.yml ps api frontend
+curl -fsS http://localhost/health
+```
+
+Then sign in and open the screen the release changed. Check that the worker is still running and its log still moves.
+
+### Follow extraction progress
+
+```bash
+docker compose -f docker/docker-compose.customer.yml logs -f worker | grep -E "extract |Extraction |RFC "
+```
+
+Each table logs `extract <system>: reading <TABLE> (<n> fields)` when it starts and `extract <system>: <TABLE> <rows> rows, complete=<True/False>` when it ends. The run ends with `Extraction <version>: ...` lines and `RFC sessions closed: ...`. Every line is explained in [troubleshooting.md](troubleshooting.md#read-the-extraction-log).
+
+### Worker memory without a restart
+
+A large SuccessFactors extraction can hit the worker memory limit (`MERIDIAN_WORKER_MEM_LIMIT`, 8 GiB by default). Raise it on the running container, which does not restart it:
+
+```bash
+docker update --memory <size> --memory-swap <size> <worker container>
+```
+
+Find the container name with `docker compose -f docker/docker-compose.customer.yml ps worker`. The host administrator makes this change. Details in [troubleshooting.md](troubleshooting.md#the-worker-stops-during-a-successfactors-extraction-memory).
