@@ -113,3 +113,32 @@ def test_summary_counts_consistent():
     total = s.get("features_blocked", 0) + s.get("features_degraded", 0) + \
             s.get("features_cosmetic", 0) + s.get("features_ok", 0)
     assert total == s["total_features_assessed"]
+
+
+def test_scores_weight_by_failing_records_and_severity():
+    from agents.config_impact import finding_weight, score_features
+
+    big = finding_weight("full_block", "critical", 500, 1000)
+    small = finding_weight("full_block", "critical", 1, 100000)
+    assert big > 0.6 > small > 0 and finding_weight("full_block", "critical", 0, 100) == 0
+    assert finding_weight("full_block", "low", 500, 1000) < big
+    assert finding_weight("cosmetic", "critical", 500, 1000) < big
+    rows = [{"check_id": "A", "module": "m", "target_feature": "f", "impact_type": "full_block",
+             "finding_severity": "critical", "affected_count": 50, "total_count": 1000},
+            {"check_id": "B", "module": "m", "target_feature": "f", "impact_type": "degraded",
+             "finding_severity": "high", "affected_count": 30, "total_count": 500},
+            {"check_id": "C", "module": "m", "target_feature": "g", "impact_type": "full_block",
+             "finding_severity": "critical", "affected_count": 0, "total_count": 500}]
+    out = score_features(rows)
+    f, g = out[0], out[1]
+    assert (f["feature"], g["feature"]) == ("f", "g") and g["score"] == 0 and 0 < f["score"] <= 100
+    assert f["score"] > score_features(rows[:1])[0]["score"]  # a second failure compounds
+    assert score_features(rows) == out
+
+
+def test_node_emits_scores():
+    rules = _load_impact_rules()
+    cid = next(iter(rules))
+    res = config_impact_node(_make_state([{"check_id": cid, "severity": "critical", "affected_count": 80,
+                                           "total_count": 400}]))
+    assert res["config_impact_scores"] and res["config_impact_scores"][0]["score"] > 0

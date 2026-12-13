@@ -1,6 +1,7 @@
 """Aletheia foresight: the deterministic composite projection and go-live date, the engine surprise layer over a
 stub sidecar, and the route answering with the engine off. No database: the route's session is a stub."""
 import json
+import numpy as np
 import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -181,3 +182,35 @@ def test_damped_trend_stays_bounded_on_long_horizons() -> None:
     assert far < 4.8 + 0.4 * 1000 / 10  # a straight line would be at 404.8
     point, low, high = fs.holt_forecast(fit, 50)
     assert low <= point <= high
+
+
+def _synthetic(n, seed, drift=0.8, noise=1.0, start=55.0):
+    r = np.random.RandomState(seed)
+    out, level = [], start
+    for _ in range(n):
+        level = min(100.0, level + drift + r.normal(0, noise))
+        out.append(round(level, 2))
+    return out
+
+
+def test_backtest_error_and_interval_coverage_on_synthetic_trend():
+    bts = [fs.backtest(_synthetic(24, s)) for s in range(40)]
+    assert all(b["available"] for b in bts)
+    coverage = float(np.mean([b["coverage_95"] for b in bts]))
+    mae = float(np.mean([b["mae"] for b in bts]))
+    skill = float(np.mean([b["skill"] for b in bts]))
+    print(f"foresight backtest: mean MAE={mae:.2f} points, 95% coverage={coverage:.2f}, skill vs naive={skill:.2f}")
+    assert 0.85 <= coverage <= 1.0
+    assert mae < 2.0  # noise sd 1.0: one-step error is dominated by the noise itself
+
+
+def test_foresight_by_key_independent_keys():
+    series = {
+        "material": [{"run_at": r["run_at"], "value": r["composite"]} for r in _runs(_synthetic(12, 1))],
+        "customer": [{"run_at": r["run_at"], "value": r["composite"]} for r in _runs([70, 71])],
+    }
+    out = fs.foresight_by_key(series, 90)
+    assert out["material"]["projection"]["available"] and out["material"]["backtest"]["available"]
+    assert out["customer"]["projection"]["reason"] == "too_few_runs"
+    assert out["customer"]["backtest"]["reason"] == "too_few_runs"
+    assert list(out) == ["customer", "material"]
