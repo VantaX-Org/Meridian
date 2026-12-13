@@ -19647,6 +19647,7 @@ export const en = {
   "Time left on this exam": "Time left on this exam",
   "to do": "to do",
   "Video": "Video",
+  "Jump to this part of the video": "Jump to this part of the video",
   "Transcript": "Transcript",
   "Finish module {n} first": "Finish module {n} first",
   "Put the steps in order. Use Move up and Move down.": "Put the steps in order. Use Move up and Move down.",

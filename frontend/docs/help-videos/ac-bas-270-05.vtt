@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:00.003 --> 00:00:11.515
+Write-back and load connections. Lesson 5 of 6 in BAS-270.
+
+2
+00:00:11.515 --> 00:00:28.229
+Work as Demo Basis and follow each step on the screen.
+
+3
+00:00:28.229 --> 00:00:56.931
+Explain that Meridian reads from SAP and writes only where live write-back is turned on.
+
+4
+00:00:56.931 --> 00:01:25.637
+Open the Migration runs page and name the three run modes.
+
+5
+00:01:25.637 --> 00:01:55.921
+Say why approvals come before any change reaches SAP.
+
+6
+00:01:55.921 --> 00:02:24.622
+Open the Migration runs page.
+
+7
+00:02:24.622 --> 00:02:36.631
+Now try it: Open the Migration runs page.

@@ -10,7 +10,7 @@
     "Open an object from its card and use the single action it offers."
    ],
    "video_key": "ac-mer-101-01",
-   "duration_s": 180,
+   "duration_s": 157,
    "legacy_video": "guide2-overview",
    "task": {
     "kind": "route",
@@ -21,7 +21,37 @@
     },
     "practice": false
    },
-   "transcript_md": "Welcome to Meridian. This first lesson is about the screen you land on, the Home board, and the cycle of work it is built around.\n\nEvery object you look after moves through the same clean cycle. The Home board shows it as six columns, read from left to right. Pull brings the latest data from the source system. Export to Excel gives you a workbook of what needs attention. Fix is where you work through the records. Import brings your cleaned workbook back. Re-score measures the object again and gives you a fresh score. Load to target is the last step, when the object is good enough to move.\n\nEach object has one card, and the card sits in the column where that object is now. On the card you see the object name, its score, and the run it was last measured in, shown as Run followed by a number. If an object has never been measured, the card says No run yet. You also see who owns it. At the bottom is one button, the single next action for that object. You never have to choose between a dozen options. The card tells you what to do next.\n\nLook at the header above the board. It tells you how many objects are ready to load and how many are held under 85. Between the header and the board sit three panels, What to do next, Readiness against the gates and Aletheia, with Portfolio at a glance below them. The gates are the two score lines, 70 and 85, and the next lesson explains them.\n\nWhen you re-score an object, a new run is created. You will see the run number on the card go up, and the new run appears at the top of the Runs list, which you will visit in lesson three.\n\nNow try it. Click any card, or its action button, and you land on the object page. That is your task for this lesson."
+   "transcript_md": "Welcome to Meridian. This first lesson is about the screen you land on, the Home board, and the cycle of work it is built around.\n\nEvery object you look after moves through the same clean cycle. The Home board shows it as six columns, read from left to right. Pull brings the latest data from the source system. Export to Excel gives you a workbook of what needs attention. Fix is where you work through the records. Import brings your cleaned workbook back. Re-score measures the object again and gives you a fresh score. Load to target is the last step, when the object is good enough to move.\n\nEach object has one card, and the card sits in the column where that object is now. On the card you see the object name, its score, and the run it was last measured in, shown as Run followed by a number. If an object has never been measured, the card says No run yet. You also see who owns it. At the bottom is one button, the single next action for that object. You never have to choose between a dozen options. The card tells you what to do next.\n\nLook at the header above the board. It tells you how many objects are ready to load and how many are held under 85. Between the header and the board sit three panels, What to do next, Readiness against the gates and Aletheia, with Portfolio at a glance below them. The gates are the two score lines, 70 and 85, and the next lesson explains them.\n\nWhen you re-score an object, a new run is created. You will see the run number on the card go up, and the new run appears at the top of the Runs list, which you will visit in lesson three.\n\nNow try it. Click any card, or its action button, and you land on the object page. That is your task for this lesson.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "The clean cycle and the Home board. Lesson 1 of 6 in MER-101."
+    },
+    {
+     "t": 11,
+     "title": "Work as Demo Steward and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Name the six columns of the clean cycle in order."
+    },
+    {
+     "t": 57,
+     "title": "Read an object card on the Home board, including its score, run number and owner."
+    },
+    {
+     "t": 86,
+     "title": "Open an object from its card and use the single action it offers."
+    },
+    {
+     "t": 116,
+     "title": "From Home, open any object."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: From Home, open any object."
+    }
+   ]
   },
   {
    "key": "mer-101-02",
@@ -33,7 +63,7 @@
     "Recognise a falling trend on the score by run chart."
    ],
    "video_key": "ac-mer-101-02",
-   "duration_s": 240,
+   "duration_s": 155,
    "legacy_video": "guide2-object",
    "task": {
     "kind": "route",
@@ -44,7 +74,41 @@
     },
     "practice": false
    },
-   "transcript_md": "Every object has a score between zero and one hundred. It tells you how healthy the data is, and two lines on the score ruler decide what happens next. These lines are called gates.\n\nThe first gate is 70. An object under 70 is a stop: it is far from ready. Between 70 and 84 the object is on watch. At 85 and above the object is ready to load. On Home the header says it plainly: how many objects are ready, and how many are held under 85.\n\nCritical rules add one more safeguard. If one critical rule is over its tolerance, the score is capped at 85, however good the rest looks. If two or more critical rules are over tolerance, the score is capped at 70. You can see these on the analysis page as Cap at 85 and Cap at 70, and the table marks the rules that hold the cap. A message such as Fix critical rules to release points and pass the gate tells you what the fix is worth.\n\nOpen any object. The headline says where the object stands, for example that it is at a score and a number of points short of the load gate. Below it is the Score by country against the gates card, with the ruler and both gates drawn on it. Further down, the Score by run chart shows each run. The last point is the projected score after automatic cleaning. If the line falls from one run to the next, the data got worse, and you should look at what changed.\n\nThe Source, projected and actual card separates three numbers. The source score is what the data scores as pulled. The projected target score is what mapping and cleaning should give. The actual target score is measured after the load. Mapping and cleaning change the score from source to target. The load changes it from projected to actual.\n\nFor your task, open Insights and then the Score lens. It shows the same run scored as it was then, and under today's weights."
+   "transcript_md": "Every object has a score between zero and one hundred. It tells you how healthy the data is, and two lines on the score ruler decide what happens next. These lines are called gates.\n\nThe first gate is 70. An object under 70 is a stop: it is far from ready. Between 70 and 84 the object is on watch. At 85 and above the object is ready to load. On Home the header says it plainly: how many objects are ready, and how many are held under 85.\n\nCritical rules add one more safeguard. If one critical rule is over its tolerance, the score is capped at 85, however good the rest looks. If two or more critical rules are over tolerance, the score is capped at 70. You can see these on the analysis page as Cap at 85 and Cap at 70, and the table marks the rules that hold the cap. A message such as Fix critical rules to release points and pass the gate tells you what the fix is worth.\n\nOpen any object. The headline says where the object stands, for example that it is at a score and a number of points short of the load gate. Below it is the Score by country against the gates card, with the ruler and both gates drawn on it. Further down, the Score by run chart shows each run. The last point is the projected score after automatic cleaning. If the line falls from one run to the next, the data got worse, and you should look at what changed.\n\nThe Source, projected and actual card separates three numbers. The source score is what the data scores as pulled. The projected target score is what mapping and cleaning should give. The actual target score is measured after the load. Mapping and cleaning change the score from source to target. The load changes it from projected to actual.\n\nFor your task, open Insights and then the Score lens. It shows the same run scored as it was then, and under today's weights.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Score and the 70 and 85 gates. Lesson 2 of 6 in MER-101."
+    },
+    {
+     "t": 11,
+     "title": "Work as Demo Steward and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Explain what the 70 and 85 gates mean for loading an object."
+    },
+    {
+     "t": 51,
+     "title": "Describe how critical rules over tolerance cap an object score."
+    },
+    {
+     "t": 74,
+     "title": "Tell the source, projected and actual target scores apart."
+    },
+    {
+     "t": 96,
+     "title": "Recognise a falling trend on the score by run chart."
+    },
+    {
+     "t": 121,
+     "title": "Open the Score lens."
+    },
+    {
+     "t": 143,
+     "title": "Now try it: Open the Score lens."
+    }
+   ]
   },
   {
    "key": "mer-101-03",
@@ -56,7 +120,7 @@
     "Explain what the Objects list shows for you."
    ],
    "video_key": "ac-mer-101-03",
-   "duration_s": 180,
+   "duration_s": 155,
    "legacy_video": "guide2-menu",
    "task": {
     "kind": "route",
@@ -67,7 +131,41 @@
     },
     "practice": false
    },
-   "transcript_md": "Meridian has a lot of screens, but you only need a few habits to reach them.\n\nThe top bar holds seven places. Home is the board you just met. Objects lists the objects you look after. Clean is where your cleaning work sits. Load is the desk for moving good objects to the target. Monitor shows how things are running. Insights holds the score lens, value and other analysis. Setup is for administration.\n\nEverything else lives under the More menu. There you find Runs, Rules, MDM, Systems, People, Governance, Requests, Workflows and Reports. If your role can approve changes, Approvals appears there too. If a screen is missing, your role may simply not include it.\n\nThe fastest way to reach a named screen is the command palette. Press Command K on a Mac, or Control K on Windows. A box opens that says Go to a screen or ask Aletheia. Type a few letters of the place you want, press Enter, and you are there. The same box accepts a question for Aletheia. You can also press the G key and then a letter for the main places, for example G then H for Home, or G then O for Objects. Press the question mark on any screen to see the full list of keyboard shortcuts.\n\nOpen the Objects list. The line under the title says how many objects are assigned to you, with the latest run of each. A Steward column shows who looks after each object, and says Not assigned when nobody does. You only see the objects that were assigned to you.\n\nYour task is to open the Runs screen from the More menu, or by using the command palette."
+   "transcript_md": "Meridian has a lot of screens, but you only need a few habits to reach them.\n\nThe top bar holds seven places. Home is the board you just met. Objects lists the objects you look after. Clean is where your cleaning work sits. Load is the desk for moving good objects to the target. Monitor shows how things are running. Insights holds the score lens, value and other analysis. Setup is for administration.\n\nEverything else lives under the More menu. There you find Runs, Rules, MDM, Systems, People, Governance, Requests, Workflows and Reports. If your role can approve changes, Approvals appears there too. If a screen is missing, your role may simply not include it.\n\nThe fastest way to reach a named screen is the command palette. Press Command K on a Mac, or Control K on Windows. A box opens that says Go to a screen or ask Aletheia. Type a few letters of the place you want, press Enter, and you are there. The same box accepts a question for Aletheia. You can also press the G key and then a letter for the main places, for example G then H for Home, or G then O for Objects. Press the question mark on any screen to see the full list of keyboard shortcuts.\n\nOpen the Objects list. The line under the title says how many objects are assigned to you, with the latest run of each. A Steward column shows who looks after each object, and says Not assigned when nobody does. You only see the objects that were assigned to you.\n\nYour task is to open the Runs screen from the More menu, or by using the command palette.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Finding your way around. Lesson 3 of 6 in MER-101."
+    },
+    {
+     "t": 11,
+     "title": "Work as Demo Steward and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Name the seven places on the top bar."
+    },
+    {
+     "t": 51,
+     "title": "Reach any screen quickly with the command palette."
+    },
+    {
+     "t": 74,
+     "title": "Find the Runs screen and the other places on the More menu."
+    },
+    {
+     "t": 96,
+     "title": "Explain what the Objects list shows for you."
+    },
+    {
+     "t": 120,
+     "title": "Open the Runs screen."
+    },
+    {
+     "t": 143,
+     "title": "Now try it: Open the Runs screen."
+    }
+   ]
   },
   {
    "key": "mer-101-04",
@@ -79,7 +177,7 @@
     "Find the failing rules and the failing records of an object."
    ],
    "video_key": "ac-mer-101-04",
-   "duration_s": 240,
+   "duration_s": 156,
    "legacy_video": "guide2-runs",
    "task": {
     "kind": "route",
@@ -92,7 +190,41 @@
     },
     "practice": false
    },
-   "transcript_md": "A run is one pass of the cycle, measured at one moment. An object is the thing you look after, such as customers or materials, and it has many runs over time. Keep this difference in mind: the run tells you what happened at a moment, the object tells you how it is going.\n\nOpen Runs from the More menu. The status filter at the top offers All runs, Complete, Failed and Running. The table shows Objects, Score, Status, Source and Started. Pick a failed run and open it. The run page has tabs for Overview, Profile and Configuration. On the overview, the steps table lists each Step, What it did, its Status, how long it Took, and any Problem. If a step failed, the Problem column tells you why. You can download the steps. The page also has What changed, which says whether the run took changes only or a full pull, and a card showing failing records over the last runs.\n\nTo read findings for an object, open the object and then its Analysis tab. The tiles count failing records, critical rules over tolerance, rules with a proposal, and records back after clean. Below them, the table Every measured rule lists each rule, its field, its severity, how many records fail, and the pass rate. A failing rule tells you which field has the problem, how serious it is, and how many records are affected. Use Show failing rules to keep only the failing ones.\n\nWhen you want the records behind a finding, open the Records tab of the object, or press the chip on the Aletheia panel that says Show the failing records.\n\nYour task is to open the Analysis page of an object with the failing rules filter switched on."
+   "transcript_md": "A run is one pass of the cycle, measured at one moment. An object is the thing you look after, such as customers or materials, and it has many runs over time. Keep this difference in mind: the run tells you what happened at a moment, the object tells you how it is going.\n\nOpen Runs from the More menu. The status filter at the top offers All runs, Complete, Failed and Running. The table shows Objects, Score, Status, Source and Started. Pick a failed run and open it. The run page has tabs for Overview, Profile and Configuration. On the overview, the steps table lists each Step, What it did, its Status, how long it Took, and any Problem. If a step failed, the Problem column tells you why. You can download the steps. The page also has What changed, which says whether the run took changes only or a full pull, and a card showing failing records over the last runs.\n\nTo read findings for an object, open the object and then its Analysis tab. The tiles count failing records, critical rules over tolerance, rules with a proposal, and records back after clean. Below them, the table Every measured rule lists each rule, its field, its severity, how many records fail, and the pass rate. A failing rule tells you which field has the problem, how serious it is, and how many records are affected. Use Show failing rules to keep only the failing ones.\n\nWhen you want the records behind a finding, open the Records tab of the object, or press the chip on the Aletheia panel that says Show the failing records.\n\nYour task is to open the Analysis page of an object with the failing rules filter switched on.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Open a run and read the findings. Lesson 4 of 6 in MER-101."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Steward and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Filter the Runs list by status and open a run."
+    },
+    {
+     "t": 51,
+     "title": "Explain the difference between a run and an object."
+    },
+    {
+     "t": 74,
+     "title": "Read the steps table on a run page."
+    },
+    {
+     "t": 97,
+     "title": "Find the failing rules and the failing records of an object."
+    },
+    {
+     "t": 121,
+     "title": "On an object analysis page, show only failing rules."
+    },
+    {
+     "t": 143,
+     "title": "Now try it: On an object analysis page, show only failing rules."
+    }
+   ]
   },
   {
    "key": "mer-101-05",
@@ -103,7 +235,7 @@
     "Explain who approves a change that Aletheia suggests."
    ],
    "video_key": "ac-mer-101-05",
-   "duration_s": 180,
+   "duration_s": 157,
    "legacy_video": "guide2-ask",
    "task": {
     "kind": "attest",
@@ -111,7 +243,37 @@
     "statement": "I asked Aletheia a question on an object and opened the evidence behind its answer.",
     "practice": false
    },
-   "transcript_md": "Aletheia is the assistant built into Meridian. It answers questions about your data, and every answer comes with its proof.\n\nOn an object page you will find the Aletheia panel. Its title shows the scope, written as Scope followed by the object name. That means the panel answers about that one object, not about everything. At the bottom is a field called Ask about this object. Type a question and press Ask. You can also use the dock, reached with the slash key, or the command palette, which accepts questions too.\n\nAn answer has two parts. First comes the text. Then comes a list headed Evidence. Evidence is what the answer is based on: the rules, the runs and the records that it looked at. Each item is a link, for example Rule followed by its identifier, so you can open it and check for yourself. An answer without evidence is only an opinion, so always look at the evidence before you act.\n\nUnder the answer you may see action chips, for example Show the failing records. A chip takes you straight to the screen that matters. Ask Aletheia more opens the chat on the same object, so you can follow up.\n\nAletheia can suggest a change, such as a fix. A suggestion is only a proposal. A person with the right role still has to approve it, and the approval is recorded. Aletheia does not apply changes on its own.\n\nOn privacy, an administrator controls what the language model receives with the Send aggregates only switch in the language model settings. When it is on, only counts and aggregates go to the model, never a row.\n\nFor your task, ask Aletheia something on an object page and open one evidence link. Then confirm below."
+   "transcript_md": "Aletheia is the assistant built into Meridian. It answers questions about your data, and every answer comes with its proof.\n\nOn an object page you will find the Aletheia panel. Its title shows the scope, written as Scope followed by the object name. That means the panel answers about that one object, not about everything. At the bottom is a field called Ask about this object. Type a question and press Ask. You can also use the dock, reached with the slash key, or the command palette, which accepts questions too.\n\nAn answer has two parts. First comes the text. Then comes a list headed Evidence. Evidence is what the answer is based on: the rules, the runs and the records that it looked at. Each item is a link, for example Rule followed by its identifier, so you can open it and check for yourself. An answer without evidence is only an opinion, so always look at the evidence before you act.\n\nUnder the answer you may see action chips, for example Show the failing records. A chip takes you straight to the screen that matters. Ask Aletheia more opens the chat on the same object, so you can follow up.\n\nAletheia can suggest a change, such as a fix. A suggestion is only a proposal. A person with the right role still has to approve it, and the approval is recorded. Aletheia does not apply changes on its own.\n\nOn privacy, an administrator controls what the language model receives with the Send aggregates only switch in the language model settings. When it is on, only counts and aggregates go to the model, never a row.\n\nFor your task, ask Aletheia something on an object page and open one evidence link. Then confirm below.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Aletheia and evidence. Lesson 5 of 6 in MER-101."
+    },
+    {
+     "t": 12,
+     "title": "Work as Demo Steward and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Describe what evidence is in an Aletheia answer."
+    },
+    {
+     "t": 57,
+     "title": "State the scope of a question asked on an object page."
+    },
+    {
+     "t": 86,
+     "title": "Explain who approves a change that Aletheia suggests."
+    },
+    {
+     "t": 116,
+     "title": "Open an object, ask Aletheia a question, and open one item of evidence."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Open an object, ask Aletheia a question, and open one item of evidence."
+    }
+   ]
   },
   {
    "key": "mer-101-06",
@@ -122,7 +284,7 @@
     "Find help, shortcuts and your lessons."
    ],
    "video_key": "ac-mer-101-06",
-   "duration_s": 120,
+   "duration_s": 157,
    "legacy_video": "guide2-preferences",
    "task": {
     "kind": "route",
@@ -133,7 +295,37 @@
     },
     "practice": false
    },
-   "transcript_md": "The last lesson is about you. Open the account menu at the top right and choose Profile and preferences. That opens the Me page.\n\nOn the Me page the Preferences card lets you pick the theme: follow the device, light or dark. You can pick the density: compact, default or comfortable. You can choose a digest: daily, weekly or off. There is also a switch that tells you at once about critical findings. Press Save to keep your choices. Language and time zone sit in the language, time zone and display control on the top bar, which also changes the theme and density. The system switcher is on the top bar too, and the account menu is where you sign out.\n\nThe Me page also holds the notification log, the things you follow, and your share links. The More card links to Help and to your notification settings.\n\nYour Inbox is the place where everything that needs you lands, newest first. The Inbox button at the top right shows how many items are unread and opens a panel with All and Unread tabs and a link to open the inbox. On the inbox page each row has Open and Mark read. If you want to clear the list, choose Mark all read. The inbox also lists mentions and data requests, and a button to send yourself your digest.\n\nFor help, open Help and training from the Help tab in Setup or from the More card on the Me page. The question mark key opens the keyboard shortcuts. You will find shortcuts, the platform status, what is new, the guide with a search box, a glossary, and the Lesson track, which counts the lessons you have watched. Your certificates are kept with the course they belong to.\n\nThat completes the foundation course. For your task, open your inbox."
+   "transcript_md": "The last lesson is about you. Open the account menu at the top right and choose Profile and preferences. That opens the Me page.\n\nOn the Me page the Preferences card lets you pick the theme: follow the device, light or dark. You can pick the density: compact, default or comfortable. You can choose a digest: daily, weekly or off. There is also a switch that tells you at once about critical findings. Press Save to keep your choices. Language and time zone sit in the language, time zone and display control on the top bar, which also changes the theme and density. The system switcher is on the top bar too, and the account menu is where you sign out.\n\nThe Me page also holds the notification log, the things you follow, and your share links. The More card links to Help and to your notification settings.\n\nYour Inbox is the place where everything that needs you lands, newest first. The Inbox button at the top right shows how many items are unread and opens a panel with All and Unread tabs and a link to open the inbox. On the inbox page each row has Open and Mark read. If you want to clear the list, choose Mark all read. The inbox also lists mentions and data requests, and a button to send yourself your digest.\n\nFor help, open Help and training from the Help tab in Setup or from the More card on the Me page. The question mark key opens the keyboard shortcuts. You will find shortcuts, the platform status, what is new, the guide with a search box, a glossary, and the Lesson track, which counts the lessons you have watched. Your certificates are kept with the course they belong to.\n\nThat completes the foundation course. For your task, open your inbox.",
+   "chapters": [
+    {
+     "t": 0,
+     "title": "Your account, notifications and help. Lesson 6 of 6 in MER-101."
+    },
+    {
+     "t": 11,
+     "title": "Work as Demo Steward and follow each step on the screen."
+    },
+    {
+     "t": 28,
+     "title": "Find your personal preferences on the Me page."
+    },
+    {
+     "t": 57,
+     "title": "Explain what the inbox shows and how to clear it."
+    },
+    {
+     "t": 86,
+     "title": "Find help, shortcuts and your lessons."
+    },
+    {
+     "t": 116,
+     "title": "Open your inbox."
+    },
+    {
+     "t": 145,
+     "title": "Now try it: Open your inbox."
+    }
+   ]
   }
  ]
 }

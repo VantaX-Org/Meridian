@@ -10,13 +10,13 @@
  *     npx playwright test --project=recording e2e/guided-tours-v2.spec.ts --workers=2
  *   node scripts/help-videos.mjs
  *
+ * TOURS_FILE=docs/academy/tours.json records the Academy course videos instead of the guide ones (path relative to frontend/).
  * TOUR_DRY=1 walks every tour quickly to check each step's target exists, without waiting to be read.
  */
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test, type Locator, type Page } from "@playwright/test";
-import tours from "../docs/guide/tours.json";
 
 interface Target { role?: string; name?: string; exact?: boolean; text?: string; testid?: string; label?: string; nth?: number; optional?: boolean }
 interface Step {
@@ -33,10 +33,16 @@ interface Step {
   press?: string;
   scroll?: number;
   in?: "dialog";
+  /** Hold this long (ms) after the step instead of the reading-pace default; the academy tours use it to reach their length. */
+  hold_ms?: number;
+  /** A full-screen title or recap card laid over the page for this step (the academy videos open and close with one). */
+  card?: { kicker: string; title: string; lines?: string[] };
 }
 interface Tour { video: string; chapter: string; params: string; steps: Step[] }
 
 const DRY = process.env.TOUR_DRY === "1";
+/** The script to record: the guide tours unless TOURS_FILE names another, read at run time. */
+const tours = JSON.parse(readFileSync(path.resolve(__dirname, "..", process.env.TOURS_FILE ?? "docs/guide/tours.json"), "utf8")) as { tours: Tour[] };
 const RAW = path.join(__dirname, "..", "help-videos-raw", "captions");
 /** Reading pace: a caption stays up at least this long, and longer for longer captions. */
 const MIN_HOLD = DRY ? 150 : 4200;
@@ -66,6 +72,29 @@ const CURSOR = `(() => {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw); else draw();
 })();`;
 
+/** Lays a plain full-screen card over the page; the next step removes it. Fixed hex colours, since the card sits outside the app theme. */
+async function showCard(page: Page, c: NonNullable<Step["card"]>): Promise<void> {
+  await page.evaluate((card) => {
+    const el = document.createElement("div");
+    el.id = "__tour_card";
+    el.style.cssText = "position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:0 160px;background:#0F1626;color:#FFFFFF;font-family:system-ui,sans-serif";
+    const k = document.createElement("div");
+    k.style.cssText = "font-size:22px;letter-spacing:0.04em;color:#8FB4FF";
+    k.textContent = card.kicker;
+    const t = document.createElement("div");
+    t.style.cssText = "font-size:64px;font-weight:600;line-height:1.1";
+    t.textContent = card.title;
+    el.append(k, t);
+    for (const line of card.lines ?? []) {
+      const d = document.createElement("div");
+      d.style.cssText = "font-size:30px;line-height:1.4;color:#D5DCEB";
+      d.textContent = line;
+      el.append(d);
+    }
+    document.documentElement.appendChild(el);
+  }, c);
+}
+
 function locate(page: Page, t: Target, inDialog: boolean): Locator {
   const scope = inDialog ? page.getByRole("dialog").last() : page;
   let l: Locator;
@@ -92,7 +121,7 @@ async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(DRY ? 100 : 600);
 }
 
-for (const tour of (tours as { tours: Tour[] }).tours) {
+for (const tour of tours.tours) {
   test(tour.video, async ({ page }) => {
     test.setTimeout(15 * 60_000);
     // Every action is bounded, so a missing target fails its step at once instead of holding the recording.
@@ -119,6 +148,8 @@ for (const tour of (tours as { tours: Tour[] }).tours) {
         await settle(page);
       }
       const inDialog = step.in === "dialog";
+      await page.evaluate(() => document.getElementById("__tour_card")?.remove());
+      if (step.card) await showCard(page, step.card);
       try {
         if (step.point) await moveTo(page, locate(page, step.point, inDialog));
         if (step.click) {
@@ -165,7 +196,7 @@ for (const tour of (tours as { tours: Tour[] }).tours) {
         if (!target?.optional) throw new Error(`${tour.video} step ${i + 1} ("${step.caption}"): ${(e as Error).message.split("\n")[0]}`);
       }
       if (poster === null && i === 0) poster = start + 2.5;
-      await page.waitForTimeout(holdFor(step.caption));
+      await page.waitForTimeout(DRY ? holdFor(step.caption) : (step.hold_ms ?? holdFor(step.caption)));
       cues.push({ start, end: (Date.now() - t0) / 1000, text: step.caption });
     }
     if (DRY) return;

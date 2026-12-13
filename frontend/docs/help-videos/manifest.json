@@ -1,6 +1,552 @@
 {
   "about": "Meridian help recordings: length in seconds and size in bytes, written by scripts/help-videos.mjs.",
   "videos": {
+    "ac-adm-290-01": {
+      "seconds": 155.1,
+      "bytes": 924477,
+      "poster": 11036,
+      "chapter": "adm-290-01"
+    },
+    "ac-adm-290-02": {
+      "seconds": 155.2,
+      "bytes": 984788,
+      "poster": 18451,
+      "chapter": "adm-290-02"
+    },
+    "ac-adm-290-03": {
+      "seconds": 155.1,
+      "bytes": 792354,
+      "poster": 14683,
+      "chapter": "adm-290-03"
+    },
+    "ac-adm-290-04": {
+      "seconds": 156.3,
+      "bytes": 926634,
+      "poster": 13930,
+      "chapter": "adm-290-04"
+    },
+    "ac-adm-290-05": {
+      "seconds": 158.5,
+      "bytes": 1027310,
+      "poster": 14151,
+      "chapter": "adm-290-05"
+    },
+    "ac-adm-291-01": {
+      "seconds": 156.1,
+      "bytes": 793939,
+      "poster": 11646,
+      "chapter": "adm-291-01"
+    },
+    "ac-adm-291-02": {
+      "seconds": 156.3,
+      "bytes": 791153,
+      "poster": 14144,
+      "chapter": "adm-291-02"
+    },
+    "ac-adm-291-03": {
+      "seconds": 156.4,
+      "bytes": 727569,
+      "poster": 17119,
+      "chapter": "adm-291-03"
+    },
+    "ac-adm-291-04": {
+      "seconds": 156.4,
+      "bytes": 713421,
+      "poster": 11718,
+      "chapter": "adm-291-04"
+    },
+    "ac-adm-291-05": {
+      "seconds": 155.3,
+      "bytes": 865849,
+      "poster": 15848,
+      "chapter": "adm-291-05"
+    },
+    "ac-adm-291-06": {
+      "seconds": 156.6,
+      "bytes": 856625,
+      "poster": 11291,
+      "chapter": "adm-291-06"
+    },
+    "ac-ana-250-01": {
+      "seconds": 156.7,
+      "bytes": 983195,
+      "poster": 11698,
+      "chapter": "ana-250-01"
+    },
+    "ac-ana-250-02": {
+      "seconds": 156.9,
+      "bytes": 999880,
+      "poster": 11113,
+      "chapter": "ana-250-02"
+    },
+    "ac-ana-250-03": {
+      "seconds": 156.6,
+      "bytes": 943546,
+      "poster": 14373,
+      "chapter": "ana-250-03"
+    },
+    "ac-ana-250-04": {
+      "seconds": 156.7,
+      "bytes": 946305,
+      "poster": 13876,
+      "chapter": "ana-250-04"
+    },
+    "ac-ana-250-05": {
+      "seconds": 156.5,
+      "bytes": 1055638,
+      "poster": 11590,
+      "chapter": "ana-250-05"
+    },
+    "ac-aud-280-01": {
+      "seconds": 156.6,
+      "bytes": 879386,
+      "poster": 10418,
+      "chapter": "aud-280-01"
+    },
+    "ac-aud-280-02": {
+      "seconds": 156.6,
+      "bytes": 1068156,
+      "poster": 14531,
+      "chapter": "aud-280-02"
+    },
+    "ac-aud-280-03": {
+      "seconds": 156.6,
+      "bytes": 863751,
+      "poster": 12814,
+      "chapter": "aud-280-03"
+    },
+    "ac-aud-280-04": {
+      "seconds": 156.6,
+      "bytes": 946312,
+      "poster": 11899,
+      "chapter": "aud-280-04"
+    },
+    "ac-aud-280-05": {
+      "seconds": 156.7,
+      "bytes": 788614,
+      "poster": 14506,
+      "chapter": "aud-280-05"
+    },
+    "ac-bas-270-01": {
+      "seconds": 156.8,
+      "bytes": 1131964,
+      "poster": 12102,
+      "chapter": "bas-270-01"
+    },
+    "ac-bas-270-02": {
+      "seconds": 156.9,
+      "bytes": 1018983,
+      "poster": 17317,
+      "chapter": "bas-270-02"
+    },
+    "ac-bas-270-03": {
+      "seconds": 156.7,
+      "bytes": 967695,
+      "poster": 18759,
+      "chapter": "bas-270-03"
+    },
+    "ac-bas-270-04": {
+      "seconds": 156.7,
+      "bytes": 831654,
+      "poster": 10767,
+      "chapter": "bas-270-04"
+    },
+    "ac-bas-270-05": {
+      "seconds": 156.7,
+      "bytes": 844232,
+      "poster": 15452,
+      "chapter": "bas-270-05"
+    },
+    "ac-bas-270-06": {
+      "seconds": 156.9,
+      "bytes": 792482,
+      "poster": 15519,
+      "chapter": "bas-270-06"
+    },
+    "ac-cap-220-01": {
+      "seconds": 156.4,
+      "bytes": 770327,
+      "poster": 13307,
+      "chapter": "cap-220-01"
+    },
+    "ac-cap-220-02": {
+      "seconds": 156.6,
+      "bytes": 882673,
+      "poster": 11817,
+      "chapter": "cap-220-02"
+    },
+    "ac-cap-220-03": {
+      "seconds": 156.5,
+      "bytes": 913086,
+      "poster": 13954,
+      "chapter": "cap-220-03"
+    },
+    "ac-cap-220-04": {
+      "seconds": 156.6,
+      "bytes": 715612,
+      "poster": 12045,
+      "chapter": "cap-220-04"
+    },
+    "ac-enh-210-01": {
+      "seconds": 156.7,
+      "bytes": 1196278,
+      "poster": 10083,
+      "chapter": "enh-210-01"
+    },
+    "ac-enh-210-02": {
+      "seconds": 156.9,
+      "bytes": 1122122,
+      "poster": 11680,
+      "chapter": "enh-210-02"
+    },
+    "ac-enh-210-03": {
+      "seconds": 156.7,
+      "bytes": 1145661,
+      "poster": 12136,
+      "chapter": "enh-210-03"
+    },
+    "ac-enh-210-04": {
+      "seconds": 156.8,
+      "bytes": 1180880,
+      "poster": 12672,
+      "chapter": "enh-210-04"
+    },
+    "ac-enh-210-05": {
+      "seconds": 156.4,
+      "bytes": 805816,
+      "poster": 11057,
+      "chapter": "enh-210-05"
+    },
+    "ac-lead-240-01": {
+      "seconds": 156.7,
+      "bytes": 998361,
+      "poster": 12836,
+      "chapter": "lead-240-01"
+    },
+    "ac-lead-240-02": {
+      "seconds": 156.5,
+      "bytes": 858490,
+      "poster": 13220,
+      "chapter": "lead-240-02"
+    },
+    "ac-lead-240-03": {
+      "seconds": 156.5,
+      "bytes": 743296,
+      "poster": 11582,
+      "chapter": "lead-240-03"
+    },
+    "ac-lead-240-04": {
+      "seconds": 156.6,
+      "bytes": 920276,
+      "poster": 13348,
+      "chapter": "lead-240-04"
+    },
+    "ac-lead-240-05": {
+      "seconds": 156.6,
+      "bytes": 858028,
+      "poster": 12303,
+      "chapter": "lead-240-05"
+    },
+    "ac-lead-240-06": {
+      "seconds": 157.6,
+      "bytes": 777027,
+      "poster": 15299,
+      "chapter": "lead-240-06"
+    },
+    "ac-mer-101-01": {
+      "seconds": 156.8,
+      "bytes": 1168485,
+      "poster": 15802,
+      "chapter": "mer-101-01"
+    },
+    "ac-mer-101-02": {
+      "seconds": 155.3,
+      "bytes": 879228,
+      "poster": 15175,
+      "chapter": "mer-101-02"
+    },
+    "ac-mer-101-03": {
+      "seconds": 155.2,
+      "bytes": 989966,
+      "poster": 12934,
+      "chapter": "mer-101-03"
+    },
+    "ac-mer-101-04": {
+      "seconds": 155.5,
+      "bytes": 1026896,
+      "poster": 14985,
+      "chapter": "mer-101-04"
+    },
+    "ac-mer-101-05": {
+      "seconds": 156.6,
+      "bytes": 916293,
+      "poster": 12477,
+      "chapter": "mer-101-05"
+    },
+    "ac-mer-101-06": {
+      "seconds": 156.5,
+      "bytes": 1158658,
+      "poster": 16117,
+      "chapter": "mer-101-06"
+    },
+    "ac-mer-102-01": {
+      "seconds": 156.6,
+      "bytes": 1096682,
+      "poster": 14906,
+      "chapter": "mer-102-01"
+    },
+    "ac-mer-102-02": {
+      "seconds": 156.5,
+      "bytes": 984740,
+      "poster": 13822,
+      "chapter": "mer-102-02"
+    },
+    "ac-mer-102-03": {
+      "seconds": 156.4,
+      "bytes": 990102,
+      "poster": 13022,
+      "chapter": "mer-102-03"
+    },
+    "ac-mer-102-04": {
+      "seconds": 156.4,
+      "bytes": 868340,
+      "poster": 14024,
+      "chapter": "mer-102-04"
+    },
+    "ac-mig-300-01": {
+      "seconds": 156.5,
+      "bytes": 945505,
+      "poster": 11478,
+      "chapter": "mig-300-01"
+    },
+    "ac-mig-300-02": {
+      "seconds": 155.1,
+      "bytes": 895087,
+      "poster": 12029,
+      "chapter": "mig-300-02"
+    },
+    "ac-mig-300-03": {
+      "seconds": 156.5,
+      "bytes": 948049,
+      "poster": 12880,
+      "chapter": "mig-300-03"
+    },
+    "ac-mig-300-04": {
+      "seconds": 155,
+      "bytes": 677323,
+      "poster": 12376,
+      "chapter": "mig-300-04"
+    },
+    "ac-mig-300-05": {
+      "seconds": 156.9,
+      "bytes": 902350,
+      "poster": 11530,
+      "chapter": "mig-300-05"
+    },
+    "ac-obj-310-01": {
+      "seconds": 156.3,
+      "bytes": 1003288,
+      "poster": 11322,
+      "chapter": "obj-310-01"
+    },
+    "ac-obj-310-02": {
+      "seconds": 157,
+      "bytes": 1072243,
+      "poster": 14842,
+      "chapter": "obj-310-02"
+    },
+    "ac-obj-310-03": {
+      "seconds": 156.5,
+      "bytes": 993524,
+      "poster": 14106,
+      "chapter": "obj-310-03"
+    },
+    "ac-obj-310-04": {
+      "seconds": 156.7,
+      "bytes": 1020531,
+      "poster": 13008,
+      "chapter": "obj-310-04"
+    },
+    "ac-own-230-01": {
+      "seconds": 156.6,
+      "bytes": 1014906,
+      "poster": 11971,
+      "chapter": "own-230-01"
+    },
+    "ac-own-230-02": {
+      "seconds": 156.6,
+      "bytes": 893050,
+      "poster": 12072,
+      "chapter": "own-230-02"
+    },
+    "ac-own-230-03": {
+      "seconds": 156.5,
+      "bytes": 884120,
+      "poster": 13529,
+      "chapter": "own-230-03"
+    },
+    "ac-own-230-04": {
+      "seconds": 156.6,
+      "bytes": 1051570,
+      "poster": 14097,
+      "chapter": "own-230-04"
+    },
+    "ac-own-230-05": {
+      "seconds": 156.5,
+      "bytes": 857134,
+      "poster": 14126,
+      "chapter": "own-230-05"
+    },
+    "ac-pro-260-01": {
+      "seconds": 156.7,
+      "bytes": 1052669,
+      "poster": 15604,
+      "chapter": "pro-260-01"
+    },
+    "ac-pro-260-02": {
+      "seconds": 156.4,
+      "bytes": 894824,
+      "poster": 12480,
+      "chapter": "pro-260-02"
+    },
+    "ac-pro-260-03": {
+      "seconds": 156.6,
+      "bytes": 1000647,
+      "poster": 15245,
+      "chapter": "pro-260-03"
+    },
+    "ac-pro-260-04": {
+      "seconds": 156.5,
+      "bytes": 852187,
+      "poster": 13907,
+      "chapter": "pro-260-04"
+    },
+    "ac-pro-260-05": {
+      "seconds": 156.6,
+      "bytes": 1079590,
+      "poster": 12813,
+      "chapter": "pro-260-05"
+    },
+    "ac-stw-201-01": {
+      "seconds": 155.3,
+      "bytes": 1343485,
+      "poster": 13814,
+      "chapter": "stw-201-01"
+    },
+    "ac-stw-201-02": {
+      "seconds": 155.5,
+      "bytes": 1041459,
+      "poster": 11603,
+      "chapter": "stw-201-02"
+    },
+    "ac-stw-201-03": {
+      "seconds": 155.4,
+      "bytes": 1159910,
+      "poster": 11924,
+      "chapter": "stw-201-03"
+    },
+    "ac-stw-201-04": {
+      "seconds": 155.5,
+      "bytes": 1129027,
+      "poster": 13972,
+      "chapter": "stw-201-04"
+    },
+    "ac-stw-201-05": {
+      "seconds": 155.3,
+      "bytes": 1029202,
+      "poster": 12915,
+      "chapter": "stw-201-05"
+    },
+    "ac-stw-201-06": {
+      "seconds": 155.5,
+      "bytes": 904043,
+      "poster": 13728,
+      "chapter": "stw-201-06"
+    },
+    "ac-stw-201-07": {
+      "seconds": 155.2,
+      "bytes": 1464383,
+      "poster": 14597,
+      "chapter": "stw-201-07"
+    },
+    "ac-stw-202-01": {
+      "seconds": 155.6,
+      "bytes": 1029276,
+      "poster": 11303,
+      "chapter": "stw-202-01"
+    },
+    "ac-stw-202-02": {
+      "seconds": 155.1,
+      "bytes": 897087,
+      "poster": 8858,
+      "chapter": "stw-202-02"
+    },
+    "ac-stw-202-03": {
+      "seconds": 155.5,
+      "bytes": 1003869,
+      "poster": 9839,
+      "chapter": "stw-202-03"
+    },
+    "ac-stw-202-04": {
+      "seconds": 155.2,
+      "bytes": 962808,
+      "poster": 13007,
+      "chapter": "stw-202-04"
+    },
+    "ac-stw-202-05": {
+      "seconds": 155.6,
+      "bytes": 1070552,
+      "poster": 14202,
+      "chapter": "stw-202-05"
+    },
+    "ac-stw-203-01": {
+      "seconds": 156.4,
+      "bytes": 926104,
+      "poster": 14718,
+      "chapter": "stw-203-01"
+    },
+    "ac-stw-203-02": {
+      "seconds": 156.6,
+      "bytes": 951957,
+      "poster": 13504,
+      "chapter": "stw-203-02"
+    },
+    "ac-stw-203-03": {
+      "seconds": 157.5,
+      "bytes": 927878,
+      "poster": 11839,
+      "chapter": "stw-203-03"
+    },
+    "ac-stw-203-04": {
+      "seconds": 156.7,
+      "bytes": 1008805,
+      "poster": 15519,
+      "chapter": "stw-203-04"
+    },
+    "ac-stw-203-05": {
+      "seconds": 156.8,
+      "bytes": 864756,
+      "poster": 15511,
+      "chapter": "stw-203-05"
+    },
+    "ac-vwr-110-01": {
+      "seconds": 156.6,
+      "bytes": 956515,
+      "poster": 16631,
+      "chapter": "vwr-110-01"
+    },
+    "ac-vwr-110-02": {
+      "seconds": 156.8,
+      "bytes": 1142824,
+      "poster": 12109,
+      "chapter": "vwr-110-02"
+    },
+    "ac-vwr-110-03": {
+      "seconds": 156.6,
+      "bytes": 881923,
+      "poster": 13612,
+      "chapter": "vwr-110-03"
+    },
     "guide2-administration": {
       "seconds": 114.4,
       "bytes": 749345,

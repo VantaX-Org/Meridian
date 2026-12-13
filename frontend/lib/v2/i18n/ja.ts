@@ -19648,6 +19648,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Time left on this exam": "この試験の残り時間",
   "to do": "未完了",
   "Video": "動画",
+  "Jump to this part of the video": "動画のこの部分へ移動",
   "Transcript": "文字起こし",
   "Finish module {n} first": "先にモジュール{n}を完了してください",
   "Put the steps in order. Use Move up and Move down.": "手順を正しい順に並べてください。「上へ」「下へ」を使います。",
