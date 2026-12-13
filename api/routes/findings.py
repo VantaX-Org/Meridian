@@ -291,6 +291,13 @@ async def rule_failing_records(
         "AND check_id = :c ORDER BY record_key LIMIT :l OFFSET :o"),
         {"t": str(tenant.id), "v": version_id, "c": check_id, "l": limit, "o": offset})).fetchall()
     items = [failing_record_row(r.record_key, field, r.field_values, f.value_fix_map, f.record_fixes) for r in rows]
+    if details.get("failing_keys_truncated") and (f.affected_count or 0) > total:
+        # finding_records keeps the first 100,000; the rest are in the run's full key file (failing_keys.py)
+        from api.services import failing_keys
+        items += [failing_record_row(k, field, None, f.value_fix_map, f.record_fixes)
+                  for k in failing_keys.page_past_stored(str(tenant.id), str(version_id), check_id, total, offset,
+                                                         limit, len(items))]
+        total = int(f.affected_count)
     return {"version_id": str(version_id), "check_id": check_id, "module": f.module, "total": total,
             "limit": limit, "offset": offset, "items": items}
 

@@ -464,15 +464,63 @@ def scan_snapshots(session: Any, tenant_id: str, keys: list[str], *, rewrite: bo
     return out
 
 
-def scan_all(session: Any, tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False) -> dict[str, Any]:
-    """Staging extracts and export snapshots, merged into one scan result."""
-    a = scan_extracts(tenant_id, keys, rewrite=rewrite, collect=collect)
-    b = scan_snapshots(session, tenant_id, keys, rewrite=rewrite, collect=collect)
-    out = {"files": {**a["files"], **b["files"]}, "rows": a["rows"] + b["rows"],
-           "scanned_bytes": a["scanned_bytes"] + b["scanned_bytes"], "skipped": a["skipped"] + b["skipped"],
-           "errors": a["errors"] + b["errors"], "complete": a["complete"] and b["complete"]}
+def scan_failing_keys(tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False) -> dict[str, Any]:
+    """Same contract as ``scan_extracts``, for the full failing-key lists (api/services/failing_keys.py,
+    ``failing-keys/<tenant>/``). Each holds record keys only; with ``rewrite`` a file is rewritten without the
+    subject's keys (exact record_key match)."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+
+    from api.services import failing_keys
+
+    out = _blank_scan()
     if collect:
-        out["samples"] = {**a.get("samples", {}), **b.get("samples", {})}
+        out["samples"] = {}
+    wanted = pa.array(sorted({str(k) for k in keys if k}), pa.string())
+    if not len(wanted):
+        return out
+    bucket = settings.minio_bucket_uploads
+    try:
+        names = [n for n, _ in storage.list_prefix(bucket, f"{failing_keys.ROOT}/{tenant_id}/") if n.endswith(".parquet")]
+    except Exception as e:
+        out["errors"].append(f"failing keys: {type(e).__name__}")
+        out["complete"] = False
+        return out
+    for n in names:
+        try:
+            data = storage.download_file(bucket, n)
+            out["scanned_bytes"] += len(data)
+            tbl = pq.read_table(io.BytesIO(data), columns=["record_key"])
+            hits = pc.is_in(tbl.column(0), value_set=wanted)
+            k = int(pc.sum(hits).as_py() or 0)
+            if not k:
+                continue
+            out["files"][n] = k
+            out["rows"] += k
+            if collect:
+                out["samples"][n] = [{"record_key": v} for v in tbl.filter(hits).column(0).to_pylist()[:EXPORT_ROWS_PER_FILE]]
+            if rewrite:
+                buf = io.BytesIO()
+                pq.write_table(tbl.filter(pc.invert(hits)), buf)
+                storage.upload_file(bucket, n, buf.getvalue(), suppress=False)
+        except Exception as e:
+            logger.warning("subject failing-keys scan failed on %s: %s", n, type(e).__name__)
+            out["errors"].append(f"{n}: {type(e).__name__}")
+            out["complete"] = False
+    return out
+
+
+def scan_all(session: Any, tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False) -> dict[str, Any]:
+    """Staging extracts, export snapshots and full failing-key lists, merged into one scan result."""
+    parts = [scan_extracts(tenant_id, keys, rewrite=rewrite, collect=collect),
+             scan_snapshots(session, tenant_id, keys, rewrite=rewrite, collect=collect),
+             scan_failing_keys(tenant_id, keys, rewrite=rewrite, collect=collect)]
+    out = {"files": {k: v for p in parts for k, v in p["files"].items()}, "rows": sum(p["rows"] for p in parts),
+           "scanned_bytes": sum(p["scanned_bytes"] for p in parts), "skipped": [s for p in parts for s in p["skipped"]],
+           "errors": [e for p in parts for e in p["errors"]], "complete": all(p["complete"] for p in parts)}
+    if collect:
+        out["samples"] = {k: v for p in parts for k, v in p.get("samples", {}).items()}
     return out
 
 

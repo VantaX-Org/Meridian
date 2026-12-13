@@ -44,9 +44,20 @@ class _Session:
         self.writes: list[tuple[str, dict]] = []
         self.logs: list[dict] = []
         self.commits = 0
+        self.partitioned = False
+        self.dropped = None
+
+    def begin_nested(self):
+        import contextlib
+        return contextlib.nullcontext()
 
     def execute(self, stmt, params=None):
         sql = " ".join(str(stmt).split())
+        if sql.startswith("SELECT relkind = 'p' FROM pg_class"):
+            return _Result([(self.partitioned,)])
+        if sql.startswith("SELECT meridian_drop_finding_partition"):
+            self.writes.append((sql, params))
+            return _Result([(self.dropped,)])
         if sql.startswith("SELECT label, metadata FROM analysis_versions"):
             return _Result([("Q1", self.metadata)])
         if sql.startswith("SELECT count(*) FROM record_issues"):
@@ -198,6 +209,7 @@ def test_storage_targets_include_the_raw_upload(monkeypatch):
     meta = {"dataset_path": f"staging/{TENANT}/{fid}.parquet", "upload_path": f"uploads/{TENANT}/{fid}.csv"}
     t = _storage_targets(s, TENANT, VID, meta)
     assert t["prefixes"] == [(settings.minio_bucket_uploads, f"staging/{TENANT}/{VID}/"),
+                             (settings.minio_bucket_uploads, f"failing-keys/{TENANT}/{VID}/"),
                              (settings.minio_bucket_uploads, f"uploads/{TENANT}/{fid}.")]
     # the parquet is a named object; the raw file is covered by the derived prefix
     assert t["objects"] == [(settings.minio_bucket_uploads, f"staging/{TENANT}/{fid}.parquet")]
@@ -211,7 +223,7 @@ def test_storage_targets_derive_the_upload_prefix_for_versions_without_upload_pa
     assert any(p == f"uploads/{TENANT}/{fid}." for _, p in t["prefixes"])
     # an extraction's dataset is the version prefix itself: no upload to derive
     t = _storage_targets(s, TENANT, VID, {"dataset_path": f"staging/{TENANT}/{VID}/"})
-    assert len(t["prefixes"]) == 1 and t["objects"] == []
+    assert len(t["prefixes"]) == 2 and t["objects"] == []
 
 
 def test_storage_targets_skip_keys_outside_the_tenant(monkeypatch):
@@ -229,7 +241,8 @@ def test_storage_targets_skip_keys_outside_the_tenant(monkeypatch):
     assert t["objects"] == [(settings.minio_bucket_reports, f"reports/{TENANT}/{VID}.pdf")]
     assert set(t["skipped"]) == {f"reports/{other}/{VID}.pdf", "/etc/passwd", "s3://bucket/reports/x.pdf",
                                  hostile["dataset_path"], hostile["upload_path"], hostile["findings_archive"]}
-    assert t["prefixes"] == [(settings.minio_bucket_uploads, f"staging/{TENANT}/{VID}/")]
+    assert t["prefixes"] == [(settings.minio_bucket_uploads, f"staging/{TENANT}/{VID}/"),
+                             (settings.minio_bucket_uploads, f"failing-keys/{TENANT}/{VID}/")]
 
 
 def test_untrusted_keys_are_recorded_on_the_purge_log_row(monkeypatch):
@@ -269,3 +282,48 @@ def test_storage_failure_lands_in_storage_errors(monkeypatch):
 def test_unknown_source_is_refused():
     with pytest.raises(ValueError):
         purge.write_purge_log(_Session(), TENANT, "version", VID, True, {}, 0, None, None, source="cron")
+
+
+# ── batched deletes and partition drop ───────────────────────────────────────
+
+def test_big_tables_delete_in_batches_with_a_commit_each(monkeypatch):
+    _quiet_storage(monkeypatch)
+    monkeypatch.setattr(purge, "BATCH_ROWS", 10)
+
+    class _Batches(_Session):
+        left = 25  # record_issues rows: batches of 10, 10, 5
+
+        def execute(self, stmt, params=None):
+            sql = " ".join(str(stmt).split())
+            if sql.startswith("DELETE FROM record_issues"):
+                assert "LIMIT 10" in sql and "ctid = ANY" in sql
+                n, self.left = min(10, self.left), self.left - min(10, self.left)
+                self.writes.append((sql, params))
+                return _Result([], rowcount=n)
+            return super().execute(stmt, params)
+
+    s = _Batches()
+    out = purge_version(s, TENANT, VID, dry_run=False, actor=None, source="manual")
+    assert out["rows_by_table"]["record_issues"] == 25
+    assert sum(sql.startswith("DELETE FROM record_issues") for sql, _ in s.writes) == 3
+    assert s.commits >= 3  # two full batches, then the final commit
+
+
+def test_partitioned_finding_records_drop_the_version_partition(monkeypatch):
+    _quiet_storage(monkeypatch)
+    s = _Session()
+    s.partitioned, s.dropped = True, 1234
+    out = purge_version(s, TENANT, VID, dry_run=False, actor=None, source="manual")
+    assert out["rows_by_table"]["finding_records"] == 1234
+    assert not any(sql.startswith("DELETE FROM finding_records") for sql, _ in s.writes)
+    drop = [p for sql, p in s.writes if sql.startswith("SELECT meridian_drop_finding_partition")]
+    assert drop == [{"v": VID}]
+
+
+def test_missing_partition_falls_back_to_delete(monkeypatch):
+    _quiet_storage(monkeypatch)
+    s = _Session(counts={"finding_records": 7})
+    s.partitioned = True  # partitioned, but this version's rows sit in the default partition
+    out = purge_version(s, TENANT, VID, dry_run=False, actor=None, source="manual")
+    assert out["rows_by_table"]["finding_records"] == 7
+    assert any(sql.startswith("DELETE FROM finding_records") for sql, _ in s.writes)

@@ -28,6 +28,7 @@ from typing import Iterable, Iterator
 
 from sqlalchemy import text
 
+from api.services import partitions
 from checks.base import record_keys, reraise_soft_limit
 
 logger = logging.getLogger(__name__)
@@ -128,6 +129,7 @@ def store_records(session, tenant_id: str, version_id: str, results) -> int:
                     ("check_id", "module", "grain", "record_key", "field_values", "context"),
                     (row for r in results if r.failing_record_keys for row in rows(r)))
     p = {"tid": tenant_id, "vid": version_id}
+    partitions.ensure_partition(session, version_id)
     session.execute(text("DELETE FROM finding_records WHERE version_id = :vid AND check_id = ANY(:ids)"),
                     {**p, "ids": [r.check_id for r in results]})
     session.execute(text("""
