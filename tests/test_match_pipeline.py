@@ -36,7 +36,7 @@ def test_candidate_pairs_find_planted_duplicates_in_10k_rows():
         pid = str(200000 + n)
         rows.append({**base, "BUT000.PARTNER": pid, "BUT000.NAME_ORG1": base["BUT000.NAME_ORG1"][:-1]})
         planted.add(tuple(sorted((base["BUT000.PARTNER"], pid))))
-    # One postcode with 301 records: over max_block, so reported and never compared.
+    # One postcode with 301 records: over max_block, so windowed (still compared) and reported.
     rows += [{"BUT000.PARTNER": str(300000 + i), "BUT000.NAME_ORG1": f"{word('A')} {word('B')} {word('C')}",
               "ADRC.COUNTRY": "DE", "ADRC.POST_CODE1": "9999"} for i in range(301)]
     df = pd.DataFrame(rows)
@@ -45,8 +45,8 @@ def test_candidate_pairs_find_planted_duplicates_in_10k_rows():
     pairs, stats = candidate_pairs(df, "business_partner")
     found = {tuple(sorted((df.at[a, "BUT000.PARTNER"], df.at[b, "BUT000.PARTNER"]))) for a, b, _ in pairs}
     assert found == planted
-    assert stats == {"compared": 9699, "blocks_skipped_too_large": 1, "records_not_compared": 301,
-                     "records_not_blocked": 0}
+    assert stats == {"compared": 10_000, "blocks_skipped_too_large": 0, "blocks_windowed": 1,
+                     "records_windowed": 301, "records_not_compared": 0, "records_not_blocked": 0}
 
 
 def test_records_without_a_block_are_counted_not_passed():
