@@ -617,7 +617,9 @@ class ConnectivityManager:
                         coverage.append(entry)
                         try:
                             sink(table, self._stream_table(
-                                connector, table, cols, list(t.keys), where, max_rows,
+                                connector, table, cols, list(t.keys), where,
+                                # streamed, so memory is bounded: read what SAP counted, with 2% headroom for rows added mid-read
+                                max(max_rows, int((counts[table] or 0) * 1.02)) if not where else max_rows,
                                 lambda g, n, rows: report(table, g, n, rows), entry, t0), entry)
                         except SAPConnectorError as e:
                             entry.update(status="failed", detail=str(e)[:300], complete=False,
@@ -740,7 +742,13 @@ class ConnectivityManager:
         for df in connector.read_table_chunks(table, cols, keys, where=where, max_rows=max_rows,
                                               on_progress=on_progress):
             df = df.drop_duplicates()
-            dup_keys += int(df.duplicated(subset=[k for k in keys if k in df.columns]).sum())
+            kcols = [k for k in keys if k in df.columns]
+            n_dup = int(df.duplicated(subset=kcols).sum()) if kcols else 0
+            if n_dup and dup_keys < 20:  # key values and differing column names only, never row content
+                dups = df[df.duplicated(subset=kcols, keep=False)]
+                logger.warning(f"extract: {table} duplicate keys {dups[kcols].drop_duplicates().head(10).to_dict('records')}"
+                               f" differ in {[c for c in dups.columns if dups[c].nunique(dropna=False) > 1]}")
+            dup_keys += n_dup
             entry["rows"] += len(df)
             yield df.rename(columns={c: f"{table}.{c}" for c in df.columns})
         truncated = bool(max_rows) and entry["rows"] >= max_rows
