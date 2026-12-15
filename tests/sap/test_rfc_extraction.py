@@ -378,3 +378,10 @@ def test_a_failed_table_carries_its_reason_into_the_job_rows(monkeypatch):
     done = {t["table"]: t for t in reports[-1]["tables"]}
     assert done["LFB1"]["status"] == "failed" and "OPTION_NOT_VALID" in done["LFB1"]["detail"]
     assert "detail" not in done["LFA1"]
+
+
+def test_dbsql_sql_code_129_is_out_of_memory():
+    # MBEW on HANA: transaction rolled back at page 25000, a smaller page reads
+    from sap.rfc import _out_of_memory
+    assert _out_of_memory(Exception("3 (rc=3): key=DBSQL_SQL_ERROR, message=SQL error SQL code: 129 occurred "
+                                    "while accessing table MBEW."))

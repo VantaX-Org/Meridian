@@ -338,6 +338,13 @@ def _restore_signal_handlers(previous: dict) -> None:
                 pass
 
 
+def _log_duplicate_keys(table: str, df: pd.DataFrame, kcols: list[str]) -> None:
+    """Log repeated key values and the differing column names, never row content."""
+    dups = df[df.duplicated(subset=kcols, keep=False)]
+    logger.warning(f"extract: {table} duplicate keys {dups[kcols].drop_duplicates().head(10).to_dict('records')}"
+                   f" differ in {[c for c in dups.columns if dups[c].nunique(dropna=False) > 1]}")
+
+
 class ConnectivityManager:
     """Manages all SAP system connections for a tenant."""
 
@@ -675,6 +682,8 @@ class ConnectivityManager:
                     df = df.drop_duplicates()
                     keys = [k for k in t.keys if k in df.columns]
                     dup_keys = int(df.duplicated(subset=keys).sum()) if keys else 0
+                    if dup_keys:
+                        _log_duplicate_keys(table, df, keys)
                     if table in needed_raw or sink is None:
                         raw[table] = df
                     entry = {"table": table, "status": "live", "rows": len(df), "purpose": plan.purpose,
@@ -744,10 +753,8 @@ class ConnectivityManager:
             df = df.drop_duplicates()
             kcols = [k for k in keys if k in df.columns]
             n_dup = int(df.duplicated(subset=kcols).sum()) if kcols else 0
-            if n_dup and dup_keys < 20:  # key values and differing column names only, never row content
-                dups = df[df.duplicated(subset=kcols, keep=False)]
-                logger.warning(f"extract: {table} duplicate keys {dups[kcols].drop_duplicates().head(10).to_dict('records')}"
-                               f" differ in {[c for c in dups.columns if dups[c].nunique(dropna=False) > 1]}")
+            if n_dup and dup_keys < 20:
+                _log_duplicate_keys(table, df, kcols)
             dup_keys += n_dup
             entry["rows"] += len(df)
             yield df.rename(columns={c: f"{table}.{c}" for c in df.columns})
