@@ -21,3 +21,10 @@ def test_duplicate_key_logged(caplog) -> None:
     assert entry["duplicate_keys"] == 1 and entry["complete"] is False
     msg = caplog.text
     assert "'MATNR': 'A'" in msg and "differ in ['VERPR']" in msg
+
+
+def test_duplicate_key_logged_in_helper(caplog) -> None:
+    df = pd.DataFrame({"LGNUM": ["1", "1"], "LGPLA": ["A", "A"], "X": ["p", "q"]})
+    with caplog.at_level(logging.WARNING, logger="meridian.connectivity_manager"):
+        cm._log_duplicate_keys("LAGP", df, ["LGNUM", "LGPLA"])
+    assert "'LGPLA': 'A'" in caplog.text and "differ in ['X']" in caplog.text
