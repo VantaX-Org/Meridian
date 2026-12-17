@@ -67,18 +67,21 @@ class MicrosoftGraphEmailClient:
 
     def send_email(
         self,
-        recipient: str,
+        recipient: "str | list[str]",
         subject: str,
         html_body: str,
         sender_name: str = "Meridian",
+        attachments: "Optional[list[tuple[str, bytes, str]]]" = None,
     ) -> bool:
         """Send email via Microsoft Graph API.
         
         Args:
-            recipient: Email address to send to
+            recipient: Email address to send to, or a list of addresses
             subject: Email subject
             html_body: Email body in HTML format
             sender_name: Display name for sender
+            attachments: Optional (filename, bytes, mime_type) tuples. Sent inline, so the
+                total must stay under ~3 MB (Graph's limit for one sendMail request).
             
         Returns:
             True if email was sent successfully, False otherwise
@@ -95,11 +98,8 @@ class MicrosoftGraphEmailClient:
                         "content": html_body,
                     },
                     "toRecipients": [
-                        {
-                            "emailAddress": {
-                                "address": recipient,
-                            }
-                        }
+                        {"emailAddress": {"address": a}}
+                        for a in ([recipient] if isinstance(recipient, str) else recipient)
                     ],
                     "from": {
                         "emailAddress": {
@@ -110,6 +110,20 @@ class MicrosoftGraphEmailClient:
                 }
             }
 
+            if attachments:
+                import base64
+                if sum(len(b) for _, b, _ in attachments) > 3_000_000:
+                    raise ValueError("attachments exceed the 3 MB inline limit for Graph sendMail")
+                message["message"]["attachments"] = [
+                    {
+                        "@odata.type": "#microsoft.graph.fileAttachment",
+                        "name": name,
+                        "contentType": mime,
+                        "contentBytes": base64.b64encode(data).decode(),
+                    }
+                    for name, data, mime in attachments
+                ]
+
             # Send via Graph API
             # Use /users/{email}/sendMail for app-level permissions (client credentials flow)
             url = f"https://graph.microsoft.com/v1.0/users/{self.from_email}/sendMail"
@@ -118,7 +132,7 @@ class MicrosoftGraphEmailClient:
                 "Content-Type": "application/json",
             }
 
-            resp = requests.post(url, headers=headers, json=message, timeout=10)
+            resp = requests.post(url, headers=headers, json=message, timeout=60 if attachments else 10)
 
             if resp.status_code in (200, 202):
                 logger.info(f"Email sent via Microsoft Graph to {recipient}")
