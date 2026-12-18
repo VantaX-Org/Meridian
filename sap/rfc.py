@@ -15,6 +15,7 @@ import multiprocessing.util
 import os
 import queue
 import re
+import time
 from collections import deque
 from concurrent.futures import (
     FIRST_COMPLETED, Future, ProcessPoolExecutor, ThreadPoolExecutor, TimeoutError as FutureTimeoutError, wait,
@@ -246,6 +247,7 @@ class RFCConnector(SAPConnector):
         # Kept for the connection's lifetime so the probe, each field group and the pool do not
         # each rediscover it with a slow failed call.
         self._page_size: dict[str, int] = {}
+        self._oom_waits: dict[str, int] = {}
         try:
             # A hung RFC call (socket open, SAP never answers) otherwise blocks the worker
             # forever: no exception, no timeout, the reopen-on-drop path below never reached.
@@ -481,10 +483,10 @@ class RFCConnector(SAPConnector):
                 probe = self._read_paged(table, keys + groups[0], where, page_size, page_size)
                 full = len(probe) >= page_size
             except SAPConnectorError as e:
-                if not _out_of_memory(e) or page_size <= 1000:
+                if not _out_of_memory(e) or (page_size <= 1000 and not self._oom_wait(table)):
                     raise
                 probe, full = None, True  # SAP is already short on memory for one page: worth parallelising
-                page_size = self._learn(table, page_size // 2)
+                page_size = self._learn(table, max(page_size // 2, 250))
         if full and len(conns := self._pool()) > 1:
             n = len(groups)
             merged, ranges = self._read_ranges_pool(table, [keys + groups[0]], keys[0], where, page_size,
@@ -663,6 +665,19 @@ class RFCConnector(SAPConnector):
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
 
+    def _oom_wait(self, table: str) -> bool:
+        """At the page-size floor, HANA memory is short for reasons a smaller page does not cure
+        (MARC failed at 781 rows after 7.5 hours). Wait and read the same range again, a few
+        times per table, instead of losing the table."""
+        n = self._oom_waits.get(table, 0)
+        if n >= _OOM_RETRIES:
+            return False
+        self._oom_waits[table] = n + 1
+        logger.warning("%s: SAP still out of memory at the page-size floor, waiting %ds (%d/%d)",
+                       table, _OOM_WAIT_S, n + 1, _OOM_RETRIES)
+        time.sleep(_OOM_WAIT_S)
+        return True
+
     def _learn(self, table: str, page_size: int) -> int:
         """Record a smaller page size for ``table`` after SAP ran out of memory, and log it."""
         logger.warning("%s: SAP out of memory, page size now %d", table, page_size)
@@ -723,9 +738,9 @@ class RFCConnector(SAPConnector):
                                         0 if op == "=" else page_size, page_size)
             except SAPConnectorError as e:
                 # SAP's memory quota per call can hold fewer rows than page_size
-                if not _out_of_memory(e) or page_size <= 1000:
+                if not _out_of_memory(e) or (page_size <= 1000 and not self._oom_wait(table)):
                     raise
-                page_size = self._learn(table, page_size // 2)
+                page_size = self._learn(table, max(page_size // 2, 250)) if page_size > 1000 else page_size
                 todo.insert(0, (op, lo, hi))
                 continue
             if op != "=" and len(page) >= page_size:
@@ -785,9 +800,10 @@ class RFCConnector(SAPConnector):
                             page = f.result()
                         except SAPConnectorError as e:
                             # SAP's memory quota per call can hold fewer rows than page_size
-                            if not _out_of_memory(e) or (size == page_size and page_size <= 1000):
+                            if not _out_of_memory(e) or (size == page_size and page_size <= 1000
+                                                         and not self._oom_wait(table)):
                                 raise
-                            if size == page_size:  # not already halved by another read
+                            if size == page_size and page_size > 1000:  # not already halved by another read
                                 page_size = self._learn(table, page_size // 2)
                             heapq.heappush(todo, entry(g, r))
                             continue
@@ -909,6 +925,8 @@ class RFCConnector(SAPConnector):
 
 
 _MAX_DROPS = 2
+_OOM_RETRIES = 5
+_OOM_WAIT_S = 120
 
 
 _CHILD: dict = {}  # a read process's own connection
