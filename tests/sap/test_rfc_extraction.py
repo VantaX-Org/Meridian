@@ -385,3 +385,20 @@ def test_dbsql_sql_code_129_is_out_of_memory():
     from sap.rfc import _out_of_memory
     assert _out_of_memory(Exception("3 (rc=3): key=DBSQL_SQL_ERROR, message=SQL error SQL code: 129 occurred "
                                     "while accessing table MBEW."))
+
+
+def test_read_table_full_waits_and_retries_when_out_of_memory_at_the_floor(monkeypatch):
+    import sap.rfc as rfc
+    monkeypatch.setattr(rfc.time, "sleep", lambda s: None)
+    df = pd.DataFrame({"MATNR": [f"{i:018d}" for i in range(30)], "WERKS": "0001", "PSTAT": "K"})
+    conn = FakeRFCConnector({"MARC": df})
+    call, fails = conn._conn.call, [3]
+
+    def flaky(fm, **p):  # memory stays short for three calls whatever the page size
+        if fm == "RFC_READ_TABLE" and p.get("ROWCOUNT", 0) and fails[0] > 0:
+            fails[0] -= 1
+            raise FakeRFCError("DBSQL_SQL_ERROR SQL error SQL code: 4 occurred")
+        return call(fm, **p)
+    conn._conn.call = flaky
+    out = conn.read_table_full("MARC", ["MATNR", "WERKS", "PSTAT"], ["MATNR", "WERKS"], page_size=800)
+    assert len(out) == len(df) and fails[0] == 0
