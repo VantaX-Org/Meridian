@@ -7,6 +7,7 @@ volumes:
   redis_data:
   storage_data:
   ollama_data:
+  flash_data:
 
 # Container log rotation (json-file): at most 5 files of 50 MB per container, so logs cannot fill the disk.
 x-logging: &default-logging
@@ -132,6 +133,9 @@ services:
       - PROMETHEUS_MULTIPROC_DIR=/tmp/meridian-metrics
     tmpfs:
       - /tmp/meridian-metrics
+    volumes:
+      # EWM daily flash: rolling OData snapshots (about 500 MB a day, last 3 kept), reports and logs.
+      - flash_data:/data/ewm_flash
     depends_on:
       db:
         condition: service_healthy

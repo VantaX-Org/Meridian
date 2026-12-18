@@ -31,6 +31,7 @@ import workers.tasks.report_schedules  # noqa: F401 — registers the scheduled 
 import workers.tasks.process_schedules  # noqa: F401 — registers the process discovery schedule tick
 import workers.tasks.health_samples  # noqa: F401 — registers the 5-minute health sample (status page uptime)
 import workers.tasks.learned_monitor_interim  # noqa: F401 — registers the 15-minute interim learned monitor
+import workers.tasks.ewm_flash  # noqa: F401 — registers the daily EWM PDC warehouse flash
 
 logger = logging.getLogger("meridian.scheduler")
 
@@ -1028,6 +1029,10 @@ def reap_orphans():
 # ── Beat schedule configuration ──────────────────────────────────────────────
 
 celery_app.conf.beat_schedule = {
+    "ewm-pdc-daily-flash-0010": {
+        "task": "workers.tasks.ewm_flash.run_daily",
+        "schedule": crontab(hour=22, minute=10),  # 22:10 UTC = 00:10 SAST; reports on the SAST day just ended
+    },
     "daily-analysis-02am": {
         "task": "workers.scheduler.daily_analysis",
         "schedule": crontab(hour=0, minute=0),  # 00:00 UTC = 02:00 SAST
