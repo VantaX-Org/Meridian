@@ -1,7 +1,8 @@
 # Lint configuration only: the Python dependencies live in requirements.txt / requirements.lock.
 [tool.ruff]
 target-version = "py312"
-extend-exclude = ["frontend", "cloudflare", "helm", "docs"]
+# workers/ewm_flash/tools are standalone scripts run with python3 -I; build_flash.py execs build_pptx.py
+extend-exclude = ["frontend", "cloudflare", "helm", "docs", "workers/ewm_flash/tools"]
 
 [tool.ruff.lint]
 # Syntax errors and pyflakes (undefined names, unused imports and locals). CI gate: unit-tests.yml.
@@ -18,4 +19,5 @@ select = ["E9", "F"]
 python_version = "3.12"
 files = ["api", "checks", "workers", "sap", "agents", "db", "llm"]
 explicit_package_bases = true
+exclude = ["workers/ewm_flash/tools"]
 ignore_missing_imports = true
