@@ -183,8 +183,8 @@ CSS = """
 .cover .ft { position: absolute; bottom: 18mm; left: 18mm; right: 18mm; font-family: "Plex Mono"; font-size: 7.5pt; color: #8f9bc7; border-top: 1px solid #2E5BFF; padding-top: 4mm; line-height: 1.6; }
 .cover ol { font-size: 10pt; color: #EAF0FF; line-height: 1.8; padding-left: 16px; margin-top: 10mm; }
 @page { size: A4; margin: 9mm 9mm 10mm 9mm;
-  @bottom-left { content: "Komatsu PDC · EWM warehouse 4000 · source: EWM prod OData, read-only pull """ + PULL + """ SAST"; font: 6.5pt Inter; color: #6b7399; }
-  @bottom-right { content: "goNXt · Page " counter(page) " of " counter(pages); font: 6.5pt Inter; color: #6b7399; } }
+  @bottom-left { content: "Komatsu PDC - EWM warehouse 4000 - source: EWM prod OData, read-only pull """ + PULL + """ SAST"; font: 6.5pt Inter; color: #6b7399; }
+  @bottom-right { content: "goNXt - Page " counter(page) " of " counter(pages); font: 6.5pt Inter; color: #6b7399; } }
 * { box-sizing: border-box; }
 body { font-family: Inter, Helvetica, Arial, sans-serif; color: #04050D; font-size: 7.6pt; margin: 0; background: #fff; }
 .hd { display: flex; justify-content: space-between; align-items: center; background: #04050D; color: #EAF0FF; border-bottom: 2px solid #2E5BFF; padding: 6px 9px; margin-bottom: 7px; border-radius: 3px; }
@@ -235,7 +235,7 @@ MARK = lambda bg, sz: '<svg width="{sz}" height="{sz}" viewBox="0 0 32 32"><path
 WM = lambda bg, sz, fs: f'<span style="font-family:Space Grotesk;font-weight:700;font-size:{fs}pt;letter-spacing:.5px;white-space:nowrap">GON' + MARK(bg, sz) + 'T</span>'
 def header(tag, title, sub):
     return (f'<div class="hd"><div><h1><span class="tag">{tag}</span>{esc(title)}</h1></div>'
-            f'<div class="k">{sub}<br>Data to {PULL} SAST · warehouse 4000</div><div style="margin-left:10px;color:#EAF0FF">' + WM('#04050D', 12, 10) + '</div></div>')
+            f'<div class="k">{sub}<br>Data to {PULL} SAST - warehouse 4000</div><div style="margin-left:10px;color:#EAF0FF">' + WM('#04050D', 12, 10) + '</div></div>')
 def ddm(d): return d.strftime('%-d %b')
 def dwd(d): return d.strftime('%a %-d')
 
@@ -330,7 +330,7 @@ tr = ('<div class="row">'
               ('Open putaway tasks', S_('ptopen', L14), C[2], False), ('Open pick tasks', S_('pkopen', L14), C[0], False)], w=350, h=110, every=2, sub='today = now')
       + '<div class="row" style="gap:6px">' + age_chart('Open outbound lines by days past planned GI', SN['out_open_age'], 172)
       + age_chart('Open inbound lines by days past planned delivery', SN['in_open_age'], 172) + '</div></div>')
-body = (header('DAILY', f'Warehouse flash · {TODAY.strftime("%A %-d %B %Y")}', f'Today to {PULL[-5:]} vs yesterday (Mon {ddm(YDAY)}) · sparkline = last 21 days')
+body = (header('DAILY', f'Warehouse flash - {TODAY.strftime("%A %-d %B %Y")}', f'Today to {PULL[-5:]} vs yesterday (Mon {ddm(YDAY)}) - sparkline = last 21 days')
         + '<div class="tiles">' + tiles + '</div>'
         + '<div class="row" style="margin-top:6px"><div style="flex:1.05"><h2 style="margin-top:0">Calls for today</h2>'
         + calls([(k, agg(k, T), agg(k, ref), 'yesterday') for k in ('short', 'zero', 'fill', 'canc', 'ontime', 'pngi', 'pkopen', 'ptopen', 'picks', 'puts', 'gi', 'hold')])
@@ -395,7 +395,7 @@ p1c = ('<div class="row">'
 hrw = '<div class="row">' + ''.join(
     bars(t, HL, [('This week', hourly(WEEK, m), c)], w=228, h=90, every=2, overlay=(f'{MS} avg', hourly(NOV, m), INK2), sub='avg per working day')
     for t, m, c in [('Picks by hour', 'pick', C[0]), ('Putaways by hour', 'put', C[2]), ('GI lines by hour', 'gi', C[1])]) + '</div>'
-body = (header('WEEKLY', f'Warehouse flash · week of {WL}', f'Week to date ({len(WEEK)} days) vs same days last week ({ddm(LWSAME[0])}–{ddm(LWSAME[-1])}) · sparkline = 8 weeks daily')
+body = (header('WEEKLY', f'Warehouse flash - week of {WL}', f'Week to date ({len(WEEK)} days) vs same days last week ({ddm(LWSAME[0])}–{ddm(LWSAME[-1])}) - sparkline = 8 weeks daily')
         + '<div class="tiles">' + tiles + '</div>'
         + '<div class="row" style="margin-top:6px"><div><h2 style="margin-top:0">Calls for the week</h2>'
         + calls([(k, agg(k, WEEK, MB[k][2] == 'sum'), agg(k, LWSAME, MB[k][2] == 'sum'), 'same days last week') for k in ('short', 'zero', 'fill', 'canc', 'ontime', 'pngi', 'rngi', 'pkopen', 'ptopen', 'picks', 'puts', 'gi', 'hold')])
@@ -436,7 +436,7 @@ mtab = ''.join(r)
 nl = [d.strftime('%-d') for d in NOV]
 WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 def wdavg(k): return [S.mean([agg(k, [d]) or 0 for d in NOV if d.weekday() == i]) if any(d.weekday() == i for d in NOV) else None for i in range(7)]
-body = (header('MONTHLY', f'Warehouse flash · {MY} by week', f'{MN} vs {ON} · sparkline = {MN} by week')
+body = (header('MONTHLY', f'Warehouse flash - {MY} by week', f'{MN} vs {ON} - sparkline = {MN} by week')
         + '<div class="tiles">' + tiles + '</div>'
         + '<div class="row" style="margin-top:6px"><div><h2 style="margin-top:0">Calls for the month</h2>'
         + calls([(k, agg(k, NOV, MB[k][2] == 'sum'), agg(k, OCT, MB[k][2] == 'sum'), f'in {ON}') for k in ('short', 'zero', 'fill', 'canc', 'ontime', 'gilate', 'pngi', 'rngi', 'pkopen', 'ptopen', 'picks', 'puts', 'gi', 'hold', 'ph')])
@@ -504,8 +504,8 @@ wipbody = (header('WIP', 'Work in progress and yesterday', 'Indication only')
     + '<h2>Oldest 10 inbound tasks</h2>' + _old(WIP['oldest_in']) + '<h2>Oldest 10 outbound tasks</h2>' + _old(WIP['oldest_out']))
 BODY.insert(0, wipbody)
 cover = (f'<div class="cover"><div class="wm" style="font-size:26pt">GON{MARK("#04050D", 30)}T</div>'
-         f'<h1>EWM warehouse flash<br>Komatsu PDC · warehouse 4000</h1>'
-         f'<div class="sub">{TODAY.strftime("%A %-d %B %Y")} · data to {PULL} SAST</div>'
+         f'<h1>EWM warehouse flash<br>Komatsu PDC - warehouse 4000</h1>'
+         f'<div class="sub">{TODAY.strftime("%A %-d %B %Y")} - data to {PULL} SAST</div>'
          f'<ol><li>Daily: today against yesterday</li><li>Weekly: week to date against the same days last week</li><li>Monthly: {MY} by week, against {ON}</li></ol>'
          '<div class="ft">Source: SAP EWM production OData, warehouse 4000, read-only pull.<br>'
          'Picks = HIGH, NORM, EMER tasks with a product, counted at the source bin; putaways counted at the final bin only.<br>'
