@@ -396,6 +396,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
+        # HSTS only when the browser used https (nginx's X-Forwarded-Proto): on plain http it is ignored.
+        proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower() or request.url.scheme
+        if proto == "https":
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if "server" in response.headers:
             del response.headers["server"]
         return response
