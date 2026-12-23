@@ -1,5 +1,6 @@
 "use client";
 
+import { AdvisoryChip, useAdvisorySet } from "../../rules/Advisory";
 import { useMemo } from "react";
 import type { WorkGroup } from "@/lib/api/v2/work";
 import { whole } from "@/lib/v2/format";
@@ -19,6 +20,7 @@ export function RuleRail({ module, severity, picked, onPick, decided }: {
   module: string | null; severity?: string; picked: string | null; onPick: (id: string | null) => void; decided: Map<string, number>;
 }) {
   const q = useWorkGroups({ module: module ?? undefined, severity: severity }, true);
+  const advisory = useAdvisorySet();
   const rules = useMemo(() => orderRules(q.data?.groups ?? []), [q.data]);
   return (
     <nav className="mx-fixrail" aria-label={t("Rules over tolerance")} data-testid="rule-rail">
@@ -35,7 +37,7 @@ export function RuleRail({ module, severity, picked, onPick, decided }: {
                   <span className="mx-fixrule-h">
                     <span className="mx-fixrule-sq" role="img" aria-label={sevLabel(g.severity)} />
                     <code className="mx-code">{g.check_id}</code>
-                    <span className="mx-fixrule-t">{g.message ?? ""}</span>
+                    <span className="mx-fixrule-t">{g.message ?? ""}</span>{advisory.has(g.check_id) ? <AdvisoryChip /> : null}
                     <span className="mx-fixrule-c mx-num">{whole(g.records)}</span>
                   </span>
                   {pct !== null ? <span className="mx-fixrule-bar" aria-hidden="true"><i style={{ inlineSize: `${pct}%` }} /></span> : null}

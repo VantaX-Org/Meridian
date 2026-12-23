@@ -1,5 +1,6 @@
 "use client";
 
+import { RulePrecisionCard } from "./RulePrecisionCard";
 import "./rules.css";
 import { labelText } from "@/lib/v2/labels";
 import { t } from "@/lib/v2/i18n";
@@ -47,6 +48,7 @@ export function WhyTab({ id, scope }: { id: string; scope: RuleScope }) {
     <div className="mx-rules-form">
       {a.why_it_matters ? <p>{a.why_it_matters}</p> : null}
       {a.sap_impact ? <p className="mx-muted">{a.sap_impact}</p> : null}
+      <RulePrecisionCard checkId={id} />
       <h3 className="mx-card-t">{t("What the rule reads")}</h3>
       {reads.isLoading ? <Skeleton lines={3} label={t("Loading the lineage")} /> : reads.data ? (
         <>
@@ -70,6 +72,8 @@ export function HistoryTab({ id }: { id: string }) {
   if (q.isError) return <ErrorState heading={t("This could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
   const runs = q.data ?? [];
   if (!runs.length) return <EmptyState heading={t("This rule has not run yet")} body={t("Run an object that uses this rule to see its results.")} />;
+  // The run before it (older, next in the list) used another revision: the rule changed at this run.
+  const changed = new Set(runs.filter((r, i) => r.rule_revision != null && runs[i + 1]?.rule_revision != null && runs[i + 1].rule_revision !== r.rule_revision).map((r) => r.version_id));
   return (
     <Card title={t("Runs")} action={
       <div className="mx-rules-row">
@@ -83,7 +87,8 @@ export function HistoryTab({ id }: { id: string }) {
         rows={runs}
         height={320}
         columns={[
-          { key: "run_at", label: t("Run"), render: (r) => formatDate(r.run_at, "datetime") },
+          { key: "rev", label: t("Revision"), align: "end", render: (r) => (r.rule_revision == null ? "" : <code className="mx-code">{r.rule_revision}</code>) },
+          { key: "run_at", label: t("Run"), render: (r) => <span className="mx-col">{formatDate(r.run_at, "datetime")}{changed.has(r.version_id) ? <span className="mx-muted">{t("Rule changed")}</span> : null}</span> },
           { key: "affected_count", label: t("Records failing"), align: "end", render: (r) => compactCount(r.affected_count) },
           { key: "total_count", label: t("Checked"), align: "end", render: (r) => compactCount(r.total_count) },
           { key: "pass_rate", label: t("Pass rate"), align: "end", render: (r) => pct(r.pass_rate) },

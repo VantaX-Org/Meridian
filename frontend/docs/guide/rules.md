@@ -94,6 +94,17 @@ The drafter picks steps only from the fixed set of fix operations, such as trim,
 
 Every draft waits as pending. Users who may manage rules can press **Approve**, which makes the steps the rule's fix with low confidence, or **Reject**, which keeps the draft in the audit log and changes nothing. A rule that already has a fix, or has no extraction to prove against, cannot be drafted.
 
+## Measured precision and advisory rules
+
+A rule is only worth its noise if the records it flags are real. Every time a steward marks a flagged record as a real issue or as not an issue, Meridian counts it. The **Precision** view of the rules library (`/rules?view=precision`) lists each rule with how many records were judged, how many of them were not an issue, the measured precision and a bar that shows the range the true precision most likely sits in. A rule with few decisions has a wide bar and is shown as "Needs more reviews", never as good or bad.
+
+- **Precision floor.** Nothing is ever demoted until a person agrees a floor. Until then the view says "No precision floor is agreed. Rules are measured and nothing is demoted." and shows no demotion state. **Agree a floor** opens a form that suggests 80% as a starting point, 30 decisions before a rule is rated, 95% confidence and two different people. The suggestion is only a prompt: it applies when you save, and an administrator saves it.
+- **Shadow.** While the policy is in shadow mode the view says "Shadow mode: n rules would be advisory. Nothing was changed." Scores, queues and exports do not change.
+- **Proposed.** A rule whose upper bound stays below the floor, with enough decisions from enough people, is proposed as advisory. A critical rule is always shown as "Proposal, needs approval". **Confirm as advisory** is the human decision; a person other than the one who made the decisions confirms.
+- **Advisory.** The rule still runs and its findings still show, marked with an **Advisory** chip. They do not count in the score. **Restore** puts the rule back, with a reason. A rule that changes is measured again from the start and is restored automatically, with the reason "the rule changed".
+- **Where it shows.** The rule canvas shows a banner for an advisory rule and a **Why** card with the measured precision and every demotion in words. **History** has a **Revision** column and says "Rule changed" where a new revision first ran. The findings board has an **Advisory** chip, off by default, to include these findings.
+
+
 ## The numbers and where they come from
 
 - **Failing** is distinct records failing the rule in the latest run of each object in scope.

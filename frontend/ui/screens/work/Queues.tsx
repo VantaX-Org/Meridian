@@ -18,6 +18,7 @@ import { useRuleText } from "@/lib/v2/sys-queries";
 import { Button, Card, Confirm, DAsk, DGrid, DataTable, EmptyState, ExportMenu, Field, FieldChip, ModeSwitch, PageHeader, Select, useAletheiaScope, useToast, type ModeLabels } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
 import { DecisionReviews } from "./DecisionReviews";
+import { TeachQueue } from "./TeachQueue";
 import { Gate, refreshV2, useQ } from "../people/common";
 import "./queues.css";
 
@@ -149,6 +150,7 @@ export function Queues() {
         <DAsk scope={t("steward queues")} />
       </DGrid>
       <DecisionReviews />
+      <TeachQueue />
       <div id="q-mine" />
       <Card title={t("My queue")} sub={t("{n, plural, one {# fix} other {# fixes}} held for you", { n: nMine })}
         action={<span className="mx-chips">
