@@ -10,6 +10,10 @@ import { getCertificates } from "@/lib/api/v2/step9";
 import { getLoadPlan } from "@/lib/api/v2/load-plan";
 import { listModuleFieldMappings } from "@/lib/api/v2/admin";
 import { getWaves, getWaveCockpit } from "@/lib/api/v2/reports";
+import * as sh from "@/lib/api/v2/shadow-load";
+import * as rd from "@/lib/api/v2/readiness-forecast";
+import * as co from "@/lib/api/v2/cutover";
+import * as ev from "@/lib/api/v2/evidence";
 
 const K = (fx: boolean, ...r: unknown[]) => ["ui", "load", fx, ...r] as const;
 
@@ -32,3 +36,23 @@ export const invalidateLoad = (qc: import("@tanstack/react-query").QueryClient) 
 
 export const useWaves = () => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "waves"), queryFn: getWaves }); };
 export const useCockpit = (id: string) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "cockpit", id), queryFn: () => getWaveCockpit(id) }); };
+
+/** A 404 is an answer ("this run has no shadow run", "no runbook simulation yet"), not a failure. */
+const orNone = <T,>(p: Promise<T>): Promise<T | null> => p.catch((e: unknown) => { if ((e as { response?: { status?: number } } | null)?.response?.status === 404) return null; throw e; });
+
+export const useShadow = (runId: string) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "shadow", runId), queryFn: () => orNone(sh.getShadow(runId)), retry: false }); };
+export const useShadowGroups = (runId: string, enabled: boolean) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "shadow-groups", runId), queryFn: () => sh.getShadowGroups(runId), enabled }); };
+export const useLoadLogs = (runId: string) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "load-logs", runId), queryFn: () => sh.listLoadLogs(runId) }); };
+export const useLearned = (enabled: boolean) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "shadow-learned"), queryFn: () => sh.getLearnedRules({ status: "active" }), enabled }); };
+
+export const useReadiness = (waveId: string, dim: rd.Dimension) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "readiness", waveId, dim), queryFn: () => orNone(rd.getReadiness(waveId, dim)), retry: false }); };
+export const useReadinessHistory = (waveId: string) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "readiness-history", waveId), queryFn: () => rd.getReadinessHistory(waveId), retry: false }); };
+export const useStagePlan = (waveId: string) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "stage-plan", waveId), queryFn: () => rd.getStagePlan(waveId), retry: false }); };
+export const useReadinessInsights = () => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "readiness-insights"), queryFn: rd.getReadinessInsights, retry: false }); };
+
+export const useSteps = (waveId: string) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "cutover-steps", waveId), queryFn: () => co.getSteps(waveId), retry: false }); };
+export const useSimulation = (waveId: string, enabled: boolean) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "cutover-sim", waveId), queryFn: () => orNone(co.getSimulation(waveId)), enabled, retry: false }); };
+
+export const usePacks = (q: { run_id?: string; wave_id?: string }) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "packs", q), queryFn: () => ev.listPacks(q), retry: false }); };
+export const usePack = (id: string | null) => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "pack", id), queryFn: () => ev.getPack(id as string), enabled: !!id, retry: false }); };
+export const useSigningKeys = () => { const fx = useFixture(); return useQuery({ queryKey: K(fx, "signing-keys"), queryFn: ev.listKeys, retry: false }); };

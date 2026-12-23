@@ -87,6 +87,9 @@ class _Result:
     def fetchone(self):
         return self.rows[0] if self.rows else None
 
+    def first(self):
+        return self.fetchone()
+
     def fetchall(self):
         return self.rows
 

@@ -94,7 +94,8 @@ def _check_table(gap_type: str, ddic: Optional[Field], detail: str) -> Optional[
 
 
 def build(groups: list[dict], values: list[dict], failing: list[dict], records: dict[str, int],
-          modules: list[str], dictionary: Dictionary, labels: dict[str, str]) -> dict:
+          modules: list[str], dictionary: Dictionary, labels: dict[str, str],
+          shadow_groups: Optional[list[dict]] = None, match: Optional[dict] = None) -> dict:
     """Assemble the report.
 
     groups: one row per (module, dest_table, gap_type, field, rule) with records, findings, sev_rank,
@@ -102,7 +103,14 @@ def build(groups: list[dict], values: list[dict], failing: list[dict], records: 
     values: offending values per (module, dest_table, gap_type, field) with records, most first.
     failing: per module, distinct failing records and how many of them fail only provisionally.
     records: records analysed per module (run gap_summary).
+    shadow_groups (Wave 4, optional): ``shadow_load.groups`` of the run. Each group row then names its predictor and
+    gains ``expected_message`` (``{class, number, text, support}``, learned from past loads, else None) and
+    ``measured_precision``; ``message`` stays the text when nothing was learned. ``match`` is the newest comparison
+    summary of the run with a real load, or None.
     """
+    from api.services.migration.shadow_predictors import predictor_for_gap
+
+    shadow = {(g["predictor"], g["target_table"], g["target_field"]): g for g in shadow_groups or []}
     vals: dict[tuple, list[dict]] = {}
     for v in values:
         vals.setdefault((v["module"], v["dest_table"], v["gap_type"], v["field"]), []).append(
@@ -128,6 +136,12 @@ def build(groups: list[dict], values: list[dict], failing: list[dict], records: 
             "values": vs[:20] if g["gap_type"] in VALUE_GAPS else [],
             "samples": [s for s in (g.get("samples") or []) if s][:SAMPLES],
         }
+        pid = predictor_for_gap(g["gap_type"], g.get("rule") or detail)
+        sg = shadow.get((pid, table, fname)) if shadow_groups is not None else None
+        if shadow_groups is not None:
+            row["predictor"] = pid
+            row["expected_message"] = sg["expected_message"] if sg else None
+            row["measured_precision"] = sg["measured_precision"] if sg else None
         out_groups.append(row)
         if ct:
             t = dictionary.table(ct)
@@ -153,4 +167,5 @@ def build(groups: list[dict], values: list[dict], failing: list[dict], records: 
     return {
         "release": dictionary.release, "objects": objects, "groups": out_groups, "transports": transports,
         "totals": {k: sum(o[k] for o in objects) for k in ("records", "would_load", "would_fail", "provisional")},
+        "match": match,
     }

@@ -86,6 +86,9 @@ VIEWER_MUTATION_OK = {
     "auth.invite_preview", "auth.forgot_password", "auth.reset_password",
     # Read-only computations behind POST (no INSERT/UPDATE in the service; they only need a body).
     "key_forecasts.validate", "normalisation.preview",
+    # Wave 4. simulate computes a prediction and stores it only with save=true, which the handler gates on
+    # manage_settings; verify_pack recomputes hashes for an auditor and appends one row to the verification log.
+    "cutover.simulate", "evidence.verify_pack",
     # Academy learner writes: every role learns, each call is scoped to the caller's own enrolment or attempt.
     "academy.patch_attempt", "academy.submit", "academy.enrol", "academy.post_exam", "academy.post_check",
     "academy.post_task_check", "academy.post_task_open", "academy.post_transcript", "academy.post_video",

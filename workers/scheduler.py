@@ -1197,6 +1197,18 @@ celery_app.conf.beat_schedule = {
         "task": "workers.tasks.process_evidence.prune_evidence",
         "schedule": crontab(hour=3, minute=30),  # 03:30 UTC: keep MERIDIAN_EVIDENCE_KEEP evidence snapshots per system
     },
+    "readiness-forecast-nightly-0210": {
+        "task": "workers.tasks.readiness_forecast.nightly",
+        "schedule": crontab(hour=2, minute=10),  # 02:10 UTC: daily readiness snapshot and exit forecast per wave
+    },
+    "cutover-nightly-0240": {
+        "task": "workers.tasks.cutover.nightly",
+        "schedule": crontab(hour=2, minute=40),  # 02:40 UTC: capture step timings, store the cutover simulation
+    },
+    "evidence-verify-nightly-0310": {
+        "task": "workers.tasks.evidence.verify_nightly",
+        "schedule": crontab(hour=3, minute=10),  # 03:10 UTC: verify recent evidence packs, notify on a failure
+    },
     "merge-requests-expire-hourly": {
         "task": "workers.tasks.blast.expire_merge_requests",
         "schedule": crontab(minute=0),  # hourly: pending merge requests past their expiry

@@ -263,6 +263,20 @@ class Settings(BaseSettings):
     evidence_cdpos_scope: str = Field(default="all", validation_alias="MERIDIAN_EVIDENCE_CDPOS_SCOPE")  # all | mapped
     evidence_keep: int = Field(default=2, validation_alias="MERIDIAN_EVIDENCE_KEEP")
     blast_gate: str = Field(default="warn", validation_alias="MERIDIAN_BLAST_GATE")  # off | warn | enforce
+    # Phase 2 wave 4 (docs/phase2/W4-programme-spec.md section 4): shadow load, readiness forecast, cutover simulation,
+    # signed evidence packs.
+    shadow_load: bool = Field(default=True, validation_alias="MERIDIAN_SHADOW_LOAD")
+    shadow_learn: bool = Field(default=True, validation_alias="MERIDIAN_SHADOW_LEARN")
+    shadow_learn_min_support: int = Field(default=5, validation_alias="MERIDIAN_SHADOW_LEARN_MIN_SUPPORT")
+    shadow_learn_max_distinct: int = Field(default=500, validation_alias="MERIDIAN_SHADOW_LEARN_MAX_DISTINCT")
+    shadow_precision_floor: float = Field(default=0.6, validation_alias="MERIDIAN_SHADOW_PRECISION_FLOOR")
+    load_log_max_mb: int = Field(default=200, validation_alias="MERIDIAN_LOAD_LOG_MAX_MB")
+    readiness_forecast: bool = Field(default=True, validation_alias="MERIDIAN_READINESS_FORECAST")
+    readiness_throughput_days: int = Field(default=28, validation_alias="MERIDIAN_READINESS_THROUGHPUT_DAYS")
+    readiness_freeze_days: int = Field(default=2, validation_alias="MERIDIAN_READINESS_FREEZE_DAYS")
+    cutover_sim: bool = Field(default=True, validation_alias="MERIDIAN_CUTOVER_SIM")
+    evidence_pack: bool = Field(default=True, validation_alias="MERIDIAN_EVIDENCE_PACK")
+    evidence_required: bool = Field(default=False, validation_alias="MERIDIAN_EVIDENCE_REQUIRED")
     blast_max_age_days: int = Field(default=7, validation_alias="MERIDIAN_BLAST_MAX_AGE_DAYS")
 
     @field_validator("rule_tuning", mode="before")

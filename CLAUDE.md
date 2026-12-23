@@ -77,6 +77,7 @@ meridian/
 │   │   ├── business_process.py      ← L1-L5 process readiness
 │   │   ├── events.py                ← SSE for real-time job status
 │   │   ├── snapshots.py, ledger.py, decision_reviews.py, source_guard.py, replays.py  ← Phase 2 wave 1
+│   │   ├── shadow_load.py, readiness_forecast.py, cutover.py, evidence.py  ← Phase 2 wave 4 (programme: predicted load errors, exit dates, cutover simulation, signed evidence packs)
 │   │   └── ...                      ← upload, findings, reports, analytics, etc.
 │   └── services/
 │       ├── connectivity_manager.py  ← unified connection, extraction, health check
@@ -121,9 +122,9 @@ meridian/
 │   │   └── ...                      ← cleaning, sync, PDF, notifications, etc.
 │   └── scheduler.py                 ← 43 beat tasks inc. health check every 30min
 │
-├── db/                              ← SQLAlchemy schema + Alembic migrations (head 220)
+├── db/                              ← SQLAlchemy schema + Alembic migrations (head 225)
 │   ├── schema.py                    ← all models inc. ConfigImpactResult, ConfigSnapshot, SystemModuleMap
-│   ├── migrations/versions/         ← 188 migration files (head 220)
+│   ├── migrations/versions/         ← 193 migration files (head 225; 221 is W3 integration, 222-225 are W4)
 │   └── seeds/config_impact_rules.yaml ← 53 feature impact rules
 │
 ├── llm/provider.py                  ← swappable LLM with request_timeout=120

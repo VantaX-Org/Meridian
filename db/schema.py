@@ -859,6 +859,7 @@ class MigrationRun(Base):
     started_at = Column(DateTime(timezone=True), nullable=True)
     completed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=text("now()"))
+    stage = Column(Text, nullable=True)  # the wave's stage when the run was made, stamped by trigger (migration 223)
 
     findings = relationship("MigrationGapFinding", cascade="all, delete-orphan")
 
@@ -3202,6 +3203,9 @@ class WaveCertificate(Base):
     created_by = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_by_label = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    signature = Column(LargeBinary, nullable=True)  # Ed25519 over content_sha256 (migration 225)
+    key_id = Column(UUID(as_uuid=True), nullable=True)
+    key_fingerprint = Column(Text, nullable=True)
 
     __table_args__ = (
         CheckConstraint("status IN ('issued', 'signed')", name="ck_wave_certificates_status"),
@@ -4911,3 +4915,405 @@ class FixAfterCreatePattern(Base):
         CheckConstraint("pattern IN ('blank_then_filled', 'value_corrected')", name="ck_fix_after_create_patterns_pattern"),
         Index("ix_fix_after_create_patterns_field", "tenant_id", "system_id", "table_name", "field"),
     )
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 wave 4: the programme (docs/phase2/W4-programme-spec.md). Migrations 222 to 225.
+# ---------------------------------------------------------------------------
+
+
+def _run_fk(pk=False):
+    return Column(UUID(as_uuid=True), ForeignKey("migration_runs.id", ondelete="CASCADE"), nullable=False,
+                  primary_key=pk)
+
+
+def _wave_fk(pk=False):
+    return Column(UUID(as_uuid=True), ForeignKey("migration_waves.id", ondelete="CASCADE"), nullable=False,
+                  primary_key=pk)
+
+
+def _zero():
+    return Column(BigInteger, nullable=False, server_default="0")
+
+
+class LoadShadowRun(Base):
+    """One shadow load per migration run: where the Parquet of predictions is and what it holds (migration 222)."""
+    __tablename__ = "load_shadow_runs"
+    run_id = _run_fk(pk=True)
+    tenant_id = _tenant_col()
+    target_system_id = Column(UUID(as_uuid=True), nullable=True)
+    config_basis = Column(Text, nullable=False)  # live | baseline
+    catalogue_sha256 = Column(Text, nullable=False)
+    object_key = Column(Text, nullable=False)
+    sha256 = Column(Text, nullable=False)
+    records = _zero()
+    predicted_fail = _zero()
+    predicted_provisional = _zero()
+    not_evaluated = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    created_at = _now_col()
+    __table_args__ = (CheckConstraint("config_basis IN ('live', 'baseline')", name="ck_load_shadow_runs_basis"),)
+
+
+class LoadShadowGroup(Base):
+    """The grouped view the screen reads: one row per run, module, predictor, target field and org unit."""
+    __tablename__ = "load_shadow_groups"
+    run_id = _run_fk(pk=True)
+    tenant_id = _tenant_col()
+    module = Column(Text, primary_key=True)
+    predictor = Column(Text, primary_key=True)
+    target_table = Column(Text, primary_key=True)
+    target_field = Column(Text, primary_key=True)
+    org_unit = Column(Text, primary_key=True)
+    severity = Column(Text, primary_key=True)
+    basis = Column(Text, nullable=False)
+    provisional = Column(Boolean, nullable=False, server_default=text("false"))
+    records = _zero()
+    msg_class = Column(Text, nullable=True)
+    msg_no = Column(Text, nullable=True)
+    msg_support = Column(Numeric, nullable=True)
+    samples = Column(ARRAY(Text), nullable=False, server_default=text("'{}'"))
+    __table_args__ = (Index("ix_load_shadow_groups_run", "tenant_id", "run_id", text("records DESC")),)
+
+
+class LoadLog(Base):
+    """An actual load log of a run: uploaded, from the staging load, or the reconciliation's missing records."""
+    __tablename__ = "load_logs"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    run_id = _run_fk()
+    export_id = Column(UUID(as_uuid=True), nullable=True)
+    wave_id = Column(UUID(as_uuid=True), nullable=True)
+    stage = Column(Text, nullable=True)  # stamped by trigger from the wave (migration 223)
+    source = Column(Text, nullable=False)  # upload | staging_load | reconciliation
+    filename = Column(Text, nullable=True)
+    column_map = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    header_key = Column(Text, nullable=True)  # the sorted header names, to remember the column map
+    target_table = Column(Text, nullable=True)
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+    lines = _zero()
+    records = _zero()
+    failed_records = _zero()
+    unresolved_keys = _zero()
+    object_key = Column(Text, nullable=True)
+    sha256 = Column(Text, nullable=True)
+    status = Column(Text, nullable=False, server_default="queued")  # queued | parsed | compared | failed
+    error_detail = Column(Text, nullable=True)
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    created_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("source IN ('upload', 'staging_load', 'reconciliation')", name="ck_load_logs_source"),
+        CheckConstraint("status IN ('queued', 'parsed', 'compared', 'failed')", name="ck_load_logs_status"),
+        Index("ix_load_logs_run", "tenant_id", "run_id", text("created_at DESC")),
+    )
+
+
+class LoadShadowMatch(Base):
+    """One comparison of predictions with what the target did (migration 222)."""
+    __tablename__ = "load_shadow_matches"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    run_id = _run_fk()
+    export_id = Column(UUID(as_uuid=True), nullable=True)
+    stage = Column(Text, nullable=True)
+    log_ids = Column(ARRAY(UUID(as_uuid=True)), nullable=False, server_default=text("'{}'"))
+    reconciliation_id = Column(UUID(as_uuid=True), nullable=True)
+    successes = Column(Text, nullable=False, server_default="measured")  # measured | inferred
+    scope_records = _zero()
+    tp = _zero()
+    fp = _zero()
+    fn = _zero()
+    tn = _zero()
+    match_rate = Column(Numeric, nullable=True)
+    precision = Column(Numeric, nullable=True)
+    recall = Column(Numeric, nullable=True)
+    by_predictor = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    by_message = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    unpredicted = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    unresolved_keys = _zero()
+    held_back_predicted = _zero()
+    learned = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    created_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("successes IN ('measured', 'inferred')", name="ck_load_shadow_matches_successes"),
+        Index("ix_load_shadow_matches_run", "tenant_id", "run_id", text("created_at DESC")),
+    )
+
+
+class LoadMessageMap(Base):
+    """Learned: which SAP message a predictor's confirmed failures carried. Unique on a NULLS NOT DISTINCT key
+    (migration 222), so no primary key; the model keys on the columns that are never NULL."""
+    __tablename__ = "load_message_map"
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True)
+    target_system_id = Column(UUID(as_uuid=True), nullable=True)
+    predictor = Column(Text, primary_key=True)
+    target_table = Column(Text, primary_key=True)
+    target_field = Column(Text, primary_key=True)
+    msg_class = Column(Text, primary_key=True)
+    msg_no = Column(Text, primary_key=True)
+    msg_text = Column(Text, nullable=True)
+    support = _zero()
+    of = _zero()
+    last_match_id = Column(UUID(as_uuid=True), nullable=True)
+    updated_at = _now_col()
+
+
+class LoadLearnedRule(Base):
+    """Learned: a value in a target field the target rejected. value_shown is NULL for a personal field."""
+    __tablename__ = "load_learned_rules"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    target_system_id = Column(UUID(as_uuid=True), nullable=True)
+    target_table = Column(Text, nullable=False)
+    target_field = Column(Text, nullable=False)
+    value_digest = Column(LargeBinary, nullable=False)
+    value_shown = Column(Text, nullable=True)
+    msg_class = Column(Text, nullable=False, server_default="")
+    msg_no = Column(Text, nullable=False, server_default="")
+    msg_text = Column(Text, nullable=True)
+    support = _zero()
+    contradicted = _zero()
+    status = Column(Text, nullable=False, server_default="active")  # active | withdrawn | dismissed
+    first_match_id = Column(UUID(as_uuid=True), nullable=True)
+    last_match_id = Column(UUID(as_uuid=True), nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("status IN ('active', 'withdrawn', 'dismissed')", name="ck_load_learned_rules_status"),
+        Index("ix_load_learned_rules_active", "tenant_id", "target_system_id", "status"),
+    )
+
+
+class LoadPredictorStat(Base):
+    """Running precision of a predictor against a target: confirmed / predicted."""
+    __tablename__ = "load_predictor_stats"
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True)
+    target_system_id = Column(UUID(as_uuid=True), nullable=True)
+    predictor = Column(Text, primary_key=True)
+    predicted = _zero()
+    confirmed = _zero()
+    matches = Column(Integer, nullable=False, server_default="0")
+    updated_at = _now_col()
+
+
+class WaveStagePlan(Base):
+    """Planned start, end, posting date and parallel load cap of one stage of a wave (migration 223)."""
+    __tablename__ = "wave_stage_plan"
+    tenant_id = _tenant_col()
+    wave_id = _wave_fk(pk=True)
+    stage = Column(Text, primary_key=True)  # mock1 | mock2 | dress | cutover
+    planned_start = Column(DateTime(timezone=True), nullable=True)
+    planned_end = Column(DateTime(timezone=True), nullable=True)
+    posting_date = Column(Date, nullable=True)
+    parallel_loads = Column(Integer, nullable=False, server_default="0")  # 0: no limit
+    note = Column(Text, nullable=True)
+    updated_by = Column(UUID(as_uuid=True), nullable=True)
+    updated_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("stage IN ('mock1', 'mock2', 'dress', 'cutover')", name="ck_wave_stage_plan_stage"),
+        CheckConstraint("planned_end IS NULL OR planned_start IS NULL OR planned_end > planned_start",
+                        name="ck_wave_stage_plan_window"),
+        CheckConstraint("parallel_loads >= 0", name="ck_wave_stage_plan_parallel"),
+    )
+
+
+class WaveStageEvent(Base):
+    """One row per stage change of a wave, written by trigger (migration 223)."""
+    __tablename__ = "wave_stage_events"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    wave_id = _wave_fk()
+    from_stage = Column(Text, nullable=True)
+    to_stage = Column(Text, nullable=False)
+    changed_by = Column(UUID(as_uuid=True), nullable=True)
+    changed_at = _now_col()
+    __table_args__ = (Index("ix_wave_stage_events_wave", "tenant_id", "wave_id", "changed_at"),)
+
+
+class ReadinessSnapshot(Base):
+    """A wave's readiness on one day, by object, organisational unit or process (migration 223). Unique on a
+    NULLS NOT DISTINCT key, so the model keys on the columns that are never NULL."""
+    __tablename__ = "readiness_snapshots"
+    tenant_id = _tenant_col()
+    wave_id = _wave_fk(pk=True)
+    taken_on = Column(Date, primary_key=True)
+    dimension = Column(Text, primary_key=True)  # object | org_unit | process
+    ref = Column(Text, primary_key=True)
+    module = Column(Text, nullable=True)
+    records = _zero()
+    ready = _zero()
+    open_rule = _zero()
+    open_decision = _zero()
+    open_load = _zero()
+    score = Column(Numeric, nullable=True)
+    run_id = Column(UUID(as_uuid=True), nullable=True)
+    migration_run_id = Column(UUID(as_uuid=True), nullable=True)
+    __table_args__ = (
+        CheckConstraint("dimension IN ('object', 'org_unit', 'process')", name="ck_readiness_snapshots_dimension"),
+        Index("ix_readiness_snapshots_wave", "tenant_id", "wave_id", text("taken_on DESC")),
+    )
+
+
+class ReadinessForecast(Base):
+    """A wave object's exit date forecast of one day (migration 223)."""
+    __tablename__ = "readiness_forecasts"
+    tenant_id = _tenant_col()
+    wave_id = _wave_fk(pk=True)
+    taken_on = Column(Date, primary_key=True)
+    module = Column(Text, primary_key=True)
+    status = Column(Text, nullable=False)
+    exit_p50 = Column(Date, nullable=True)
+    exit_early = Column(Date, nullable=True)
+    exit_late = Column(Date, nullable=True)
+    deadline = Column(Date, nullable=True)
+    deadline_stage = Column(Text, nullable=True)
+    required_per_week = Column(Numeric, nullable=True)
+    by_class = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    confidence = Column(Text, nullable=False, server_default="none")
+    reasons = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    __table_args__ = (
+        CheckConstraint("status IN ('ready', 'on_track', 'at_risk', 'will_miss', 'not_converging', 'no_history', "
+                        "'no_deadline')", name="ck_readiness_forecasts_status"),
+    )
+
+
+class CutoverStep(Base):
+    """A step of a wave's cutover runbook (migration 224)."""
+    __tablename__ = "cutover_steps"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    wave_id = _wave_fk()
+    seq = Column(Integer, nullable=False)
+    name = Column(Text, nullable=False)
+    kind = Column(Text, nullable=False)
+    module = Column(Text, nullable=True)
+    owner_label = Column(Text, nullable=True)
+    depends_on = Column(ARRAY(UUID(as_uuid=True)), nullable=False, server_default=text("'{}'"))
+    auto = Column(Boolean, nullable=False, server_default=text("false"))
+    fixed_minutes = Column(Numeric, nullable=True)
+    scales_with = Column(Text, nullable=False, server_default="none")  # none | records
+    in_window = Column(Boolean, nullable=False, server_default=text("true"))
+    removed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("kind IN ('extract', 'check', 'fix', 'analyse', 'export', 'load', 'reconcile', 'manual')",
+                        name="ck_cutover_steps_kind"),
+        CheckConstraint("scales_with IN ('none', 'records')", name="ck_cutover_steps_scales"),
+        CheckConstraint("fixed_minutes IS NULL OR fixed_minutes >= 0", name="ck_cutover_steps_minutes"),
+        UniqueConstraint("wave_id", "name", name="uq_cutover_steps_name"),
+        Index("ix_cutover_steps_wave", "tenant_id", "wave_id", "seq"),
+    )
+
+
+class CutoverStepRun(Base):
+    """The timing of one step in one stage and rehearsal (migration 224)."""
+    __tablename__ = "cutover_step_runs"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    wave_id = _wave_fk()
+    step_id = Column(UUID(as_uuid=True), ForeignKey("cutover_steps.id", ondelete="CASCADE"), nullable=False)
+    stage = Column(Text, nullable=False)
+    source = Column(Text, nullable=False)  # auto | manual | log
+    ref_kind = Column(Text, nullable=True)
+    ref_id = Column(Text, nullable=True)
+    started_at = Column(DateTime(timezone=True), nullable=False)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+    records = Column(BigInteger, nullable=True)
+    ok = Column(Boolean, nullable=True)
+    note = Column(Text, nullable=True)
+    entered_by = Column(UUID(as_uuid=True), nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("stage IN ('mock1', 'mock2', 'dress', 'cutover')", name="ck_cutover_step_runs_stage"),
+        CheckConstraint("source IN ('auto', 'manual', 'log')", name="ck_cutover_step_runs_source"),
+        CheckConstraint("finished_at IS NULL OR finished_at >= started_at", name="ck_cutover_step_runs_times"),
+        Index("ix_cutover_step_runs_step", "tenant_id", "step_id", text("started_at DESC")),
+    )
+
+
+class CutoverSimulation(Base):
+    """A stored simulation of a wave's cutover against its window (migration 224)."""
+    __tablename__ = "cutover_simulations"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    wave_id = _wave_fk()
+    basis_stage = Column(Text, nullable=True)
+    window_seconds = Column(BigInteger, nullable=True)
+    duration_p50 = Column(BigInteger, nullable=True)
+    duration_low = Column(BigInteger, nullable=True)
+    duration_high = Column(BigInteger, nullable=True)
+    verdict = Column(Text, nullable=False)
+    critical_path = Column(ARRAY(UUID(as_uuid=True)), nullable=False, server_default=text("'{}'"))
+    steps = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    volume = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    overrides = Column(JSONB, nullable=True)
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("verdict IN ('fits', 'tight', 'over', 'no_window', 'incomplete')",
+                        name="ck_cutover_simulations_verdict"),
+        Index("ix_cutover_simulations_wave", "tenant_id", "wave_id", text("created_at DESC")),
+    )
+
+
+class SigningKey(Base):
+    """A tenant's Ed25519 signing key; the seed is encrypted with the key-encryption key (migration 225)."""
+    __tablename__ = "signing_keys"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    purpose = Column(Text, nullable=False, server_default="evidence")
+    algorithm = Column(Text, nullable=False, server_default="ed25519")
+    public_key = Column(LargeBinary, nullable=False)  # 32 raw bytes
+    fingerprint = Column(Text, nullable=False)  # SHA-256 hex of the raw public key
+    private_key_enc = Column(LargeBinary, nullable=False)
+    created_at = _now_col()
+    created_by_label = Column(Text, nullable=True)
+    retired_at = Column(DateTime(timezone=True), nullable=True)
+    __table_args__ = (
+        CheckConstraint("purpose IN ('evidence')", name="ck_signing_keys_purpose"),
+        CheckConstraint("algorithm IN ('ed25519')", name="ck_signing_keys_algorithm"),
+    )
+
+
+class EvidencePack(Base):
+    """A signed evidence pack of one load; write-once (migration 225). No foreign key to a run or export."""
+    __tablename__ = "evidence_packs"
+    id = Column(UUID(as_uuid=True), primary_key=True)
+    tenant_id = _tenant_col()
+    edition = Column(Text, nullable=False)  # handover | landed
+    run_id = Column(UUID(as_uuid=True), nullable=False)
+    export_id = Column(UUID(as_uuid=True), nullable=False)
+    wave_id = Column(UUID(as_uuid=True), nullable=True)
+    stage = Column(Text, nullable=True)
+    reconciliation_id = Column(UUID(as_uuid=True), nullable=True)
+    supersedes = Column(UUID(as_uuid=True), nullable=True)
+    manifest = Column(JSONB, nullable=False)
+    manifest_sha256 = Column(Text, nullable=False)
+    signature = Column(LargeBinary, nullable=False)  # 64 bytes
+    key_id = Column(UUID(as_uuid=True), nullable=False)
+    key_fingerprint = Column(Text, nullable=False)
+    ledger_through_seq = Column(BigInteger, nullable=True)
+    ledger_through_hash = Column(Text, nullable=True)
+    audit_seq = Column(BigInteger, nullable=True)
+    attachments = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    totals_agree = Column(Boolean, nullable=True)
+    built_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("edition IN ('handover', 'landed')", name="ck_evidence_packs_edition"),
+        Index("ix_evidence_packs_wave", "tenant_id", "wave_id", text("created_at DESC")),
+    )
+
+
+class EvidenceVerification(Base):
+    """One check of a pack, by the nightly task or the verify endpoint (migration 225)."""
+    __tablename__ = "evidence_verifications"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    pack_id = Column(UUID(as_uuid=True), nullable=False)
+    ok = Column(Boolean, nullable=False)
+    detail = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    checked_at = _now_col()
+    __table_args__ = (Index("ix_evidence_verifications_pack", "tenant_id", "pack_id", text("checked_at DESC")),)

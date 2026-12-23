@@ -39,6 +39,36 @@ def _finish(session, rid, status, error=None, **cols) -> dict:
     return {"reconciliation_id": rid, "status": status, "error": error}
 
 
+def _after_done(session, tenant_id, reconciliation_id, run, export_id, keys_out) -> None:
+    """Wave 4 follow-ons of a finished reconciliation (docs/phase2/W4-programme-spec.md sections 5.5, 7.2, 8.7), each
+    behind its own flag. Never raises: a failure here must not fail the reconciliation."""
+    from api.config import settings
+
+    t, rid, run_id = str(tenant_id), str(reconciliation_id), str(run.id)
+    if settings.shadow_load:
+        try:
+            from api.services.migration import shadow_load
+
+            shadow_load.store_reconciliation_log(session, t, run_id, rid, export_id, keys_out)
+            session.commit()
+            celery_app.send_task("workers.tasks.shadow_load.compare_run", args=[t, run_id, export_id])
+        except NotImplementedError:  # the spine ships a stub; lane A replaces it
+            session.rollback()
+        except Exception:  # noqa: BLE001
+            session.rollback()
+            logger.warning("shadow load comparison not queued for run %s", run_id, exc_info=True)
+    if settings.cutover_sim and run.wave_id and getattr(run, "stage", None):
+        try:
+            celery_app.send_task("workers.tasks.cutover.capture_stage", args=[t, str(run.wave_id), run.stage])
+        except Exception:  # noqa: BLE001
+            logger.warning("cutover capture not queued for run %s", run_id, exc_info=True)
+    if settings.evidence_pack and export_id:
+        try:
+            celery_app.send_task("workers.tasks.evidence.build_pack", args=[t, export_id, "landed", rid])
+        except Exception:  # noqa: BLE001
+            logger.warning("landed evidence pack not queued for run %s", run_id, exc_info=True)
+
+
 @celery_app.task(bind=True, name="workers.tasks.run_reconciliation.run_reconciliation",
                  soft_time_limit=1800, time_limit=1860, acks_late=True, reject_on_worker_lost=True)
 def run_reconciliation(self, tenant_id, reconciliation_id):
@@ -108,14 +138,18 @@ def run_reconciliation(self, tenant_id, reconciliation_id):
             for m in run.modules:  # the confirmed maps the load used: a difference they explain is expected
                 for tf, vm in load_value_maps(session, m, run.source_system_id, run.dest_system_id).items():
                     value_maps.setdefault(tf, {}).update(vm)
-            result = reconcile(expected, held, target, target_dict, value_maps=value_maps)
+            keys_out: dict = {}  # Wave 4: the complete missing and found keys per table, for the shadow load
+            result = reconcile(expected, held, target, target_dict, value_maps=value_maps, keys_out=keys_out)
             records = {t["table"]: t.pop("records") for t in result["tables"]}
             synced = session.execute(text("SELECT run_at FROM analysis_versions WHERE id = :v"),
                                      {"v": version_id}).scalar()
-            return _finish(session, reconciliation_id, "done", None, summary={**result["totals"], **basis}, tables=result["tables"],
-                           records=records, record_cap=result["record_cap"], target_version_id=version_id,
-                           target_synced_at=synced, target_system_id=run.dest_system_id,
+            done = _finish(session, reconciliation_id, "done", None, summary={**result["totals"], **basis},
+                           tables=result["tables"], records=records, record_cap=result["record_cap"],
+                           target_version_id=version_id, target_synced_at=synced, target_system_id=run.dest_system_id,
                            scores=scores(_findings(session, tenant_id, version_id, run.modules)))
+            _after_done(session, tenant_id, reconciliation_id, run, str(snap.id) if snap and basis.get("basis") == "snapshot"
+                        else None, keys_out)
+            return done
         except SoftTimeLimitExceeded:
             session.rollback()
             return _finish(session, reconciliation_id, "failed", "time limit reached")

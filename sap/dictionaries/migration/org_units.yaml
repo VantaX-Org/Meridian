@@ -1,0 +1,20 @@
+# Organisational unit of a record, read from its own table (docs/phase2/W4-programme-spec.md section 6.2).
+# table: {field: FIELD, kind: company_code | plant | sales_org | purchasing_org | valuation_area | controlling_area}
+# Every table and field is checked against sap/dictionaries/ecc6/tables by tests/test_org_units_dictionary.py.
+# A record of a client-level table (MARA, KNA1, LFA1, BUT000) belongs to every unit its dependent rows name and, with
+# none, to the unit (client). A table not in this file has the single unit (client).
+KNB1: {field: BUKRS, kind: company_code}
+LFB1: {field: BUKRS, kind: company_code}
+SKB1: {field: BUKRS, kind: company_code}
+ANLA: {field: BUKRS, kind: company_code}
+BSID: {field: BUKRS, kind: company_code}
+BSIK: {field: BUKRS, kind: company_code}
+EKKO: {field: BUKRS, kind: company_code}
+MARC: {field: WERKS, kind: plant}
+MARD: {field: WERKS, kind: plant}
+MBEW: {field: BWKEY, kind: valuation_area}
+KNVV: {field: VKORG, kind: sales_org}
+MVKE: {field: VKORG, kind: sales_org}
+VBAK: {field: VKORG, kind: sales_org}
+LFM1: {field: EKORG, kind: purchasing_org}
+CSKS: {field: KOKRS, kind: controlling_area}

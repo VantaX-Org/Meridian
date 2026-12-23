@@ -9,6 +9,12 @@
 <tr><td class="k">Issued</td><td>{{ c.issued_at | sast }}</td></tr>
 <tr><td class="k">Issued by</td><td>{{ c.issued_by or "system" }}</td></tr>
 <tr><td class="k">Content SHA-256</td><td class="mono">{{ sha256 }}</td></tr>
+{% if signed %}
+<tr><td class="k">Signing key fingerprint</td><td class="mono">{{ signed.fingerprint }}</td></tr>
+<tr><td class="k">Signature (Ed25519)</td><td class="mono">{{ signed.signature }}</td></tr>
+{% else %}
+<tr><td class="k">Signature</td><td>Not signed with a tenant key</td></tr>
+{% endif %}
 </table>
 
 <h2>Objects</h2>
@@ -19,6 +25,24 @@
 <tr><td>{{ o.label }}<span class="sub mono">{{ o.module }}</span></td><td class="mono">{{ (o.run_id or "")[:8] }}</td>
     <td>{{ o.run_at | sast }}</td><td class="r">{{ o.measured | n(1) }}</td><td class="r">{{ o.shown | n(1) }}</td>
     <td class="r">{{ o.cap_level if o.cap_level is not none else "None" }}</td><td class="r">{{ o.open_critical_records | n }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+
+<h2>Readiness and forecast</h2>
+<p class="sub">Figures of the newest readiness snapshot{% if c.readiness_taken_on %} ({{ c.readiness_taken_on }}){% endif %}. Predicted load errors are shown here and do not refuse the certificate.</p>
+<table class="data">
+<thead><tr><th>Object</th><th class="r">Readiness</th><th class="r">Open rule results</th><th class="r">Open decisions</th><th class="r">Predicted load errors</th><th>Forecast</th><th>Exit (P50)</th><th class="r">Match rate</th></tr></thead>
+<tbody>
+{% for o in c.objects %}
+<tr><td>{{ o.label }}</td>
+{% if o.readiness %}
+    <td class="r">{{ o.readiness.score | n(2) }}</td><td class="r">{{ o.readiness.open_rule | n }}</td>
+    <td class="r">{{ o.readiness.open_decision | n }}</td><td class="r">{{ o.readiness.open_load | n }}</td>
+    <td>{{ o.forecast.status or "Not forecast" }}</td><td>{{ o.forecast.exit_p50 or "—" }}</td>
+    <td class="r">{% if o.shadow.match_rate is not none %}{{ (o.shadow.match_rate * 100) | n(1) }}%{% else %}—{% endif %}</td>
+{% else %}<td colspan="7">Not measured yet</td>{% endif %}
+</tr>
 {% endfor %}
 </tbody>
 </table>

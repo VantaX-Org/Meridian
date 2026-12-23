@@ -7,7 +7,9 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useWaveGates } from "@/lib/v2/roles-queries";
 import { putWaveGate, type GateCheck, type WaveGate } from "@/lib/api/v2/roles";
 import { downloadCertificate, gateRefusalOf, issueCertificate, signCertificate, type GateRefusal } from "@/lib/api/v2/step9";
-import { Button, Card, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, Toggle, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
+import { Button, Card, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, TabPanel, Tabs, Toggle, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
+import { Cutover } from "./Cutover";
+import { WaveEvidence } from "./WaveEvidence";
 import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
 import { invalidateLoad, useCerts } from "./hooks";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
@@ -93,6 +95,7 @@ export function GoLive() {
   const qc = useQueryClient();
   const href = useHref();
   const [sel, setSel] = useState<string | null>(null);
+  const [tab, setTab] = useState("gate");
   const gates = q.data?.gates ?? [];
   const g = gates.find((x) => x.wave_id === sel) ?? gates[0] ?? null;
 
@@ -112,7 +115,10 @@ export function GoLive() {
   return (
     <>
       <PageHeader crumbs={crumbs("load", t("Go-live readiness"))} stepper={<Flow label={t("Load journey")} at={4} steps={LOAD_STEPS()} />} back={back} title={t("Go-live readiness")} context={t("Each wave must pass its gate before it is signed off and certified.")} />
-      <div className="mx-col">
+      <Tabs idBase="mx-golive" label={t("Go-live views")} value={tab} onChange={setTab} items={[{ id: "gate", label: t("Gate and certificate") }, { id: "cutover", label: t("Cutover runbook") }]} />
+      <TabPanel idBase="mx-golive" value={tab} className="mx-col">
+      {tab === "cutover" ? (g ? <Cutover key={g.wave_id} waveId={g.wave_id} /> : <EmptyState heading={t("No wave yet")} body={t("A runbook belongs to a wave. Plan a wave first.")} />) : null}
+      {tab === "gate" ? (<>
       <Card title={t("Wave gates")} sub={t("{n} waves", { n: gates.length })}>
         <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the wave gates")}>
           {gates.length ? (
@@ -159,9 +165,11 @@ export function GoLive() {
             <Settings key={g.wave_id} g={g} onDone={() => { void qc.invalidateQueries({ queryKey: ["v2", "roles"] }); invalidateLoad(qc); }} />
           </Card>
           <Card title={t("Readiness certificate")}><Certificates key={g.wave_id} g={g} /></Card>
+          <Card title={t("Evidence for this wave")} sub={t("Signed packs of the load files, by stage")}><WaveEvidence key={g.wave_id} waveId={g.wave_id} /></Card>
         </>
       ) : null}
-      </div>
+      </>) : null}
+      </TabPanel>
     </>
   );
 }

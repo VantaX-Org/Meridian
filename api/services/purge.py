@@ -65,6 +65,7 @@ _NEWEST_SQL = (
     "WHERE tenant_id = :t AND id <> :v) x ORDER BY scope, run_at DESC NULLS LAST, id"
 )
 _VERSION_FINDINGS = "SELECT id FROM findings WHERE tenant_id = :t AND version_id = :v"
+_VERSION_RUNS = "(SELECT id FROM migration_runs WHERE tenant_id = :t AND source_version_id = :v)"
 
 # (table, where-clause) deleted in this order. Children first so no foreign key
 # without ON DELETE CASCADE can stop the transaction:
@@ -108,6 +109,11 @@ DELETE_ORDER: tuple[tuple[str, str], ...] = (
     ("replay_runs", "tenant_id = :t AND version_id = :v"),
     # a process evidence version (Wave 3): its run goes with it and takes every aggregate of the run (ON DELETE CASCADE)
     ("process_evidence_runs", "tenant_id = :t AND version_id = :v"),
+    # the shadow load of the version's migration runs (Wave 4, migration 222); the Parquet goes with _storage_targets
+    ("load_shadow_groups", f"tenant_id = :t AND run_id IN {_VERSION_RUNS}"),
+    ("load_shadow_matches", f"tenant_id = :t AND run_id IN {_VERSION_RUNS}"),
+    ("load_logs", f"tenant_id = :t AND run_id IN {_VERSION_RUNS}"),
+    ("load_shadow_runs", f"tenant_id = :t AND run_id IN {_VERSION_RUNS}"),
 )
 
 # Tenant assets that point at the version: the pointer is cleared, the row stays.
@@ -271,11 +277,12 @@ def _storage_targets(session: Any, tenant_id: str, version_id: str, metadata: Op
         elif not any(b == bucket and ok.startswith(pfx) for b, pfx in prefixes):
             objects.append((bucket, ok))
 
-    from api.services.migration import snapshot
+    from api.services.migration import shadow_store, snapshot
     for (run_id,) in session.execute(text(
             "SELECT id FROM migration_runs WHERE tenant_id = :t AND source_version_id = :v"),
             {"t": str(tenant_id), "v": str(version_id)}).fetchall():
         prefixes.append((uploads, snapshot.run_prefix(tenant_id, run_id)))
+        prefixes.append((uploads, shadow_store.run_prefix(tenant_id, run_id)))  # Wave 4: predictions and load logs
 
     pdf_paths = session.execute(text(
         "SELECT pdf_path FROM reports WHERE tenant_id = :t AND version_id = :v AND pdf_path IS NOT NULL"),
@@ -367,7 +374,10 @@ def write_audit_row(session: Any, tenant_id: str, actor: Optional[Actor], action
     a = actor or Actor()
     session.execute(text(
         "INSERT INTO audit_log (tenant_id, actor_user_id, actor_email, action, entity_type, entity_id, "
-        "method, path, status_code, after_json) VALUES (:t, :u, :e, :a, :et, :ei, :m, :p, 200, CAST(:af AS jsonb))"),
+        "method, path, status_code, after_json) VALUES (:t, "
+        # attributed only to a user row of the tenant (as rbac.write_audit): a token for a removed user still acts
+        "(SELECT u.id FROM users u WHERE u.id::text = :u AND u.tenant_id = :t), "
+        ":e, :a, :et, :ei, :m, :p, 200, CAST(:af AS jsonb))"),
         {"t": str(tenant_id), "u": a.user_id, "e": a.email or "system", "a": action, "et": entity_type,
          "ei": entity_id, "m": a.method, "p": a.path, "af": json.dumps(after, default=str)})
 

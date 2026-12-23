@@ -8,6 +8,8 @@ with their approver and date, and the status of the data contracts that cover th
 pipeline (api/services/pdf_reports.render) and the report history (kind ``readiness_certificate``).
 
 The gate: no certificate while any object of the wave has a critical rule over tolerance, or was never measured.
+Predicted load errors and the exit forecast are shown per object and do not refuse the certificate (W4 decision 6).
+The content hash is signed with the tenant's Ed25519 key (api/services/signing.py) and the signature is stored.
 """
 from __future__ import annotations
 
@@ -27,6 +29,7 @@ LEAD_ROLES = frozenset({"programme_lead", "manager", "admin", "platform_admin"})
 DEFAULT_STATEMENT = ("I confirm the objects of this wave are ready to migrate as measured on the runs this "
                      "certificate names.")
 OPEN_ISSUE = ("open", "in_progress")
+SIGN_TAG = b"meridian-certificate/1\n"  # the one tag: sign() and verify() below
 
 
 class GateRefused(Exception):
@@ -151,10 +154,43 @@ async def _contracts(db: AsyncSession, tenant_id: str, objects: list[dict]) -> l
     return out
 
 
+async def _figures(db: AsyncSession, tenant_id: str, wave: Any) -> dict:
+    """Readiness, forecast and shadow figures per object from the wave's newest stored snapshot (nothing is
+    recomputed here: this runs inside the issuing transaction). Empty when the forecast is off."""
+    from api.config import settings
+
+    if not settings.readiness_forecast:
+        return {"taken_on": None, "objects": {}}
+    from api.services import readiness_forecast
+
+    return await db.run_sync(lambda s: readiness_forecast.certificate_figures(s, tenant_id, str(wave.id)))
+
+
+async def sign(db: AsyncSession, tenant_id: str, sha: str) -> dict:
+    """Signs the content hash with the tenant's key: {signature (hex), key_id, fingerprint}."""
+    from api.services import signing
+
+    sig, key_id, fingerprint = await db.run_sync(
+        lambda s: signing.sign(s, tenant_id, SIGN_TAG, bytes.fromhex(sha)))
+    return {"signature": sig.hex(), "key_id": str(key_id), "fingerprint": fingerprint}
+
+
+def verify(public_key: bytes, sha: str, signature: bytes) -> bool:
+    """True when ``signature`` is the signature of ``sha`` under ``SIGN_TAG`` for ``public_key`` (any key of the
+    tenant, retired ones included: ``signing.public_keys``)."""
+    from api.services import signing
+
+    return signing.verify(public_key, SIGN_TAG, bytes.fromhex(sha), signature)
+
+
 async def build(db: AsyncSession, tenant_id: str, wave: Any, tenant_name: str, version: int,
                 issued_by: str | None) -> dict:
     """The certificate content, or GateRefused when an object holds a critical rule over tolerance or is unmeasured."""
     objects = await _objects(db, tenant_id, wave)
+    figures = await _figures(db, tenant_id, wave)
+    for o in objects:
+        f = figures["objects"].get(o["module"])
+        o["readiness"], o["forecast"], o["shadow"] = (f["readiness"], f["forecast"], f["shadow"]) if f else (None,) * 3
     refused = [{"module": o["module"], "reason": "not measured"} for o in objects if not o["measured_ok"]]
     refused += [{"module": o["module"], "reason": "critical over tolerance",
                  "rules": [b["check_id"] for b in o["breaches"]]} for o in objects if o["breaches"]]
@@ -167,13 +203,14 @@ async def build(db: AsyncSession, tenant_id: str, wave: Any, tenant_name: str, v
                  "target_date": str(wave.target_date) if wave.target_date else None,
                  "min_dqs": wave.min_dqs, "source_system_id": str(wave.source_system_id) if wave.source_system_id else None},
         "objects": [{k: v for k, v in o.items() if k != "measured_ok"} for o in objects],
+        "readiness_taken_on": figures["taken_on"],
         "measured_on": [{"module": o["module"], "run_id": o["run_id"], "run_at": o["run_at"]} for o in objects],
         "exceptions": await _exceptions(db, tenant_id, [o["module"] for o in objects]),
         "contracts": await _contracts(db, tenant_id, objects),
     }
 
 
-def pdf_context(content: dict, sha: str) -> dict:
+def pdf_context(content: dict, sha: str, signed: dict | None = None) -> dict:
     from api.services.pdf_reports import fmt_n, fmt_sast
 
     w = content["wave"]
@@ -186,7 +223,7 @@ def pdf_context(content: dict, sha: str) -> dict:
         "meta": [("Wave", w["name"]), ("Stage", w["stage"]), ("Version", str(content["version"])),
                  ("Certificate", content["certificate_id"]), ("Issued by", content["issued_by"] or "system"),
                  ("Minimum DQS", fmt_n(w["min_dqs"], 1) if w["min_dqs"] is not None else "Not set")],
-        "c": content, "sha256": sha,
+        "c": content, "sha256": sha, "signed": signed,
     }
 
 
@@ -194,7 +231,7 @@ async def certificates(db: AsyncSession, tenant_id: str, wave_id: str) -> list[d
     """Every version of the wave's certificate, newest first, with its signatures."""
     certs = (await db.execute(text(
         "SELECT id::text, version, status, content_sha256, report_file_id::text, created_by_label, created_at, "
-        "content->'measured_on' AS measured_on FROM wave_certificates WHERE tenant_id = :t AND wave_id = :w "
+        "content->'measured_on' AS measured_on, encode(signature, 'hex') AS signature, key_fingerprint FROM wave_certificates WHERE tenant_id = :t AND wave_id = :w "
         "ORDER BY version DESC"), {"t": tenant_id, "w": wave_id})).mappings().all()
     sigs: dict[str, list[dict]] = {}
     if certs:
@@ -208,4 +245,5 @@ async def certificates(db: AsyncSession, tenant_id: str, wave_id: str) -> list[d
     return [{"id": c["id"], "version": c["version"], "status": c["status"], "sha256": c["content_sha256"],
              "report_file_id": c["report_file_id"], "issued_by": c["created_by_label"],
              "issued_at": c["created_at"].isoformat(), "measured_on": c["measured_on"] or [],
+             "signature": c["signature"], "key_fingerprint": c["key_fingerprint"],
              "signatures": sigs.get(c["id"], [])} for c in certs]

@@ -499,6 +499,53 @@ def scan_snapshots(session: Any, tenant_id: str, keys: list[str], *, rewrite: bo
     return out
 
 
+def scan_shadow(session: Any, tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False) -> dict[str, Any]:
+    """Same contract as ``scan_extracts``, for the shadow load's Parquet (``migration-shadow/<tenant>/<run>/``,
+    api/services/migration/shadow_store.py): predictions and the actual log rows hold record keys, so a subject's keys
+    are removed from every file of every run, and the stored hashes are refreshed."""
+    from api.services.migration import shadow_load, shadow_store
+
+    out = _blank_scan()
+    if collect:
+        out["samples"] = {}
+    usable = [k for k in keys if key_parts(k)]
+    if not usable:
+        return out
+    try:
+        runs = [str(r[0]) for r in session.execute(text(
+            "SELECT run_id FROM load_shadow_runs WHERE tenant_id = :t UNION "
+            "SELECT run_id FROM load_logs WHERE tenant_id = :t AND object_key IS NOT NULL"), {"t": str(tenant_id)})]
+    except Exception as e:
+        out["errors"].append(f"shadow load: {type(e).__name__}")
+        out["complete"] = False
+        return out
+    for run_id in runs:
+        found: set[str] = set()
+        try:
+            for k in shadow_store.object_keys(tenant_id, run_id):
+                if not k.endswith(".parquet"):
+                    continue
+                df = shadow_store.read_table(k).to_pandas()
+                df["SOURCE_RECORD"] = df["record_key"]
+                hits = _snapshot_hits(df, usable)
+                n = int(hits.sum())
+                if not n:
+                    continue
+                out["files"][k] = n
+                out["rows"] += n
+                found |= set(df.loc[hits, "record_key"])
+                if collect:
+                    out["samples"][k] = df[hits].drop(columns=["SOURCE_RECORD"]).head(EXPORT_ROWS_PER_FILE).to_dict("records")
+            if rewrite and found:
+                shadow_load.erase_subject(session, tenant_id, run_id, found)
+                session.commit()
+        except Exception as e:
+            logger.warning("subject shadow scan failed on run %s: %s", run_id, type(e).__name__)
+            out["errors"].append(f"shadow {run_id}: {type(e).__name__}")
+            out["complete"] = False
+    return out
+
+
 def sealed_objects(session: Any, tenant_id: str) -> frozenset[str]:
     """Object names a snapshot manifest vouches for (api/services/snapshot_store.py). Only ``snapshot_store.compact``
     may rewrite one, because it appends a generation instead of leaving a stale digest."""
@@ -512,11 +559,12 @@ def scan_all(session: Any, tenant_id: str, keys: list[str], *, rewrite: bool, co
     rewritten here (see ``erase``)."""
     a = scan_extracts(tenant_id, keys, rewrite=rewrite, collect=collect, sealed=sealed)
     b = scan_snapshots(session, tenant_id, keys, rewrite=rewrite, collect=collect)
-    out = {"files": {**a["files"], **b["files"]}, "rows": a["rows"] + b["rows"],
+    c = scan_shadow(session, tenant_id, keys, rewrite=rewrite, collect=collect)  # Wave 4 shadow load
+    out = {"files": {**a["files"], **b["files"], **c["files"]}, "rows": a["rows"] + b["rows"] + c["rows"],
            "scanned_bytes": a["scanned_bytes"] + b["scanned_bytes"], "skipped": a["skipped"] + b["skipped"],
-           "errors": a["errors"] + b["errors"], "complete": a["complete"] and b["complete"]}
+           "errors": a["errors"] + b["errors"] + c["errors"], "complete": a["complete"] and b["complete"] and c["complete"]}
     if collect:
-        out["samples"] = {**a.get("samples", {}), **b.get("samples", {})}
+        out["samples"] = {**a.get("samples", {}), **b.get("samples", {}), **c.get("samples", {})}
     return out
 
 

@@ -111,6 +111,10 @@ from api.routes.normalisation import router as normalisation_router
 from api.routes.process_evidence import router as process_evidence_router
 from api.routes.field_usage import router as field_usage_router
 from api.routes.blast import router as blast_router
+from api.routes.shadow_load import router as shadow_load_router
+from api.routes.readiness_forecast import router as readiness_forecast_router
+from api.routes.cutover import router as cutover_router
+from api.routes.evidence import router as evidence_router
 from api.routes.exposure import router as exposure_router
 from api.routes.pruning import router as pruning_router
 from api.routes.value_behaviour import router as value_behaviour_router
@@ -623,6 +627,10 @@ app.include_router(normalisation_router)
 app.include_router(process_evidence_router)
 app.include_router(field_usage_router)
 app.include_router(blast_router)
+app.include_router(shadow_load_router)
+app.include_router(readiness_forecast_router)
+app.include_router(cutover_router)
+app.include_router(evidence_router)
 app.include_router(exposure_router)
 app.include_router(pruning_router)
 app.include_router(value_behaviour_router)

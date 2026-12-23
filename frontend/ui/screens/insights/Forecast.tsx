@@ -11,6 +11,7 @@ import { useState } from "react";
 import { labelText } from "@/lib/v2/labels";
 import { ForecastChart } from "./ForecastChart";
 import { PlanCard } from "./PlanCards";
+import { ReadinessCard } from "./ReadinessCard";
 import { Gate, InsightsNav, Mod, Tbl, day, modText, n0, n1, sevLabel, sevOf, useQ } from "./shared";
 
 const trendText = (s: string) => (s === "improving" ? t("Improving") : s === "declining" ? t("Declining") : s === "critical" ? t("Critical") : t("Stable"));
@@ -194,6 +195,7 @@ export function Forecast() {
       <ForesightCard q={fore} />
       <ReasonCard q={reason} />
       <PlanCard />
+      <ReadinessCard />
       <Card title={t("Early warnings")} sub={t("Signals that an object may soon cross its threshold")}>
         <Gate q={pred} empty={warnings.length === 0} emptyHeading={t("No early warnings")} emptyBody={pred.data?.reason ?? t("No object is heading toward its threshold.")}>
           <Tbl id="early-warnings" label={t("Early warnings")} rows={warnings} rowKey={(r) => `${r.module_id}/${r.signal}`} cols={[

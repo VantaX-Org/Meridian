@@ -158,6 +158,7 @@ async def load_cockpit(db: AsyncSession, tenant_id: str, wave) -> dict:
              ORDER BY COUNT(DISTINCT record_key) DESC, COUNT(*) DESC, module, gap_type
              LIMIT :n"""), {**_blocking_params(tenant_id, run.id), "n": TOP_BLOCKERS})).fetchall()
 
+    readiness = await _readiness_block(db, tenant_id, wave)
     return {
         "wave": dict(wave._mapping),
         "run_id": str(run.id) if run else None,
@@ -174,7 +175,25 @@ async def load_cockpit(db: AsyncSession, tenant_id: str, wave) -> dict:
         "blockers": [{**dict(b._mapping), "label": object_label(b.module)} for b in blockers],
         # load order (V1, V2): signoff refuses while it fails; the verdict above stays the data verdict
         "dependencies": await wave_dependencies(db, tenant_id, wave),
+        # Wave 4: readiness by object from the newest snapshot, and the exit forecast of each (the trend card above is
+        # the older go-live fit, kept until the screen retires it)
+        "readiness": readiness["readiness"],
+        "exit_forecast": readiness["exit_forecast"],
     }
+
+
+async def _readiness_block(db: AsyncSession, tenant_id: str, wave) -> dict:
+    from api.config import settings
+
+    if not settings.readiness_forecast:
+        return {"readiness": None, "exit_forecast": None}
+    from api.services import readiness_forecast
+
+    r = await db.run_sync(lambda s: readiness_forecast.read(s, str(tenant_id), str(wave.id)))
+    return {"readiness": {"taken_on": r["taken_on"], "total": r["total"],
+                          "items": [{k: v for k, v in i.items() if k != "forecast"} for i in r["items"]]},
+            "exit_forecast": {"deadline": r["deadline"],
+                              "items": [{"module": i["module"], **i["forecast"]} for i in r["items"] if i["forecast"]]}}
 
 
 _VERDICT_LABEL = {"go": "Go", "at_risk": "At risk", "no_go": "No-go"}

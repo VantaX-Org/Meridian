@@ -55,13 +55,35 @@ def standard_grouping() -> dict[str, str]:
 
 
 def simulate(frames: TableFrames, module: str, grouping_map: dict[str, str],
-             tables: set[str] | None = None) -> list[Gap]:
+             tables: set[str] | None = None, sink=None) -> list[Gap]:
     """Every S4L check over ``frames``, keeping only findings on ``tables`` (the source tables
-    this module owns in the run) so a multi-module run records each finding once."""
+    this module owns in the run) so a multi-module run records each finding once.
+
+    ``sink`` (optional, Wave 4) is the shadow load sink: it receives every kept finding. These findings are
+    not capped, so the sink and the returned list agree."""
     gaps = (check_matnr(frames, module) + check_cvi(frames, module, grouping_map) + check_credit(frames, module)
             + check_mrp_area(frames, module) + check_material_ledger(frames, module)
             + check_simplification(frames, module))
-    return gaps if tables is None else [g for g in gaps if g.source_table in tables]
+    gaps = gaps if tables is None else [g for g in gaps if g.source_table in tables]
+    if sink is not None:
+        _feed(sink, frames, module, gaps)
+    return gaps
+
+
+def _feed(sink, frames: TableFrames, module: str, gaps: list[Gap]) -> None:
+    sink.module = module
+    groups: dict[tuple, list[Gap]] = {}
+    for g in gaps:
+        if g.record_key and g.source_table:
+            groups.setdefault((g.source_table, g.detail.split(" ", 1)[0], g.severity, g.target_table,
+                               g.target_field), []).append(g)
+    for table in {k[0] for k in groups}:
+        df = _frame(frames, table)
+        if df is not None:
+            sink.begin_table(table, df, df["__key__"])
+    for (table, _rule, severity, t_table, t_field), gs in groups.items():
+        sink.add(table, [g.record_key for g in gs], "s4_load", f"{t_table}.{t_field}" if t_field else t_table, severity,
+                 "s4_load_sim", [g.source_value for g in gs], gs[0].detail)
 
 
 def fold(res: ModuleResult, sim: list[Gap]) -> ModuleResult:

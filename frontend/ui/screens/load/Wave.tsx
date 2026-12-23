@@ -11,7 +11,10 @@ import type { WaveBlocker, WaveObject } from "@/types/api";
 import { ActionMenu, Button, Card, Confirm, DataTable, EmptyState, Field, FieldChip, Input, PageHeader, StatTile, TrendArea, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
 import { useCan } from "@/ui/screens/admin/common";
-import { invalidateLoad, useCockpit } from "./hooks";
+import { invalidateLoad, useCockpit, useReadiness } from "./hooks";
+import { DimSwitch, ExitTrend, ReadinessRows, readinessColumns } from "./Readiness";
+import { ForecastSheet } from "./ForecastSheet";
+import type { Dimension, ReadinessItem } from "@/lib/api/v2/readiness-forecast";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
 
 const STATUS_FORECAST = (s: string): string => (s === "passing" ? t("Passing now") : s === "projected" ? t("On track") : s === "not_converging" ? t("Not converging") : t("Not enough runs"));
@@ -27,6 +30,10 @@ export function Wave({ id }: { id: string }) {
   const [confirm, setConfirm] = useState(false);
   const can = useCan();
   const [min, setMin] = useState("");
+  const [dim, setDim] = useState<Dimension>("object");
+  const [open, setOpen] = useState<ReadinessItem | null>(null);
+  const rd = useReadiness(id, "object");
+  const rdItems = rd.data?.items ?? [];
   const c = q.data;
   const done = () => invalidateLoad(qc);
   const sign = useMutation({ mutationFn: () => signOffWave(id), onSuccess: () => { toast(t("Wave signed off"), "good"); done(); }, onError: () => toast(t("The wave is not a go yet, so it cannot be signed off"), "bad") });
@@ -76,8 +83,9 @@ export function Wave({ id }: { id: string }) {
               <StatTile label={t("Records")} value={formatInt(c.records_total)} note={`${t("Blocked")}: ${formatInt(c.records_blocked)}`} />
               <StatTile label={t("Signed off")} value={c.wave.signed_off_at ? when(c.wave.signed_off_at) : t("No")} note={c.wave.signed_off_at || c.verdict === "go" ? undefined : t("Sign-off opens when the verdict is Go")} />
             </dl>
-            <Card title={t("Objects")} sub={t("Source DQS, projected and actual target DQS side by side")}>
-              {objects.length ? (
+            <Card title={t("Objects")} sub={t("Source DQS, projected and actual target DQS side by side")} action={<DimSwitch value={dim} onChange={setDim} />}>
+              {dim !== "object" ? <ReadinessRows waveId={id} dim={dim} onOpen={setOpen} /> : null}
+              {dim !== "object" ? null : objects.length ? (
                 <DataTable
                   label={t("Objects")}
                   rows={objects}
@@ -90,6 +98,7 @@ export function Wave({ id }: { id: string }) {
                     { key: "a", label: t("Actual target DQS"), align: "end", sort: (o) => o.dest_dqs_actual ?? -1, render: (o) => dqs(o.dest_dqs_actual) },
                     { key: "r", label: t("Records blocked"), align: "end", sort: (o) => o.records_blocked, render: (o) => `${formatInt(o.records_blocked)} / ${formatInt(o.records)}` },
                     { key: "w", label: t("Why they differ"), render: (o) => (o.dest_contributors.length ? o.dest_contributors.map((x) => <span key={x.check_id}><FieldChip code={x.kind === "gap" && x.field ? x.field : x.check_id} description={x.kind === "gap" ? [humanize(gapText(x.check_id.split(":")[0])), x.description].filter(Boolean).join(": ") : x.description ?? undefined} /></span>) : t("No difference")) },
+                    ...readinessColumns<WaveObject>((o) => rdItems.find((i) => i.ref === o.module), setOpen),
                   ]}
                 />
               ) : <EmptyState heading={t("This wave has not been analysed yet")} body={t("Run the analysis for this wave to see its blockers.")} />}
@@ -97,6 +106,7 @@ export function Wave({ id }: { id: string }) {
             <Card title={t("Readiness trend")} sub={c.forecast ? STATUS_FORECAST(c.forecast.status) : undefined}>
               <TrendArea label={t("Readiness score per run")} emptyLabel={t("No runs yet")} points={c.trend.map((p) => ({ axis: when(p.completed_at), title: when(p.completed_at), value: p.score }))} />
               {c.forecast?.projected_date ? <p>{t("Blocking findings reach zero about {date}.", { date: c.forecast.projected_date })}</p> : null}
+              <ExitTrend waveId={id} deadline={rd.data?.deadline?.date ?? null} />
             </Card>
             <Card title={t("Blockers")} sub={t("{n} open", { n: c.blockers.length })}>
               {c.blockers.length ? (
@@ -121,6 +131,7 @@ export function Wave({ id }: { id: string }) {
           </div>
         ) : null}
       </Gate>
+      <ForecastSheet item={open} onClose={() => setOpen(null)} planHref={href("/load/plan")} />
       <Confirm open={confirm} title={t("Delete this wave?")} confirmLabel={t("Delete wave")} cancelLabel={t("Cancel")} danger onConfirm={() => { setConfirm(false); del.mutate(); }} onCancel={() => setConfirm(false)} />
     </>
   );
