@@ -82,6 +82,24 @@ def diff(previous: dict[str, str], current: pd.Series) -> tuple[int, int, int, i
     return inserted, updated, deleted, same
 
 
+def diff_keys(previous: dict[str, str], current: pd.Series) -> pd.DataFrame:
+    """The changed keys behind ``diff``: columns ``record_key``, ``op`` (I, U, D), ``hash_before``, ``hash_after``,
+    in record key order. Unchanged keys are not listed."""
+    prev = pd.Series(previous, dtype=object)
+    cur = current.astype(object)
+    both = cur.index.intersection(prev.index)
+    moved = both[cur[both].to_numpy() != prev[both].to_numpy()]
+    new, gone = cur.index.difference(prev.index), prev.index.difference(cur.index)
+    parts = [(new, "I", None, cur), (moved, "U", prev, cur), (gone, "D", prev, None)]
+    frames = [pd.DataFrame({"record_key": list(idx), "op": op,
+                            "hash_before": [b[k] for k in idx] if b is not None else "",
+                            "hash_after": [a[k] for k in idx] if a is not None else ""})
+              for idx, op, b, a in parts if len(idx)]
+    if not frames:
+        return pd.DataFrame({c: pd.Series([], dtype=object) for c in ("record_key", "op", "hash_before", "hash_after")})
+    return pd.concat(frames, ignore_index=True).sort_values("record_key", kind="stable", ignore_index=True)
+
+
 def hashes_exist(session, tenant_id: str, version_id: str | None) -> bool:
     if not version_id:
         return False
@@ -117,21 +135,24 @@ def store_hashes(session, tenant_id: str, version_id: str, module: str, table: s
 
 
 def track_table(session, tenant_id: str, version_id: str, module: str, table: str, df: pd.DataFrame,
-                key_cols: list[str], entry: dict, compare: bool) -> TableChange:
-    """The table's change log entry; with ``compare`` (a delta whose baseline left hashes) the hash comparison too.
+                key_cols: list[str], entry: dict, compare: bool) -> tuple[TableChange, pd.DataFrame | None]:
+    """The table's change log entry and, when the comparison ran, the changed keys (``diff_keys``; None otherwise).
+    With ``compare`` (a delta whose baseline left hashes) the hash comparison runs too.
     Hashes are stored for every table under the limit, so the next delta can compare."""
     info = entry.get("delta") if isinstance(entry.get("delta"), dict) else None
     mode = "full" if info is None else ("change_date" if info.get("mode") == "change_date" else "change_documents")
     change = TableChange(table, mode, rows_read=int(info["reread"]) if info else len(df), rows_total=len(df),
                          duration_s=entry.get("seconds"))
     if len(df) > HASH_ROW_LIMIT:
-        return change
+        return change, None
     current = row_hashes(df, key_cols)
+    keys = None
     if compare:
-        change.inserted, change.updated, change.deleted, change.unchanged = diff(
-            previous_hashes(session, tenant_id, module, table), current)
+        previous = previous_hashes(session, tenant_id, module, table)
+        change.inserted, change.updated, change.deleted, change.unchanged = diff(previous, current)
+        keys = diff_keys(previous, current) if key_cols else None  # positional keys ("row:N") name no record
     store_hashes(session, tenant_id, version_id, module, table, current)
-    return change
+    return change, keys
 
 
 def record_changes(session, tenant_id: str, version_id: str, changes: list[TableChange]) -> None:

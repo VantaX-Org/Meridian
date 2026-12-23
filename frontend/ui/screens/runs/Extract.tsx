@@ -21,6 +21,7 @@ import { PullProgress } from "@/ui/kit/DStates";
 import { statusLabel, statusTone, when } from "./util";
 import { useCan } from "@/ui/screens/admin/common";
 import { PullMode, usePullMode } from "./PullMode";
+import { StoredData } from "./StoredData";
 
 /** Sundays at 22:00 UTC, the weekly pull the spec asks for. */
 export const SUNDAY_NIGHT = "0 22 * * 0";
@@ -186,10 +187,22 @@ function History() {
   );
 }
 
+/** The stored data of the newest finished pull that has a run. Empty and error states are the card's own. */
+function Latest() {
+  const fx = useFixture();
+  const q = useQuery({ queryKey: ["next", "runs", "jobs", fx], queryFn: () => getJobsList(100), refetchInterval: 15_000 });
+  const job = (q.data ?? []).filter((j) => j.kind === "extraction" && j.status === "completed" && j.version_id).sort((a, b) => (b.finished_at ?? 0) - (a.finished_at ?? 0))[0];
+  if (q.isLoading) return <Skeleton lines={3} label={t("Loading the stored data")} />;
+  if (q.isError) return <ErrorState heading={t("The stored data could not be read")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
+  if (!job?.version_id) return <Card title={t("Stored data")}><EmptyState heading={t("No stored data yet")} body={t("Finish a pull and its stored data shows here.")} /></Card>;
+  return <StoredData versionId={job.version_id} />;
+}
+
 export function Extract() {
   return (
     <div className="mx-col">
       <ActivePulls />
+      <Latest />
       <Schedules />
       <Objects />
       <History />

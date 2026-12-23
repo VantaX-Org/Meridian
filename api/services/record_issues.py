@@ -115,25 +115,29 @@ def store_records(session, tenant_id: str, version_id: str, results) -> int:
     earlier pass of the same checks on this version stored (a resumed run re-stores a rule)."""
     session.execute(text(
         "CREATE TEMP TABLE IF NOT EXISTS tmp_finding_records "
-        "(check_id text, module text, grain text, record_key text, field_values text, context text) ON COMMIT DROP"))
+        "(check_id text, module text, grain text, record_key text, field_values text, context text, "
+        "input_hash text) ON COMMIT DROP"))
     session.execute(text("TRUNCATE tmp_finding_records"))
 
     def rows(r):
         ctx = _keyed_values(r, "failing_record_context")
+        hashes = _keyed_values(r, "_input_hashes")  # hex of the keyed input hash, or None (migration 197)
         for k, v in _keyed_values(r).items():
             c = ctx.get(k)
-            yield r.check_id, r.module, r.grain, k, json.dumps(v) if v else None, json.dumps(c) if c else None
+            yield (r.check_id, r.module, r.grain, k, json.dumps(v) if v else None, json.dumps(c) if c else None,
+                   hashes.get(k))
 
     failing = _copy(session, "tmp_finding_records",
-                    ("check_id", "module", "grain", "record_key", "field_values", "context"),
+                    ("check_id", "module", "grain", "record_key", "field_values", "context", "input_hash"),
                     (row for r in results if r.failing_record_keys for row in rows(r)))
     p = {"tid": tenant_id, "vid": version_id}
     session.execute(text("DELETE FROM finding_records WHERE version_id = :vid AND check_id = ANY(:ids)"),
                     {**p, "ids": [r.check_id for r in results]})
     session.execute(text("""
-        INSERT INTO finding_records (tenant_id, version_id, check_id, module, grain, record_key, field_values, context)
+        INSERT INTO finding_records (tenant_id, version_id, check_id, module, grain, record_key, field_values, context,
+                                     input_hash)
         SELECT CAST(:tid AS uuid), CAST(:vid AS uuid), check_id, module, NULLIF(grain, ''), record_key,
-               CAST(field_values AS jsonb), CAST(context AS jsonb)
+               CAST(field_values AS jsonb), CAST(context AS jsonb), decode(input_hash, 'hex')
         FROM tmp_finding_records
         ON CONFLICT DO NOTHING
     """), p)

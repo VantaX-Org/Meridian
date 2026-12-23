@@ -16,8 +16,8 @@ import { SHEETS } from "@/ui/sheets";
 import { RUN_SHEETS } from "./sheets";
 
 describe("run sheets", () => {
-  it("defines the four sheets, each with a label and a renderer", () => {
-    expect(Object.keys(RUN_SHEETS).sort()).toEqual(["compare", "cycle", "extract-target", "upload"]);
+  it("defines the five sheets, each with a label and a renderer", () => {
+    expect(Object.keys(RUN_SHEETS).sort()).toEqual(["compare", "cycle", "extract-target", "run-replay", "upload"]);
     for (const s of Object.values(RUN_SHEETS)) { expect(s.label).toBeTruthy(); expect(typeof s.render).toBe("function"); }
     expect(SHEETS.compare).toBeTruthy();
     expect(SheetHost).toBeTruthy();

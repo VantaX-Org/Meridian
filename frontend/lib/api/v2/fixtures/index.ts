@@ -32,6 +32,8 @@ import { configDownload, configMatchRead, configRead, configWrite, NONE_CONFIG }
 import { NONE_SETUP_D, setupDRead, setupDWrite } from "./setup-d";
 import { cleaningRead, cleaningWrite, NONE_CLEANING, resetCleaningFixture } from "./cleaning";
 import { NONE_FINDINGS, findingsRead, findingsWrite, resetFindingsFixture } from "./findings";
+import { ledgerRead, ledgerWrite, NONE_LEDGER, resetLedgerFixture } from "./ledger";
+import { NONE_REPLAY, replayDownload, replayRead, replayWrite, resetReplayFixture } from "./replay";
 import { NONE_STEWARDQ, resetStewardQueueFixture, stewardQueueRead, stewardQueueWrite } from "./steward-queue";
 import { matchRead, matchWrite, NONE_MATCH } from "./match-rules";
 import { mdmHealthRead, NONE_MDM_HEALTH } from "./mdm-health";
@@ -236,6 +238,10 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
   if (dw !== NONE_DESIGN) return dw as T;
   const cl = cleaningWrite(method, path, (body ?? {}) as Record<string, unknown>);
   if (cl !== NONE_CLEANING) return cl as T;
+  const lgw = ledgerWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (lgw !== NONE_LEDGER) return lgw as T;
+  const rplw = replayWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (rplw !== NONE_REPLAY) return rplw as T;
   const sq = stewardQueueWrite(method, path, (body ?? {}) as Record<string, unknown>);
   if (sq !== NONE_STEWARDQ) return sq as T;
   const fnw = findingsWrite(method, path, (body ?? {}) as Record<string, unknown>);
@@ -360,7 +366,7 @@ export { resetEnterpriseFixture } from "./enterprise";
 
 /** A file in fixture mode: the step 9 certificate PDF, the enterprise stand-ins, then the admin area's. */
 export function fixtureDownload(path: string, params: Record<string, unknown>, fallback: string): { name: string; text: string } {
-  return requestsDownload(path) ?? configDownload(path) ?? discoveryDownload(path) ?? step9Download(path) ?? enterpriseFixtureDownload(path) ?? adminFixtureDownload(path, params, fallback);
+  return replayDownload(path) ?? requestsDownload(path) ?? configDownload(path) ?? discoveryDownload(path) ?? step9Download(path) ?? enterpriseFixtureDownload(path) ?? adminFixtureDownload(path, params, fallback);
 }
 export const fixtureExport = wf.exportFixture;
 export const fixtureImport = wf.importFixture;
@@ -385,6 +391,8 @@ export const resetWorkFixture = (): void => {
   resetSimulationsFixture();
   resetCleaningFixture();
   resetStewardQueueFixture();
+  resetLedgerFixture();
+  resetReplayFixture();
   resetFindingsFixture();
   resetDiscoveryFixture();
 };
@@ -554,6 +562,10 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (cfm !== NONE_CONFIG) return cfm as T;
   const cl = cleaningRead(path, params);
   if (cl !== NONE_CLEANING) return live(cl) as T;
+  const lg = ledgerRead(path, params);
+  if (lg !== NONE_LEDGER) return lg as T;
+  const rpl = replayRead(path, params);
+  if (rpl !== NONE_REPLAY) return live(rpl) as T;
   const sq = stewardQueueRead(path, params);
   if (sq !== NONE_STEWARDQ) return live(sq) as T;
   const fnr = findingsRead(path, params);

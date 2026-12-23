@@ -1,3 +1,5 @@
+import hashlib
+import os
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import Any, Optional
@@ -112,6 +114,12 @@ class CheckResult(BaseModel):
     # (api/services/scoring.CleanRecords). Not serialised; checks.runner.run_checks
     # hands it to on_result and then drops it.
     _all_failing_keys: Optional[pd.Series] = PrivateAttr(default=None)
+    # Input digests of the judged values (``input_digests``), parallel to failing_record_keys; None for a keyless
+    # ("row:N") record. The worker turns them into keyed hashes (_input_hashes) before they are stored. The sorted
+    # columns they cover are in _input_fields. Never serialised.
+    _input_digests: Optional[list] = PrivateAttr(default=None)
+    _input_hashes: Optional[list] = PrivateAttr(default=None)
+    _input_fields: Optional[list] = PrivateAttr(default=None)
 
 
 # Record-level output cap per check. Beyond this the count stays exact but the
@@ -135,6 +143,38 @@ def failing_values(failing_df: pd.DataFrame, columns: list[str]) -> list[dict]:
     # column lists zipped per row: to_dict("records") boxes every arrow cell one by one,
     # which cost ~30s per MARC rule with 100k failing rows
     return [dict(zip(cols, row)) for row in zip(*(out[c].tolist() for c in cols))]
+
+
+def input_hash_enabled() -> bool:
+    """MERIDIAN_LEDGER_INPUT_HASH (default on). Read from the environment: checks/ has no settings object."""
+    return os.getenv("MERIDIAN_LEDGER_INPUT_HASH", "true").strip().lower() not in ("0", "false", "no", "off")
+
+
+def input_digests(failing_df: pd.DataFrame, columns: list[str]) -> tuple[list[str], list[bytes]]:
+    """sha256 of the values a rule judged, per row of ``failing_df`` (docs/phase2/W1-foundation-spec.md 7.1).
+
+    Returns the sorted field set and one 32-byte digest per row. Null and blank are equal, trailing spaces are
+    ignored, Unicode is NFC; case and leading spaces count. The values are the unmasked ones the rule evaluated.
+    No tenant secret exists here, so the caller keys the digest (ledger.keyed) before storing it."""
+    fields = sorted({c for c in columns if c in failing_df.columns})
+    if not fields or failing_df.empty:
+        return fields, []
+    cols = []
+    for c in fields:
+        v = failing_df[c].astype("string").fillna("").str.normalize("NFC").str.rstrip(" ")
+        cols.append(("\x1e" + c + "\x1f" + v).tolist())
+    sha = hashlib.sha256
+    return fields, [sha(("mih1" + "".join(parts)).encode("utf-8", "surrogatepass")).digest() for parts in zip(*cols)]
+
+
+def attach_input_digests(result: "CheckResult", failing_df: pd.DataFrame, columns: list[str], keys: pd.Series) -> None:
+    """Set the input digests on ``result``, parallel to its failing_record_keys (``keys``, already capped)."""
+    if not input_hash_enabled() or not len(keys):
+        return
+    fields, digests = input_digests(failing_df.head(len(keys)), columns)
+    if len(digests) == len(keys):
+        result._input_fields = fields
+        result._input_digests = [None if str(k).startswith("row:") else d for k, d in zip(keys, digests)]
 
 
 def _sensitive_field(column: str) -> bool:
@@ -371,6 +411,8 @@ class BaseCheck(ABC):
             cost_formula=formula,
         )
         result._all_failing_keys = all_keys
+        if affected:
+            attach_input_digests(result, failing_df, self.columns(), all_keys.head(MAX_FAILING_KEYS))
         return result
 
     def _error(self, df: pd.DataFrame, error: str) -> CheckResult:

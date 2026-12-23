@@ -207,6 +207,51 @@ def _live_config_frames(engine, tenant_id: str, metadata: dict, tables: set[str]
     return {t: pd.DataFrame(data or []).rename(columns=lambda c, t=t: f"{t}.{c}") for t, data in rows}
 
 
+def _capture_run_inputs(engine: Engine, tenant_id: str, version_id: str, modules: list[str], rule_set: str,
+                        governance: dict, fs_rules: list[dict], live_refs: dict, frames, sup_rules, sup_records,
+                        cost_model: dict, as_of, metadata: dict) -> None:
+    """Store everything the rules of this run depended on, for replay (api/services/replay_inputs.py, lane C).
+    Best effort: a failure is logged and the run goes on without a bundle."""
+    from pathlib import Path
+
+    from api.config import settings
+    if not settings.replay:
+        return
+    try:
+        from api.services import replay_inputs
+        from checks.runner import RULES_DIR, _find_module_yaml
+
+        root = Path(__file__).resolve().parents[2]
+        rule_files = {}
+        for m in sorted(modules):
+            try:
+                path = Path(_find_module_yaml(m))
+                rule_files[str(path.relative_to(RULES_DIR)) if RULES_DIR in path.parents else path.name] = path.read_bytes()
+            except FileNotFoundError:
+                continue
+        version_file = Path("/app/VERSION")
+        inputs = replay_inputs.RunInputs(
+            modules=sorted(modules), rule_set=rule_set,
+            rule_files=rule_files,
+            shared_files={"value_lexicon.yaml": (root / "checks/rules/value_lexicon.yaml").read_bytes(),
+                          "populations.yaml": (root / "sap/dictionaries/populations.yaml").read_bytes()},
+            overrides=governance, generated_rules=fs_rules,
+            reference_values={k: sorted(v) for k, v in live_refs.items()},
+            config_frames={t: df.to_dict("records") for t, df in (getattr(frames, "config", None) or {}).items()},
+            suppressed_rules=sorted(sup_rules),
+            suppressed_records={c: sorted(ks) for c, ks in sup_records.items()},
+            cost_model=cost_model, as_of=str(as_of) if as_of is not None else None,
+            sap_utc_offset_seconds=(metadata or {}).get("sap_utc_offset_seconds"),
+            engine_version=version_file.read_text().strip() if version_file.exists() else None)
+        with Session(engine) as session:
+            session.execute(text("SET app.tenant_id = :tid"), {"tid": tenant_id})
+            replay_inputs.capture(session, tenant_id, version_id, inputs)
+            session.commit()
+    except Exception as e:  # noqa: BLE001 - capture never fails a run
+        reraise_soft_limit(e)
+        logger.warning(f"run inputs of {version_id} not captured: {type(e).__name__}: {e}")
+
+
 def rule_set_fingerprint(modules: list[str], overrides: dict, generated: list[dict] | None = None) -> str:
     """Identifies the rules a run applied (YAML + governance + app version) — trend
     points produced by different rule sets are flagged as not comparable."""
@@ -821,6 +866,8 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         governance = {**rule_overrides, "_suppressed": sorted(sup_rules)
                       + sorted(f"{c}:{k}" for c, ks in sup_records.items() for k in ks)}
         rule_set = rule_set_fingerprint(modules, governance, fs_rules)
+        _capture_run_inputs(engine, str(tenant_id), str(version_id), modules, rule_set, governance, fs_rules, live_refs,
+                            frames, sup_rules, sup_records, cost_model, as_of, metadata)
         # a checkpoint resumes only under the same rules, measuring date, cost model and live
         # reference values (uploads measure as of now: the day, so a same-day rerun still resumes).
         # The reference fingerprint matters: a referential rule's result depends on the source
@@ -878,6 +925,8 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                 employees.setdefault("persons", {})
                 logger.warning(f"inactive employees of {tracker.anchor} not excluded: {e}")
 
+        ledger_key: dict[str, bytes] = {}  # the tenant's ledger key, read once per run
+
         def feed(r: CheckResult, report: bool = True) -> None:
             """Stream the rule's failing records to finding_records and keep on the result only
             what the rest of the run reads, so a module's record values never pile up in memory.
@@ -894,6 +943,13 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                 try:
                     with Session(engine) as session:
                         session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
+                        if r._input_digests is not None:  # keyed per tenant before anything is stored (spec 7.2)
+                            from api.services import ledger
+                            if "key" not in ledger_key:
+                                ledger_key["key"] = ledger.tenant_key(session, str(tenant_id))
+                            r._input_hashes = [ledger.keyed(ledger_key["key"], d).hex() if d else None
+                                               for d in r._input_digests]
+                            r._input_digests = None
                         store_records(session, str(tenant_id), str(version_id), [r])
                         session.commit()
                 except Exception as e:
@@ -1209,6 +1265,18 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                               store=False)
                 logger.info(f"record issues for {version_id}: {stats}")
                 if "lifecycle" not in stats:  # newest run of this system
+                    try:  # carry-forward: standing decisions follow unchanged values (docs/phase2 section 7.3)
+                        from api.config import settings
+                        mode = settings.ledger_carry_forward
+                        if mode != "off":
+                            from api.services import ledger_carry
+                            with session.begin_nested():
+                                carried = ledger_carry.carry_forward(session, str(tenant_id), str(version_id),
+                                                                     scope_of(metadata), mode)
+                            logger.info(f"carry-forward for {version_id} ({mode}): {carried}")
+                    except Exception as e:
+                        reraise_soft_limit(e)
+                        logger.error(f"carry-forward failed for {version_id}: {e}", exc_info=True)
                     # exported fix batches were reconciled inside track, per batch, while each batch's
                     # tmp_present (records evaluated in this run) still existed
                     logger.info(f"remediation items reconciled for {version_id}: {stats.get('reconciled', 0)}")
@@ -1309,6 +1377,11 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             session.commit()
         invalidate_tenant_cache(str(tenant_id), "attention")  # the Action centre reads this run's state
         publish_run_event(tenant_id, version_id, "complete", "Analysis complete", 100)  # status is 'complete' now
+        try:  # the original canonical artefact for replay (lane C, workers/tasks/replay.py); by name, never imported
+            celery_app.send_task("workers.tasks.replay.record_original", args=[str(tenant_id), str(version_id)])
+        except Exception as e:  # noqa: BLE001 - replay bookkeeping never fails a finished run
+            reraise_soft_limit(e)
+            logger.warning(f"replay original of {version_id} not queued: {type(e).__name__}")
 
         # dqs_history: one row per system, module and day (latest run wins)
         with Session(engine) as session:
