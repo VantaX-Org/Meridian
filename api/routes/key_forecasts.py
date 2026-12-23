@@ -260,7 +260,7 @@ async def patch_scenario(scenario_id: str, body: ScenarioPatch, db: AsyncSession
     return await _run(db, tenant, kf.update_scenario, scenario_id, body.model_dump(exclude_unset=True), _actor())
 
 
-@router.delete("/scenarios/{scenario_id}", status_code=204, dependencies=[Depends(require_permission("admin"))])
+@router.delete("/scenarios/{scenario_id}", status_code=204, dependencies=[Depends(require_permission("manage_settings"))])
 async def delete_scenario(scenario_id: str, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     await _run(db, tenant, kf.delete_scenario, scenario_id, _actor())
     return Response(status_code=204)
@@ -343,7 +343,7 @@ async def agree(scenario_id: str, db: AsyncSession = Depends(get_db), tenant: Te
     return await _run(db, tenant, kf.agree, scenario_id, _actor())
 
 
-@router.get("/scenarios/{scenario_id}/mapping", dependencies=[Depends(require_permission("export"))])
+@router.get("/scenarios/{scenario_id}/mapping", response_class=StreamingResponse, dependencies=[Depends(require_permission("export"))])
 async def download_mapping(request: Request, scenario_id: str, object: str = Query(...),
                            format: Literal["csv", "parquet"] = Query("csv"), db: AsyncSession = Depends(get_db),
                            tenant: Tenant = Depends(get_tenant)):

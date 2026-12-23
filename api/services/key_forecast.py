@@ -23,7 +23,7 @@ import shutil
 import tempfile
 import uuid
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any, Callable, Iterator
 
 from sqlalchemy import event, text
@@ -319,7 +319,6 @@ def classify_source(con, ko: KeyObject, tgt: Side, src: Side, *, tag: str, width
                                                 and tgt.has("MAKT", "MATNR", "SPRAS", "MAKTX"))]
     sv, tv = src.views[ko.table], tgt.views[ko.table]
     has_g_s, has_g_t = src.has(ko.table, ko.group), tgt.has(ko.table, ko.group)
-    has_cr = tgt.has(ko.table, ko.created)
 
     def keys_view(name: str, side: Side, view: str, has_g: bool, org: list[str] | None) -> None:
         kexpr = _nk(_q(key_col), width)
@@ -501,7 +500,6 @@ def classify_source(con, ko: KeyObject, tgt: Side, src: Side, *, tag: str, width
     key_length = _key_length(ko)
     ivs = con.execute(f"SELECT x.id, x.nr, x.extern, x.f, x.t, x.ft, x.tt, x.issued_to, r.rate FROM ivx_{tag} x "
                       f"LEFT JOIN rate_{tag} r ON r.id = x.id").fetchall()
-    by_iv = {str(i[0]): i for i in ivs}
     by_group: dict[str, dict] = {}
     for g, v in tg_groups.items():
         ext, inte = [], []
@@ -528,7 +526,6 @@ def classify_source(con, ko: KeyObject, tgt: Side, src: Side, *, tag: str, width
             incoming[p["params"]["range"]] = incoming.get(p["params"]["range"], 0) + summary[p["group_value"]]["count"]
     ranges_out = []
     for iid, nr, extern, f, t_, ft, tt, issued, rate in ivs:
-        sub = next((i for i in cfg.intervals if i["nr"] == nr and i["extern"] == bool(extern)), {})
         left = None if issued is None else int(t_ - issued)
         inc = incoming.get(nr, 0)
         left_after = None if left is None else left - inc
@@ -588,7 +585,6 @@ def apply_rules_sql(con, c: Collected, ko: KeyObject, rules: dict[str, dict], ta
 
 def write_collisions(con, ko: KeyObject, tables: list[tuple[str, str]], path: str) -> int:
     """One Parquet file of an object: ``tables`` is ``[(temp table with strategy, source system id)]``."""
-    from api.services import columnar
 
     key_col = f"{ko.table}.{ko.key}"
     parts = []
@@ -627,7 +623,7 @@ def compare_segments(con, ko: KeyObject, tgt: Side, src: Side, *, kind: str, tar
         key0 = keys[0]
         non_key = sorted((src.columns[seg] & tgt.columns[seg]) - {f"{seg}.{k}" for k in keys})
 
-        def side_sql(side: Side, org_values: list[str] | None, mapped: bool) -> str:
+        def side_sql(side: Side, org_values: list[str] | None, mapped: bool) -> tuple[str, list]:
             sel = [f"{_nk(_q(f'{seg}.{key0}'), width) if k == key0 else 'trim(CAST(' + _q(f'{seg}.{k}') + ' AS VARCHAR))'} AS {_q(k)}"
                    for k in okeys]
             if mapped and key_map:
@@ -657,11 +653,11 @@ def compare_segments(con, ko: KeyObject, tgt: Side, src: Side, *, kind: str, tar
                     f"AS fields_differing FROM sg_s_{tag}_{seg} a FULL JOIN sg_t_{tag}_{seg} b ON {on}")
         both, so, to = (con.execute(f"SELECT count(*) FILTER (WHERE side='both'), count(*) FILTER (WHERE side='source'), "
                                     f"count(*) FILTER (WHERE side='target') FROM sg_{tag}_{seg}").fetchone())
-        hist = []
+        hist: list[dict[str, Any]] = []
         if non_key and both:
             agg = ", ".join(f"sum(CASE WHEN a.{_q('v_' + c)} IS DISTINCT FROM b.{_q('v_' + c)} THEN 1 ELSE 0 END)" for c in non_key)
-            vals = con.execute(f"SELECT {agg} FROM sg_s_{tag}_{seg} a JOIN sg_t_{tag}_{seg} b ON {on}").fetchone()
-            hist = sorted(({"field": c, "differing": int(v or 0)} for c, v in zip(non_key, vals) if v), key=lambda x: (-x["differing"], x["field"]))[:30]
+            vals = con.execute(f"SELECT {agg} FROM sg_s_{tag}_{seg} a JOIN sg_t_{tag}_{seg} b ON {on}").fetchone() or ()
+            hist = sorted(({"field": c, "differing": int(v or 0)} for c, v in zip(non_key, vals) if v), key=lambda x: (-int(str(x["differing"])), str(x["field"])))[:30]
         os.makedirs(os.path.join(out_dir, "parts"), exist_ok=True)
         quoted = os.path.join(out_dir, "parts", f"{seg}.{src.system_id}.parquet").replace("'", "''")
         sid = src.system_id.replace("'", "")
@@ -779,7 +775,7 @@ def _validate_body(session, tenant_id: str, body: dict, current: dict | None = N
         if kind != "system" and not org:
             raise KeyForecastError(400, "A company code or plant forecast needs the codes of every source.")
         clean_sources.append({"system_id": str(sid), "version_id": s.get("version_id") or None, "org": org})
-    ids = sorted({str(target["system_id"]), *[s["system_id"] for s in clean_sources]})
+    ids = sorted({str(target["system_id"]), *[str(s["system_id"]) for s in clean_sources]})
     try:
         for i in ids:
             uuid.UUID(i)
@@ -1456,7 +1452,7 @@ def collisions_page(session, tenant_id: str, run_id: str, object: str, *, cls: s
         raise KeyForecastError(400, "Unknown class.")
     limit = max(1, min(int(limit or 50), MAX_PAGE))
     key_col = f"{ko.table}.{ko.key}"
-    cur = after.split("|", 2) if after else [None, None, None]
+    cur: list[str | None] = list(after.split("|", 2)) if after else [None, None, None]
     if after and len(cur) != 3:
         raise KeyForecastError(400, "The cursor is not valid.")
     try:
@@ -1578,7 +1574,7 @@ def _check_params(strategy: str, params: dict) -> dict:
 def set_rule(session, tenant_id: str, scenario_id: str, body: dict, actor: "Actor") -> dict:
     row = _open_scenario(session, tenant_id, scenario_id)
     obj, sysid = body.get("object"), str(body.get("source_system_id") or "")
-    _check_scope(row, obj, sysid)
+    _check_scope(row, str(obj), sysid)
     strategy = body.get("strategy")
     if strategy not in STRATEGIES:
         raise KeyForecastError(400, "Unknown strategy.")
@@ -1663,7 +1659,7 @@ def set_override(session, tenant_id: str, scenario_id: str, body: dict, actor: "
     """A per-record exception. The proposer is kept in ``proposed_by`` (migration 214); a decision fills ``decided_by``."""
     row = _open_scenario(session, tenant_id, scenario_id)
     obj, sysid = body.get("object"), str(body.get("source_system_id") or "")
-    _check_scope(row, obj, sysid)
+    _check_scope(row, str(obj), sysid)
     action, key = body.get("action"), str(body.get("source_key") or "").strip()
     if action not in OVERRIDE_ACTIONS:
         raise KeyForecastError(400, "Unknown action.")
@@ -1811,7 +1807,7 @@ def validate(session, tenant_id: str, scenario_id: str, memory_mb: int | None = 
             con.register("m", _dataset(f"{run.result_prefix}mapping.{obj}.parquet"))
             con.register("c", _dataset(f"{run.result_prefix}{obj}.parquet"))
             tag = f"{obj}"
-            con.execute(f"CREATE OR REPLACE TEMP TABLE mm AS SELECT * FROM m")
+            con.execute("CREATE OR REPLACE TEMP TABLE mm AS SELECT * FROM m")
             existing_ok = "basis NOT IN ('same_object', 'override:map_to_existing')"
             # two sources to one target
             r = con.execute(f"SELECT target_key, count(*) FROM mm WHERE target_key IS NOT NULL GROUP BY target_key "
@@ -1847,8 +1843,8 @@ def validate(session, tenant_id: str, scenario_id: str, memory_mb: int | None = 
 
                 con.register("ah", pa.table({"lo": pa.array([Decimal(a) for a, _ in ahead], pa.decimal128(38, 0)),
                                              "hi": pa.array([Decimal(b) for _, b in ahead], pa.decimal128(38, 0))}))
-                q = (f"FROM mm JOIN ah ON TRY_CAST(CASE WHEN regexp_matches(mm.target_key, '^[0-9]{{1,36}}$') THEN mm.target_key END AS HUGEINT) "
-                     f"BETWEEN CAST(ah.lo AS HUGEINT) AND CAST(ah.hi AS HUGEINT) WHERE mm.basis NOT IN ('same_object', 'override:map_to_existing')")
+                q = ("FROM mm JOIN ah ON TRY_CAST(CASE WHEN regexp_matches(mm.target_key, '^[0-9]{1,36}$') THEN mm.target_key END AS HUGEINT) "
+                     "BETWEEN CAST(ah.lo AS HUGEINT) AND CAST(ah.hi AS HUGEINT) WHERE mm.basis NOT IN ('same_object', 'override:map_to_existing')")
                 add("target_in_internal_ahead", con.execute(f"SELECT count(*) {q}").fetchone()[0],
                     [f"{obj}:{x[0]}" for x in con.execute(f"SELECT mm.target_key {q} LIMIT 20").fetchall()])
             # a record a person must decide, with no confirmed override

@@ -95,7 +95,7 @@ export function PolicySheet() {
       <Field label={t("Confidence (%)")} error={err("conf", t("Between 80 and 99."))}><Input type="number" value={form.conf} onChange={(e) => set("conf", e.target.value)} /></Field>
       <Field label={t("People who must have decided")} error={err("actors", t("Between 1 and 5."))}><Input type="number" value={form.actors} onChange={(e) => set("actors", e.target.value)} /></Field>
       <Field label={t("Most records one person can sign off in one go")} error={err("cap", t("Between 1 and 1000."))}><Input type="number" value={form.cap} onChange={(e) => set("cap", e.target.value)} /></Field>
-      <Button variant="primary" disabled={!can("admin") || Object.values(bad).some(Boolean) || save.isPending} title={can("admin") ? undefined : roleReason("admin")} onClick={() => save.mutate({ floor: n("floor") / 100, min_decisions: n("min"), confidence: n("conf") / 100, min_actors: n("actors"), bulk_cap: n("cap") })}>{t("Agree the floor")}</Button>
+      <Button variant="primary" disabled={!can("manage_settings") || Object.values(bad).some(Boolean) || save.isPending} title={can("manage_settings") ? undefined : roleReason("manage_settings")} onClick={() => save.mutate({ floor: n("floor") / 100, min_decisions: n("min"), confidence: n("conf") / 100, min_actors: n("actors"), bulk_cap: n("cap") })}>{t("Agree the floor")}</Button>
     </div>
   );
 }

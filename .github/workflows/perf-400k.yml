@@ -117,6 +117,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt "pytest>=8.0.0" "pytest-asyncio>=0.24.0" -c requirements.lock
 
+      - name: Migrate the database
+        # The perf tests seed straight into the schema, so it must exist (the other Postgres jobs get it from
+        # tests/test_replay_support.py::owner_engine, which these tests do not use).
+        run: PYTHONPATH=. DATABASE_URL_MIGRATE="$MERIDIAN_TEST_DB_URL" alembic upgrade head
+
       - name: Run perf tests (Postgres)
         run: |
           pytest -v -s -m perf tests/test_rule_precision_pg.py::test_100k_decisions_within_budget \

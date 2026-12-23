@@ -487,7 +487,7 @@ class CleaningEngine:
         sub["mt"] = _text(df[mtc])[ok] if mtc else ""
         sub["mg"] = _text(df[mgc])[ok] if mgc else ""
         sub["lg"] = _text(df[lgc])[ok].str.upper() if lgc else norm.language
-        src_cols = {}
+        src_cols: dict = {}
         for src, names in _ATTR_COLS.items():
             c = _find_col(df, names)
             if c:

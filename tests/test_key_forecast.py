@@ -235,7 +235,7 @@ def test_capacity_after_merge_and_overlaps(con):
     assert merged[0]["incoming"] == 50 and merged[0]["left"] == 9_999 - 1_000 and merged[0]["left_after"] == 9_999 - 1_000 - 50
     # a source interval that meets a target interval is listed
     scfg = cfg([("01", False, 500, 20_000, 700)], {"0001": "01"})
-    con.execute(f"CREATE TEMP TABLE sk_ov AS SELECT 800::HUGEINT AS kn")
+    con.execute("CREATE TEMP TABLE sk_ov AS SELECT 800::HUGEINT AS kn")
     c.sk = "sk_ov"
     kf._with_overlaps(merged, [(c, src, scfg)], con)
     assert merged[0]["overlaps"] == [{"source_system_id": "s1", "source_range": "01", "source_extern": False,

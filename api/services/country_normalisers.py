@@ -270,7 +270,7 @@ class UnitTable:
     external: dict[str, dict[str, str]]            # SPRAS -> {MSEH3 or MSEH6: MSEHI}; AMBIGUOUS when it names two
     text: dict[str, dict[str, str]]                # SPRAS -> {lower(MSEHT) or lower(MSEHL): MSEHI}; AMBIGUOUS likewise
     synonyms: dict[str, str]                       # lower(word) -> MSEHI, from the word list (kind 'unit')
-    decimals: dict[str, int] = field(default_factory=dict)   # MSEHI -> T006.ANDEC
+    decimals: dict[str, int | None] = field(default_factory=dict)   # MSEHI -> T006.ANDEC
     word_list: bool = False                        # the tenant's word list carries the built-in words; skip the fixed map
 
 

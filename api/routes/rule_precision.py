@@ -194,7 +194,7 @@ async def get_policy(db: AsyncSession = Depends(get_db), tenant: Tenant = Depend
     return _policy_out(await db.run_sync(lambda s: rule_precision.policy(s, str(tenant.id))))
 
 
-@router.put("/rule-precision/policy", response_model=Policy, dependencies=[Depends(require_permission("admin"))])
+@router.put("/rule-precision/policy", response_model=Policy, dependencies=[Depends(require_permission("manage_settings"))])
 async def put_policy(body: PolicyIn, request: Request, db: AsyncSession = Depends(get_db),
                      tenant: Tenant = Depends(get_tenant)):
     """Agree the precision floor and the rest of the policy. Fields left out keep their value; the write is audited."""
@@ -209,7 +209,7 @@ async def put_policy(body: PolicyIn, request: Request, db: AsyncSession = Depend
 
 
 @router.post("/rule-precision/recompute", response_model=Job, status_code=202,
-             dependencies=[Depends(require_permission("admin"))])
+             dependencies=[Depends(require_permission("manage_settings"))])
 async def recompute(tenant: Tenant = Depends(get_tenant)):
     """Measure precision, evaluate demotions and refill the review queue now (the task also runs after each analysis)."""
     from workers.celery_app import celery_app

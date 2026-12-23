@@ -59,7 +59,8 @@ def pick_records(candidates: list[dict], decided_by_stratum: dict[str, int], quo
     for c in sorted(candidates, key=lambda c: c["order_key"]):
         for s in c.get("strata") or [NONE_STRATUM]:
             pools.setdefault(s, []).append(c)
-    count, taken, out = dict(decided_by_stratum), set(), []
+    count, taken = dict(decided_by_stratum), set()
+    out: list[Any] = []
     while len(out) < quota:
         live = [s for s, pool in pools.items() if any(id(c) not in taken for c in pool)]
         if not live:
@@ -113,6 +114,7 @@ def plan(session, tenant_id: str) -> dict:
     if not evs:
         return {"status": "ok", "queued": 0, "rules": 0}
     demoted = {c for c, d in rp.live_states(session, tid).items() if d["state"] in ("advisory", "proposed")}
+    lifecycle.shipped_rules()  # read the catalogue once: _describe and effective below would each search it per rule
     desc = rp._describe(session, tid, sorted(evs))
     weights = []
     for cid, e in evs.items():
@@ -139,7 +141,18 @@ def plan(session, tenant_id: str) -> dict:
         "AND reason = 'recheck'"), {"t": tid}).scalar() or 0
     reserve = max(0, math.ceil(budget / 10) - recheck_pending)  # a demoted rule always gets a tenth of the budget
     bodies = lifecycle.load_active_versions(session)
-    salt, rows, rules = _salt(session, tid), [], 0
+    assigned_in = {r[0] for r in session.execute(text(  # rules with an issue assigned to someone by name
+        "SELECT DISTINCT check_id FROM record_issues WHERE tenant_id = CAST(:t AS uuid) AND assigned_to IS NOT NULL "
+        "AND status IN ('open', 'in_progress')"), {"t": tid})}
+    verdicts: dict[str, list] = {}  # the newest MAX_CANDIDATES judged issues of each rule, in one pass over the table
+    for r in session.execute(text(
+            "SELECT check_id, record_key, context FROM (SELECT check_id, record_key, context, row_number() OVER "
+            "(PARTITION BY check_id ORDER BY updated_at DESC) AS rn FROM record_issues WHERE tenant_id = CAST(:t AS uuid) "
+            "AND check_id = ANY(CAST(:cids AS text[])) AND steward_verdict IS NOT NULL) x WHERE rn <= :n"),
+            {"t": tid, "cids": sorted(evs), "n": MAX_CANDIDATES}):
+        verdicts.setdefault(r.check_id, []).append(r)
+    salt, rules = _salt(session, tid), 0
+    rows: list[Any] = []
     for _, neg_w, cid, reason in weights:
         e = evs[cid]
         room = min(per_rule, e["open_undecided"]) - pend_rule.get(cid, 0)
@@ -147,6 +160,9 @@ def plan(session, tenant_id: str) -> dict:
         room = min(room, max(left, reserve) if reason == "recheck" else left)
         if room <= 0:
             continue
+        owner = steward.get(("rule", cid)) or steward.get(("object", e["module"]))
+        if cid not in assigned_in and pend_who.get(owner, 0) >= per_steward:
+            continue  # every issue of this rule goes to an assignee already at the cap: nothing to read
         h = (cur.get(cid) or {}).get("rule_hash")
         found = session.execute(text(_CANDIDATES), {"t": tid, "c": cid, "h": h, "qh": h or "", "salt": salt,
                                                     "active": list(ledger.ACTIVE)}).fetchall()
@@ -156,10 +172,7 @@ def plan(session, tenant_id: str) -> dict:
         allowed = set(context_columns(rule))
         cands = [{**dict(r._mapping), "strata": _strata(rule, allowed, r.record_key, r.context)} for r in found]
         decided: dict[str, int] = {}
-        for r in session.execute(text(
-                "SELECT record_key, context FROM record_issues WHERE tenant_id = CAST(:t AS uuid) AND check_id = :c "
-                "AND steward_verdict IS NOT NULL ORDER BY updated_at DESC LIMIT :n"),
-                {"t": tid, "c": cid, "n": MAX_CANDIDATES}):
+        for r in verdicts.get(cid, ()):
             for s in _strata(rule, allowed, r.record_key, r.context) or [NONE_STRATUM]:
                 decided[s] = decided.get(s, 0) + 1
         from checks.self_tune import MIN_SUPPORT

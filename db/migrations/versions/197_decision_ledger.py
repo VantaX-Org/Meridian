@@ -233,6 +233,10 @@ def upgrade() -> None:
             IF TG_OP = 'DELETE' AND NOT EXISTS (SELECT 1 FROM tenants WHERE id = OLD.tenant_id) THEN
                 RETURN OLD;
             END IF;
+            -- a tenant purge (api/routes/retention._purge_tenant) removes the whole ledger of the tenant
+            IF TG_OP = 'DELETE' AND current_setting('app.ledger_purge', true) = 'on' THEN
+                RETURN OLD;
+            END IF;
             IF TG_OP = 'UPDATE' THEN
                 IF current_setting('app.subject_erasure', true) = 'on'
                    AND NEW.record_key IS NULL AND NEW.note IS NULL AND NEW.value_before IS NULL
