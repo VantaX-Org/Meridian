@@ -75,3 +75,26 @@ def test_no_stored_copy_means_no_pack(s, owner):
     ex = seed_export(owner, s, snapshot_copy=False)
     with session(owner, s["tid"]) as ses, pytest.raises(LookupError):
         evidence.build_handover(ses, s["tid"], ex["export_id"])
+
+
+def test_a_failed_seal_takes_back_the_attachments_it_stored(s, owner, store, monkeypatch):
+    ex = seed_export(owner, s)
+    with session(owner, s["tid"]) as ses:
+        manifest, atts = evidence.build_handover(ses, s["tid"], ex["export_id"])
+    before = dict(store)
+    real = evidence._put
+    calls = []
+
+    def put(key, data):
+        calls.append(key)
+        if len(calls) == 2:                      # the second attachment fails after the first is stored
+            raise OSError("object store went away")
+        real(key, data)
+
+    monkeypatch.setattr(evidence, "_put", put)
+    with session(owner, s["tid"]) as ses:
+        with pytest.raises(OSError):
+            evidence.seal(ses, s["tid"], manifest, atts, None)
+        ses.rollback()
+    assert len(calls) == 2 and dict(store) == before          # nothing is left that no row names
+    assert q(owner, s["tid"], "SELECT count(*) FROM evidence_packs WHERE tenant_id = :t", t=s["tid"])[0][0] == 0

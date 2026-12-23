@@ -34,7 +34,8 @@ function Timeline({ sim }: { sim: Simulation }) {
   );
 }
 
-const basisText = (s: SimStep | undefined): string => (!s || s.basis === "unknown" ? t("Not rehearsed") : s.basis === "measured" ? t("Measured in {stage}", { stage: stageName(s.basis_stage) }) : t("Planned, not measured"));
+/** The server words the basis ("rehearsal median and band", "planned, not measured", "override", "unknown"); the stage is the simulation's. */
+const basisText = (s: SimStep | undefined, stage: string | null | undefined): string => (!s || s.basis === "unknown" ? t("Not rehearsed") : s.basis.startsWith("planned") ? t("Planned, not measured") : s.basis === "override" ? t("What-if value") : t("Measured in {stage}", { stage: stageName(stage) }));
 
 export function Cutover({ waveId }: { waveId: string }) {
   const q = useSteps(waveId);
@@ -87,7 +88,7 @@ export function Cutover({ waveId }: { waveId: string }) {
               { key: "p", label: t("Predicted"), align: "end", render: (s) => { const x = by.get(s.id); return x?.p50 == null ? t("Not rehearsed") : x.low != null && x.high != null && x.low !== x.high ? t("{p} ({a} to {b})", { p: span(x.p50), a: span(x.low), b: span(x.high) }) : span(x.p50); } },
               { key: "st", label: t("Start and end"), render: (s) => { const x = by.get(s.id); return x?.start_offset == null ? "" : t("{a} to {b}", { a: span(x.start_offset), b: span(x.end_offset) }); } },
               { key: "sl", label: t("Slack"), align: "end", render: (s) => { const x = by.get(s.id); return x?.slack == null ? "" : span(x.slack); } },
-              { key: "b", label: t("Basis"), render: (s) => basisText(by.get(s.id)) },
+              { key: "b", label: t("Basis"), render: (s) => basisText(by.get(s.id), shown?.basis_stage) },
               ...STAGES.map((g) => ({ key: g, label: stageName(g), align: "end" as const, render: (s: Step) => { const m = s.timings.find((x) => x.stage === g); return m ? `${span(m.seconds)}${m.ok === false ? ` (${t("failed")})` : ""}` : ""; } })),
               { key: "a", label: t("Actions"), render: (s) => (
                 <span className="w4-open">

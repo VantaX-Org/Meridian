@@ -20908,4 +20908,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Open decisions": "未決の判断",
   "Predicted load errors": "予測されるロードエラー",
   "Whole client": "クライアント全体",
+  "What-if value": "シミュレーション値",
+  "Missing {n}, value differences {d}": "欠落 {n} 件、値の差異 {d} 件",
+  "This table could not be compared with the target.": "このテーブルはターゲットと比較できませんでした。",
+  "{n} keys in the log did not match a record. Check the key columns in the mapping.": "ログの {n} 件のキーがどのレコードにも一致しませんでした。対応付けでキー列を確認してください。",
 };

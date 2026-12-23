@@ -71,7 +71,7 @@ def review(owner, s, key, status="open", check="MM001"):
 
 
 def predicted(monkeypatch, tmp_path, rows: list[dict]):
-    """Lane A's predicted_view is a stub until it merges: a hand-written Parquet stands in for predicted.parquet."""
+    """A hand-written Parquet with the columns of lane A's predicted.parquet that lane B reads (shadow_predictors.COLUMNS)."""
     import pyarrow as pa
     import pyarrow.parquet as pq
 
@@ -80,7 +80,7 @@ def predicted(monkeypatch, tmp_path, rows: list[dict]):
     from api.services.migration import shadow_store
 
     monkeypatch.setattr(settings, "duckdb_temp_dir", str(tmp_path / "duck"))
-    cols = ("module", "source_table", "record_key", "severity", "provisional")
+    cols = ("module", "source_table", "record_key", "predictor", "severity", "provisional")  # the columns B reads
     pq.write_table(pa.table({c: [r[c] for r in rows] for c in cols}), tmp_path / "predicted.parquet")
 
     def view(con, tenant_id, run_id):
@@ -91,13 +91,14 @@ def predicted(monkeypatch, tmp_path, rows: list[dict]):
     monkeypatch.setattr(rf, "_shadow_run", lambda *_a: "shadow-run")
 
 
-def pred(key, table="MARA", severity="critical", provisional=False):
-    return {"module": "material_master", "source_table": table, "record_key": key, "severity": severity,
+def pred(key, table="MARA", severity="critical", provisional=False, predictor="SL-NR"):
+    return {"module": "material_master", "source_table": table, "record_key": key, "predictor": predictor,
+            "severity": severity,
             "provisional": provisional}
 
 
-def ledger_row(owner, s, key, origin="steward", check="MM001"):
+def ledger_row(owner, s, key, origin="steward", check="MM001", days_ago=0):
     from tests.test_ledger_support import put_ledger
 
     return put_ledger(owner, s["tid"], key=key, scope=s["ecc"], module="material_master", check_id=check,
-                      grain="MARA", origin=origin, decision="accept")
+                      grain="MARA", origin=origin, decision="accept", decided_at=days_ago)

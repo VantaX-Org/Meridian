@@ -207,7 +207,7 @@ def test_signing_key_only_allows_retiring_it_once(eng):
     with eng.begin() as c:
         _as(c, t)
         _seed(c, t)
-        kid = c.execute(text("SELECT id::text FROM signing_keys")).scalar()
+        kid = c.execute(text("SELECT id::text FROM signing_keys WHERE tenant_id = :t"), {"t": t}).scalar()
     with pytest.raises(DBAPIError), eng.begin() as c:
         _as(c, t)
         c.execute(text("UPDATE signing_keys SET fingerprint = 'x' WHERE id = :k"), {"k": kid})

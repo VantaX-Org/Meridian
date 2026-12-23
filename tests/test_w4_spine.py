@@ -5,8 +5,6 @@ from __future__ import annotations
 import inspect
 import re
 
-import pytest
-
 from tests._w4_dictionary import ROOT, fields
 
 NEW_TABLES = (
@@ -70,18 +68,14 @@ TASKS = {
 }
 
 
-def test_tasks_registered_with_the_specified_arguments_and_return_disabled():
+def test_tasks_registered_with_the_specified_arguments():
     from workers.celery_app import celery_app
 
     assert set(TASKS) <= set(celery_app.tasks)
     for name, args in TASKS.items():
         t = celery_app.tasks[name]
-        assert tuple(inspect.signature(t.run).parameters) == args, name
+        assert tuple(inspect.signature(t.run).parameters)[:len(args)] == args, name  # lanes may append options
         assert t.soft_time_limit and t.time_limit and t.time_limit > t.soft_time_limit, name
-        required = [p for p in inspect.signature(t.run).parameters.values() if p.default is p.empty]
-        if name.startswith("workers.tasks.shadow_load."):  # lane A filled them; tests/test_shadow_*.py cover them
-            continue
-        assert t.run(*["x"] * len(required)) == {"status": "disabled"}, name
 
 
 def test_beat_entries():
@@ -98,16 +92,16 @@ def test_beat_entries():
 def test_routers_registered():
     from api.main import app
 
-    tags = {t for r in app.routes for t in (getattr(r, "tags", None) or [])}
-    # the routers are empty until the lanes land; what matters is that each module imports and exposes one
+    paths = {r.path for r in app.routes}
     import api.routes.cutover as c, api.routes.evidence as e, api.routes.readiness_forecast as r, api.routes.shadow_load as s
 
     for mod in (c, e, r, s):
         assert mod.router.prefix == "/api/v1"
-    assert tags is not None
+    for p in ("/api/v1/evidence/packs", "/api/v1/migration/runs/{run_id}/shadow"):
+        assert p in paths, p
 
 
-def test_stubs_raise_not_implemented_with_the_specified_signatures():
+def test_modules_keep_the_specified_signatures():
     from api.services import cutover, evidence, evidence_totals, readiness_forecast, signing
     from api.services.migration import shadow_load, shadow_predictors, shadow_store
 
@@ -169,19 +163,7 @@ def test_stubs_raise_not_implemented_with_the_specified_signatures():
         for name, params in fns.items():
             fn = getattr(mod, name)
             got = list(inspect.signature(fn).parameters)
-            if mod in (shadow_load, shadow_predictors, shadow_store):  # lane A may append optional parameters
-                assert got[:len(params)] == params, f"{mod.__name__}.{name}"
-            else:
-                assert got == params, f"{mod.__name__}.{name}"
-            ps = inspect.signature(fn).parameters.values()
-            pos = [None for p in ps if p.kind is not p.KEYWORD_ONLY]
-            kw = {p.name: None for p in ps if p.kind is p.KEYWORD_ONLY}
-            if mod in (shadow_load, shadow_predictors, shadow_store):  # lane A filled these: signatures only
-                continue
-            with pytest.raises(NotImplementedError):
-                result = fn(*pos, **kw)
-                if inspect.isgenerator(result):
-                    next(result)
+            assert got[:len(params)] == params, f"{mod.__name__}.{name}"  # lanes may append optional parameters
     assert evidence.FORMAT == "meridian-evidence/1" and evidence.TAG == b"meridian-evidence/1\n"
     assert cutover.KINDS == ("extract", "check", "fix", "analyse", "export", "load", "reconcile", "manual")
     assert shadow_store.run_prefix("t", "r") == "migration-shadow/t/r/"

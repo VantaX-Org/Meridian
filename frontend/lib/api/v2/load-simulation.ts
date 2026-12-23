@@ -63,6 +63,8 @@ export interface LoadSimulation {
   groups: SimGroup[];
   transports: SimTransport[];
   totals: { records: number; would_load: number; would_fail: number; provisional: number };
+  /** Wave 4: the newest comparison of the run's shadow load with a real load, or null. */
+  match: import("./shadow-load").Match | null;
 }
 
 export const getLoadSimulation = (runId: string): Promise<LoadSimulation> =>

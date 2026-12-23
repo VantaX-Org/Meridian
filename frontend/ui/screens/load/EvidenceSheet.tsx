@@ -41,8 +41,8 @@ function Totals({ pack }: { pack: PackDetail }) {
       ...(pack.manifest.landed ? [{
         key: "l", label: t("At the target"), render: (o: ManifestObject) => {
           const l: LandedObject | undefined = landed.get(`${o.table}|${o.org_unit}`);
-          return l ? <span>{t("{found} of {expected} found", { found: formatInt(l.found), expected: formatInt(l.expected) })} <Badge tone={l.totals_agree ? "go" : "stop"}>{l.totals_agree ? t("Agrees") : t("Differs")}</Badge>
-            {l.totals_agree ? null : <ul className="lb-list"><li>{t("Missing {n}, unexpected {u}, real differences {d}", { n: formatInt(l.missing), u: formatInt(l.unexpected), d: formatInt(l.real_differences) })}</li>{l.value_totals_found.map((v) => <li key={`${v.field}|${v.unit}`}>{total(v)}</li>)}</ul>}</span> : "";
+          return l ? <span>{l.found === null ? t("Not compared") : t("{found} of {expected} found", { found: formatInt(l.found), expected: formatInt(l.expected) })} <Badge tone={l.totals_agree ? "go" : "stop"}>{l.totals_agree ? t("Agrees") : t("Differs")}</Badge>
+            {l.totals_agree ? null : <ul className="lb-list"><li>{l.comparable ? t("Missing {n}, value differences {d}", { n: formatInt(l.missing), d: formatInt(l.value_differences.length) }) : t("This table could not be compared with the target.")}</li>{l.value_totals_found.map((v) => <li key={`${v.field}|${v.unit}`}>{total(v)}</li>)}</ul>}</span> : "";
         },
       }] : []),
     ]} />
@@ -95,7 +95,7 @@ function Body({ id }: { id: string }) {
       <Mono label={t("Signature")} value={p.signature} />
       <div className="mx-actions">
         <Button variant="primary" disabled={verify.isPending} title={verify.isPending ? t("Working…") : undefined} onClick={() => verify.mutate()}>{t("Verify now")}</Button>
-        <Button variant="secondary" disabled={!can("export")} title={can("export") ? undefined : roleReason("export")} onClick={() => void downloadPack(id, p.filename).catch((e) => toast(errorSentence(e, t("The pack could not be downloaded.")), "bad"))}>{t("Download")}</Button>
+        <Button variant="secondary" disabled={!can("export")} title={can("export") ? undefined : roleReason("export")} onClick={() => void downloadPack(id, p.filename ?? "load_file").catch((e) => toast(errorSentence(e, t("The pack could not be downloaded.")), "bad"))}>{t("Download")}</Button>
       </div>
       <p className="mx-muted">{t("The signature shows the pack was not changed after it was signed by anyone without this system's signing key. Record the key fingerprint somewhere outside this system.")}</p>
       {failed ? (

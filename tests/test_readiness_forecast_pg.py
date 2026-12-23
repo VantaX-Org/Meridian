@@ -67,8 +67,8 @@ def test_exit_date_is_four_weeks_out_and_a_near_mock_will_miss(owner):
     s = seed(owner)
     for n in range(90):                        # 90 not ready; the 95 % threshold allows 50: 40 remain
         issue(owner, s, k(n), days_ago=60)
-    for n in range(100, 110):                  # ten closed this week, none arrived: net 10 a week
-        ledger_row(owner, s, k(n), "steward")
+    for n in range(100, 140):                  # ten closed in each of the four weeks, none arrived: median net 10 a week
+        ledger_row(owner, s, k(n), "steward", days_ago=1 + 7 * ((n - 100) // 10))
     now = rf.datetime.now(rf.timezone.utc)
     with owner.begin() as c:
         c.execute(rf.text("INSERT INTO wave_stage_plan (tenant_id, wave_id, stage, planned_start, planned_end) VALUES "

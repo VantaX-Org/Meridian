@@ -5,7 +5,7 @@ export const NONE_CUTOVER = Symbol("not a cutover path");
 
 const ago = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
 const bad = (detail: string, extra: object = {}) => Object.assign(new Error(detail), { status: 422, response: { status: 422, data: { detail, ...extra } } });
-const tm = (stage: Timing["stage"], seconds: number): Timing => ({ stage, started_at: ago(30), finished_at: ago(30), seconds, records: 31_500, ok: true, source: "auto" });
+const tm = (stage: Timing["stage"], seconds: number): Timing => ({ id: `tr-${stage}-${seconds}`, stage, started_at: ago(30), finished_at: ago(30), seconds, records: 31_500, ok: true, source: "auto", note: null });
 const step = (n: number, o: Partial<Step>): Step => ({ id: `cs-${n}`, seq: n, name: `Step ${n}`, kind: "load", module: null, owner_label: null, depends_on: [], auto: true, fixed_minutes: null, scales_with: "records", in_window: true, timings: [], ...o });
 const seed = (): Step[] => [
   step(1, { name: "Extract material master", kind: "extract", module: "material_master", timings: [tm("mock1", 1_800), tm("mock2", 1_700)] }),
@@ -77,7 +77,7 @@ export function cutoverWrite(method: string, path: string, body: Record<string, 
     const s = steps.find((x) => x.id === tim[1]);
     if (!s) throw bad("unknown step");
     if (String(body.finished_at) < String(body.started_at)) throw bad("The finish is before the start.");
-    const t: Timing = { stage: body.stage as Timing["stage"], started_at: String(body.started_at), finished_at: String(body.finished_at), seconds: Math.round((Date.parse(String(body.finished_at)) - Date.parse(String(body.started_at))) / 1000), records: null, ok: body.ok !== false, source: "manual" };
+    const t: Timing = { id: `tr-m-${s.timings.length + 1}`, note: (body.note as string | null) ?? null, stage: body.stage as Timing["stage"], started_at: String(body.started_at), finished_at: String(body.finished_at), seconds: Math.round((Date.parse(String(body.finished_at)) - Date.parse(String(body.started_at))) / 1000), records: null, ok: body.ok !== false, source: "manual" };
     s.timings = [...s.timings, t];
     return t;
   }

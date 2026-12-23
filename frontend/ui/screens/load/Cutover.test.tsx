@@ -15,7 +15,7 @@ vi.mock("@/lib/api/v2/cutover", async (orig) => ({
 }));
 
 const step = (n: number, o: Partial<Step> = {}): Step => ({ id: `s${n}`, seq: n, name: `Step ${n}`, kind: "load", module: "material_master", owner_label: null, depends_on: [], auto: true, fixed_minutes: null, scales_with: "records", in_window: true, timings: [], ...o });
-const ss = (n: number, o: Partial<SimStep> = {}): SimStep => ({ step_id: `s${n}`, name: `Step ${n}`, kind: "load", module: null, p50: 3600, low: 3000, high: 4200, basis: "measured", basis_stage: "mock2", confidence: "medium", start_offset: 0, end_offset: 3600, slack: 0, critical: true, ...o });
+const ss = (n: number, o: Partial<SimStep> = {}): SimStep => ({ step_id: `s${n}`, name: `Step ${n}`, kind: "load", module: null, p50: 3600, low: 3000, high: 4200, basis: "rehearsal median and band", confidence: "medium", start_offset: 0, end_offset: 3600, slack: 0, critical: true, ...o });
 const sim = (o: Partial<Simulation> = {}): Simulation => ({ id: null, verdict: "fits", window_seconds: 36_000, duration_p50: 7200, duration_low: 6000, duration_high: 8400, gap_p50: -28_800, gap_high: -27_600, basis_stage: "mock2", critical_path: ["s1", "s2"], steps: [ss(1), ss(2, { start_offset: 3600, end_offset: 7200 })], preparation: [], biggest: [{ step_id: "s1", name: "Step 1", p50: 3600, share: 0.5 }], missing: [], volume: {}, created_at: null, ...o });
 const stages = [{ stage: "mock1" as const, actual_start: null, actual_end: null, steps_timed: 2 }];
 
@@ -23,7 +23,7 @@ let undo: () => void = () => undefined;
 beforeEach(() => {
   undo = stubLayout();
   window.history.replaceState(null, "", "/load/go-live?fixture=1");
-  m.steps.mockResolvedValue({ items: [step(1, { timings: [{ stage: "mock1", started_at: "a", finished_at: "b", seconds: 3600, records: 10, ok: true, source: "auto" }] }), step(2, { depends_on: ["s1"] })], stages });
+  m.steps.mockResolvedValue({ items: [step(1, { timings: [{ id: "t1", note: null, stage: "mock1", started_at: "a", finished_at: "b", seconds: 3600, records: 10, ok: true, source: "auto" }] }), step(2, { depends_on: ["s1"] })], stages });
   m.sim.mockResolvedValue(sim());
   m.seed.mockResolvedValue({ added: 5 });
   m.create.mockResolvedValue(step(3)); m.patch.mockResolvedValue(step(1)); m.remove.mockResolvedValue(undefined); m.timing.mockResolvedValue({}); m.dl.mockResolvedValue("x");

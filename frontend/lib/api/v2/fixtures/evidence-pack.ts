@@ -15,8 +15,8 @@ const detail = (id: string): PackDetail => ({
   ...(id === "ep-1" ? sum(1) : sum(2)),
   manifest: {
     format: "meridian-evidence/1", edition: id === "ep-1" ? "handover" : "landed", pack_id: id, supersedes: id === "ep-1" ? null : "ep-1",
-    load: { run_id: "mig-0002", export_id: "exp-0001", export_format: "s4_migration_cockpit", filename: "material_master_cockpit.xlsx", wave: "Wave 2: master data", stage: "mock1", exported_at: ago(2), exported_by: "Load lead", approved_by: "Programme lead", approved_at: ago(2) },
-    target: { release: "s4hana", config_basis: "live" },
+    load: { run_id: "mig-0002", export_id: "exp-0001", export_format: "s4_migration_cockpit", filename: "material_master_cockpit.xlsx", wave_id: "wave-2", wave: "Wave 2: master data", stage: "mock1", exported_at: ago(2), exported_by: "Load lead", approved_by: "Programme lead", approved_at: ago(2) },
+    target: { system_id: null, release: "s4hana", config_basis: "live" },
     objects: [
       { module: "material_master", table: "MARA", org_unit: "(client)", records: 31_500, key_hash_total: hex("a"), row_hash_total: hex("b"), value_totals: [{ field: "BRGEW", type: "QUAN", unit_field: "GEWEI", unit: "KG", sum: "1204331.500", non_blank: 31_200 }, { field: "BRGEW", type: "QUAN", unit_field: "GEWEI", unit: "G", sum: "88120.000", non_blank: 300 }] },
       { module: "material_master", table: "MBEW", org_unit: "1000", records: 9_000, key_hash_total: hex("c"), row_hash_total: hex("d"), value_totals: [{ field: "VERPR", type: "CURR", unit_field: "WAERS", unit: "EUR", sum: "5120044.20", non_blank: 8_000 }, { field: "VERPR", type: "CURR", unit_field: "WAERS", unit: "USD", sum: "880310.00", non_blank: 1_000 }] },
@@ -25,10 +25,10 @@ const detail = (id: string): PackDetail => ({
     held_back: [{ module: "material_master", table: "MARA", records: 12, by_cause: { check_table_value: 9, key_collision: 3 } }],
     decisions: { ledger_through_seq: 1_204, ledger_through_hash: hex("7"), applied: 318, by_decision: { accept: 200, fix_value: 90, reject: 8, waive: 20 }, applied_sha256: hex("8") },
     rules: { rule_set: "2026.12", versions_sha256: hex("9"), count: 18_995 },
-    shadow: { predicted_fail: 308, predicted_provisional: 1_367 },
-    ...(id === "ep-1" ? {} : { landed: { reconciliation_id: "rc-1", accepted_by: "Programme lead", accepted_at: ago(0), shadow_match: { match_rate: 0.997, precision: 0.877, recall: 0.75 }, objects: [
-      { table: "MARA", org_unit: "(client)", expected: 31_500, found: 31_488, missing: 12, unexpected: 0, key_hash_total_found: hex("a"), value_totals_found: [{ field: "BRGEW", type: "QUAN" as const, unit_field: "GEWEI", unit: "KG", sum: "1204301.500", non_blank: 31_190 }], expected_differences: 4, real_differences: 2, totals_agree: false },
-      { table: "BUT000", org_unit: "(client)", expected: 16_710, found: 16_710, missing: 0, unexpected: 0, key_hash_total_found: hex("e"), value_totals_found: [], expected_differences: 0, real_differences: 0, totals_agree: true },
+    shadow: { predicted_fail: 308, predicted_provisional: 1_367, predicted_sha256: hex("5") },
+    ...(id === "ep-1" ? {} : { landed: { reconciliation_id: "rc-1", accepted_by: "Programme lead", accepted_at: ago(0), shadow_match: { match_rate: 0.997, precision: 0.877, recall: 0.75, tp: 270, fp: 38, fn: 90, tn: 41_741 }, totals_agree: false, tables: [{ table: "MARA", comparable: true, reason: null, unexpected: 0, expected_differences: 4, real_differences: 2 }, { table: "BUT000", comparable: true, reason: null, unexpected: 0, expected_differences: 0, real_differences: 0 }], objects: [
+      { table: "MARA", org_unit: "(client)", expected: 31_500, found: 31_488, missing: 12, key_hash_total_found: hex("a"), value_totals_found: [{ field: "BRGEW", type: "QUAN" as const, unit_field: "GEWEI", unit: "KG", sum: "1204301.500", non_blank: 31_190 }], value_differences: [{ field: "BRGEW", unit: "KG", expected: "1204331.500", found: "1204301.500" }], comparable: true, totals_agree: false },
+      { table: "BUT000", org_unit: "(client)", expected: 16_710, found: 16_710, missing: 0, key_hash_total_found: hex("e"), value_totals_found: [], value_differences: [], comparable: true, totals_agree: true },
     ] } }),
     built_at: ago(0),
   },

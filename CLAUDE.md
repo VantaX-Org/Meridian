@@ -124,7 +124,7 @@ meridian/
 │
 ├── db/                              ← SQLAlchemy schema + Alembic migrations (head 225)
 │   ├── schema.py                    ← all models inc. ConfigImpactResult, ConfigSnapshot, SystemModuleMap
-│   ├── migrations/versions/         ← 193 migration files (head 225; 221 is W3 integration)
+│   ├── migrations/versions/         ← 193 migration files (head 225; 221 is W3 integration, 222-225 are W4)
 │   └── seeds/config_impact_rules.yaml ← 53 feature impact rules
 │
 ├── llm/provider.py                  ← swappable LLM with request_timeout=120

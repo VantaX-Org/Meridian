@@ -226,7 +226,7 @@ def _load_keys(session: Any, tenant_id: str, wave: Any, module: str, fields: tup
             view = shadow_store.predicted_view(con, str(tenant_id), run)
             rows = con.execute(
                 f"SELECT DISTINCT record_key FROM {view} WHERE module = ? AND NOT provisional "
-                f"AND severity IN ({', '.join('?' * len(BLOCKING_SEVERITIES))})",
+                f"AND (severity IN ({', '.join('?' * len(BLOCKING_SEVERITIES))}) OR predictor = 'SL-CT')",  # as shadow_load._block
                 [module, *BLOCKING_SEVERITIES]).fetchall()
     except (NotImplementedError, LookupError, OSError) as e:  # no prediction yet: the class is empty, and says so
         logger.warning("predicted load errors unavailable for run %s: %s", run, e)

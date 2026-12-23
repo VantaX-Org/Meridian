@@ -20907,6 +20907,10 @@ export const en = {
   "Open decisions": "Open decisions",
   "Predicted load errors": "Predicted load errors",
   "Whole client": "Whole client",
+  "What-if value": "What-if value",
+  "Missing {n}, value differences {d}": "Missing {n}, value differences {d}",
+  "This table could not be compared with the target.": "This table could not be compared with the target.",
+  "{n} keys in the log did not match a record. Check the key columns in the mapping.": "{n} keys in the log did not match a record. Check the key columns in the mapping.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

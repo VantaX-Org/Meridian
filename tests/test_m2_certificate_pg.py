@@ -26,11 +26,17 @@ def owner():
 
 @pytest.fixture(autouse=True)
 def no_object_store(monkeypatch):
+    from cryptography.fernet import Fernet
+
     from api.services import storage
+    from api.utils import crypto
 
     def down(*_a, **_k):
         raise ConnectionError("object store unreachable in tests")
     monkeypatch.setattr(storage, "upload_file", down)
+    # a certificate is signed with the tenant's key, which is sealed with the key-encryption key
+    monkeypatch.setenv("LLM_KEK", Fernet.generate_key().decode())
+    monkeypatch.setattr(crypto, "_encryptor", None)
 
 
 async def as_user(monkeypatch, tid, sub):

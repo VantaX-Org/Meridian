@@ -20908,4 +20908,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Open decisions": "Offene Entscheidungen",
   "Predicted load errors": "Vorhergesagte Ladefehler",
   "Whole client": "Gesamter Mandant",
+  "What-if value": "Wert aus der Was-wäre-wenn-Rechnung",
+  "Missing {n}, value differences {d}": "Fehlend {n}, Wertabweichungen {d}",
+  "This table could not be compared with the target.": "Diese Tabelle konnte nicht mit dem Zielsystem verglichen werden.",
+  "{n} keys in the log did not match a record. Check the key columns in the mapping.": "{n} Schlüssel im Protokoll passten zu keinem Datensatz. Prüfen Sie die Schlüsselspalten in der Zuordnung.",
 };
