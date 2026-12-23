@@ -1,7 +1,9 @@
 """Cost of the input digests on 400,000 failing rows (docs/phase2/W1-foundation-spec.md section 14).
 
 Opt-in: ``pytest -m perf tests/checks/test_perf_input_hash.py -s``. Budget: at most 3 s for 400,000 rows of three
-judged fields, and at most 5% of the wall time of the 400k check run (tests/checks/test_perf_400k.py)."""
+judged fields (digests and the worker's keyed hash together), and at most 5% of the wall time of the 400k check
+run (tests/checks/test_perf_400k.py)."""
+import hmac
 import time
 
 import numpy as np
@@ -29,3 +31,11 @@ def test_400k_rows_three_fields():
     print(f"\n[perf] input digests: {ROWS:,} rows x {len(fields)} fields in {secs:.2f}s")
     assert len(digests) == ROWS and len(fields) == 3
     assert secs < BUDGET_SECONDS
+    # what the worker adds before storing: the tenant's key over each digest (api/services/ledger.keyed, which needs
+    # sqlalchemy, absent from the perf job: the same call spelled out)
+    key = b"k" * 32
+    t1 = time.perf_counter()
+    hashes = [hmac.digest(key, d, "sha256").hex() for d in digests]
+    keyed_secs = time.perf_counter() - t1
+    print(f"[perf] keyed hashes: {ROWS:,} in {keyed_secs:.2f}s")
+    assert len(hashes) == ROWS and secs + keyed_secs < BUDGET_SECONDS

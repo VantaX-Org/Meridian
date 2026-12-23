@@ -113,7 +113,14 @@ def upgrade() -> None:
                          WHERE f.version_id = ri.last_seen_version AND f.check_id = it.check_id),
                        (SELECT v.metadata->>'rule_set' FROM analysis_versions v WHERE v.id = ri.last_seen_version),
                        NEW.created_by, coalesce(NEW.created_by_label, 'system'), NEW.approved_by,
-                       NEW.approved_by_label, 'remediation_items', it.id, it.issue_id, NEW.id,
+                       NEW.approved_by_label, 'remediation_items',
+                       -- the item id, unless this item was approved before (sent back, approved again): a derived id,
+                       -- so the unique index only refuses a repeat of the same capture
+                       CASE WHEN EXISTS (SELECT 1 FROM decision_ledger x
+                                          WHERE x.tenant_id = it.tenant_id AND x.source_table = 'remediation_items'
+                                            AND x.source_id = it.id AND x.origin = 'approval')
+                            THEN CAST(md5(it.id::text || coalesce(NEW.approved_at::text, now()::text)) AS uuid)
+                            ELSE it.id END, it.issue_id, NEW.id,
                        coalesce(NEW.approved_at, now())
                   FROM remediation_items it
                   LEFT JOIN record_issues ri ON ri.id = it.issue_id
@@ -135,13 +142,12 @@ def upgrade() -> None:
                 SELECT l.tenant_id, l.scope, l.module, l.check_id, l.grain, l.record_key, l.key_hash, l.field_set,
                        l.input_hash, l.snapshot_version_id, 'withdraw', 'steward', 'batch_sent_back',
                        OLD.approved_by, coalesce(OLD.approved_by_label, 'system'), 'remediation_items',
-                       l.source_id, l.issue_id, NEW.id, now()
+                       NULL, l.issue_id, NEW.id, now()
                   FROM decision_current dc
                   JOIN decision_ledger l ON l.id = dc.ledger_id
                  WHERE dc.tenant_id = NEW.tenant_id AND dc.decision IN ('accept', 'fix_value')
                    AND l.batch_id = NEW.id AND l.scope NOT LIKE 'sandbox:%'
-                 ORDER BY l.ledger_seq
-                ON CONFLICT (tenant_id, source_table, source_id, decision, origin) WHERE source_id IS NOT NULL DO NOTHING;
+                 ORDER BY l.ledger_seq;
             END IF;
             RETURN NULL;
         END $$""")
