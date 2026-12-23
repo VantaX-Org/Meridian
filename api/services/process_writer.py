@@ -42,6 +42,8 @@ def generate_process_document(
     findings_by_check: dict[str, dict[str, Any]],
     spro_config: dict[str, Any],
     config_impact: list[dict[str, Any]],
+    field_actions: dict[str, list[dict[str, Any]]] | None = None,
+    l6_evidence: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Generate an enriched process document for a given module.
 
@@ -59,6 +61,12 @@ def generate_process_document(
     config_impact
         List of config impact result dicts (output of ``config_impact_node``).
         Each entry has ``check_id``, ``target_feature``, ``impact_type``, etc.
+
+    field_actions
+        L6: ``{l5_id: [field action rows]}`` of the system's current process evidence run
+        (``field_actions.by_l5``). None: no evidence; every activity then carries an empty ``l6``.
+    l6_evidence
+        ``{run_id, date, from}`` of that run, or None.
 
     Returns
     -------
@@ -81,7 +89,8 @@ def generate_process_document(
         if module not in l1.get("modules", []):
             continue
 
-        enriched_l1 = _enrich_l1(l1, findings_by_check, spro_config, impact_index)
+        enriched_l1 = _enrich_l1(l1, findings_by_check, spro_config, impact_index, field_actions)
+        enriched_l1["l6_evidence"] = l6_evidence if field_actions is not None else None
         enriched_processes.append(enriched_l1)
 
     logger.info(
@@ -97,6 +106,7 @@ def _enrich_l1(
     findings_by_check: dict[str, dict[str, Any]],
     spro_config: dict[str, Any],
     impact_index: dict[str, list[dict[str, Any]]],
+    field_actions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Enrich an L1 process with DQ status at every level."""
     result = {
@@ -111,7 +121,7 @@ def _enrich_l1(
     worst_l1 = "green"
 
     for l2 in l1.get("l2", []):
-        enriched_l2 = _enrich_l2(l2, findings_by_check, spro_config, impact_index)
+        enriched_l2 = _enrich_l2(l2, findings_by_check, spro_config, impact_index, field_actions)
         result["l2_groups"].append(enriched_l2)
         worst_l1 = _worst_status(worst_l1, enriched_l2.get("readiness", "green"))
 
@@ -124,6 +134,7 @@ def _enrich_l2(
     findings_by_check: dict[str, dict[str, Any]],
     spro_config: dict[str, Any],
     impact_index: dict[str, list[dict[str, Any]]],
+    field_actions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Enrich an L2 process area."""
     result = {
@@ -136,7 +147,7 @@ def _enrich_l2(
     worst_l2 = "green"
 
     for l3 in l2.get("l3", []):
-        enriched_l3 = _enrich_l3(l3, findings_by_check, spro_config, impact_index)
+        enriched_l3 = _enrich_l3(l3, findings_by_check, spro_config, impact_index, field_actions)
         result["l3_processes"].append(enriched_l3)
         worst_l2 = _worst_status(worst_l2, enriched_l3.get("overall_readiness", "green"))
 
@@ -149,6 +160,7 @@ def _enrich_l3(
     findings_by_check: dict[str, dict[str, Any]],
     spro_config: dict[str, Any],
     impact_index: dict[str, list[dict[str, Any]]],
+    field_actions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Enrich an L3 process. Readiness = worst status from its L4 sub-processes."""
     result = {
@@ -162,7 +174,7 @@ def _enrich_l3(
     worst_l3 = "green"
 
     for l4 in l3.get("l4", []):
-        enriched_l4 = _enrich_l4(l4, findings_by_check, spro_config, impact_index)
+        enriched_l4 = _enrich_l4(l4, findings_by_check, spro_config, impact_index, field_actions)
         result["l4_subprocesses"].append(enriched_l4)
         worst_l3 = _worst_status(worst_l3, enriched_l4.get("step_status", "green"))
 
@@ -175,6 +187,7 @@ def _enrich_l4(
     findings_by_check: dict[str, dict[str, Any]],
     spro_config: dict[str, Any],
     impact_index: dict[str, list[dict[str, Any]]],
+    field_actions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Enrich an L4 sub-process. Readiness = worst status from its L5 activities."""
     result = {
@@ -190,7 +203,7 @@ def _enrich_l4(
     worst_l4 = "green"
 
     for act in l4.get("activities", []):
-        enriched = _enrich_l5_activity(act, findings_by_check, spro_config, impact_index)
+        enriched = _enrich_l5_activity(act, findings_by_check, spro_config, impact_index, field_actions)
         result["activities"].append(enriched)
         worst_l4 = _worst_status(worst_l4, enriched["activity_status"])
 
@@ -203,6 +216,7 @@ def _enrich_l5_activity(
     findings_by_check: dict[str, dict[str, Any]],
     spro_config: dict[str, Any],
     impact_index: dict[str, list[dict[str, Any]]],
+    field_actions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Enrich an L5 activity. Status = worst status of its fields."""
     fields = [_enrich_l5(f, findings_by_check, spro_config, impact_index) for f in act.get("fields", [])]
@@ -218,7 +232,47 @@ def _enrich_l5_activity(
         "fields": fields,
         "check_ids": check_ids,
         "activity_status": worst,
+        "l6": [] if field_actions is None else _l6(fields, field_actions.get(act["id"], []), findings_by_check, spro_config, impact_index),
     }
+
+
+def _l6(
+    fields: list[dict[str, Any]],
+    actions: list[dict[str, Any]],
+    findings_by_check: dict[str, dict[str, Any]],
+    spro_config: dict[str, Any],
+    impact_index: dict[str, list[dict[str, Any]]],
+) -> list[dict[str, Any]]:
+    """L6 of one activity: a reference field and what change documents saw written to it, merged per field and action.
+
+    ``source`` is ``reference`` (the model names the field, no change document), ``change_document`` (written, not in
+    the model) or ``both``. A create is table grain: its field is ``TABLE.KEY``."""
+    by_field: dict[str, list[dict[str, Any]]] = {}
+    for a in actions:
+        by_field.setdefault(f"{a['table']}.{a['field']}".upper(), []).append(a)
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for f in fields:
+        name = (f["field"] or "").upper()
+        seen.add(name)
+        hits = by_field.get(name)
+        if not hits:
+            out.append({"field": f["field"], "source": "reference", "action": None, "events": 0, "records": 0, "users": 0,
+                        "roles": [], "first_at": None, "last_at": None, "dq_status": f["dq_status"]})
+            continue
+        out.extend(_l6_row(f["field"], "both", a, f["dq_status"]) for a in hits)
+    for name, hits in by_field.items():
+        if name in seen:
+            continue
+        dq = _enrich_l5({"field": name}, findings_by_check, spro_config, impact_index)["dq_status"]
+        out.extend(_l6_row(name, "change_document", a, dq) for a in hits)
+    return out
+
+
+def _l6_row(field: str, source: str, a: dict[str, Any], dq_status: str) -> dict[str, Any]:
+    return {"field": field, "source": source, "action": a["action"], "events": a["events"], "records": a["records"],
+            "users": a["users"], "roles": a["roles"], "first_at": a["first_at"], "last_at": a["last_at"],
+            "dq_status": dq_status}
 
 
 def activity_statuses(
@@ -262,6 +316,7 @@ def _enrich_l5(
     findings_by_check: dict[str, dict[str, Any]],
     spro_config: dict[str, Any],
     impact_index: dict[str, list[dict[str, Any]]],
+    field_actions: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Enrich a single L5 field with DQ status and config dependency."""
     check_id = l5.get("check_id") or ""
