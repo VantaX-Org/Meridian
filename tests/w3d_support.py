@@ -11,7 +11,7 @@ EVIDENCE_DATE = date(2026, 12, 1)   # dormant_months 24 -> cut-off 2024-12-01
 CUTOFF = date(2024, 12, 1)
 OLD, RECENT = "20190101", "20260101"
 WORLD_TABLES = ("CDHDR", "EKKO", "EKPO", "EKBE", "RBKP", "BSIK", "BSID", "VBAK", "LIKP", "VBRK", "VBAP", "LIPS",
-                "VBRP", "EBAN", "AUFK", "AFKO", "MARD", "MBEW")
+                "VBRP", "EBAN", "AUFK", "AFKO", "MARD", "MBEW", "VBUP")
 COLUMNS = {
     "CDHDR": ["OBJECTCLAS", "OBJECTID", "UDATE"], "EKKO": ["EBELN", "LIFNR", "BUKRS", "EKORG", "BEDAT", "BSART", "BSTYP",
                                                            "LOEKZ"],
@@ -21,6 +21,7 @@ COLUMNS = {
     "VBRK": ["VBELN", "KUNAG", "BUKRS", "FKDAT", "FKART", "RFBSK", "FKSTO"], "VBAP": ["VBELN", "MATNR", "WERKS"],
     "LIPS": ["VBELN", "MATNR", "WERKS"], "VBRP": ["VBELN", "MATNR"], "EBAN": ["MATNR", "WERKS", "ERDAT"],
     "AUFK": ["AUFNR", "WERKS", "ERDAT"], "AFKO": ["AUFNR", "PLNBEZ"], "MARD": ["MATNR"], "MBEW": ["MATNR"],
+    "VBUP": ["VBELN", "POSNR", "GBSTA"],
 }
 MASTER = {
     "LFA1": (["LIFNR", "ERDAT", "LOEVM"], [["V1", OLD, ""], ["V2", OLD, ""], ["V3", OLD, ""], ["V4", RECENT, ""],

@@ -130,17 +130,6 @@ ACTIVITY: dict[str, tuple[dict[str, Any], ...]] = {
     ),
 }
 
-# Open-document kinds of spec 5.4, used when the catalogue (lane C, blast.catalogue) is not available: id -> (objects,
-# tables the kind needs read).
-FALLBACK_KINDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
-    "ap_open_item": (("vendor",), ("BSIK",)), "ar_open_item": (("customer",), ("BSID",)),
-    "po_open_item": (("vendor", "material"), ("EKPO", "EKKO")), "pr_open_item": (("material",), ("EBAN",)),
-    "invoice_in_process": (("vendor",), ("RBKP",)), "so_open_item": (("customer", "material"), ("VBAP", "VBAK")),
-    "delivery_open": (("customer", "material"), ("LIKP", "LIPS")), "billing_not_posted": (("customer",), ("VBRK",)),
-    "prod_order_open": (("material",), ("AUFK", "AFKO")), "stock": (("material",), ("MARD",)),
-    "stock_value": (("material",), ("MBEW",)),
-}
-
 # Configuration values (level config_value): the document type fields the evidence holds. open: how a document of
 # the type is still open, as DuckDB over the views; need: the tables that must have been read.
 CONFIG_FIELDS: dict[str, dict[str, Any]] = {
@@ -202,31 +191,14 @@ def _blockers(totals: list[dict], ext_org: Optional[dict[str, str]]) -> dict[str
     return out
 
 
-def _tables_of(entry: dict) -> list[str]:
-    out = [str(entry["table"])] if entry.get("table") else []
-    h = entry.get("header")
-    if isinstance(h, dict):
-        h = h.get("table")
-    return out + ([str(h)] if h else [])
-
-
 def _kinds_for(system_type: str) -> dict[str, dict[str, tuple[str, ...]]]:
-    """object -> {kind id: tables}, from the catalogue of lane C or, until it is built, the fallback of spec 5.4."""
+    """object -> {kind id: tables the kind reads}, from the open-document catalogue (blast.catalogue, spec 5.4)."""
     from api.services import blast
 
-    try:
-        entries = [e for e in blast.catalogue(system_type) if e.get("id")]
-        out: dict[str, dict[str, tuple[str, ...]]] = {}
-        for e in entries:
-            for o in e.get("objects") or [e.get("object")]:
-                out.setdefault(str(o), {})[str(e["id"])] = tuple(_tables_of(e))
-        return out
-    except NotImplementedError:
-        out = {}
-        for kid, (objs, tabs) in FALLBACK_KINDS.items():
-            for o in objs:
-                out.setdefault(o, {})[kid] = tabs
-        return out
+    out: dict[str, dict[str, tuple[str, ...]]] = {}
+    for e in blast.catalogue(system_type):
+        out.setdefault(str(e["object"]), {})[str(e["id"])] = tuple(e["tables"])
+    return out
 
 
 def _ok(coverage: dict, table: str) -> bool:

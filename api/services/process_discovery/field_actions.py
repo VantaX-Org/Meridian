@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import base64
 import json
-from typing import Any
 
 from sqlalchemy import text
 
@@ -47,10 +46,7 @@ def date_of(expr: str) -> str:
 
 
 def run_tenant(session, run: dict) -> str:
-    if run.get("tenant_id"):
-        return str(run["tenant_id"])
-    return session.execute(text("SELECT tenant_id::text FROM process_evidence_runs WHERE id = CAST(:r AS uuid)"),
-                           {"r": str(run["id"])}).scalar_one()
+    return str(run["tenant_id"])
 
 
 def system_type(session, tenant_id: str, system_id: str) -> str:
@@ -59,14 +55,10 @@ def system_type(session, tenant_id: str, system_id: str) -> str:
 
 
 def current_run(session, tenant_id: str, system_id: str) -> dict | None:
-    """The newest run of the system with status done or partial (the definition of ``process_evidence.current``)."""
-    r = session.execute(text("""
-        SELECT id::text AS id, system_id::text AS system_id, version_id::text AS version_id, status, changedoc_from,
-               doc_from, evidence_date, values_mode, coverage
-          FROM process_evidence_runs
-         WHERE tenant_id = CAST(:t AS uuid) AND system_id = CAST(:s AS uuid) AND status IN ('done', 'partial')
-         ORDER BY finished_at DESC NULLS LAST, created_at DESC LIMIT 1"""), {"t": tenant_id, "s": system_id}).mappings().first()
-    return dict(r) if r else None
+    """The newest run of the system with status done or partial (process_evidence.current)."""
+    from api.services import process_evidence
+
+    return process_evidence.current(session, tenant_id, system_id)
 
 
 def evidence_of(run: dict | None) -> dict | None:

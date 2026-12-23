@@ -747,7 +747,7 @@ def _plan_evidence(modules: list[str], dictionary: Dictionary, system_type: str,
     wanted, classes = _evidence_selection(modules)
     windows = _ev_windows()
     months = {"changedoc": int(settings.evidence_changedoc_months), "doc": int(settings.evidence_doc_months)}
-    cdpos_scope = os.getenv("MERIDIAN_EVIDENCE_CDPOS_SCOPE", "all")  # all | mapped (spec 5.2: the value-read fallback)
+    cdpos_scope = os.getenv("MERIDIAN_EVIDENCE_CDPOS_SCOPE") or settings.evidence_cdpos_scope  # all | mapped (spec 5.2: the value-read fallback)
     plans: dict[str, TablePlan] = {}
     for t in sorted(wanted):
         if system_type == "s4hana_onprem" and t in EVIDENCE_S4_DROPPED:

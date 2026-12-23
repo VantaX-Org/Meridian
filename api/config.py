@@ -260,6 +260,7 @@ class Settings(BaseSettings):
     evidence_doc_months: int = Field(default=24, validation_alias="MERIDIAN_EVIDENCE_DOC_MONTHS")
     evidence_values: str = Field(default="masked", validation_alias="MERIDIAN_EVIDENCE_VALUES")  # masked | off
     evidence_max_cdpos_rows: int = Field(default=20_000_000, validation_alias="MERIDIAN_EVIDENCE_MAX_CDPOS_ROWS")
+    evidence_cdpos_scope: str = Field(default="all", validation_alias="MERIDIAN_EVIDENCE_CDPOS_SCOPE")  # all | mapped
     evidence_keep: int = Field(default=2, validation_alias="MERIDIAN_EVIDENCE_KEEP")
     blast_gate: str = Field(default="warn", validation_alias="MERIDIAN_BLAST_GATE")  # off | warn | enforce
     blast_max_age_days: int = Field(default=7, validation_alias="MERIDIAN_BLAST_MAX_AGE_DAYS")
@@ -278,6 +279,14 @@ class Settings(BaseSettings):
         mode = str(v or "masked").strip().lower()
         if mode not in ("masked", "off"):
             raise ValueError("MERIDIAN_EVIDENCE_VALUES must be masked or off")
+        return mode
+
+    @field_validator("evidence_cdpos_scope", mode="before")
+    @classmethod
+    def _evidence_cdpos_scope(cls, v: object) -> str:
+        mode = str(v or "all").strip().lower()
+        if mode not in ("all", "mapped"):
+            raise ValueError("MERIDIAN_EVIDENCE_CDPOS_SCOPE must be all or mapped")
         return mode
 
     @field_validator("blast_gate", mode="before")
