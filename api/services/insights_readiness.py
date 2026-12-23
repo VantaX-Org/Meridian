@@ -7,6 +7,7 @@ go / conditional / no-go; grid verdicts are go / at_risk / no_go:
   go                    -> at_risk when score < min_readiness or DQS < min_dqs, else go
 """
 from dataclasses import dataclass
+from datetime import date
 
 _ENGINE = {"go": "go", "conditional": "at_risk", "no-go": "no_go"}
 _RANK = {"go": 0, "at_risk": 1, "no_go": 2}
@@ -71,3 +72,66 @@ def build_wave_cells(wave: str, modules: list[str], gap_summary: dict[str, dict]
             module, wave, cell_verdict(mr.get("verdict"), score, dqs, min_readiness, min_dqs),
             module_blocking_gaps(mr), dqs, score, int(mr.get("blocked_records") or 0), min_dqs))
     return cells
+
+
+# ── Wave 4 readiness forecast (docs/phase2/W4-programme-spec.md section 6), pure ─────────────────────────────
+
+CLASSES = ("rule", "decision", "load")
+
+
+def readiness_score(records: int, not_ready: int) -> float:
+    """Ready records over records, two decimals. As engine.verdict_for: a score that rounds to 100 with any record
+    not ready is shown as 99.99. No records: 100 (nothing is waiting)."""
+    if records <= 0:
+        return 100.0
+    not_ready = min(max(not_ready, 0), records)
+    score = round((records - not_ready) / records * 100, 2)
+    return 99.99 if not_ready and score >= 100 else score
+
+
+@dataclass
+class ReadinessCount:
+    """``ready`` counts each record once; the three ``open_*`` counts are per class (a record in two classes is in
+    both, and counted once in ``records - ready``)."""
+    ref: str
+    records: int
+    ready: int
+    open_rule: int = 0
+    open_decision: int = 0
+    open_load: int = 0
+
+    @property
+    def score(self) -> float:
+        return readiness_score(self.records, self.records - self.ready)
+
+
+def combine(counts: list[ReadinessCount], ref: str) -> ReadinessCount:
+    """Pooled counts (a process, or the whole wave): sums, so the weak object weighs by its records."""
+    return ReadinessCount(ref, sum(c.records for c in counts), sum(c.ready for c in counts),
+                          sum(c.open_rule for c in counts), sum(c.open_decision for c in counts),
+                          sum(c.open_load for c in counts))
+
+
+def allowed_not_ready(records: int, min_readiness: float) -> int:
+    """Records the wave's threshold lets stay not ready."""
+    return max(0, int(records * (1 - min_readiness / 100) + 1e-9))
+
+
+def forecast_status(exit_p50: date | None, exit_late: date | None, deadline: date | None, remaining: dict,
+                    net: dict, weeks: int) -> str:
+    """The status table of section 6.4. ``remaining`` and ``net`` are per class; ``weeks`` is the number of weeks
+    in the window that closed anything."""
+    open_classes = [c for c, n in remaining.items() if n > 0]
+    if not open_classes:
+        return "ready"
+    if weeks == 0:
+        return "no_history"
+    if exit_p50 is None or any((net.get(c) or 0) <= 0 for c in open_classes):
+        return "not_converging"
+    if deadline is None:
+        return "no_deadline"
+    if exit_p50 > deadline:
+        return "will_miss"
+    if exit_late is None or exit_late > deadline:
+        return "at_risk"
+    return "on_track"

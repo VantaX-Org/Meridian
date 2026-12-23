@@ -19,6 +19,7 @@ the Celery broker's waiting tasks (Redis list length per queue) and the tenant's
 from __future__ import annotations
 
 import math
+from datetime import date, timedelta
 from statistics import median
 from typing import Any, Optional
 
@@ -59,6 +60,34 @@ def predict_object(history: list[dict]) -> dict:
     return {"runs": len(usable), "records": int(round(records)), "seconds": round(rate * records, 1),
             "seconds_low": round(lo * records, 1), "seconds_high": round(hi * records, 1),
             "seconds_per_record": rate, "confidence": confidence(len(usable))}
+
+
+def _exit(today: date, remaining: float, per_week: float) -> date | None:
+    if remaining <= 0:
+        return today
+    if per_week <= 0:
+        return None
+    return today + timedelta(days=math.ceil(round(remaining * 7 / per_week, 6)))
+
+
+def predict_throughput(weekly_closed: list[float], weekly_arrived: list[float], remaining: int,
+                       today: date) -> dict:
+    """Exit dates from the weekly net of closures over arrivals (oldest week first). P50 uses the median net, early
+    the 75th percentile and late the 25th (with fewer than four weeks the best and the worst week). A date is None
+    when its net is not above zero. ``weeks`` counts the weeks that closed anything (the confidence) and
+    ``weeks_observed`` the weeks in the window."""
+    n = min(len(weekly_closed), len(weekly_arrived))
+    closed, arrived = [float(x) for x in weekly_closed[:n]], [float(x) for x in weekly_arrived[:n]]
+    nets = [c - a for c, a in zip(closed, arrived)]
+    weeks = sum(1 for c in closed if c > 0)
+    if not nets:
+        return {"net_median": None, "net_low": None, "net_high": None, "exit_p50": None, "exit_early": None,
+                "exit_late": None, "weeks": 0, "weeks_observed": 0, "confidence": "none"}
+    mid = median(nets)
+    lo, hi = (percentile(nets, 0.25), percentile(nets, 0.75)) if n >= 4 else (min(nets), max(nets))
+    return {"net_median": mid, "net_low": lo, "net_high": hi, "exit_p50": _exit(today, remaining, mid),
+            "exit_early": _exit(today, remaining, hi), "exit_late": _exit(today, remaining, lo), "weeks": weeks,
+            "weeks_observed": n, "confidence": confidence(weeks)}
 
 
 def cost_of(run_cost: Any, seconds: Optional[float], records: Optional[int]) -> Optional[float]:
