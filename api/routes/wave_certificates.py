@@ -75,7 +75,8 @@ async def issue_certificate(wave_id: uuid.UUID, request: Request, db: AsyncSessi
     except rc.GateRefused as e:
         raise HTTPException(status_code=409, detail=rc.refusal(e.reasons))
     sha = rc.content_hash(content)
-    pdf = await asyncio.to_thread(pdf_reports.render, "readiness_certificate.html", rc.pdf_context(content, sha))
+    signed = await rc.sign(db, t, sha)
+    pdf = await asyncio.to_thread(pdf_reports.render, "readiness_certificate.html", rc.pdf_context(content, sha, signed))
     file_name = f"readiness_certificate_{wave.name.replace(' ', '_')}_v{version}.pdf"
     file_id = await db.run_sync(lambda s: store_report_file(
         s, t, kind=rc.KIND, data=pdf, file_name=file_name, content_type="application/pdf",
@@ -83,13 +84,17 @@ async def issue_certificate(wave_id: uuid.UUID, request: Request, db: AsyncSessi
         created_by=uid, created_by_email=current_user_label(), name=f"Readiness certificate: {wave.name} v{version}"))
     await db.execute(text("""
         INSERT INTO wave_certificates (id, tenant_id, wave_id, version, content, content_sha256, report_file_id,
-                                       created_by, created_by_label)
-        VALUES (CAST(:id AS uuid), :t, :w, :v, CAST(:c AS jsonb), :sha, CAST(:f AS uuid), CAST(:u AS uuid), :l)"""),
+                                       created_by, created_by_label, signature, key_id, key_fingerprint)
+        VALUES (CAST(:id AS uuid), :t, :w, :v, CAST(:c AS jsonb), :sha, CAST(:f AS uuid), CAST(:u AS uuid), :l,
+                :sig, CAST(:kid AS uuid), :fp)"""),
         {"id": content["certificate_id"], "t": t, "w": str(wave_id), "v": version, "c": json.dumps(content, default=str),
-         "sha": sha, "f": file_id, "u": uid, "l": current_user_label()})
+         "sha": sha, "f": file_id, "u": uid, "l": current_user_label(),
+         "sig": bytes.fromhex(signed["signature"]) if signed else None, "kid": signed["key_id"] if signed else None,
+         "fp": signed["fingerprint"] if signed else None})
     await write_audit(db, tenant.id, request, "certificate_issued", "wave_certificate", content["certificate_id"], None,
                       {"wave_id": str(wave_id), "version": version, "sha256": sha,
-                       "runs": [m["run_id"] for m in content["measured_on"]]})
+                       "runs": [m["run_id"] for m in content["measured_on"]],
+                       "key_fingerprint": signed["fingerprint"] if signed else None})
     # the owners who must sign are told it waits for them (inbox and email), once per certificate
     from api.services import app_links, handoff_notices
     mails = await db.run_sync(lambda s: handoff_notices.notify(
@@ -103,6 +108,8 @@ async def issue_certificate(wave_id: uuid.UUID, request: Request, db: AsyncSessi
     handoff_notices.dispatch(mails)
     return {"id": content["certificate_id"], "wave_id": str(wave_id), "version": version, "status": "issued",
             "sha256": sha, "report_file_id": file_id, "measured_on": content["measured_on"],
+            "signature": signed["signature"] if signed else None,
+            "key_fingerprint": signed["fingerprint"] if signed else None,
             "required_signers": [{"user_id": k, **v} for k, v in owners.items()]}
 
 
