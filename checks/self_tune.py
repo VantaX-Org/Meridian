@@ -47,7 +47,7 @@ def resolve_column(rule: dict, key_field: str) -> str | None:
     return hits[0] if len(hits) == 1 else None
 
 
-def _candidates(rule: dict, allowed: set[str], key: str, context: dict | None) -> set[tuple[str, str]]:
+def candidates(rule: dict, allowed: set[str], key: str, context: dict | None) -> set[tuple[str, str]]:
     """(TABLE.FIELD, value) pairs one issue could be excluded on: its resolvable key parts and its
     stored context codes that are still context columns of the rule. The same column and value
     from both sources is one candidate."""
@@ -57,6 +57,9 @@ def _candidates(rule: dict, allowed: set[str], key: str, context: dict | None) -
         if col in allowed and v:
             out.add((col, v))
     return out
+
+
+_candidates = candidates  # the old name, for propose() below, where a local ``candidates`` shadows the function
 
 
 def _precision(fp: int, real: int) -> float | None:
