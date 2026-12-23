@@ -1209,6 +1209,10 @@ celery_app.conf.beat_schedule = {
         "task": "workers.tasks.evidence.verify_nightly",
         "schedule": crontab(hour=3, minute=10),  # 03:10 UTC: verify recent evidence packs, notify on a failure
     },
+    "rule-gate-reassess-0220": {
+        "task": "workers.tasks.rule_gate.reassess",
+        "schedule": crontab(hour=2, minute=20),  # 02:20 UTC: grandfather once, reassess provisional rules, renew suppressions
+    },
     "merge-requests-expire-hourly": {
         "task": "workers.tasks.blast.expire_merge_requests",
         "schedule": crontab(minute=0),  # hourly: pending merge requests past their expiry

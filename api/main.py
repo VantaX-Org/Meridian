@@ -115,6 +115,9 @@ from api.routes.shadow_load import router as shadow_load_router
 from api.routes.readiness_forecast import router as readiness_forecast_router
 from api.routes.cutover import router as cutover_router
 from api.routes.evidence import router as evidence_router
+from api.routes.rule_gate import router as rule_gate_router
+from api.routes.attributes import router as attributes_router
+from api.routes.rule_packs import router as rule_packs_router
 from api.routes.exposure import router as exposure_router
 from api.routes.pruning import router as pruning_router
 from api.routes.value_behaviour import router as value_behaviour_router
@@ -631,6 +634,9 @@ app.include_router(shadow_load_router)
 app.include_router(readiness_forecast_router)
 app.include_router(cutover_router)
 app.include_router(evidence_router)
+app.include_router(rule_gate_router)
+app.include_router(attributes_router)
+app.include_router(rule_packs_router)
 app.include_router(exposure_router)
 app.include_router(pruning_router)
 app.include_router(value_behaviour_router)
