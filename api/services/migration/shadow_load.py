@@ -183,7 +183,7 @@ def record(session: Any, tenant_id: str, run_id: str, sink: Any, config: Any, pl
             FROM {view}""").fetchone()
     tid, rid = str(tenant_id), str(run_id)
     msgs = expected_messages(session, tid, target_system_id)
-    lrn: dict[str, Any] = {}
+    lrn: dict[Any, Any] = {}
     for r in learned_rules(session, tid, target_system_id):
         k = (r["target_table"], r["target_field"])
         if k not in lrn or r["support"] > lrn[k]["support"]:
@@ -666,7 +666,7 @@ def counts(con: Any, pred: str, act: str, load: pd.DataFrame, held: pd.DataFrame
                (array_agg(DISTINCT a.record_key ORDER BY a.record_key))[1:5] AS samples
         FROM {act} a JOIN sh_l USING (record_key) WHERE a.msg_type IN ('E', 'A')
         GROUP BY 1, 2, 3 ORDER BY records DESC, 1, 2""").fetchall()
-    top: dict[str, Any] = {}
+    top: dict[Any, Any] = {}
     for cls, no, grp, pr, n in con.execute(f"""
             SELECT a.msg_class, a.msg_no, CASE WHEN a.msg_class = '' AND a.msg_no = '' THEN a.msg_text ELSE '' END,
                    p.predictor, count(DISTINCT a.record_key) FROM {act} a JOIN {pred} p USING (record_key)
