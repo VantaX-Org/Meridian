@@ -20,7 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 import pandas as pd
 import yaml
@@ -28,6 +28,9 @@ import yaml
 from checks.base import is_blank, record_keys
 from checks.frames import TableFrames
 from sap.ddic import Dictionary, Field
+
+if TYPE_CHECKING:
+    from api.services.migration.shadow_predictors import ShadowSink
 
 _DIR = Path(__file__).resolve().parents[3] / "sap" / "dictionaries" / "migration"
 _NUMERIC = {"DEC", "CURR", "QUAN", "INT1", "INT2", "INT4", "INT8", "FLTP", "DF16_DEC", "DF34_DEC"}
@@ -86,6 +89,15 @@ class ModuleResult:
     ready_keys: dict[str, list[str]] = field(default_factory=dict)  # source table → keys
 
 
+class _Gaps(list):
+    """The gap list of one ``analyze`` call when a shadow sink is given: ``_per_record`` finds the sink on it, so
+    no call site changes and a call without a sink pays nothing."""
+
+    def __init__(self, shadow: "ShadowSink") -> None:
+        super().__init__()
+        self.shadow = shadow
+
+
 @lru_cache(maxsize=1)
 def _standard() -> tuple[dict, set, dict]:
     doc = yaml.safe_load((_DIR / "ecc_to_s4hana.yaml").read_text())
@@ -124,6 +136,7 @@ def analyze(
     config_basis: str = "live",
     field_status: dict[str, tuple[str, dict, dict]] | None = None,
     target_out: dict[tuple[str, str], dict[str, pd.Series]] | None = None,
+    shadow: "ShadowSink | None" = None,
 ) -> tuple[list[Gap], ModuleResult]:
     """Gap-analyse one module's source tables against the target.
 
@@ -135,13 +148,16 @@ def analyze(
     ``target_out`` (optional, out) receives the target-shape values: ``{(source table, target table):
     {target field: values indexed like the source frame}}`` (dest_score.py projects the target DQS from it).
 
+    ``shadow`` (optional, Wave 4) is the shadow load sink: every failing record of every gap goes to it before the
+    findings cap, so the per-record predictions are complete. With None nothing changes.
+
     `config_basis` is `baseline` when the target config is the SAP standard baseline; a check-table miss is
     then flagged, not blocking.
     """
     value_maps = value_maps or {}
     target_config = target_config or {}
     _, no_target, mandatory = _standard()
-    gaps: list[Gap] = []
+    gaps: list[Gap] = _Gaps(shadow) if shadow is not None else []
     by_source: dict[str, list[Mapping]] = {}
     for m in mappings:
         by_source.setdefault(m.source, []).append(m)
@@ -159,6 +175,9 @@ def analyze(
         rk = record_keys(df, keys)
         all_keys[table] = rk
         blocked.setdefault(table, set())
+        if shadow is not None:
+            shadow.module = module
+            shadow.begin_table(table, df, rk)
 
         for col in df.columns:
             name = col.split(".", 1)[-1]
@@ -237,6 +256,10 @@ def analyze(
                     gaps.append(Gap(module, f"field_status_{fg.kind}", severity, detail,
                                     record_key=str(rk.at[i]), source_table=table, source_field=fg.field,
                                     provenance="field_status_delta"))
+                if shadow is not None:  # every record, before the cap above
+                    shadow.add(table, rk.loc[fg.record_keys], f"field_status_{fg.kind}",
+                               fg.field if "." in fg.field else f"{table}.{fg.field}", severity,
+                               "field_status_delta", None, detail)
 
     # key checks per target table (records from every source table that feeds it)
     for (src_table, t_table), fields_ in target_values.items():
@@ -272,7 +295,7 @@ def analyze(
     ready = {t: sorted(set(all_keys[t].tolist()) - blocked.get(t, set())) for t in all_keys}
     if target_out is not None:
         target_out.update(target_values)
-    return gaps, ModuleResult(module, records, n_blocked, score, verdict, counts, ready)
+    return list(gaps), ModuleResult(module, records, n_blocked, score, verdict, counts, ready)
 
 
 def _value_gaps(gaps, blocked, module, df, col, values, mapped, scope, rk, table, target, tf: Field,
@@ -348,6 +371,10 @@ def _per_record(gaps, blocked, module, gap_type, severity, mask, rk, df, col, va
     idx = mask[mask].index
     if severity in _BLOCKING:
         blocked.update(rk.loc[idx].tolist())
+    shadow = getattr(gaps, "shadow", None)
+    if shadow is not None:  # every failing record, before the findings cap below
+        shadow.add(table, rk.loc[idx], gap_type, target, severity, provenance,
+                   mapped.loc[idx] if mapped is not None else values.loc[idx] if values is not None else None, detail)
     for i in idx[:MAX_FINDINGS_PER_GAP]:
         gaps.append(Gap(
             module, gap_type, severity, detail, record_key=str(rk.at[i]), source_table=table,
