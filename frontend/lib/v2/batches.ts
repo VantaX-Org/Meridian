@@ -107,6 +107,8 @@ const EVENT_WORD: Record<string, string> = {
   get loaded() { return t("Loaded in SAP"); },
   get held_out() { return t("Held out, no new value"); },
   get reconciled() { return t("Checked against the next run"); },
+  get blast_step_added() { return t("Second approver added for open documents"); },
+  get blast_step_approved() { return t("Open documents approved by a second person"); },
 };
 
 /** An event of GET /remediation/batches/{id}/events; the action is a free word (the API also writes sent_back). */
