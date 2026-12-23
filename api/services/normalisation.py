@@ -61,7 +61,7 @@ def _key(s: str) -> str:
 def _maktx_len() -> int:
     try:
         from sap.ddic import get_dictionary
-        return int(get_dictionary("ecc6").field("MAKT", "MAKTX").length)
+        return int(get_dictionary("ecc6").field("MAKT", "MAKTX").length)  # type: ignore[union-attr]  # None is caught below
     except Exception:
         return 40
 
@@ -327,7 +327,7 @@ def _tpl(r) -> dict:
     return d
 
 
-def validate_template_body(body: dict) -> dict:
+def validate_template_body(body: Any) -> dict:
     """The stored form of a template body; ValueError names the first problem."""
     if not isinstance(body, dict) or not isinstance(body.get("parts"), list) or not body["parts"]:
         raise ValueError("a template needs at least one part")
@@ -399,12 +399,12 @@ def save_template(session, tenant_id: str, body: dict, actor: "Actor", template_
         raise LookupError("template not found")
     if cur[0] != "draft":
         raise Conflict("only a draft can be edited; make a new version")
-    stored = validate_template_body(body["body"]) if body.get("body") is not None else None
+    new_body = validate_template_body(body["body"]) if body.get("body") is not None else None
     r = session.execute(text(f"""
         UPDATE description_templates SET name = COALESCE(:n, name), body = COALESCE(CAST(:b AS jsonb), body),
                note = COALESCE(:note, note), updated_at = now()
          WHERE tenant_id = CAST(:t AS uuid) AND id::text = :i RETURNING {_TPL_COLS}"""),
-        {**p, "i": template_id, "n": (body.get("name") or None), "b": json.dumps(stored) if stored else None,
+        {**p, "i": template_id, "n": (body.get("name") or None), "b": json.dumps(new_body) if new_body else None,
          "note": body.get("note")}).fetchone()
     return _tpl(r)
 
@@ -597,7 +597,7 @@ def _learn_cleaning(session, tenant_id: str, counts: _Counts, internal: frozense
         for a, b in used:
             if action == "rejected":
                 counts.hit(a, b, None, rk, qid, against=1)
-            elif edited is not None and _key(b) not in _key(edited):
+            elif edited is not None and f" {_key(b)} " not in f" {_key(edited)} ":  # whole words: 'ss' is in 'stainless'
                 counts.hit(a, b, None, rk, qid, against=1)
             else:
                 counts.hit(a, b, None, rk, qid, support=1)
@@ -713,11 +713,10 @@ def units_view(session, tenant_id: str, system_id: str | None) -> dict:
         for k, code in m.items():
             if code:
                 ext.setdefault(code, set()).add(k)
-    units = [{"code": c, "dimension": ut.dimension.get(c), "iso_code": str(t006[c].get("ISOCODE") or "").strip() or None,
+    units: list[dict[str, Any]] = [{"code": c, "dimension": ut.dimension.get(c), "iso_code": str(t006[c].get("ISOCODE") or "").strip() or None,
               "primary": str(t006[c].get("PRIMARY") or "").strip().upper() == "X", "text": english.get(c),
               "external": sorted(ext.get(c, ()))} for c in sorted(ut.internal)]
-    roles = {ut.dimension.get(ut.iso_primary.get(iso)): role for role, iso in _ROLE_ISO.items()
-             if ut.iso_primary.get(iso)}
+    roles = {ut.dimension.get(p): role for role, iso in _ROLE_ISO.items() if (p := ut.iso_primary.get(iso))}
     dims: dict[str, int] = {}
     for u in units:
         if u["dimension"]:

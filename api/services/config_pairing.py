@@ -109,7 +109,7 @@ def _behaviour(a: ConfigItem, b: ConfigItem, skip: set[str],
     score, n, agree, differ = vb.configured_detail(a.values, b.values, skip)
     if n < BEHAVIOUR_ATTRS:
         return None
-    obs = None
+    obs: Optional[dict] = None
     if observed:
         field, sp, tp = observed
         sv, tv = sp.get(normalise(parse_key(a.key).get(field, ""))), tp.get(normalise(parse_key(b.key).get(field, "")))

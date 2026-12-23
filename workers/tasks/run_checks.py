@@ -839,21 +839,11 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             fs_suppressed = suppressed_fields(fs_resolutions, fs_material)
             # tenant rules: dependencies a steward accepted from profiled data (profile page)
             # and checks a steward authored in the rule studio (conditions carry their dimension)
-            from checks.overrides import _gate_passing
+            from checks.overrides import _gate_passing, mined_and_custom_rules
             n_blocked = len(gate_blocked)
             passing = _gate_passing(session)  # None unless the precision gate enforces; then a custom rule needs a passing review
-            mined_rules = []
-            for r in session.execute(text(
-                    "SELECT name, module, severity, description, conditions, source FROM rules "
-                    "WHERE source IN ('mined', 'custom') AND enabled AND module = ANY(:m) ORDER BY name"),
-                    {"m": list(modules)}):
-                rid = r.name.split(":", 1)[0]
-                if passing is not None and r.source == "custom" and rid not in passing:
-                    gate_blocked.append(rid)
-                    continue
-                mined_rules.append({"id": rid, "module": r.module, "severity": r.severity,
-                                    "dimension": "consistency", "rule_authority": "customer_configured",
-                                    "message": r.description, **(r.conditions or {})})
+            mined_rules, held = mined_and_custom_rules(session, modules, passing)
+            gate_blocked.extend(held)
             if len(gate_blocked) > n_blocked:  # the backstop held back a custom rule too
                 session.execute(text("UPDATE analysis_versions SET metadata = metadata || jsonb_build_object("
                                      "'gate_blocked', CAST(:gb AS jsonb)) WHERE id = :vid"),

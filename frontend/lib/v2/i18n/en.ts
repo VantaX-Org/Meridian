@@ -21065,6 +21065,8 @@ export const en = {
   "Check the rules": "Check the rules",
   "Save the rules": "Save the rules",
   "Check the meaning of the rule first": "Check the meaning of the rule first",
+  "{n} saved tests give a different answer with this version. Re-answer them, then run again.": "{n} saved tests give a different answer with this version. Re-answer them, then run again.",
+  "Run the tests again": "Run the tests again",
   "Describe": "Describe",
   "Check the meaning": "Check the meaning",
   "Sample review": "Sample review",

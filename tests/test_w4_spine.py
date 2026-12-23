@@ -92,9 +92,7 @@ def test_beat_entries():
 def test_routers_registered():
     from api.main import app
 
-    from tests.test_all_routes_guarded import _routes  # FastAPI >= 0.140 nests included routers
-
-    paths = {path for path, _r, _x in _routes()}
+    paths = set(app.openapi()["paths"])
     import api.routes.cutover as c, api.routes.evidence as e, api.routes.readiness_forecast as r, api.routes.shadow_load as s
 
     for mod in (c, e, r, s):

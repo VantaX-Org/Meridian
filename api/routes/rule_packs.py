@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
@@ -184,7 +184,7 @@ class ExportIn(BaseModel):
     include: list[str] = Field(default_factory=lambda: list(rule_pack.SECTIONS))
 
 
-@router.post("/rule-packs/export", dependencies=[Depends(require_permission("manage_settings"))])
+@router.post("/rule-packs/export", response_class=JSONResponse, response_model=dict[str, Any], dependencies=[Depends(require_permission("manage_settings"))])
 async def export_pack(body: ExportIn, request: Request, db: AsyncSession = Depends(get_db),
                       tenant: Tenant = Depends(get_tenant)) -> JSONResponse:
     from api.config import settings

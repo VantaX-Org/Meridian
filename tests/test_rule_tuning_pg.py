@@ -185,3 +185,20 @@ def test_notification_holds_counts_only_and_is_sent_once(s, owner):
     assert len(rows) == 1
     assert "C1" in rows[0][0] and "30 of 40" in rows[0][1] and "no0-" not in rows[0][1] + rows[0][0]
     assert q(owner, t, "SELECT notified_at FROM rule_demotions WHERE tenant_id = :t", t=t)[0][0] is not None
+
+
+def test_confirm_revokes_the_rules_passing_gate_review(s, owner):
+    """A demoted rule's sample review no longer stands: confirm() revokes it (precision gate, wave 5)."""
+    t = s["tid"]
+    set_floor(owner, t)
+    _decide(owner, t, people=1)
+    _go(owner, t)
+    did = demotions(owner, t)[0][4]
+    q(owner, t, "INSERT INTO rule_gate_reviews (tenant_id, source, source_ref, module, rule_id, rule_hash, rule_body, status) "
+      "VALUES (:t, 'authored', 'C1', 'm', 'C1', 'h', '{}'::jsonb, 'passed')", t=t)
+    from api.services import rule_tuning
+    with session(owner, t) as ses:
+        rule_tuning.confirm(ses, t, did, WHO)
+        ses.commit()
+    st = q(owner, t, "SELECT status, reason FROM rule_gate_reviews WHERE tenant_id = :t AND rule_id = 'C1'", t=t)
+    assert st == [("revoked", "demoted for low precision")]

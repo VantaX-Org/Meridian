@@ -21066,6 +21066,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Check the rules": "Regeln prüfen",
   "Save the rules": "Regeln speichern",
   "Check the meaning of the rule first": "Prüfen Sie zuerst die Bedeutung der Regel",
+  "{n} saved tests give a different answer with this version. Re-answer them, then run again.": "{n} gespeicherte Tests liefern mit dieser Version eine andere Antwort. Beantworten Sie sie neu und starten Sie dann erneut.",
+  "Run the tests again": "Tests erneut ausführen",
   "Describe": "Beschreiben",
   "Check the meaning": "Bedeutung prüfen",
   "Sample review": "Stichprobenprüfung",

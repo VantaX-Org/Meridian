@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from functools import lru_cache
+from typing import Any
 
 from sqlalchemy import text
 
@@ -127,17 +128,17 @@ def build(con, session, run: dict) -> dict:
     counts = dict.fromkeys(STATES, 0)
     batch = []
     for (tab, fld), meta in sorted(fields.items()):
-        w = writes.get((tab, fld))
+        wu = writes.get((tab, fld))
         rd = readers.get((tab, fld), [])
         fl = fill.get(tab, {}).get(fld) or {}
         filled = fl.get("filled")
-        state = state_of(w["events"] if w else 0, bool(rd) or meta["rule_count"] > 0, filled, tab in cd_tables)
+        state = state_of(wu["events"] if wu else 0, bool(rd) or meta["rule_count"] > 0, filled, tab in cd_tables)
         counts[state] += 1
-        tops = sorted(w["by_tcode"], key=lambda x: (-x["events"], x["tcode"]))[:MAX_WRITERS] if w else []
+        tops = sorted(wu["by_tcode"], key=lambda x: (-x["events"], x["tcode"]))[:MAX_WRITERS] if wu else []
         batch.append({"t": tenant_id, "s": system_id, "r": run_id, "m": meta["module"], "tab": tab, "fld": fld,
-                      "we": w["events"] if w else 0, "wo": w["objects"] if w else 0,
-                      "ws": len({x["tcode"] for x in w["by_tcode"] if x["tcode"]}) if w else 0, "rs": len(rd),
-                      "wr": json.dumps(tops), "rd": rd, "fw": w["first"] if w else None, "lw": w["last"] if w else None,
+                      "we": wu["events"] if wu else 0, "wo": wu["objects"] if wu else 0,
+                      "ws": len({x["tcode"] for x in wu["by_tcode"] if x["tcode"]}) if wu else 0, "rs": len(rd),
+                      "wr": json.dumps(tops), "rd": rd, "fw": wu["first"] if wu else None, "lw": wu["last"] if wu else None,
                       "tr": fl.get("total"), "fr": filled, "dv": fl.get("distinct"), "fc": fl.get("filled_recent"),
                       "rr": fl.get("recent_rows"), "mv": fill.get(tab, {}).get("_version"), "rc": meta["rule_count"],
                       "st": state})
@@ -161,7 +162,7 @@ def _fill(con, session, run: dict, tenant_id: str, system_id: str, fields: dict)
     by_table: dict[str, list[str]] = {}
     for tab, fld in fields:
         by_table.setdefault(tab, []).append(fld)
-    since = run.get("changedoc_from")
+    since = run.get("changedoc_from")  # date or None
     out: dict[str, dict] = {}
     for tab, names in by_table.items():
         found = process_evidence.master_view(con, session, tenant_id, system_id, tab, names)
@@ -183,7 +184,7 @@ def _fill(con, session, run: dict, tenant_id: str, system_id: str, fields: dict)
                 dcol = date_of(ref(cols, tab, CREATION_DATE[tab]))
             except KeyError:
                 dcol = None
-        recent = f"({dcol} >= DATE '{since.isoformat()}')" if dcol else None
+        recent = f"({dcol} >= DATE '{since.isoformat()}')" if dcol and since else None
         for i in range(0, len(have), FIELD_CHUNK):
             part = have[i:i + FIELD_CHUNK]
             sel = []
@@ -298,7 +299,7 @@ def propose_exclusions(session, tenant_id: str, system_id: str) -> dict:
     from sap.ddic import dictionary_for_system
 
     run = current_run(session, tenant_id, system_id)
-    out = {"proposed": 0, "refreshed": 0, "skipped_reason": None}
+    out: dict[str, Any] = {"proposed": 0, "refreshed": 0, "skipped_reason": None}
     if run is None:
         return {**out, "skipped_reason": "no evidence run"}
     need = int(automation_settings.load_sync(session, tenant_id)["process_evidence"]["usage_min_months"])

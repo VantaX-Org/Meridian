@@ -98,7 +98,7 @@ export function Precision() {
 
   return (
     <div className="mx-col">
-      <Card title={t("Precision floor")} action={d ? <Button variant="secondary" disabled={!can("admin")} title={can("admin") ? undefined : roleReason("admin")} onClick={() => sheet.open("precision-policy", null)}>{floor == null ? t("Agree a floor") : t("Change")}</Button> : undefined}>
+      <Card title={t("Precision floor")} action={d ? <Button variant="secondary" disabled={!can("manage_settings")} title={can("manage_settings") ? undefined : roleReason("manage_settings")} onClick={() => sheet.open("precision-policy", null)}>{floor == null ? t("Agree a floor") : t("Change")}</Button> : undefined}>
         {q.isPending ? <Skeleton lines={2} label={t("Loading rule precision")} /> : policy}
         {d?.mode === "shadow" ? <p role="status"><Badge tone="info">{t("Shadow")}</Badge> {t("Shadow mode: {n} rules would be advisory. Nothing was changed.", { n: shadowN })}</p> : null}
       </Card>

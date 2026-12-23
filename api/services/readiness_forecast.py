@@ -249,7 +249,7 @@ def not_ready_sets(session: Any, tenant_id: str, wave: Any) -> dict[str, dict[st
 def org_units_of(session: Any, tenant_id: str, wave: Any, module: str) -> dict[str, set[str]]:
     """'kind:code' -> anchor keys, read from the unit tables of the sealed snapshot of the module's newest run. An
     anchor with no unit row is in ``client:(client)``. Empty when no snapshot can be read."""
-    import yaml
+    import yaml  # type: ignore[import-untyped]
 
     from api.services import columnar
     from api.services.migration.load_plan import OWNED_TABLES
@@ -504,7 +504,7 @@ def read(session: Any, tenant_id: str, wave_id: str, *, dimension: str = "object
     taken = session.execute(text("SELECT max(taken_on) FROM readiness_snapshots WHERE tenant_id = CAST(:t AS uuid) "
                                  "AND wave_id = CAST(:w AS uuid)"), {"t": t, "w": w}).scalar()
     stage, deadline = next_deadline(session, tenant_id, wave)
-    out = {"taken_on": _iso(taken),
+    out: dict[str, Any] = {"taken_on": _iso(taken),
            "wave": {"id": w, "name": wave.name, "stage": wave.stage, "min_readiness": float(wave.min_readiness)},
            "deadline": {"stage": stage, "date": _iso(deadline)} if stage else None, "items": [], "total": _total([])}
     if taken is None:
@@ -575,7 +575,7 @@ def insights(session: Any, tenant_id: str) -> dict:
     from api.services.migration import object_label
 
     t = str(tenant_id)
-    latest = {}
+    latest: dict[Any, Any] = {}
     for r in session.execute(text("""
             SELECT DISTINCT ON (f.wave_id, f.module) f.wave_id::text AS wave_id, f.module, f.status, f.exit_p50,
                    f.deadline, f.deadline_stage

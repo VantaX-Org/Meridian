@@ -178,6 +178,9 @@ def test_register_19000_rules_within_budget(s, owner):
     from api.services import rule_identity
     t = s["tid"]
     rules = [({"id": f"PERF{i}", "module": "customer"}, f"{i:016x}") for i in range(19000)]
+    from checks import lifecycle
+    from checks.runner import generated_rule_ids
+    lifecycle.shipped_rules(), generated_rule_ids()  # the catalogue is read once per process; a run has it already
     with session(owner, t) as ses:
         started = time.monotonic()
         out = rule_identity.register(ses, t, s["run"], rules)

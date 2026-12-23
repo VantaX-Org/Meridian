@@ -105,3 +105,26 @@ def test_backfill_is_idempotent_and_unanchored(s, owner):
     assert rows == [("waive", "backfill", "backfill", None)]
     assert q(owner, s["tid"], "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 'ledger.backfill'",
              t=s["tid"])[0][0] == 1
+
+
+@PG
+def test_tenant_purge_removes_the_ledger(s, owner, monkeypatch):
+    """A tenant purge's certificate of deletion must not leave record keys or values behind in the ledger."""
+    from api.routes import retention
+    from api.services.purge import Actor
+    from workers.db import tenant_session
+
+    _rows(owner, s["tid"])
+    with owner.begin() as c:  # outside a purge the ledger still refuses a delete
+        c.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": s["tid"]})
+        try:
+            c.execute(text("DELETE FROM decision_ledger WHERE tenant_id = :t"), {"t": s["tid"]})
+            refused = False
+        except Exception:  # noqa: BLE001
+            refused = True
+    assert refused
+    monkeypatch.setattr(retention, "_sync_session", lambda t: tenant_session(owner, t))
+    out = retention._purge_tenant(s["tid"], Actor(user_id=None, email="admin@example.test"))
+    assert out["rows_by_table"].get("decision_ledger") == 3
+    for table in ("decision_ledger", "decision_current", "ledger_chain_head"):
+        assert q(owner, s["tid"], f"SELECT count(*) FROM {table} WHERE tenant_id = :t", t=s["tid"])[0][0] == 0

@@ -140,7 +140,7 @@ async def get_pack(pack_id: str, db: AsyncSession = Depends(get_db), tenant: Ten
         raise HTTPException(status_code=404, detail="Pack not found.") from None
 
 
-@router.get("/evidence/packs/{pack_id}/download", dependencies=[Depends(require_permission("export"))])
+@router.get("/evidence/packs/{pack_id}/download", response_class=Response, dependencies=[Depends(require_permission("export"))])
 async def download_pack(pack_id: str, request: Request, db: AsyncSession = Depends(get_db),
                         tenant: Tenant = Depends(get_tenant)):
     pid = _uuid(pack_id, "pack")
@@ -215,7 +215,7 @@ async def list_keys(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends
     return KeyList(items=[{k: v for k, v in x.items() if k != "pem"} for x in keys])
 
 
-@router.get("/evidence/keys/{key_id}/public.pem", dependencies=[Depends(require_permission("view"))])
+@router.get("/evidence/keys/{key_id}/public.pem", response_class=Response, dependencies=[Depends(require_permission("view"))])
 async def key_pem(key_id: str, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     kid = _uuid(key_id, "key")
     await _rls(db, tenant)

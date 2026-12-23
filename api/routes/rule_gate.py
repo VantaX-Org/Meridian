@@ -296,7 +296,12 @@ async def rule_tests_of(rule_id: str, db: AsyncSession = Depends(get_db), tenant
     return await _read(db, tenant, rule_tests.list_for_rule, rule_id)
 
 
-@router.post("/rules/{rule_id}/tests/{test_id}/answer")
+class ReanswerOut(BaseModel):
+    id: str
+    expected: str
+
+
+@router.post("/rules/{rule_id}/tests/{test_id}/answer", response_model=ReanswerOut)
 async def reanswer_test(rule_id: str, test_id: uuid.UUID, body: ReanswerIn, request: Request,
                         db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                         _perm: str = Depends(require_permission("manage_rules"))):

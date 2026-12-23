@@ -68,6 +68,8 @@ async def _sweep(tid: str, monkeypatch) -> list[str]:
     monkeypatch.setattr("api.middleware.local_auth.decode_access_token",
                         lambda token, secret: {"sub": "00000000-0000-0000-0000-000000000002", "email": "dev@example.com", "role": "admin"})
     monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")
+    # the evidence-keys page makes the tenant's signing key on first visit, which seals it under the KEK
+    monkeypatch.setenv("LLM_KEK", "Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyMTI=")
     monkeypatch.setitem(app.dependency_overrides, get_tenant, lambda: Tenant(uuid.UUID(tid), "T", []))
     await api_deps.engine.dispose()
     bad = []

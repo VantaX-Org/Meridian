@@ -165,6 +165,14 @@ def _purge_tenant(tenant_id: str, actor: Actor) -> dict[str, Any]:
             if n:
                 totals[table] = totals.get(table, 0) + n
         session.execute(text("SET LOCAL app.snapshot_purge = 'off'"))
+        # the decision ledger holds record keys and before/after values; append-only except for this purge
+        session.execute(text("SET LOCAL app.ledger_purge = 'on'"))
+        for table in ("decision_reviews", "carry_forward_runs", "source_guard_runs",
+                      "decision_current", "decision_ledger", "ledger_chain_head"):
+            n = session.execute(text(f"DELETE FROM {table} WHERE tenant_id = :t"), {"t": tenant_id}).rowcount or 0
+            if n:
+                totals[table] = totals.get(table, 0) + n
+        session.execute(text("SET LOCAL app.ledger_purge = 'off'"))
         from api.services.audit_chain import purge_prefix
 
         n = purge_prefix(session, tenant_id, None, actor)  # leaves one checkpoint row so the chain still verifies

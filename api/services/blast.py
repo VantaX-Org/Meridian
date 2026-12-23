@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import uuid
 from datetime import date, timedelta
 from typing import Any
 
@@ -171,7 +172,7 @@ class _Sql:
         if op in ("eq", "ne"):
             return f"UPPER({s}) {'=' if op == 'eq' else '<>'} {_lit(str(v).upper())}"
         if op in ("in", "notin"):
-            return f"UPPER({s}) {'IN' if op == 'in' else 'NOT IN'} ({', '.join(_lit(str(x).upper()) for x in v)})"
+            return f"UPPER({s}) {'IN' if op == 'in' else 'NOT IN'} ({', '.join(_lit(str(x).upper()) for x in (v or []))})"
         raise ValueError(f"unknown condition {op}")
 
     def source(self) -> str:
@@ -437,7 +438,7 @@ def _evidence_out(run: dict | None, stale: bool) -> dict | None:
     if run is None:
         return None
     d = run.get("evidence_date")
-    return {"run_id": str(run["id"]), "date": d.isoformat() if hasattr(d, "isoformat") else d,
+    return {"run_id": str(run["id"]), "date": d.isoformat() if d is not None and hasattr(d, "isoformat") else d,
             "doc_from": run["doc_from"].isoformat() if hasattr(run.get("doc_from"), "isoformat") else run.get("doc_from"),
             "stale": stale}
 
@@ -595,7 +596,7 @@ def assess(session, tenant_id: str, subject_kind: str, subject_id: str, changes:
         st = _status(e, cov) if ok else "not_read"
         status[e["id"]] = st
     views: dict[tuple, dict] = {}
-    if ok:
+    if ok and run is not None:
         wanted: dict[str, set[str]] = {}
         for (o, i, _org) in records:
             wanted.setdefault(o, set()).add(i)
@@ -610,6 +611,10 @@ def assess(session, tenant_id: str, subject_kind: str, subject_id: str, changes:
             summary.setdefault(kind, {"status": st, "records": 0, "documents": None, "by_currency": None})
     ev_date = (run or {}).get("evidence_date")
     uid = getattr(actor, "id", actor)
+    try:  # an actor that is not a user id (a local or service login) is not recorded
+        uid = str(uuid.UUID(str(uid))) if uid else None
+    except ValueError:
+        uid = None
     row = session.execute(text(
         "INSERT INTO blast_assessments (tenant_id, system_id, subject_kind, subject_id, content_sha256, evidence_run_id, "
         "evidence_date, records, kinds, risks, level, gate, computed_by) VALUES (CAST(:t AS uuid), CAST(:s AS uuid), "

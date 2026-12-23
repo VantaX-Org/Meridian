@@ -273,3 +273,19 @@ async def test_promotion_apply_skips_rules_that_need_review(s, owner, monkeypatc
     assert q(owner, s["tid"], "SELECT count(*) FROM rules WHERE tenant_id = :t AND source = 'promotion'", t=s["tid"])[0][0] == 0
     assert q(owner, s["tid"], "SELECT count(*) FROM rule_gate_reviews WHERE source = 'promotion' AND tenant_id = :t",
              t=s["tid"])[0][0] == 1
+
+
+def test_run_backstop_holds_back_custom_rules_without_a_passing_review(s, owner):
+    """The run's rule load (checks.overrides.mined_and_custom_rules, used by workers/tasks/run_checks.py):
+    with the gate enforcing, a custom rule needs a passing review; a mined one and a reviewed one run."""
+    from checks.overrides import mined_and_custom_rules
+
+    for name, src in (("CU1: reviewed", "custom"), ("CU2: unreviewed", "custom"), ("MI1: mined", "mined")):
+        q(owner, s["tid"], "INSERT INTO rules (tenant_id, name, module, category, severity, enabled, conditions, source) "
+          "VALUES (:t, :n, :m, 'consistency', 'medium', true, '{}'::jsonb, :s)", t=s["tid"], n=name, m=MODULE, s=src)
+    with session(owner, s["tid"]) as ses:
+        rules, held = mined_and_custom_rules(ses, [MODULE], {"CU1": "h"})
+        mine = lambda ids: sorted({i for i in ids if i in ("CU1", "CU2", "MI1")})  # noqa: E731 - superuser sees other tenants' rows
+        assert mine(r["id"] for r in rules) == ["CU1", "MI1"] and mine(held) == ["CU2"]
+        rules, held = mined_and_custom_rules(ses, [MODULE], None)  # gate not enforcing: nothing held
+        assert mine(r["id"] for r in rules) == ["CU1", "CU2", "MI1"] and held == []

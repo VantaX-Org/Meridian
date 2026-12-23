@@ -97,6 +97,26 @@ def _gate_passing(session) -> dict[str, str] | None:
         return None
 
 
+def mined_and_custom_rules(session, modules, passing: dict[str, str] | None) -> tuple[list[dict], list[str]]:
+    """Tenant rules a run adds: accepted mined dependencies and studio-authored checks. With the precision gate
+    enforcing (``passing`` not None) a custom rule without a passing sample review is held back; returns
+    ``(rules, held_back_ids)``."""
+    rules: list[dict] = []
+    held: list[str] = []
+    for r in session.execute(text(
+            "SELECT name, module, severity, description, conditions, source FROM rules "
+            "WHERE source IN ('mined', 'custom') AND enabled AND module = ANY(:m) ORDER BY name"),
+            {"m": list(modules)}):
+        rid = r.name.split(":", 1)[0]
+        if passing is not None and r.source == "custom" and rid not in passing:
+            held.append(rid)
+            continue
+        rules.append({"id": rid, "module": r.module, "severity": r.severity,
+                      "dimension": "consistency", "rule_authority": "customer_configured",
+                      "message": r.description, **(r.conditions or {})})
+    return rules, held
+
+
 def apply(rules: list[dict], overrides: dict[str, dict] | None) -> list[dict]:
     # Identity fast path: nothing to disable or re-severity. Preserves the input list
     # object (a hot path for the common case) and skips the per-rule copy.

@@ -18,7 +18,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
@@ -146,7 +146,7 @@ async def seed_steps(wave_id: uuid.UUID, request: Request, db: AsyncSession = De
     return {"added": added}
 
 
-@router.post("/migration/waves/{wave_id}/cutover/steps")
+@router.post("/migration/waves/{wave_id}/cutover/steps", response_model=dict[str, Any])
 async def add_step(wave_id: uuid.UUID, body: StepIn, request: Request, db: AsyncSession = Depends(get_db),
                    tenant: Tenant = Depends(get_tenant),
                    _role: str = Depends(require_permission("manage_settings", scope=scope_from_path))):
@@ -163,7 +163,7 @@ async def add_step(wave_id: uuid.UUID, body: StepIn, request: Request, db: Async
     return _plain(step)
 
 
-@router.patch("/migration/cutover/steps/{step_id}")
+@router.patch("/migration/cutover/steps/{step_id}", response_model=dict[str, Any])
 async def change_step(step_id: uuid.UUID, body: StepPatch, request: Request, db: AsyncSession = Depends(get_db),
                       tenant: Tenant = Depends(get_tenant),
                       _role: str = Depends(require_permission("manage_settings", scope=scope_from_path))):
@@ -196,7 +196,7 @@ async def delete_step(step_id: uuid.UUID, request: Request, db: AsyncSession = D
     return Response(status_code=204)
 
 
-@router.post("/migration/cutover/steps/{step_id}/timings")
+@router.post("/migration/cutover/steps/{step_id}/timings", response_model=dict[str, Any])
 async def add_timing(step_id: uuid.UUID, body: TimingIn, request: Request, db: AsyncSession = Depends(get_db),
                      tenant: Tenant = Depends(get_tenant),
                      _role: str = Depends(require_permission("apply", scope=scope_from_path))):
@@ -247,7 +247,7 @@ def _overrides(body: SimulateIn) -> Optional[dict]:
             "exclude": [str(x) for x in o.exclude]}
 
 
-@router.post("/migration/waves/{wave_id}/cutover/simulate")
+@router.post("/migration/waves/{wave_id}/cutover/simulate", response_model=dict[str, Any])
 async def simulate(wave_id: uuid.UUID, body: SimulateIn, request: Request, db: AsyncSession = Depends(get_db),
                    tenant: Tenant = Depends(get_tenant),
                    _role: str = Depends(require_permission("view", scope=scope_from_path))):

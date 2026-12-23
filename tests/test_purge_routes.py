@@ -386,7 +386,7 @@ def test_tenant_purge_sweeps_the_tenant_prefixes_and_counts_them(monkeypatch):
             if sql.startswith("DELETE FROM"):
                 _Session.deletes.append(sql)
                 return _Res([], rowcount=3)
-            if sql.startswith("SET LOCAL app.snapshot_purge"):  # the tenant purge may drop the write-once manifests
+            if sql.startswith(("SET LOCAL app.snapshot_purge", "SET LOCAL app.ledger_purge")):  # write-once stores it may drop
                 return _Res([])
             raise AssertionError(sql)
 

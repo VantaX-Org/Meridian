@@ -15,6 +15,8 @@ from api.services import normalisation as svc
 from api.services.purge import Actor
 from api.services.rbac import current_user_id, current_user_label, has_permission, require_any_permission, require_permission
 
+Out = dict[str, Any]  # the service builds these bodies; the keys are listed in the spec section 11.3
+
 router = APIRouter(prefix="/api/v1/normalisation", tags=["normalisation"], dependencies=[Depends(licensed_module())])
 
 
@@ -84,13 +86,13 @@ async def _run(db: AsyncSession, tenant: Tenant, fn: Callable[..., Any], *, comm
         raise HTTPException(403, str(e)) from e
 
 
-@router.get("/units")
+@router.get("/units", response_model=Out)
 async def units(system_id: Optional[str] = None, _r: str = Depends(require_permission("view")),
                 db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     return await _run(db, tenant, lambda s, t: svc.units_view(s, t, system_id))
 
 
-@router.get("/terms")
+@router.get("/terms", response_model=Out)
 async def terms(kind: Optional[str] = None, status: Optional[str] = None, language: Optional[str] = None,
                 q: Optional[str] = None, limit: int = Query(50, ge=1, le=200), after: Optional[str] = None,
                 _r: str = Depends(require_permission("view")), db: AsyncSession = Depends(get_db),
@@ -99,7 +101,7 @@ async def terms(kind: Optional[str] = None, status: Optional[str] = None, langua
         s, t, kind=kind, status=status, language=language, q=q, limit=limit, after=after))
 
 
-@router.post("/terms", status_code=201)
+@router.post("/terms", status_code=201, response_model=Out)
 async def propose(body: TermIn, _r: str = Depends(require_permission("analyse")),
                   db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     actor = _actor()
@@ -112,27 +114,27 @@ async def propose(body: TermIn, _r: str = Depends(require_permission("analyse"))
     return out
 
 
-@router.post("/terms/decide")
+@router.post("/terms/decide", response_model=Out)
 async def decide(body: DecideIn, _r: str = Depends(require_permission("approve")),
                  db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     actor = _actor()
     return await _run(db, tenant, lambda s, t: svc.decide_terms(s, t, body.ids, body.decision, actor), commit=True)
 
 
-@router.get("/templates")
+@router.get("/templates", response_model=Out)
 async def templates(state: Optional[str] = None, _r: str = Depends(require_permission("view")),
                     db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     return {"items": await _run(db, tenant, lambda s, t: svc.list_templates(s, t, state))}
 
 
-@router.post("/templates", status_code=201)
+@router.post("/templates", status_code=201, response_model=Out)
 async def create_template(body: TemplateIn, _r: str = Depends(require_permission("manage_rules")),
                           db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     actor = _actor()
     return await _run(db, tenant, lambda s, t: svc.save_template(s, t, body.model_dump(), actor), commit=True)
 
 
-@router.put("/templates/{template_id}")
+@router.put("/templates/{template_id}", response_model=Out)
 async def update_template(template_id: str, body: TemplatePatch, _r: str = Depends(require_permission("manage_rules")),
                           db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     actor = _actor()
@@ -140,7 +142,7 @@ async def update_template(template_id: str, body: TemplatePatch, _r: str = Depen
         s, t, body.model_dump(exclude_unset=True), actor, template_id), commit=True)
 
 
-@router.post("/templates/{template_id}/transition")
+@router.post("/templates/{template_id}/transition", response_model=Out)
 async def transition(template_id: str, body: TransitionIn, role: str = Depends(require_any_permission("manage_rules", "approve", "review_ai_rules")),
                      db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     from checks.lifecycle import may_transition
@@ -158,7 +160,7 @@ async def transition(template_id: str, body: TransitionIn, role: str = Depends(r
     return await _run(db, tenant, go, commit=True)
 
 
-@router.post("/templates/preview")
+@router.post("/templates/preview", response_model=Out)
 async def preview(body: PreviewIn, _r: str = Depends(require_permission("view")),
                   db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     items = await _run(db, tenant, lambda s, t: svc.preview_template(
@@ -168,7 +170,7 @@ async def preview(body: PreviewIn, _r: str = Depends(require_permission("view"))
             "total_sampled": len(items)}
 
 
-@router.get("/conformance")
+@router.get("/conformance", response_model=Out)
 async def conformance(object_type: str, version_id: Optional[str] = None, _r: str = Depends(require_permission("view")),
                       db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     out = await _run(db, tenant, lambda s, t: svc.conformance(s, t, version_id, object_type))
@@ -178,7 +180,7 @@ async def conformance(object_type: str, version_id: Optional[str] = None, _r: st
 
 
 @router.post("/learn", status_code=202)
-async def learn(request: Request, _r: str = Depends(require_permission("admin")), tenant: Tenant = Depends(get_tenant)):
+async def learn(request: Request, _r: str = Depends(require_permission("manage_settings")), tenant: Tenant = Depends(get_tenant)):
     from workers.celery_app import celery_app
     job = celery_app.send_task("workers.tasks.normalisation.learn", args=[str(tenant.id)])
     return {"job_id": job.id}

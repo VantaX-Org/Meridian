@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import uuid
 from types import SimpleNamespace
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
@@ -63,6 +63,27 @@ class LexiconPatch(BaseModel):
     enabled: bool
 
 
+class RunQueuedOut(BaseModel):
+    id: str
+    job_id: str
+
+
+class DecideOut(BaseModel):
+    updated: int
+    skipped: list[dict[str, Any]] = []
+    batch_id: Optional[str] = None
+
+
+class BulkOut(BaseModel):
+    accepted: int
+    batch_id: Optional[str] = None
+
+
+class LexiconSetOut(BaseModel):
+    id: str
+    enabled: bool
+
+
 class SourceIn(BaseModel):
     module: str = Field(..., min_length=1, max_length=64)
     file_id: uuid.UUID
@@ -103,7 +124,7 @@ async def status(request: Request, db: AsyncSession = Depends(get_db), tenant: T
             "sources": [{"module": m, "sources": svc.sources(m)} for m in modules]}
 
 
-@router.post("/attributes/runs", status_code=202, dependencies=[Depends(_on)])
+@router.post("/attributes/runs", status_code=202, response_model=RunQueuedOut, dependencies=[Depends(_on)])
 async def start_run(body: RunIn, request: Request, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                     _role: str = Depends(require_permission("analyse", scope=scope_from_path))):
     require_object(request, body.module)
@@ -182,7 +203,7 @@ async def run_items(run_id: uuid.UUID, request: Request, status: str = "open", t
         raise HTTPException(status_code=422, detail="Bad cursor.")
 
 
-@router.post("/attributes/items/decide")
+@router.post("/attributes/items/decide", response_model=DecideOut)
 async def decide(body: DecideIn, request: Request, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                  _role: str = Depends(require_permission("propose", scope=scope_from_path))):
     await _rls(db, tenant)
@@ -203,7 +224,7 @@ async def decide(body: DecideIn, request: Request, db: AsyncSession = Depends(ge
     return out
 
 
-@router.post("/attributes/runs/{run_id}/accept-bulk")
+@router.post("/attributes/runs/{run_id}/accept-bulk", response_model=BulkOut)
 async def accept_bulk(run_id: uuid.UUID, body: BulkIn, request: Request, db: AsyncSession = Depends(get_db),
                       tenant: Tenant = Depends(get_tenant),
                       _role: str = Depends(require_permission("approve", scope=scope_from_path))):
@@ -238,7 +259,7 @@ async def for_object(module: str, object_key: str, request: Request, db: AsyncSe
     return {"items": await db.run_sync(lambda s: svc.for_object(s, str(tenant.id), module, object_key))}
 
 
-@router.get("/attributes/runs/{run_id}/export")
+@router.get("/attributes/runs/{run_id}/export", response_class=Response)
 async def export(run_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                  _role: str = Depends(require_permission("approve", scope=scope_from_path))):
     module = await _module_of_run(db, tenant, run_id)
@@ -262,7 +283,7 @@ async def lexicon(request: Request, module: str = Query(..., min_length=1), db: 
     return {"items": [dict(r) for r in rows]}
 
 
-@router.put("/attributes/lexicon/{entry_id}")
+@router.put("/attributes/lexicon/{entry_id}", response_model=LexiconSetOut)
 async def set_lexicon(entry_id: uuid.UUID, body: LexiconPatch, request: Request, db: AsyncSession = Depends(get_db),
                       tenant: Tenant = Depends(get_tenant),
                       _role: str = Depends(require_permission("manage_rules", scope=scope_from_path))):

@@ -21066,6 +21066,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Check the rules": "ルールを確認",
   "Save the rules": "ルールを保存",
   "Check the meaning of the rule first": "先にルールの意味を確認してください",
+  "{n} saved tests give a different answer with this version. Re-answer them, then run again.": "{n} 件の保存済みテストがこのバージョンでは異なる結果になります。回答し直してから、もう一度実行してください。",
+  "Run the tests again": "テストをもう一度実行",
   "Describe": "記述",
   "Check the meaning": "意味を確認",
   "Sample review": "サンプルレビュー",
