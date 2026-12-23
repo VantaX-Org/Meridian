@@ -103,7 +103,7 @@ describe("FieldUsage", () => {
   });
   it("offers a retry after an error", async () => {
     vi.spyOn(fu, "getFieldUsage").mockRejectedValueOnce(new Error("down"));
-    mount(<FieldUsage systemId="sys-ecc" />);
+    mount(<FieldUsage systemId="sys-ecc" module="material_master" />);
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText(/ZZOLD01/)).toBeTruthy();
   });

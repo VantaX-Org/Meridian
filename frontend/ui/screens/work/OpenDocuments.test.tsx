@@ -45,7 +45,7 @@ describe("OpenDocuments", () => {
   });
   it("gives the reason when it cannot be checked", async () => {
     mount(batch("b-UNKNOWN"));
-    expect(await screen.findByText(/No evidence was read for this system/)).toBeTruthy();
+    expect(await screen.findByText(/no evidence was read for this system/)).toBeTruthy();
   });
   it("offers a retry after an error", async () => {
     vi.spyOn(blast, "loadAssessment").mockRejectedValueOnce(new Error("down"));

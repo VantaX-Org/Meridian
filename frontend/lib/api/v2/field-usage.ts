@@ -26,10 +26,10 @@ export interface Exclusion {
 export interface FieldWriter { tcode: string; l5_id: string | null; events: number; last_at: string | null }
 export interface FieldUsage {
   module: string; table: string; field: string; state: UsageState;
-  write_events: number; write_objects?: number; write_steps: number; read_steps: number; first_write_at?: string | null; last_write_at: string | null;
+  write_events: number; write_objects: number; write_steps: number; read_steps: number; first_write_at?: string | null; last_write_at: string | null;
   total_rows: number | null; filled_rows: number | null; fill_rate: number | null; distinct_values: number | null; filled_recent?: number | null; recent_rows?: number | null; rule_count: number;
   excluded: boolean; exclusion: Exclusion | null;
-  writers?: FieldWriter[]; readers?: string[]; actions?: FieldAction[];
+  writers: FieldWriter[]; readers: string[]; actions?: FieldAction[];
 }
 export interface FieldUsageList { evidence: EvidenceRef | null; items: FieldUsage[]; next: string | null; counts: Partial<Record<UsageState, number>> }
 export interface ExclusionDecision { ids: string[]; decision: "approve" | "reject"; note: string }
@@ -37,7 +37,7 @@ export interface DecideResult { updated: number; skipped: { id: string; reason: 
 
 /** A repeated correction made in SAP after a record was created. */
 export interface FixPattern {
-  table: string; field: string; pattern: "blank_then_filled" | "value_corrected";
+  objectclas: string; table: string; field: string; pattern: "blank_then_filled" | "value_corrected";
   value_old: string | null; value_new: string | null; records: number; created_in_window: number; left_unfixed: number | null;
   median_days: number | null; same_user_share: number | null; by_role: Record<string, number>; tcode_create: string | null; tcode_change: string | null;
   sample_keys: string[]; proposal_id: string | null; days_window: number | null; window_months: number | null;

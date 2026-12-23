@@ -27,7 +27,7 @@ export interface BlastRisk { code: string; level: BlastLevel; records: number; d
 export interface Assessment {
   id: string; system_id?: string | null; subject_kind: SubjectKind; subject_id: string; level: BlastLevel; gate: BlastGate; second_approver_required: boolean; records: number;
   kinds: BlastKind[] | Record<string, Omit<BlastKind, "kind" | "label"> & { label?: string }>; risks: BlastRisk[]; evidence: EvidenceRef | null; computed_at: string;
-  /** Why the level is unknown, when it is. */
+  /** Not sent by the API today: the screen falls back to a plain sentence. */
   reason?: string | null;
 }
 export type AssessResult = Assessment | { job_id: string };
