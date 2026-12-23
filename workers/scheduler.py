@@ -1173,6 +1173,14 @@ celery_app.conf.beat_schedule = {
         "task": "workers.tasks.digests.send_due_digests",
         "schedule": crontab(minute="4-59/5"),  # due digest slots; each slot claimed once (digest_deliveries)
     },
+    "ledger-anchor-nightly-0110": {
+        "task": "workers.tasks.ledger.anchor_nightly",
+        "schedule": crontab(hour=1, minute=10),  # 01:10 UTC: anchor each tenant's ledger head into the audit chain
+    },
+    "snapshots-nightly-0130": {
+        "task": "workers.tasks.snapshots.nightly",
+        "schedule": crontab(hour=1, minute=30),  # 01:30 UTC: seal unsealed versions, compact due tombstones, verify
+    },
     "reconcile-work-counts-0340": {
         "task": "workers.tasks.reconcile_work_counts.reconcile_work_counts",
         "schedule": crontab(hour=3, minute=40),  # 03:40 UTC: work_counts vs a live count, drift logged and repaired

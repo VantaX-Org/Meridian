@@ -107,6 +107,10 @@ import workers.tasks.fix_mining  # learned rules from stewards' fixes (beat)
 import workers.tasks.digests  # noqa: F401 — scheduled digests and executive mailouts (beat)
 import workers.tasks.aletheia_records  # noqa: F401 — a run's records to the self-hosted engine sidecar
 import workers.tasks.academy  # noqa: F401 — Academy daily job: expiries, reminders, lapsed exams
+import workers.tasks.snapshots  # noqa: F401 — snapshot verification and the nightly seal, compact, verify
+import workers.tasks.ledger  # noqa: F401 — decision ledger back-fill and nightly anchor
+import workers.tasks.decision_guard  # noqa: F401 — source edit guard after a delta extraction
+import workers.tasks.replay  # noqa: F401 — original run digests and replays
 import workers.scheduler  # noqa: F401, E402 — registers beat schedule
 
 
