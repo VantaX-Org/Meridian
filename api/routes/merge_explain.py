@@ -23,12 +23,13 @@ import uuid
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
-from api.services import mdm_merge
+from api.services import blast, mdm_merge
 from api.services.merge_explain import (
     AUTO_MERGE,
     REVIEW_FLOOR,
@@ -37,7 +38,7 @@ from api.services.merge_explain import (
     pair_key,
     survive_cluster,
 )
-from api.services.rbac import current_user_id, require_permission
+from api.services.rbac import current_user_id, current_user_label, require_permission
 
 router = APIRouter(prefix="/api/v1", tags=["merge-explain"])
 
@@ -267,6 +268,7 @@ class PairMergeResponse(BaseModel):
     filled_fields: list[str]
     event_id: Optional[str] = None
     dry_run: bool
+    blast: Optional[dict] = None  # open documents of the two records (api/services/blast.py), None when the gate is off
 
 
 class BulkMergeBody(BaseModel):
@@ -282,6 +284,7 @@ class BulkMergeResponse(BaseModel):
     already_together: int
     blocked: int
     missing_record: int
+    held_for_approval: int = 0  # pairs whose open documents need a second approver (MERIDIAN_BLAST_GATE=enforce)
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -729,12 +732,18 @@ async def get_match_pair(score_id: uuid.UUID, _: str = Depends(require_permissio
                       default_survivor=_default_survivor(a, b))
 
 
-async def _merge_pair(db: AsyncSession, tid: str, row: Any, survivor: Optional[str], overrides: dict,
-                      reason: Optional[str]) -> Optional[dict]:
+async def _pair_payload(db: AsyncSession, tid: str, row: Any, survivor: Optional[str], overrides: dict) -> dict:
+    """The frozen payload of a merge (what a second approver signs): pair, survivor, merged key, overrides."""
     if survivor is None:
         survivor = _default_survivor(await _side(db, tid, row.domain, row.a), await _side(db, tid, row.domain, row.b))
     if survivor not in (row.a, row.b):
         raise HTTPException(status_code=422, detail="survivor must be one of the pair's two keys")
+    return blast.merge_payload(str(row.id), row.domain, survivor, row.b if survivor == row.a else row.a, overrides)
+
+
+async def _merge_pair(db: AsyncSession, tid: str, row: Any, survivor: Optional[str], overrides: dict,
+                      reason: Optional[str]) -> Optional[dict]:
+    survivor = (await _pair_payload(db, tid, row, survivor, overrides))["survivor_key"]
     merged = row.b if survivor == row.a else row.a
     res = await mdm_merge.merge_master_records(db, tid, row.domain, survivor, merged, current_user_id(),
                                                overrides or None, reason=reason)
@@ -758,7 +767,28 @@ async def _accept(db: AsyncSession, tid: str, score_id: str, reason: Optional[st
                      {"tid": tid, "id": score_id})
 
 
-@router.post("/match-scores/{score_id}/merge", response_model=PairMergeResponse)
+def _blast_view(a: Optional[dict]) -> Optional[dict]:
+    if not a:
+        return None
+    return {"level": a["level"], "second_approver_required": bool(a.get("second_approver_required")),
+            "risks": [{k: r.get(k) for k in ("code", "level", "records", "documents", "by_currency", "by_kind")}
+                      for r in a["risks"]],
+            "kinds": a["kinds"], "evidence": a.get("evidence")}
+
+
+async def _hold_merge(db: AsyncSession, tid: str, payload: dict, a: dict, reason: Optional[str]) -> JSONResponse:
+    """The pair has open documents: no merge happens. One request per pair, a four-eyes step in the workflow engine."""
+    existing = await db.run_sync(lambda s: blast.pending_merge_request(s, tid, payload["match_score_id"]))
+    if existing is None:
+        existing = await db.run_sync(lambda s: blast.create_merge_request(
+            s, tid, payload, a, current_user_id(), current_user_label(), reason))
+    await db.commit()
+    return JSONResponse(status_code=202, content={"pending_approval": True, "request_id": existing["id"],
+                                                  "blast": _blast_view(a)})
+
+
+@router.post("/match-scores/{score_id}/merge", response_model=PairMergeResponse,
+             responses={202: {"description": "Open documents need a second approver: {pending_approval, request_id}"}})
 async def merge_match_pair(score_id: uuid.UUID, body: PairMergeBody,
                            _: str = Depends(require_permission("approve")), db: AsyncSession = Depends(get_db),
                            tenant: Tenant = Depends(get_tenant)) -> PairMergeResponse:
@@ -769,6 +799,15 @@ async def merge_match_pair(score_id: uuid.UUID, body: PairMergeBody,
         raise HTTPException(status_code=422, detail="reason is required to merge")
     tid = await _rls(db, tenant)
     row = await _pair_row(db, tid, score_id)
+    a = None
+    if blast.gate() != "off":
+        # open documents of the two records. A risky merge under enforce becomes a request for a second person.
+        payload = await _pair_payload(db, tid, row, body.survivor, body.overrides)
+        a = await db.run_sync(lambda s: blast.assess_merge(s, tid, payload, current_user_id()))
+        if not body.dry_run and blast.needs_second_approver(a, blast.gate()):
+            return await _hold_merge(db, tid, payload, a, body.reason)
+        await db.commit()  # the assessment (and its audit row) stay whatever the merge does next
+    view = _blast_view(a)
     try:
         res = await _merge_pair(db, tid, row, body.survivor, body.overrides, body.reason)
         if res is None:
@@ -776,7 +815,7 @@ async def merge_match_pair(score_id: uuid.UUID, body: PairMergeBody,
                                                         "or one of them has no golden record yet")
         if body.dry_run:
             await db.rollback()
-            return PairMergeResponse(match_score_id=str(row.id), **{**res, "event_id": None}, dry_run=True)
+            return PairMergeResponse(match_score_id=str(row.id), **{**res, "event_id": None}, dry_run=True, blast=view)
         await _accept(db, tid, str(row.id), body.reason)
     except mdm_merge.PairConstraintError as e:
         await db.rollback()
@@ -785,7 +824,7 @@ async def merge_match_pair(score_id: uuid.UUID, body: PairMergeBody,
         await db.rollback()
         raise
     await db.commit()
-    return PairMergeResponse(match_score_id=str(row.id), **res, dry_run=False)
+    return PairMergeResponse(match_score_id=str(row.id), **res, dry_run=False, blast=view)
 
 
 @router.post("/match-scores/bulk-merge", response_model=BulkMergeResponse)
@@ -796,11 +835,17 @@ async def bulk_merge_pairs(body: BulkMergeBody, _: str = Depends(require_permiss
     tid = await _rls(db, tenant)
     rows = list(await db.execute(text(f"{_REVIEW_PAIRS.format(where='')} ORDER BY total DESC, id LIMIT :n"),
                                  {**_review_params(tid, body.domain, body.min_score, None, False), "n": body.limit}))
-    out = {"considered": len(rows), "merged": 0, "already_together": 0, "blocked": 0, "missing_record": 0}
+    out = {"considered": len(rows), "merged": 0, "already_together": 0, "blocked": 0, "missing_record": 0,
+           "held_for_approval": 0}
     for row in rows:
         if row.a_id is None or row.b_id is None:
             out["missing_record"] += 1
             continue
+        if blast.gate() != "off":
+            payload = await _pair_payload(db, tid, row, None, {})
+            if await db.run_sync(lambda s: blast.pair_held(s, tid, payload)):
+                out["held_for_approval"] += 1
+                continue
         try:
             async with db.begin_nested():
                 res = await _merge_pair(db, tid, row, None, {}, body.reason)

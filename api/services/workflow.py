@@ -44,7 +44,7 @@ from sqlalchemy import text
 
 logger = logging.getLogger("meridian.workflow")
 
-OBJECT_KINDS: tuple[str, ...] = ("fix_batch", "change_request")
+OBJECT_KINDS: tuple[str, ...] = ("fix_batch", "change_request", "merge")
 ASSIGNEE_RULES: tuple[str, ...] = ("role", "users", "data_owner", "manager")
 OPS: tuple[str, ...] = ("eq", "ne", "gt", "gte", "lt", "lte", "in", "not_in", "contains", "contains_any", "exists",
                         "not_exists")
@@ -64,6 +64,9 @@ FACTS: dict[str, str] = {
     "critical_failures": "change requests: critical rules the proposed record fails",
     "duplicates": "change requests: likely duplicates found among the master records",
     "critical_fields": "change requests: the tenant's critical fields (TABLE.FIELD) the request touches",
+    "blast_level": "fix batches and merges: the open-document assessment, none, info, second_approver or unknown",
+    "blast_codes": "fix batches and merges: the risk codes the open-document assessment raised",
+    "open_documents": "fix batches and merges: open documents of the records touched (all kinds)",
 }
 INSTANCE_DONE = ("approved", "rejected", "cancelled", "withdrawn")
 EVENTS = ("workflow.started", "workflow.step_waiting", "workflow.step_decided", "workflow.escalated",
@@ -195,6 +198,8 @@ DEFAULTS: dict[str, tuple[str, str, dict]] = {
                   {"steps": [_FOUR_EYES], "notify_requester": False, "distinct_approvers": True}),
     "change_request": ("default-change-request", "Four-eyes approval of change requests",
                        {"steps": [_FOUR_EYES], "notify_requester": True, "distinct_approvers": True}),
+    "merge": ("default-merge", "Four-eyes approval of risky merges",
+              {"steps": [_FOUR_EYES], "notify_requester": True, "distinct_approvers": True}),
 }
 
 
@@ -427,6 +432,8 @@ def link_of(kind: str, object_id: str) -> str:
     from api.services.collab import link_for
     if kind == "change_request":
         return f"/requests?open=request:{object_id}"
+    if kind == "merge":
+        return f"/mdm/match/{object_id}"
     return link_for("batch" if kind == "fix_batch" else kind, str(object_id))
 
 
@@ -529,11 +536,18 @@ def _wh_base(inst: dict) -> dict:
 
 # The extra step of a change request that touches a critical field: appended after the definition's steps, four-eyes.
 CRITICAL_STEP = Step.model_validate({**_FOUR_EYES, "name": "Critical field approval"})
+# The extra step of a fix batch with open-document risks under MERIDIAN_BLAST_GATE=enforce (docs/phase2/W3-process-spec.md
+# 7.4). Whatever ``distinct_approvers`` says, nobody who decided an earlier step of the instance decides it.
+BLAST_STEP = Step.model_validate({**_FOUR_EYES, "name": "Open document approval"})
+
+
+def _extra_step(kind: str) -> Step:
+    return BLAST_STEP if kind == "fix_batch" else CRITICAL_STEP
 
 
 def _activate(session, tid: str, inst: dict, defn: Definition, task: dict) -> None:
     i = task["step_index"]
-    step = defn.steps[i] if i < len(defn.steps) else CRITICAL_STEP
+    step = defn.steps[i] if i < len(defn.steps) else _extra_step(inst["object_kind"])
     users, note = assignees(session, tid, step, inst["facts"], inst["requester_id"])
     due = datetime.now(timezone.utc) + timedelta(hours=step.sla_hours) if step.sla_hours else None
     session.execute(text(
@@ -597,6 +611,16 @@ def start(session, tid: str, kind: str, object_id: str, requester_id: Optional[s
              "r": json.dumps({"assignee": CRITICAL_STEP.assignee.model_dump(mode="json"), "fallback": None})})
         event(session, tid, kind, object_id, "critical_step_added", instance_id=iid,
               detail={"fields": facts["critical_fields"][:20]})
+    if kind == "fix_batch" and facts.get("blast_required"):
+        session.execute(text(
+            "INSERT INTO workflow_tasks (tenant_id, instance_id, step_index, step_name, assignee_rule, quorum, "
+            "requester_may_approve, status, sla_hours, escalate) VALUES (CAST(:t AS uuid), CAST(:i AS uuid), :x, :n, "
+            "CAST(:r AS jsonb), 'any', false, 'waiting', NULL, true)"),
+            {"t": tid, "i": iid, "x": len(defn.steps), "n": BLAST_STEP.name,
+             "r": json.dumps({"assignee": BLAST_STEP.assignee.model_dump(mode="json"), "fallback": None})})
+        event(session, tid, kind, object_id, "blast_step_added", instance_id=iid,
+              detail={"level": facts.get("blast_level"), "codes": (facts.get("blast_codes") or [])[:20],
+                      "open_documents": facts.get("open_documents")})
     _advance(session, tid, inst, defn)
     if notify:
         flush_notifications(session, tid, iid)
@@ -691,7 +715,7 @@ def decide(session, tid: str, task_id: str, user_id: Optional[str], user_label: 
     d = session.execute(text("SELECT definition FROM workflow_definitions WHERE id = CAST(:d AS uuid) "
                              "AND tenant_id = CAST(:t AS uuid)"), {"d": inst["definition_id"], "t": tid}).scalar()
     defn = parse(d)
-    if defn.distinct_approvers and decision == "approve":
+    if (defn.distinct_approvers or task["step_name"] == BLAST_STEP.name) and decision == "approve":
         other = session.execute(text(
             "SELECT 1 FROM workflow_tasks WHERE instance_id = CAST(:i AS uuid) AND tenant_id = CAST(:t AS uuid) "
             "AND id <> CAST(:k AS uuid) AND (decided_by = CAST(:u AS uuid) OR votes @> CAST(:v AS jsonb)) LIMIT 1"),
