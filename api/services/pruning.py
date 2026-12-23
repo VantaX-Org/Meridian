@@ -440,10 +440,10 @@ def _upsert(session, run: dict, cands: list[dict]) -> int:
     sql = text("""
         INSERT INTO dormant_candidates (tenant_id, system_id, evidence_run_id, object, level, table_name, object_id,
             org_key, created_on, last_activity_at, last_activity_kind, open_documents, blockers, not_checked, flagged,
-            eligible, fingerprint)
+            eligible, fingerprint, updated_at)
         VALUES (CAST(:t AS uuid), CAST(:s AS uuid), CAST(:r AS uuid), :object, :level, :table_name, :object_id,
             :org_key, :created_on, :last_activity_at, :last_activity_kind, :open_documents, CAST(:blockers AS jsonb),
-            CAST(:not_checked AS text[]), :flagged, :eligible, :fp)
+            CAST(:not_checked AS text[]), :flagged, :eligible, :fp, clock_timestamp())
         ON CONFLICT (tenant_id, system_id, fingerprint) DO UPDATE SET
             evidence_run_id = EXCLUDED.evidence_run_id, created_on = EXCLUDED.created_on,
             last_activity_at = EXCLUDED.last_activity_at, last_activity_kind = EXCLUDED.last_activity_kind,
@@ -452,7 +452,7 @@ def _upsert(session, run: dict, cands: list[dict]) -> int:
             status = CASE WHEN dormant_candidates.status = 'approved' AND NOT EXCLUDED.eligible THEN 'superseded'
                           WHEN dormant_candidates.status = 'superseded' THEN 'candidate'
                           ELSE dormant_candidates.status END,
-            updated_at = now()""")
+            updated_at = clock_timestamp()""")
     rows = [{"t": str(run["tenant_id"]), "s": str(run["system_id"]), "r": str(run["id"]),
              **{k: c[k] for k in ("object", "level", "table_name", "object_id", "org_key", "created_on",
                                   "last_activity_at", "last_activity_kind", "open_documents", "not_checked",
@@ -471,6 +471,7 @@ def build(con, session, run: dict) -> dict:
     from api.services import automation_settings, process_evidence
 
     tenant_id, system_id = str(run["tenant_id"]), str(run["system_id"])
+    started = session.execute(text("SELECT clock_timestamp()")).scalar()
     months = int(automation_settings.load_sync(session, tenant_id)["process_evidence"]["dormant_months"])
     cutoff = _months_back(run.get("evidence_date") or date.today(), months)
     coverage = run.get("coverage") or {}
@@ -506,8 +507,8 @@ def build(con, session, run: dict) -> dict:
         superseded += session.execute(text(
             "UPDATE dormant_candidates SET status = 'superseded', updated_at = now() "
             "WHERE tenant_id = CAST(:t AS uuid) AND system_id = CAST(:s AS uuid) AND object = :o AND level = :l "
-            "AND evidence_run_id <> CAST(:r AS uuid) AND status IN ('candidate', 'proposed', 'approved')"),
-            {"t": tenant_id, "s": system_id, "o": object_, "l": level, "r": str(run["id"])}).rowcount
+            "AND updated_at < :started AND status IN ('candidate', 'proposed', 'approved')"),
+            {"t": tenant_id, "s": system_id, "o": object_, "l": level, "started": started}).rowcount
     for c in cands:
         counts[c["level"]] = counts.get(c["level"], 0) + 1
     return {"rows": n, "by_level": counts, "eligible": sum(c["eligible"] for c in cands), "superseded": superseded,
