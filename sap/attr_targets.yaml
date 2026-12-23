@@ -1,0 +1,20 @@
+# Structured fields that attribute extraction can fill from text (docs/phase2/W5-scale-aletheia-spec.md section 6.2).
+# Characteristics are rows of CABN and are not listed here. Every table and field must exist in the dictionary
+# (tests/test_attr_sources.py); DDIC type and length come from the dictionary, never from this file.
+version: 1
+fields:
+  - {id: MARA.NORMT, table: MARA, field: NORMT, method: pattern, pattern: standard_body_number}
+  - {id: MARA.GROES, table: MARA, field: GROES, method: pattern, pattern: dimensions_x}
+  - {id: MARA.BRGEW, table: MARA, field: BRGEW, method: number_unit, unit_field: GEWEI, dimension: mass}
+  - {id: MARA.NTGEW, table: MARA, field: NTGEW, method: number_unit, unit_field: GEWEI, dimension: mass}
+  - {id: MARA.LAENG, table: MARA, field: LAENG, method: number_unit, unit_field: MEABM, dimension: length}
+  - {id: MARA.BREIT, table: MARA, field: BREIT, method: number_unit, unit_field: MEABM, dimension: length}
+  - {id: MARA.HOEHE, table: MARA, field: HOEHE, method: number_unit, unit_field: MEABM, dimension: length}
+patterns:
+  # standard_body_number: a standards body token followed by a number, e.g. "DIN 933", "ISO 4017".
+  standard_body_number:
+    bodies: [DIN, ISO, EN, ASTM, ANSI, JIS, BS, SAE, API, ASME, GOST]
+    regex: '\b(?P<body>{bodies})[\s\-]?(?P<num>\d{1,6}(?:[\-/]\d{1,4})?)\b'
+  # dimensions_x: two or three numbers joined by x, e.g. "10x20", "100 x 50 x 25".
+  dimensions_x:
+    regex: '\b\d+(?:[.,]\d+)?(?:\s?[xX×]\s?\d+(?:[.,]\d+)?){1,2}\b'

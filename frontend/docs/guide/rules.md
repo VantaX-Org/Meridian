@@ -140,3 +140,14 @@ A rule is only worth its noise if the records it flags are real. Every time a st
 - **Coverage below 100%**: the rule could not read some records because a table, field or value list was missing from the extraction.
 - **A rule is wrong for your business**: suppress it with a reason, or mark the affected records not an issue in Work. Both are audited. Ask the rule's maintainer or your administrator to change its severity or tolerance.
 - **Your edit buttons are missing**: authoring needs the manage rules permission.
+
+## Sample review and the meaning check
+
+A rule written in words or learned from decisions does not go live until a person has looked at a sample of the records it flags.
+
+- **Sample review.** Open it from the **Sample review** column on the Learned and Drafts lists, or from the promotion page. Judge each record: **Right to flag**, **Should not be flagged** or **Cannot tell**. Each answer is saved when you click. **Finish review** gives the result: passed (with the lowest precision at 95% confidence), or not passed. After a fail you can **Review more** once.
+- **On trial.** A rule with too few failing records to judge may go live **On trial**. It runs but does not count in the score. A rule that was live before sample reviews existed shows **Active before sample reviews**.
+- **Check the meaning.** For a draft, **Check what the rule does** shows what you asked for beside what the rule does, in words, and tests it on real records in three groups: records it flags, records it passes, records it does not judge. Answer each. A "No" shows that the rule does not do what you asked: change the description or edit the rule. If part of the rule has no plain reading, confirm **I read the rule text** to go on.
+- **Gate status.** The words are the same everywhere: enforce (a rule needs a passed review), warn (reviews are shown, nothing is blocked), off (no review needed).
+- **Tests.** The Overview tab of a rule lists the records its author confirmed, with a note when a replay changed an answer or a record was purged.
+- **Regions and countries.** The Overview tab shows what a rule inherits and lets you set another severity or switch it off for a region or country. Layers are off by default.

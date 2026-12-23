@@ -122,6 +122,11 @@ const IDS: Record<string, string> = {
   plan_id: "mp-1",
   recon_id: "mr-1",
   job_id: "job-1",
+  // Wave 5: the sample review, intent check, contract, layer and key the fixtures keep
+  review_id: "gr-1",
+  intent_id: "ic-1",
+  object_key: "MATNR=000000000000000232",
+  contract_id: "ct-1",
 };
 
 /** Values for the required query parameters of a route; ROUTE_QUERY overrides one route's. */
@@ -139,6 +144,8 @@ const ROUTE_QUERY: Record<string, Record<string, string>> = { "/api/v1/migration
 /** Path ids of one route where the demo tenant's ids do not name its evidence run, subject or field. */
 const ROUTE_IDS: Record<string, Record<string, string>> = {
   "/api/v1/process-evidence/runs/{run_id}/flow": { run_id: "ev-1" },
+  "/api/v1/attributes/runs/{run_id}": { run_id: "ar-1" },
+  "/api/v1/attributes/runs/{run_id}/items": { run_id: "ar-1" },
   "/api/v1/systems/{system_id}/field-usage/{table}/{field}": { system_id: "sys-ecc", table: "MARA", field: "MATKL" },
   "/api/v1/blast/assessments/{subject_kind}/{subject_id}": { subject_kind: "fix_batch", subject_id: "B-238" },
 };
@@ -229,6 +236,16 @@ describe("fixture answers match the API's response schemas", () => {
   it("every route with a declared response is asked of the fixtures", () => {
     console.log(`contract: ${CASES.length} routes asked, ${answered.length} answered by the fixtures, unasked: ${UNASKED.join(", ") || "none"}`);
     expect(UNASKED).toEqual([]);
+  });
+
+  it("asks every Wave 5 GET route, and the fixtures answer all but the ones they keep nothing for", () => {
+    const w5 = /^\/api\/v1\/(rule-gate|rule-layers|rule-packs|attributes|rule-authoring\/intent|rules\/\{rule_id\}\/(layers|tests)|contracts\/\{contract_id\}\/records)/;
+    const routes = Object.entries(api.paths).filter(([r, ops]) => w5.test(r) && ops.get && !r.endsWith("/export")).map(([r]) => r);
+    expect(routes.length).toBeGreaterThanOrEqual(17);
+    expect(routes.filter((r) => !CASES.some((c) => c.route === r))).toEqual([]);
+    // the intent check exists only after one is started; the fixtures keep no lexicon
+    const silent = routes.filter((r) => !answered.includes(r));
+    expect(silent.sort()).toEqual(["/api/v1/attributes/lexicon", "/api/v1/rule-authoring/intent/{intent_id}"].filter((r) => routes.includes(r)).sort());
   });
 
   it("every answer conforms to the schema the API declares", () => {

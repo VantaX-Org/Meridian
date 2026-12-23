@@ -572,6 +572,7 @@ class Contract(Base):
     activated_at = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=True)
     version = Column(Integer, nullable=False, server_default="1")  # the live version; history in contract_versions (104)
+    record_contract = Column(JSONB, nullable=True)  # migration 229: per changed-record clauses (W5 section 7.2)
 
     compliance_history = relationship("ContractComplianceHistory", back_populates="contract")
 
@@ -3341,6 +3342,7 @@ class ExtractionChange(Base):
     deleted = Column(BigInteger, nullable=True)
     unchanged = Column(BigInteger, nullable=True)
     duration_s = Column(Float, nullable=True)
+    method = Column(Text, nullable=True)  # migration 229: NULL or 'hash' (record_hashes), 'columnar' (DuckDB md5)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
     __table_args__ = (
@@ -5317,3 +5319,389 @@ class EvidenceVerification(Base):
     detail = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     checked_at = _now_col()
     __table_args__ = (Index("ix_evidence_verifications_pack", "tenant_id", "pack_id", text("checked_at DESC")),)
+
+
+# --- Phase 2 wave 5 (docs/phase2/W5-scale-aletheia-spec.md; migrations 226 to 230, forced RLS on every table) ------
+
+def _ck_in(col: str, values: tuple[str, ...], name: str, nullable: bool = False) -> CheckConstraint:
+    lst = ", ".join(f"'{v}'" for v in values)
+    return CheckConstraint(f"{col} IN ({lst})" if not nullable else f"{col} IS NULL OR {col} IN ({lst})", name=name)
+
+
+class RuleGateReview(Base):
+    """A steward's sample review of one induced rule (migration 226, api/services/rule_gate.py)."""
+    __tablename__ = "rule_gate_reviews"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    source = Column(Text, nullable=False)
+    source_ref = Column(Text, nullable=False)
+    module = Column(Text, nullable=False)
+    rule_id = Column(Text, nullable=True)
+    rule_hash = Column(Text, nullable=False)
+    rule_body = Column(JSONB, nullable=False)
+    version_id = Column(UUID(as_uuid=True), nullable=True)  # no foreign key: a purged version leaves the review
+    manifest_sha256 = Column(Text, nullable=True)
+    population = Column(BigInteger, nullable=True)
+    hits = Column(BigInteger, nullable=True)
+    sample_size = Column(Integer, nullable=False, server_default="0")
+    sample_seed = Column(Text, nullable=True)
+    census = Column(Boolean, nullable=False, server_default=text("false"))
+    strata = Column(JSONB, nullable=True)
+    status = Column(Text, nullable=False, server_default="sampling")
+    correct = Column(Integer, nullable=False, server_default="0")
+    wrong = Column(Integer, nullable=False, server_default="0")
+    unsure = Column(Integer, nullable=False, server_default="0")
+    precision = Column(Numeric, nullable=True)
+    precision_low = Column(Numeric, nullable=True)
+    thresholds = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    reason = Column(Text, nullable=True)
+    intent_id = Column(UUID(as_uuid=True), nullable=True)
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    created_by_label = Column(Text, nullable=False, server_default="system")
+    closed_by = Column(UUID(as_uuid=True), nullable=True)
+    closed_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    closed_at = _now_col(nullable=True)
+    __table_args__ = (
+        _ck_in("source", ("learned", "promotion", "authored", "lifecycle", "pack", "extractor"),
+               "ck_rule_gate_reviews_source"),
+        _ck_in("status", ("sampling", "open", "passed", "provisional", "failed", "revoked", "grandfathered", "error"),
+               "ck_rule_gate_reviews_status"),
+        UniqueConstraint("tenant_id", "source", "source_ref", "rule_hash", name="uq_rule_gate_reviews_candidate"),
+        Index("ix_rule_gate_reviews_status", "tenant_id", "status", "module"),
+    )
+
+
+class RuleGateSample(Base):
+    """One record of a sample and the steward's verdict (migration 226). Erased with the subject."""
+    __tablename__ = "rule_gate_samples"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    review_id = Column(UUID(as_uuid=True), ForeignKey("rule_gate_reviews.id", ondelete="CASCADE"), nullable=False)
+    ordinal = Column(Integer, nullable=False)
+    grain = Column(Text, nullable=True)
+    record_key = Column(Text, nullable=True)
+    key_hash = Column(LargeBinary, nullable=False)  # ledger_key_hash(tenant, scope, record_key)
+    field_values = Column(JSONB, nullable=True)  # the rule's columns, masked
+    origin = Column(Text, nullable=False, server_default="sample")
+    verdict = Column(Text, nullable=True)
+    note = Column(Text, nullable=True)
+    verdict_by = Column(UUID(as_uuid=True), nullable=True)
+    verdict_by_label = Column(Text, nullable=True)
+    verdict_at = _now_col(nullable=True)
+    __table_args__ = (
+        _ck_in("origin", ("sample", "intent_test", "top_up"), "ck_rule_gate_samples_origin"),
+        _ck_in("verdict", ("correct", "wrong", "unsure"), "ck_rule_gate_samples_verdict", nullable=True),
+        UniqueConstraint("review_id", "key_hash", name="uq_rule_gate_samples_key"),
+    )
+
+
+class RuleIntentCheck(Base):
+    """The reading in words of a plain-language rule and the approval of its tests (migration 227)."""
+    __tablename__ = "rule_intent_checks"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    draft_id = Column(UUID(as_uuid=True), nullable=False)  # the ai_proposed_rules row; no foreign key
+    module = Column(Text, nullable=False)
+    description = Column(Text, nullable=True)
+    paraphrase = Column(Text, nullable=True)
+    paraphrase_complete = Column(Boolean, nullable=True)
+    rule_body = Column(JSONB, nullable=True)
+    rule_hash = Column(Text, nullable=False)
+    version_id = Column(UUID(as_uuid=True), nullable=True)
+    status = Column(Text, nullable=False, server_default="building")
+    gate_review_id = Column(UUID(as_uuid=True), nullable=True)
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    created_by_label = Column(Text, nullable=True)
+    approved_by = Column(UUID(as_uuid=True), nullable=True)
+    approved_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    approved_at = _now_col(nullable=True)
+    __table_args__ = (
+        _ck_in("status", ("building", "open", "approved", "mismatch", "stale", "error"),
+               "ck_rule_intent_checks_status"),
+        UniqueConstraint("tenant_id", "draft_id", "rule_hash", name="uq_rule_intent_checks_draft"),
+    )
+
+
+class RuleTest(Base):
+    """One test record of an intent check; stays with a published rule as its regression set (migration 227)."""
+    __tablename__ = "rule_tests"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    intent_id = Column(UUID(as_uuid=True), ForeignKey("rule_intent_checks.id", ondelete="CASCADE"), nullable=False)
+    rule_id = Column(Text, nullable=True)
+    ordinal = Column(Integer, nullable=False, server_default="0")
+    kind = Column(Text, nullable=False)
+    grain = Column(Text, nullable=True)
+    record_key = Column(Text, nullable=True)
+    key_hash = Column(LargeBinary, nullable=False)
+    field_values = Column(JSONB, nullable=True)
+    input_hash = Column(LargeBinary, nullable=True)
+    change_note = Column(Text, nullable=True)
+    actual = Column(Text, nullable=True)
+    expected = Column(Text, nullable=True)
+    answered_by = Column(UUID(as_uuid=True), nullable=True)
+    answered_by_label = Column(Text, nullable=True)
+    answered_at = _now_col(nullable=True)
+    __table_args__ = (
+        _ck_in("kind", ("real_fail", "real_pass", "out_of_scope", "derived_fail"), "ck_rule_tests_kind"),
+        _ck_in("expected", ("fail", "pass", "out_of_scope"), "ck_rule_tests_expected", nullable=True),
+        UniqueConstraint("intent_id", "kind", "key_hash", name="uq_rule_tests_key"),
+    )
+
+
+class AttrExtractionRun(Base):
+    """One extraction of attributes from text; its proposals are a Parquet artefact (migration 228)."""
+    __tablename__ = "attr_extraction_runs"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    version_id = Column(UUID(as_uuid=True), nullable=False)
+    module = Column(Text, nullable=False)
+    status = Column(Text, nullable=False, server_default="queued")
+    model_kind = Column(Text, nullable=True)
+    model_name = Column(Text, nullable=True)
+    counts = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    object_key = Column(Text, nullable=True)
+    sha256 = Column(Text, nullable=True)
+    error = Column(Text, nullable=True)
+    requested_by = Column(UUID(as_uuid=True), nullable=True)
+    requested_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    finished_at = _now_col(nullable=True)
+    __table_args__ = (_ck_in("status", ("queued", "running", "done", "failed"), "ck_attr_extraction_runs_status"),
+                      Index("uq_attr_extraction_runs_active", "tenant_id", "version_id", "module", unique=True,
+                            postgresql_where=text("status IN ('queued','running')")))
+
+
+class AttrExtraction(Base):
+    """A proposed value a person must see or has decided (migration 228). Erased with the subject."""
+    __tablename__ = "attr_extractions"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    run_id = Column(UUID(as_uuid=True), ForeignKey("attr_extraction_runs.id", ondelete="CASCADE"), nullable=False)
+    module = Column(Text, nullable=False)
+    object_key = Column(Text, nullable=True)
+    key_hash = Column(LargeBinary, nullable=False)
+    target_kind = Column(Text, nullable=False)
+    target = Column(Text, nullable=False)
+    target_name = Column(Text, nullable=True)
+    value = Column(Text, nullable=True)
+    unit = Column(Text, nullable=True)
+    source = Column(Text, nullable=True)
+    language = Column(Text, nullable=True)
+    span_start = Column(Integer, nullable=True)
+    span_end = Column(Integer, nullable=True)
+    span_text = Column(Text, nullable=True)
+    context_text = Column(Text, nullable=True)
+    method = Column(Text, nullable=False)
+    confidence = Column(Numeric, nullable=True)
+    outcome = Column(Text, nullable=False)
+    existing_value = Column(Text, nullable=True)
+    status = Column(Text, nullable=False, server_default="open")
+    corrected_value = Column(Text, nullable=True)
+    decided_by = Column(UUID(as_uuid=True), nullable=True)
+    decided_by_label = Column(Text, nullable=True)
+    decided_at = _now_col(nullable=True)
+    item_id = Column(UUID(as_uuid=True), nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        _ck_in("target_kind", ("characteristic", "field"), "ck_attr_extractions_target_kind"),
+        _ck_in("outcome", ("review", "conflict", "ambiguous", "unit_unknown", "sample"), "ck_attr_extractions_outcome"),
+        _ck_in("status", ("open", "accepted", "corrected", "rejected", "superseded"), "ck_attr_extractions_status"),
+        Index("ix_attr_extractions_queue", "tenant_id", "module", "status", "target"),
+    )
+
+
+class AttrLexicon(Base):
+    """Token to value pairs mined from classified materials, or added by a steward's correction (migration 228)."""
+    __tablename__ = "attr_lexicon"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    module = Column(Text, nullable=False)
+    target = Column(Text, nullable=False)
+    token = Column(Text, nullable=False)
+    value = Column(Text, nullable=False)
+    support = Column(BigInteger, nullable=False, server_default="0")
+    confidence = Column(Numeric, nullable=False)
+    source = Column(Text, nullable=False, server_default="mined")
+    enabled = Column(Boolean, nullable=False, server_default=text("true"))
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (_ck_in("source", ("mined", "steward"), "ck_attr_lexicon_source"),
+                      UniqueConstraint("tenant_id", "module", "target", "token", name="uq_attr_lexicon_token"))
+
+
+class AttrSource(Base):
+    """An uploaded text file registered as a source for an object (migration 228)."""
+    __tablename__ = "attr_sources"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    module = Column(Text, nullable=False)
+    kind = Column(Text, nullable=False, server_default="upload")
+    file_id = Column(UUID(as_uuid=True), nullable=False)
+    label = Column(Text, nullable=True)
+    created_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (_ck_in("kind", ("upload",), "ck_attr_sources_kind"),)
+
+
+class ContractRecordRun(Base):
+    """What one delta extraction did to one record contract (migration 229, api/services/record_contracts.py)."""
+    __tablename__ = "contract_record_runs"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    contract_id = Column(UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False)
+    contract_version = Column(Integer, nullable=False, server_default="1")
+    version_id = Column(UUID(as_uuid=True), nullable=False)
+    baseline_version_id = Column(UUID(as_uuid=True), nullable=True)
+    status = Column(Text, nullable=False, server_default="done")
+    changed_records = Column(BigInteger, nullable=False, server_default="0")
+    judged = Column(BigInteger, nullable=False, server_default="0")
+    violations = Column(BigInteger, nullable=False, server_default="0")
+    stored = Column(BigInteger, nullable=False, server_default="0")
+    new_violations = Column(BigInteger, nullable=False, server_default="0")
+    resolved = Column(BigInteger, nullable=False, server_default="0")
+    by_clause = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    stream = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    schema_changes = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    tables_not_compared = Column(ARRAY(Text), nullable=False, server_default="{}")
+    breached = Column(Boolean, nullable=False, server_default=text("false"))
+    duration_s = Column(Float, nullable=True)
+    reason = Column(Text, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (_ck_in("status", ("done", "skipped", "failed"), "ck_contract_record_runs_status"),
+                      UniqueConstraint("tenant_id", "contract_id", "version_id", name="uq_contract_record_runs"))
+
+
+class ContractRecordViolation(Base):
+    """A changed record that breaks a clause of a record contract (migration 229)."""
+    __tablename__ = "contract_record_violations"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    contract_id = Column(UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False)
+    clause_id = Column(Text, nullable=False)
+    module = Column(Text, nullable=False)
+    table_name = Column(Text, nullable=False)
+    record_key = Column(Text, nullable=True)
+    key_hash = Column(LargeBinary, nullable=False)
+    op = Column(Text, nullable=True)
+    field = Column(Text, nullable=True)
+    field_values = Column(JSONB, nullable=True)
+    changed_by = Column(Text, nullable=True)
+    changed_tcode = Column(Text, nullable=True)
+    changed_at = _now_col(nullable=True)
+    status = Column(Text, nullable=False, server_default="open")
+    first_version = Column(UUID(as_uuid=True), nullable=True)
+    last_version = Column(UUID(as_uuid=True), nullable=True)
+    resolved_version = Column(UUID(as_uuid=True), nullable=True)
+    resolution = Column(Text, nullable=True)
+    waived_by_label = Column(Text, nullable=True)
+    waive_note = Column(Text, nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (
+        _ck_in("status", ("open", "resolved", "waived"), "ck_contract_record_violations_status"),
+        UniqueConstraint("tenant_id", "contract_id", "clause_id", "key_hash", name="uq_contract_record_violations"),
+        Index("ix_contract_record_violations_status", "tenant_id", "contract_id", "status", "clause_id"),
+    )
+
+
+class RuleLayer(Base):
+    """A region (a tenant-named set of countries) or one country (migration 230, checks/layers.py)."""
+    __tablename__ = "rule_layers"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    kind = Column(Text, nullable=False)
+    code = Column(Text, nullable=False)
+    name = Column(Text, nullable=False)
+    countries = Column(ARRAY(Text), nullable=False, server_default="{}")
+    created_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (_ck_in("kind", ("region", "country"), "ck_rule_layers_kind"),
+                      UniqueConstraint("tenant_id", "kind", "code", name="uq_rule_layers_code"))
+
+
+class RuleLayerEntry(Base):
+    """One rule's override in one layer; the global layer is the tenant's own state and is not stored here."""
+    __tablename__ = "rule_layer_entries"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    layer_id = Column(UUID(as_uuid=True), ForeignKey("rule_layers.id", ondelete="CASCADE"), nullable=False)
+    rule_id = Column(Text, nullable=False)
+    action = Column(Text, nullable=False)
+    severity = Column(Text, nullable=True)
+    body = Column(JSONB, nullable=True)
+    note = Column(Text, nullable=True)
+    origin_pack = Column(Text, nullable=True)
+    origin_version = Column(Text, nullable=True)
+    origin_hash = Column(Text, nullable=True)
+    updated_by = Column(UUID(as_uuid=True), nullable=True)
+    updated_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (_ck_in("action", ("disable", "severity", "body"), "ck_rule_layer_entries_action"),
+                      UniqueConstraint("tenant_id", "layer_id", "rule_id", name="uq_rule_layer_entries"),
+                      Index("ix_rule_layer_entries_rule", "tenant_id", "rule_id"))
+
+
+class RulePackExport(Base):
+    """History of an exported pack; the file is in the reports bucket (migration 230)."""
+    __tablename__ = "rule_pack_exports"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    pack_id = Column(Text, nullable=False)
+    pack_version = Column(Text, nullable=False)
+    name = Column(Text, nullable=True)
+    layers = Column(ARRAY(Text), nullable=False, server_default="{}")
+    counts = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    guard = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    sha256 = Column(Text, nullable=False)
+    key_id = Column(Text, nullable=True)
+    object_key = Column(Text, nullable=True)
+    created_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+
+
+class RulePackImport(Base):
+    """History of an imported pack, with who signed it and what it did (migration 230)."""
+    __tablename__ = "rule_pack_imports"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    pack_id = Column(Text, nullable=False)
+    pack_version = Column(Text, nullable=False)
+    name = Column(Text, nullable=True)
+    sha256 = Column(Text, nullable=False)
+    signer = Column(Text, nullable=False, server_default="none")
+    key_id = Column(Text, nullable=True)
+    verified = Column(Boolean, nullable=False, server_default=text("false"))
+    diff = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    applied = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    imported_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (_ck_in("signer", ("vendor", "tenant", "none"), "ck_rule_pack_imports_signer"),
+                      UniqueConstraint("tenant_id", "pack_id", "pack_version", "sha256", name="uq_rule_pack_imports"))
+
+
+class PackSigningKey(Base):
+    """A tenant's Ed25519 key for rule packs, private half encrypted with api/utils/crypto (migration 230)."""
+    __tablename__ = "pack_signing_keys"
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True)
+    key_id = Column(Text, nullable=False)
+    public_key = Column(Text, nullable=False)  # base64 of the raw 32 bytes
+    private_key_enc = Column(Text, nullable=False)
+    created_at = _now_col()
+
+
+class PackTrustedKey(Base):
+    """A pack signer this tenant trusts, added by an administrator (migration 230)."""
+    __tablename__ = "pack_trusted_keys"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    key_id = Column(Text, nullable=False)
+    public_key = Column(Text, nullable=False)
+    label = Column(Text, nullable=False)
+    added_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (UniqueConstraint("tenant_id", "key_id", name="uq_pack_trusted_keys"),)

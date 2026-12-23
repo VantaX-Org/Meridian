@@ -1,5 +1,5 @@
 """Wave 4 spine (docs/phase2/W4-programme-spec.md section 15.1): migrations chain 222 to 225, models, settings, tasks,
-beat entries, routers and stubs exist with the specified signatures. No Postgres."""
+beat entries, routers and services exist with the specified signatures. No Postgres."""
 from __future__ import annotations
 
 import inspect
@@ -15,7 +15,7 @@ NEW_TABLES = (
 
 
 def test_migrations_chain_222_to_225():
-    assert not list((ROOT / "db/migrations/versions").glob("23[0-3]_*.py")), "spec numbers 230 to 233 were renumbered"
+    assert not list((ROOT / "db/migrations/versions").glob("23[1-3]_*.py")), "spec numbers 231 to 233 were renumbered (230 is W5 rule layers and packs)"
     for n in range(222, 226):
         (f,) = (ROOT / "db/migrations/versions").glob(f"{n}_*.py")
         src = f.read_text()

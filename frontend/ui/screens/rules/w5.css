@@ -1,0 +1,11 @@
+/* Wave 5: sample review, meaning check, attributes, changed records, rule packs. Tokens only. */
+.mx-root .w5-mono { font-family: var(--mx-font-mono); overflow-wrap: anywhere; }
+.mx-root .w5-verdicts { display: inline-flex; flex-wrap: wrap; gap: var(--mx-s2); }
+.mx-root .w5-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mx-s3); }
+.mx-root .w5-cols > * { padding: var(--mx-s3); border: 1px solid var(--mx-line); border-radius: var(--mx-r-control); min-inline-size: 0; }
+.mx-root .w5-fields { display: flex; flex-wrap: wrap; gap: var(--mx-s1) var(--mx-s3); color: var(--mx-ink-2); }
+.mx-root .w5-item { display: grid; gap: var(--mx-s2); padding: var(--mx-s3); border: 1px solid var(--mx-line); border-radius: var(--mx-r-control); }
+.mx-root .w5-item[data-state="wrong"] { border-color: var(--mx-bad-ink); }
+@media (max-width: 40rem) {
+  .mx-root .w5-cols { grid-template-columns: minmax(0, 1fr); }
+}

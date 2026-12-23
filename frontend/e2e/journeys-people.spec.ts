@@ -212,3 +212,23 @@ test.describe("invite and reset links", () => {
     await expect(page.getByRole("button", { name: "Accept" })).toHaveCount(0);
   });
 });
+
+test.describe("Wave 5: changed records and rule packs", () => {
+  test("a waive asks for a reason and then goes through", async ({ page }) => {
+    await page.goto("/people/contracts?fixture=1", NAV);
+    await expect(page.getByText("Changed records that break a rule")).toBeVisible(NAV);
+    await page.getByRole("checkbox", { name: "Select row" }).first().check();
+    await page.getByRole("button", { name: /^Waive/ }).first().click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog.getByText("A waive needs a reason. It is kept with the record.")).toBeVisible(NAV);
+    await dialog.getByRole("textbox").fill("Planned change in the material master");
+    await dialog.getByRole("button", { name: /Waive/ }).click();
+    await expect(page.locator(".mx-toasts .mx-toast[data-tone=good]").last()).toBeVisible(NAV);
+  });
+
+  test("the rule pack panel shows layers, keys and history", async ({ page }) => {
+    await page.goto("/admin/settings?fixture=1", NAV);
+    await expect(page.getByText("Regions and countries")).toBeVisible(NAV);
+    await expect(page.getByText("Trusted keys")).toBeVisible(NAV);
+  });
+});

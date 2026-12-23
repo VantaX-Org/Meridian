@@ -1,9 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { AletheiaProvider } from "@/ui/kit";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Promotion } from "./Promotion";
 
+vi.mock("./gateQueries", () => ({
+  useGateReviews: () => ({ items: [], open: 0, available: false, find: () => null, q: {} }),
+  useGate: () => ({ items: [], open: 0, available: false, find: () => null, mode: "enforce", blocks: () => false }),
+  useGateMode: () => ({ data: undefined }),
+  useGateReview: () => ({ data: undefined }),
+}));
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 
 const s = vi.hoisted(() => ({ mods: {} as Record<string, unknown>, refetch: vi.fn(), apply: vi.fn(), anyway: vi.fn() }));
@@ -28,14 +35,14 @@ beforeEach(() => {
 });
 afterEach(() => undo());
 
-const page = () => render(<AletheiaProvider><Promotion /></AletheiaProvider>);
+const page = () => render(<QueryClientProvider client={new QueryClient()}><AletheiaProvider><Promotion /></AletheiaProvider></QueryClientProvider>);
 
 describe("Promotion", () => {
-  it("shows the evidence and switches on the ready rules", () => {
+  it("shows the evidence and switches on the ready rules", async () => {
     page();
     expect(screen.getByText("One rule is ready.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Switch on the ready rules" }));
-    expect(s.apply).toHaveBeenCalledWith("material_master");
+    await waitFor(() => expect(s.apply).toHaveBeenCalledWith("material_master"));
   });
 
   it("switches review rules on by hand only with a reason", () => {

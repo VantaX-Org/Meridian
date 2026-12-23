@@ -36,6 +36,7 @@ EVENTS = ("run.finished", "run.failed", "batch.waiting", "batch.approved", "batc
           # master data change requests (api/services/change_requests.py)
           "change_request.submitted", "change_request.approved", "change_request.rejected",
           "change_request.created", "change_request.failed", "change_request.cancelled",
+          "contract.record_breach",  # a record contract found breaches in a delta extraction (api/services/record_contracts.py)
           # approval workflow steps (api/services/workflow.py)
           "workflow.started", "workflow.step_waiting", "workflow.step_decided", "workflow.escalated",
           "workflow.completed")

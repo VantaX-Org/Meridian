@@ -255,3 +255,18 @@ def narrative(module: str, c: dict[str, int], flags: int) -> str:
     return (f"{module}: {total} generated rules evaluated. {c['promote']} ready to promote, {c['review']} need review "
             f"(failure rate above threshold), {c['needs_value_set']} wait for a value set, {c['skip_unused']} skipped "
             f"(field unused or not extracted).{tail}")
+
+
+# ---- precision gate (Phase 2, Wave 5)
+
+def gate_candidate(module: str, rule: dict) -> dict:
+    """The body the precision gate hashes and samples: the generated rule with ``enabled`` set true."""
+    return {**rule, "module": rule.get("module") or module, "enabled": True}
+
+
+def with_gate(ev: dict, review: dict | None) -> dict:
+    """``ev`` with ``gate: {review_id, status, precision, precision_low, sample_size}`` (None without a review)."""
+    gate = None if review is None else {
+        "review_id": review["id"], "status": review["status"], "precision": review.get("precision"),
+        "precision_low": review.get("precision_low"), "sample_size": review.get("sample_size")}
+    return {**ev, "gate": gate}

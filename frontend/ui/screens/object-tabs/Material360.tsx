@@ -8,6 +8,7 @@ import { describeField } from "@/lib/v2/sap-fields";
 import { Card, DataTable, EmptyState, ErrorState, FieldChip, Skeleton, StatTile, SeverityPill } from "@/ui/kit";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { sevLabel } from "./Records";
+import { FoundInText } from "./FoundInText";
 
 const statusOf = (e: unknown): number | undefined => (e as { status?: number; response?: { status?: number } } | null)?.status ?? (e as { response?: { status?: number } } | null)?.response?.status;
 const retry = (n: number, e: unknown) => ![403, 404, 409].includes(statusOf(e) ?? 0) && n < 2;
@@ -127,6 +128,8 @@ export function Material360({ matnr }: { matnr: string }) {
           ]} />
         ) : null}
       </Card>
+
+      <FoundInText matnr={matnr} />
 
       <Card title={t("Materials that look like it")} sub={dup.data ? t("Matched at {n} % or more", { n: dup.data.threshold }) : undefined}>
         {dups.length ? (

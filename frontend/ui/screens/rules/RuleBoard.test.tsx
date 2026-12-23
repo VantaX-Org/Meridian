@@ -5,6 +5,12 @@ import { AletheiaProvider } from "@/ui/kit";
 import type { RuleScope } from "@/lib/api/v2/object";
 import { RuleBoard, paceLine } from "./RuleBoard";
 
+vi.mock("./gateQueries", () => ({
+  useGateReviews: () => ({ items: [], open: 0, available: false, find: () => null, q: {} }),
+  useGate: () => ({ items: [], open: 0, available: false, find: () => null, mode: "enforce", blocks: () => false }),
+  useGateMode: () => ({ data: undefined }),
+  useGateReview: () => ({ data: undefined }),
+}));
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 
 const s = vi.hoisted(() => ({

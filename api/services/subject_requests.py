@@ -844,6 +844,7 @@ def erase(session: Any, tenant_id: str, subject: str, actor: Actor, *, dry_run: 
     ledger.erase_subject(session, tenant_id, keys)
     from api.services import semantic_erasure  # key mapping overrides name the subject's keys
     semantic_erasure.erase_subject(session, tenant_id, keys)
+    _erase_w5(session, tenant_id, keys)  # sample reviews, intent tests, attribute rows, record contract violations
     _audit(session, tenant_id, actor, "subject_erase", rid, shmac, done,
            {"dry_run_id": dry_run_id, "suppressed_keys": suppressed})
     session.commit()  # database half is final; extracts follow and may fail without undoing it
@@ -946,3 +947,15 @@ def lift(session: Any, tenant_id: str, request_id: str, actor: Actor, reason: st
     session.commit()
     suppression.invalidate(str(tenant_id))
     return {"request_id": request_id, "lifted": n}
+
+
+def _erase_w5(session, tenant_id: str, keys: list[str]) -> None:
+    """Phase 2 wave 5 (docs/phase2/W5-scale-aletheia-spec.md section 12.4): each lane's ``erase_subject`` nulls the
+    keys, masked values and notes it stores. A stub that is not built yet raises NotImplementedError and is skipped."""
+    from api.services import attr_extraction, record_contracts, rule_gate, rule_tests
+
+    for mod in (rule_gate, rule_tests, attr_extraction, record_contracts):
+        try:
+            mod.erase_subject(session, tenant_id, keys)
+        except NotImplementedError:
+            pass

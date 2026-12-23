@@ -65,12 +65,12 @@ meridian/
 ├── .github/workflows/               ← CI/CD (build, test, release, deploy)
 │
 ├── api/                             ← FastAPI application
-│   ├── main.py                      ← 147 registered routers + GzipMiddleware
+│   ├── main.py                      ← 150 registered routers + GzipMiddleware
 │   ├── middleware/
 │   │   ├── tenant.py                ← JWT → tenant_id → Postgres RLS
 │   │   ├── licence.py               ← module entitlement enforcement
 │   │   └── cache.py                 ← Redis response caching decorator
-│   ├── routes/                      ← all API endpoints (169 route modules)
+│   ├── routes/                      ← all API endpoints (172 route modules)
 │   │   ├── connectivity.py          ← module-aware extraction, config sync, health
 │   │   ├── spro_config.py           ← SPRO configuration reader
 │   │   ├── config_impact.py         ← feature-level impact analysis
@@ -78,6 +78,7 @@ meridian/
 │   │   ├── events.py                ← SSE for real-time job status
 │   │   ├── snapshots.py, ledger.py, decision_reviews.py, source_guard.py, replays.py  ← Phase 2 wave 1
 │   │   ├── shadow_load.py, readiness_forecast.py, cutover.py, evidence.py  ← Phase 2 wave 4 (programme: predicted load errors, exit dates, cutover simulation, signed evidence packs)
+│   │   ├── rule_gate.py, attributes.py, rule_packs.py  ← Phase 2 wave 5 (precision gate and intent check, attributes from text, rule layers and signed packs; record contracts extend contract_breaches.py). Specification: docs/phase2/W5-scale-aletheia-spec.md
 │   │   └── ...                      ← upload, findings, reports, analytics, etc.
 │   └── services/
 │       ├── connectivity_manager.py  ← unified connection, extraction, health check
@@ -120,11 +121,11 @@ meridian/
 │   │   ├── run_health_check.py      ← connection health + check_all_systems
 │   │   ├── snapshots.py, ledger.py, decision_guard.py, replay.py  ← Phase 2 wave 1 (sealed snapshots, decision ledger, source guard, replay)
 │   │   └── ...                      ← cleaning, sync, PDF, notifications, etc.
-│   └── scheduler.py                 ← 43 beat tasks inc. health check every 30min
+│   └── scheduler.py                 ← 44 beat tasks inc. health check every 30min
 │
-├── db/                              ← SQLAlchemy schema + Alembic migrations (head 225)
+├── db/                              ← SQLAlchemy schema + Alembic migrations (head 230)
 │   ├── schema.py                    ← all models inc. ConfigImpactResult, ConfigSnapshot, SystemModuleMap
-│   ├── migrations/versions/         ← 193 migration files (head 225; 221 is W3 integration, 222-225 are W4)
+│   ├── migrations/versions/         ← 198 migration files (head 230; 221 is W3 integration, 222-225 are W4, 226-230 are W5)
 │   └── seeds/config_impact_rules.yaml ← 53 feature impact rules
 │
 ├── llm/provider.py                  ← swappable LLM with request_timeout=120

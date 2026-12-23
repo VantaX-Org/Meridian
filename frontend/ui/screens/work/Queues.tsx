@@ -21,6 +21,8 @@ import { DecisionReviews } from "./DecisionReviews";
 import { TeachQueue } from "./TeachQueue";
 import { Gate, refreshV2, useQ } from "../people/common";
 import "./queues.css";
+import { useGateReviews } from "@/ui/screens/rules/gateQueries";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 
 const BUCKETS = [2, 7, 14] as const;
 const bucketOf = (iso: string | null) => {
@@ -45,6 +47,8 @@ export function Queues() {
   const qc = useQueryClient();
   const toast = useToast();
   const ruleText = useRuleText();
+  const fx = useFixture();
+  const gateOpen = useGateReviews().open;
   const [to, setTo] = useState("");
   const [ask, setAsk] = useState(false);
   const [undo, setUndo] = useState<{ id: string; name: string; n: number } | null>(null);
@@ -157,6 +161,7 @@ export function Queues() {
           <Button variant="primary" disabled={withValue === 0 || accept.isPending || !can("approve")} title={can("approve") ? t("Accept every suggested value held for you. A batch you made yourself is skipped.") : roleReason("approve")} onClick={() => accept.mutate(undefined)}>{t("Accept {n} suggested values", { n: whole(withValue) })}</Button>
           <ExportMenu label={t("Export to Excel")} disabled={!mine.data?.items.length} tip={mine.data?.items.length ? undefined : t("Your queue is empty, so there is nothing to export.")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV file") }]} onExport={async (f) => { if (f === "xlsx") { await exportQueueXlsx("mine"); return; } const url = URL.createObjectURL(new Blob([csv(mine.data?.items ?? [])], { type: "text/csv" })); const a = document.createElement("a"); a.href = url; a.download = "steward-queue.csv"; a.click(); URL.revokeObjectURL(url); }} />
         </span>}>
+        {gateOpen > 0 ? <p role="status">{t("{n} rules wait for your sample review", { n: gateOpen })} <Button variant="ghost" href={withFixture("/rules?view=learned", fx)}>{t("Open the rules")}</Button></p> : null}
         <Gate q={mine} label={t("Loading the queue")}>
           {(d) => d.items.length === 0 ? <EmptyState heading={t("Nothing held")} body={t("No fixes wait in this view.")} /> : (
             <DataTable<QueueItem>

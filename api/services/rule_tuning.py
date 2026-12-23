@@ -191,6 +191,12 @@ def confirm(session, tenant_id: str, demotion_id: str, actor: "Actor") -> dict:
     if row["state"] != "proposed":
         raise WrongState(row["state"])
     out = _decide(session, tenant_id, row, actor, "state = 'advisory', notified_at = NULL", {}, "rule.demoted")
+    try:  # a demoted rule's sample review no longer stands: its next activation needs a new one (precision gate)
+        from api.services import rule_gate
+        with session.begin_nested():
+            rule_gate.revoke(session, tenant_id, row["check_id"], "demoted for low precision")
+    except Exception:  # noqa: BLE001 - no gate tables before migration 226; never fail the demotion
+        pass
     notify_owners(session, str(tenant_id), [row["id"]])
     return out
 

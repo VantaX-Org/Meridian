@@ -10,7 +10,11 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { runImpactDryRun, type ImpactResult } from "@/lib/api/v2/rule-impact";
 import { createCustomRule, createDraft, dryRunCustomRule, dryRunDraftBody, generateDraft, publishDraftById, type CustomRuleDraft } from "@/lib/api/v2/rulelib";
 import { labelText, moduleText } from "@/lib/v2/labels";
-import { BarList, Button, Card, Field, Input, PageHeader, RuleBuilder, Select, StatTile, Textarea, YamlView, useAletheiaScope, useToast, type RuleDraft } from "@/ui/kit";
+import { BarList, Button, Card, Field, Input, PageHeader, RuleBuilder, Select, StatTile, Stepper, Textarea, YamlView, useAletheiaScope, useSheet, useToast, type RuleDraft } from "@/ui/kit";
+import { reviewOf409 } from "@/lib/api/v2/rule-gate";
+import { IntentCheck } from "./IntentCheck";
+import { useGate } from "./gateQueries";
+import { TIP_REVIEW_FIRST, gatePasses } from "./gateText";
 import { compactCount, pct, SEVERITIES, sevLabel } from "./format";
 import { useCoverage } from "./queries";
 import { DdicPicker } from "./DdicPicker";
@@ -61,11 +65,19 @@ export function DryRun() {
     onSuccess: (d) => { setSaved(d.id); void qc.invalidateQueries(); toast(t("Draft saved"), "good"); },
     onError: fail,
   });
+  const gate = useGate();
+  const sheet = useSheet();
+  const [meaningOk, setMeaningOk] = useState(false);
+  const review = saved ? gate.find("authored", saved) : null;
   const publish = useMutation({
     mutationFn: () => publishDraftById(saved ?? ""),
     onSuccess: () => { void qc.invalidateQueries(); toast(t("Draft published"), "good"); },
-    onError: fail,
+    onError: (e) => {
+      const r = reviewOf409(e);
+      if (r) { sheet.open("rule-gate-review", { id: r.id }); toast(TIP_REVIEW_FIRST(), "bad"); } else fail(e);
+    },
   });
+  const flow = !yaml.trim() ? 0 : !saved ? 1 : !(meaningOk || review) ? 2 : !gatePasses(review) ? 3 : 4;
 
   const [draft, setDraft] = useState<RuleDraft>({ field: "", condition: "", value: "", severity: "medium" });
   const cov = useCoverage([module.trim()])[0]?.data;
@@ -148,6 +160,7 @@ export function DryRun() {
               )) : <p className="mx-muted">{t("Nothing tried yet. Example: field is empty, severity high, then Try it on the data. You see how many records would fail.")}</p>} />
           </Card>
           <Card title={t("Write a new rule")} sub={t("Describe it in words, then check and save the draft.")}>
+            {gate.available ? <Stepper label={t("Rule steps")} current={flow} steps={[{ id: "describe", label: t("Describe") }, { id: "rule", label: t("Rule") }, { id: "meaning", label: t("Check the meaning") }, { id: "review", label: t("Sample review") }, { id: "publish", label: t("Publish") }]} /> : null}
             <div className="mx-rules-form">
               <Field label={t("What should the rule check?")}><Input value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
               <div className="mx-rules-row"><Button variant="secondary" disabled={!description.trim() || gen.isPending} title={gen.isPending ? t("Wait for the last action to finish.") : !description.trim() ? t("Describe the rule first.") : undefined} onClick={() => gen.mutate()}>{t("Draft the rule")}</Button></div>
@@ -157,10 +170,11 @@ export function DryRun() {
               <div className="mx-rules-row">
                 <Button variant="secondary" disabled={!yaml.trim() || dry.isPending} title={dry.isPending ? t("Wait for the last action to finish.") : !yaml.trim() ? t("Draft or paste a rule first.") : undefined} onClick={() => dry.mutate()}>{t("Try it on the data")}</Button>
                 <Button variant="secondary" disabled={!yaml.trim() || save.isPending} title={save.isPending ? t("Wait for the last action to finish.") : !yaml.trim() ? t("Draft or paste a rule first.") : undefined} onClick={() => save.mutate()}>{t("Save as draft")}</Button>
-                <Button variant="primary" disabled={!saved || publish.isPending} title={publish.isPending ? t("Wait for the last action to finish.") : !saved ? t("Save the draft first.") : undefined} onClick={() => publish.mutate()}>{t("Publish")}</Button>
+                <Button variant="primary" disabled={!saved || publish.isPending || gate.blocks(review)} title={publish.isPending ? t("Wait for the last action to finish.") : !saved ? t("Save the draft first.") : gate.blocks(review) ? TIP_REVIEW_FIRST() : undefined} onClick={() => publish.mutate()}>{t("Publish")}</Button>
               </div>
             </div>
             {yaml ? <YamlView label={t("Rule definition")} text={yaml} /> : null}
+            {saved && gate.available ? <IntentCheck draftId={saved} description={description} onApproved={() => setMeaningOk(true)} onEditDescription={() => document.querySelector<HTMLInputElement>("input")?.focus()} onEditRule={() => document.querySelector("textarea")?.focus()} /> : null}
             {d ? (
               d.evaluated ? (
                 <dl className="mx-tiles">

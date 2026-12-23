@@ -36,6 +36,10 @@ import { ledgerRead, ledgerWrite, NONE_LEDGER, resetLedgerFixture } from "./ledg
 import { NONE_RULE_PRECISION, resetRulePrecisionFixture, rulePrecisionRead, rulePrecisionWrite } from "./rule-precision";
 import { NONE_SHADOW, resetShadowFixture, shadowRead, shadowWrite } from "./shadow-load";
 import { NONE_READINESS, readinessRead, readinessWrite, resetReadinessFixture } from "./readiness-forecast";
+import { NONE_RULE_GATE, resetRuleGateFixture, ruleGateRead, ruleGateWrite } from "./rule-gate";
+import { NONE_ATTRIBUTES, attributesRead, attributesWrite, resetAttributesFixture } from "./attributes";
+import { NONE_RECORD_CONTRACTS, recordContractsRead, recordContractsWrite, resetRecordContractsFixture } from "./record-contracts";
+import { NONE_RULE_PACKS, resetRulePacksFixture, rulePacksRead, rulePacksWrite } from "./rule-packs";
 import { NONE_CUTOVER, cutoverDownload, cutoverRead, cutoverWrite, resetCutoverFixture } from "./cutover";
 import { NONE_EVIDENCE_PACK, evidencePackDownload, evidencePackRead, evidencePackWrite, resetEvidencePackFixture } from "./evidence-pack";
 import { keyForecastDownload, keyForecastRead, keyForecastWrite, NONE_KEY_FORECAST, resetKeyForecastFixture } from "./key-forecast";
@@ -219,6 +223,9 @@ const fxWritebacks = [
   { id: "wb-2", finding_id: "f-2", version_id: null, requested_by: "u-me", records_updated: 4, sap_host: "sap-ecc.example.com", created_at: "2026-07-31T09:00:00Z", check_id: "MM031", module: "material_master", rule_message: "Base unit is blank.", requested_by_name: "Demo user" },
 ];
 export function fixtureWrite<T>(method: string, path: string, body: unknown, params: Params): T {
+  const w5 = [ruleGateWrite(method, path, (body ?? {}) as Record<string, unknown>), attributesWrite(method, path, (body ?? {}) as Record<string, unknown>), recordContractsWrite(method, path, (body ?? {}) as Record<string, unknown>), rulePacksWrite(method, path, (body ?? {}) as Record<string, unknown>, params)]
+    .find((x) => x !== NONE_RULE_GATE && x !== NONE_ATTRIBUTES && x !== NONE_RECORD_CONTRACTS && x !== NONE_RULE_PACKS);
+  if (w5 !== undefined) return w5 as T;
   const w3 = [evidenceWrite(method, path), fieldUsageWrite(method, path, (body ?? {}) as Record<string, unknown>), blastWrite(method, path, (body ?? {}) as Record<string, unknown>), pruningWrite(method, path, (body ?? {}) as Record<string, unknown>), behaviourWrite(method, path)]
     .find((x) => x !== NONE_EVIDENCE && x !== NONE_FIELD_USAGE && x !== NONE_BLAST && x !== NONE_PRUNING && x !== NONE_BEHAVIOUR);
   if (w3 !== undefined) return w3 as T;
@@ -424,6 +431,10 @@ export const resetWorkFixture = (): void => {
   resetReadinessFixture();
   resetCutoverFixture();
   resetEvidencePackFixture();
+  resetRuleGateFixture();
+  resetAttributesFixture();
+  resetRecordContractsFixture();
+  resetRulePacksFixture();
   resetNormalisationFixture();
   resetFindingsFixture();
   resetDiscoveryFixture();
@@ -564,6 +575,9 @@ export function fixtureResponse<T>(path: string, params: Params): T {
 }
 
 function fixtureResponseRaw<T>(path: string, params: Params): T {
+  const w5r = [ruleGateRead(path, params), attributesRead(path, params), recordContractsRead(path, params), rulePacksRead(path, params)]
+    .find((x) => x !== NONE_RULE_GATE && x !== NONE_ATTRIBUTES && x !== NONE_RECORD_CONTRACTS && x !== NONE_RULE_PACKS);
+  if (w5r !== undefined) return live(w5r) as T;
   const r3 = [evidenceRead(path), fieldUsageRead(path, params), blastRead(path, params), pruningRead(path, params), behaviourRead(path), exposureRead(path)]
     .find((x) => x !== NONE_EVIDENCE && x !== NONE_FIELD_USAGE && x !== NONE_BLAST && x !== NONE_PRUNING && x !== NONE_BEHAVIOUR && x !== NONE_EXPOSURE);
   if (r3 !== undefined) return live(r3) as T;

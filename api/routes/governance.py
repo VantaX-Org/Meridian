@@ -118,7 +118,7 @@ async def put_chain(body: ChainIn, request: Request, db: AsyncSession = Depends(
 # ── contracts: versions and breaches ──────────────────────────────────────────
 
 _SNAP = ("name", "description", "producer", "consumer", "schema_contract", "quality_contract", "freshness_contract",
-         "volume_contract", "status")
+         "volume_contract", "record_contract", "status")
 
 
 class ContractVersionOut(BaseModel):

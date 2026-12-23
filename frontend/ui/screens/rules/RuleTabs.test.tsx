@@ -5,6 +5,13 @@ import type { RuleScope } from "@/lib/api/v2/object";
 import { HistoryTab, OverviewTab, WhyTab } from "./RuleTabs";
 
 const s = vi.hoisted(() => ({ hist: {} as Record<string, unknown>, reads: {} as Record<string, unknown>, refetch: vi.fn(), exp: vi.fn() }));
+vi.mock("./gateQueries", () => ({
+  useGateReviews: () => ({ items: [], open: 0, available: false, find: () => null, q: {} }),
+  useGate: () => ({ items: [], open: 0, available: false, find: () => null, mode: "enforce", blocks: () => false }),
+  useGateMode: () => ({ data: undefined }),
+  useGateReview: () => ({ data: undefined }),
+}));
+vi.mock("./RuleW5Cards", () => ({ RuleLayersCard: () => null, RuleTestsCard: () => null, OverridesCard: () => null, LayerEntrySheet: () => null }));
 vi.mock("@/lib/v2/object-queries", () => ({ useRuleHistory: () => s.hist, useRuleFailuresBy: () => ({ data: { groups: [] } }) }));
 vi.mock("./RulePrecisionCard", () => ({ RulePrecisionCard: () => <p>precision card</p> }));
 vi.mock("./queries", () => ({ useRuleReads: () => s.reads }));

@@ -3,6 +3,13 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { DraftsView, FixDraftsView, PacksView } from "./RulesViews";
 
+vi.mock("./gateQueries", () => ({
+  useGateReviews: () => ({ items: [], open: 0, available: false, find: () => null, q: {} }),
+  useGate: () => ({ items: [], open: 0, available: false, find: () => null, mode: "enforce", blocks: () => false }),
+  useGateMode: () => ({ data: undefined }),
+  useGateReview: () => ({ data: undefined }),
+}));
+vi.mock("./RuleW5Cards", () => ({ RuleLayersCard: () => null, RuleTestsCard: () => null, OverridesCard: () => null, LayerEntrySheet: () => null }));
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 
 const s = vi.hoisted(() => ({ drafts: {} as Record<string, unknown>, packs: {} as Record<string, unknown>, fixes: {} as Record<string, unknown>, refetch: vi.fn(), publish: vi.fn(), apply: vi.fn(), approve: vi.fn() }));

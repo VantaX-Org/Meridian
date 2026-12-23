@@ -43,6 +43,7 @@ class CreateContractBody(BaseModel):
     quality_contract: Optional[dict] = None
     freshness_contract: Optional[dict] = None
     volume_contract: Optional[dict] = None
+    record_contract: Optional[dict] = None  # per changed-record clauses (api/services/record_contracts.py)
     enforce: bool = False
     thresholds: Optional[Thresholds] = None
 
@@ -56,6 +57,7 @@ class UpdateContractBody(BaseModel):
     quality_contract: Optional[dict] = None
     freshness_contract: Optional[dict] = None
     volume_contract: Optional[dict] = None
+    record_contract: Optional[dict] = None
     # activation only through PUT /contracts/{id}/activate (`approve`, not the author)
     status: Optional[Literal["draft", "pending_approval"]] = None
 
@@ -72,6 +74,7 @@ class ContractOut(BaseModel):
     quality_contract: Optional[dict[str, Any]] = None
     freshness_contract: Optional[dict[str, Any]] = None
     volume_contract: Optional[dict[str, Any]] = None
+    record_contract: Optional[dict[str, Any]] = None
     status: str
     created_by: Optional[uuid.UUID] = None
     approved_by: Optional[uuid.UUID] = None
@@ -113,6 +116,17 @@ async def _set_rls(db: AsyncSession, tenant_id: uuid.UUID) -> None:
 
 def _row_to_dict(row) -> dict:
     return dict(row._mapping) if row else {}
+
+
+async def _record_contract_errors(db: AsyncSession, record_contract: dict) -> list[str]:
+    """Why the record contract term cannot be saved or activated (empty when it can)."""
+    from api.services import record_contracts
+    from api.services.source_design import dictionary_for
+
+    def check(s) -> list[str]:
+        return record_contracts.validate_for(s, record_contract, dictionary_for(s, None))
+
+    return await db.run_sync(check)
 
 
 # ── 1. GET /api/v1/contracts — list all contracts with latest compliance ─────
@@ -170,16 +184,18 @@ async def create_contract(
     tenant: Tenant = Depends(get_tenant),
 ):
     await _set_rls(db, tenant.id)
+    if body.record_contract is not None and (errors := await _record_contract_errors(db, body.record_contract)):
+        raise HTTPException(status_code=422, detail={"detail": "The record contract cannot be saved.", "errors": errors})
 
     new_id = str(uuid.uuid4())
     await db.execute(
         text("""
             INSERT INTO contracts (id, tenant_id, name, description, producer, consumer,
-                schema_contract, quality_contract, freshness_contract, volume_contract,
+                schema_contract, quality_contract, freshness_contract, volume_contract, record_contract,
                 status, created_by, created_at, enforce, thresholds)
             VALUES (:id, :tid, :name, :desc, :producer, :consumer,
                 CAST(:schema_c AS jsonb), CAST(:quality_c AS jsonb),
-                CAST(:freshness_c AS jsonb), CAST(:volume_c AS jsonb),
+                CAST(:freshness_c AS jsonb), CAST(:volume_c AS jsonb), CAST(:record_c AS jsonb),
                 'draft', CAST(:uid AS uuid), now(), :enforce, CAST(:thresholds AS jsonb))
         """),
         {
@@ -193,6 +209,7 @@ async def create_contract(
             "quality_c": json.dumps(body.quality_contract) if body.quality_contract else None,
             "freshness_c": json.dumps(body.freshness_contract) if body.freshness_contract else None,
             "volume_c": json.dumps(body.volume_contract) if body.volume_contract else None,
+            "record_c": json.dumps(body.record_contract) if body.record_contract else None,
             "uid": current_user_id(request),
             "enforce": body.enforce,
             "thresholds": body.thresholds.model_dump_json(exclude_none=True) if body.thresholds else None,
@@ -235,7 +252,9 @@ async def update_contract(
             updates.append(f"{field} = :{field}")
             params[field] = val
 
-    for json_field in ["schema_contract", "quality_contract", "freshness_contract", "volume_contract"]:
+    if body.record_contract is not None and (errors := await _record_contract_errors(db, body.record_contract)):
+        raise HTTPException(status_code=422, detail={"detail": "The record contract cannot be saved.", "errors": errors})
+    for json_field in ["schema_contract", "quality_contract", "freshness_contract", "volume_contract", "record_contract"]:
         val = getattr(body, json_field, None)
         if val is not None:
             updates.append(f"{json_field} = CAST(:{json_field} AS jsonb)")
@@ -276,12 +295,14 @@ async def activate_contract(
     tid = str(tenant.id)
 
     check = await db.execute(
-        text("SELECT status, created_by FROM contracts WHERE id = :cid AND tenant_id = :tid"),
+        text("SELECT status, created_by, record_contract FROM contracts WHERE id = :cid AND tenant_id = :tid"),
         {"cid": contract_id, "tid": tid},
     )
     row = check.fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Contract not found")
+    if row[2] and (errors := await _record_contract_errors(db, row[2])):  # the data dictionary or a rule may have moved
+        raise HTTPException(status_code=422, detail={"detail": "The record contract cannot be activated.", "errors": errors})
     uid = current_user_id(request)
     if row[1] is not None and uid is not None and str(row[1]) == uid:
         raise HTTPException(status_code=403, detail="Four-eyes: the contract author cannot activate it.")

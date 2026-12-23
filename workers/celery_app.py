@@ -120,6 +120,9 @@ import workers.tasks.shadow_load  # noqa: F401 — W4 shadow load: load log inge
 import workers.tasks.readiness_forecast  # noqa: F401 — W4 daily readiness snapshot and exit forecast
 import workers.tasks.cutover  # noqa: F401 — W4 cutover step timings and simulation
 import workers.tasks.evidence  # noqa: F401 — W4 signed evidence packs and nightly verification
+import workers.tasks.rule_gate  # noqa: F401 — W5 precision gate sampling, intent tests, daily reassessment
+import workers.tasks.attributes  # noqa: F401 — W5 attributes from text
+import workers.tasks.record_contracts  # noqa: F401 — W5 record-level contract evaluation
 import workers.scheduler  # noqa: F401, E402 — registers beat schedule
 
 

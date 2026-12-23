@@ -48,7 +48,19 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
   const [vnote, setVnote] = useState("");
   const vparsed = (() => { try { const o: unknown = JSON.parse(vbody); return o && typeof o === "object" && !Array.isArray(o) ? (o as Record<string, unknown>) : null; } catch { return null; } })();
   const propose = useAct(async () => { const r = (await createRuleVersion(rid, vparsed ?? {}, vnote)) as { version?: number }; if (r.version) setDiffAt(r.version); setVbody(""); setVnote(""); }, () => t("Version drafted"));
-  const move = useAct((a: { version: number; to: RuleVersionState }) => transitionRuleVersion(rid, a.version, a.to), () => t("Version moved"));
+  const [changed, setChanged] = useState<{ version: number; to: RuleVersionState; n: number } | null>(null);
+  const move = useAct(async (a: { version: number; to: RuleVersionState }) => {
+    setChanged(null);
+    try { return await transitionRuleVersion(rid, a.version, a.to); } catch (e) {
+      const d = (e as { response?: { data?: { detail?: unknown; tests?: unknown } } })?.response?.data;
+      if (d?.detail === "rule_tests_changed") {
+        const n = Array.isArray(d.tests) ? d.tests.length : 0;
+        setChanged({ ...a, n });
+        throw new Error(t("{n} saved tests give a different answer with this version. Re-answer them, then run again.", { n }));
+      }
+      throw e;
+    }
+  }, () => t("Version moved"));
 
   return (
     <div className="mx-rules-form">
@@ -117,6 +129,12 @@ export function RuleFix({ id, scope }: { id: string; scope: RuleScope }) {
           ))}
         </ul>
       ) : <EmptyState heading={t("No versions yet")} body={t("A version appears here after the rule is changed.")} />}
+      {changed ? (
+        <p role="alert" className="mx-muted">
+          {t("{n} saved tests give a different answer with this version. Re-answer them, then run again.", { n: changed.n })}{" "}
+          <Button variant="secondary" disabled={move.isPending} onClick={() => move.mutate({ version: changed.version, to: changed.to })}>{t("Run the tests again")}</Button>
+        </p>
+      ) : null}
       <h3 className="mx-card-t">{t("Propose a new version")}</h3>
       <div className="mx-rules-form">
         <Field label={t("Rule definition as JSON")}><Textarea rows={6} value={vbody} onChange={(e) => setVbody(e.target.value)} /></Field>

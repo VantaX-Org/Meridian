@@ -110,6 +110,9 @@ def _tenant_storage_prefixes(tenant_id: str) -> list[tuple[str, str]]:
             # results have prefixes of their own
             (settings.minio_bucket_uploads, f"rulepacks/{tenant_id}/"),
             (settings.minio_bucket_reports, f"replays/{tenant_id}/"),
+            # Phase 2 wave 5: attribute extraction proposals (attrs/<tenant>/<run>/) and exported rule packs
+            (settings.minio_bucket_uploads, f"attrs/{tenant_id}/"),
+            (settings.minio_bucket_reports, f"rule-packs/{tenant_id}/"),
             (settings.minio_bucket_reports, f"reports/{tenant_id}/"),
             (settings.minio_bucket_reports, f"archive/{tenant_id}/")]
 

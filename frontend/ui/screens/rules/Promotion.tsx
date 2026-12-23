@@ -10,11 +10,17 @@ import { applyPromotion, promoteAnyway, putPromotionThresholds, revertPromotion,
 import { formatModuleName } from "@/lib/format";
 import { describeField } from "@/lib/v2/sap-fields";
 import type { StatusTone } from "@/lib/v2/status-vocab";
-import { Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheiaScope, type Column } from "@/ui/kit";
+import { Badge, Blank, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Skeleton, StatTile, useAletheiaScope, useSheet, useToast, type Column } from "@/ui/kit";
 import { compactCount, pct, sevLabel } from "./format";
 import { useAct, usePromotionModules, usePromotionPreview, usePromotionThresholds } from "./queries";
 import { useCan } from "@/ui/screens/admin/common";
 import { roleReason } from "@/lib/permissions";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { errorSentence } from "@/lib/api/v2/client";
+import { reviewOf409 } from "@/lib/api/v2/rule-gate";
+import { useGateReviews } from "./gateQueries";
+import { GateCell } from "./GateChip";
+import { TIP_REVIEW_FIRST } from "./gateText";
 
 const BUCKETS: PromotionBucket[] = ["promote", "review", "skip_unused", "needs_value_set"];
 const bucketLabel = (b: PromotionBucket) => (b === "promote" ? t("Ready to switch on") : b === "review" ? t("Needs a look") : b === "skip_unused" ? t("Field not used") : t("Needs a value set"));
@@ -37,8 +43,22 @@ export function Promotion() {
   const [reason, setReason] = useState("");
   const [bucket, setBucket] = useState<PromotionBucket | "all">("all");
   const p = prev.data;
-  const apply = useAct((m: string) => applyPromotion(m), () => t("Rules switched on"));
-  const anyway = useAct((a: { m: string; ids: string[] }) => promoteAnyway(a.m, a.ids, reason), () => t("Rules switched on by hand"));
+  const gate = useGateReviews();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const sheet = useSheet();
+  const apply = useMutation({
+    mutationFn: (m: string) => applyPromotion(m),
+    onSuccess: (r) => { void qc.invalidateQueries(); toast(r.needs_review?.length ? t("{a} enabled, {b} need a sample review", { a: r.enabled.length, b: r.needs_review.length }) : t("Rules switched on"), "good"); },
+    onError: (e) => toast(errorSentence(e, t("The change did not go through")), "bad"),
+  });
+  const anyway = useAct(async (a: { m: string; ids: string[] }) => {
+    try { return await promoteAnyway(a.m, a.ids, reason); } catch (e) {
+      const r = reviewOf409(e);
+      if (r) { sheet.open("rule-gate-review", { id: r.id }); throw new Error(TIP_REVIEW_FIRST()); }
+      throw e;
+    }
+  }, () => t("Rules switched on by hand"));
   const revert = useAct((m: string) => revertPromotion(m), () => t("Rules switched back off"));
 
   useAletheiaScope({
@@ -61,6 +81,7 @@ export function Promotion() {
     { key: "failing", label: t("Failing"), align: "end", render: (r) => (r.total ? `${compactCount(r.failing)} / ${compactCount(r.total)}` : <Blank>{t("Not evaluated")}</Blank>) },
     { key: "rate", label: t("Failure rate"), align: "end", render: (r) => (r.total ? pct(r.rate) : <Blank>{t("Not evaluated")}</Blank>) },
     { key: "reason", label: t("Why"), render: (r) => labelText(r.reason) },
+    ...(gate.available ? [{ key: "gate", label: t("Sample review"), render: (r: PromotionRule) => <GateCell review={gate.find("promotion", `${p?.module ?? ""}:${r.id}`)} source="promotion" sourceRef={`${p?.module ?? ""}:${r.id}`} /> }] : []),
   ];
 
   const review = (p?.rules ?? []).filter((r) => r.bucket === "review" && !r.promoted).map((r) => r.id);

@@ -1,0 +1,37 @@
+# Where free text comes from for attribute extraction (docs/phase2/W5-scale-aletheia-spec.md section 6.1).
+# Every table and field named here must exist in sap/dictionaries/ecc6/tables (tests/test_attr_sources.py).
+# STXH and STXL (SAP long texts) are NOT in the dictionary, so no long text is read from SAP in Wave 5:
+# the text sources are descriptions, free-text fields and an uploaded text file. Add a source of kind `long_text`
+# only when the dictionary holds the text tables from a real DDIC export (decision 5, section 18).
+version: 1
+modules:
+  material_master:
+    object_table: MARA
+    object_key: [MATNR]
+    sources:
+      - id: description
+        kind: field
+        table: MAKT
+        field: MAKTX
+        language_field: SPRAS
+        key: [MATNR]
+        max_length: 40
+        note: English only at first. The language filter in sap/extraction_registry.py widens to the tenant setting attr.languages (default E).
+      - id: mara_free_text
+        kind: field
+        table: MARA
+        fields: [GROES, WRKST, NORMT, FERTH, ZEINR]
+        key: [MATNR]
+      - id: upload
+        kind: upload
+        columns: [OBJECT_KEY, LANGUAGE, TEXT_ID, TEXT]
+        note: Registered per object with POST /attributes/sources. Stored and sealed like any upload.
+    # Classification tables read to find the gaps (section 6.2). Fields are the ones the service reads and no others.
+    # CABN has no KLART column; the other tables are read for the class types in MERIDIAN_ATTR_CLASS_TYPES.
+    classification:
+      CABN: [ATINN, ATNAM, ATFOR, ANZST, ANZDZ, MSEHI, ATEIN, ATSON, ATINT]
+      CAWN: [ATINN, ATZHL, ATWRT, ATFLV, ATFLB]
+      AUSP: [OBJEK, ATINN, ATZHL, MAFID, KLART, ATWRT, ATFLV, ATFLB]
+      KSSK: [OBJEK, MAFID, KLART, CLINT]
+      KLAH: [CLINT, KLART, CLASS]
+      INOB: [CUOBJ, KLART, OBTAB, OBJEK]

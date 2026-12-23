@@ -56,7 +56,7 @@ class _Session:
             return _Result([(self.counts.get(table, 0),)])
         if sql.startswith("SELECT DISTINCT ON (scope)"):
             return _Result([("sys-1", OTHER)])
-        if sql.startswith("SELECT id FROM migration_runs"):
+        if sql.startswith(("SELECT id FROM migration_runs", "SELECT id FROM attr_extraction_runs")):
             return _Result([])
         if sql.startswith("SELECT pdf_path FROM reports"):
             return _Result([(p,) for p in self.pdf_paths])

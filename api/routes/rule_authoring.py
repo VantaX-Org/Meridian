@@ -8,7 +8,7 @@ import json
 import uuid
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -17,7 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.deps import Tenant, get_db, get_tenant
 from api.routes.record_issues import _row, _rls
 from api.services import rule_authoring as ra
-from api.services.rbac import current_user_label, require_permission
+from api.services import rule_gate, rule_tests
+from api.services.rbac import (current_user_id, current_user_label, require_any_permission, require_permission)
 from api.services.version_status import finished_sql
 
 router = APIRouter(prefix="/api/v1/rule-authoring", tags=["rule-authoring"])
@@ -255,6 +256,23 @@ async def publish_draft(
         expr = rule.get(key)
         if expr is not None and not (isinstance(expr, str) and _safe_expression(expr)):
             raise HTTPException(status_code=422, detail=_EXPR_ERROR)
+    # Phase 2 wave 5: an approved intent check, then a passing sample review (api/services/rule_gate.py)
+    from fastapi.responses import JSONResponse
+
+    from api.config import settings
+    tid, h = str(tenant.id), rule_gate.candidate_hash(proposed)
+    intent = None
+    if settings.rule_intent:
+        intent = await db.run_sync(lambda s: rule_tests.for_draft(s, tid, str(draft_id), h))
+        if not intent or intent["status"] != "approved":
+            return JSONResponse(status_code=409, content={"detail": "intent_check_required",
+                                                          "intent_id": intent["id"] if intent else None})
+    cand = rule_gate.Candidate("authored", str(draft_id), module, rule["id"], proposed)
+    try:
+        review = await db.run_sync(lambda s: rule_gate.require(s, tid, cand))
+    except rule_gate.GateRequired as g:
+        await db.commit()  # keep the review the gate just opened
+        return rule_gate.conflict(g)
     cond = {k: v for k, v in rule.items() if k not in ("id", "module", "severity", "message")}
     created = (await db.execute(text("""
         INSERT INTO rules (tenant_id, name, description, module, category, severity, enabled, conditions, source)
@@ -267,6 +285,122 @@ async def publish_draft(
            "m": module, "sev": rule["severity"], "cond": json.dumps(cond, default=str)})).fetchone()
     await db.execute(text("DELETE FROM ai_proposed_rules WHERE id = :id AND tenant_id = :tid"),
                      {"id": str(draft_id), "tid": str(tenant.id)})
+    if review:
+        await db.run_sync(lambda s: rule_gate.bind_rule(s, tid, review["id"], rule["id"]))
+    if intent:
+        await db.run_sync(lambda s: rule_tests.bind_rule(s, tid, intent["id"], rule["id"]))
     await db.commit()
     return {"id": str(created[0]), "name": created[1], "module": created[2], "severity": created[3],
             "enabled": created[4], "draft_id": str(draft_id)}
+
+
+# ---- intent check (Phase 2, Wave 5, docs/phase2/W5-scale-aletheia-spec.md section 9.2) ----------------------------
+
+class IntentIn(BaseModel):
+    description: str = Field(min_length=5, max_length=2000)
+
+
+class AnswerIn(BaseModel):
+    test_id: uuid.UUID
+    expected: str = Field(pattern="^(fail|pass|out_of_scope)$")
+
+
+class IntentAnswersIn(BaseModel):
+    answers: list[AnswerIn] = Field(min_length=1, max_length=100)
+
+
+class ApproveIn(BaseModel):
+    read_rule_text: bool = False
+
+
+class RuleTestOut(BaseModel):
+    id: str
+    kind: str
+    grain: Optional[str] = None
+    record_key: Optional[str] = None
+    field_values: Optional[dict[str, Any]] = None
+    change_note: Optional[str] = None
+    actual: Optional[str] = None
+    expected: Optional[str] = None
+    answered_by_label: Optional[str] = None
+
+
+class IntentCheckOut(BaseModel):
+    id: str
+    draft_id: str
+    module: str
+    description: Optional[str] = None
+    paraphrase: Optional[str] = None
+    paraphrase_complete: Optional[bool] = None
+    rule_text: Optional[str] = None  # the rule as YAML, for a reading that is not complete
+    status: str
+    version_id: Optional[str] = None
+    gate_review_id: Optional[str] = None
+    created_by_label: Optional[str] = None
+    approved_by_label: Optional[str] = None
+    tests: list[RuleTestOut] = []
+    previous_mismatches: list[dict[str, Any]] = []
+
+
+class IntentAnsweredOut(BaseModel):
+    answered: int
+    open: int
+    mismatches: list[str]
+
+
+class IntentApprovedOut(BaseModel):
+    intent: IntentCheckOut
+    review: dict[str, Any]
+
+
+def _intent_actor(request: Request) -> dict:
+    return {"user_id": current_user_id(request), "label": current_user_label()}
+
+
+async def _intent_call(db: AsyncSession, tenant: Tenant, fn, *args, commit: bool = True):
+    await _rls(db, tenant)
+    try:
+        out = await db.run_sync(lambda s: fn(s, str(tenant.id), *args))
+    except rule_gate.ReviewNotFound:
+        raise HTTPException(status_code=404, detail="Not found.")
+    except rule_gate.ReviewBlocked as e:
+        raise HTTPException(status_code=409, detail=e.reason)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    if commit:
+        await db.commit()
+    return out
+
+
+@router.post("/drafts/{draft_id}/intent", response_model=IntentCheckOut, status_code=202)
+async def start_intent(draft_id: uuid.UUID, body: IntentIn, request: Request, db: AsyncSession = Depends(get_db),
+                       tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_permission("manage_rules"))):
+    """Read the draft back in words and choose real records that test it. Built in the worker (status ``building``)."""
+    return await _intent_call(db, tenant, rule_tests.open_check, str(draft_id), body.description,
+                              _intent_actor(request))
+
+
+@router.get("/intent/{intent_id}", response_model=IntentCheckOut)
+async def get_intent(intent_id: uuid.UUID, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
+                     _perm: str = Depends(require_any_permission("manage_rules", "approve"))):
+    return await _intent_call(db, tenant, rule_tests.get, str(intent_id), commit=False)
+
+
+@router.post("/intent/{intent_id}/answers", response_model=IntentAnsweredOut)
+async def answer_intent(intent_id: uuid.UUID, body: IntentAnswersIn, request: Request,
+                        db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
+                        _perm: str = Depends(require_any_permission("approve", "review_ai_rules"))):
+    answers = [{"test_id": str(a.test_id), "expected": a.expected} for a in body.answers]
+    return await _intent_call(db, tenant, rule_tests.answer, str(intent_id), answers, _intent_actor(request))
+
+
+@router.post("/intent/{intent_id}/approve", response_model=IntentApprovedOut)
+async def approve_intent(intent_id: uuid.UUID, body: ApproveIn, request: Request, db: AsyncSession = Depends(get_db),
+                         tenant: Tenant = Depends(get_tenant),
+                         _perm: str = Depends(require_any_permission("approve", "review_ai_rules"))):
+    """Approve the reading and the answered tests. Opens the precision gate review, seeded with the confirmed
+    failing records. 409 on a mismatch or an unanswered test; 422 when part of the rule has no plain reading and the
+    rule text was not confirmed read."""
+    from fastapi.encoders import jsonable_encoder
+    out = await _intent_call(db, tenant, rule_tests.approve, str(intent_id), _intent_actor(request), body.read_rule_text)
+    return jsonable_encoder(out)
