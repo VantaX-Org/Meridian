@@ -471,6 +471,8 @@ async def list_findings(
         None, description="also return groups: [{key, label, count}] of the filtered findings"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    advisory: Literal["only", "include", "exclude"] = Query(
+        "exclude", description="Findings of advisory rules (below the agreed precision floor): exclude (default), include or only"),
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
 ):
@@ -490,6 +492,13 @@ async def list_findings(
     if check_id:
         base = base.where(Finding.check_id == check_id)
         filters_applied["check_id"] = check_id
+    if advisory == "exclude":
+        base = base.where(Finding.advisory.is_(False))
+    elif advisory == "only":
+        base = base.where(Finding.advisory.is_(True))
+        filters_applied["advisory"] = "only"
+    else:
+        filters_applied["advisory"] = "include"
 
     if finding_type:
         base = base.where(Finding.finding_type == finding_type)
@@ -584,6 +593,10 @@ async def list_findings(
                 "total_count": f.total_count,
                 "pass_rate": float(f.pass_rate) if f.pass_rate is not None else None,
                 "details": f.details or {},
+                "rule_hash": f.rule_hash,
+                "rule_revision": f.rule_revision,
+                "snapshot_id": str(f.snapshot_id) if f.snapshot_id else None,
+                "advisory": bool(f.advisory),
                 "baseline": (f.details or {}).get("baseline", "live_config"),
                 # the system the data is judged fit for: the running ECC or the S/4HANA target
                 "target": "s4hana" if (f.details or {}).get("baseline") == "s4_target" else "ecc",

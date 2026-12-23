@@ -11,7 +11,9 @@ export interface Term {
   origin: "seed" | "steward" | "learned"; support: number; against: number; conflict: boolean; impact_n: number | null;
   proposed_by_label: string | null; decided_by_label: string | null; decided_at: string | null;
 }
-export interface Units { source: "system" | "built_in"; units: { code: string; text: string | null; dimension: string | null }[]; dimensions: string[]; languages: string[]; synonyms: Term[] }
+export interface UnitRow { code: string; text?: string | null; dimension?: string | null; iso_code?: string | null; primary?: boolean; external?: string[] }
+/** Built-in units carry only a code and no dimensions; a system's own table carries all of it. */
+export interface Units { source: "system" | "built_in"; units: UnitRow[]; dimensions: { dimension: string; role: string | null; units: number }[]; languages: string[]; synonyms: Term[] }
 export interface TermList { items: Term[]; next: string | null; proposed: number }
 export interface TermBody { kind: TermKind; language: string; material_type?: string; term: string; preferred?: string }
 export interface TemplatePart { part: "noun" | "modifier" | "attribute" | "literal"; source: PartSource; required: boolean; unit?: boolean }
@@ -20,7 +22,9 @@ export interface Template { id: string; name: string; material_type: string; mat
 export interface TemplateInput { name: string; material_type: string; material_group?: string; language: string; body: TemplateBody }
 export interface PreviewItem { record_key: string; before: string; after: string | null; status: string; dropped: string[]; unknown: string[] }
 export interface Preview { items: PreviewItem[]; conforming: number; total_sampled: number }
-export interface Conformance { by_type?: Record<string, { total: number; conforming: number; proposals: number; too_long: number; no_template: number; unknown: { token: string; n: number }[] }>; description?: { total: number; conforming: number }; units?: { total: number; normalised: number; ambiguous: number; invalid: number } }
+export interface MaterialTypeConformance { total: number; conforming: number; proposals: number; too_long: number; no_template: number; unknown: Record<string, number> }
+export interface UnitConformance { total: number; normalised: number; ambiguous: number; invalid: number; wrong_dimension: number; conversion_mismatch: number }
+export interface Conformance { version_id: string; object_type: string; created_at: string; summary: { material_types: Record<string, MaterialTypeConformance>; units: Record<string, UnitConformance> } }
 export interface DecideResult { updated: number; skipped: { id: string; reason: string }[] }
 
 const seg = (v: string) => encodeURIComponent(v);

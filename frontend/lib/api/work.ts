@@ -68,6 +68,10 @@ export interface WorkGroup {
   suggestion_basis?: "rule" | "value_map" | "cleaning" | null;
   /** Share (0..1) of the group's records that get the suggested value. */
   suggestion_share?: number | null;
+  /** True when the rule is advisory (below the agreed precision floor); the list leaves these out unless asked. */
+  advisory?: boolean;
+  rule_revision?: number | null;
+  snapshot_id?: string | null;
 }
 
 export interface WorkRecord {
@@ -90,6 +94,8 @@ export interface WorkRecord {
   first_seen_at?: string | null;
   /** The first suggested value of its checks, in check order; null when none has one. */
   suggested_value?: string | null;
+  /** True when every rule the record fails is advisory. */
+  advisory?: boolean;
 }
 
 export interface WorkSuggestion {

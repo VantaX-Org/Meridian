@@ -1642,7 +1642,7 @@ def _override_out(r: Any) -> dict:
     return {"id": str(m["id"]), "object": m["object"], "source_system_id": str(m["source_system_id"]),
             "source_key": m["source_key"], "action": m["action"], "target_key": m["target_key"], "origin": m["origin"],
             "merge_event_id": str(m["merge_event_id"]) if m["merge_event_id"] else None, "status": m["status"],
-            "note": m["note"], "proposed_by_label": m["decided_by_label"] if proposed and m["origin"] == "steward" else None,
+            "note": m["note"], "proposed_by_label": m["proposed_by"],
             "decided_by_label": None if proposed else m["decided_by_label"], "decided_at": None if proposed else m["decided_at"]}
 
 
@@ -1660,8 +1660,7 @@ def list_overrides(session, tenant_id: str, scenario_id: str, *, object: str | N
 
 
 def set_override(session, tenant_id: str, scenario_id: str, body: dict, actor: "Actor") -> dict:
-    """A per-record exception. The proposer is kept in ``decided_by_label`` while the row is proposed (the table has no
-    proposer column); a decision overwrites it."""
+    """A per-record exception. The proposer is kept in ``proposed_by`` (migration 214); a decision fills ``decided_by``."""
     row = _open_scenario(session, tenant_id, scenario_id)
     obj, sysid = body.get("object"), str(body.get("source_system_id") or "")
     _check_scope(row, obj, sysid)
@@ -1677,15 +1676,14 @@ def set_override(session, tenant_id: str, scenario_id: str, body: dict, actor: "
         tk = None
     r = session.execute(text("""
         INSERT INTO key_mapping_overrides (tenant_id, scenario_id, object, source_system_id, source_key, action, target_key,
-                                           origin, status, note, decided_by, decided_by_label)
-        VALUES (CAST(:t AS uuid), CAST(:s AS uuid), :o, CAST(:y AS uuid), :k, :a, :tk, 'steward', 'proposed', :n,
-                CAST(:u AS uuid), :l)
+                                           origin, status, note, proposed_by)
+        VALUES (CAST(:t AS uuid), CAST(:s AS uuid), :o, CAST(:y AS uuid), :k, :a, :tk, 'steward', 'proposed', :n, :l)
         ON CONFLICT (scenario_id, object, source_system_id, source_key) DO UPDATE
            SET action = EXCLUDED.action, target_key = EXCLUDED.target_key, origin = 'steward', status = 'proposed',
-               note = EXCLUDED.note, merge_event_id = NULL, decided_by = EXCLUDED.decided_by,
-               decided_by_label = EXCLUDED.decided_by_label, decided_at = NULL
+               note = EXCLUDED.note, merge_event_id = NULL, proposed_by = EXCLUDED.proposed_by,
+               decided_by = NULL, decided_by_label = NULL, decided_at = NULL
         RETURNING *"""), {"t": str(tenant_id), "s": str(row.id), "o": obj, "y": sysid, "k": key, "a": action, "tk": tk,
-                          "n": body.get("note"), "u": getattr(actor, "user_id", None), "l": _label(actor) or "unknown"}).first()
+                          "n": body.get("note"), "l": _label(actor) or "unknown"}).first()
     _audit(session, tenant_id, actor, "key_forecast.override_set", "key_mapping_override", str(r.id),
            {"object": obj, "action": action})
     return _override_out(r)
@@ -1703,7 +1701,7 @@ def decide_overrides(session, tenant_id: str, ids: list[str], decision: str, act
         except ValueError:
             skipped.append({"id": str(i), "reason": "not_found"})
             continue
-        r = session.execute(text("SELECT o.status, o.origin, o.decided_by_label AS proposer, s.status AS scen FROM key_mapping_overrides o "
+        r = session.execute(text("SELECT o.status, o.origin, o.proposed_by AS proposer, s.status AS scen FROM key_mapping_overrides o "
                                  "JOIN key_merge_scenarios s ON s.id = o.scenario_id WHERE o.id = CAST(:i AS uuid) "
                                  "AND o.tenant_id = CAST(:t AS uuid)"), {"i": i, "t": str(tenant_id)}).first()
         if r is None:

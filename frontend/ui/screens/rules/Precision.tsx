@@ -69,7 +69,7 @@ export function Precision() {
   };
 
   const cols: Column<RulePrecision>[] = [
-    { key: "rule", label: t("Rule"), sort: (r) => r.check_id, render: (r) => <FieldChip code={r.check_id} description={r.message} /> },
+    { key: "rule", label: t("Rule"), sort: (r) => r.check_id, render: (r) => <FieldChip code={r.check_id} description={r.message ?? ""} /> },
     { key: "obj", label: t("Object"), sort: (r) => r.module, render: (r) => formatModuleName(r.module) },
     { key: "rev", label: t("Revision"), align: "end", sort: (r) => r.revision ?? 0, render: (r) => (r.revision == null ? "" : <code className="mx-code">{r.revision}</code>) },
     { key: "prec", label: t("Precision"), sort: (r) => r.precision ?? -1, render: (r) => <IntervalBar low={r.wilson_low} high={r.wilson_high} point={r.precision} floor={floor} target={d?.policy.target} label={intervalWords(r)} /> },

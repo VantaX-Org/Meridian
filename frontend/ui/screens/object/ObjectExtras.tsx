@@ -306,8 +306,11 @@ function AssignAction({ f, queryKey }: { f: AletheiaFinding; queryKey: unknown[]
 export function NormalisationStat({ module }: { module: string }) {
   const fx = useFixture();
   const q = useQuery({ queryKey: ["v2", "norm-conformance", fx, module], queryFn: () => getConformance("material"), retry: false, staleTime: 60_000, enabled: module === "material_master" });
-  const d = q.data;
-  if (module !== "material_master" || !d) return null;
+  if (module !== "material_master" || !q.data) return null;
+  const sum = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((n, r) => n + f(r), 0);
+  const mt = Object.values(q.data.summary.material_types ?? {});
+  const un = Object.values(q.data.summary.units ?? {});
+  const d = { description: mt.length ? { total: sum(mt, (r) => r.total), conforming: sum(mt, (r) => r.conforming) } : null, units: un.length ? { total: sum(un, (r) => r.total), normalised: sum(un, (r) => r.normalised) } : null };
   const share = (a: number, b: number) => (b ? pct1(a / b) : DASH);
   return (
     <Card title={t("Wording")}>

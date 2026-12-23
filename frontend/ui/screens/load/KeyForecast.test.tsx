@@ -25,7 +25,7 @@ beforeEach(() => {
   m.ovr.mockResolvedValue({ items: [], next: null });
   m.coll.mockResolvedValue({ items: [], next: null });
   m.run.mockResolvedValue({ run_id: "kr-2", job_id: "j" });
-  m.validate.mockResolvedValue({ ok: false, violations: [{ code: "group_without_confirmed_rule", count: 2, examples: ["material:ROH"] }] });
+  m.validate.mockResolvedValue({ ok: false, violations: [{ code: "group_without_rule", count: 2, examples: ["material:ROH"] }] });
   m.agree.mockResolvedValue(scenario({ status: "agreed" }));
 });
 afterEach(() => { undo(); vi.clearAllMocks(); });

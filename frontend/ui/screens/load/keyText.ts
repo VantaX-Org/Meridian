@@ -27,14 +27,14 @@ export function strategyWords(s: Strategy | null, params: Record<string, unknown
 }
 export const ruleWords = (r: MappingRule): string => strategyWords(r.strategy, r.params);
 export const actionWords = (a: OverrideAction): string => (a === "map_to_existing" ? t("Map to an existing number") : a === "new_number" ? t("Give a new number") : a === "keep" ? t("Keep") : t("Leave out"));
-export const overrideLine = (o: Override): string => (o.action === "map_to_existing" || o.action === "new_number" ? `${actionWords(o.action)}: ${o.target_key ?? ""}` : actionWords(o.action));
+export const overrideLine = (o: Pick<Override, "action" | "target_key">): string => (o.action === "map_to_existing" || o.action === "new_number" ? `${actionWords(o.action)}: ${o.target_key ?? ""}` : actionWords(o.action));
 
 export const violationWords = (code: string, n: number): string =>
   ({
     two_sources_one_target: t("{n, plural, one {# target number is used by two sources} other {# target numbers are used by two sources}}", { n }),
-    target_key_exists: t("{n, plural, one {# new number already exists in the target} other {# new numbers already exist in the target}}", { n }),
+    target_exists: t("{n, plural, one {# new number already exists in the target} other {# new numbers already exist in the target}}", { n }),
     key_too_long: t("{n, plural, one {# new number is longer than the field} other {# new numbers are longer than the field}}", { n }),
-    in_internal_ahead: t("{n, plural, one {# new number sits in a range the target counter will reach} other {# new numbers sit in a range the target counter will reach}}", { n }),
+    target_in_internal_ahead: t("{n, plural, one {# new number sits in a range the target counter will reach} other {# new numbers sit in a range the target counter will reach}}", { n }),
     decision_missing: t("{n, plural, one {# record needs a decision} other {# records need a decision}}", { n }),
-    group_without_confirmed_rule: t("{n, plural, one {# group has no confirmed rule} other {# groups have no confirmed rule}}", { n }),
+    group_without_rule: t("{n, plural, one {# group has no confirmed rule} other {# groups have no confirmed rule}}", { n }),
   } as Record<string, string>)[code] ?? `${code}: ${n}`;

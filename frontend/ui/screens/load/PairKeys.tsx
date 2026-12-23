@@ -19,12 +19,12 @@ export function PairKeys({ sourceId, targetId }: { sourceId: string; targetId: s
         .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
       if (!hit) return <EmptyState heading={t("No key forecast for these two systems")} action={<Button variant="primary" onClick={() => sheet.open("key-scenario", { target: targetId, source: sourceId })}>{t("Forecast keys")}</Button>} />;
       const sum = Object.values(hit.latest_run?.summary ?? {});
-      const add = (k: "compared" | "same_object" | "different_object" | "needs_decision") => whole(sum.reduce((n, o) => n + o[k], 0));
+      const add = (k: "keys" | "same_object" | "different_object" | "needs_decision") => whole(sum.reduce((n, o) => n + (o[k] ?? 0), 0));
       return (
         <div className="mx-col" id="mx-pair-panel-keys" role="tabpanel">
           {sum.length ? (
             <dl className="mx-tiles">
-              <StatTile label={t("Keys compared")} value={add("compared")} />
+              <StatTile label={t("Keys compared")} value={add("keys")} />
               <StatTile label={t("Same object")} value={add("same_object")} />
               <StatTile label={t("Different object under one number")} value={add("different_object")} />
               <StatTile label={t("To decide")} value={add("needs_decision")} />

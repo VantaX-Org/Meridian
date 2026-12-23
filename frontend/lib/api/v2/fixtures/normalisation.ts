@@ -19,7 +19,7 @@ let terms = seedTerms();
 let templates = seedTemplates();
 export const resetNormalisationFixture = () => { terms = seedTerms(); templates = seedTemplates(); };
 
-const UNITS: Units = { source: "system", units: [{ code: "EA", text: "Each", dimension: "AAAADL" }, { code: "KG", text: "Kilogram", dimension: "MASS" }, { code: "M", text: "Metre", dimension: "LENGTH" }], dimensions: ["AAAADL", "MASS", "LENGTH"], languages: ["E", "D"], synonyms: [] };
+const UNITS: Units = { source: "system", units: [{ code: "EA", text: "Each", dimension: "AAAADL" }, { code: "KG", text: "Kilogram", dimension: "MASS" }, { code: "M", text: "Metre", dimension: "LENGTH" }], dimensions: [{ dimension: "AAAADL", role: "count", units: 1 }, { dimension: "MASS", role: "mass", units: 1 }, { dimension: "LENGTH", role: "length", units: 1 }], languages: ["E", "D"], synonyms: [] };
 const PREVIEW: Preview = {
   items: [
     { record_key: "MATNR=100331", before: "Bolt hex galvanised M8 x 40 class 8.8 zinc plated", after: "BOLT HEX GALV M8X40 8.8", status: "shortened", dropped: ["zinc plated"], unknown: [] },
@@ -28,7 +28,7 @@ const PREVIEW: Preview = {
   ],
   conforming: 1, total_sampled: 3,
 };
-const CONF: Conformance = { description: { total: 1200, conforming: 744 }, units: { total: 1200, normalised: 1100, ambiguous: 12, invalid: 3 } };
+const CONF: Conformance = { version_id: "a1b2c3d4-0003-4000-8000-000000000003", object_type: "material", created_at: ago(1), summary: { material_types: { ROH: { total: 1200, conforming: 744, proposals: 300, too_long: 20, no_template: 0, unknown: { zzx: 12 } } }, units: { MEINS: { total: 1200, normalised: 1100, ambiguous: 12, invalid: 3, wrong_dimension: 0, conversion_mismatch: 0 } } } };
 
 export function normalisationRead(path: string, params: Record<string, unknown> = {}): unknown {
   if (path === "/normalisation/units") return String(params.system_id ?? "") === "none" ? { ...UNITS, source: "built_in" } : { ...UNITS, synonyms: terms.filter((x) => x.kind === "unit") };
