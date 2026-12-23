@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from checks.base import MAX_FAILING_KEYS, CheckResult, is_blank, pass_rate_of, record_keys, safe_json
+from checks.base import MAX_FAILING_KEYS, CheckResult, attach_input_digests, is_blank, pass_rate_of, record_keys, safe_json
 from sap.ddic import Dictionary
 
 _NUMERIC = {"DEC", "CURR", "QUAN", "INT1", "INT2", "INT4", "INT8", "FLTP", "DF16_DEC", "DF34_DEC"}
@@ -177,5 +177,8 @@ def run_conformance(table: str, df: pd.DataFrame, dictionary: Dictionary, module
             grain=table,
         )
         result._all_failing_keys = fk
+        if rows.any():
+            judged = [c for c in df.columns if c.split(".", 1)[-1] in per_field[kind]]
+            attach_input_digests(result, df[judged][rows], judged, fk.head(MAX_FAILING_KEYS))
         results.append(result)
     return results

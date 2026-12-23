@@ -17,6 +17,7 @@ on:
       - "sap/dictionaries/joins.yaml"
       - "checks/types/**"
       - "tests/checks/test_perf_400k.py"
+      - "tests/checks/test_perf_input_hash.py"
       - ".github/workflows/perf-400k.yml"
 
 jobs:
@@ -55,7 +56,7 @@ jobs:
         # -s so the print() line with the timings shows up in the log.
         # -m perf opts into the marker the perf test uses.
         run: |
-          pytest -v -s -m perf tests/checks/test_perf_400k.py
+          pytest -v -s -m perf tests/checks/test_perf_400k.py tests/checks/test_perf_input_hash.py
 
       - name: Summary
         if: success()
