@@ -145,6 +145,12 @@ class Finding(Base):
     cost_formula = Column(Text, nullable=True)
     impact_score = Column(Numeric, nullable=True)   # $ at risk × blocked features × severity
     finding_type = Column(Text, nullable=False, server_default="rule")  # rule | anomaly (migration 054)
+    # Rule result identity (migration 210, api/services/rule_identity.py): the logic that ran, its readable
+    # revision, the sealed snapshot it ran on, and whether the rule was advisory in this run.
+    rule_hash = Column(Text, nullable=True)
+    rule_revision = Column(Integer, nullable=True)
+    snapshot_id = Column(UUID(as_uuid=True), nullable=True)
+    advisory = Column(Boolean, nullable=False, server_default=text("false"))
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -157,6 +163,7 @@ class Finding(Base):
     __table_args__ = (
         UniqueConstraint("version_id", "check_id", "tenant_id", name="uq_findings_version_check_tenant"),
         Index("ix_findings_tenant_version", "tenant_id", "version_id"),
+        Index("ix_findings_tenant_check_hash", "tenant_id", "check_id", "rule_hash"),
         Index("ix_findings_tenant_module_severity", "tenant_id", "module", "severity"),
     )
 
@@ -4287,3 +4294,314 @@ class ReplayRun(Base):
         Index("uq_replay_runs_original", "tenant_id", "version_id", "bundle_sha256", unique=True,
               postgresql_where=text("kind = 'original'")),
     )
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 wave 2: the semantic layer (docs/phase2/W2-semantic-spec.md). Migrations 210 to 213.
+# ---------------------------------------------------------------------------
+
+
+class RuleRevision(Base):
+    """One row per tenant, rule and logic hash ever run (migration 210, api/services/rule_identity.py)."""
+    __tablename__ = "rule_revisions"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    check_id = Column(Text, nullable=False)
+    rule_hash = Column(Text, nullable=False)
+    revision = Column(Integer, nullable=False)
+    module = Column(Text, nullable=False)
+    source = Column(Text, nullable=False)  # shipped | tenant_version | authored | generated
+    tenant_version = Column(Integer, nullable=True)
+    app_version = Column(Text, nullable=True)
+    first_version_id = Column(UUID(as_uuid=True), nullable=False)
+    first_seen_at = _now_col()
+    last_seen_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("source IN ('shipped', 'tenant_version', 'authored', 'generated')",
+                        name="ck_rule_revisions_source"),
+        UniqueConstraint("tenant_id", "check_id", "rule_hash", name="uq_rule_revisions_hash"),
+        UniqueConstraint("tenant_id", "check_id", "revision", name="uq_rule_revisions_revision"),
+    )
+
+
+class RulePrecision(Base):
+    """Measured precision of one rule revision, rebuilt by the measure step (migration 211,
+    api/services/rule_precision.py). rule_hash '' holds decisions made before hashes were tracked."""
+    __tablename__ = "rule_precision"
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True)
+    check_id = Column(Text, primary_key=True)
+    rule_hash = Column(Text, primary_key=True, server_default="")
+    revision = Column(Integer, nullable=True)
+    module = Column(Text, nullable=False)
+    is_current = Column(Boolean, nullable=False, server_default=text("false"))
+    real = Column(Integer, nullable=False, server_default="0")
+    reject = Column(Integer, nullable=False, server_default="0")
+    queue_real = Column(Integer, nullable=False, server_default="0")
+    real_eff = Column(Integer, nullable=False, server_default="0")
+    reject_eff = Column(Integer, nullable=False, server_default="0")
+    actors = Column(Integer, nullable=False, server_default="0")
+    precision = Column(Numeric, nullable=True)
+    wilson_low = Column(Numeric, nullable=True)
+    wilson_high = Column(Numeric, nullable=True)
+    open_undecided = Column(Integer, nullable=False, server_default="0")
+    ledger_seq_at = Column(BigInteger, nullable=False, server_default="0")
+    computed_at = _now_col()
+
+
+class RuleDemotion(Base):
+    """A rule stepping back to advisory: current state and history (migration 211, api/services/rule_tuning.py)."""
+    __tablename__ = "rule_demotions"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    check_id = Column(Text, nullable=False)
+    rule_hash = Column(Text, nullable=False, server_default="")
+    module = Column(Text, nullable=False)
+    severity = Column(Text, nullable=True)
+    state = Column(Text, nullable=False)  # shadow | proposed | advisory | restored | dismissed
+    restore_reason = Column(Text, nullable=True)
+    floor = Column(Numeric, nullable=True)
+    precision = Column(Numeric, nullable=True)
+    wilson_low = Column(Numeric, nullable=True)
+    wilson_high = Column(Numeric, nullable=True)
+    n_eff = Column(Integer, nullable=True)
+    actors = Column(Integer, nullable=True)
+    ledger_seq_at = Column(BigInteger, nullable=True)
+    proposed_because = Column(Text, nullable=True)
+    hold_n = Column(Integer, nullable=True)
+    decided_by = Column(UUID(as_uuid=True), nullable=True)
+    decided_by_label = Column(Text, nullable=True)
+    note = Column(Text, nullable=True)
+    notified_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    ended_at = Column(DateTime(timezone=True), nullable=True)
+    __table_args__ = (
+        CheckConstraint("state IN ('shadow', 'proposed', 'advisory', 'restored', 'dismissed')",
+                        name="ck_rule_demotions_state"),
+        CheckConstraint("restore_reason IS NULL OR restore_reason IN ('rule_changed', 'precision_recovered', 'manual')",
+                        name="ck_rule_demotions_restore"),
+        CheckConstraint("proposed_because IS NULL OR proposed_because IN ('critical', 'single_actor')",
+                        name="ck_rule_demotions_because"),
+        Index("uq_rule_demotions_live", "tenant_id", "check_id", unique=True,
+              postgresql_where=text("state IN ('shadow', 'proposed', 'advisory')")),
+        Index("ix_rule_demotions_state", "tenant_id", "state"),
+    )
+
+
+class RuleReviewQueueItem(Base):
+    """One issue a steward is asked to judge so a rule's precision can be measured (migration 211,
+    api/services/review_queue.py). The record key is read through the issue and not copied."""
+    __tablename__ = "rule_review_queue"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    check_id = Column(Text, nullable=False)
+    rule_hash = Column(Text, nullable=False, server_default="")
+    module = Column(Text, nullable=False)
+    issue_id = Column(UUID(as_uuid=True), ForeignKey("record_issues.id", ondelete="CASCADE"), nullable=False)
+    stratum = Column(Text, nullable=True)
+    reason = Column(Text, nullable=False)  # unrated | near_floor | stratum | recheck
+    priority = Column(Numeric, nullable=False, server_default="0")
+    order_key = Column(Text, nullable=False)
+    assigned_to = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    status = Column(Text, nullable=False, server_default="pending")
+    decided_by = Column(UUID(as_uuid=True), nullable=True)
+    decided_by_label = Column(Text, nullable=True)
+    note = Column(Text, nullable=True)
+    created_at = _now_col()
+    decided_at = Column(DateTime(timezone=True), nullable=True)
+    __table_args__ = (
+        CheckConstraint("reason IN ('unrated', 'near_floor', 'stratum', 'recheck')", name="ck_rule_review_queue_reason"),
+        CheckConstraint("status IN ('pending', 'decided', 'confirmed_real', 'skipped', 'expired')",
+                        name="ck_rule_review_queue_status"),
+        Index("uq_rule_review_queue_pending", "tenant_id", "issue_id", unique=True,
+              postgresql_where=text("status = 'pending'")),
+        Index("ix_rule_review_queue_assignee", "tenant_id", "assigned_to", "status", text("priority DESC")),
+        Index("ix_rule_review_queue_rule", "tenant_id", "check_id", "status"),
+    )
+
+
+class KeyMergeScenario(Base):
+    """What would be merged into what (migration 212, api/services/key_forecast.py)."""
+    __tablename__ = "key_merge_scenarios"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    name = Column(Text, nullable=False)
+    kind = Column(Text, nullable=False)  # system | company_code | plant
+    target_system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), nullable=False)
+    target_version_id = Column(UUID(as_uuid=True), nullable=True)
+    target_org = Column(Text, nullable=True)
+    sources = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    objects = Column(ARRAY(Text), nullable=False, server_default="{}")
+    status = Column(Text, nullable=False, server_default="draft")  # draft | forecast | agreed | archived
+    agreed_by = Column(UUID(as_uuid=True), nullable=True)
+    agreed_by_label = Column(Text, nullable=True)
+    agreed_at = Column(DateTime(timezone=True), nullable=True)
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "name", name="uq_key_merge_scenarios_name"),
+        CheckConstraint("kind IN ('system', 'company_code', 'plant')", name="ck_key_merge_scenarios_kind"),
+        CheckConstraint("status IN ('draft', 'forecast', 'agreed', 'archived')", name="ck_key_merge_scenarios_status"),
+    )
+
+
+class KeyForecastRun(Base):
+    """One forecast of a scenario; row-level results are Parquet under staging/<tenant>/_keymaps/<run id>/."""
+    __tablename__ = "key_forecast_runs"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    scenario_id = Column(UUID(as_uuid=True), ForeignKey("key_merge_scenarios.id", ondelete="CASCADE"), nullable=False)
+    status = Column(Text, nullable=False, server_default="queued")  # queued | running | done | failed
+    inputs = Column(JSONB, nullable=True)
+    summary = Column(JSONB, nullable=True)
+    ranges = Column(JSONB, nullable=True)
+    segments = Column(JSONB, nullable=True)
+    coverage = Column(JSONB, nullable=True)
+    result_prefix = Column(Text, nullable=True)
+    result_sha256 = Column(Text, nullable=True)
+    task_id = Column(Text, nullable=True)
+    error = Column(Text, nullable=True)
+    requested_by = Column(UUID(as_uuid=True), nullable=True)
+    requested_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'running', 'done', 'failed')", name="ck_key_forecast_runs_status"),
+        Index("ix_key_forecast_runs_scenario", "tenant_id", "scenario_id", text("created_at DESC")),
+    )
+
+
+class KeyMappingRule(Base):
+    """One strategy per object, source system and group of a scenario (migration 212)."""
+    __tablename__ = "key_mapping_rules"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    scenario_id = Column(UUID(as_uuid=True), ForeignKey("key_merge_scenarios.id", ondelete="CASCADE"), nullable=False)
+    object = Column(Text, nullable=False)
+    source_system_id = Column(UUID(as_uuid=True), nullable=False)
+    group_value = Column(Text, nullable=False, server_default="")
+    strategy = Column(Text, nullable=False)  # keep | offset | external_range | renumber_internal
+    params = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    basis = Column(JSONB, nullable=True)
+    status = Column(Text, nullable=False, server_default="proposed")  # proposed | confirmed | rejected
+    proposed_by_label = Column(Text, nullable=True)
+    decided_by = Column(UUID(as_uuid=True), nullable=True)
+    decided_by_label = Column(Text, nullable=True)
+    decided_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        UniqueConstraint("scenario_id", "object", "source_system_id", "group_value", name="uq_key_mapping_rules"),
+        CheckConstraint("strategy IN ('keep', 'offset', 'external_range', 'renumber_internal')",
+                        name="ck_key_mapping_rules_strategy"),
+        CheckConstraint("status IN ('proposed', 'confirmed', 'rejected')", name="ck_key_mapping_rules_status"),
+    )
+
+
+class KeyMappingOverride(Base):
+    """A per-record exception to a mapping rule (migration 212)."""
+    __tablename__ = "key_mapping_overrides"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    scenario_id = Column(UUID(as_uuid=True), ForeignKey("key_merge_scenarios.id", ondelete="CASCADE"), nullable=False)
+    object = Column(Text, nullable=False)
+    source_system_id = Column(UUID(as_uuid=True), nullable=False)
+    source_key = Column(Text, nullable=False)
+    action = Column(Text, nullable=False)  # map_to_existing | new_number | keep | exclude
+    target_key = Column(Text, nullable=True)
+    origin = Column(Text, nullable=False, server_default="steward")  # forecast | steward | merge
+    merge_event_id = Column(UUID(as_uuid=True), nullable=True)
+    status = Column(Text, nullable=False, server_default="proposed")  # proposed | confirmed | rejected
+    note = Column(Text, nullable=True)
+    decided_by = Column(UUID(as_uuid=True), nullable=True)
+    decided_by_label = Column(Text, nullable=True)
+    decided_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        UniqueConstraint("scenario_id", "object", "source_system_id", "source_key", name="uq_key_mapping_overrides"),
+        CheckConstraint("action IN ('map_to_existing', 'new_number', 'keep', 'exclude')",
+                        name="ck_key_mapping_overrides_action"),
+        CheckConstraint("origin IN ('forecast', 'steward', 'merge')", name="ck_key_mapping_overrides_origin"),
+        CheckConstraint("status IN ('proposed', 'confirmed', 'rejected')", name="ck_key_mapping_overrides_status"),
+        Index("ix_key_mapping_overrides_merge", "tenant_id", "merge_event_id",
+              postgresql_where=text("merge_event_id IS NOT NULL")),
+    )
+
+
+class DescriptionTemplate(Base):
+    """A governed material description pattern (migration 213, api/services/normalisation.py)."""
+    __tablename__ = "description_templates"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    name = Column(Text, nullable=False)
+    material_type = Column(Text, nullable=False, server_default="")
+    material_group = Column(Text, nullable=True)
+    language = Column(Text, nullable=False, server_default="E")
+    version = Column(Integer, nullable=False, server_default="1")
+    body = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    state = Column(Text, nullable=False, server_default="draft")  # draft | in_review | active | retired
+    note = Column(Text, nullable=True)
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    created_by_label = Column(Text, nullable=True)
+    approved_by = Column(UUID(as_uuid=True), nullable=True)
+    approved_by_label = Column(Text, nullable=True)
+    approved_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("state IN ('draft', 'in_review', 'active', 'retired')", name="ck_description_templates_state"),
+        Index("uq_description_templates_version", "tenant_id", "material_type", text("COALESCE(material_group, '')"),
+              "language", "version", unique=True),
+        Index("uq_description_templates_active", "tenant_id", "material_type", text("COALESCE(material_group, '')"),
+              "language", unique=True, postgresql_where=text("state = 'active'")),
+    )
+
+
+class NormalisationTerm(Base):
+    """The word list: synonyms, abbreviations, nouns, unit words and stopwords (migration 213)."""
+    __tablename__ = "normalisation_terms"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    kind = Column(Text, nullable=False)  # synonym | abbreviation | noun | unit | stopword
+    language = Column(Text, nullable=False, server_default="E")
+    material_type = Column(Text, nullable=False, server_default="")
+    term = Column(Text, nullable=False)
+    term_key = Column(Text, nullable=False)
+    preferred = Column(Text, nullable=True)
+    status = Column(Text, nullable=False, server_default="proposed")  # proposed | active | rejected | retired
+    origin = Column(Text, nullable=False, server_default="steward")  # seed | steward | learned
+    support = Column(Integer, nullable=False, server_default="0")
+    against = Column(Integer, nullable=False, server_default="0")
+    conflict = Column(Boolean, nullable=False, server_default=text("false"))
+    evidence = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    impact_n = Column(Integer, nullable=True)
+    impact_at = Column(DateTime(timezone=True), nullable=True)
+    proposed_by = Column(UUID(as_uuid=True), nullable=True)
+    decided_by = Column(UUID(as_uuid=True), nullable=True)
+    proposed_by_label = Column(Text, nullable=True)
+    decided_by_label = Column(Text, nullable=True)
+    decided_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("kind IN ('synonym', 'abbreviation', 'noun', 'unit', 'stopword')",
+                        name="ck_normalisation_terms_kind"),
+        CheckConstraint("status IN ('proposed', 'active', 'rejected', 'retired')", name="ck_normalisation_terms_status"),
+        CheckConstraint("origin IN ('seed', 'steward', 'learned')", name="ck_normalisation_terms_origin"),
+        Index("uq_normalisation_terms_live", "tenant_id", "kind", "language", "material_type", "term_key",
+              text("COALESCE(preferred, '')"), unique=True, postgresql_where=text("status IN ('proposed', 'active')")),
+        Index("ix_normalisation_terms_status", "tenant_id", "status", "kind"),
+    )
+
+
+class NormalisationRun(Base):
+    """Conformance summary of one cleaning run per version and object type (migration 213)."""
+    __tablename__ = "normalisation_runs"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    version_id = Column(UUID(as_uuid=True), nullable=False)
+    object_type = Column(Text, nullable=False)
+    summary = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    learn_seq = Column(BigInteger, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (UniqueConstraint("tenant_id", "version_id", "object_type", name="uq_normalisation_runs_version"),)
