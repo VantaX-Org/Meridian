@@ -47,7 +47,7 @@ class Evidence:
             self.master[t] = f"m_{t}"
         monkeypatch.setattr(process_evidence, "views", lambda con, session, run, tables: {t: self.views[t] for t in tables if t in self.views})
         monkeypatch.setattr(process_evidence, "master_view",
-                            lambda con, session, tenant, system, table, columns: (self.master[table], "v-master") if table in self.master else None)
+                            lambda con, session, tenant, system, table, columns: (self.master[table], "00000000-0000-0000-0000-00000000aaaa") if table in self.master else None)
 
     def _add(self, name: str, df: pd.DataFrame, prefixed: bool) -> None:
         if prefixed:
@@ -121,3 +121,78 @@ def no_model(monkeypatch, doc: ProcessModelDocument | None = None) -> None:
     import workers.tasks.run_process_discovery as rpd
 
     monkeypatch.setattr(rpd, "base_document", lambda session, tenant_id: doc or model())
+
+
+# ---- Postgres helpers (the *_pg tests; skipped without MERIDIAN_TEST_DB_URL) ---------------------------------------
+
+import os  # noqa: E402
+import uuid  # noqa: E402
+
+import pytest  # noqa: E402
+from sqlalchemy import create_engine, text  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+
+PG = pytest.mark.skipif(not os.environ.get("MERIDIAN_TEST_DB_URL"), reason="requires MERIDIAN_TEST_DB_URL")
+
+
+@pytest.fixture(scope="module")
+def owner():
+    eng = create_engine(os.environ["MERIDIAN_TEST_DB_URL"])
+    yield eng
+    eng.dispose()
+
+
+def tenant_system(eng) -> tuple[str, str]:
+    t, s = str(uuid.uuid4()), str(uuid.uuid4())
+    with eng.begin() as c:
+        c.execute(text("INSERT INTO tenants (id, name) VALUES (:t, :t)"), {"t": t})
+        c.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": t})
+        c.execute(text("INSERT INTO sap_systems (id, tenant_id, name, system_type) VALUES (:s, :t, 'ECC', 'ecc')"),
+                  {"s": s, "t": t})
+    return t, s
+
+
+def session_for(eng, tid: str) -> Session:
+    ses = Session(eng)
+    ses.execute(text("SELECT set_config('app.tenant_id', :t, false)"), {"t": tid})
+    return ses
+
+
+def evidence_run(ses: Session, t: str, s: str, *, status: str = "done", frm: str = "2025-01-01", day: str = "2026-02-01",
+                 coverage: dict | None = None) -> str:
+    import json
+
+    return ses.execute(text("""
+        INSERT INTO process_evidence_runs (tenant_id, system_id, status, changedoc_from, evidence_date, finished_at, coverage)
+        VALUES (:t, :s, :st, :f, :d, now(), CAST(:c AS jsonb)) RETURNING id::text"""),
+        {"t": t, "s": s, "st": status, "f": frm, "d": day,
+         "c": json.dumps(coverage if coverage is not None else {"CDHDR": {"status": "ok"}, "CDPOS": {"status": "ok"}})}).scalar()
+
+
+def action_row(ses: Session, t: str, s: str, run: str, tab: str, fld: str, action: str = "change", tcode: str = "MM02",
+               role: str = "BUYERS", ut: str = "A", events: int = 3, objs: int = 2, users: int = 2, l5: str | None = None,
+               l4: str | None = None, oc: str = "MATERIAL") -> None:
+    ses.execute(text("""
+        INSERT INTO field_actions (tenant_id, system_id, evidence_run_id, objectclas, tcode, table_name, field, action,
+               role_class, user_type, event_count, object_count, user_count, first_at, last_at, l5_id, l4_id, in_dictionary)
+        VALUES (:t, :s, :r, :oc, :tc, :tab, :f, :a, :rc, :ut, :ev, :ob, :us, '2025-02-01', '2025-03-01', :l5, :l4, true)"""),
+        {"t": t, "s": s, "r": run, "oc": oc, "tc": tcode, "tab": tab, "f": fld, "a": action, "rc": role, "ut": ut,
+         "ev": events, "ob": objs, "us": users, "l5": l5, "l4": l4})
+
+
+class AsyncOver:
+    """The async db the routes expect, running ``run_sync`` on a real session of one tenant."""
+
+    def __init__(self, ses: Session):
+        self.ses = ses
+        self.calls: list[str] = []
+
+    async def execute(self, stmt, params=None):
+        self.calls.append(str(stmt))
+        return self.ses.execute(stmt, params or {})
+
+    async def run_sync(self, fn):
+        return fn(self.ses)
+
+    async def commit(self):
+        self.ses.commit()
