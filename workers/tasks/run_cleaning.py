@@ -37,6 +37,38 @@ def _clear_prior(session, tenant_id, version_id, object_type) -> None:
     )
 
 
+def _norm_context(tenant_id, version_id):
+    """The unit table, templates and word list for this run; None when MERIDIAN_NORMALISE is off or they cannot be
+    loaded (the run then behaves as before Wave 2)."""
+    from api.config import settings
+    if not settings.normalise:
+        return None
+    try:
+        from api.services.normalisation import load_context
+        with Session(get_sync_engine()) as session:
+            session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
+            system_id = session.execute(
+                text("SELECT metadata->>'system_id' FROM analysis_versions WHERE id = CAST(:v AS uuid)"),
+                {"v": str(version_id)}).scalar()
+            return load_context(session, str(tenant_id), system_id)
+    except Exception as e:
+        logger.warning(f"normalisation context not loaded (non-fatal): {e}")
+        return None
+
+
+def _save_norm_run(tenant_id, version_id, object_type, norm) -> None:
+    if norm is None or not norm.stats:
+        return
+    try:
+        from api.services.normalisation import save_run
+        with Session(get_sync_engine()) as session:
+            session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
+            save_run(session, str(tenant_id), str(version_id), object_type, norm.stats)
+            session.commit()
+    except Exception as e:
+        logger.warning(f"normalisation run summary not saved (non-fatal): {e}")
+
+
 @celery_app.task(bind=True, name="workers.tasks.run_cleaning.run_cleaning",
                  soft_time_limit=1800, time_limit=2100)
 def run_cleaning(self, version_id: str, tenant_id: str, object_type: str, parquet_path: str):
@@ -56,7 +88,9 @@ def run_cleaning(self, version_id: str, tenant_id: str, object_type: str, parque
         # Run cleaning detection
         from api.services.cleaning_engine import CleaningEngine
         engine = CleaningEngine()
-        candidates = engine.detect_candidates(df, object_type, version_id, tenant_id)
+        norm = _norm_context(tenant_id, version_id)
+        candidates = engine.detect_candidates(df, object_type, version_id, tenant_id, norm)
+        _save_norm_run(tenant_id, version_id, object_type, norm)
 
         # HR: the extract keeps full history, but fixes and clean-up are for active employees only.
         if candidates:
