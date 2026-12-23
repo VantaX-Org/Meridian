@@ -576,7 +576,7 @@ def propose(session, tenant_id: str, ids: list[str], actor) -> dict:
     found = _fetch(session, tenant_id, ids)
     proposed = 0
     skipped: list[dict] = []
-    told: set[str] = set()
+    told: set[tuple[str, str]] = set()
     for i in dict.fromkeys(str(x) for x in ids):
         c = found.get(i)
         if c is None:
