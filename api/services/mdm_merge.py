@@ -260,7 +260,7 @@ async def _sync_key_overrides(db: AsyncSession, tenant_id: str, domain: str, eve
         res = await db.execute(text("""
             UPDATE key_mapping_overrides SET status = 'rejected', decided_at = now()
              WHERE tenant_id = :tid AND object = :o AND origin = 'merge' AND status = 'confirmed'
-               AND source_key = ANY(:mk) AND (cardinality(:sk) = 0 OR target_key = ANY(:sk))
+               AND source_key = ANY(CAST(:mk AS text[])) AND (cardinality(CAST(:sk AS text[])) = 0 OR target_key = ANY(CAST(:sk AS text[])))
                AND scenario_id IN (SELECT id FROM key_merge_scenarios WHERE tenant_id = :tid AND status IN ('draft', 'forecast'))
         """), {"tid": tenant_id, "o": ko.object, "mk": [golden_keys.plain(k) for k in merged_keys],
                "sk": [golden_keys.plain(k) for k in survivor_keys]})

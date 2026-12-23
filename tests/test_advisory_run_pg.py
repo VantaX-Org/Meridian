@@ -118,7 +118,7 @@ def test_advisory_issues_get_no_sla_or_auto_assignment(s, owner, monkeypatch):
     q(owner, t, "UPDATE record_issues SET assigned_to = :b, assigned_at = now() WHERE tenant_id = :t AND check_id = "
                 "'MM031'", t=t, b=s["bob"])  # an assigned issue of a rule that counts: it gets a clock
     with session(owner, t) as ses:
-        out = triage.run_tenant(ses, t)
+        triage.run_tenant(ses, t)
         ses.commit()
     assert q(owner, t, "SELECT count(*) FROM record_issues WHERE tenant_id = :t AND check_id = 'MM014' "
                        "AND assigned_to IS NOT NULL", t=t)[0][0] == 0

@@ -34,7 +34,7 @@ def test_shapes_permissions_and_tenant_isolation(w):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
             h, v = sup.headers(adm), sup.headers(viewer, "viewer")
             r = await c.post("/api/v1/key-forecasts/scenarios", json=body(w), headers=h)
-            assert r.status_code == 201 and set(r.json()) == SCENARIO_KEYS
+            assert r.status_code == 201 and set(r.json()) == SCENARIO_KEYS, r.text
             sid = r.json()["id"]
             assert (await c.post("/api/v1/key-forecasts/scenarios", json=body(w, "y"), headers=v)).status_code == 403
             assert (await c.post("/api/v1/key-forecasts/scenarios", json={"name": "z"}, headers=h)).status_code == 422
@@ -52,7 +52,8 @@ def test_shapes_permissions_and_tenant_isolation(w):
             assert (await c.get(f"/api/v1/key-forecasts/scenarios/{sid}", headers=h)).status_code == 404
             assert (await c.get("/api/v1/key-forecasts/scenarios", headers=h)).json() == {"items": []}
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
-            assert (await c.delete(f"/api/v1/key-forecasts/scenarios/{sid}", headers=sup.headers(adm))).status_code == 204
+            gone = await c.delete(f"/api/v1/key-forecasts/scenarios/{sid}", headers=sup.headers(adm))
+            assert gone.status_code == 204, gone.text
 
     sup.go(scenario(), aeng)
     sup.go(sup_noop(), aeng2)
