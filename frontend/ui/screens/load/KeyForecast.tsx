@@ -68,7 +68,7 @@ export function KeyForecast({ id }: { id: string }) {
       <TabPanel idBase="mx-keys" value={at} className="mx-col">
         {at === "summary" ? <SummaryTab runId={runId} onRun={onRun} /> : null}
         {at === "collisions" ? <CollisionsTab scenario={s} runId={runId} onRun={onRun} /> : null}
-        {at === "ranges" ? <RangesTab runId={runId} onRun={onRun} configHref={withFixture("/systems", fx)} /> : null}
+        {at === "ranges" ? <RangesTab runId={runId} onRun={onRun} configHref={withFixture("/s", fx)} /> : null}
         {at === "mapping" ? <MappingTab scenario={s} validation={validation} onRun={onRun} hasRun={!!runId} /> : null}
         {at === "segments" ? <SegmentsTab runId={runId} onRun={onRun} /> : null}
       </TabPanel>

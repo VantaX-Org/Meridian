@@ -312,8 +312,8 @@ export function NormalisationStat({ module }: { module: string }) {
   return (
     <Card title={t("Wording")}>
       <dl className="mx-tiles" data-testid="normalisation-stat">
-        {d.description ? <div><dt>{t("Descriptions that follow the standard: {p}", { p: share(d.description.conforming, d.description.total) })}</dt><dd><Button variant="ghost" href={withFixture("/work/clean?group=NORM_DESC", fx)}>{t("Open the proposals")}</Button></dd></div> : null}
-        {d.units ? <div><dt>{t("Units in SAP's own codes: {p}", { p: share(d.units.normalised, d.units.total) })}</dt><dd><Button variant="ghost" href={withFixture("/work/clean?group=NORM_UOM", fx)}>{t("Open the proposals")}</Button></dd></div> : null}
+        {d.description ? <div><dt>{t("Descriptions that follow the standard: {p}", { p: share(d.description.conforming, d.description.total) })}</dt><dd><Button variant="ghost" href={withFixture("/work/proposals?group=NORM_DESC", fx)}>{t("Open the proposals")}</Button></dd></div> : null}
+        {d.units ? <div><dt>{t("Units in SAP's own codes: {p}", { p: share(d.units.normalised, d.units.total) })}</dt><dd><Button variant="ghost" href={withFixture("/work/proposals?group=NORM_UOM", fx)}>{t("Open the proposals")}</Button></dd></div> : null}
       </dl>
     </Card>
   );
