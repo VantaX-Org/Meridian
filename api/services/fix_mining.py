@@ -208,8 +208,9 @@ def build_patterns(con, session, run: dict) -> dict:
 
     dic = dictionary_for_system(system_type(session, tenant_id, system_id))
     pairs = con.execute("SELECT DISTINCT tab, fld FROM fa_fix").fetchall()
-    sens = pd.DataFrame([(t, f, is_sensitive(t, f, (dic.field(t, f).data_element if dic.field(t, f) else None)))
-                         for t, f in pairs], columns=["tab", "fld", "sens"])
+    fields = {(t, f): dic.field(t, f) for t, f in pairs}
+    sens = pd.DataFrame([(t, f, is_sensitive(t, f, fd.data_element if fd else None)) for (t, f), fd in fields.items()],
+                        columns=["tab", "fld", "sens"])
     con.register("fa_sens_df", sens)
     con.execute("CREATE OR REPLACE TEMP TABLE fa_sens AS SELECT * FROM fa_sens_df")
     con.execute(f"""

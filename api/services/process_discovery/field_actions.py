@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+from typing import Any
 
 from sqlalchemy import text
 
@@ -151,7 +152,7 @@ def build(con, session, run: dict) -> dict:
     return {"status": "ok", "rows": total, "outside_model": unplaced}
 
 
-def resolve_l5(doc: "ProcessModelDocument", tcode: str, table: str) -> tuple[str | None, str | None]:  # noqa: F821
+def resolve_l5(doc: Any, tcode: str, table: str) -> tuple[str | None, str | None]:
     """(l5_id, l4_id) by transaction code and table (spec section 6.3)."""
     if not tcode:
         return None, None

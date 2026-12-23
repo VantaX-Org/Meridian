@@ -171,7 +171,7 @@ class _Sql:
         if op in ("eq", "ne"):
             return f"UPPER({s}) {'=' if op == 'eq' else '<>'} {_lit(str(v).upper())}"
         if op in ("in", "notin"):
-            return f"UPPER({s}) {'IN' if op == 'in' else 'NOT IN'} ({', '.join(_lit(str(x).upper()) for x in v)})"
+            return f"UPPER({s}) {'IN' if op == 'in' else 'NOT IN'} ({', '.join(_lit(str(x).upper()) for x in (v or []))})"
         raise ValueError(f"unknown condition {op}")
 
     def source(self) -> str:
@@ -437,7 +437,7 @@ def _evidence_out(run: dict | None, stale: bool) -> dict | None:
     if run is None:
         return None
     d = run.get("evidence_date")
-    return {"run_id": str(run["id"]), "date": d.isoformat() if hasattr(d, "isoformat") else d,
+    return {"run_id": str(run["id"]), "date": d.isoformat() if d is not None and hasattr(d, "isoformat") else d,
             "doc_from": run["doc_from"].isoformat() if hasattr(run.get("doc_from"), "isoformat") else run.get("doc_from"),
             "stale": stale}
 
@@ -595,7 +595,7 @@ def assess(session, tenant_id: str, subject_kind: str, subject_id: str, changes:
         st = _status(e, cov) if ok else "not_read"
         status[e["id"]] = st
     views: dict[tuple, dict] = {}
-    if ok:
+    if ok and run is not None:
         wanted: dict[str, set[str]] = {}
         for (o, i, _org) in records:
             wanted.setdefault(o, set()).add(i)

@@ -348,7 +348,7 @@ def _config_candidates(con, session, run: dict, views: dict[str, str], coverage:
         missing = [x for x in cf["need"] if x not in views or not _ok(coverage, x)]
         nc = set(missing) | set(window_gaps(run, cutoff))
         last = kind = None
-        open_docs = 0
+        open_docs: Optional[int] = 0
         if t in views:
             col, dcol = _c(t, fld), _c(t, cf["date"])
             r = con.execute(f"SELECT max({_d(dcol)}) FROM {views[t]} WHERE trim({col}) = ?", [value]).fetchone()
@@ -523,7 +523,7 @@ def candidates(session, tenant_id: str, system_id: str, *, object: str | None, l
         evidence = {"run_id": str(run["id"]), "evidence_date": run.get("evidence_date"),
                     "doc_from": run.get("doc_from"), "changedoc_from": run.get("changedoc_from"),
                     "dormant_months": int(months)}
-    p = {"t": str(tenant_id), "s": str(system_id), "o": object, "l": level, "e": eligible, "st": status,
+    p: dict[str, Any] = {"t": str(tenant_id), "s": str(system_id), "o": object, "l": level, "e": eligible, "st": status,
          "after": after if after and _uuids([after]) else None, "lim": max(1, min(int(limit), 500)) + 1}
     where = ("tenant_id = CAST(:t AS uuid) AND system_id = CAST(:s AS uuid) "
              "AND (CAST(:o AS text) IS NULL OR object = :o) AND (CAST(:l AS text) IS NULL OR level = :l) "
@@ -574,7 +574,9 @@ def propose(session, tenant_id: str, ids: list[str], actor) -> dict:
     from api.services.notifications import create_notification_sync
 
     found = _fetch(session, tenant_id, ids)
-    proposed, skipped, told = 0, [], set()
+    proposed = 0
+    skipped: list[dict] = []
+    told: set[str] = set()
     for i in dict.fromkeys(str(x) for x in ids):
         c = found.get(i)
         if c is None:
@@ -625,7 +627,8 @@ def decide(session, tenant_id: str, ids: list[str], decision: str, note: str, ac
     if decision == "approve" and not (note or "").strip():
         raise ValueError("A note is required to approve")
     found = _fetch(session, tenant_id, ids)
-    updated, skipped = 0, []
+    updated = 0
+    skipped: list[dict] = []
     for i in dict.fromkeys(str(x) for x in ids):
         c = found.get(i)
         if c is None:

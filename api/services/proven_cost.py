@@ -8,12 +8,15 @@ from dataclasses import dataclass, field
 from datetime import date
 from functools import lru_cache
 from itertools import combinations
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 import pandas as pd
 
 from api.services.lineage import parse_record_key
 from checks.frames import TableFrames
+
+if TYPE_CHECKING:
+    import pyarrow as pa
 
 logger = logging.getLogger("meridian.proven_cost")
 
@@ -403,14 +406,14 @@ def exposure(session, tenant_id: str, version_id: str, system_id: str) -> list[d
             "AND d.tenant_id = CAST(:t AS uuid) AND d.evidence_run_id = CAST(:r AS uuid) AND d.object = :o "
             "AND d.kind = :k AND d.doc_count > 0 ORDER BY 1"), base)]
         docs = sum(int(n) for n, _ in tot)
-        by_cur: dict[str, float] | None = {}
-        if not blast._amount_ok(e, cov) or any(b is None for _, b in tot):
-            by_cur = None  # the kind has no amount (or its currency table was not read): counts only
-        else:
+        # None when the kind has no amount (or its currency table was not read): counts only
+        by_cur: dict[str, float] | None = None
+        if blast._amount_ok(e, cov) and all(b is not None for _, b in tot):
+            by_cur = {}
             for _, b in tot:
                 blast._merge_cur(by_cur, b)
         cur = next(iter(by_cur)) if by_cur and len(by_cur) == 1 else None
-        rows.append({"metric": metric, "kind": kind, "amount": by_cur[cur] if cur else 0.0, "currency": cur,
+        rows.append({"metric": metric, "kind": kind, "amount": by_cur[cur] if by_cur and cur else 0.0, "currency": cur,
                      "by_currency": by_cur, "documents": docs, "check_ids": checks, "items": [],
                      "evidence_run_id": str(run["id"])})
     return rows
@@ -436,6 +439,7 @@ def _exposure_rows(con, session, run: dict, metric: str, *, limit: int, after: s
 
     stype = blast._system_type(session, str(run["system_id"]))
     e = blast.entry(stype, _EXPOSURE_OBJECT[metric], EXPOSURE_METRICS[metric])
+    assert e is not None  # the catalogue holds every metric in EXPOSURE_METRICS
     views = pe.views(con, session, run, [*e["tables"], *e["amount_tables"]])
     if any(t not in views for t in e["tables"]):
         raise blast.EvidenceError(410, "The evidence snapshot behind this exposure is no longer available.")
@@ -460,7 +464,7 @@ def _exposure_rows(con, session, run: dict, metric: str, *, limit: int, after: s
              "detail": "", "cursor": r[5]} for r in got]
 
 
-def exposure_items(con, session, run: dict, metric: str, failing: "pa.Table", limit: int = 1000) -> list[CostItem]:  # noqa: F821
+def exposure_items(con, session, run: dict, metric: str, failing: pa.Table, limit: int = 1000) -> list[CostItem]:
     """The documents behind a metric, largest amounts first (at most ``limit``), for the items list."""
     con.register("failing_tbl", failing)
     return _exposure_rows(con, session, run, metric, limit=limit, after=None, by_amount=True)  # type: ignore[return-value]
