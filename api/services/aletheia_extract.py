@@ -35,7 +35,7 @@ def _allow_names() -> set[str]:
 
 
 def _resolve(host: str) -> list[str]:
-    return sorted({ai[4][0] for ai in socket.getaddrinfo(host, None)})
+    return sorted({str(ai[4][0]) for ai in socket.getaddrinfo(host, None)})
 
 
 def _private(addr: str) -> bool:

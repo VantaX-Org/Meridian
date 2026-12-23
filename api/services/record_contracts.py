@@ -14,8 +14,12 @@ import logging
 import re
 import time
 from collections.abc import Iterator
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import text
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 logger = logging.getLogger("meridian.record_contracts")
 
@@ -129,7 +133,7 @@ def _clause_errors(c: dict, dictionary, known: dict[str, dict]) -> list[str]:
         return ["needs exactly one of rule, field or no_delete."]
     if "rule" in c:
         rule = _shipped(c["rule"]) if isinstance(c["rule"], str) else None
-        rule = rule or known.get(c.get("rule"))
+        rule = rule or known.get(str(c.get("rule")))
         if rule is None:
             return [f"rule {c.get('rule')!r} is not a shipped or tenant rule."]
         return [p] if (p := per_record_problem(rule)) else []
@@ -184,13 +188,13 @@ def compile_clauses(contract: dict, dictionary, overrides: dict) -> list[dict]:
     nothing. No-delete clauses are carried as ``{"_clause": ...}`` only."""
     from checks import overrides as ov
 
-    rc = contract.get("record_contract") if "record_contract" in contract else contract
+    rc: dict = (contract.get("record_contract") if "record_contract" in contract else contract) or {}
     cid8 = str(contract.get("id") or "00000000").replace("-", "")[:8]
     aw = rc.get("applies_when") or {}
     aw_table = next(iter(aw), "").partition(".")[0]
     out: list[dict] = []
     for c in rc.get("clauses") or []:
-        table = clause_table(c)
+        table = clause_table(c) or ""
         meta = {"id": c["id"], "table": table}
         if "no_delete" in c:
             out.append({"_clause": {**meta, "kind": "no_delete"}})
@@ -451,7 +455,7 @@ def _judge_frame(df, table: str, rules: list[dict], dictionary, run: _Run, ref_v
         run.judged += int(result.total_count)
         run.populations[cl["id"]] = run.populations.get(cl["id"], 0) + int(result.total_count)
         fkeys = result.failing_record_keys or []
-        vals = result.failing_record_values or [None] * len(fkeys)
+        vals: list[Any] = list(result.failing_record_values) if result.failing_record_values else [None] * len(fkeys)
         for k, v in zip(fkeys, vals):
             if k.startswith("row:"):
                 continue  # a keyless row names no record
@@ -483,7 +487,8 @@ def _change_docs(con, session, tenant_id: str, version_id: str, table: str, keys
     c = class_of(table)
     if not c or not keys or not snapshot_store.current_objects(session, tenant_id, version_id, "changedocs"):
         return {}
-    wanted, by_obj = [], {}
+    wanted: list[dict] = []
+    by_obj: dict[str, list[str]] = {}
     for k in dict.fromkeys(keys):
         kv = dict(source_guard.parse_key(k))
         if c[1] in kv:
@@ -507,7 +512,7 @@ def _change_docs(con, session, tenant_id: str, version_id: str, table: str, keys
 
 def _flush(session, tenant_id: str, contract_id: str, version_id: str, module: str, rows: list[dict],
            docs: dict[str, dict]) -> None:
-    by_clause: dict[tuple[str, str], list[dict]] = {}
+    by_clause: dict[tuple[str, str], dict[str, dict]] = {}
     for r in rows:
         d = docs.get(r["k"]) or {}
         by_clause.setdefault((r["clause"], r["table"]), {})[r["k"]] = {  # one row per record: a duplicate key keeps the last

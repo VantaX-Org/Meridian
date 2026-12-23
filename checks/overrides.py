@@ -27,7 +27,7 @@ SEVERITIES = {"critical", "high", "medium", "low", "info"}
 def generated_rule_ids() -> set[str]:
     """Ids shipped in a ``*.generated.yaml`` sidecar (the DDIC-derived packs)."""
     from checks.runner import generated_rule_ids as _ids
-    return _ids()
+    return set(_ids())
 
 
 def load_overrides(session, tables: dict[str, list[dict]] | None = None) -> dict[str, dict]:
@@ -78,7 +78,7 @@ def load_overrides(session, tables: dict[str, list[dict]] | None = None) -> dict
         if unresolved:  # a layer whose countries cannot be mapped is named for the run's metadata, never applied by guesswork
             out[layers.UNRESOLVED_KEY] = {"codes": unresolved}
     if blocked:
-        out["__gate_blocked__"] = sorted(blocked)  # the caller records it as the run's ``gate_blocked``
+        out["__gate_blocked__"] = sorted(blocked)  # type: ignore[assignment]  # the caller records it as the run's ``gate_blocked``
     return out
 
 
@@ -90,8 +90,12 @@ def _gate_passing(session) -> dict[str, str] | None:
         from api.services import rule_gate
         if rule_gate.mode() != "enforce":
             return None
+        tid = session.execute(text("SELECT current_setting('app.tenant_id', true)")).scalar()
         with session.begin_nested():  # a missing table undoes only this read, not the caller's pending work
-            rule_gate.ensure_grandfathered(session)
+            rule_gate.ensure_grandfathered(session)  # commits the back-fill, which ends a transaction-local tenant setting
+        if tid:
+            session.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tid})
+        with session.begin_nested():
             return rule_gate.passing_rules(session)
     except Exception:  # table absent before migration 226 or unit tests without a schema
         return None

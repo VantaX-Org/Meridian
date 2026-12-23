@@ -143,6 +143,7 @@ def draw_sample(self, tenant_id: str, review_id: str, kind: str = "sample") -> d
                                           latest[0] if latest else "00000000-0000-0000-0000-000000000000")
                     session.commit()
                     return {"status": "error"}
+                assert latest is not None  # loaded came from it
                 frames = loaded[0]
                 refs = _context(engine, session, tenant_id, latest[0], latest[1], frames)
                 th = rule_gate.thresholds(session, tenant_id)
@@ -200,6 +201,7 @@ def build_intent(self, tenant_id: str, intent_id: str) -> dict:
                                     {"i": intent_id})
                     session.commit()
                     return {"status": "error"}
+                assert latest is not None  # loaded came from it
                 frames, dictionary = loaded
                 refs = _context(engine, session, tenant_id, latest[0], latest[1], frames)
                 tests = build_tests(rule, frames, per_side=int(settings.rule_intent_tests),

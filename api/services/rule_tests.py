@@ -108,7 +108,7 @@ def get(session, tenant_id: str, intent_id: str) -> dict:
     it["tests"] = _tests(session, intent_id)
     body = session.execute(text("SELECT rule_body FROM rule_intent_checks WHERE id = CAST(:i AS uuid)"), {"i": intent_id}).scalar()
     try:  # the rule as YAML: what an author reads when a part of it has no plain wording
-        import yaml
+        import yaml  # type: ignore[import-untyped]
         it["rule_text"] = yaml.safe_dump(_json(body) or {}, sort_keys=False, allow_unicode=True)
     except Exception:  # noqa: BLE001
         it["rule_text"] = None

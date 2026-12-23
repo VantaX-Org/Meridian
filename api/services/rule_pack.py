@@ -107,6 +107,7 @@ def sign(session, tenant_id: str, doc: dict) -> dict:
     from api.utils.crypto import get_llm_encryptor
 
     k = own_key(session, tenant_id)
+    assert k is not None  # created on first use
     enc = session.execute(text("SELECT private_key_enc FROM pack_signing_keys WHERE tenant_id = CAST(:t AS uuid)"),
                           _t(tenant_id)).scalar_one()
     sk = Ed25519PrivateKey.from_private_bytes(base64.b64decode(get_llm_encryptor().decrypt(enc)))
@@ -565,8 +566,7 @@ def import_with(session, tenant_id: str, doc: dict, actor, *, sections: list[str
             if ch == "same":
                 continue
             lid = _layer_id(session, it["layer"])
-            rule = _rule_for(session, it["rule_id"])
-            if rule is None:
+            if _rule_for(session, it["rule_id"]) is None:
                 unknown.append(it["rule_id"])
                 count("entries", "skipped")
                 continue
@@ -608,13 +608,13 @@ def import_with(session, tenant_id: str, doc: dict, actor, *, sections: list[str
         for it in incoming.get("promotions") or []:
             if change_of("promotions", f"{it['module']}:{it['rule_id']}") == "same":
                 continue
-            rule = _rule_for(session, it["rule_id"])
-            if rule is None:
+            promoted = _rule_for(session, it["rule_id"])
+            if promoted is None:
                 unknown.append(it["rule_id"])
                 count("promotions", "skipped")
                 continue
             rv = rule_gate.open_review(session, str(tenant_id), rule_gate.Candidate(
-                "pack", f"promotion:{it['rule_id']}", it["module"], it["rule_id"], rule), actor)
+                "pack", f"promotion:{it['rule_id']}", it["module"], it["rule_id"], promoted), actor)
             reviews.append({"key": f"promotions:{it['rule_id']}", "review": (rv or {}).get("id") if isinstance(rv, dict) else rv})
             count("promotions", "reviews")
 

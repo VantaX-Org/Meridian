@@ -25,7 +25,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable
 
-import yaml
+import yaml  # type: ignore[import-untyped]
 from sqlalchemy import text
 
 logger = logging.getLogger(__name__)
@@ -185,6 +185,7 @@ def _number_unit(text_: str, target: dict, u: dict) -> list[dict]:
         if why:
             out.append({**base, "value": m.group(), "value_num": num, "unit": code, "outcome": why})
             continue
+        assert v is not None  # no reason given means the conversion produced a value
         v = round(v, target["decimals"]) if target.get("decimals") is not None and target["kind"] == "characteristic" else v
         out.append({**base, "value": _fmt(v, target.get("decimals")), "value_num": v, "unit": tgt, "outcome": None})
     return out
@@ -283,8 +284,8 @@ def merge(cands: list[dict], target: dict, existing: list[str] | None, unit_valu
                 c["outcome"] = "unit_unknown"  # no unit on the record: a steward decides
             else:
                 v, why = to_unit(c["value_num"], c["unit"], unit_value.upper(), u)
-                if why:
-                    c["outcome"] = why
+                if why or v is None:
+                    c["outcome"] = why or "unit_unknown"
                 else:
                     c.update(value=_fmt(v, target.get("decimals")), value_num=v, unit=unit_value.upper())
         c["conf"] = calib.get((target["id"], c["method"]), c["conf"])
@@ -572,7 +573,7 @@ def run(session, tenant_id: str, run_id: str) -> dict:
     version_id, module = r
     session.execute(text("UPDATE attr_extraction_runs SET status = 'running' WHERE id = CAST(:r AS uuid)"), {"r": run_id})
     session.commit()
-    counts = {"texts": 0, "distinct_texts": 0, "gaps": 0, "proposed": 0, "review": 0, "conflict": 0, "ambiguous": 0,
+    counts: dict[str, Any] = {"texts": 0, "distinct_texts": 0, "gaps": 0, "proposed": 0, "review": 0, "conflict": 0, "ambiguous": 0,
               "unit_unknown": 0, "model_sent": 0, "model_rejected": 0, "by_method": {}, "left_in_artefact": 0}
     try:
         from api.services import aletheia_extract
@@ -594,8 +595,8 @@ def run(session, tenant_id: str, run_id: str) -> dict:
                     "AND module = :m AND enabled"), {"t": tenant_id, "m": module}).fetchall():
                 lex.setdefault(tok.upper(), []).append((tg, val, conf))
             _pairs(con, tgts)
-            counts["texts"] = con.execute("SELECT COUNT(*) FROM attr_texts").fetchone()[0]
-            counts["gaps"] = con.execute("SELECT COUNT(*) FROM attr_pairs WHERE existing IS NULL").fetchone()[0]
+            counts["texts"] = (con.execute("SELECT COUNT(*) FROM attr_texts").fetchone() or (0,))[0]
+            counts["gaps"] = (con.execute("SELECT COUNT(*) FROM attr_pairs WHERE existing IS NULL").fetchone() or (0,))[0]
             distinct = _distinct(con)
             counts["distinct_texts"] = len(distinct)
             parsed = _parse_all(distinct, idx, lex, u)
@@ -656,8 +657,8 @@ def _merged(con, parsed: list[dict], idx: dict, u: dict, auto: float, calib: dic
           JOIN attr_parsed d ON d.source = t.source AND d.text = t.text AND d.target = p.target
          WHERE d.source <> p.target ORDER BY p.object_key, p.target""")
     rows = (row for batch in reader for row in batch.to_pylist())
-    for (obj, tg), grp in itertools.groupby(rows, key=lambda x: (x["object_key"], x["target"])):
-        grp = list(grp)
+    for (obj, tg), grp_it in itertools.groupby(rows, key=lambda x: (x["object_key"], x["target"])):
+        grp = list(grp_it)
         t = idx["by_id"][tg]
         existing = [e for e in (grp[0]["existing"] or "").split("|") if e]
         cands = [{"value": g["value"], "value_num": g["value_num"], "unit": g["unit"], "start": g["start"], "end": g["end"],
@@ -903,7 +904,9 @@ def decide(session, tenant_id: str, ids: list[str], action: str, corrected: dict
     rows = {str(r["id"]): dict(r) for r in session.execute(text(
         "SELECT * FROM attr_extractions WHERE tenant_id = CAST(:t AS uuid) AND id = ANY(CAST(:ids AS uuid[]))"),
         {"t": tenant_id, "ids": ids}).mappings().all()}
-    skipped, items, done = [], [], []
+    skipped: list[dict] = []
+    items: list = []
+    done: list[tuple[dict, str | None]] = []
     seen: set[tuple] = set()
     for i in ids:
         r = rows.get(i)
@@ -917,12 +920,13 @@ def decide(session, tenant_id: str, ids: list[str], action: str, corrected: dict
             skipped.append({"id": i, "reason": "duplicate_target"})
         else:
             if action == "correct":
+                assert corrected is not None  # checked at the top
                 why = _correction_ok(session, tenant_id, r, corrected)
                 if why:
                     skipped.append({"id": i, "reason": why})
                     continue
             seen.add((r["run_id"], r["object_key"], r["target"]))
-            value = str(corrected["value"]).strip() if action == "correct" else r["value"]
+            value = str((corrected or {})["value"]).strip() if action == "correct" else r["value"]
             done.append((r, value))
             items.append(remediation_item(r["module"], {**r, "unit": (corrected or {}).get("unit", r["unit"]) if action == "correct" else r["unit"]}, value))
     batch_id = None
@@ -944,7 +948,7 @@ def decide(session, tenant_id: str, ids: list[str], action: str, corrected: dict
             session.execute(text("""UPDATE attr_extractions SET status = 'superseded' WHERE tenant_id = CAST(:t AS uuid)
                                     AND run_id = CAST(:run AS uuid) AND key_hash = :kh AND target = :tg AND status = 'open'"""),
                             {"t": tenant_id, "run": str(r["run_id"]), "kh": r["key_hash"], "tg": r["target"]})
-        if action == "correct":
+        if action == "correct" and value is not None:
             _learn(session, tenant_id, r, value)
     return {"updated": len(done), "skipped": skipped, "batch_id": batch_id}
 

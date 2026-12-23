@@ -104,7 +104,7 @@ async def export_state(db, tenant_id: str) -> dict:
 async def import_state(db, tenant_id: str, state: dict, user_id: Optional[str], user_label: str) -> dict:
     """Apply an exported state: packs the catalogue knows are applied, their gates set; an unknown pack or class is
     skipped and named. Additive: nothing is unapplied or cleared."""
-    out = {"applied": [], "gates": 0, "unknown": []}
+    out: dict[str, Any] = {"applied": [], "gates": 0, "unknown": []}
     known = {}
     for pid in state.get("applied") or []:
         p = pack(pid)

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import time
-from typing import Optional
+from typing import Any, Optional
 
 import yaml
 
@@ -45,7 +45,7 @@ def safe_stats(stats: dict) -> dict:
 def field_context(qualified: str, dictionary, stats: Optional[dict]) -> dict:
     """What the LLM may know about one TABLE.FIELD."""
     f = dictionary.resolve(qualified) if dictionary is not None else None
-    ctx = {"field": qualified}
+    ctx: dict[str, Any] = {"field": qualified}
     if f is not None:
         ctx.update(type=f.type, length=f.length, description=f.description, check_table=f.check_ref,
                    key=f.key, fixed_values=[{"low": v.low, "high": v.high, "text": v.text}
@@ -267,7 +267,7 @@ def paraphrase(rule: dict, dictionary) -> dict:
     the author to read the rule text."""
     cls = rule.get("check_class")
     parts, complete = [], True
-    tpl = _TEMPLATES.get(cls)
+    tpl = _TEMPLATES.get(str(cls))
     fields = rule.get("fields") or []
     f0 = rule.get("field") or (fields[0] if fields else "")
     if tpl is None:
@@ -375,7 +375,7 @@ def build_tests(rule: dict, frames, *, per_side: int, seed: int, refs=None) -> l
         n_fill = int(filled.sum())
         order = np.concatenate([rng.permutation(n_fill), n_fill + rng.permutation(len(ok) - n_fill)]).astype(int)
         ok = ok[order]
-    pick = lambda arr, n: sorted(int(i) for i in (arr if len(arr) <= n else rng.choice(arr, size=n, replace=False)))  # noqa: E731
+    pick = lambda arr, n: sorted(int(i) for i in (arr if len(arr) <= n else rng.choice(arr, size=n, replace=False)))  # type: ignore[union-attr]  # noqa: E731
     out = [_test("real_fail", scoped.iloc[[p]], keys, cols, "fail") for p in pick(fail, per_side)]
     out += [_test("real_pass", scoped.iloc[[p]], keys, cols, "pass") for p in sorted(ok[:per_side].tolist())]
     outside = frame.loc[~frame.index.isin(scoped.index)]
@@ -387,7 +387,7 @@ def build_tests(rule: dict, frames, *, per_side: int, seed: int, refs=None) -> l
             mut = mutate(ruled, {c: scoped.iloc[p][c] for c in cols if c in scoped.columns})
             one = _mutated_fails(check, scoped, p, mut[0]) if mut else None
             if one is not None:
-                out.append(_test("derived_fail", one, keys, cols, "fail", mut[1]))
+                out.append(_test("derived_fail", one, keys, cols, "fail", mut[1]))  # type: ignore[index]
     return out
 
 
@@ -403,7 +403,7 @@ def replay_tests(rule: dict, frames, tests: list[dict], refs=None) -> list[dict]
     check, scoped, frame = cap["check"], cap["scoped"], cap["frame"]
     keys = [c for c in (result.details.get("record_key_fields") or []) if c in scoped.columns] or \
            ([find_id_field(scoped)] if len(scoped.columns) else [])
-    state = {}
+    state: dict[str, tuple] = {}
     for k, bad, p in zip(record_keys(scoped, keys), check.evaluation.failing.to_numpy(), range(len(scoped))):
         state.setdefault(str(k), ("fail" if bad else "pass", p))
     fkeys = [c for c in keys if c in frame.columns]

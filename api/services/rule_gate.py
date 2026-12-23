@@ -596,7 +596,7 @@ def grandfather(session, tenant_id: str) -> int:
     return n
 
 
-def ensure_grandfathered(session) -> int:
+def ensure_grandfathered(session, commit: bool = True) -> int:
     """What ``checks.overrides.load_overrides`` calls: grandfather the session's tenant once, on the first run after
     the gate arrives, so the backstop never holds back a rule that was live before it. One query when done."""
     tid = session.execute(text("SELECT current_setting('app.tenant_id', true)")).scalar()
@@ -606,7 +606,8 @@ def ensure_grandfathered(session) -> int:
                        {"k": GRANDFATHERED_KEY, "t": tid}).scalar():
         return 0  # ponytail: the setting alone decides; a review made before the first run must not skip the back-fill
     n = grandfather(session, tid)
-    session.commit()
+    if commit:
+        session.commit()
     return n
 
 

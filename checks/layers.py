@@ -11,7 +11,10 @@ Pure apart from ``load_for_overrides``, which reads the layer tables and the con
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from checks.base import CheckResult
 
 ORG_FIELDS = ("BUKRS", "WERKS", "LAND1")
 UNRESOLVED_KEY = "__layers_unresolved__"
@@ -55,9 +58,9 @@ def variants(rule: dict, entries: list[dict], org_values: dict[str, list[str]]) 
     field = live[0]["field"]
     if any(e["field"] != field for e in live):
         live = [e for e in live if e["field"] == field]  # one organisational field per rule
-    ordered = sorted(live, key=lambda e: (_KIND_RANK.get(e.get("kind"), 0), str(e.get("layer"))))
-    own = {id(e): [str(v).strip() for v in (e.get("values") if e.get("values") is not None
-                                            else org_values.get(e.get("layer"), []))] for e in ordered}
+    ordered = sorted(live, key=lambda e: (_KIND_RANK.get(str(e.get("kind")), 0), str(e.get("layer"))))
+    own = {id(e): [str(v).strip() for v in (e.get("values") or [] if e.get("values") is not None
+                                            else org_values.get(str(e.get("layer")), []))] for e in ordered}
     countries = {v for e in ordered if e.get("kind") == "country" for v in own[id(e)]}
     covered = sorted({v for vs in own.values() for v in vs})
     base_applies = _scoped(rule.get("applies_when"), field, None, covered)

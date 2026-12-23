@@ -65,7 +65,8 @@ async def layers(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(ge
     from api.config import settings
     await _rls(db, tenant)
     unresolved = (await db.execute(text(  # layers the newest run could not place on company codes or plants (its metadata)
-        "SELECT metadata->'layers_unresolved' FROM analysis_versions ORDER BY created_at DESC LIMIT 1"))).scalar()
+        "SELECT metadata->'layers_unresolved' FROM analysis_versions WHERE tenant_id = :t ORDER BY run_at DESC LIMIT 1"),
+        {"t": tenant.id})).scalar()
     return {"enabled": bool(settings.rule_layers), "unresolved": unresolved if isinstance(unresolved, list) else [],
             "items": await db.run_sync(lambda s: rule_pack.layers_list(s, str(tenant.id)))}
 
