@@ -64,6 +64,10 @@ class Tenant(Base):
     )
 
     jwt_secret = Column(Text, nullable=True)
+    # Migration 197: 32 random bytes keying the decision ledger's key_hash and input hashes. Never rotated.
+    ledger_hash_key = Column(LargeBinary, nullable=False,
+                             server_default=text("decode(replace(gen_random_uuid()::text || gen_random_uuid()::text, "
+                                                 "'-', ''), 'hex')"))
     default_role = Column(Text, nullable=True, server_default="analyst")
     # Sandbox mode (migration 115, api/services/sandbox.py): nothing leaves the deployment while true.
     sandbox = Column(Boolean, nullable=False, server_default=text("false"))
@@ -952,6 +956,7 @@ class FindingRecord(Base):
     record_key = Column(Text, primary_key=True)
     field_values = Column(JSONB, nullable=True)  # rule columns, sensitive ones masked (migration 054)
     context = Column(JSONB, nullable=True)  # classification codes, checks/record_context.py (migration 122)
+    input_hash = Column(LargeBinary, nullable=True)  # keyed digest of the judged values (migration 197)
 
     __table_args__ = (Index("ix_finding_records_tenant_record", "tenant_id", "record_key"),)
 
@@ -2849,6 +2854,10 @@ class ReportFile(Base):
     schedule_id = Column(UUID(as_uuid=True), ForeignKey("report_schedules.id", ondelete="SET NULL"), nullable=True)
     created_by = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_by_email = Column(Text, nullable=True)
+    # Provenance of a stored run report (migration 199): the snapshot digest, ledger position and rule set.
+    manifest_sha256 = Column(Text, nullable=True)
+    ledger_seq = Column(BigInteger, nullable=True)
+    rule_set = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
     __table_args__ = (
@@ -3972,4 +3981,309 @@ class AcademyCertificate(Base):
                         name="ck_academy_cert_kind"),
         CheckConstraint("status IN ('valid','superseded','expired','revoked')", name="ck_academy_cert_status"),
         Index("ix_academy_certificates_user", "tenant_id", "user_id"),
+    )
+
+
+# ── Phase 2 wave 1 (migrations 196-199, docs/phase2/W1-foundation-spec.md) ──
+
+
+class SnapshotManifest(Base):
+    """The sealed manifest of one extraction version. Write-once (migration 196, api/services/snapshot_store.py)."""
+    __tablename__ = "snapshot_manifests"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    version_id = Column(UUID(as_uuid=True), nullable=False)  # no foreign key: outlives a purged version
+    system_id = Column(Text, nullable=True)
+    system_type = Column(Text, nullable=True)
+    source_label = Column(Text, nullable=True)
+    baseline_version_id = Column(UUID(as_uuid=True), nullable=True)
+    extraction_mode = Column(Text, nullable=False)
+    prefix = Column(Text, nullable=False)
+    table_count = Column(Integer, nullable=False)
+    row_count = Column(BigInteger, nullable=False)
+    bytes = Column(BigInteger, nullable=False)
+    manifest_sha256 = Column(Text, nullable=False)
+    sealed_by = Column(Text, nullable=False)
+    engine_version = Column(Text, nullable=True)
+    sealed_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("extraction_mode IN ('full', 'delta', 'upload')", name="ck_snapshot_manifests_mode"),
+        CheckConstraint("sealed_by IN ('extraction', 'backfill')", name="ck_snapshot_manifests_sealed_by"),
+        UniqueConstraint("tenant_id", "version_id", name="uq_snapshot_manifests_version"),
+    )
+
+
+class SnapshotObject(Base):
+    """One stored object generation of a manifest. Write-once; an erasure rewrite appends generation + 1."""
+    __tablename__ = "snapshot_objects"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    manifest_id = Column(UUID(as_uuid=True), ForeignKey("snapshot_manifests.id"), nullable=False)
+    kind = Column(Text, nullable=False)  # table | delta | changedocs
+    table_name = Column(Text, nullable=False)
+    object_key = Column(Text, nullable=False)
+    generation = Column(Integer, nullable=False, server_default="1")
+    row_count = Column(BigInteger, nullable=False)
+    bytes = Column(BigInteger, nullable=False)
+    sha256 = Column(Text, nullable=False)
+    schema_hash = Column(Text, nullable=False)
+    supersedes = Column(UUID(as_uuid=True), nullable=True)
+    reason = Column(Text, nullable=True)  # erasure
+    created_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("kind IN ('table', 'delta', 'changedocs')", name="ck_snapshot_objects_kind"),
+        CheckConstraint("reason IS NULL OR reason = 'erasure'", name="ck_snapshot_objects_reason"),
+        UniqueConstraint("manifest_id", "kind", "table_name", "generation", name="uq_snapshot_objects_generation"),
+        Index("ix_snapshot_objects_manifest", "tenant_id", "manifest_id"),
+    )
+
+
+class SnapshotEvent(Base):
+    """Append-only history of a sealed snapshot. Counts and digests only, never a record key or value."""
+    __tablename__ = "snapshot_events"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    manifest_id = Column(UUID(as_uuid=True), ForeignKey("snapshot_manifests.id"), nullable=False)
+    event = Column(Text, nullable=False)  # tombstone | compacted | verified | verify_failed | purged
+    table_name = Column(Text, nullable=True)
+    detail = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    actor_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("event IN ('tombstone', 'compacted', 'verified', 'verify_failed', 'purged')",
+                        name="ck_snapshot_events_event"),
+        Index("ix_snapshot_events_manifest", "tenant_id", "manifest_id", "created_at"),
+    )
+
+
+class DecisionLedger(Base):
+    """Append-only, hash-chained record of every steward decision (migration 197, api/services/ledger.py).
+    ledger_seq, prev_hash, row_hash, payload_hash, key_hash and supersedes are set by the BEFORE INSERT trigger."""
+    __tablename__ = "decision_ledger"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    ledger_seq = Column(BigInteger, nullable=False)
+    prev_hash = Column(Text, nullable=False)
+    row_hash = Column(Text, nullable=False)
+    payload_hash = Column(Text, nullable=False)
+    scope = Column(Text, nullable=False)
+    module = Column(Text, nullable=False)
+    check_id = Column(Text, nullable=False)
+    grain = Column(Text, nullable=True)
+    record_key = Column(Text, nullable=True)  # nulled by a subject erasure
+    key_hash = Column(LargeBinary, nullable=False)
+    field_set = Column(ARRAY(Text), nullable=False, server_default="{}")
+    input_hash = Column(LargeBinary, nullable=True)
+    snapshot_version_id = Column(UUID(as_uuid=True), nullable=True)
+    decision = Column(Text, nullable=False)
+    origin = Column(Text, nullable=False)
+    reason = Column(Text, nullable=True)
+    note = Column(Text, nullable=True)
+    value_before = Column(Text, nullable=True)
+    value_after = Column(Text, nullable=True)
+    field = Column(Text, nullable=True)
+    judged_values = Column(JSONB, nullable=True)
+    rule_hash = Column(Text, nullable=True)
+    rule_set = Column(Text, nullable=True)
+    actor_user_id = Column(UUID(as_uuid=True), nullable=True)
+    actor_label = Column(Text, nullable=False)
+    approver_user_id = Column(UUID(as_uuid=True), nullable=True)
+    approver_label = Column(Text, nullable=True)
+    source_table = Column(Text, nullable=False)
+    source_id = Column(UUID(as_uuid=True), nullable=True)
+    issue_id = Column(UUID(as_uuid=True), nullable=True)
+    batch_id = Column(UUID(as_uuid=True), nullable=True)
+    supersedes = Column(UUID(as_uuid=True), nullable=True)
+    decided_at = Column(DateTime(timezone=True), nullable=False)
+    created_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("decision IN ('accept', 'fix_value', 'reject', 'waive', 'withdraw', 'reopen')",
+                        name="ck_decision_ledger_decision"),
+        CheckConstraint("origin IN ('steward', 'approval', 'carry', 'input_changed', 'review', 'undo', "
+                        "'backfill', 'anchor')", name="ck_decision_ledger_origin"),
+        UniqueConstraint("tenant_id", "ledger_seq", name="uq_decision_ledger_seq"),
+        Index("ix_decision_ledger_key", "tenant_id", "scope", "check_id", "key_hash", text("ledger_seq DESC")),
+        Index("ix_decision_ledger_module", "tenant_id", "module", "decided_at"),
+        Index("uq_decision_ledger_source", "tenant_id", "source_table", "source_id", "decision", "origin",
+              unique=True, postgresql_where=text("source_id IS NOT NULL")),
+    )
+
+
+class LedgerChainHead(Base):
+    """Last seq and hash of a tenant's ledger chain (migration 197). Moved only by the chain trigger."""
+    __tablename__ = "ledger_chain_head"
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True)
+    last_seq = Column(BigInteger, nullable=False)
+    last_hash = Column(Text, nullable=False)
+
+
+class DecisionCurrent(Base):
+    """The newest ledger row per (scope, check_id, key_hash); rebuilt from the ledger at any time (migration 197)."""
+    __tablename__ = "decision_current"
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True)
+    scope = Column(Text, primary_key=True)
+    check_id = Column(Text, primary_key=True)
+    key_hash = Column(LargeBinary, primary_key=True)
+    record_key = Column(Text, nullable=True)
+    module = Column(Text, nullable=False)
+    grain = Column(Text, nullable=True)
+    ledger_id = Column(UUID(as_uuid=True), nullable=False)
+    ledger_seq = Column(BigInteger, nullable=False)
+    decision = Column(Text, nullable=False)
+    origin = Column(Text, nullable=False)
+    reason = Column(Text, nullable=True)
+    input_hash = Column(LargeBinary, nullable=True)
+    snapshot_version_id = Column(UUID(as_uuid=True), nullable=True)
+    issue_id = Column(UUID(as_uuid=True), nullable=True)
+    actor_user_id = Column(UUID(as_uuid=True), nullable=True)
+    actor_label = Column(Text, nullable=False)
+    decided_at = Column(DateTime(timezone=True), nullable=False)
+    __table_args__ = (Index("ix_decision_current_active", "tenant_id", "scope", "decision"),)
+
+
+class DecisionReview(Base):
+    """A standing decision that needs a second look: values changed (input_changed) or the record was edited in
+    SAP (source_edit). Migration 198, api/services/decision_reviews.py."""
+    __tablename__ = "decision_reviews"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    ledger_id = Column(UUID(as_uuid=True), ForeignKey("decision_ledger.id"), nullable=False)
+    scope = Column(Text, nullable=False)
+    module = Column(Text, nullable=False)
+    check_id = Column(Text, nullable=False)
+    grain = Column(Text, nullable=True)
+    record_key = Column(Text, nullable=True)
+    key_hash = Column(LargeBinary, nullable=False)
+    kind = Column(Text, nullable=False)
+    status = Column(Text, nullable=False, server_default="open")
+    version_id = Column(UUID(as_uuid=True), nullable=False)
+    before_values = Column(JSONB, nullable=True)
+    after_values = Column(JSONB, nullable=True)
+    changed_fields = Column(ARRAY(Text), nullable=False, server_default="{}")
+    timing = Column(Text, nullable=True)
+    match = Column(Text, nullable=True)
+    changed_by = Column(Text, nullable=True)
+    changed_tcode = Column(Text, nullable=True)
+    changed_at = Column(DateTime(timezone=True), nullable=True)
+    change_number = Column(Text, nullable=True)
+    change_count = Column(Integer, nullable=True)
+    issue_id = Column(UUID(as_uuid=True), nullable=True)
+    item_id = Column(UUID(as_uuid=True), nullable=True)
+    assigned_to = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    resolved_by = Column(UUID(as_uuid=True), nullable=True)
+    resolved_by_label = Column(Text, nullable=True)
+    resolution_note = Column(Text, nullable=True)
+    resolved_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("kind IN ('input_changed', 'source_edit')", name="ck_decision_reviews_kind"),
+        CheckConstraint("status IN ('open', 'shadow', 'confirmed', 'revised', 'dismissed', 'superseded')",
+                        name="ck_decision_reviews_status"),
+        CheckConstraint("timing IS NULL OR timing IN ('after_decision', 'before_decision', 'unknown')",
+                        name="ck_decision_reviews_timing"),
+        CheckConstraint("\"match\" IS NULL OR \"match\" IN ('record', 'object')", name="ck_decision_reviews_match"),
+        Index("uq_decision_reviews_live", "tenant_id", "ledger_id", unique=True,
+              postgresql_where=text("status IN ('open', 'shadow')")),
+        Index("ix_decision_reviews_status", "tenant_id", "status", "kind", "module"),
+        Index("ix_decision_reviews_assignee", "tenant_id", "assigned_to", "status"),
+    )
+
+
+class CarryForwardRun(Base):
+    """What carry-forward did in one run (migration 198, api/services/ledger_carry.py)."""
+    __tablename__ = "carry_forward_runs"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    version_id = Column(UUID(as_uuid=True), nullable=False)
+    scope = Column(Text, nullable=False)
+    mode = Column(Text, nullable=False)
+    ledger_seq_at = Column(BigInteger, nullable=True)
+    considered = Column(Integer, nullable=False, server_default="0")
+    carried = Column(Integer, nullable=False, server_default="0")
+    reapplied = Column(Integer, nullable=False, server_default="0")
+    reopened = Column(Integer, nullable=False, server_default="0")
+    anchored = Column(Integer, nullable=False, server_default="0")
+    unanchored = Column(Integer, nullable=False, server_default="0")
+    rule_changed = Column(Integer, nullable=False, server_default="0")
+    duration_s = Column(Float, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (UniqueConstraint("tenant_id", "version_id", name="uq_carry_forward_runs_version"),)
+
+
+class SourceGuardRun(Base):
+    """What the source edit guard checked after one delta extraction (migration 198, api/services/source_guard.py)."""
+    __tablename__ = "source_guard_runs"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    version_id = Column(UUID(as_uuid=True), nullable=False)
+    baseline_version_id = Column(UUID(as_uuid=True), nullable=True)
+    scope = Column(Text, nullable=False)
+    status = Column(Text, nullable=False)  # done | skipped | failed
+    decisions_checked = Column(Integer, nullable=False, server_default="0")
+    flagged = Column(Integer, nullable=False, server_default="0")
+    flagged_named = Column(Integer, nullable=False, server_default="0")
+    tables_compared = Column(Integer, nullable=False, server_default="0")
+    tables_not_compared = Column(ARRAY(Text), nullable=False, server_default="{}")
+    changedocs = Column(Boolean, nullable=False, server_default=text("false"))
+    detail = Column(JSONB, nullable=True)
+    duration_s = Column(Float, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("status IN ('done', 'skipped', 'failed')", name="ck_source_guard_runs_status"),
+        UniqueConstraint("tenant_id", "version_id", name="uq_source_guard_runs_version"),
+    )
+
+
+class RunInputBundle(Base):
+    """The rule files and inputs a run used, stored once per sha256 (migration 199, api/services/replay_inputs.py)."""
+    __tablename__ = "run_input_bundles"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    sha256 = Column(Text, nullable=False)
+    object_key = Column(Text, nullable=False)
+    bytes = Column(BigInteger, nullable=False)
+    rule_set = Column(Text, nullable=True)
+    engine_version = Column(Text, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (UniqueConstraint("tenant_id", "sha256", name="uq_run_input_bundles_sha256"),)
+
+
+class ReplayRun(Base):
+    """An original run's recorded digests, or a replay of it (migration 199, api/services/replay.py)."""
+    __tablename__ = "replay_runs"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    version_id = Column(UUID(as_uuid=True), nullable=False)
+    kind = Column(Text, nullable=False)  # original | replay
+    rules = Column(Text, nullable=False)  # as_run | current
+    bundle_sha256 = Column(Text, nullable=True)
+    rule_set = Column(Text, nullable=True)
+    engine_version = Column(Text, nullable=True)
+    manifest_sha256 = Column(Text, nullable=True)
+    ledger_seq = Column(BigInteger, nullable=False)
+    modules = Column(ARRAY(Text), nullable=False)
+    status = Column(Text, nullable=False)
+    result_prefix = Column(Text, nullable=True)
+    findings_sha256 = Column(Text, nullable=True)
+    records_sha256 = Column(Text, nullable=True)
+    worklist_sha256 = Column(Text, nullable=True)
+    result_sha256 = Column(Text, nullable=True)
+    counts = Column(JSONB, nullable=True)
+    original_id = Column(UUID(as_uuid=True), nullable=True)
+    matches_original = Column(Boolean, nullable=True)
+    diff = Column(JSONB, nullable=True)
+    guarantee = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    error = Column(Text, nullable=True)
+    requested_by = Column(UUID(as_uuid=True), nullable=True)
+    requested_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+    __table_args__ = (
+        CheckConstraint("kind IN ('original', 'replay')", name="ck_replay_runs_kind"),
+        CheckConstraint("rules IN ('as_run', 'current')", name="ck_replay_runs_rules"),
+        CheckConstraint("status IN ('queued', 'running', 'done', 'failed')", name="ck_replay_runs_status"),
+        Index("ix_replay_runs_version", "tenant_id", "version_id", text("created_at DESC")),
+        Index("uq_replay_runs_original", "tenant_id", "version_id", "bundle_sha256", unique=True,
+              postgresql_where=text("kind = 'original'")),
     )
