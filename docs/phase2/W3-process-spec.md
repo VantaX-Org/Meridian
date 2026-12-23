@@ -7,7 +7,7 @@ Status: ready to build after Wave 1 and Wave 2 are merged. This document is the 
 
 Wave 3 makes the process side of Meridian speak at field level and at document level. It adds one kept extraction of change documents and open documents per SAP system (the process evidence snapshot) and builds seven things on it: L6 field actions, the blast radius of a fix or merge, rules mined from fixes users make in SAP after creating a record, a field usage map, dormant record pruning, value mapping by behaviour, and exposure from open documents.
 
-Migration numbers 220 to 225 are provisional. The integrator renumbers them after Wave 2.
+Migration numbers 220 to 225 are provisional. The spine renumbered them to 215 to 220 (215 `process_evidence_runs`, 216 field actions and usage, 217 open documents and blast, 218 dormant, 219 value behaviour, 220 fix after create), `down_revision` of 215 is `"214"` (the Wave 2 integration migration). Wherever this document says 220 to 225 read 215 to 220.
 
 ---
 
@@ -463,7 +463,7 @@ Proposals are written with `source = 'source_fixes'`, the fingerprint `fix_minin
 
 ### 8.3 Feeding the Wave 2 precision gate
 
-Assumption W2-1, to be confirmed against the Wave 2 specification before lane B starts: Wave 2 gives rule proposals a rule id, a version and a snapshot column, and measures the precision of a pending proposal on a snapshot before a person may approve it. Wave 3 writes candidates in the shape `fix_mining.mine` writes today plus the snapshot id, and calls no Wave 2 function from more than one place: `fix_mining.store`. If Wave 2 exposes an entry point to register a candidate for measurement, `store` calls it; nothing else in Wave 3 changes. `confidence` from section 8.2 is the candidate's prior; the Wave 2 measurement decides.
+Assumption W2-1 is checked against the merged Wave 2 code (`api/services/rule_precision.py`, `rule_tuning.py`, `rule_promotion.py`, `learned_rule_review.py`) and is wrong in one respect, so nothing needs wiring in Wave 3. Wave 2 measures the precision of rules that are already live, from steward verdicts on findings (`rule_precision.measure`, `rule_tuning.evaluate`, keyed by `check_id`). It has no entry point that takes a `learned_rule_proposals` row, and nothing in Wave 2 reads or writes `learned_rule_proposals` or calls `fix_mining`. A proposal is judged only by the existing review (`learned_rule_review.review`, `lift`) and a person. Wave 3 therefore writes candidates in the shape `fix_mining.mine` writes today, with `source = 'source_fixes'` and the snapshot id in `evidence`, and keeps `fix_mining.store` as the single place where a pre-approval precision call would go if Wave 2 later adds one. `confidence` from section 8.2 is the candidate's prior. Once an approved proposal becomes a live rule it enters Wave 2 precision tracking like any other rule, with no Wave 3 code.
 
 ---
 
