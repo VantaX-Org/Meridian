@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 import pandas as pd
-import yaml
+import yaml  # type: ignore[import-untyped]
 
 _DIR = Path(__file__).resolve().parents[3] / "sap" / "dictionaries" / "migration"
 BLOCKING = ("critical", "high")
@@ -284,7 +284,7 @@ class ShadowSink:
         self._writer.write_table(t)
         self._buf = {c: [] for c in COLUMNS}
 
-    def finish(self) -> "pa.RecordBatchReader":  # noqa: F821
+    def finish(self) -> Any:
         """Close the spill file and return its rows as a reader. Call ``cleanup`` when the reader is consumed."""
         import pyarrow as pa
         import pyarrow.parquet as pq
@@ -391,7 +391,7 @@ def number_ranges(load: dict[str, pd.DataFrame], config: dict[str, list[dict]], 
         record = _col(df, "SOURCE_RECORD")
         per_group: dict[tuple, list[int]] = {}
         for i, g in enumerate(grp.tolist()):
-            per_group.setdefault((g, bukrs.iat[i], gjahr.iat[i]) if yearly else (g,), []).append(i)
+            per_group.setdefault((g, bukrs.iat[i], gjahr.iat[i]) if yearly and bukrs is not None and gjahr is not None else (g,), []).append(i)
         org = org_of(table, df)
         st = _col(df, "SOURCE_TABLE") if "SOURCE_TABLE" in df.columns else None
 
@@ -543,6 +543,8 @@ def learned(load: dict[str, pd.DataFrame], rules: list[dict], key: bytes) -> lis
         col = _col(df, fname)
         hexes = {d.hex(): c for d, c in digests.items()}
         dig = digest_series(key, col.where(col != ""))
+        if dig is None:
+            continue
         hit = dig.map(lambda h: h in hexes if isinstance(h, str) else False).astype(bool)
         confirmed = dig.map(lambda h: hexes.get(h, False) if isinstance(h, str) else False).astype(bool)
         for conf in (True, False):

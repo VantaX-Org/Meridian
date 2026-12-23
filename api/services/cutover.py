@@ -460,7 +460,7 @@ def capture(session, tenant_id: str, wave_id: str, stage: str) -> dict:
     for run in runs:
         gap = run["gap_summary"] if isinstance(run["gap_summary"], dict) else {}
         ok = run["status"] != "failed"
-        dq = {}
+        dq: dict[str, Any] = {}
         if run["version_id"]:
             dq = session.execute(text("SELECT dqs_summary FROM analysis_versions WHERE id = CAST(:v AS uuid) "
                                       "AND tenant_id = CAST(:t AS uuid)"), {"v": run["version_id"], "t": t}).scalar() or {}
@@ -507,7 +507,7 @@ def capture(session, tenant_id: str, wave_id: str, stage: str) -> dict:
                 for rid, a, b, summary in recs:
                     exp = (summary or {}).get("expected") if isinstance(summary, dict) else None
                     one = len(run["modules"] or []) == 1 and isinstance(exp, (int, float)) and exp > 0
-                    put(auto[(m, "reconcile")], "reconciliation", rid, a, b, int(exp) if one else records, True)
+                    put(auto[(m, "reconcile")], "reconciliation", rid, a, b, int(exp) if one and exp is not None else records, True)
         logs = session.execute(text("""SELECT id::text, target_table, started_at, finished_at, records, status
             FROM load_logs WHERE tenant_id = CAST(:t AS uuid) AND run_id = CAST(:r AS uuid)"""),
             {"t": t, "r": run["id"]}).fetchall()

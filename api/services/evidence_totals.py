@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-import yaml
+import yaml  # type: ignore[import-untyped]
 
 from api.utils.pii_fields import is_pii_field
 
@@ -70,7 +70,7 @@ def _norm_keys(rows: list[tuple], kfields: list[str], table: str, dictionary: An
 
 
 def key_totals(con: Any, view: str, table: str, dictionary: Any, group: str | None,
-               keys: "pa.Table | None" = None) -> dict[str, tuple[int, str]]:  # noqa: F821
+               keys: Any = None) -> dict[str, tuple[int, str]]:
     """Org unit -> (records, hash) over the normalised keys (``post_load.normalise_key``, so ALPHA padding and case do
     not matter). With ``keys`` (a table of the key columns), only records whose key is in it are counted: the target
     extract restricted to what the load carried."""
@@ -91,7 +91,7 @@ def key_totals(con: Any, view: str, table: str, dictionary: Any, group: str | No
 
 
 def key_hash_total(con: Any, view: str, table: str, dictionary: Any, group: str | None,
-                   keys: "pa.Table | None" = None) -> dict[str, str]:  # noqa: F821
+                   keys: Any = None) -> dict[str, str]:
     """Org unit -> key hash total; see ``key_totals``."""
     return {g: h for g, (_, h) in key_totals(con, view, table, dictionary, group, keys).items()}
 

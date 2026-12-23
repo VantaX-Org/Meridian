@@ -19,7 +19,7 @@ import zipfile
 from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.parse import unquote
 
 from sqlalchemy import text
@@ -408,7 +408,7 @@ def build_landed(session: Any, tenant_id: str, export_id: str,
             found: dict[str, tuple[int, str]] = {}
             vals: dict[str, list[dict]] = {}
             if comparable and kf and all(k in load[table].columns for k in kf):
-                tf = frame.rename(columns=lambda c, p=f"{table}.": c[len(p):] if c.startswith(p) else c)
+                tf = cast(Any, frame).rename(columns=lambda c, p=f"{table}.": c[len(p):] if c.startswith(p) else c)
                 view = f"g{i}"
                 con.register(view, tf)
                 org, _ = T.org_unit_column(table)
@@ -631,7 +631,7 @@ def bundle(session: Any, tenant_id: str, pack_id: str) -> bytes:
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("manifest.json", canonical(p["manifest"]))
         z.writestr("signature.json", json.dumps(sig, indent=2, sort_keys=True))
-        z.writestr("public_key.pem", signing.pem(pub))
+        z.writestr("public_key.pem", signing.pem(pub or b""))
         for att in p["attachments"] or []:
             z.writestr(att["name"], _get(att["object_key"]))
     return buf.getvalue()

@@ -63,7 +63,8 @@ def config_rows(session: Any, dest_system_id: str | None, tables: Any) -> tuple[
     A table that is not a key of the result was not read. ponytail: ``config_pairing.ITEM_CAP`` items per load."""
     from api.services.config_pairing import BASELINE_TYPE, baseline_snapshot, latest_completed_load, load_items
 
-    wanted, out = set(tables), {}
+    wanted: set[Any] = set(tables)
+    out: dict[str, Any] = {}
 
     def take(table: str, rec: dict) -> None:
         if table in wanted:
@@ -182,7 +183,7 @@ def record(session: Any, tenant_id: str, run_id: str, sink: Any, config: Any, pl
             FROM {view}""").fetchone()
     tid, rid = str(tenant_id), str(run_id)
     msgs = expected_messages(session, tid, target_system_id)
-    lrn = {}
+    lrn: dict[str, Any] = {}
     for r in learned_rules(session, tid, target_system_id):
         k = (r["target_table"], r["target_field"])
         if k not in lrn or r["support"] > lrn[k]["support"]:
@@ -665,7 +666,7 @@ def counts(con: Any, pred: str, act: str, load: pd.DataFrame, held: pd.DataFrame
                (array_agg(DISTINCT a.record_key ORDER BY a.record_key))[1:5] AS samples
         FROM {act} a JOIN sh_l USING (record_key) WHERE a.msg_type IN ('E', 'A')
         GROUP BY 1, 2, 3 ORDER BY records DESC, 1, 2""").fetchall()
-    top = {}
+    top: dict[str, Any] = {}
     for cls, no, grp, pr, n in con.execute(f"""
             SELECT a.msg_class, a.msg_no, CASE WHEN a.msg_class = '' AND a.msg_no = '' THEN a.msg_text ELSE '' END,
                    p.predictor, count(DISTINCT a.record_key) FROM {act} a JOIN {pred} p USING (record_key)
@@ -849,7 +850,7 @@ def learn(session: Any, tenant_id: str, match_id: str) -> dict:
         session.execute(text("UPDATE load_shadow_matches SET learned = CAST(:l AS jsonb) WHERE id = CAST(:i AS uuid)"),
                         {"l": json.dumps(out), "i": str(match_id)})
         return out
-    logs = [(i, "", {}) for i in m[2]]
+    logs: list[Any] = [(i, "", {}) for i in m[2]]
     with columnar.connect() as con:
         pred = shadow_store.predicted_view(con, tenant_id, run_id)
         act = _actual_view(con, tenant_id, run_id, logs, index)

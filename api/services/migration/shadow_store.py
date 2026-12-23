@@ -78,7 +78,7 @@ def _write(key: str, batches: Any, schema: Any = None) -> tuple[str, str, int]:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def write_predicted(tenant_id: str, run_id: str, rows: "pa.RecordBatchReader") -> tuple[str, str, int]:  # noqa: F821
+def write_predicted(tenant_id: str, run_id: str, rows: Any) -> tuple[str, str, int]: 
     """object_key, sha256, rows."""
     return _write(predicted_key(tenant_id, run_id), rows)
 
@@ -116,7 +116,7 @@ def actual_view(con: Any, tenant_id: str, run_id: str, log_ids: list[str]) -> st
     return "shadow_actual"
 
 
-def read_table(key: str) -> "pa.Table":  # noqa: F821
+def read_table(key: str) -> Any:
     import pyarrow.parquet as pq
 
     with _fs().open_input_file(_path(key)) as f:
