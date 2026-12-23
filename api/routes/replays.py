@@ -138,7 +138,7 @@ async def replay_diff(replay_id: str, kind: Literal["findings", "records"] = Que
         raise _missing(e)
 
 
-@router.get("/{replay_id}/download", dependencies=[Depends(require_permission("view"))])
+@router.get("/{replay_id}/download", response_class=StreamingResponse, dependencies=[Depends(require_permission("view"))])
 async def download_replay(replay_id: str, part: Literal["findings", "records", "worklist"] = Query(...),
                           db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     await _rls(db, tenant)

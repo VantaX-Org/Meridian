@@ -150,7 +150,7 @@ async def ledger_backfill(request: Request, db: AsyncSession = Depends(get_db),
     return JobOut(job_id=str(job.id))
 
 
-@router.get("/export", dependencies=[Depends(require_permission("manage_settings"))])
+@router.get("/export", response_class=StreamingResponse, dependencies=[Depends(require_permission("manage_settings"))])
 async def ledger_export(request: Request, format: Literal["jsonl", "csv"] = "jsonl",
                         db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     """The whole ledger in ledger order, without input hashes. Audited as ``ledger.export``."""

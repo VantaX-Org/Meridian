@@ -18,7 +18,7 @@ vi.mock("@/lib/api/v2/ledger", async (orig) => ({ ...(await orig<typeof import("
 const replay = (id: string, extra: Record<string, unknown> = {}) => ({
   id, version_id: "v1", kind: "replay", rules: "as_run", status: "done", ledger_seq: 5, modules: [], rule_set: null, engine_version: "1", manifest_sha256: "a".repeat(64),
   result_sha256: "ab12cd34ef56" + "0".repeat(52), findings_sha256: null, records_sha256: null, worklist_sha256: null, counts: null, matches_original: true,
-  diff: { findings_new: 0, findings_gone: 0, findings_changed: 0, records_new: 0, records_gone: 0 }, guarantee: { byte_exact: true, reasons: [] }, error: null,
+  diff: { findings_new: 0, findings_gone: 0, findings_changed: 0, records_new: 0, records_gone: 0, records_changed: 0 }, guarantee: { byte_exact: true, reasons: [] }, error: null,
   requested_by_label: "Demo steward", created_at: "2026-12-20T10:00:00Z", finished_at: null, ...extra,
 });
 const notFound = Object.assign(new Error("nf"), { response: { status: 404 } });
@@ -62,6 +62,15 @@ describe("Replays", () => {
     expect(screen.getByText("Not byte for byte")).toBeTruthy();
   });
 
+  it("names a changed shared rule file and counts changed records", async () => {
+    m.replays.mockResolvedValue({ items: [
+      replay("r5", { matches_original: false, diff: { findings_new: 0, findings_gone: 0, findings_changed: 1, records_new: 0, records_gone: 0, records_changed: 4 }, guarantee: { byte_exact: false, reasons: ["engine_version", "shared_files"] } }),
+    ] });
+    mount(<Replays id="v1" />);
+    expect(await screen.findByText("Not comparable: engine build changed, shared rule files changed")).toBeTruthy();
+    expect(screen.getByText(/5 changed/)).toBeTruthy();
+  });
+
   it("shows progress state for a replay that is still running", async () => {
     m.replays.mockResolvedValue({ items: [replay("r4", { status: "running", matches_original: null })] });
     mount(<Replays id="v1" />);
@@ -70,7 +79,7 @@ describe("Replays", () => {
 
   it("opens the differences with loading, empty and populated states", async () => {
     m.replays.mockResolvedValue({ items: [replay("r2", { matches_original: false })] });
-    m.diff.mockResolvedValueOnce({ items: [], next: null }).mockResolvedValue({ items: [{ module: "material_master", check_id: "MM-GRP-002", change: "gone" }], next: null });
+    m.diff.mockResolvedValueOnce({ items: [], next: null }).mockResolvedValue({ items: [{ change: "gone", key: ["material_master", "MM-GRP-002"], original: { module: "material_master", check_id: "MM-GRP-002" }, replay: null }], next: null });
     mount(<Replays id="v1" />);
     fireEvent.click(await screen.findByRole("button", { name: "See differences" }));
     expect(await screen.findByText("No difference here")).toBeTruthy();

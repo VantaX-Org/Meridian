@@ -247,7 +247,7 @@ def _capture_run_inputs(engine: Engine, tenant_id: str, version_id: str, modules
             session.execute(text("SET app.tenant_id = :tid"), {"tid": tenant_id})
             replay_inputs.capture(session, tenant_id, version_id, inputs)
             session.commit()
-    except Exception as e:  # noqa: BLE001 - includes the spine stub's NotImplementedError until lane C merges
+    except Exception as e:  # noqa: BLE001 - capture never fails a run
         reraise_soft_limit(e)
         logger.warning(f"run inputs of {version_id} not captured: {type(e).__name__}: {e}")
 

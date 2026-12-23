@@ -15,7 +15,6 @@ import hashlib
 import io
 import json
 import logging
-import os
 import tempfile
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Iterable
@@ -399,7 +398,7 @@ def backfill(session, tenant_id: str, version_id: str) -> str | None:
     if not any(k == "table" for k, _, _ in found):
         return None
     objects = [_stream_describe(bucket, n, t, k) for k, t, n in found]
-    delta = meta.get("delta") if isinstance(meta.get("delta"), dict) else {}
+    delta = meta["delta"] if isinstance(meta.get("delta"), dict) else {}
     base = delta.get("baseline_version_id")
     mode = "upload" if not meta.get("system_id") else ("delta" if base else "full")
     return seal(session, tenant_id, version_id, objects, system_id=meta.get("system_id"), extraction_mode=mode,

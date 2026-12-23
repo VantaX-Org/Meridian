@@ -106,8 +106,9 @@ def upgrade() -> None:
     op.execute("""
         CREATE OR REPLACE FUNCTION snapshot_write_once() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
-            IF TG_OP = 'DELETE' AND current_setting('app.snapshot_purge', true) = 'on' THEN
-                RETURN OLD;
+            IF TG_OP = 'DELETE' AND (current_setting('app.snapshot_purge', true) = 'on'
+                                     OR NOT EXISTS (SELECT 1 FROM tenants WHERE id = OLD.tenant_id)) THEN
+                RETURN OLD;  -- a purge, or the rows going with their tenant (ON DELETE CASCADE)
             END IF;
             RAISE EXCEPTION '% is write-once (% refused)', TG_TABLE_NAME, TG_OP;
         END $$""")

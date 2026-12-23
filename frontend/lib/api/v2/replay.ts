@@ -30,7 +30,7 @@ export interface SnapshotManifest {
 
 export type ReplayRules = "as_run" | "current";
 export type ReplayPart = "findings" | "records" | "worklist";
-export type ReplayReason = "engine_changed" | "erasure_applied" | "inputs_reconstructed" | "current_rules";
+export type ReplayReason = "engine_version" | "erasure_applied" | "inputs_reconstructed" | "current_rules" | "shared_files";
 export interface Replay {
   id: string;
   version_id: string;
@@ -48,7 +48,7 @@ export interface Replay {
   worklist_sha256: string | null;
   counts: Record<string, unknown> | null;
   matches_original: boolean | null;
-  diff: { findings_new: number; findings_gone: number; findings_changed: number; records_new: number; records_gone: number } | null;
+  diff: { findings_new: number; findings_gone: number; findings_changed: number; records_new: number; records_gone: number; records_changed?: number } | null;
   guarantee: { byte_exact?: boolean; reasons?: ReplayReason[] };
   error: string | null;
   requested_by_label: string | null;
@@ -56,7 +56,10 @@ export interface Replay {
   finished_at: string | null;
 }
 export interface ReplayRequest { version_id: string; rules: ReplayRules; ledger_seq: number | null; modules: string[] | null }
-export interface ReplayDiffItem { module: string | null; check_id: string; record_key?: string | null; change: "new" | "gone" | "changed" }
+/** One canonical line of a replay file (a finding or a record), as the engine writes it. */
+export interface ReplayDiffLine { module?: string | null; check_id: string; record_key?: string | null; [k: string]: unknown }
+/** `key` is [module, check_id] for findings and [check_id, record_key] for records; `original` is null when new, `replay` when gone. */
+export interface ReplayDiffItem { change: "new" | "gone" | "changed"; key: string[]; original: ReplayDiffLine | null; replay: ReplayDiffLine | null }
 export type DiffKind = "findings" | "records";
 export type DiffChange = "new" | "gone" | "changed";
 

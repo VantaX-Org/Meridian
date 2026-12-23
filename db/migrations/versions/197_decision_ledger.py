@@ -229,6 +229,10 @@ def upgrade() -> None:
     op.execute("""
         CREATE OR REPLACE FUNCTION decision_ledger_guard() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
+            -- the rows go with their tenant (ON DELETE CASCADE): by then the tenants row is already gone
+            IF TG_OP = 'DELETE' AND NOT EXISTS (SELECT 1 FROM tenants WHERE id = OLD.tenant_id) THEN
+                RETURN OLD;
+            END IF;
             IF TG_OP = 'UPDATE' THEN
                 IF current_setting('app.subject_erasure', true) = 'on'
                    AND NEW.record_key IS NULL AND NEW.note IS NULL AND NEW.value_before IS NULL

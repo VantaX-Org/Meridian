@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { getCarryForward } from "@/lib/api/v2/ledger";
-import { downloadReplayPart, getReplayDiff, getReplays, type DiffChange, type DiffKind, type Replay, type ReplayDiffItem, type ReplayPart, type ReplayReason } from "@/lib/api/v2/replay";
+import { downloadReplayPart, getReplayDiff, getReplays, type DiffChange, type DiffKind, type Replay, type ReplayDiffItem, type ReplayDiffLine, type ReplayPart, type ReplayReason } from "@/lib/api/v2/replay";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/v2/i18n";
@@ -43,14 +43,17 @@ export function CarryStats({ id }: { id: string }) {
 }
 
 const reasonText = (r: ReplayReason): string =>
-  r === "engine_changed" ? t("engine build changed") : r === "erasure_applied" ? t("records erased since") : r === "inputs_reconstructed" ? t("rules predate tracking") : t("today's rules");
+  r === "engine_version" ? t("engine build changed") : r === "erasure_applied" ? t("records erased since") : r === "inputs_reconstructed" ? t("rules predate tracking")
+    : r === "shared_files" ? t("shared rule files changed") : t("today's rules");
 const digest = (s: string | null) => (s ? <code className="mx-code" title={s}>{s.slice(0, 12)}</code> : null);
 
 function Result({ r }: { r: Replay }) {
   if (r.status === "queued" || r.status === "running") return <Badge tone="info">{r.status === "queued" ? t("Waiting") : t("Running")}</Badge>;
   if (r.status === "failed") return <span><Badge tone="stop">{t("Failed")}</Badge> {r.error ?? ""}</span>;
   const d = r.diff;
-  const diff = d ? t("{a} findings new, {b} gone, {c} records new, {d} gone", { a: d.findings_new, b: d.findings_gone, c: d.records_new, d: d.records_gone }) : "";
+  const changed = d ? d.findings_changed + (d.records_changed ?? 0) : 0;
+  const diff = d ? t("{a} findings new, {b} gone, {c} records new, {d} gone", { a: d.findings_new, b: d.findings_gone, c: d.records_new, d: d.records_gone })
+    + (changed > 0 ? `, ${t("{n} changed", { n: changed })}` : "") : "";
   const reasons = (r.guarantee.reasons ?? []).map(reasonText).join(", ");
   return (
     <span className="mx-col">
@@ -62,6 +65,9 @@ function Result({ r }: { r: Replay }) {
     </span>
   );
 }
+
+/** The line a diff item stands for: the replay's when it has one, else the original's (a record that is gone). */
+const line = (x: ReplayDiffItem): ReplayDiffLine => (x.replay ?? x.original) as ReplayDiffLine;
 
 const PARTS: { id: ReplayPart; label: () => string }[] = [
   { id: "findings", label: () => t("Findings file") }, { id: "records", label: () => t("Records file") }, { id: "worklist", label: () => t("Work list file") },
@@ -85,11 +91,11 @@ function Differences({ replay, onClose }: { replay: Replay; onClose: () => void 
         : q.isError ? <ErrorState heading={t("The differences could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />
         : q.data.items.length === 0 ? <EmptyState heading={t("No difference here")} body={t("Nothing in this view differs from the original run.")} />
         : (
-          <DataTable<ReplayDiffItem> label={t("Differences from the original run")} rows={q.data.items} rowKey={(x) => `${x.check_id}|${x.record_key ?? ""}`} height={280}
+          <DataTable<ReplayDiffItem> label={t("Differences from the original run")} rows={q.data.items} rowKey={(x) => x.key.join("|")} height={280}
             columns={[
-              { key: "o", label: t("Object"), render: (x) => (x.module ? moduleText(x.module) : "") },
-              { key: "c", label: t("Rule"), render: (x) => <FieldChip code={x.check_id} /> },
-              { key: "r", label: t("Record"), render: (x) => (x.record_key ? <code className="mx-code">{x.record_key}</code> : "") },
+              { key: "o", label: t("Object"), render: (x) => { const m = line(x).module; return m ? moduleText(m) : ""; } },
+              { key: "c", label: t("Rule"), render: (x) => <FieldChip code={line(x).check_id} /> },
+              { key: "r", label: t("Record"), render: (x) => { const k = line(x).record_key; return k ? <code className="mx-code">{k}</code> : ""; } },
             ]} />
         )}
     </Card>
