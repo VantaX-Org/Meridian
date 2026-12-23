@@ -278,6 +278,31 @@ class Settings(BaseSettings):
     evidence_pack: bool = Field(default=True, validation_alias="MERIDIAN_EVIDENCE_PACK")
     evidence_required: bool = Field(default=False, validation_alias="MERIDIAN_EVIDENCE_REQUIRED")
     blast_max_age_days: int = Field(default=7, validation_alias="MERIDIAN_BLAST_MAX_AGE_DAYS")
+    # Phase 2 wave 5 (docs/phase2/W5-scale-aletheia-spec.md section 3): precision gate, intent check, attributes from text,
+    # record-level contracts, columnar delta, rule layers and packs, DuckDB slots. Aletheia extraction is OFF by default.
+    rule_gate: str = Field(default="enforce", validation_alias="MERIDIAN_RULE_GATE")  # off | advise | enforce
+    rule_gate_sample: int = Field(default=30, validation_alias="MERIDIAN_RULE_GATE_SAMPLE")
+    rule_gate_min_low: float = Field(default=0.80, validation_alias="MERIDIAN_RULE_GATE_MIN_LOW")
+    rule_gate_min_precision: float = Field(default=0.90, validation_alias="MERIDIAN_RULE_GATE_MIN_PRECISION")
+    rule_gate_min_evidence: int = Field(default=10, validation_alias="MERIDIAN_RULE_GATE_MIN_EVIDENCE")
+    rule_gate_provisional_days: int = Field(default=90, validation_alias="MERIDIAN_RULE_GATE_PROVISIONAL_DAYS")
+    rule_intent: bool = Field(default=True, validation_alias="MERIDIAN_RULE_INTENT")
+    rule_intent_tests: int = Field(default=5, validation_alias="MERIDIAN_RULE_INTENT_TESTS")
+    attr_extract: bool = Field(default=False, validation_alias="MERIDIAN_ATTR_EXTRACT")
+    attr_model: str = Field(default="off", validation_alias="MERIDIAN_ATTR_MODEL")  # off | ollama | aletheia | custom
+    attr_model_url: str = Field(default="", validation_alias="MERIDIAN_ATTR_MODEL_URL")
+    attr_model_name: str = Field(default="", validation_alias="MERIDIAN_ATTR_MODEL_NAME")
+    onprem_hosts: str = Field(default="ollama,aletheia,localhost,127.0.0.1", validation_alias="MERIDIAN_ONPREM_HOSTS")
+    attr_auto_confidence: float = Field(default=0.90, validation_alias="MERIDIAN_ATTR_AUTO_CONFIDENCE")
+    attr_model_max_texts: int = Field(default=20_000, validation_alias="MERIDIAN_ATTR_MODEL_MAX_TEXTS")
+    attr_class_types: str = Field(default="001", validation_alias="MERIDIAN_ATTR_CLASS_TYPES")  # KSSK.KLART values, comma separated
+    record_contracts: bool = Field(default=True, validation_alias="MERIDIAN_RECORD_CONTRACTS")
+    contract_max_violations: int = Field(default=50_000, validation_alias="MERIDIAN_CONTRACT_MAX_VIOLATIONS")
+    delta_columnar: bool = Field(default=True, validation_alias="MERIDIAN_DELTA_COLUMNAR")
+    delta_columnar_max_rows: int = Field(default=200_000_000, validation_alias="MERIDIAN_DELTA_COLUMNAR_MAX_ROWS")
+    rule_layers: bool = Field(default=False, validation_alias="MERIDIAN_RULE_LAYERS")
+    pack_allow_unsigned: bool = Field(default=False, validation_alias="MERIDIAN_PACK_ALLOW_UNSIGNED")
+    duckdb_slots: int = Field(default=1, validation_alias="MERIDIAN_DUCKDB_SLOTS")
 
     @field_validator("rule_tuning", mode="before")
     @classmethod
@@ -301,6 +326,22 @@ class Settings(BaseSettings):
         mode = str(v or "all").strip().lower()
         if mode not in ("all", "mapped"):
             raise ValueError("MERIDIAN_EVIDENCE_CDPOS_SCOPE must be all or mapped")
+        return mode
+
+    @field_validator("rule_gate", mode="before")
+    @classmethod
+    def _rule_gate_mode(cls, v: object) -> str:
+        mode = str(v or "enforce").strip().lower()
+        if mode not in ("off", "advise", "enforce"):
+            raise ValueError("MERIDIAN_RULE_GATE must be off, advise or enforce")
+        return mode
+
+    @field_validator("attr_model", mode="before")
+    @classmethod
+    def _attr_model_kind(cls, v: object) -> str:
+        mode = str(v or "off").strip().lower()
+        if mode not in ("off", "ollama", "aletheia", "custom"):
+            raise ValueError("MERIDIAN_ATTR_MODEL must be off, ollama, aletheia or custom")
         return mode
 
     @field_validator("blast_gate", mode="before")
