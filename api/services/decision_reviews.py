@@ -10,7 +10,6 @@ from datetime import datetime
 
 from sqlalchemy import text
 
-from api.services import ledger
 
 _RESOLUTION = {"reject": ("false_positive", "false_positive"), "waive": ("accepted_risk", "real")}
 _ACTIONS = ("confirm", "revise", "dismiss")
@@ -119,7 +118,9 @@ def resolve(session, tenant_id: str, ids: list[str], action: str, note: str, act
         raise ValueError("a note is required to confirm")
     uid, label = _actor(actor)
     t = str(tenant_id)
-    updated, skipped, touched = 0, [], []
+    updated = 0
+    skipped: list[dict] = []
+    touched: list[str] = []
     for rid in dict.fromkeys(str(i) for i in ids):
         r = session.execute(text("""
             SELECT r.id, r.kind, r.status, r.issue_id, r.ledger_id, r.version_id, l.decision, l.batch_id,

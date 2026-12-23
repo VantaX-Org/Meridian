@@ -279,7 +279,7 @@ def run(session, tenant_id: str, version_id: str) -> dict:
         flagged_named += named
         rid = decision_reviews.open_review(
             session, tenant_id, lid, "source_edit", version_id, timing=timing_of(at, d["decided_at"]), match=match,
-            changed_by=(doc["who"].strip() or None) if named else None,
+            changed_by=(doc["who"].strip() or None) if doc and named else None,
             changed_tcode=((doc["tcode"] or "").strip() or None) if doc else None, changed_at=at,
             change_number=((doc["nr"] or "").strip() or None) if doc else None,
             change_count=int(doc["n"]) if doc else None)

@@ -160,7 +160,7 @@ def test_snapshot_routes(app_engine, tmp_path, monkeypatch):
             assert (await c.post(f"/api/v1/snapshots/{v_other}/verify", headers=admin)).status_code == 404
 
             who["tenant"] = t2  # tenant two cannot see tenant one's snapshot
-            for path in (f"/manifest", "/delta", "/delta/KNA1"):
+            for path in ("/manifest", "/delta", "/delta/KNA1"):
                 assert (await c.get(f"/api/v1/snapshots/{v}{path}", headers=view)).status_code == 404, path
             assert (await c.post(f"/api/v1/snapshots/{v}/verify", headers=admin)).status_code == 404
 

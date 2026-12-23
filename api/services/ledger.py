@@ -12,7 +12,6 @@ import csv
 import hmac
 import io
 import json
-from hashlib import sha256
 from typing import Iterator
 
 from sqlalchemy import text

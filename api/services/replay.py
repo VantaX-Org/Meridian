@@ -82,7 +82,7 @@ def canonical_findings(rows: Iterable[dict]) -> Iterator[bytes]:
 def canonical_records(rows: Iterable[dict], presorted: bool = False) -> Iterator[bytes]:
     """records.jsonl lines, ordered by check_id then record_key. ``presorted``: the caller sorts (millions of
     rows arrive from a database or DuckDB sort); an out-of-order row then raises instead of being reordered."""
-    objs = (record_obj(r) for r in rows)
+    objs: Iterator[dict] = (record_obj(r) for r in rows)
     if not presorted:
         objs = iter(sorted(objs, key=lambda o: (o["check_id"], o["record_key"])))
     prev = None
@@ -119,7 +119,7 @@ def worklist_obj(rec: dict, dec: dict | None) -> dict:
     d = dec or {}
     dh = d.get("input_hash")
     return {**record_obj(rec),
-            "state": worklist_state(d.get("decision"), bytes.fromhex(_hex(dh)) if dh else None,
+            "state": worklist_state(d.get("decision"), bytes.fromhex(_hex(dh) or "") if dh else None,
                                     bytes.fromhex(rec["input_hash"]) if rec.get("input_hash") else None),
             "decision": d.get("decision"), "decision_seq": d.get("ledger_seq"), "decided_at": _ts(d.get("decided_at")),
             "actor_label": d.get("actor_label"), "approver_label": d.get("approver_label")}
@@ -525,7 +525,8 @@ class _Spool:
 
     def __init__(self, directory: Path):
         directory.mkdir(parents=True, exist_ok=True)
-        self.dir, self.cols, self.parts = directory, {k: [] for k in ("module", "check_id", "grain", "record_key", "input_hash")}, 0
+        self.dir, self.parts = directory, 0
+        self.cols: dict[str, list] = {k: [] for k in ("module", "check_id", "grain", "record_key", "input_hash")}
 
     def add(self, module: str, check_id: str, grain: str | None, keys: list[str], hashes: list[str | None]) -> None:
         n = len(keys)
@@ -612,12 +613,12 @@ def _run_engine(session, tenant_id: str, version_id: str, meta: dict, inputs, ru
     engine = session.get_bind()
     if inputs is not None:
         live_refs = {k: set(v) for k, v in inputs.reference_values.items()}
-        frames.config = {t: pd.DataFrame(rows) for t, rows in inputs.config_frames.items()}
+        frames.config = {t: pd.DataFrame(rows) for t, rows in inputs.config_frames.items()}  # type: ignore[attr-defined]
         as_of, offset, cost_model = inputs.as_of, inputs.sap_utc_offset_seconds, inputs.cost_model
     else:  # a run from before wave 1: today's rules over the live references the source system holds now
         live_refs = rc._live_reference_values(engine, tid, meta)
         from checks.population import lookup_tables
-        frames.config = rc._live_config_frames(engine, tid, meta, lookup_tables() - set(frames.frames))
+        frames.config = rc._live_config_frames(engine, tid, meta, lookup_tables() - set(frames.frames))  # type: ignore[attr-defined]
         as_of, offset = rc.snapshot_as_of(session, meta), meta.get("sap_utc_offset_seconds")
         cost_model = session.execute(text("SELECT cost_model FROM tenants WHERE id = CAST(:t AS uuid)"), {"t": tid}).scalar() or {}
     frames.as_of = as_of
@@ -661,7 +662,7 @@ def _run_engine(session, tenant_id: str, version_id: str, meta: dict, inputs, ru
 
 def _post_passes(frames, dictionary, modules, fs_rules, live_refs, reported, tid, as_of, offset, feed, row) -> list[dict]:
     """The Z-table rules and the DDIC conformance pass, as the analysis runs them after the modules."""
-    import yaml
+    import yaml  # type: ignore[import-untyped]
     from checks.base import reraise_soft_limit
     from checks import runner
     out: list[dict] = []
@@ -804,7 +805,7 @@ def diff_page(session, tenant_id: str, replay_id: str, kind: str, change: str, l
     cur = tuple(after.split("\x1f", 1)) if after and "\x1f" in after else None
     key = _FKEY if kind == "findings" else _RKEY
     orig = (finding_obj(x) for x in original_findings(session, tenant_id, str(r["version_id"]))) if kind == "findings" \
-        else (record_obj(x) for x in original_records(session, tenant_id, str(r["version_id"]), cur))
+        else (record_obj(x) for x in original_records(session, tenant_id, str(r["version_id"]), cur))  # type: ignore[arg-type]
     new = _remote_objs(r, kind)
     if cur and kind == "records":
         new = (o for o in new if key(o) > cur)

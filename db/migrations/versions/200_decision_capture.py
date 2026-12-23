@@ -32,13 +32,13 @@ def upgrade() -> None:
                           || convert_to(s || E'\\x1f' || coalesce(k, ''), 'UTF8'))
         $$""")
 
-    op.execute(rf"""
+    op.execute(r"""
         CREATE OR REPLACE FUNCTION decision_capture_event() RETURNS trigger LANGUAGE plpgsql
         SECURITY DEFINER SET search_path = public AS $$
         DECLARE
             i record; f record; cur record;
             dec text; org text; why text; kh bytea; vsn uuid;
-            jv jsonb := NULL; ih bytea := NULL; fs text[] := '{{}}'; rh text := NULL; rs text := NULL;
+            jv jsonb := NULL; ih bytea := NULL; fs text[] := '{}'; rh text := NULL; rs text := NULL;
         BEGIN
             SELECT * INTO i FROM record_issues WHERE id = NEW.issue_id;
             IF NOT FOUND OR i.scope LIKE 'sandbox:%' THEN RETURN NULL; END IF;
@@ -65,8 +65,8 @@ def upgrade() -> None:
 
             vsn := CASE WHEN NEW.action = 'decision_reopened' THEN NEW.version_id ELSE i.last_seen_version END;
             SELECT fr.field_values, fr.input_hash,
-                   (SELECT coalesce(array_agg(k ORDER BY k COLLATE "C"), '{{}}')
-                      FROM jsonb_object_keys(coalesce(fr.field_values, '{{}}'::jsonb)) k)
+                   (SELECT coalesce(array_agg(k ORDER BY k COLLATE "C"), '{}')
+                      FROM jsonb_object_keys(coalesce(fr.field_values, '{}'::jsonb)) k)
               INTO jv, ih, fs
               FROM finding_records fr
              WHERE fr.version_id = i.last_seen_version AND fr.check_id = i.check_id AND fr.record_key = i.record_key;
@@ -80,7 +80,7 @@ def upgrade() -> None:
             INSERT INTO decision_ledger (tenant_id, scope, module, check_id, grain, record_key, key_hash, field_set,
                    input_hash, snapshot_version_id, decision, origin, reason, note, judged_values, rule_hash, rule_set,
                    actor_user_id, actor_label, source_table, source_id, issue_id, decided_at)
-            VALUES (i.tenant_id, i.scope, i.module, i.check_id, i.grain, i.record_key, kh, coalesce(fs, '{{}}'),
+            VALUES (i.tenant_id, i.scope, i.module, i.check_id, i.grain, i.record_key, kh, coalesce(fs, '{}'),
                     ih, vsn, dec, org, why, NEW.note, jv, rh, rs,
                     CASE WHEN org IN ('carry', 'input_changed') THEN NULL ELSE NEW.user_id END,
                     CASE WHEN org IN ('carry', 'input_changed') THEN 'system' ELSE coalesce(NEW.user_label, 'system') END,
