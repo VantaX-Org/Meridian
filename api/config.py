@@ -239,6 +239,30 @@ class Settings(BaseSettings):
             raise ValueError("MERIDIAN_LEDGER_CARRY_FORWARD must be off, shadow or on")
         return mode
 
+    # Phase 2 wave 2 (docs/phase2/W2-semantic-spec.md section 3): rule identity, self-tuning rules and the review
+    # queue, the key and number collision forecast, and governed normalisation. Workers read the same variables.
+    rule_identity: bool = Field(default=True, validation_alias="MERIDIAN_RULE_IDENTITY")
+    # off (measure nothing) | shadow (measure, queue reviews, record what would be demoted, change nothing) | on.
+    rule_tuning: str = Field(default="shadow", validation_alias="MERIDIAN_RULE_TUNING")
+    rule_tuning_demote_critical: bool = Field(default=False, validation_alias="MERIDIAN_RULE_TUNING_DEMOTE_CRITICAL")
+    review_queue: bool = Field(default=True, validation_alias="MERIDIAN_REVIEW_QUEUE")
+    review_queue_per_steward: int = Field(default=20, validation_alias="MERIDIAN_REVIEW_QUEUE_PER_STEWARD")
+    review_queue_per_rule: int = Field(default=10, validation_alias="MERIDIAN_REVIEW_QUEUE_PER_RULE")
+    key_forecast: bool = Field(default=True, validation_alias="MERIDIAN_KEY_FORECAST")
+    # Share of spare capacity a target internal range must keep after absorbing source records.
+    key_forecast_headroom: float = Field(default=0.2, validation_alias="MERIDIAN_KEY_FORECAST_HEADROOM")
+    normalise: bool = Field(default=True, validation_alias="MERIDIAN_NORMALISE")
+    glossary_learn: bool = Field(default=True, validation_alias="MERIDIAN_GLOSSARY_LEARN")
+    glossary_min_support: int = Field(default=5, validation_alias="MERIDIAN_GLOSSARY_MIN_SUPPORT")
+
+    @field_validator("rule_tuning", mode="before")
+    @classmethod
+    def _rule_tuning_mode(cls, v: object) -> str:
+        mode = str(v or "shadow").strip().lower()
+        if mode not in ("off", "shadow", "on"):
+            raise ValueError("MERIDIAN_RULE_TUNING must be off, shadow or on")
+        return mode
+
     def api_docs_enabled(self) -> bool:
         """Whether to serve /docs, /redoc and /openapi.json (see ``openapi_public``)."""
         return self.openapi_public or self.env == "development"
